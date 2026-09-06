@@ -1,106 +1,618 @@
 /**
  * The string layer.
  *
- * The handoff's answer to "which languages ship first" is "English + Hindi,
- * with the string layer ready for regional languages" - and it is still an
- * open question, so this is the layer rather than a translation of the
- * product. Sign-in is translated because sign-in is the one screen somebody
- * meets before anybody has told them anything, and a person who cannot read
- * the sign-in page cannot ask for help with it.
+ * S1-WEB-04 built this and translated sign-in, because sign-in is the one
+ * screen somebody meets before anybody has explained anything to them. This is
+ * the rest of the console.
  *
- * The rest of the console is English (S1-WEB-11). A language switch that
- * changed one screen and silently left the others would be worse than none, so
- * the switch says so.
+ * Three things about the shape, and each of them is a decision rather than a
+ * convention.
  *
- * A record keyed by a literal union, not a lookup returning the key when it
- * misses: a missing translation should fail the typecheck here rather than
- * render its own identifier in front of a parent.
+ * **Namespaces, not one flat table.** A hundred and fifty keys in one object is
+ * a table nobody can read, and the second language is written by somebody
+ * reading it.
+ *
+ * **Parameterised strings are functions, not templates with placeholders.** A
+ * template needs a parser, and worse, it needs every language to agree about
+ * where the number goes and how the plural works. "1 person holds this" and "4
+ * people hold this" are not one sentence with a variable in it, and Hindi does
+ * not divide them where English does. A function lets each language decide.
+ *
+ * **Missing keys are a compile error.** The table is a Record keyed by a
+ * literal type, so a language that has not been finished does not silently
+ * render its own identifiers in front of a parent.
+ *
+ * What is deliberately not translated: item ids, the "not built yet" screens
+ * that name them, and the component gallery. Those are for the one developer
+ * who reads this repository, not for a school, and translating them would mean
+ * maintaining Hindi for scaffolding.
  */
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const LOCALE_NAMES: Record<Locale, string> = {
   en: 'English',
-  // In its own script. A language menu that lists "Hindi" in English is a
-  // menu for people who already read English.
+  // In its own script. A language menu that lists "Hindi" in English is a menu
+  // for people who already read English.
   hi: 'हिन्दी',
 };
 
 export interface Strings {
-  signInTitle: string;
-  signInLead: string;
-  school: string;
-  schoolHint: string;
-  email: string;
-  password: string;
-  signIn: string;
-  signingIn: string;
-  useCode: string;
-  usePassword: string;
-  phone: string;
-  sendCode: string;
-  code: string;
-  codeSent: string;
-  verify: string;
-  ssoTitle: string;
-  ssoNotReady: string;
-  languageLabel: string;
-  languagePartial: string;
-  wrongDetails: string;
-  unreachable: string;
-  needSchool: string;
+  signIn: {
+    title: string;
+    lead: string;
+    school: string;
+    schoolHint: string;
+    email: string;
+    password: string;
+    signIn: string;
+    signingIn: string;
+    useCode: string;
+    usePassword: string;
+    phone: string;
+    sendCode: string;
+    code: string;
+    codeSent: string;
+    verify: string;
+    ssoTitle: string;
+    ssoNotReady: string;
+    languageLabel: string;
+    wrongDetails: string;
+    unreachable: string;
+    needSchool: string;
+    resuming: string;
+    contextFailed: string;
+    contextFailedLead: string;
+    tryAgain: string;
+  };
+  shell: {
+    campus: string;
+    allCampuses: string;
+    term: string;
+    noTerms: string;
+    signOut: string;
+    language: string;
+    noRole: string;
+    awaiting: (count: number) => string;
+    sections: string;
+  };
+  nav: {
+    pillars: Record<string, string>;
+    items: Record<string, string>;
+  };
+  states: {
+    loading: string;
+    retry: string;
+    askAdmin: string;
+    cannotOpen: (module: string) => string;
+    /** Mid-sentence, so not the header's capitalised label reused in prose. */
+    noRoleHeld: string;
+    signedInAs: (roles: string) => string;
+    schoolDecides: string;
+    wroteNothing: string;
+    wrotePartial: string;
+    wroteUnknown: string;
+    copyTrace: string;
+    copied: string;
+    offline: (at: string) => string;
+    offlineQueued: (count: number) => string;
+    offlineNothing: string;
+    importFrom: string;
+  };
+  students: {
+    title: string;
+    search: string;
+    classFilter: string;
+    allClasses: string;
+    colStudent: string;
+    colClass: string;
+    colStatus: string;
+    notPlaced: string;
+    counted: (from: number, to: number, total: number) => string;
+    countedAll: (total: number) => string;
+    loadingRoll: string;
+    nothingToShow: string;
+    noMatch: (query: string) => string;
+    noneInClass: string;
+    clearSearch: string;
+    emptyRoll: string;
+    addStudent: string;
+    withheld: (fields: string) => string;
+    failed: string;
+  };
+  dash: {
+    asAt: (date: string) => string;
+    today: string;
+    failed: string;
+    attendanceTitle: (days: number) => string;
+    noRegisters: string;
+    notYours: string;
+    notBought: string;
+    notBuilt: (item: string) => string;
+  };
+  register: {
+    title: string;
+    everyone: string;
+    classLabel: string;
+    present: (n: number) => string;
+    absent: (n: number) => string;
+    late: (n: number) => string;
+    submit: string;
+    sent: string;
+    waiting: (count: number) => string;
+    nobodyHere: string;
+    openStudents: string;
+    failed: string;
+    statePresent: string;
+    stateAbsent: string;
+    stateLate: string;
+  };
+  audit: {
+    title: string;
+    lead: string;
+    exportTitle: string;
+    exportLead: string;
+    exportAction: string;
+    exportStarted: string;
+    kind: string;
+    everything: string;
+    kindStudents: string;
+    kindAttendance: string;
+    kindPeople: string;
+    kindRoles: string;
+    colWhat: string;
+    colWhen: string;
+    colWho: string;
+    showOlder: string;
+    nothingYet: string;
+    noMatch: string;
+    clearFilters: string;
+    failed: string;
+    close: string;
+    reasonGiven: string;
+    noValues: string;
+    noReader: string;
+    nothingRecorded: string;
+    colField: string;
+    colBefore: string;
+    colAfter: string;
+    empty: string;
+    hidden: (fields: string, plural: boolean) => string;
+    impersonated: string;
+    system: string;
+  };
+  roles: {
+    title: string;
+    lead: string;
+    heldByNobody: string;
+    heldBy: (count: number) => string;
+    opensNothing: string;
+    without: (fields: string) => string;
+    edit: (role: string) => string;
+    affects: (count: number) => string;
+    affectsNobody: string;
+    colModule: string;
+    colLevel: string;
+    colHidden: string;
+    why: string;
+    whyPlaceholder: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    noRoles: string;
+    askPresets: string;
+    failed: string;
+  };
 }
 
 const en: Strings = {
-  signInTitle: 'Sign in',
-  signInLead: 'Your school gave you a web address and a login. Use those.',
-  school: 'School',
-  schoolHint: 'The part before .ai-school.example',
-  email: 'Email',
-  password: 'Password',
-  signIn: 'Sign in',
-  signingIn: 'Signing in',
-  useCode: 'Sign in with a code instead',
-  usePassword: 'Sign in with a password instead',
-  phone: 'Mobile number',
-  sendCode: 'Send me a code',
-  code: 'The six digits we sent',
-  codeSent: 'Sent. It is valid for five minutes.',
-  verify: 'Continue',
-  ssoTitle: 'Or use your school account',
-  // Named rather than hidden: a school that was promised Google sign-in should
-  // see that we know, not wonder whether they were sold something else.
-  ssoNotReady: 'Google and Microsoft sign-in are not connected yet (S2-API-06).',
-  languageLabel: 'Language',
-  languagePartial: 'Sign-in only for now — the rest of the console is English (S1-WEB-11).',
-  wrongDetails: 'That school, email and password do not go together. Nothing else is wrong.',
-  unreachable: 'We cannot reach AI School from here. Your details have not been sent.',
-  needSchool: 'Which school? Type the name from your web address.',
+  signIn: {
+    title: 'Sign in',
+    lead: 'Your school gave you a web address and a login. Use those.',
+    school: 'School',
+    schoolHint: 'The part before .ai-school.example',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign in',
+    signingIn: 'Signing in',
+    useCode: 'Sign in with a code instead',
+    usePassword: 'Sign in with a password instead',
+    phone: 'Mobile number',
+    sendCode: 'Send me a code',
+    code: 'The six digits we sent',
+    codeSent: 'Sent. It is valid for five minutes.',
+    verify: 'Continue',
+    ssoTitle: 'Or use your school account',
+    ssoNotReady: 'Google and Microsoft sign-in are not connected yet (S2-API-06).',
+    languageLabel: 'Language',
+    wrongDetails: 'That school, email and password do not go together. Nothing else is wrong.',
+    unreachable: 'We cannot reach AI School from here. Your details have not been sent.',
+    needSchool: 'Which school? Type the name from your web address.',
+    resuming: 'Signing you back in',
+    contextFailed: 'We could not load your school',
+    contextFailedLead:
+      'You are signed in; something on our side did not answer. Nothing has been changed.',
+    tryAgain: 'Try again',
+  },
+  shell: {
+    campus: 'Campus',
+    allCampuses: 'All campuses',
+    term: 'Term',
+    noTerms: 'No terms yet',
+    signOut: 'Sign out',
+    language: 'Language',
+    noRole: 'No role',
+    awaiting: (count) => `${count} awaiting you`,
+    sections: 'Sections',
+  },
+  nav: {
+    pillars: {
+      Today: 'Today',
+      People: 'People',
+      Academics: 'Academics',
+      Money: 'Money',
+      Operations: 'Operations',
+      Governance: 'Governance',
+    },
+    items: {
+      Dashboard: 'Dashboard',
+      Students: 'Students',
+      Attendance: 'Attendance',
+      Exams: 'Exams',
+      Learning: 'Learning',
+      'Fee structure': 'Fee structure',
+      Invoices: 'Invoices',
+      Transport: 'Transport',
+      'Roles & audit': 'Roles & audit',
+    },
+  },
+  states: {
+    loading: 'Loading',
+    retry: 'Try again',
+    askAdmin: 'Ask your school admin',
+    cannotOpen: (module) => `You cannot open ${module}`,
+    noRoleHeld: 'no role',
+    signedInAs: (roles) => `You are signed in as ${roles}, and this is not part of that.`,
+    schoolDecides: 'Your school decides this, not us — ask them and they can change it today.',
+    wroteNothing: 'Nothing was saved. It is safe to try again.',
+    wrotePartial: 'Some of this was saved. Check before trying again.',
+    wroteUnknown: 'We cannot tell whether this was saved. Check before trying again.',
+    copyTrace: 'Copy trace id',
+    copied: 'Copied',
+    offline: (at) => `Offline. Showing what we had at ${at}.`,
+    offlineQueued: (count) =>
+      count === 1
+        ? '1 change is saved on this device and will send when you are back.'
+        : `${count} changes are saved on this device and will send when you are back.`,
+    offlineNothing: 'Anything you do now is saved here and sent when you are back.',
+    importFrom: 'Import from a spreadsheet',
+  },
+  students: {
+    title: 'Student records',
+    search: 'Search name or admission number',
+    classFilter: 'Class',
+    allClasses: 'All classes',
+    colStudent: 'Student',
+    colClass: 'Class',
+    colStatus: 'Status',
+    notPlaced: 'Not placed yet',
+    counted: (from, to, total) => `${from}–${to} of ${total} · click a row to open the profile`,
+    countedAll: (total) => `${total} · click a row to open the profile`,
+    loadingRoll: 'Loading the roll',
+    nothingToShow: 'Nothing to show',
+    noMatch: (query) => `No student matches “${query}”.`,
+    noneInClass: 'No student in that class.',
+    clearSearch: 'Clear the search',
+    emptyRoll: 'No students on the roll yet',
+    addStudent: 'Add a student',
+    withheld: (fields) =>
+      `${fields} hidden by your role, not empty. Your school admin can change that.`,
+    failed: 'Students could not be loaded.',
+  },
+  dash: {
+    asAt: (date) => `As at ${date}`,
+    today: 'Today',
+    failed: 'The dashboard could not be loaded.',
+    attendanceTitle: (days) => `Attendance · last ${days} school days`,
+    noRegisters: 'No registers have been marked yet. They appear here the day somebody submits one.',
+    notYours: 'Not part of your role.',
+    notBought: 'Your school has not switched this on.',
+    notBuilt: (item) => `Not built yet — ${item}.`,
+  },
+  register: {
+    title: 'Attendance',
+    everyone: 'Everyone you teach',
+    classLabel: 'Class',
+    present: (n) => `${n} present`,
+    absent: (n) => `${n} absent`,
+    late: (n) => `${n} late`,
+    submit: 'Submit the register',
+    sent: 'Register sent',
+    waiting: (count) =>
+      count === 1
+        ? 'One register is saved on this device and will send when you are back.'
+        : `${count} registers are saved on this device and will send when you are back.`,
+    nobodyHere: 'Nobody is in this class yet',
+    openStudents: 'Open student records',
+    failed: 'The roster could not be loaded.',
+    statePresent: 'Present',
+    stateAbsent: 'Absent',
+    stateLate: 'Late',
+  },
+  audit: {
+    title: 'Roles & audit',
+    lead:
+      'Every change, who made it, and what it changed from. Append-only: a wrong record is ' +
+      'corrected by a new one, never by editing the old.',
+    exportTitle: 'Take a copy of everything',
+    exportLead:
+      'Every record this school holds, as one file, now. Credentials and sessions are left ' +
+      'out — they are how we check who somebody is, not something you hold.',
+    exportAction: 'Export everything',
+    exportStarted: 'Download started',
+    kind: 'Kind of record',
+    everything: 'Everything',
+    kindStudents: 'Students',
+    kindAttendance: 'Attendance',
+    kindPeople: 'People',
+    kindRoles: 'Roles',
+    colWhat: 'What happened',
+    colWhen: 'When',
+    colWho: 'Who',
+    showOlder: 'Show older',
+    nothingYet: 'Nothing has happened yet',
+    noMatch: 'Nothing matches those filters',
+    clearFilters: 'Clear the filters',
+    failed: 'The audit trail could not be loaded.',
+    close: 'Close',
+    reasonGiven: 'Reason given:',
+    noValues:
+      'This change is in a module your role does not include, so its values are not shown. ' +
+      'The event itself is.',
+    noReader: 'This kind of record has no reader yet, so its values are not shown.',
+    nothingRecorded: 'Nothing was recorded for this event.',
+    colField: 'Field',
+    colBefore: 'Before',
+    colAfter: 'After',
+    empty: 'empty',
+    hidden: (fields, plural) =>
+      `${fields} ${plural ? 'are' : 'is'} hidden by your role, not empty. Whether ${
+        plural ? 'they' : 'it'
+      } changed is not shown either.`,
+    impersonated: 'impersonated',
+    system: 'system',
+  },
+  roles: {
+    title: 'Roles',
+    lead:
+      'What each role may open, and which fields it may not see. Changing a row changes it ' +
+      'for everyone holding that role, at once.',
+    heldByNobody: 'Held by nobody',
+    heldBy: (count) => (count === 1 ? '1 person holds this' : `${count} people hold this`),
+    opensNothing: 'Opens nothing',
+    without: (fields) => `without ${fields}`,
+    edit: (role) => `Change what ${role} may open`,
+    affects: (count) =>
+      count === 1
+        ? 'This changes what 1 person can open, the moment you save.'
+        : `This changes what ${count} people can open, the moment you save.`,
+    affectsNobody: 'Nobody holds this role, so nothing changes for anybody today.',
+    colModule: 'Module',
+    colLevel: 'Level',
+    colHidden: 'Cannot see',
+    why: 'Why (optional, but it goes on the record)',
+    whyPlaceholder: 'Heads of year need attendance across their whole form',
+    save: 'Save this row',
+    saving: 'Saving',
+    cancel: 'Cancel',
+    noRoles: 'This school has no roles yet',
+    askPresets: 'Ask us for the presets',
+    failed: 'The permission matrix could not be loaded.',
+  },
 };
 
 const hi: Strings = {
-  signInTitle: 'साइन इन करें',
-  signInLead: 'आपके स्कूल ने आपको एक वेब पता और लॉगिन दिया है। वही इस्तेमाल करें।',
-  school: 'स्कूल',
-  schoolHint: '.ai-school.example से पहले वाला हिस्सा',
-  email: 'ईमेल',
-  password: 'पासवर्ड',
-  signIn: 'साइन इन करें',
-  signingIn: 'साइन इन हो रहा है',
-  useCode: 'इसके बजाय कोड से साइन इन करें',
-  usePassword: 'इसके बजाय पासवर्ड से साइन इन करें',
-  phone: 'मोबाइल नंबर',
-  sendCode: 'मुझे कोड भेजें',
-  code: 'हमने जो छह अंक भेजे हैं',
-  codeSent: 'भेज दिया गया। यह पाँच मिनट तक चलेगा।',
-  verify: 'आगे बढ़ें',
-  ssoTitle: 'या अपने स्कूल खाते से',
-  ssoNotReady: 'Google और Microsoft साइन-इन अभी जुड़े नहीं हैं (S2-API-06)।',
-  languageLabel: 'भाषा',
-  languagePartial: 'फ़िलहाल केवल साइन-इन — बाकी कंसोल अंग्रेज़ी में है (S1-WEB-11)।',
-  wrongDetails: 'यह स्कूल, ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
-  unreachable: 'यहाँ से AI School तक नहीं पहुँच पा रहे हैं। आपकी जानकारी भेजी नहीं गई है।',
-  needSchool: 'कौन सा स्कूल? अपने वेब पते से नाम लिखें।',
+  signIn: {
+    title: 'साइन इन करें',
+    lead: 'आपके स्कूल ने आपको एक वेब पता और लॉगिन दिया है। वही इस्तेमाल करें।',
+    school: 'स्कूल',
+    schoolHint: '.ai-school.example से पहले वाला हिस्सा',
+    email: 'ईमेल',
+    password: 'पासवर्ड',
+    signIn: 'साइन इन करें',
+    signingIn: 'साइन इन हो रहा है',
+    useCode: 'इसके बजाय कोड से साइन इन करें',
+    usePassword: 'इसके बजाय पासवर्ड से साइन इन करें',
+    phone: 'मोबाइल नंबर',
+    sendCode: 'मुझे कोड भेजें',
+    code: 'हमने जो छह अंक भेजे हैं',
+    codeSent: 'भेज दिया गया। यह पाँच मिनट तक चलेगा।',
+    verify: 'आगे बढ़ें',
+    ssoTitle: 'या अपने स्कूल खाते से',
+    ssoNotReady: 'Google और Microsoft साइन-इन अभी जुड़े नहीं हैं (S2-API-06)।',
+    languageLabel: 'भाषा',
+    wrongDetails: 'यह स्कूल, ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
+    unreachable: 'यहाँ से AI School तक नहीं पहुँच पा रहे हैं। आपकी जानकारी भेजी नहीं गई है।',
+    needSchool: 'कौन सा स्कूल? अपने वेब पते से नाम लिखें।',
+    resuming: 'आपको वापस साइन इन किया जा रहा है',
+    contextFailed: 'आपका स्कूल लोड नहीं हो सका',
+    contextFailedLead:
+      'आप साइन इन हैं; हमारी तरफ़ से कुछ जवाब नहीं आया। कुछ भी बदला नहीं गया है।',
+    tryAgain: 'फिर कोशिश करें',
+  },
+  shell: {
+    campus: 'कैंपस',
+    allCampuses: 'सभी कैंपस',
+    term: 'सत्र',
+    noTerms: 'अभी कोई सत्र नहीं',
+    signOut: 'साइन आउट',
+    language: 'भाषा',
+    noRole: 'कोई भूमिका नहीं',
+    awaiting: (count) => `${count} आपकी प्रतीक्षा में`,
+    sections: 'खंड',
+  },
+  nav: {
+    pillars: {
+      Today: 'आज',
+      People: 'लोग',
+      Academics: 'शिक्षा',
+      Money: 'धन',
+      Operations: 'संचालन',
+      Governance: 'प्रशासन',
+    },
+    items: {
+      Dashboard: 'डैशबोर्ड',
+      Students: 'विद्यार्थी',
+      Attendance: 'उपस्थिति',
+      Exams: 'परीक्षाएँ',
+      Learning: 'अध्ययन',
+      'Fee structure': 'शुल्क संरचना',
+      Invoices: 'बिल',
+      Transport: 'परिवहन',
+      'Roles & audit': 'भूमिकाएँ और लेखा',
+    },
+  },
+  states: {
+    loading: 'लोड हो रहा है',
+    retry: 'फिर कोशिश करें',
+    askAdmin: 'अपने स्कूल एडमिन से कहें',
+    cannotOpen: (module) => `आप ${module} नहीं खोल सकते`,
+    noRoleHeld: 'कोई भूमिका नहीं',
+    signedInAs: (roles) => `आप ${roles} के रूप में साइन इन हैं, और यह उसका हिस्सा नहीं है।`,
+    schoolDecides: 'यह आपका स्कूल तय करता है, हम नहीं — उनसे कहें, वे आज ही बदल सकते हैं।',
+    wroteNothing: 'कुछ भी सहेजा नहीं गया। दोबारा कोशिश करना सुरक्षित है।',
+    wrotePartial: 'इसका कुछ हिस्सा सहेजा गया। दोबारा कोशिश करने से पहले जाँच लें।',
+    wroteUnknown: 'हम बता नहीं सकते कि यह सहेजा गया या नहीं। दोबारा कोशिश करने से पहले जाँच लें।',
+    copyTrace: 'ट्रेस आईडी कॉपी करें',
+    copied: 'कॉपी हो गया',
+    offline: (at) => `ऑफ़लाइन। ${at} तक का दिखा रहे हैं।`,
+    offlineQueued: (count) =>
+      count === 1
+        ? '1 बदलाव इस डिवाइस पर सहेजा है और वापस आने पर भेजा जाएगा।'
+        : `${count} बदलाव इस डिवाइस पर सहेजे हैं और वापस आने पर भेजे जाएँगे।`,
+    offlineNothing: 'अब आप जो भी करेंगे वह यहीं सहेजा जाएगा और वापस आने पर भेजा जाएगा।',
+    importFrom: 'स्प्रेडशीट से आयात करें',
+  },
+  students: {
+    title: 'विद्यार्थी रिकॉर्ड',
+    search: 'नाम या प्रवेश संख्या खोजें',
+    classFilter: 'कक्षा',
+    allClasses: 'सभी कक्षाएँ',
+    colStudent: 'विद्यार्थी',
+    colClass: 'कक्षा',
+    colStatus: 'स्थिति',
+    notPlaced: 'अभी कक्षा नहीं मिली',
+    counted: (from, to, total) => `${total} में से ${from}–${to} · पंक्ति पर क्लिक कर प्रोफ़ाइल खोलें`,
+    countedAll: (total) => `${total} · पंक्ति पर क्लिक कर प्रोफ़ाइल खोलें`,
+    loadingRoll: 'सूची लोड हो रही है',
+    nothingToShow: 'दिखाने को कुछ नहीं',
+    noMatch: (query) => `“${query}” से कोई विद्यार्थी नहीं मिला।`,
+    noneInClass: 'उस कक्षा में कोई विद्यार्थी नहीं।',
+    clearSearch: 'खोज हटाएँ',
+    emptyRoll: 'अभी सूची में कोई विद्यार्थी नहीं',
+    addStudent: 'विद्यार्थी जोड़ें',
+    withheld: (fields) =>
+      `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
+    failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  dash: {
+    asAt: (date) => `${date} तक`,
+    today: 'आज',
+    failed: 'डैशबोर्ड लोड नहीं हो सका।',
+    attendanceTitle: (days) => `उपस्थिति · पिछले ${days} स्कूल दिन`,
+    noRegisters: 'अभी कोई हाज़िरी दर्ज नहीं हुई। जिस दिन कोई भेजेगा, वह यहाँ दिखेगी।',
+    notYours: 'आपकी भूमिका का हिस्सा नहीं।',
+    notBought: 'आपके स्कूल ने यह चालू नहीं किया है।',
+    notBuilt: (item) => `अभी बना नहीं — ${item}।`,
+  },
+  register: {
+    title: 'उपस्थिति',
+    everyone: 'आप जिन्हें पढ़ाते हैं',
+    classLabel: 'कक्षा',
+    present: (n) => `${n} उपस्थित`,
+    absent: (n) => `${n} अनुपस्थित`,
+    late: (n) => `${n} देर से`,
+    submit: 'हाज़िरी भेजें',
+    sent: 'हाज़िरी भेज दी',
+    waiting: (count) =>
+      count === 1
+        ? 'एक हाज़िरी इस डिवाइस पर सहेजी है और वापस आने पर भेजी जाएगी।'
+        : `${count} हाज़िरियाँ इस डिवाइस पर सहेजी हैं और वापस आने पर भेजी जाएँगी।`,
+    nobodyHere: 'इस कक्षा में अभी कोई नहीं है',
+    openStudents: 'विद्यार्थी रिकॉर्ड खोलें',
+    failed: 'सूची लोड नहीं हो सकी।',
+    statePresent: 'उपस्थित',
+    stateAbsent: 'अनुपस्थित',
+    stateLate: 'देर से',
+  },
+  audit: {
+    title: 'भूमिकाएँ और लेखा',
+    lead:
+      'हर बदलाव, किसने किया, और पहले क्या था। केवल जोड़ा जाता है: गलत रिकॉर्ड नया लिखकर ' +
+      'सुधारा जाता है, पुराना बदलकर कभी नहीं।',
+    exportTitle: 'सब कुछ की एक प्रति लें',
+    exportLead:
+      'इस स्कूल का हर रिकॉर्ड, एक फ़ाइल में, अभी। लॉगिन जानकारी और सत्र इसमें नहीं हैं — ' +
+      'वे यह जाँचने के लिए हैं कि कौन कौन है, आपके रखने की चीज़ नहीं।',
+    exportAction: 'सब कुछ निर्यात करें',
+    exportStarted: 'डाउनलोड शुरू',
+    kind: 'रिकॉर्ड का प्रकार',
+    everything: 'सब कुछ',
+    kindStudents: 'विद्यार्थी',
+    kindAttendance: 'उपस्थिति',
+    kindPeople: 'लोग',
+    kindRoles: 'भूमिकाएँ',
+    colWhat: 'क्या हुआ',
+    colWhen: 'कब',
+    colWho: 'किसने',
+    showOlder: 'पुराने दिखाएँ',
+    nothingYet: 'अभी कुछ नहीं हुआ',
+    noMatch: 'इन फ़िल्टरों से कुछ नहीं मिला',
+    clearFilters: 'फ़िल्टर हटाएँ',
+    failed: 'लेखा सूची लोड नहीं हो सकी।',
+    close: 'बंद करें',
+    reasonGiven: 'दिया गया कारण:',
+    noValues:
+      'यह बदलाव उस मॉड्यूल में है जो आपकी भूमिका में नहीं है, इसलिए इसके मान नहीं दिखाए गए। ' +
+      'घटना स्वयं दिखाई गई है।',
+    noReader: 'इस प्रकार के रिकॉर्ड का अभी कोई पाठक नहीं, इसलिए इसके मान नहीं दिखाए गए।',
+    nothingRecorded: 'इस घटना के लिए कुछ दर्ज नहीं हुआ।',
+    colField: 'फ़ील्ड',
+    colBefore: 'पहले',
+    colAfter: 'बाद में',
+    empty: 'खाली',
+    hidden: (fields) =>
+      `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। वे बदले या नहीं, यह भी नहीं दिखाया गया।`,
+    impersonated: 'प्रतिरूपण',
+    system: 'सिस्टम',
+  },
+  roles: {
+    title: 'भूमिकाएँ',
+    lead:
+      'हर भूमिका क्या खोल सकती है, और कौन से फ़ील्ड नहीं देख सकती। एक पंक्ति बदलने से वह ' +
+      'सबके लिए एक साथ बदल जाती है जिनके पास वह भूमिका है।',
+    heldByNobody: 'किसी के पास नहीं',
+    heldBy: (count) => (count === 1 ? '1 व्यक्ति के पास है' : `${count} लोगों के पास है`),
+    opensNothing: 'कुछ नहीं खोलती',
+    without: (fields) => `${fields} के बिना`,
+    edit: (role) => `${role} क्या खोल सकती है, बदलें`,
+    affects: (count) =>
+      count === 1
+        ? 'सहेजते ही यह 1 व्यक्ति की पहुँच बदल देगा।'
+        : `सहेजते ही यह ${count} लोगों की पहुँच बदल देगा।`,
+    affectsNobody: 'यह भूमिका किसी के पास नहीं है, इसलिए आज किसी के लिए कुछ नहीं बदलेगा।',
+    colModule: 'मॉड्यूल',
+    colLevel: 'स्तर',
+    colHidden: 'नहीं देख सकते',
+    why: 'क्यों (वैकल्पिक, पर यह रिकॉर्ड में जाता है)',
+    whyPlaceholder: 'वर्ष प्रमुखों को पूरे वर्ग की उपस्थिति चाहिए',
+    save: 'यह पंक्ति सहेजें',
+    saving: 'सहेजा जा रहा है',
+    cancel: 'रद्द करें',
+    noRoles: 'इस स्कूल में अभी कोई भूमिका नहीं',
+    askPresets: 'हमसे प्रीसेट माँगें',
+    failed: 'अनुमति सूची लोड नहीं हो सकी।',
+  },
 };
 
 const TABLE: Record<Locale, Strings> = { en, hi };

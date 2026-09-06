@@ -194,7 +194,9 @@ test('somebody with no roles is told so rather than shown a gap', () => {
   const html = renderToStaticMarkup(
     h(NoPermissionState, { module: 'fees', roles: [], onRefused: () => {} }),
   );
-  assert.match(html, /signed in as <strong>no role<\/strong>/);
+  // The words come from the strings table now, and the sentence carries a
+  // phrase written for mid-sentence rather than the header's capitalised label.
+  assert.match(html, /signed in as no role,/);
 });
 
 // ---------------------------------------------------------------- the set

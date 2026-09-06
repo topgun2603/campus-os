@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from './Button.js';
+import { useStrings } from '../i18n/context.js';
 
 /**
  * The five states every screen ships.
@@ -103,11 +104,7 @@ export function EmptyState({
  */
 export type Wrote = 'nothing' | 'partial' | 'unknown';
 
-const WROTE: Record<Wrote, string> = {
-  nothing: 'Nothing was saved. It is safe to try again.',
-  partial: 'Some of this was saved. Check before trying again.',
-  unknown: 'We cannot tell whether this was saved. Check before trying again.',
-};
+
 
 /**
  * Something failed.
@@ -129,11 +126,18 @@ export function ErrorState({
   traceId: string;
   onRetry?: (() => void) | undefined;
 }) {
+  const t = useStrings();
+  const wrote_ = {
+    nothing: t.states.wroteNothing,
+    partial: t.states.wrotePartial,
+    unknown: t.states.wroteUnknown,
+  }[wrote];
+
   return (
     <StateFrame kind="error" mark="!" title={what}>
-      <p className="state-line ais-type-body">{WROTE[wrote]}</p>
+      <p className="state-line ais-type-body">{wrote_}</p>
       <div className="state-actions">
-        {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
+        {onRetry ? <Button onClick={onRetry}>{t.states.retry}</Button> : null}
         <TraceId value={traceId} />
       </div>
     </StateFrame>
@@ -148,6 +152,7 @@ export function ErrorState({
  */
 export function TraceId({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useStrings();
 
   return (
     <span className="trace">
@@ -155,7 +160,7 @@ export function TraceId({ value }: { value: string }) {
       <Button
         variant="secondary"
         done={copied}
-        doneLabel="Copied"
+        doneLabel={t.states.copied}
         onClick={() => {
           // No clipboard in some browsers and none at all over plain http.
           // The id is on the screen either way, which is why it is rendered as
@@ -166,7 +171,7 @@ export function TraceId({ value }: { value: string }) {
           );
         }}
       >
-        Copy trace id
+        {t.states.copyTrace}
       </Button>
     </span>
   );
@@ -196,6 +201,8 @@ export function NoPermissionState({
   /** Records the attempt. Wire it to the API; the server's record is the one that counts. */
   onRefused: () => void;
 }) {
+  const t = useStrings();
+
   // Once per refusal, not once per re-render and not twice under StrictMode's
   // double-invoked effects: a person sitting on this screen must not fill the
   // audit log by resizing their window.
@@ -206,16 +213,15 @@ export function NoPermissionState({
     onRefused();
   }, [onRefused]);
 
-  const held = roles.length > 0 ? roles.join(', ') : 'no role';
+  const held = roles.length > 0 ? roles.join(', ') : t.states.noRoleHeld;
 
   return (
-    <StateFrame kind="noPermission" mark="—" title={`You cannot open ${module}`}>
+    <StateFrame kind="noPermission" mark="—" title={t.states.cannotOpen(module)}>
       <p className="state-line ais-type-body">
-        You are signed in as <strong>{held}</strong>, and {module} is not part of that. Your school
-        decides this, not us — ask them and they can change it today.
+        {t.states.signedInAs(held)} {t.states.schoolDecides}
       </p>
       <div className="state-actions">
-        <Button onClick={onRequest}>Ask your school admin</Button>
+        <Button onClick={onRequest}>{t.states.askAdmin}</Button>
       </div>
     </StateFrame>
   );
@@ -239,15 +245,14 @@ export function OfflineBanner({
   /** Writes waiting on this device. Each replays with its idempotency key. */
   queued?: number;
 }) {
+  const t = useStrings();
   const shown = typeof since === 'string' ? since : formatSince(since);
   return (
     <div className="banner banner--offline" role="status" aria-live="polite" data-state="offline">
       <span className="banner-mark" aria-hidden="true" />
       <span className="banner-text ais-type-meta">
-        Offline. Showing what we had at {shown}.
-        {queued > 0
-          ? ` ${queued} ${queued === 1 ? 'change is' : 'changes are'} saved on this device and will send when you are back.`
-          : ' Anything you do now is saved here and sent when you are back.'}
+        {t.states.offline(shown)}{' '}
+        {queued > 0 ? t.states.offlineQueued(queued) : t.states.offlineNothing}
       </span>
     </div>
   );

@@ -9,8 +9,9 @@ import { SignInScreen } from './auth/SignInScreen.js';
 import { couldResume, ensureSession, signOut } from './auth/session.js';
 import { loadContext } from './auth/context.js';
 import type { LoadedContext } from './auth/context.js';
-import { storedLocale } from './i18n/strings.js';
+import { storeLocale, storedLocale } from './i18n/strings.js';
 import type { Locale } from './i18n/strings.js';
+import { LanguageProvider, useStrings } from './i18n/context.js';
 import { LoadingLabel, SkeletonKpi } from './components/index.js';
 import './styles.css';
 import './components/components.css';
@@ -33,6 +34,35 @@ import './auth/signin.css';
  */
 function App() {
   const [locale, setLocale] = useState<Locale>(() => storedLocale());
+
+  /*
+   * The language wraps everything, signed in or not.
+   *
+   * It is chosen on the sign-in screen and changed again from the header, and
+   * the console behind it has to be in whichever was picked. A provider inside
+   * SignedIn would have left the sign-in screen and the resuming state
+   * speaking a different language from the rest of the product.
+   */
+  return (
+    <LanguageProvider
+      locale={locale}
+      setLocale={(next) => {
+        storeLocale(next);
+        setLocale(next);
+      }}
+    >
+      <Console locale={locale} onLocale={setLocale} />
+    </LanguageProvider>
+  );
+}
+
+function Console({
+  locale,
+  onLocale,
+}: {
+  locale: Locale;
+  onLocale: (locale: Locale) => void;
+}) {
   const [context, setContext] = useState<LoadedContext | null>(null);
   const [resuming, setResuming] = useState(() => couldResume());
   const [failed, setFailed] = useState(false);
@@ -71,29 +101,35 @@ function App() {
     // Signing them out here would hide our failure behind a login box and cost
     // them their password.
     return (
-      <div className="signin">
-        <main className="signin-card">
-          <h1 className="ais-type-page-title">We could not load your school</h1>
-          <p className="signin-lead ais-type-body">
-            You are signed in; something on our side did not answer. Nothing has been changed.
-          </p>
-          <button type="button" className="signin-switch ais-type-meta" onClick={load}>
-            Try again
-          </button>
-        </main>
-      </div>
+      <ContextFailed onRetry={load} />
     );
   }
 
-  return <SignInScreen onSignedIn={load} locale={locale} onLocale={setLocale} />;
+  return <SignInScreen onSignedIn={load} locale={locale} onLocale={onLocale} />;
+}
+
+function ContextFailed({ onRetry }: { onRetry: () => void }) {
+  const t = useStrings();
+  return (
+    <div className="signin">
+      <main className="signin-card">
+        <h1 className="ais-type-page-title">{t.signIn.contextFailed}</h1>
+        <p className="signin-lead ais-type-body">{t.signIn.contextFailedLead}</p>
+        <button type="button" className="signin-switch ais-type-meta" onClick={onRetry}>
+          {t.signIn.tryAgain}
+        </button>
+      </main>
+    </div>
+  );
 }
 
 function Resuming() {
+  const t = useStrings();
   return (
     <div className="signin">
       <main className="signin-card">
         <SkeletonKpi />
-        <LoadingLabel>Signing you back in</LoadingLabel>
+        <LoadingLabel>{t.signIn.resuming}</LoadingLabel>
       </main>
     </div>
   );

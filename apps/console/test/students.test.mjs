@@ -16,6 +16,10 @@ import { createElement as h } from 'react';
 const { toStatus, countLine, placeOf, readable, StatusPill } = await import(
   '../dist-test/students/StudentsScreen.js'
 );
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+
+/** English, because these tests are about the decisions rather than the words. */
+const t = stringsFor('en');
 const { apiStudentSource, StudentsError } = await import('../dist-test/students/students.source.js');
 import { studentSource, SECTIONS, rollSize } from './fixture.mjs';
 
@@ -25,6 +29,7 @@ const page = (items, over = {}) => ({
 });
 const state = (over = {}) =>
   toStatus({
+    t,
     loaded: null,
     failure: null,
     q: '',
@@ -97,17 +102,17 @@ test('the count is of everything that matches, not of what fitted on the page', 
   // Filtering is server-side, so "10 of 156" is honest. A screen that counted
   // its own rows would say "10 of 10" and quietly lose a hundred and forty-six
   // students.
-  const line = countLine(page(Array.from({ length: 10 }, (_, i) => ({ id: i })), { total: 156 }), 1, 16);
+  const line = countLine(t, page(Array.from({ length: 10 }, (_, i) => ({ id: i })), { total: 156 }), 1, 16);
   assert.match(line, /1–10 of 156/);
 });
 
 test('a second page counts from where it starts', () => {
   const second = { ...page(Array.from({ length: 10 }, (_, i) => ({ id: i })), { total: 156, page: 2 }) };
-  assert.match(countLine(second, 2, 16), /11–20 of 156/);
+  assert.match(countLine(t, second, 2, 16), /11–20 of 156/);
 });
 
 test('one page of results does not pretend to be a range', () => {
-  assert.match(countLine(page([{ id: 'a' }, { id: 'b' }], { total: 2 }), 1, 1), /^2 ·/);
+  assert.match(countLine(t, page([{ id: 'a' }, { id: 'b' }], { total: 2 }), 1, 1), /^2 ·/);
 });
 
 // ---------------------------------------------------------------- the row
@@ -117,11 +122,11 @@ test('a student with no class says so rather than showing a gap', () => {
   // been admitted and not placed is a real and ordinary state, and the cell
   // says which it is.
   assert.equal(
-    placeOf({ admissionNo: 'ADM-1049', fullName: 'A', status: 'enrolled', className: null }),
+    placeOf({ admissionNo: 'ADM-1049', fullName: 'A', status: 'enrolled', className: null }, t),
     'Not placed yet',
   );
   assert.equal(
-    placeOf({ admissionNo: 'ADM-1042', fullName: 'A', status: 'enrolled', className: '9', sectionName: 'B' }),
+    placeOf({ admissionNo: 'ADM-1042', fullName: 'A', status: 'enrolled', className: '9', sectionName: 'B' }, t),
     '9-B',
   );
 });

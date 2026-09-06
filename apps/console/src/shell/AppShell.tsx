@@ -4,6 +4,9 @@ import { NAV } from './nav.js';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
 import { Select } from '../components/Select.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
+import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
+import type { Locale } from '../i18n/strings.js';
 
 /**
  * The frame every console screen sits in.
@@ -47,6 +50,7 @@ export function AppShell({
 function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const { school } = useTenant();
   const modules = useModules();
+  const t = useStrings();
 
   /*
    * A rail that offers Fees to somebody who will be refused is a rail that
@@ -66,7 +70,7 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <nav className="rail" aria-label="Sections">
+    <nav className="rail" aria-label={t.shell.sections}>
       <div className="rail-brand">
         <span className="rail-brand-mark" aria-hidden="true" />
         <span className="rail-brand-name">{school.name}</span>
@@ -74,7 +78,11 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
 
       {groups.map((group) => (
         <div className="rail-group" key={group.pillar}>
-          <div className="rail-pillar ais-type-section-label">{group.pillar}</div>
+          {/* The pillar's English name is its key. A translation missing from
+              the table falls back to it rather than to a blank heading. */}
+          <div className="rail-pillar ais-type-section-label">
+            {t.nav.pillars[group.pillar] ?? group.pillar}
+          </div>
           {group.items.map((item) => {
             const count = awaiting[item.label] ?? 0;
             return (
@@ -91,10 +99,10 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
                 // without this the whole rail is permanently current.
                 activeOptions={{ exact: item.to === '/' }}
               >
-                <span>{item.label}</span>
+                <span>{t.nav.items[item.label] ?? item.label}</span>
                 {/* Only things needing a human, and only when there are any. */}
                 {item.canAwait && count > 0 ? (
-                  <span className="rail-badge" aria-label={`${count} awaiting you`}>
+                  <span className="rail-badge" aria-label={t.shell.awaiting(count)}>
                     {count}
                   </span>
                 ) : null}
@@ -110,6 +118,8 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
 function Header() {
   const { school, branches, branch, setBranch, terms, term, setTerm, user } = useTenant();
   const modules = useModules();
+  const t = useStrings();
+  const language = useLanguage();
 
   return (
     <header className="header">
@@ -121,26 +131,26 @@ function Header() {
           mean every screen deciding for itself, and two screens disagreeing.
         */}
         <Select
-          label="Campus"
+          label={t.shell.campus}
           value={branch?.id ?? ''}
           onChange={(next) => setBranch(next || null)}
           // Offered as a choice, not only as placeholder text: "all campuses"
           // is the absence of a branch, which is what a school-wide grant
           // actually is - and somebody who narrowed has to be able to widen.
           clearable
-          placeholder="All campuses"
+          placeholder={t.shell.allCampuses}
           options={branches.map((b) => ({ value: b.id, label: b.name, hint: b.code }))}
         />
 
         <Select
-          label="Term"
+          label={t.shell.term}
           value={term?.id ?? ''}
           onChange={setTerm}
-          placeholder="Term"
+          placeholder={t.shell.term}
           // "No terms yet" rather than an empty menu: nothing to choose is not
           // the same as choosing nothing, and an empty box reads as a failure
           // to load.
-          emptyLabel="No terms yet"
+          emptyLabel={t.shell.noTerms}
           options={terms.map((t) => ({ value: t.id, label: t.name, hint: t.academicYear }))}
         />
       </div>
@@ -157,7 +167,7 @@ function Header() {
         <div className="header-user">
           <span className="header-user-name">{user.name}</span>
           <span className="header-user-role ais-type-section-label">
-            {user.roles.length ? user.roles.join(' · ') : 'No role'}
+            {user.roles.length ? user.roles.join(' · ') : t.shell.noRole}
           </span>
           <span className="header-user-school" title={school.slug}>
             {school.slug}
@@ -170,9 +180,23 @@ function Header() {
           page, and one buried in a menu is one nobody finds in the ten seconds
           before the next teacher sits down.
         */}
+        {/*
+          The language switch belongs where a person already is, not only on
+          the sign-in screen they saw once. Somebody handed a laptop mid-morning
+          should not have to sign out to read it.
+        */}
+        {language ? (
+          <Select
+            label={t.shell.language}
+            value={language.locale}
+            onChange={(next) => language.setLocale(next as Locale)}
+            options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
+          />
+        ) : null}
+
         {modules ? (
           <button type="button" className="header-signout ais-type-meta" onClick={modules.signOut}>
-            Sign out
+            {t.shell.signOut}
           </button>
         ) : null}
       </div>

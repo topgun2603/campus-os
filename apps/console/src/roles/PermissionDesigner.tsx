@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Pill, Screen, SkeletonRow, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
 import type { components } from '@ai-school/api-client';
 
@@ -46,6 +47,7 @@ export function PermissionDesigner({
   save?: (id: string, body: SaveBody) => Promise<Role>;
 } = {}) {
   const { user } = useTenant();
+  const t = useStrings();
   const [data, setData] = useState<RoleList | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -125,13 +127,13 @@ export function PermissionDesigner({
     ? failure === 403
       ? {
           kind: 'noPermission',
-          module: 'roles and audit',
+          module: t.roles.title.toLowerCase(),
           roles: [...user.roles],
           onRefused: () => undefined,
         }
       : {
           kind: 'error',
-          what: 'The permission matrix could not be loaded.',
+          what: t.roles.failed,
           wrote: 'nothing',
           traceId: `web_${Date.now().toString(36)}`,
           onRetry: run,
@@ -139,17 +141,14 @@ export function PermissionDesigner({
     : !data
       ? { kind: 'loading' }
       : data.items.length === 0
-        ? { kind: 'empty', what: 'This school has no roles yet', action: 'Ask us for the presets' }
+        ? { kind: 'empty', what: t.roles.noRoles, action: t.roles.askPresets }
         : { kind: 'ready' };
 
   return (
     <div className="matrix">
       <header>
-        <h1 className="ais-type-page-title">Roles</h1>
-        <p className="matrix-lead ais-type-body">
-          What each role may open, and which fields it may not see. Changing a row changes it
-          for everyone holding that role, at once.
-        </p>
+        <h1 className="ais-type-page-title">{t.roles.title}</h1>
+        <p className="matrix-lead ais-type-body">{t.roles.lead}</p>
       </header>
 
       <Screen
@@ -207,6 +206,7 @@ export function PermissionDesigner({
  * forty people cannot.
  */
 export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
+  const t = useStrings();
   return (
     <article className="matrix-role">
       <div className="matrix-role-head">
@@ -215,15 +215,13 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
           <span className="matrix-key ais-type-meta">{role.key}</span>
         </div>
         <span className="matrix-held ais-type-meta">
-          {role.grantCount === 0
-            ? 'Held by nobody'
-            : `${role.grantCount} ${role.grantCount === 1 ? 'person holds' : 'people hold'} this`}
+          {role.grantCount === 0 ? t.roles.heldByNobody : t.roles.heldBy(role.grantCount)}
         </span>
       </div>
 
       <div className="matrix-cells">
         {role.permissions.length === 0 ? (
-          <span className="ais-type-meta">Opens nothing</span>
+          <span className="ais-type-meta">{t.roles.opensNothing}</span>
         ) : (
           role.permissions.map((cell) => (
             <span key={cell.module} className="matrix-cell">
@@ -232,7 +230,7 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
               </Pill>
               {cell.deny && cell.deny.length > 0 ? (
                 <span className="matrix-deny ais-type-meta">
-                  without {cell.deny.map((f) => f.replaceAll('_', ' ')).join(', ')}
+                  {t.roles.without(cell.deny.map((f) => f.replaceAll('_', ' ')).join(', '))}
                 </span>
               ) : null}
             </span>
@@ -241,7 +239,7 @@ export function RoleCard({ role, onEdit }: { role: Role; onEdit: () => void }) {
       </div>
 
       <Button variant="secondary" onClick={onEdit}>
-        Change what {role.name} may open
+        {t.roles.edit(role.name)}
       </Button>
     </article>
   );
@@ -285,23 +283,20 @@ export function Editor({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const t = useStrings();
   return (
     <section className="matrix-editor" aria-label={`Permissions for ${role.name}`}>
       <h2 className="ais-type-card-title">{role.name}</h2>
       <p className="matrix-warn ais-type-body">
-        {role.grantCount === 0
-          ? 'Nobody holds this role, so nothing changes for anybody today.'
-          : `This changes what ${role.grantCount} ${
-              role.grantCount === 1 ? 'person' : 'people'
-            } can open, the moment you save.`}
+        {role.grantCount === 0 ? t.roles.affectsNobody : t.roles.affects(role.grantCount)}
       </p>
 
       <table className="matrix-table">
         <thead>
           <tr>
-            <th className="ais-type-section-label">Module</th>
-            <th className="ais-type-section-label">Level</th>
-            <th className="ais-type-section-label">Cannot see</th>
+            <th className="ais-type-section-label">{t.roles.colModule}</th>
+            <th className="ais-type-section-label">{t.roles.colLevel}</th>
+            <th className="ais-type-section-label">{t.roles.colHidden}</th>
           </tr>
         </thead>
         <tbody>
@@ -348,21 +343,21 @@ export function Editor({
       </table>
 
       <label className="matrix-reason">
-        <span className="ais-type-section-label">Why (optional, but it goes on the record)</span>
+        <span className="ais-type-section-label">{t.roles.why}</span>
         <input
           className="matrix-reason-input ais-type-body"
           value={reason}
           onChange={(e) => onReason(e.target.value)}
-          placeholder="Heads of year need attendance across their whole form"
+          placeholder={t.roles.whyPlaceholder}
         />
       </label>
 
       <div className="matrix-actions">
         <Button onClick={onSave} disabled={saving}>
-          {saving ? 'Saving' : 'Save this row'}
+          {saving ? t.roles.saving : t.roles.save}
         </Button>
         <Button variant="secondary" onClick={onCancel}>
-          Cancel
+          {t.roles.cancel}
         </Button>
       </div>
     </section>

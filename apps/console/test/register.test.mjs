@@ -144,11 +144,13 @@ const row = (state) =>
 
 test('a row shows all three states, not a dropdown', async () => {
   // A select is two taps and a scroll before you can even see the options, and
-  // this is used one-handed while the other hand holds a book.
+  // this is used one-handed while the other hand holds a book. The words are
+  // the reader's language now, so the test asks for the capitalised ones the
+  // strings table carries rather than the enum values behind them.
   const html = row('present');
-  assert.match(html, /present/);
-  assert.match(html, /absent/);
-  assert.match(html, /late/);
+  assert.match(html, /Present/);
+  assert.match(html, /Absent/);
+  assert.match(html, /Late/);
   assert.ok(!html.includes('<select'));
 });
 

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DataTable, Pill, Screen, Select, SkeletonRow } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useStrings } from '../i18n/context.js';
+import type { Strings } from '../i18n/strings.js';
 import { StudentsError } from './students.source.js';
 import type { ClassOption, StudentPage, StudentSource, StudentSummary } from './students.source.js';
 
@@ -38,6 +40,7 @@ interface Loaded {
 
 export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}` }: StudentsScreenProps) {
   const { user, branches } = useTenant();
+  const t = useStrings();
   const branchName = useCallback(
     (id: string) => branches.find((b) => b.id === id)?.name ?? 'Another campus',
     [branches],
@@ -108,7 +111,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
   useEffect(load, [load]);
 
-  const status = toStatus({ loaded, failure, q, sectionId, roles: user.roles, onRetry: load, onClear: () => {
+  const status = toStatus({ t, loaded, failure, q, sectionId, roles: user.roles, onRetry: load, onClear: () => {
     setText('');
     setQ('');
     setSectionId(null);
@@ -135,7 +138,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         // anybody clicked it - the id and the ORDER BY have to be the same
         // word.
         id: 'name',
-        header: 'Student',
+        header: t.students.colStudent,
         cell: ({ row }) => (
           <span className="students-cell">
             <span className="ais-type-row-title">{row.original.fullName}</span>
@@ -145,35 +148,35 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       },
       {
         id: 'class',
-        header: 'Class',
-        cell: ({ row }) => placeOf(row.original),
+        header: t.students.colClass,
+        cell: ({ row }) => placeOf(row.original, t),
       },
       {
         id: 'status',
-        header: 'Status',
+        header: t.students.colStatus,
         // Only an unusual status gets a badge. Nineteen hundred rows each
         // saying "enrolled" hides the one that says "suspended".
         cell: ({ row }) => <StatusPill status={row.original.status} />,
       },
     ],
-    [],
+    [t],
   );
 
   return (
     <div className="students">
       <header className="students-head">
         <div className="students-title">
-          <h1 className="ais-type-page-title">Student records</h1>
-          <p className="students-count ais-type-body">{countLine(loaded, page, lastPage)}</p>
+          <h1 className="ais-type-page-title">{t.students.title}</h1>
+          <p className="students-count ais-type-body">{countLine(t, loaded, page, lastPage)}</p>
         </div>
         <label className="students-search">
-          <span className="sr-only">Search students</span>
+          <span className="sr-only">{t.students.search}</span>
           <input
             className="students-search-input ais-type-body"
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Search name or admission number"
+            placeholder={t.students.search}
           />
         </label>
       </header>
@@ -187,14 +190,14 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             four sections and at ninety.
           */}
           <Select
-            label="Class"
+            label={t.students.classFilter}
             value={sectionId ?? ''}
             onChange={(next) => {
               setSectionId(next || null);
               setPage(1);
             }}
             clearable
-            placeholder="All classes"
+            placeholder={t.students.allClasses}
             options={classes.map((c) => ({
               value: c.id,
               label: c.label,
@@ -216,7 +219,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         }
       >
         <DataTable
-          label="Students"
+          label={t.students.title}
           columns={columns}
           data={items}
           onRow={(s) => {
@@ -246,8 +249,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
         {loaded && loaded.page.withheldFields.length > 0 ? (
           <p className="students-withheld ais-type-meta">
-            {readable(loaded.page.withheldFields)} {loaded.page.withheldFields.length === 1 ? 'is' : 'are'}{' '}
-            hidden by your role, not empty. Your school admin can change that.
+            {t.students.withheld(readable(loaded.page.withheldFields))}
           </p>
         ) : null}
 
@@ -264,6 +266,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
  * roster and an empty search are two different sentences.
  */
 export function toStatus({
+  t,
   loaded,
   failure,
   q,
@@ -272,6 +275,7 @@ export function toStatus({
   onRetry,
   onClear,
 }: {
+  t: Strings;
   loaded: Loaded | null;
   failure: { status: number } | null;
   q: string;
@@ -286,14 +290,14 @@ export function toStatus({
     if (failure.status === 403) {
       return {
         kind: 'noPermission',
-        module: 'student records',
+        module: t.students.title.toLowerCase(),
         roles: [...roles],
         onRefused: () => undefined,
       };
     }
     return {
       kind: 'error',
-      what: 'Students could not be loaded.',
+      what: t.students.failed,
       // A list is a read. Nothing was written, and saying so is free.
       wrote: 'nothing',
       traceId: traceId(),
@@ -310,29 +314,33 @@ export function toStatus({
           // Not "no students". There are students; none of them match, and the
           // reader needs to know which of those two it is.
           kind: 'empty',
-          what: q ? `No student matches “${q}”.` : 'No student in that class.',
-          action: 'Clear the search',
+          what: q ? t.students.noMatch(q) : t.students.noneInClass,
+          action: t.students.clearSearch,
           onAction: onClear,
         }
       : {
           kind: 'empty',
-          what: 'No students on the roll yet',
-          action: 'Add a student',
-          importPath: 'Import from a spreadsheet',
+          what: t.students.emptyRoll,
+          action: t.students.addStudent,
+          importPath: t.states.importFrom,
         };
   }
 
   return { kind: 'ready' };
 }
 
-export function countLine(loaded: Loaded | null, page: number, lastPage: number): string {
-  if (!loaded) return 'Loading the roll';
+export function countLine(
+  t: Strings,
+  loaded: Loaded | null,
+  page: number,
+  lastPage: number,
+): string {
+  if (!loaded) return t.students.loadingRoll;
   const { items, total } = loaded.page;
-  if (total === 0) return 'Nothing to show';
+  if (total === 0) return t.students.nothingToShow;
   const from = (page - 1) * PAGE_SIZE + 1;
   const to = from + items.length - 1;
-  const range = lastPage > 1 ? `${from}–${to} of ${total}` : `${total}`;
-  return `${range} · click a row to open the profile`;
+  return lastPage > 1 ? t.students.counted(from, to, total) : t.students.countedAll(total);
 }
 
 /**
@@ -342,8 +350,8 @@ export function countLine(loaded: Loaded | null, page: number, lastPage: number)
  * not yet placed is a real and ordinary state, and the table says so in the
  * cell rather than leaving it for the reader to guess.
  */
-export function placeOf(s: StudentSummary): string {
-  if (!s.className) return 'Not placed yet';
+export function placeOf(s: StudentSummary, t: Strings): string {
+  if (!s.className) return t.students.notPlaced;
   return `${s.className}${s.sectionName ? `-${s.sectionName}` : ''}`;
 }
 

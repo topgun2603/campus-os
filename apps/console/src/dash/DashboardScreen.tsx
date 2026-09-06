@@ -8,6 +8,7 @@ import {
   type ScreenStatus,
 } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
 import type { components } from '@ai-school/api-client';
 
@@ -31,6 +32,7 @@ type Missing = components['schemas']['UnavailablePanel'];
  */
 export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<DashSummary> }) {
   const { user, school } = useTenant();
+  const t = useStrings();
   const [data, setData] = useState<DashSummary | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
 
@@ -53,13 +55,15 @@ export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<
     : failure === 403
       ? {
           kind: 'noPermission',
-          module: 'the dashboard',
+          // The rail's own word for this screen, so a refusal names the thing
+          // the person clicked rather than an internal module key.
+          module: (t.nav.items['Dashboard'] ?? 'Dashboard').toLowerCase(),
           roles: [...user.roles],
           onRefused: () => undefined,
         }
       : {
           kind: 'error',
-          what: 'The dashboard could not be loaded.',
+          what: t.dash.failed,
           wrote: 'nothing',
           traceId: `web_${Date.now().toString(36)}`,
           onRetry: run,
@@ -70,7 +74,7 @@ export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<
       <header className="dash-head">
         <h1 className="ais-type-page-title">{school.name}</h1>
         <p className="dash-asof ais-type-body">
-          {data ? `As at ${data.asOf}` : 'Today'}
+          {data ? t.dash.asAt(data.asOf) : t.dash.today}
         </p>
       </header>
 
@@ -119,12 +123,13 @@ export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<
  * one grey card would send every reader to the wrong person.
  */
 export function MissingCard({ panel }: { panel: Missing }) {
+  const t = useStrings();
   const why =
     panel.reason === 'no_permission'
-      ? 'Not part of your role.'
+      ? t.dash.notYours
       : panel.reason === 'module_off'
-        ? 'Your school has not switched this on.'
-        : `Not built yet — ${panel.item ?? 'no item'}.`;
+        ? t.dash.notBought
+        : t.dash.notBuilt(panel.item ?? 'no item');
 
   return (
     <article className="kpi dash-missing" data-reason={panel.reason}>
@@ -143,19 +148,20 @@ export function MissingCard({ panel }: { panel: Missing }) {
  * hovering - which is how it will be read on a phone.
  */
 export function AttendanceChart({ points }: { points: readonly Point[] }) {
+  const t = useStrings();
   if (points.length === 0) {
     return (
-      <InkPanel kind="live" title="Attendance">
-        <span className="ais-type-body">
-          No registers have been marked yet. They appear here the day somebody submits one.
-        </span>
+      <InkPanel kind="live" title={t.register.title}>
+        <span className="ais-type-body">{t.dash.noRegisters}</span>
       </InkPanel>
     );
   }
 
   return (
-    <section className="dash-chart" aria-label="Attendance by day">
-      <h2 className="ais-type-section-label dash-chart-title">Attendance · last {points.length} school days</h2>
+    <section className="dash-chart" aria-label={t.dash.attendanceTitle(points.length)}>
+      <h2 className="ais-type-section-label dash-chart-title">
+        {t.dash.attendanceTitle(points.length)}
+      </h2>
       <div className="dash-bars">
         {points.map((point) => (
           <motion.div

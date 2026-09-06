@@ -200,12 +200,13 @@ test('the SSO buttons are present and disabled rather than hidden', async () => 
   assert.equal((html.match(/disabled=""/g) ?? []).length, 2);
 });
 
-test('the language switch says how far the translation goes', async () => {
-  // A switch that changed one screen and silently left the rest in English
-  // would be worse than none.
+test('the language switch no longer apologises for the console behind it', async () => {
+  // It said "sign-in only for now" because that was true. S1-WEB-11 made the
+  // rest of the console follow, so the caveat is gone rather than left to rot.
   const html = render();
-  assert.match(html, /Sign-in only for now/);
-  assert.match(html, /S1-WEB-11/);
+  assert.ok(!html.includes('Sign-in only'));
+  assert.ok(!html.includes('S1-WEB-11'));
+  assert.match(html, /Language|भाषा/);
 });
 
 test('every language is named in its own script', async () => {
@@ -229,15 +230,32 @@ test('the whole screen changes language, not just its title', async () => {
 
 // ------------------------------------------------------------- the strings
 
-test('every string exists in every language', async () => {
+test('every string exists in every language, at every depth', async () => {
   // The table is typed, so a missing key is a compile error rather than an
-  // identifier rendered in front of a parent. This is the runtime half.
-  const en = stringsFor('en');
-  for (const code of LOCALES) {
-    const other = stringsFor(code);
-    for (const key of Object.keys(en)) {
-      assert.ok(other[key], `${code} is missing ${key}`);
+  // identifier rendered in front of a parent. This is the runtime half, and it
+  // walks the namespaces rather than only their top level - the whole point of
+  // splitting them was that one flat object was unreadable, and an unreadable
+  // object is where a gap hides.
+  const walk = (a, b, path = '') => {
+    for (const [key, value] of Object.entries(a)) {
+      const here = path ? `${path}.${key}` : key;
+      assert.ok(b[key] !== undefined, `missing ${here}`);
+      if (value && typeof value === 'object' && !Array.isArray(value)) walk(value, b[key], here);
+      else assert.equal(typeof b[key], typeof value, `${here} changed shape`);
     }
+  };
+  for (const code of LOCALES) walk(stringsFor('en'), stringsFor(code));
+});
+
+test('a parameterised string is a function in every language', async () => {
+  // Not a template with a placeholder: "1 person holds this" and "4 people
+  // hold this" are not one sentence with a variable in it, and Hindi does not
+  // divide them where English does.
+  for (const code of LOCALES) {
+    const t = stringsFor(code);
+    assert.equal(typeof t.roles.heldBy, 'function');
+    assert.notEqual(t.roles.heldBy(1), t.roles.heldBy(4));
+    assert.match(t.roles.heldBy(4), /4/);
   }
 });
 
@@ -245,17 +263,17 @@ test('no error message blames the reader or their connection', async () => {
   // Same rule as the error screen state. It is usually our fault, and telling
   // people their internet is bad teaches them the software is unreliable.
   for (const code of LOCALES) {
-    const s = stringsFor(code);
+    const s = stringsFor(code).signIn;
     assert.ok(!/your (internet|connection|network)|check your/i.test(s.unreachable));
   }
   // And the English one says the thing that actually matters to somebody
   // standing at a login box.
-  assert.match(stringsFor('en').unreachable, /have not been sent/);
+  assert.match(stringsFor('en').signIn.unreachable, /have not been sent/);
 });
 
 test('a wrong password and a wrong school give the same message', async () => {
   // Saying which half was wrong tells somebody guessing which half to keep.
-  const s = stringsFor('en');
+  const s = stringsFor('en').signIn;
   assert.match(s.wrongDetails, /do not go together/);
 });
 
@@ -271,4 +289,46 @@ test('the browser’s language is the default, and a choice beats it', async () 
   store.clear();
   setNavigator({ languages: ['fr-FR'], language: 'fr-FR' });
   assert.equal(storedLocale(), 'en');
+});
+
+// ------------------------------------------------------- the whole console
+
+test('the console follows the language, not only sign-in', async () => {
+  // S1-WEB-04 shipped a switch that changed one screen. This is the item that
+  // made the rest follow, so the thing worth asserting is that a screen deep
+  // inside the shell renders in the chosen language at all.
+  const { LanguageProvider } = await import('../dist-test/i18n/context.js');
+  const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+  const { StudentsScreen } = await import('../dist-test/students/StudentsScreen.js');
+  const { tenant } = await import('./fixture.mjs');
+
+  const screen = (locale) =>
+    renderToStaticMarkup(
+      h(
+        LanguageProvider,
+        { locale, setLocale: () => {} },
+        h(
+          TenantProvider,
+          { value: tenant() },
+          h(StudentsScreen, {
+            source: { list: () => new Promise(() => {}), classes: () => Promise.resolve([]) },
+          }),
+        ),
+      ),
+    );
+
+  assert.match(screen('en'), /Student records/);
+  assert.match(screen('hi'), /विद्यार्थी रिकॉर्ड/);
+  assert.ok(!screen('hi').includes('Student records'));
+});
+
+test('a screen with no provider is in English rather than broken', async () => {
+  // The opposite decision from useTenant, and for the opposite reason: a
+  // button in English is a button somebody can still read, and a missing
+  // provider must never be the thing that stops a teacher marking a register.
+  const { useStrings } = await import('../dist-test/i18n/context.js');
+  function Probe() {
+    return h('span', null, useStrings().register.submit);
+  }
+  assert.match(renderToStaticMarkup(h(Probe, null)), /Submit the register/);
 });

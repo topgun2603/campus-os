@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useStrings } from '../i18n/context.js';
 
 /**
  * "Skeletons mirror the final layout, so nothing shifts when data lands."
@@ -60,10 +61,11 @@ export function SkeletonKpi() {
  * six grey rectangles would be describing the wait rather than reporting it.
  * This says it once, politely, and the screen puts it beside its skeletons.
  */
-export function LoadingLabel({ children = 'Loading' }: { children?: string }) {
+export function LoadingLabel({ children }: { children?: string }) {
+  const t = useStrings();
   return (
     <span className="skeleton-label ais-type-meta" role="status" aria-live="polite">
-      {children}
+      {children ?? t.states.loading}
     </span>
   );
 }

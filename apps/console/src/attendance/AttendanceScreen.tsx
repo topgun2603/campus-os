@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Pill, Screen, Select, SkeletonRow, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
 import { enqueue, dequeue, flush, queued, send } from './queue.js';
 import type { Batch } from './queue.js';
@@ -39,6 +40,7 @@ export function AttendanceScreen({
   online?: () => boolean;
 } = {}) {
   const { user } = useTenant();
+  const t = useStrings();
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [roster, setRoster] = useState<Roster | null>(null);
@@ -108,13 +110,13 @@ export function AttendanceScreen({
     ? failure === 403
       ? {
           kind: 'noPermission',
-          module: 'attendance',
+          module: t.register.title.toLowerCase(),
           roles: [...user.roles],
           onRefused: () => undefined,
         }
       : {
           kind: 'error',
-          what: 'The roster could not be loaded.',
+          what: t.register.failed,
           wrote: 'nothing',
           traceId: `web_${Date.now().toString(36)}`,
           onRetry: load,
@@ -124,8 +126,8 @@ export function AttendanceScreen({
       : roster.students.length === 0
         ? {
             kind: 'empty',
-            what: 'Nobody is in this class yet',
-            action: 'Open student records',
+            what: t.register.nobodyHere,
+            action: t.register.openStudents,
           }
         : { kind: 'ready' };
 
@@ -141,16 +143,16 @@ export function AttendanceScreen({
     <div className="register">
       <header className="register-head">
         <div>
-          <h1 className="ais-type-page-title">Attendance</h1>
+          <h1 className="ais-type-page-title">{t.register.title}</h1>
           <p className="register-day ais-type-body">{today}</p>
         </div>
         {roster && roster.sections.length > 0 ? (
           <Select
-            label="Class"
+            label={t.register.classLabel}
             value={sectionId ?? ''}
             onChange={(next) => setSectionId(next || null)}
             clearable
-            placeholder="Everyone you teach"
+            placeholder={t.register.everyone}
             options={roster.sections.map((s) => ({ value: s.id, label: s.label }))}
           />
         ) : null}
@@ -170,9 +172,9 @@ export function AttendanceScreen({
         {roster ? (
           <>
             <div className="register-counts">
-              <Pill tone="paid">{counts.present} present</Pill>
-              <Pill tone="highRisk">{counts.absent} absent</Pill>
-              <Pill tone="pending">{counts.late} late</Pill>
+              <Pill tone="paid">{t.register.present(counts.present)}</Pill>
+              <Pill tone="highRisk">{t.register.absent(counts.absent)}</Pill>
+              <Pill tone="pending">{t.register.late(counts.late)}</Pill>
             </div>
 
             <ul className="register-list">
@@ -189,17 +191,16 @@ export function AttendanceScreen({
             <div className="register-submit">
               <Button
                 done={done}
-                doneLabel="Register sent"
+                doneLabel={t.register.sent}
                 onClick={() => {
                   void submitRegister();
                 }}
               >
-                Submit the register
+                {t.register.submit}
               </Button>
               {waiting > 0 ? (
                 <span className="register-waiting ais-type-meta" role="status">
-                  {waiting === 1 ? 'One register is' : `${waiting} registers are`} saved on this
-                  device and will send when you are back.
+                  {t.register.waiting(waiting)}
                 </span>
               ) : null}
             </div>
@@ -226,6 +227,13 @@ export function RegisterRow({
   state: State;
   onState: (state: State) => void;
 }) {
+  const t = useStrings();
+  const labels: Record<State, string> = {
+    present: t.register.statePresent,
+    absent: t.register.stateAbsent,
+    late: t.register.stateLate,
+  };
+
   return (
     <li className="register-row">
       <span className="register-name">
@@ -241,7 +249,7 @@ export function RegisterRow({
             aria-pressed={state === option}
             onClick={() => onState(option)}
           >
-            {option}
+            {labels[option]}
           </button>
         ))}
       </span>

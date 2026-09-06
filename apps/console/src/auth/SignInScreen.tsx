@@ -51,7 +51,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
       // Never "check your connection": it is usually our fault and it teaches
       // people the software is unreliable. What matters to somebody standing
       // at a login box is that their password did not go anywhere.
-      setError(t.unreachable);
+      setError(t.signIn.unreachable);
       return null;
     }
   };
@@ -71,7 +71,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
 
   const submitPassword = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!slug.trim()) return setError(t.needSchool);
+    if (!slug.trim()) return setError(t.signIn.needSchool);
     setBusy(true);
     setError(null);
     const response = await post('/v1/auth/password', {
@@ -83,13 +83,13 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
     if (!response) return;
     // One message for a wrong school, a wrong address and a wrong password.
     // Saying which was wrong tells somebody guessing which half to keep.
-    if (!response.ok) return setError(t.wrongDetails);
+    if (!response.ok) return setError(t.signIn.wrongDetails);
     await finish(response);
   };
 
   const requestCode = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!slug.trim()) return setError(t.needSchool);
+    if (!slug.trim()) return setError(t.signIn.needSchool);
     setBusy(true);
     setError(null);
     const response = await post('/v1/auth/otp/request', {
@@ -114,7 +114,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
     });
     setBusy(false);
     if (!response) return;
-    if (!response.ok) return setError(t.wrongDetails);
+    if (!response.ok) return setError(t.signIn.wrongDetails);
     await finish(response);
   };
 
@@ -126,8 +126,8 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h1 className="ais-type-page-title">{t.signInTitle}</h1>
-        <p className="signin-lead ais-type-body">{t.signInLead}</p>
+        <h1 className="ais-type-page-title">{t.signIn.title}</h1>
+        <p className="signin-lead ais-type-body">{t.signIn.lead}</p>
 
         <form
           className="signin-form"
@@ -143,7 +143,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                 : requestCode(event));
           }}
         >
-          <Field label={t.school} hint={t.schoolHint}>
+          <Field label={t.signIn.school} hint={t.signIn.schoolHint}>
             <input
               className="signin-input ais-type-body"
               value={slug}
@@ -155,7 +155,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
 
           {mode === 'password' ? (
             <>
-              <Field label={t.email}>
+              <Field label={t.signIn.email}>
                 <input
                   className="signin-input ais-type-body"
                   type="email"
@@ -164,7 +164,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                   autoComplete="username"
                 />
               </Field>
-              <Field label={t.password}>
+              <Field label={t.signIn.password}>
                 <input
                   className="signin-input ais-type-body"
                   type="password"
@@ -176,7 +176,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
             </>
           ) : (
             <>
-              <Field label={t.phone}>
+              <Field label={t.signIn.phone}>
                 <input
                   className="signin-input ais-type-body"
                   type="tel"
@@ -187,7 +187,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
                 />
               </Field>
               {sent ? (
-                <Field label={t.code} hint={t.codeSent}>
+                <Field label={t.signIn.code} hint={t.signIn.codeSent}>
                   <input
                     className="signin-input ais-type-body"
                     inputMode="numeric"
@@ -207,7 +207,7 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
           ) : null}
 
           <Button type="submit" disabled={busy}>
-            {busy ? t.signingIn : mode === 'password' ? t.signIn : sent ? t.verify : t.sendCode}
+            {busy ? t.signIn.signingIn : mode === 'password' ? t.signIn.signIn : sent ? t.signIn.verify : t.signIn.sendCode}
           </Button>
         </form>
 
@@ -220,11 +220,11 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
             setError(null);
           }}
         >
-          {mode === 'password' ? t.useCode : t.usePassword}
+          {mode === 'password' ? t.signIn.useCode : t.signIn.usePassword}
         </button>
 
         <section className="signin-sso">
-          <h2 className="ais-type-section-label">{t.ssoTitle}</h2>
+          <h2 className="ais-type-section-label">{t.signIn.ssoTitle}</h2>
           <div className="signin-sso-row">
             {/*
               Present and disabled, not hidden. A school that was promised
@@ -238,13 +238,13 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
               Microsoft
             </Button>
           </div>
-          <p className="signin-note ais-type-meta">{t.ssoNotReady}</p>
+          <p className="signin-note ais-type-meta">{t.signIn.ssoNotReady}</p>
         </section>
 
         <section className="signin-lang">
-          <span className="ais-type-section-label">{t.languageLabel}</span>
+          <span className="ais-type-section-label">{t.signIn.languageLabel}</span>
           <Select
-            label={t.languageLabel}
+            label={t.signIn.languageLabel}
             value={locale}
             onChange={(next) => {
               storeLocale(next as Locale);
@@ -252,7 +252,6 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
             }}
             options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
           />
-          <p className="signin-note ais-type-meta">{t.languagePartial}</p>
         </section>
       </motion.main>
     </div>

@@ -11,6 +11,7 @@ import {
   type ScreenStatus,
 } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useStrings } from '../i18n/context.js';
 import { api, baseUrl } from '../auth/session.js';
 import type { components } from '@ai-school/api-client';
 
@@ -43,6 +44,7 @@ export interface Filters {
 
 export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScreenProps = {}) {
   const { user } = useTenant();
+  const t = useStrings();
   const [filters, setFilters] = useState<Filters>({ entity: '', actor: '' });
   const [page, setPage] = useState<Page | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
@@ -82,7 +84,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
     () => [
       {
         id: 'what',
-        header: 'What happened',
+        header: t.audit.colWhat,
         cell: ({ row }) => (
           <span className="audit-what ais-type-row-title">
             {row.original.summary ?? row.original.action}
@@ -91,14 +93,14 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
       },
       {
         id: 'when',
-        header: 'When',
+        header: t.audit.colWhen,
         cell: ({ row }) => (
           <span className="audit-when ais-type-meta">{when(row.original.occurredAt)}</span>
         ),
       },
       {
         id: 'who',
-        header: 'Who',
+        header: t.audit.colWho,
         cell: ({ row }) => (
           <span className="audit-who">
             {row.original.actorLabel ?? row.original.actorKind}
@@ -110,20 +112,22 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
       },
       { id: 'kind', header: '', cell: ({ row }) => <ActorPill entry={row.original} /> },
     ],
-    [],
+    [t],
   );
+
+  const dashboard = t.nav.items['Dashboard'] ?? 'Dashboard';
 
   const status: ScreenStatus = failure
     ? failure === 403
       ? {
           kind: 'noPermission',
-          module: 'roles and audit',
+          module: t.audit.title.toLowerCase(),
           roles: [...user.roles],
           onRefused: () => undefined,
         }
       : {
           kind: 'error',
-          what: 'The audit trail could not be loaded.',
+          what: t.audit.failed,
           wrote: 'nothing',
           traceId: `web_${Date.now().toString(36)}`,
           onRetry: run,
@@ -134,10 +138,8 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         ? {
             kind: 'empty',
             what:
-              filters.entity || filters.actor
-                ? 'Nothing matches those filters'
-                : 'Nothing has happened yet',
-            action: filters.entity || filters.actor ? 'Clear the filters' : 'Open the dashboard',
+              filters.entity || filters.actor ? t.audit.noMatch : t.audit.nothingYet,
+            action: filters.entity || filters.actor ? t.audit.clearFilters : dashboard,
             onAction: () => setFilters({ entity: '', actor: '' }),
           }
         : { kind: 'ready' };
@@ -145,11 +147,8 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
   return (
     <div className="audit">
       <header className="audit-head">
-        <h1 className="ais-type-page-title">Roles &amp; audit</h1>
-        <p className="audit-lead ais-type-body">
-          Every change, who made it, and what it changed from. Append-only: a wrong record is
-          corrected by a new one, never by editing the old.
-        </p>
+        <h1 className="ais-type-page-title">{t.audit.title}</h1>
+        <p className="audit-lead ais-type-body">{t.audit.lead}</p>
       </header>
 
       <ExportPanel />
@@ -158,16 +157,16 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
 
       <div className="audit-filters">
         <Select
-          label="Kind of record"
+          label={t.audit.kind}
           value={filters.entity}
           onChange={(entity) => setFilters({ ...filters, entity })}
           clearable
-          placeholder="Everything"
+          placeholder={t.audit.everything}
           options={[
-            { value: 'student', label: 'Students' },
-            { value: 'attendance_batch', label: 'Attendance' },
-            { value: 'app_user', label: 'People' },
-            { value: 'role_grant', label: 'Roles' },
+            { value: 'student', label: t.audit.kindStudents },
+            { value: 'attendance_batch', label: t.audit.kindAttendance },
+            { value: 'app_user', label: t.audit.kindPeople },
+            { value: 'role_grant', label: t.audit.kindRoles },
           ]}
         />
       </div>
@@ -184,7 +183,7 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
       >
         {page ? (
           <DataTable
-            label="Audit trail"
+            label={t.audit.title}
             columns={columns}
             data={page.items}
             onRow={(entry) => {
@@ -197,7 +196,12 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
              * jumped around, and a total for it would be a count over a
              * partitioned table that changes while you read it.
              */
-            pager={{ kind: 'more', hasMore: Boolean(page.nextCursor), onMore: more }}
+            pager={{
+              kind: 'more',
+              hasMore: Boolean(page.nextCursor),
+              onMore: more,
+              label: t.audit.showOlder,
+            }}
           />
         ) : null}
       </Screen>
@@ -225,24 +229,22 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
  */
 export function ExportPanel({ start = beginDownload }: { start?: () => void } = {}) {
   const [asked, setAsked] = useState(false);
+  const t = useStrings();
   return (
     <section className="audit-export">
       <div>
-        <h2 className="ais-type-card-title">Take a copy of everything</h2>
-        <p className="ais-type-meta">
-          Every record this school holds, as one file, now. Credentials and sessions are left
-          out — they are how we check who somebody is, not something you hold.
-        </p>
+        <h2 className="ais-type-card-title">{t.audit.exportTitle}</h2>
+        <p className="ais-type-meta">{t.audit.exportLead}</p>
       </div>
       <Button
         done={asked}
-        doneLabel="Download started"
+        doneLabel={t.audit.exportStarted}
         onClick={() => {
           start();
           setAsked(true);
         }}
       >
-        Export everything
+        {t.audit.exportAction}
       </Button>
     </section>
   );
@@ -280,9 +282,12 @@ function NotYet() {
  * alike is a trail that cannot show it held.
  */
 export function ActorPill({ entry }: { entry: Entry }) {
-  if (entry.impersonatedBy) return <Pill tone="highRisk">impersonated</Pill>;
+  const t = useStrings();
+  if (entry.impersonatedBy) return <Pill tone="highRisk">{t.audit.impersonated}</Pill>;
+  // "AI" is left as it is. It is the same two letters in both languages, and
+  // it is the one badge that has to be recognised at a glance in either.
   if (entry.actorKind === 'ai') return <Pill tone="selected">AI</Pill>;
-  if (entry.actorKind === 'system') return <Pill tone="skipped">system</Pill>;
+  if (entry.actorKind === 'system') return <Pill tone="skipped">{t.audit.system}</Pill>;
   return null;
 }
 
@@ -295,6 +300,7 @@ export function ActorPill({ entry }: { entry: Entry }) {
  * reason the endpoint returns withheldFields at all.
  */
 export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () => void }) {
+  const t = useStrings();
   return (
     <motion.aside
       className="audit-detail"
@@ -313,39 +319,37 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
           </p>
         </div>
         <Button variant="secondary" onClick={onClose}>
-          Close
+          {t.audit.close}
         </Button>
       </header>
 
       {detail.reason ? (
         <p className="audit-reason ais-type-body">
-          <strong>Reason given:</strong> {detail.reason}
+          <strong>{t.audit.reasonGiven}</strong> {detail.reason}
         </p>
       ) : null}
 
       {!detail.valuesVisible ? (
         <p className="audit-withheld ais-type-body">
-          {detail.withheldReason === 'no_permission'
-            ? 'This change is in a module your role does not include, so its values are not shown. The event itself is.'
-            : 'This kind of record has no reader yet, so its values are not shown.'}
+          {detail.withheldReason === 'no_permission' ? t.audit.noValues : t.audit.noReader}
         </p>
       ) : detail.changes.length === 0 ? (
-        <p className="audit-withheld ais-type-body">Nothing was recorded for this event.</p>
+        <p className="audit-withheld ais-type-body">{t.audit.nothingRecorded}</p>
       ) : (
         <table className="audit-diff">
           <thead>
             <tr>
-              <th className="ais-type-section-label">Field</th>
-              <th className="ais-type-section-label">Before</th>
-              <th className="ais-type-section-label">After</th>
+              <th className="ais-type-section-label">{t.audit.colField}</th>
+              <th className="ais-type-section-label">{t.audit.colBefore}</th>
+              <th className="ais-type-section-label">{t.audit.colAfter}</th>
             </tr>
           </thead>
           <tbody>
             {detail.changes.map((change) => (
               <tr key={change.field}>
                 <td className="ais-type-row-title">{change.field}</td>
-                <td className="audit-was ais-type-body">{show(change.before)}</td>
-                <td className="ais-type-body">{show(change.after)}</td>
+                <td className="audit-was ais-type-body">{show(change.before, t.audit.empty)}</td>
+                <td className="ais-type-body">{show(change.after, t.audit.empty)}</td>
               </tr>
             ))}
           </tbody>
@@ -354,9 +358,7 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
 
       {detail.withheldFields.length > 0 ? (
         <p className="audit-withheld ais-type-meta">
-          {detail.withheldFields.join(', ')} {detail.withheldFields.length === 1 ? 'is' : 'are'}{' '}
-          hidden by your role, not empty. Whether {detail.withheldFields.length === 1 ? 'it' : 'they'}{' '}
-          changed is not shown either.
+          {t.audit.hidden(detail.withheldFields.join(', '), detail.withheldFields.length > 1)}
         </p>
       ) : null}
     </motion.aside>
@@ -364,10 +366,10 @@ export function DetailPanel({ detail, onClose }: { detail: Detail; onClose: () =
 }
 
 /** A value as a person reads it, not as JSON prints it. */
-function show(value: unknown): string {
+function show(value: unknown, empty: string): string {
   if (value === undefined) return '—';
-  if (value === null) return 'empty';
-  if (typeof value === 'string') return value === '' ? 'empty' : value;
+  if (value === null) return empty;
+  if (typeof value === 'string') return value === '' ? empty : value;
   return JSON.stringify(value);
 }
 
