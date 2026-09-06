@@ -406,7 +406,7 @@ export class AuthService {
     device: DeviceInfo,
     action = 'auth.signed_in',
   ): Promise<TokenPair> {
-    const branches = await this.branchesFor(client, user.id);
+    const { branches, roles } = await this.grantsFor(client, user.id);
 
     // The tenant leads the token so that refresh can find the right school
     // before it has any context to query with.
@@ -437,6 +437,7 @@ export class AuthService {
       sid: sessionId,
       name: user.full_name,
       branches,
+      roles,
     });
 
     audit({
@@ -450,20 +451,33 @@ export class AuthService {
   }
 
   /**
-   * Which campuses this person may act in, resolved once at sign-in rather than
-   * on every request. A grant with no branch means the whole school.
+   * What this person holds, resolved once at sign-in rather than on every
+   * request. A grant with no branch means the whole school.
+   *
+   * Expired and not-yet-valid grants are excluded here, which is the only place
+   * that window is applied - a substitute teacher's access ends when their next
+   * token is issued, not when someone remembers to remove the row.
    */
-  private async branchesFor(client: PoolClient, userId: string): Promise<'*' | string[]> {
-    const { rows } = await client.query<{ branch_id: string | null }>(
-      `SELECT DISTINCT branch_id FROM role_grant
-        WHERE user_id = $1
-          AND valid_from <= now()
-          AND (valid_until IS NULL OR valid_until > now())`,
+  private async grantsFor(
+    client: PoolClient,
+    userId: string,
+  ): Promise<{ branches: '*' | string[]; roles: string[] }> {
+    const { rows } = await client.query<{ branch_id: string | null; key: string }>(
+      `SELECT DISTINCT g.branch_id, r.key
+         FROM role_grant g
+         JOIN role r ON r.id = g.role_id
+        WHERE g.user_id = $1
+          AND g.valid_from <= now()
+          AND (g.valid_until IS NULL OR g.valid_until > now())`,
       [userId],
     );
 
-    if (rows.some((r) => r.branch_id === null)) return '*';
-    return rows.map((r) => r.branch_id as string);
+    const roles = [...new Set(rows.map((r) => r.key))];
+    const branches = rows.some((r) => r.branch_id === null)
+      ? '*'
+      : [...new Set(rows.map((r) => r.branch_id as string))];
+
+    return { branches, roles };
   }
 
   /** Used by seeding and by administrators setting a staff password. */

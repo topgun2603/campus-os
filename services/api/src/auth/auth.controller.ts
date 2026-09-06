@@ -122,6 +122,7 @@ export class AuthController {
       tenantId: claims.tid,
       name: claims.name,
       branches: claims.branches,
+      roles: claims.roles ?? [],
     };
   }
 }

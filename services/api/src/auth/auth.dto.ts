@@ -89,4 +89,7 @@ export class MeDto {
     oneOf: [{ type: 'string', enum: ['*'] }, { type: 'array', items: { type: 'string' } }],
   })
   branches!: '*' | string[];
+
+  @ApiProperty({ type: [String], description: 'Role keys held at sign-in.' })
+  roles!: string[];
 }

@@ -51,6 +51,13 @@
           "name": {
             "type": "string"
           },
+          "roles": {
+            "description": "Role keys held at sign-in.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "tenantId": {
             "type": "string"
           },
@@ -62,7 +69,8 @@
           "userId",
           "tenantId",
           "name",
-          "branches"
+          "branches",
+          "roles"
         ],
         "type": "object"
       },

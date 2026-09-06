@@ -1,0 +1,99 @@
+{
+  "$comment": [
+    "The permission matrix a school starts with. Data, not code: roles are",
+    "school-authored, and a school may edit any of this. This file is the",
+    "default applied when a school is provisioned.",
+    "",
+    "N/R/W/A, as in the developer handoff. N is written as an absent entry.",
+    "Approver implies writer implies reader, so a cell says the highest level",
+    "only - listing all three is how a matrix ends up saying two of them.",
+    "",
+    "!! NEEDS CONFIRMING AGAINST THE HANDOFF. The mechanism is settled; these",
+    "particular cells were reconstructed and are the part most likely to be",
+    "wrong. Every one of them is a line in this file, so correcting them is an",
+    "edit here and `pnpm fga:sync`, not a code change."
+  ],
+
+  "modules": {
+    "admissions": "Enquiries, applications, and the stages between them",
+    "students": "Student records, guardians, and enrolment",
+    "attendance": "Daily and period attendance",
+    "timetable": "Periods, substitutions, and the timetable itself",
+    "exams": "Exam scheduling, marks entry, and results",
+    "fees": "Fee structures, invoices, concessions, and receipts",
+    "ledger": "Double-entry accounts and financial reports",
+    "payroll": "Staff salary runs and payslips",
+    "transport": "Routes, stops, vehicles, and tracking",
+    "library": "Catalogue, issues, and returns",
+    "communication": "Announcements, SMS, and chat",
+    "lms": "Content, assignments, and progress",
+    "reports": "Cross-module reporting and exports",
+    "settings": "School configuration, roles, and users"
+  },
+
+  "roles": {
+    "owner": {
+      "$comment": "Trustee or proprietor. Sees everything, approves nothing day to day.",
+      "admissions": "R", "students": "R", "attendance": "R", "timetable": "R",
+      "exams": "R", "fees": "A", "ledger": "A", "payroll": "A",
+      "transport": "R", "library": "R", "communication": "R", "lms": "R",
+      "reports": "R", "settings": "A"
+    },
+    "principal": {
+      "$comment": "Runs the school. Approves what leaves it - results, certificates, concessions.",
+      "admissions": "A", "students": "W", "attendance": "W", "timetable": "A",
+      "exams": "A", "fees": "A", "ledger": "R", "payroll": "R",
+      "transport": "W", "library": "R", "communication": "A", "lms": "W",
+      "reports": "R", "settings": "W"
+    },
+    "vice_principal": {
+      "$comment": "Deputises for the principal on academics, not on money.",
+      "admissions": "W", "students": "W", "attendance": "W", "timetable": "A",
+      "exams": "A", "fees": "R", "transport": "R", "library": "R",
+      "communication": "W", "lms": "W", "reports": "R"
+    },
+    "class_teacher": {
+      "$comment": "Owns one class. Scope is enforced separately - see the note below.",
+      "students": "R", "attendance": "W", "timetable": "R", "exams": "W",
+      "communication": "W", "lms": "W", "reports": "R"
+    },
+    "teacher": {
+      "$comment": "Teaches subjects across classes.",
+      "students": "R", "attendance": "W", "timetable": "R", "exams": "W",
+      "communication": "R", "lms": "W"
+    },
+    "accountant": {
+      "$comment": "Money, and nothing academic.",
+      "fees": "A", "ledger": "A", "payroll": "W", "students": "R",
+      "reports": "R"
+    },
+    "admissions_officer": {
+      "admissions": "A", "students": "W", "communication": "W", "reports": "R"
+    },
+    "transport_manager": {
+      "transport": "A", "students": "R", "communication": "W"
+    },
+    "librarian": {
+      "library": "A", "students": "R"
+    },
+    "parent": {
+      "$comment": "Sees their own children only. That narrowing is not in this matrix - it is a scope, and scopes are enforced per row.",
+      "students": "R", "attendance": "R", "exams": "R", "fees": "R",
+      "transport": "R", "communication": "R", "lms": "R"
+    },
+    "student": {
+      "attendance": "R", "timetable": "R", "exams": "R", "communication": "R",
+      "lms": "R"
+    }
+  },
+
+  "$scope_note": [
+    "This matrix answers 'may this role touch this module at all'. It does not",
+    "answer 'whose rows'. A class teacher may write attendance - for their own",
+    "class. A parent may read fees - their own child's.",
+    "",
+    "Branch scope is carried in the access token and checked by the guard.",
+    "Row-level scope (a class, a child) needs the tables that hold those rows,",
+    "which arrive in S1-DAT-02. Tracked as S1-API-06."
+  ]
+}

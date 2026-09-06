@@ -50,6 +50,32 @@ services:
       timeout: 3s
       retries: 12
 
+  openfga:
+    # Permissions are relationships, authored by each school, never
+    # `if (role === 'teacher')`. OpenFGA is where those relationships live.
+    image: openfga/openfga:v1.8.3
+    command: run
+    environment:
+      # In-memory for development. Everything in the store here is written by
+      # `pnpm fga:sync` from a file in this repo, so losing it on restart costs
+      # nothing. A deployed environment uses the Postgres datastore, because
+      # there the tuples are a school's own edits.
+      OPENFGA_DATASTORE_ENGINE: memory
+      OPENFGA_LOG_LEVEL: warn
+      # No auth in development. The service is bound to loopback and holds no
+      # data that did not come from this repository.
+      OPENFGA_AUTHN_METHOD: none
+    ports:
+      - '127.0.0.1:8080:8080'   # HTTP API
+      - '127.0.0.1:8081:8081'   # gRPC
+    healthcheck:
+      # The image is distroless: no shell, no curl, and the openfga binary has
+      # no health subcommand. grpc_health_probe is bundled for exactly this.
+      test: ['CMD', '/usr/local/bin/grpc_health_probe', '-addr=127.0.0.1:8081']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
 volumes:
   pgdata:
   redisdata:

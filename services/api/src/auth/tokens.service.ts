@@ -31,6 +31,16 @@ export interface AccessTokenClaimsInput {
    * at sign-in, which is what makes it a claim rather than a lookup per request.
    */
   branches: '*' | string[];
+  /**
+   * Role keys held at sign-in. Supplied to OpenFGA as contextual tuples on
+   * every permission check, which is why who-holds-what never has to be copied
+   * out of role_grant into a second system.
+   *
+   * Goes stale between sign-ins, bounded by the fifteen minute token life. A
+   * revoked role therefore takes at most that long to take effect, which is the
+   * trade for not querying role_grant on every request.
+   */
+  roles: string[];
 }
 
 /** What comes back from verification: our claims plus iss, aud, exp and friends. */

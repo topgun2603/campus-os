@@ -83,6 +83,30 @@ the one exception: someone who is not attacking needs to know to wait.
 
 Reasoning, and the rejected options, in `docs/adr/0004-authentication.md`.
 
+## Permissions
+
+Roles are school-authored, so permissions are relationships in OpenFGA, never
+`if (role === 'teacher')`. A route declares what it needs:
+
+```ts
+@RequirePermission({ module: 'attendance', level: 'W', branchFrom: 'params', branchKey: 'branchId' })
+```
+
+`R`, `W`, `A` — read, write, approve — nested, so `A` implies the other two.
+`N` is the absence of an entry. The starting matrix is
+[`authz/default-matrix.json`](authz/default-matrix.json); `pnpm fga:sync` applies
+it to every school and is idempotent.
+
+Who holds which role stays in `role_grant`, in Postgres, and is passed to each
+check as a contextual tuple. Copying it into OpenFGA would be a dual write with
+no transaction across the two, and they would disagree the first time half of it
+failed.
+
+A failed check denies. An authorization service that grants access when it
+cannot reach its authority is worse than none, because it looks like it works.
+
+Reasoning in `docs/adr/0005-authorization.md`.
+
 ## Reaching the database
 
 There is one way, and it names a tenant:

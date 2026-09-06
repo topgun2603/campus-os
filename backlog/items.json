@@ -257,6 +257,18 @@
       "notes": "Encodes the handoff permission matrix: N/R/W/A per module, class or branch scope."
     },
     {
+      "id": "S1-API-06",
+      "slice": 1,
+      "area": "API",
+      "days": 3,
+      "title": "Row-level scope: a class teacher's own class, a parent's own children",
+      "deps": [
+        "S1-API-03",
+        "S1-DAT-02"
+      ],
+      "notes": "S1-API-03 answers 'may this role touch this module', which is the whole of the handoff matrix. It cannot answer 'whose rows' - that needs the tables holding classes and guardianship, which arrive in S1-DAT-02. Split out rather than widening S1-API-03."
+    },
+    {
       "id": "S1-API-04",
       "slice": 1,
       "area": "API",

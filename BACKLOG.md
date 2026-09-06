@@ -24,7 +24,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 27 items, 80 engineer-days
+Weeks 0-4 - 28 items, 83 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -45,6 +45,7 @@ Weeks 0-4 - 27 items, 80 engineer-days
 | `S1-API-01` | API | 3 | NestJS scaffold, OpenAPI emission, generated TS + Dart clients in CI | S1-INF-01, S1-INF-03 |
 | `S1-API-02` | API | 5 | Auth: phone OTP, email/password, JWT carrying tenant and branch claims | S1-API-01, S1-DAT-01 |
 | `S1-API-03` | API | 5 | OpenFGA authorization model and NestJS guard | S1-API-02, S1-DAT-03 |
+| `S1-API-06` | API | 3 | Row-level scope: a class teacher's own class, a parent's own children | S1-API-03, S1-DAT-02 |
 | `S1-API-04` | API | 2 | GET /dash/summary - KPIs, chart series, alert and approval counts | S1-API-03 |
 | `S1-API-05` | API | 3 | GET /students with server-side filter chips and pagination | S1-API-03, S1-DAT-02 |
 | `S1-API-06` | API | 3 | POST /attendance/batch - idempotent replay with client timestamps | S1-API-03, S1-DAT-05 |
