@@ -16,7 +16,7 @@ import { tenant } from './fixture.mjs';
 globalThis.SVGElement = class SVGElement {};
 globalThis.HTMLElement = class HTMLElement {};
 
-const { AuditScreen, DetailPanel, ActorPill, when } = await import(
+const { AuditScreen, DetailPanel, ActorPill, ExportPanel, when } = await import(
   '../dist-test/audit/AuditScreen.js'
 );
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -81,6 +81,25 @@ test('the two halves with nothing behind them are named once, at the top', async
 
 test('the loading state is rows, not a spinner', async () => {
   assert.match(screen(), /row--skeleton/);
+});
+
+// -------------------------------------------------------------- the export
+
+test('taking a copy of everything is a button, not a request form', async () => {
+  // "Without asking" is the part of the non-negotiable that matters. An export
+  // somebody has to request from us is an export we could decline, and a
+  // school evaluating a vendor is right to read it that way.
+  const html = renderToStaticMarkup(h(ExportPanel, { start: () => {} }));
+  assert.match(html, /Export everything/);
+  assert.match(html, /Every record this school holds/);
+});
+
+test('the export says what it leaves out, on the button’s own card', async () => {
+  // Somebody comparing the file against their old system needs to know the gap
+  // is deliberate rather than a failed export - and needs to know before they
+  // download it, not from a manifest line they may never read.
+  const html = renderToStaticMarkup(h(ExportPanel, { start: () => {} }));
+  assert.match(html, /Credentials and sessions are left out/);
 });
 
 // --------------------------------------------------------------- the actor

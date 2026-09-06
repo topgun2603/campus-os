@@ -111,3 +111,27 @@
 .audit-was {
   color: var(--ais-color-text-faint);
 }
+
+/* The export sits above the trail, because taking a copy of everything is the
+   thing an admin came here to be able to do, not something to find. */
+.audit-export {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-loose);
+  flex-wrap: wrap;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+}
+
+.audit-export h2 {
+  margin: 0;
+}
+
+.audit-export p {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+  max-width: 60ch;
+}

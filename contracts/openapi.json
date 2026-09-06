@@ -1570,6 +1570,30 @@
         ]
       }
     },
+    "/v1/export": {
+      "get": {
+        "description": "A non-negotiable: a school takes everything it holds, at any time, without asking. Newline-delimited JSON, streamed a page at a time - a school with two thousand students has hundreds of thousands of audit events, and building that into one array would fail on exactly the schools that most need to leave. The first line is a manifest naming what follows and what was deliberately left out: credentials, sessions and one-time codes are how we verify a person, not records the school holds, and a copy of them in a downloads folder is a breach of no use to anybody moving to another system.",
+        "operationId": "exportTenant",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "application/x-ndjson, one JSON object per line."
+          },
+          "403": {
+            "description": "Requires approval-level access to roles and audit."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Everything this school has, as a download",
+        "tags": [
+          "export"
+        ]
+      }
+    },
     "/v1/me/context": {
       "get": {
         "description": "The school, the campuses this person may act in, the terms, and the modules they may reach. The modules list is the point: it is the school’s plan, the school’s permission matrix and this person’s grants resolved together, so the nav rail cannot offer what a click would refuse.",

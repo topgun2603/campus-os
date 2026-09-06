@@ -9,7 +9,7 @@ import {
   type ScreenStatus,
 } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
-import { api } from '../auth/session.js';
+import { api, baseUrl } from '../auth/session.js';
 import type { components } from '@ai-school/api-client';
 
 type Entry = components['schemas']['AuditEntry'];
@@ -110,6 +110,8 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         </p>
       </header>
 
+      <ExportPanel />
+
       <NotYet />
 
       <div className="audit-filters">
@@ -171,6 +173,51 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
       </AnimatePresence>
     </div>
   );
+}
+
+/**
+ * Take everything, now.
+ *
+ * A non-negotiable: "a school must be able to take everything it has, at any
+ * time, without asking." Without asking is the part that matters, so this is a
+ * button on a screen a school admin already opens rather than a form that
+ * reaches us.
+ *
+ * The download is started by navigating to it rather than by fetching it into
+ * memory. The file is the whole school and can be hundreds of megabytes; the
+ * browser is much better at writing that to disk than we are at holding it,
+ * and a fetch would also have to buffer the entire response before the person
+ * saw a single byte.
+ */
+export function ExportPanel({ start = beginDownload }: { start?: () => void } = {}) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <section className="audit-export">
+      <div>
+        <h2 className="ais-type-card-title">Take a copy of everything</h2>
+        <p className="ais-type-meta">
+          Every record this school holds, as one file, now. Credentials and sessions are left
+          out — they are how we check who somebody is, not something you hold.
+        </p>
+      </div>
+      <Button
+        done={asked}
+        doneLabel="Download started"
+        onClick={() => {
+          start();
+          setAsked(true);
+        }}
+      >
+        Export everything
+      </Button>
+    </section>
+  );
+}
+
+function beginDownload(): void {
+  // Same-tab navigation, so the browser writes the file to disk itself. A
+  // fetch would buffer the whole school in memory before anybody saw a byte.
+  window.location.href = `${baseUrl()}/v1/export`;
 }
 
 /**

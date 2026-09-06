@@ -6,6 +6,7 @@ import { AuthzModule } from './authz/authz.module';
 import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
+import { ExportModule } from './export/export.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { StudentsModule } from './students/students.module';
@@ -32,6 +33,7 @@ import { StudentsModule } from './students/students.module';
     AuditModule,
     ClassesModule,
     DashModule,
+    ExportModule,
     HealthModule,
     MeModule,
     StudentsModule,
