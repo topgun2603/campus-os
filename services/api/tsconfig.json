@@ -20,6 +20,10 @@
     "verbatimModuleSyntax": false,
     "isolatedModules": false,
 
+    // pg and most of the CommonJS ecosystem have no named ESM exports. Without
+    // this, importing them means `import * as pg` and losing the named forms.
+    "esModuleInterop": true,
+
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
 

@@ -61,6 +61,32 @@ connected as either would pass every tenant-isolation test while enforcing
 nothing at all — and the leak would only appear once a second school existed.
 `DATABASE_URL` and `DATABASE_MIGRATION_URL` are separate for that reason.
 
+## Reaching the database
+
+There is one way, and it names a tenant:
+
+```ts
+await db.withCurrentTenant(async (client) => {
+  const { rows } = await client.query('SELECT * FROM branch');
+  return rows;          // only this school's branches, enforced by Postgres
+});
+```
+
+`DatabaseService` offers no unscoped `query()`. Every call opens a transaction,
+sets `app.tenant_id` for that transaction only, and every table has a row level
+security policy keyed on it. Two properties follow, and both are tested:
+
+**No tenant means no rows.** Not every row. A background job, a forgotten
+middleware or a connection used outside a request sees nothing at all.
+
+**The setting cannot outlive its transaction.** `set_config(..., true)` is
+`SET LOCAL`, so a pooled connection never carries one request's tenant into the
+next — the leak that only appears under load, when connections are reused.
+
+The API connects as `vidyalay_app`, which is neither a superuser nor the owner
+of any table. Postgres exempts both from row level security, so connecting as
+either would leave every policy in place and enforcing nothing.
+
 ## Getting oriented
 
 ```bash

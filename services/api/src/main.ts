@@ -6,7 +6,22 @@ import { buildOpenApiDocument } from './openapi';
 
 const PORT = Number(process.env['PORT'] ?? 3000);
 
+/**
+ * Checked here rather than in the classes that need it, so that a
+ * misconfigured deployment fails immediately and visibly instead of on the
+ * first request that happens to touch the database.
+ */
+const REQUIRED_ENV = ['DATABASE_URL'] as const;
+
 async function bootstrap(): Promise<void> {
+  const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
+  if (missing.length) {
+    new Logger('bootstrap').error(
+      `Refusing to start: ${missing.join(', ')} not set. Copy .env.example to .env.`,
+    );
+    process.exit(1);
+  }
+
   const app = await createApp();
 
   // The interactive docs page is a development affordance. In production the
