@@ -44,6 +44,17 @@ equivalent is `S1-INF-02`, parked until an AWS account exists.
 CI runs this same `compose.yaml` rather than GitHub service containers, so
 there is one definition of the database and no second copy to drift from it.
 
+```bash
+corepack pnpm db:migrate          # apply everything pending
+corepack pnpm db:migrate:status   # what is applied, what is not
+```
+
+Migrations are plain SQL in `db/migrations`, applied in filename order, one
+transaction each. An applied migration is immutable — it is checksummed, and the
+runner refuses to continue when a file changes, because otherwise two databases
+report the same version while holding different schemas. Write a new migration
+instead. Reasoning in `docs/adr/0003-plain-sql-migrations.md`.
+
 The application connects as `vidyalay_app`, never as `postgres`. Postgres
 exempts superusers and table owners from row level security, so an application
 connected as either would pass every tenant-isolation test while enforcing

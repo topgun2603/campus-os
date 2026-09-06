@@ -49,8 +49,19 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # The migration tests exercise transactional rollback, an advisory lock
+      # and checksum drift - all behaviour Postgres provides. A mock would only
+      # assert that the runner calls the functions it calls, so the tests need
+      # the real thing. Same compose.yaml a developer runs.
+      - name: Start the database
+        run: docker compose up -d --wait
+
       - name: Test
         run: pnpm test
+
+      - name: Stop the database
+        if: always()
+        run: docker compose down -v
 
       - name: Build
         run: pnpm build

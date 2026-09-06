@@ -16,7 +16,9 @@
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d --wait",
     "db:psql": "docker compose exec postgres psql -U postgres -d vidyalay",
-    "db:logs": "docker compose logs -f"
+    "db:logs": "docker compose logs -f",
+    "db:migrate": "turbo run build --filter @vidyalay/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js up",
+    "db:migrate:status": "turbo run build --filter @vidyalay/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
   },
   "devDependencies": {
     "@eslint/js": "^9",
