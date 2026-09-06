@@ -63,9 +63,10 @@ sites, **Flutter** for the three mobile apps, NestJS API, FastAPI AI gateway,
 PostgreSQL 16 in `ap-south-1`. Full reasoning and diagrams in
 `docs/stack-blueprint.html`.
 
-Six decisions in `backlog/items.json` are still open and gate specific items.
-`backlog.mjs` warns when you start something a decision blocks. Do not quietly
-assume one is settled.
+Open decisions in `backlog/items.json` gate specific items, and `backlog.mjs`
+warns when you start something one of them blocks. Do not quietly assume a
+decision is settled — check `docs/adr/` for the ones that are, and why. The
+rejected option is recorded deliberately, so it is not re-argued every session.
 
 ## When something is wrong with the plan
 

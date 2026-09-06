@@ -28,7 +28,7 @@
     { "id": 4, "name": "AI, transport, marketplace","weeks": "15-22", "done_when": "AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement." }
   ],
   "decisions": [
-    { "id": "DEC-01", "blocks_slice": 1, "question": "NestJS or Django for the API?",                          "assumed": "NestJS, for one language across web and API", "owner": "TBD" },
+    { "id": "DEC-01", "blocks_slice": 1, "question": "NestJS or Django for the API?",                          "assumed": "NestJS, for one language across web and API", "owner": "Gowtham", "resolved": true, "chose": "NestJS - see docs/adr/0001-api-framework.md" },
     { "id": "DEC-02", "blocks_slice": 2, "question": "Which aggregator, and what are the split limits?",        "assumed": "Razorpay Route",                             "owner": "TBD" },
     { "id": "DEC-03", "blocks_slice": 3, "question": "PowerSync, or a hand-rolled sync engine?",                "assumed": "PowerSync",                                  "owner": "TBD" },
     { "id": "DEC-04", "blocks_slice": 3, "question": "Shorebird from launch, or accept store latency?",         "assumed": "Shorebird from launch",                      "owner": "TBD" },
@@ -92,6 +92,8 @@
     { "id": "S2-WEB-03", "slice": 2, "area": "WEB", "days": 4, "title": "Staff, HR and payroll: register, run payroll, leave approvals", "deps": ["S2-API-03", "S1-WEB-03"] },
     { "id": "S2-WEB-04", "slice": 2, "area": "WEB", "days": 3, "title": "Certificates: type, student, preview, numbered issue", "deps": ["S2-API-04", "S1-WEB-03"] },
     { "id": "S2-WEB-05", "slice": 2, "area": "WEB", "days": 2, "title": "Approvals queue resolving in place from the dashboard", "deps": ["S2-API-05", "S1-WEB-05"] },
+
+    { "id": "S2-WEB-06", "slice": 2, "area": "WEB", "days": 5, "title": "Internal ops console: CRUD over core entities for support and data fixes", "deps": ["S1-WEB-08"], "notes": "Consequence of ADR-0001. Django admin would have provided this free; NestJS does not. Platform-admin role only, never exposed to schools." },
 
     { "id": "S2-PUB-01", "slice": 2, "area": "PUB", "days": 3, "title": "Next.js scaffold with per-tenant subdomain routing and ISR", "deps": ["S1-INF-01"] },
     { "id": "S2-PUB-02", "slice": 2, "area": "PUB", "days": 3, "title": "Public admissions enquiry page feeding Admissions stage 1", "deps": ["S2-PUB-01", "S2-API-02"] },

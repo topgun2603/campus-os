@@ -5,16 +5,16 @@
 
 `[x]` landed on main  `[~]` branch open  `[ ]` not started
 
-## Open decisions
+## Decisions
 
-| ID | Blocks | Question | Assumed | Owner |
+| ID | Blocks | Question | Status | Owner |
 | --- | --- | --- | --- | --- |
-| DEC-01 | Slice 1 | NestJS or Django for the API? | NestJS, for one language across web and API | TBD |
-| DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | Razorpay Route | TBD |
-| DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | PowerSync | TBD |
-| DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | Shorebird from launch | TBD |
-| DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | Google Document AI | TBD |
-| DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | School as consent collector | TBD |
+| DEC-01 | Slice 1 | NestJS or Django for the API? | **NestJS - see docs/adr/0001-api-framework.md** | Gowtham |
+| DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | open - assumed Razorpay Route | TBD |
+| DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | open - assumed PowerSync | TBD |
+| DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | open - assumed Shorebird from launch | TBD |
+| DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
+| DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
 
 ## Slice 1 - Tenant spine
 
@@ -52,7 +52,7 @@ Weeks 0-4 - 0/25 landed
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 0/24 landed
+Weeks 4-9 - 0/25 landed
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -80,6 +80,7 @@ Weeks 4-9 - 0/24 landed
 | [ ] | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
 | [ ] | `S2-WEB-04` | WEB | 3 | Certificates: type, student, preview, numbered issue | S2-API-04, S1-WEB-03 |
 | [ ] | `S2-WEB-05` | WEB | 2 | Approvals queue resolving in place from the dashboard | S2-API-05, S1-WEB-05 |
+| [ ] | `S2-WEB-06` | WEB | 5 | Internal ops console: CRUD over core entities for support and data fixes | S1-WEB-08 |
 | [ ] | `S2-PUB-01` | PUB | 3 | Next.js scaffold with per-tenant subdomain routing and ISR | S1-INF-01 |
 | [ ] | `S2-PUB-02` | PUB | 3 | Public admissions enquiry page feeding Admissions stage 1 | S2-PUB-01, S2-API-02 |
 

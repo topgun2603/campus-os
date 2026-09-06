@@ -297,12 +297,13 @@ function cmdRender() {
   L.push('`[x]` landed on main  `[~]` branch open  `[ ]` not started');
   L.push('');
 
-  L.push('## Open decisions');
+  L.push('## Decisions');
   L.push('');
-  L.push('| ID | Blocks | Question | Assumed | Owner |');
+  L.push('| ID | Blocks | Question | Status | Owner |');
   L.push('| --- | --- | --- | --- | --- |');
   for (const d of registry.decisions) {
-    L.push(`| ${d.id} | Slice ${d.blocks_slice} | ${d.question} | ${d.assumed} | ${d.owner} |`);
+    const status = d.resolved ? `**${d.chose}**` : `open - assumed ${d.assumed}`;
+    L.push(`| ${d.id} | Slice ${d.blocks_slice} | ${d.question} | ${status} | ${d.owner} |`);
   }
   L.push('');
 
