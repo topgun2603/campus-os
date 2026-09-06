@@ -35,7 +35,12 @@ export interface ButtonProps {
   doneLabel?: string;
   disabled?: boolean;
   type?: 'button' | 'submit';
-  onClick?: () => void;
+  /*
+   * `| undefined` explicitly, because exactOptionalPropertyTypes is on: a
+   * caller forwarding an optional handler should not have to build the props
+   * object conditionally just to say "there may not be one".
+   */
+  onClick?: (() => void) | undefined;
 }
 
 export function Button({

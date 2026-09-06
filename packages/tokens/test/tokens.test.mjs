@@ -41,12 +41,29 @@ test('every colour is uppercase hex or spaced rgba', () => {
 });
 
 test('module and pill tints each carry a bg and an ink', () => {
-  for (const group of ['module', 'pill']) {
+  for (const group of ['module', 'pill', 'state']) {
     for (const [name, pair] of Object.entries(tokens[group])) {
       if (name.startsWith('$')) continue;
       assert.ok(pair.bg, `${group}.${name} has no bg`);
       assert.ok(pair.ink, `${group}.${name} has no ink`);
     }
+  }
+});
+
+test('the five screen states are all present, and there are only five', () => {
+  // Every screen ships all five, so a sixth is a screen state nobody has
+  // designed and a missing one is a screen that will improvise.
+  assert.deepEqual(Object.keys(tokens.state).filter((k) => !k.startsWith('$')), [
+    'loading',
+    'empty',
+    'offline',
+    'error',
+    'noPermission',
+  ]);
+  // Each carries its rule from the design system, so the reason survives
+  // alongside the colour.
+  for (const name of Object.keys(tokens.state).filter((k) => !k.startsWith('$'))) {
+    assert.ok(tokens.state[`$${name}`], `state.${name} has no rule written down`);
   }
 });
 

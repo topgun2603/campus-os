@@ -18,6 +18,15 @@ export type ModuleKey = (typeof moduleOrder)[number];
 export type PillKey = keyof Omit<Tokens['pill'], `$${string}`>;
 
 /**
+ * The five states every screen ships.
+ *
+ * Named as a union so a screen cannot claim a sixth: an unhandled state is a
+ * screen that improvises in front of a school.
+ */
+export const stateOrder = ['loading', 'empty', 'offline', 'error', 'noPermission'] as const;
+export type StateKey = (typeof stateOrder)[number];
+
+/**
  * The custom-property name for a token path.
  *
  *   cssVar('color', 'surface', 'ink')  ->  'var(--ais-color-surface-ink)'

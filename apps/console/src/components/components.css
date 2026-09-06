@@ -299,3 +299,107 @@
 .skeleton-label {
   color: var(--ais-color-text-faint);
 }
+
+/* ----------------------------------------------------------- screen states */
+
+/*
+ * The four states that replace a screen's content. Offline is not among them:
+ * it is a banner above content that stays readable.
+ */
+.state {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ais-space-tight) var(--ais-space-base);
+  align-items: start;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-section);
+  max-width: 560px;
+}
+
+.state-mark {
+  grid-row: span 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ais-radius-chip);
+  font-family: var(--ais-font-mono);
+}
+
+.state--empty        .state-mark { background: var(--ais-state-empty-bg);         color: var(--ais-state-empty-ink); }
+.state--error        .state-mark { background: var(--ais-state-error-bg);         color: var(--ais-state-error-ink); }
+.state--noPermission .state-mark { background: var(--ais-state-no-permission-bg); color: var(--ais-state-no-permission-ink); }
+
+.state-title {
+  margin: 0;
+  align-self: center;
+}
+
+.state-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.state-line {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+  max-width: 52ch;
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ais-space-tight);
+}
+
+.trace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+}
+
+/* On the screen as text, not only behind the copy button: a browser with no
+   clipboard must still let somebody read it out. */
+.trace-id {
+  font-family: var(--ais-font-mono);
+  font-size: 11px;
+  color: var(--ais-color-text-muted);
+  background: var(--ais-color-surface-paper);
+  border-radius: var(--ais-radius-chip);
+  padding: 4px var(--ais-space-tight);
+  user-select: all;
+}
+
+/* ---------------------------------------------------------- offline banner */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+  border-radius: var(--ais-radius-inner);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+}
+
+.banner--offline {
+  background: var(--ais-state-offline-bg);
+  color: var(--ais-state-offline-ink);
+}
+
+.banner-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ais-radius-pill);
+  background: currentColor;
+  flex: none;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}

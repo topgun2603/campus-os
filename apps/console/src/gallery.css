@@ -48,3 +48,17 @@
   max-width: 68ch;
   margin: 0;
 }
+
+.gallery-states {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.gallery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ais-color-text-muted);
+  cursor: pointer;
+}
