@@ -1,0 +1,55 @@
+# Local development stack. Nothing here is deployed anywhere - the cloud
+# equivalent is S1-INF-02, which is parked until an AWS account exists.
+#
+# CI uses this same file rather than GitHub Actions service containers, so
+# there is exactly one definition of what the database is and no chance of the
+# two drifting apart.
+name: vidyalay
+
+services:
+  postgres:
+    # pgvector's image rather than the plain postgres one. Slice 4 stores
+    # question embeddings for paper generation, and discovering then that the
+    # extension is missing means rebuilding every developer's database.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: vidyalay
+      POSTGRES_USER: postgres
+      # Local only, bound to loopback below. Never used outside development.
+      POSTGRES_PASSWORD: vidyalay_dev
+      # Deterministic collation. Ordering differences between a developer's
+      # machine and CI show up as test failures nobody can reproduce.
+      POSTGRES_INITDB_ARGS: '--locale=C --encoding=UTF8'
+    ports:
+      # 127.0.0.1 explicitly: without it Docker publishes on every interface
+      # and the database is reachable from the local network.
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs once, on an empty data directory only.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d vidyalay']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    # BullMQ requires eviction to be off: a queue whose jobs can be evicted
+    # under memory pressure silently loses work.
+    command: ['redis-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:
+  redisdata:

@@ -122,3 +122,53 @@ jobs:
           name: dart-client
           path: contracts/dart
           retention-days: 7
+
+  dev-stack:
+    name: Local stack starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same compose.yaml a developer runs. Using GitHub's service
+      # containers instead would mean two definitions of the database that
+      # nothing forces to agree.
+      - name: Start
+        run: docker compose up -d --wait
+
+      # Each assertion below checks a reason the configuration is what it is,
+      # not merely that a container is running.
+      - name: The app role exists and is subject to row level security
+        run: |
+          # Postgres exempts superusers and table owners from RLS. An app that
+          # connected as either would pass every isolation test while enforcing
+          # nothing, and the leak would only appear once there were two tenants.
+          docker compose exec -T postgres \
+            psql -U postgres -d vidyalay -tAc \
+            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'vidyalay_app'" \
+            | tr -d '\r' | grep -qx 'false,false'
+
+      - name: The app role can actually connect
+        run: |
+          docker compose exec -T -e PGPASSWORD=vidyalay_dev postgres \
+            psql -h 127.0.0.1 -U vidyalay_app -d vidyalay -tAc "SELECT current_user" \
+            | tr -d '\r' | grep -qx vidyalay_app
+
+      - name: pgvector is present
+        run: |
+          docker compose exec -T postgres \
+            psql -U postgres -d vidyalay -tAc \
+            "SELECT extname FROM pg_extension WHERE extname = 'vector'" \
+            | tr -d '\r' | grep -qx vector
+
+      - name: Redis will not evict queued jobs
+        run: |
+          docker compose exec -T redis redis-cli ping | tr -d '\r' | grep -qx PONG
+          # BullMQ jobs are data, not cache. An eviction policy other than
+          # noeviction silently drops queued work under memory pressure.
+          docker compose exec -T redis redis-cli config get maxmemory-policy \
+            | tr -d '\r' | grep -qx noeviction
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v

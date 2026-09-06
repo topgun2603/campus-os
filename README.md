@@ -29,6 +29,27 @@ git config core.hooksPath .githooks   # once per clone, guards main
 administrator shell. `pnpm` is also a root devDependency so that Turborepo can
 resolve it without the global shim — that is the only reason it is there.
 
+## The local database
+
+```bash
+cp .env.example .env
+corepack pnpm db:up            # Postgres 16 with pgvector, and Redis
+corepack pnpm db:psql          # a shell on it
+corepack pnpm db:reset         # destroy the data and start clean
+```
+
+Both bind to `127.0.0.1` only. Nothing here is deployed anywhere; the cloud
+equivalent is `S1-INF-02`, parked until an AWS account exists.
+
+CI runs this same `compose.yaml` rather than GitHub service containers, so
+there is one definition of the database and no second copy to drift from it.
+
+The application connects as `vidyalay_app`, never as `postgres`. Postgres
+exempts superusers and table owners from row level security, so an application
+connected as either would pass every tenant-isolation test while enforcing
+nothing at all — and the leak would only appear once a second school existed.
+`DATABASE_URL` and `DATABASE_MIGRATION_URL` are separate for that reason.
+
 ## Getting oriented
 
 ```bash

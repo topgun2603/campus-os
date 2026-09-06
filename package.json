@@ -11,7 +11,12 @@
     "lint": "eslint scripts && turbo run lint",
     "test": "turbo run test",
     "dev": "turbo run dev",
-    "backlog": "node scripts/backlog.mjs"
+    "backlog": "node scripts/backlog.mjs",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait",
+    "db:psql": "docker compose exec postgres psql -U postgres -d vidyalay",
+    "db:logs": "docker compose logs -f"
   },
   "devDependencies": {
     "@eslint/js": "^9",
