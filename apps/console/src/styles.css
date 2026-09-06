@@ -233,3 +233,23 @@ body {
   font-family: var(--ais-font-mono);
   font-size: 10.5px;
 }
+
+/* Beside the name of the person signing out, not in a menu: on a shared
+   staffroom machine it is the most important control on the page. */
+.header-signout {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-secondary);
+  font-family: var(--ais-font-sans);
+  font-weight: var(--ais-weight-semibold);
+  min-height: 32px;
+  padding: 0 var(--ais-space-base);
+  cursor: pointer;
+  flex: none;
+}
+
+.header-signout:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}

@@ -5,7 +5,9 @@ import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api } from '../auth/session.js';
-import { InkPanel } from '../components/index.js';
+import { InkPanel, NoPermissionState } from '../components/index.js';
+import { useModules } from '../shell/modules-context.js';
+import { useTenant } from '../shell/tenant-context.js';
 
 /**
  * Where the nav rail's links go.
@@ -32,6 +34,46 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
 
 /** Every path the rail can reach, so a link that goes nowhere is a test failure. */
 export const NAV_PATHS: readonly string[] = NAV.flatMap((g) => g.items.map((i) => i.to));
+
+/** The module each path reads, from the same table the rail is built from. */
+const MODULE_OF: Record<string, string> = Object.fromEntries(
+  NAV.flatMap((g) => g.items.map((i) => [i.to, i.module] as const)),
+);
+
+/**
+ * Hiding a section from the rail is not the same as closing it.
+ *
+ * S1-WEB-09 stops the rail offering what somebody cannot open; this stops the
+ * address bar doing it instead. A link pasted into a group chat, a bookmark
+ * kept after a role changed, a browser restoring yesterday's tabs - all three
+ * arrive at a path the rail no longer shows.
+ *
+ * The API refuses these calls anyway, so this is not the security boundary; it
+ * is the difference between a screen that says why and a screen full of
+ * failed requests.
+ */
+function Gated({ path, children }: { path: string; children: React.ReactNode }) {
+  const modules = useModules();
+  const { user } = useTenant();
+  const module = MODULE_OF[path];
+
+  // Nobody has said which modules this person reaches - a test, or a context
+  // that failed to load. Everything shows, as it did before this existed.
+  if (!modules || !module) return <>{children}</>;
+  if (modules.modules.some((m) => m.key === module)) return <>{children}</>;
+
+  return (
+    <NoPermissionState
+      module={module.replaceAll('_', ' ')}
+      roles={[...user.roles]}
+      onRefused={() => {
+        // The API records the refusal when a call is actually made. Nothing is
+        // called here, so there is nothing to record: this is the console
+        // declining to ask a question it already knows the answer to.
+      }}
+    />
+  );
+}
 
 export const rootRoute = createRootRoute({
   component: Shell,
@@ -95,7 +137,11 @@ const source = apiStudentSource(api);
 const studentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/students',
-  component: () => <StudentsScreen source={source} />,
+  component: () => (
+    <Gated path="/students">
+      <StudentsScreen source={source} />
+    </Gated>
+  ),
 });
 
 /**
@@ -142,7 +188,11 @@ const placeholderRoutes = Object.entries(NOT_BUILT).map(([path, { title, item }]
   createRoute({
     getParentRoute: () => rootRoute,
     path,
-    component: () => <NotBuilt title={title} item={item} />,
+    component: () => (
+      <Gated path={path}>
+        <NotBuilt title={title} item={item} />
+      </Gated>
+    ),
   }),
 );
 

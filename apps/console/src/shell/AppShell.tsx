@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { NAV } from './nav.js';
 import { useTenant } from './tenant-context.js';
+import { useModules } from './modules-context.js';
 
 /**
  * The frame every console screen sits in.
@@ -44,6 +45,24 @@ export function AppShell({
 
 function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const { school } = useTenant();
+  const modules = useModules();
+
+  /*
+   * A rail that offers Fees to somebody who will be refused is a rail that
+   * lies, and the person it lies to concludes the software is broken rather
+   * than that they lack a permission.
+   *
+   * Null means nobody has said - a test rendering the shell alone, or a build
+   * before /v1/me/context existed - and then everything shows, which is what
+   * the rail did before this. The absence of an answer is not the same as the
+   * answer "nothing", and treating it as one would empty the rail on the first
+   * request that failed.
+   */
+  const reachable = modules ? new Set(modules.modules.map((m) => m.key)) : null;
+  const groups = NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !reachable || reachable.has(item.module)),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <nav className="rail" aria-label="Sections">
@@ -52,7 +71,7 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
         <span className="rail-brand-name">{school.name}</span>
       </div>
 
-      {NAV.map((group) => (
+      {groups.map((group) => (
         <div className="rail-group" key={group.pillar}>
           <div className="rail-pillar ais-type-section-label">{group.pillar}</div>
           {group.items.map((item) => {
@@ -89,6 +108,7 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
 
 function Header() {
   const { school, branches, branch, setBranch, terms, term, setTerm, user } = useTenant();
+  const modules = useModules();
 
   return (
     <header className="header">
@@ -144,6 +164,17 @@ function Header() {
           {school.slug}
         </span>
       </div>
+      {/*
+        Sign out belongs beside the name of the person signing out. On a shared
+        staffroom machine it is the most important control on the page, and one
+        buried in a menu is one nobody finds in the ten seconds before the next
+        teacher sits down.
+      */}
+      {modules ? (
+        <button type="button" className="header-signout ais-type-meta" onClick={modules.signOut}>
+          Sign out
+        </button>
+      ) : null}
     </header>
   );
 }
