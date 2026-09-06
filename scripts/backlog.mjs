@@ -61,6 +61,18 @@ function doneIds() {
   return found;
 }
 
+/**
+ * Drop remote-tracking refs for branches that no longer exist on the remote.
+ *
+ * We squash-merge, so a merged branch's tip never becomes an ancestor of main -
+ * `git branch --merged` cannot see that it is finished. Without a prune, every
+ * branch GitHub deleted on merge lingers locally and its item reports as in
+ * flight forever. Network failure is fine; the report is merely stale then.
+ */
+function refresh() {
+  sh('git fetch --prune --quiet origin');
+}
+
 /** IDs with a branch open somewhere. */
 function branchIds() {
   const out = sh('git branch -a --format=%(refname:short)', '');
@@ -117,6 +129,7 @@ function bar(done, total, width = 22) {
 // ---------------------------------------------------------------- commands
 
 function cmdStatus() {
+  refresh();
   const { state, done } = classify();
   let gDone = 0, gWip = 0, gTotal = 0, gDaysLeft = 0;
 
@@ -160,6 +173,7 @@ function cmdStatus() {
 }
 
 function cmdNext(sliceArg) {
+  refresh();
   const { state, done } = classify();
   const want = sliceArg ? Number(sliceArg) : null;
 
@@ -234,10 +248,13 @@ function cmdStart(id) {
   if (dirty) return fail('Working tree is not clean. Commit or stash first.');
 
   const branch = branchName(it);
-  sh('git fetch origin main --quiet');
-  execSync(`git switch -c ${branch} origin/main 2>/dev/null || git switch -c ${branch} main`, {
-    cwd: ROOT, stdio: 'inherit', shell: true,
-  });
+  refresh();
+
+  // Branch from origin/main when we can reach it, otherwise local main. The
+  // choice is made here rather than with a shell `||` because cmd.exe has no
+  // /dev/null and would print an error on every Windows run.
+  const base = sh('git rev-parse --verify --quiet origin/main') ? 'origin/main' : 'main';
+  execSync(`git switch -c ${branch} ${base}`, { cwd: ROOT, stdio: 'inherit' });
 
   console.log(`\n  ${C.g}On branch${C.x} ${branch}\n`);
   console.log(`  ${C.d}When you commit, keep the trailer on the last line:${C.x}\n`);
