@@ -68,14 +68,12 @@ test('the screen says what it is before it says anything else', async () => {
   assert.match(html, /Append-only/);
 });
 
-test('the two halves with nothing behind them are named once, at the top', async () => {
-  // Rather than drawn as empty panels. A matrix from a fixture nobody could
-  // save would look finished and teach a school to expect something we cannot
-  // store.
+test('the designer is linked, and the half still missing is named', async () => {
+  // The permission designer landed with S1-WEB-12, so the trail links to it
+  // rather than apologising for it. Approval chains still have no approvals.
   const html = screen();
-  assert.match(html, /permission designer/);
-  assert.match(html, /S1-WEB-12/);
-  assert.match(html, /S1-API-13/);
+  assert.match(html, /href="\/governance\/roles"/);
+  assert.match(html, /Edit what each role may open/);
   assert.match(html, /S2-WEB-05/);
 });
 

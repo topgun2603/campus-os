@@ -6,6 +6,7 @@ import { StudentsScreen } from '../students/StudentsScreen.js';
 import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
+import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api } from '../auth/session.js';
 import { InkPanel, NoPermissionState } from '../components/index.js';
@@ -205,6 +206,19 @@ const auditRoute = createRoute({
   ),
 });
 
+const rolesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/governance/roles',
+  component: () => (
+    // The same module as the trail it sits beside: roles and audit are one
+    // section of the product, and a school setting them apart would be setting
+    // apart two halves of the same question.
+    <Gated path="/governance">
+      <PermissionDesigner />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -231,6 +245,7 @@ export const routeTree = rootRoute.addChildren([
   dashboardRoute,
   attendanceRoute,
   auditRoute,
+  rolesRoute,
   studentsRoute,
   studentRoute,
   galleryRoute,

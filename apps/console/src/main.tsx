@@ -20,6 +20,7 @@ import './app/routes.css';
 import './dash/dash.css';
 import './attendance/register.css';
 import './audit/audit.css';
+import './roles/matrix.css';
 import './auth/signin.css';
 
 /**

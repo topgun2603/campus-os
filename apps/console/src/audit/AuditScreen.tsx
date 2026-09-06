@@ -231,9 +231,8 @@ function NotYet() {
   return (
     <div className="audit-notyet">
       <p className="ais-type-meta">
-        The permission designer (<code>S1-WEB-12</code>, behind <code>S1-API-13</code>) and
-        approval chains (<code>S2-WEB-05</code>) are not built. Nothing reads or writes the
-        permission matrix yet, so there is nothing here to edit.
+        <a href="/governance/roles">Edit what each role may open</a>. Approval chains
+        (<code>S2-WEB-05</code>) are not built yet.
       </p>
     </div>
   );
