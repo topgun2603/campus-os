@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module';
 import { AuthzModule } from './authz/authz.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { StudentsModule } from './students/students.module';
 
 /**
  * The composition root. Feature modules are registered here and nowhere else,
@@ -18,6 +19,6 @@ import { HealthModule } from './health/health.module';
  * is scoped by.
  */
 @Module({
-  imports: [DatabaseModule, AuthModule, AuthzModule, HealthModule],
+  imports: [DatabaseModule, AuthModule, AuthzModule, HealthModule, StudentsModule],
 })
 export class AppModule {}

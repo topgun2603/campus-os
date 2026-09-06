@@ -153,6 +153,101 @@
         ],
         "type": "object"
       },
+      "StudentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudentSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 50,
+            "type": "number"
+          },
+          "total": {
+            "description": "Total within this caller’s reach and filters, not the school roll.",
+            "example": 156,
+            "type": "number"
+          },
+          "withheldFields": {
+            "description": "Fields withheld from this caller by their role. Given so a client can show that something is hidden rather than that it is empty.",
+            "example": [
+              "medicalNotes"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "withheldFields"
+        ],
+        "type": "object"
+      },
+      "StudentSummary": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "type": "string"
+          },
+          "className": {
+            "description": "Null for a student not yet placed.",
+            "example": "Grade 8",
+            "nullable": true,
+            "type": "string"
+          },
+          "counsellorNotes": {
+            "description": "Subject to the same field mask as medicalNotes.",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "medicalNotes": {
+            "description": "Present only when the caller may see it. A role whose field mask denies a field gets the record without it, rather than being refused the record.",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "A",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "enrolled",
+              "suspended",
+              "withdrawn",
+              "alumni"
+            ],
+            "example": "enrolled",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "admissionNo",
+          "fullName",
+          "status"
+        ],
+        "type": "object"
+      },
       "TokenPairDto": {
         "properties": {
           "accessToken": {
@@ -431,6 +526,93 @@
         "summary": "Exchange a refresh token for a new pair",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/students": {
+      "get": {
+        "description": "Narrowed three times over: to this school by row level security, to the students this person reaches by their grants and guardianships, and to the fields their role may see. A class teacher gets their own sections; a parent gets their own children; a principal gets the school.",
+        "operationId": "listStudents",
+        "parameters": [
+          {
+            "description": "Free text over name and admission number.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "asha",
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Restrict to one class.",
+            "in": "query",
+            "name": "class",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Restrict to one section. Narrower than class; both may be given.",
+            "in": "query",
+            "name": "section",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One-based.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The student list behind the roster screen",
+        "tags": [
+          "students"
         ]
       }
     }
