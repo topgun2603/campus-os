@@ -545,6 +545,17 @@
       "notes": "The half of S1-WEB-08 that had no API behind it. S1-WEB-08 shipped the audit trail and named this in its place rather than drawing a matrix nobody could save."
     },
     {
+      "id": "S1-WEB-13",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "The console reaches the API through the dev proxy, and the port is not hard-coded",
+      "deps": [
+        "S1-WEB-04"
+      ],
+      "notes": "Found by signing in. vite.config.ts proxies /v1 to the API so the browser stays on one origin - \"no CORS configuration that exists only to make development work\" - and session.ts then built an absolute http://localhost:3000 URL that goes straight past it. Every request left the console origin, and the API has no CORS, so sign-in failed with \"we cannot reach AI School\". Port 3000 is also not ours alone on a developer machine; the proxy target and the API port both need to be settable."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",

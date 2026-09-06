@@ -4,7 +4,15 @@ import { SwaggerModule } from '@nestjs/swagger';
 import { createApp } from './app.factory';
 import { buildOpenApiDocument } from './openapi';
 
-const PORT = Number(process.env['PORT'] ?? 3000);
+/*
+ * API_PORT first, then PORT, then 3000.
+ *
+ * PORT is what a deployment platform sets and is not ours to rename. API_PORT
+ * is what a developer sets when something else on their machine has already
+ * taken 3000 - which happens, and the console's dev proxy reads the same name
+ * so the two cannot drift apart.
+ */
+const PORT = Number(process.env['API_PORT'] ?? process.env['PORT'] ?? 3000);
 
 /**
  * Checked here rather than in the classes that need it, so that a

@@ -33,6 +33,22 @@ let refreshing: Promise<Session | null> | null = null;
 /**
  * Where the API is.
  *
+ * Empty by default, which means "this origin" - so every request is a relative
+ * `/v1/...` and Vite's proxy forwards it. That is what the proxy is for, in
+ * its own words: "the console and the API are separate origins in development.
+ * Proxying keeps the browser on one, so there is no CORS configuration that
+ * exists only to make development work."
+ *
+ * This returned an absolute `http://localhost:3000` at first, which went
+ * straight past the proxy. Every request then left the console's origin, the
+ * API has no CORS, and the browser refused it before it was sent - so signing
+ * in failed with "we cannot reach AI School" while the API was running and
+ * healthy. A proxy nothing goes through is not a proxy.
+ *
+ * `VITE_API_URL` is for a deployment that genuinely serves the two from
+ * different origins, and is the place CORS would then have to be configured
+ * on purpose rather than by accident.
+ *
  * `import.meta.env` is Vite's, and the test compiler does not load Vite's
  * types - it compiles the same sources with node's. Reading it through a local
  * shape rather than a global declaration keeps one definition of the
@@ -43,7 +59,7 @@ interface ViteEnv {
 }
 
 export const baseUrl = (): string =>
-  (import.meta as ImportMeta & { env?: ViteEnv }).env?.VITE_API_URL ?? 'http://localhost:3000';
+  (import.meta as ImportMeta & { env?: ViteEnv }).env?.VITE_API_URL ?? '';
 
 /**
  * One client for the whole application.
