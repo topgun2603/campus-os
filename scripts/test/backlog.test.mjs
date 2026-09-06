@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * The registry tool's first tests, written the day a duplicate id got past it.
+ *
+ * Two items shared S1-API-06 for three merged pull requests. A Map keeps the
+ * last of a duplicated key and drops the first silently, so one item took the
+ * other's dependencies and branch name with it and nothing said a word.
+ */
+const run = promisify(execFile);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const TOOL = join(ROOT, 'scripts', 'backlog.mjs');
+
+const backlog = (registry, ...args) =>
+  run(process.execPath, [TOOL, ...args], {
+    cwd: ROOT,
+    env: { ...process.env, BACKLOG_REGISTRY: registry },
+  });
+
+async function withRegistry(mutate) {
+  const dir = await mkdtemp(join(tmpdir(), 'ai-school-registry-'));
+  const path = join(dir, 'items.json');
+  const real = JSON.parse(await readFile(join(ROOT, 'backlog', 'items.json'), 'utf8'));
+  mutate(real);
+  await writeFile(path, JSON.stringify(real, null, 2));
+  try {
+    return await backlog(path, 'render');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('the real registry has no duplicate ids', async () => {
+  // The regression itself: this is what was false for three merged PRs.
+  const { stdout } = await backlog(join(ROOT, 'backlog', 'items.json'), 'render');
+  assert.match(stdout, /wrote BACKLOG.md/);
+});
+
+test('two items with one id are refused, naming both', async () => {
+  await assert.rejects(
+    () =>
+      withRegistry((r) => {
+        r.items.push({ ...r.items[0], title: 'A different piece of work entirely' });
+      }),
+    (error) => {
+      const output = String(error.stderr ?? error);
+      assert.match(output, /share the id/);
+      // Naming both is the point: knowing there is a collision without knowing
+      // what collided leaves you diffing the file by hand.
+      assert.match(output, /A different piece of work entirely/);
+      return true;
+    },
+  );
+});
+
+test('two decisions with one id are refused too', async () => {
+  await assert.rejects(
+    () =>
+      withRegistry((r) => {
+        r.decisions.push({ ...r.decisions[0], question: 'Something else again?' });
+      }),
+    (error) => {
+      assert.match(String(error.stderr ?? error), /share the id/);
+      return true;
+    },
+  );
+});
+
+test('every dependency names an item that exists', async () => {
+  // The other way a renumbering goes wrong: the item moves and something that
+  // depended on it keeps pointing at the number, which now means something
+  // else - or nothing.
+  const registry = JSON.parse(await readFile(join(ROOT, 'backlog', 'items.json'), 'utf8'));
+  const ids = new Set(registry.items.map((i) => i.id));
+  const decisions = new Set(registry.decisions.map((d) => d.id));
+
+  for (const item of registry.items) {
+    for (const dep of item.deps ?? []) {
+      assert.ok(ids.has(dep), `${item.id} depends on "${dep}", which is not an item`);
+    }
+    if (item.blocked_by_decision) {
+      assert.ok(
+        decisions.has(item.blocked_by_decision),
+        `${item.id} is blocked by "${item.blocked_by_decision}", which is not a decision`,
+      );
+    }
+  }
+});
+
+test('no item depends on itself', async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, 'backlog', 'items.json'), 'utf8'));
+  for (const item of registry.items) {
+    assert.ok(!(item.deps ?? []).includes(item.id), `${item.id} depends on itself`);
+  }
+});

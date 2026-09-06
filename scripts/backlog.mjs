@@ -26,7 +26,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const REGISTRY = join(ROOT, 'backlog', 'items.json');
+// Overridable so the guard below can be tested against a deliberately broken
+// registry without breaking the real one.
+const REGISTRY = process.env.BACKLOG_REGISTRY ?? join(ROOT, 'backlog', 'items.json');
 
 // Work items must exist in the registry. META items cover repo, tooling and
 // registry changes - real work that no product item describes.
@@ -47,6 +49,36 @@ function sh(cmd, fallback = '') {
 
 const registry = JSON.parse(readFileSync(REGISTRY, 'utf8'));
 const items = registry.items;
+
+/**
+ * Refuses a registry with two items under one id.
+ *
+ * A Map keeps the last of a duplicated key and drops the first without saying
+ * so - which is how one item quietly replaced another here, taking its
+ * dependencies and its branch name with it. Progress is derived from ids, so
+ * two items sharing one is not a tidiness problem: it is one item that can
+ * never be reported as done and another that is reported as done when it is
+ * not.
+ *
+ * Checked at load, so every command refuses, not only the one that noticed.
+ */
+function assertUniqueIds(list, kind, seen = new Map()) {
+  for (const entry of list) {
+    const first = seen.get(entry.id);
+    if (first) {
+      fail(
+        `Two ${kind} share the id "${entry.id}":\n` +
+          `    ${first}\n    ${entry.title ?? entry.question}\n\n` +
+          '  Ids are how work is tracked. Give the newer one the next free number.',
+      );
+    }
+    seen.set(entry.id, entry.title ?? entry.question);
+  }
+}
+
+assertUniqueIds(items, 'items');
+assertUniqueIds(registry.decisions, 'decisions');
+
 const byId = new Map(items.map((i) => [i.id, i]));
 const decisions = new Map(registry.decisions.map((d) => [d.id, d]));
 

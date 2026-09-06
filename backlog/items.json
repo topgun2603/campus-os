@@ -344,7 +344,7 @@
       ]
     },
     {
-      "id": "S1-API-06",
+      "id": "S1-API-08",
       "slice": 1,
       "area": "API",
       "days": 3,
@@ -438,7 +438,7 @@
       "title": "Attendance: toggle roster, present/absent counts, submit",
       "deps": [
         "S1-WEB-03",
-        "S1-API-06"
+        "S1-API-08"
       ]
     },
     {
@@ -754,7 +754,7 @@
       "title": "Offline outbox: idempotency keys, client timestamps, conflict rule",
       "deps": [
         "S3-MOB-03",
-        "S1-API-06"
+        "S1-API-08"
       ],
       "notes": "Bus boarding pre-fills attendance; teacher wins. Enforced server-side on apply."
     },

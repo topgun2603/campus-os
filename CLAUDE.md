@@ -21,6 +21,12 @@ node scripts/backlog.mjs show <ID>  # the item's scope, deps and notes
 Never start work without an item ID in hand. If you cannot name the item, you do
 not yet know what you are building.
 
+**Adding an item? Take the next free number, and check it is free.** Two items
+once shared `S1-API-06` for three merged pull requests, because a Map keeps the
+last of a duplicated key and drops the first without a word. The tool now
+refuses to load such a registry — but the cheapest place to catch it is before
+writing it down.
+
 ## Rules that do not bend
 
 1. **Never commit to `main`.** Every change goes through a branch and a PR.

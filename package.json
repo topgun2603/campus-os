@@ -9,7 +9,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "eslint scripts && turbo run lint",
-    "test": "turbo run test",
+    "test": "node --test scripts/test/backlog.test.mjs && turbo run test",
     "dev": "turbo run dev",
     "backlog": "node scripts/backlog.mjs",
     "db:up": "docker compose up -d --wait",

@@ -53,7 +53,7 @@ Weeks 0-4 - 32 items, 91 engineer-days
 | `S1-API-06` | API | 3 | Row-level scope: a class teacher's own class, a parent's own children | S1-API-03, S1-DAT-02 |
 | `S1-API-04` | API | 2 | GET /dash/summary - KPIs, chart series, alert and approval counts | S1-API-03 |
 | `S1-API-05` | API | 3 | GET /students with server-side filter chips and pagination | S1-API-03, S1-DAT-02 |
-| `S1-API-06` | API | 3 | POST /attendance/batch - idempotent replay with client timestamps | S1-API-03, S1-DAT-05 |
+| `S1-API-08` | API | 3 | POST /attendance/batch - idempotent replay with client timestamps | S1-API-03, S1-DAT-05 |
 | `S1-API-07` | API | 2 | GET /audit - searchable trail by entity, actor and date range | S1-API-03, S1-DAT-04 |
 | `S1-WEB-01` | WEB | 3 | Console shell: 238px ink nav rail, header, tenant and term context | S1-INF-01 |
 | `S1-WEB-02` | WEB | 5 | Design system components from tokens: buttons, pills, tiles, KPI, data row, ink panel | S1-WEB-01 |
@@ -61,7 +61,7 @@ Weeks 0-4 - 32 items, 91 engineer-days
 | `S1-WEB-04` | WEB | 2 | Sign in with tenant slug, SSO buttons, language switch | S1-WEB-02, S1-API-02 |
 | `S1-WEB-05` | WEB | 4 | Admin dashboard: KPIs, attendance-vs-fees chart, alerts, approvals, transport strip | S1-WEB-03, S1-API-04 |
 | `S1-WEB-06` | WEB | 3 | Student records list with filter chips and row click-through | S1-WEB-03, S1-API-05 |
-| `S1-WEB-07` | WEB | 3 | Attendance: toggle roster, present/absent counts, submit | S1-WEB-03, S1-API-06 |
+| `S1-WEB-07` | WEB | 3 | Attendance: toggle roster, present/absent counts, submit | S1-WEB-03, S1-API-08 |
 | `S1-WEB-08` | WEB | 5 | Roles and audit: permission designer, approval chains, audit trail | S1-WEB-03, S1-API-03, S1-API-07 |
 
 ## Slice 2 - Money & records
@@ -109,7 +109,7 @@ Weeks 9-15 - 25 items, 105 engineer-days
 | `S3-MOB-01` | MOB | 4 | Flutter scaffold: three flavors, ThemeExtension generated from packages/tokens | S1-WEB-02, DEC-03 |
 | `S3-MOB-02` | MOB | 4 | Drift schema and PowerSync client wiring | S3-MOB-01 |
 | `S3-MOB-03` | MOB | 5 | PowerSync service and sync rules scoped per tenant and class | S3-MOB-02, S1-DAT-03 |
-| `S3-MOB-04` | MOB | 5 | Offline outbox: idempotency keys, client timestamps, conflict rule | S3-MOB-03, S1-API-06 |
+| `S3-MOB-04` | MOB | 5 | Offline outbox: idempotency keys, client timestamps, conflict rule | S3-MOB-03, S1-API-08 |
 | `S3-MOB-05` | MOB | 3 | Mobile auth: phone OTP flow and multi-child switcher | S3-MOB-01, S1-API-02 |
 | `S3-MOB-06` | MOB | 6 | Parent app: home, bus, fees, learn, messages | S3-MOB-04, S3-MOB-05 |
 | `S3-MOB-07` | MOB | 6 | Student app: today, homework, practice, learn, class | S3-MOB-04, S3-MOB-05 |
