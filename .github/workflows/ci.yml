@@ -55,6 +55,16 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The contract is committed because the Dart client is generated from it
+      # without building the API. Regenerating and diffing is what stops the
+      # committed copy from describing an API that no longer exists.
+      - name: Committed contract matches the code
+        run: |
+          if ! git diff --exit-code -- contracts/openapi.json; then
+            echo "::error::contracts/openapi.json is stale. Run 'pnpm --filter @vidyalay/api build' and commit the result."
+            exit 1
+          fi
+
       # The generated CSS is not committed, so nothing else would notice if the
       # generator started producing something different from what the tests
       # assume. This catches a generator change that silently drops tokens.
@@ -85,3 +95,30 @@ jobs:
       # message is much clearer when it is not buried in a long build log.
       - name: Install with frozen lockfile
         run: pnpm install --frozen-lockfile
+
+  dart-client:
+    name: Dart client generates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Generated from the committed contract, so this job needs neither Node
+      # nor a build - it checks the one thing that would otherwise only be
+      # discovered inside a Flutter app: that the contract is expressible in
+      # Dart at all. Nullable enums and inline anonymous schemas are the usual
+      # ways an OpenAPI document generates fine in TypeScript and not in Dart.
+      - name: Generate
+        run: |
+          docker run --rm -v "$PWD:/work" openapitools/openapi-generator-cli:v7.11.0             generate             -i /work/contracts/openapi.json             -g dart-dio             -c /work/contracts/dart-client.yaml             -o /work/contracts/dart
+
+      - name: Show what was produced
+        run: find contracts/dart/lib -name '*.dart' | head -40
+
+      # Not committed. The Flutter apps arrive in S3-MOB-01 and will generate
+      # this at build time; until then the artifact is here to be inspected.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dart-client
+          path: contracts/dart
+          retention-days: 7

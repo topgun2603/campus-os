@@ -9,7 +9,12 @@
     "typecheck": {
       "dependsOn": ["^build"]
     },
-    "lint": {},
+    "lint": {
+      // The api-client lints generated schema types, so they have to exist.
+      // Without this a clean checkout lints an error type and reports a wall
+      // of "unsafe call" findings that say nothing about the code.
+      "dependsOn": ["^build", "build"]
+    },
     "test": {
       // Its own build, not just upstream builds. The tokens tests read the
       // generated dist/tokens.css, so on a clean checkout - which is every CI

@@ -1,0 +1,30 @@
+{
+  "name": "@vidyalay/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generated TypeScript client for the Vidyalay API. Do not hand-write requests against the API anywhere else.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../contracts/openapi.json --output src/schema.d.ts",
+    "build": "pnpm generate && tsc -p tsconfig.json",
+    "typecheck": "pnpm generate && tsc -p tsconfig.json --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.13.4"
+  },
+  "//devDependencies": "@vidyalay/api is not imported. It is declared so Turborepo builds the API - and therefore regenerates contracts/openapi.json - before this package reads it.",
+  "devDependencies": {
+    "@vidyalay/api": "workspace:*",
+    "openapi-typescript": "^7.5.2",
+    "typescript": "^5.7.3"
+  }
+}

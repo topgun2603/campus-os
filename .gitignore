@@ -59,3 +59,7 @@ Thumbs.db
 # ---- local scratch ----
 tmp/
 *.local
+
+# Generated from contracts/openapi.json at build time.
+packages/api-client/src/schema.d.ts
+contracts/dart/

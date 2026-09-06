@@ -1,0 +1,35 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+
+    // Nest's dependency injection reads parameter types at runtime from the
+    // metadata `emitDecoratorMetadata` emits. Two settings in the strict base
+    // break that and must be overridden here rather than weakened globally:
+    //
+    //   verbatimModuleSyntax - keeps `import type` as a type-only import, so
+    //     the class an injected parameter refers to is erased and Nest resolves
+    //     `undefined` at construction time. The failure is a runtime DI error
+    //     with no compile-time warning.
+    //   module: NodeNext - Nest 11's runtime, its CLI and every decorator
+    //     example assume CommonJS. ESM works but costs an import-extension
+    //     rewrite on every file for nothing this service needs.
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "verbatimModuleSyntax": false,
+    "isolatedModules": false,
+
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+
+    // Nest instantiates DTOs through class-transformer, so a property is
+    // assigned after construction and TypeScript cannot see it happen.
+    "strictPropertyInitialization": false,
+
+    // class-validator's decorators widen optional properties in ways
+    // exactOptionalPropertyTypes rejects on DTOs it does not control.
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["src/**/*"]
+}

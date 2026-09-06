@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+
+    // This package is a fetch client and runs in browsers as well as Node, so
+    // it needs Request, Headers and Response. Without DOM they resolve to an
+    // error type that skipLibCheck hides from tsc but type-aware lint reports.
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["src/**/*"]
+}
