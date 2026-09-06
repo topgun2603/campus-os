@@ -1,0 +1,50 @@
+name: Traceability
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+
+jobs:
+  trace:
+    name: Branch and PR trace to a backlog item
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check branch name and PR title
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/backlog.mjs check "$BRANCH" "$TITLE"
+
+      - name: Check the Item trailer is in the PR body
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ID="$(printf '%s' "$BRANCH" | grep -oE '^S[1-4]-[A-Z]{3}-[0-9]{2}')"
+          if ! printf '%s' "$BODY" | grep -qE "^[[:space:]]*Item:[[:space:]]*${ID}[[:space:]]*$"; then
+            echo "::error::The PR body must end with a trailer line reading exactly:  Item: ${ID}"
+            echo ""
+            echo "We squash-merge, so the PR body becomes the commit message."
+            echo "Without that trailer, ${ID} will keep reporting as 'not started'"
+            echo "even after this merges."
+            exit 1
+          fi
+          echo "Item trailer present: ${ID}"
+
+      - name: Regenerated BACKLOG.md is committed
+        run: |
+          node scripts/backlog.mjs render
+          if ! git diff --quiet -- BACKLOG.md; then
+            echo "::error::BACKLOG.md is stale. Run: node scripts/backlog.mjs render"
+            git --no-pager diff -- BACKLOG.md
+            exit 1
+          fi

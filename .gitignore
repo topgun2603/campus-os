@@ -1,0 +1,61 @@
+# ---- node / monorepo ----
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+build/
+.next/
+coverage/
+*.tsbuildinfo
+
+# ---- flutter / dart ----
+apps/mobile/.dart_tool/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/build/
+apps/mobile/ios/Pods/
+apps/mobile/ios/.symlinks/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+*.g.dart
+*.freezed.dart
+!lib/**/*.g.dart
+
+# ---- python / ai service ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# ---- terraform ----
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+
+# ---- secrets & env ----
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.keystore
+google-services.json
+GoogleService-Info.plist
+serviceAccountKey.json
+
+# ---- editors / os ----
+.vscode/
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# ---- local scratch ----
+tmp/
+*.local

@@ -1,0 +1,1048 @@
+<title>Vidyalay Stack Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#EDEEF2;
+  --card:#FFFFFF;
+  --panel:#0F1218;
+  --text:#0F1218;
+  --muted:#5A6273;
+  --faint:#8A91A0;
+  --hair:rgba(15,18,24,.10);
+  --hair-soft:rgba(15,18,24,.06);
+  --indigo:#4F46E5;
+  --indigo-ink:#4F46E5;
+  --lime:#D6F24B;
+  --ok:#1E7A4E;
+  --warn:#95601A;
+  --bad:#C0372C;
+  --t-violet-bg:#E4E1FB; --t-violet-ink:#4338CA;
+  --t-lime-bg:#EAF4CE;   --t-lime-ink:#4F6812;
+  --t-peach-bg:#FFE6D8;  --t-peach-ink:#9E4A18;
+  --t-sky-bg:#D9EDF9;    --t-sky-ink:#175E86;
+  --fig-bg:#F7F8FA;
+  --code-bg:#F7F8FA;
+  --panel-text:#FFFFFF;
+  --panel-muted:rgba(255,255,255,.56);
+  --panel-hair:rgba(255,255,255,.12);
+  --panel-fill:rgba(255,255,255,.06);
+  --shadow:0 1px 2px rgba(15,18,24,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#090C11;
+    --card:#14191F;
+    --panel:#1E2533;
+    --text:#E8EBF1;
+    --muted:#98A0AE;
+    --faint:#79818F;
+    --hair:rgba(255,255,255,.11);
+    --hair-soft:rgba(255,255,255,.07);
+    --indigo:#5B52E8;
+    --indigo-ink:#A29CF7;
+    --lime:#D6F24B;
+    --ok:#5FCB92;
+    --warn:#E0B15C;
+    --bad:#F08376;
+    --t-violet-bg:rgba(91,82,232,.22); --t-violet-ink:#ADA6F8;
+    --t-lime-bg:rgba(214,242,75,.15);  --t-lime-ink:#CBE377;
+    --t-peach-bg:rgba(255,138,122,.16);--t-peach-ink:#F2A78D;
+    --t-sky-bg:rgba(63,153,206,.20);   --t-sky-ink:#84C6E9;
+    --fig-bg:#0E131A;
+    --code-bg:#0E131A;
+    --panel-text:#FFFFFF;
+    --panel-muted:rgba(255,255,255,.58);
+    --panel-hair:rgba(255,255,255,.13);
+    --panel-fill:rgba(255,255,255,.06);
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#090C11;
+  --card:#14191F;
+  --panel:#1E2533;
+  --text:#E8EBF1;
+  --muted:#98A0AE;
+  --faint:#79818F;
+  --hair:rgba(255,255,255,.11);
+  --hair-soft:rgba(255,255,255,.07);
+  --indigo:#5B52E8;
+  --indigo-ink:#A29CF7;
+  --lime:#D6F24B;
+  --ok:#5FCB92;
+  --warn:#E0B15C;
+  --bad:#F08376;
+  --t-violet-bg:rgba(91,82,232,.22); --t-violet-ink:#ADA6F8;
+  --t-lime-bg:rgba(214,242,75,.15);  --t-lime-ink:#CBE377;
+  --t-peach-bg:rgba(255,138,122,.16);--t-peach-ink:#F2A78D;
+  --t-sky-bg:rgba(63,153,206,.20);   --t-sky-ink:#84C6E9;
+  --fig-bg:#0E131A;
+  --code-bg:#0E131A;
+  --panel-text:#FFFFFF;
+  --panel-muted:rgba(255,255,255,.58);
+  --panel-hair:rgba(255,255,255,.13);
+  --panel-fill:rgba(255,255,255,.06);
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--text);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-size:14px;
+  line-height:1.6;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:38px 24px 72px;display:flex;flex-direction:column;gap:20px}
+
+/* ---------- header ---------- */
+.masthead{display:flex;flex-direction:column;gap:18px}
+.brandline{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--indigo);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.kicker{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:600;letter-spacing:.09em;color:var(--faint);text-transform:uppercase}
+h1{
+  font-size:clamp(28px,4.4vw,42px);
+  line-height:1.08;
+  letter-spacing:-1.3px;
+  font-weight:800;
+  margin:0;
+  max-width:19ch;
+  text-wrap:balance;
+}
+.standfirst{color:var(--muted);font-size:14.5px;line-height:1.68;margin:0;max-width:66ch;text-wrap:pretty}
+.docset{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.docset span{
+  font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.03em;
+  border:1px solid var(--hair);border-radius:8px;padding:6px 9px;color:var(--faint);background:var(--card)
+}
+.docset span.self{border-color:var(--indigo);color:var(--indigo-ink);font-weight:600}
+
+/* ---------- sections ---------- */
+section{
+  background:var(--card);
+  border:1px solid var(--hair-soft);
+  border-radius:20px;
+  padding:26px 26px 28px;
+  box-shadow:var(--shadow);
+}
+section.ink{
+  background:var(--panel);
+  border-color:transparent;
+  color:var(--panel-text);
+}
+section.ink .eyebrow{color:var(--panel-muted)}
+section.ink h2{color:var(--panel-text)}
+section.ink .lede{color:var(--panel-muted)}
+.eyebrow{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:10px;font-weight:600;letter-spacing:.09em;color:var(--faint);text-transform:uppercase;
+  display:block;margin-bottom:12px
+}
+h2{font-size:20px;line-height:1.24;letter-spacing:-.45px;font-weight:700;margin:0;text-wrap:balance}
+.lede{color:var(--muted);font-size:13px;line-height:1.66;margin:9px 0 0;max-width:70ch;text-wrap:pretty}
+h3{font-size:13.5px;font-weight:700;letter-spacing:-.1px;margin:0 0 8px}
+p{margin:0}
+
+/* ---------- generic bits ---------- */
+.rule{height:1px;background:var(--hair-soft);margin:24px 0}
+.stack{display:flex;flex-direction:column;gap:22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+
+.pk{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:11.5px;font-weight:500;color:var(--text);
+  background:var(--fig-bg);border:1px solid var(--hair-soft);
+  border-radius:6px;padding:1.5px 5px;white-space:nowrap
+}
+section.ink .pk{background:var(--panel-fill);border-color:var(--panel-hair);color:var(--panel-text)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-size:11px;font-weight:600;border-radius:14px;padding:6px 10px;
+  background:var(--fig-bg);color:var(--muted);border:1px solid var(--hair-soft)
+}
+.chip.v{background:var(--t-violet-bg);color:var(--t-violet-ink);border-color:transparent}
+.chip.l{background:var(--t-lime-bg);color:var(--t-lime-ink);border-color:transparent}
+.chip.p{background:var(--t-peach-bg);color:var(--t-peach-ink);border-color:transparent}
+.chip.s{background:var(--t-sky-bg);color:var(--t-sky-ink);border-color:transparent}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:12.5px}
+thead th{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--faint);text-align:left;padding:0 14px 9px 0;border-bottom:1px solid var(--hair);white-space:nowrap
+}
+tbody td{padding:11px 14px 11px 0;border-bottom:1px solid var(--hair-soft);vertical-align:top;line-height:1.55}
+tbody tr:last-child td{border-bottom:0}
+td.k{font-weight:700;white-space:nowrap;padding-right:20px}
+td.n{color:var(--muted)}
+section.ink thead th{color:var(--panel-muted);border-bottom-color:var(--panel-hair)}
+section.ink tbody td{border-bottom-color:var(--panel-hair)}
+section.ink td.n{color:var(--panel-muted)}
+
+/* ---------- verdict rows ---------- */
+.verdict{display:flex;flex-direction:column;gap:0;border:1px solid var(--hair-soft);border-radius:14px;overflow:hidden}
+.vrow{display:grid;grid-template-columns:minmax(0,1.35fr) 96px minmax(0,2fr);gap:16px;padding:14px 16px;align-items:start;border-bottom:1px solid var(--hair-soft)}
+.vrow:last-child{border-bottom:0}
+.vrow .surface{font-weight:700;font-size:12.5px;line-height:1.45}
+.vrow .why{color:var(--muted);font-size:12px;line-height:1.55}
+.badge{font-size:10.5px;font-weight:700;border-radius:20px;padding:5px 9px;text-align:center;white-space:nowrap;justify-self:start}
+.badge.yes{background:var(--t-lime-bg);color:var(--t-lime-ink)}
+.badge.no{background:var(--fig-bg);color:var(--muted);border:1px solid var(--hair)}
+@media (max-width:600px){
+  .vrow{grid-template-columns:1fr;gap:7px}
+}
+
+/* ---------- figures ---------- */
+figure{
+  margin:0;
+  background:var(--fig-bg);
+  border:1px solid var(--hair-soft);
+  border-radius:16px;
+  padding:22px 20px 16px;
+  color:var(--text);
+}
+figure .scroller{overflow-x:auto}
+figure svg{display:block;width:100%;min-width:520px;height:auto;max-width:100%}
+figcaption{
+  color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:14px;
+  padding-top:12px;border-top:1px solid var(--hair-soft);text-wrap:pretty
+}
+
+/* ---------- code ---------- */
+pre{
+  margin:0;background:var(--code-bg);border:1px solid var(--hair-soft);border-radius:12px;
+  padding:16px 18px;overflow-x:auto;
+  font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;line-height:1.75;color:var(--text)
+}
+pre .c{color:var(--faint)}
+pre .kw{color:var(--indigo-ink);font-weight:600}
+pre .st{color:var(--ok)}
+
+/* ---------- callout cards ---------- */
+.note{
+  border:1px solid var(--hair-soft);border-radius:14px;padding:15px 16px;
+  display:flex;flex-direction:column;gap:7px;background:var(--card)
+}
+section.ink .note{background:var(--panel-fill);border-color:var(--panel-hair)}
+.note .h{font-weight:700;font-size:12.5px;line-height:1.4}
+.note .b{color:var(--muted);font-size:12px;line-height:1.6}
+section.ink .note .b{color:var(--panel-muted)}
+.note.flag{border-left:3px solid var(--bad)}
+.note.watch{border-left:3px solid var(--warn)}
+.note.good{border-left:3px solid var(--ok)}
+
+/* ---------- slice cards ---------- */
+.slice{border:1px solid var(--hair-soft);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.slice .top{padding:13px 15px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.slice .tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9.5px;font-weight:600;letter-spacing:.07em}
+.slice .nm{font-weight:700;font-size:13.5px;letter-spacing:-.2px}
+.slice .wk{margin-left:auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;opacity:.7}
+.slice .body{padding:14px 15px 16px;display:flex;flex-direction:column;gap:12px}
+.slice .lbl{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9px;font-weight:600;letter-spacing:.07em;color:var(--faint);text-transform:uppercase}
+.slice .done{color:var(--muted);font-size:11.5px;line-height:1.6}
+.slice.s1 .top{background:var(--t-violet-bg)} .slice.s1 .tag,.slice.s1 .nm,.slice.s1 .wk{color:var(--t-violet-ink)}
+.slice.s2 .top{background:var(--t-lime-bg)}   .slice.s2 .tag,.slice.s2 .nm,.slice.s2 .wk{color:var(--t-lime-ink)}
+.slice.s3 .top{background:var(--t-peach-bg)}  .slice.s3 .tag,.slice.s3 .nm,.slice.s3 .wk{color:var(--t-peach-ink)}
+.slice.s4 .top{background:var(--t-sky-bg)}    .slice.s4 .tag,.slice.s4 .nm,.slice.s4 .wk{color:var(--t-sky-ink)}
+
+/* ---------- list ---------- */
+ul.tight{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:12.5px;line-height:1.6}
+ul.tight strong{color:var(--text);font-weight:700}
+section.ink ul.tight{color:var(--panel-muted)}
+section.ink ul.tight strong{color:var(--panel-text)}
+ul.tight li::marker{color:var(--faint)}
+
+/* ---------- open questions ---------- */
+.q{border:1px solid var(--hair-soft);border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:8px}
+.q .qh{font-weight:700;font-size:12.5px;line-height:1.45}
+.q .qa{color:var(--muted);font-size:11.5px;line-height:1.6}
+.q .who{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+
+footer{color:var(--faint);font-size:11.5px;line-height:1.6;padding:4px 4px 0;text-wrap:pretty}
+
+a{color:var(--indigo-ink)}
+a:focus-visible,.chip:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="brandline">
+      <div class="logo">V</div>
+      <span class="kicker">Vidyalay ERP &middot; Technology Stack v0.1</span>
+    </div>
+    <h1>The stack, and the order we build it in</h1>
+    <p class="standfirst">Design is settled for 10 roles and 30 screens. This picks the technology under it &mdash; Flutter for the three mobile apps, React for the console, one Postgres, and an AI service that is architecturally incapable of writing to a student's record. Every choice below traces back to one of the six non-negotiables in the developer handoff.</p>
+    <div class="docset">
+      <span>School ERP Prototype</span>
+      <span>Design System v0.1</span>
+      <span>Developer Handoff v0.1</span>
+      <span>Stakeholder Walkthrough</span>
+      <span class="self">Technology Stack v0.1</span>
+    </div>
+  </header>
+
+  <!-- 01 -->
+  <section>
+    <span class="eyebrow">01 &middot; What each constraint forces</span>
+    <h2>Six non-negotiables, six technical consequences</h2>
+    <p class="lede">Nothing here is a preference. Each row is a handoff decision that has already been made, and the piece of infrastructure it obliges.</p>
+    <div class="rule"></div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Non-negotiable</th><th>What it forces</th><th>Where it lands</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Multi-tenant by row</td><td>Postgres <span class="pk">Row-Level Security</span>, tenant context set per connection, <span class="pk">tenant_id</span> + <span class="pk">branch_id</span> on every table</td><td class="n">Slice 1</td></tr>
+          <tr><td class="k">AI proposes, a human commits</td><td>A separate model gateway that can only write <span class="pk">ai_proposal</span>. No model has credentials for a domain table</td><td class="n">Slice 4 (gate built in slice 1)</td></tr>
+          <tr><td class="k">Roles are school-authored</td><td>A relationship-based policy engine &mdash; <span class="pk">OpenFGA</span>. &ldquo;Own classes, unless the group lends them&rdquo; is a graph query, not a role string</td><td class="n">Slice 1</td></tr>
+          <tr><td class="k">Offline-first mobile</td><td>SQLite on device, an outbox, idempotency keys, client timestamps and a documented conflict rule</td><td class="n">Slice 3</td></tr>
+          <tr><td class="k">Money flows through escrow</td><td>A licensed aggregator&rsquo;s split-settlement product, plus a real double-entry ledger inside the app</td><td class="n">Slice 2</td></tr>
+          <tr><td class="k">Everything is auditable</td><td><span class="pk">audit_event</span> as a first-class partitioned table, written in the same transaction as the mutation &mdash; not a log stream</td><td class="n">Slice 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section>
+    <span class="eyebrow">02 &middot; Surfaces</span>
+    <h2>Flutter for mobile, React for the console, Next.js for the public site</h2>
+    <p class="lede">Three runtimes, chosen per surface rather than unified for its own sake. The decision that costs the most is Flutter over React Native, so it is stated first with what it buys and what it gives up.</p>
+
+    <div class="rule"></div>
+
+    <div class="verdict">
+      <div class="vrow">
+        <div class="surface">Parent &middot; Student &middot; Teacher apps</div>
+        <span class="badge yes">Flutter</span>
+        <div class="why">Three apps, one codebase, three flavors. Heavy custom UI, offline-first, maps, camera. Consistent rendering and lower jank on the &#8377;9,000 Android phones most parents actually use.</div>
+      </div>
+      <div class="vrow">
+        <div class="surface">School admin, teacher, group, platform and vendor console<br><span style="font-weight:500;color:var(--faint);font-size:11.5px">~25 of the 30 screens</span></div>
+        <span class="badge no">React + TS</span>
+        <div class="why">Flutter Web renders to canvas: no real DOM, poor screen-reader support, broken text selection and Ctrl+F, 1.5&ndash;3&#8239;MB initial payload. These screens are data tables, filter chips and a permission grid &mdash; the web platform&rsquo;s home turf.</div>
+      </div>
+      <div class="vrow">
+        <div class="surface">Public school sites<br><span style="font-weight:500;color:var(--faint);font-size:11.5px">/:school/admissions, careers, store</span></div>
+        <span class="badge no">Next.js</span>
+        <div class="why">A school&rsquo;s admissions page has to rank on Google. A canvas-rendered app cannot be indexed, and this is the top of the entire funnel.</div>
+      </div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="grid2">
+      <div class="note good">
+        <div class="h">What Flutter buys</div>
+        <div class="b">Deeper and cheaper hiring in India than React Native, skewed toward people who have shipped offline-tolerant apps. Better low-end Android performance &mdash; RN&rsquo;s New Architecture narrowed that gap without closing it. And <span class="pk">google_maps_flutter</span> plus ML&#8239;Kit are materially better than their RN equivalents, which matters for bus tracking and answer-sheet capture.</div>
+      </div>
+      <div class="note watch">
+        <div class="h">What Flutter costs</div>
+        <div class="b">No shared types with web &mdash; you generate a Dart client from the OpenAPI spec instead of importing the same package. And the design system gets implemented twice: once in Tailwind, once in a Flutter <span class="pk">ThemeExtension</span>. Budget 2&ndash;3 weeks of duplicated component work, and keep the token file as the single source both sides generate from.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section>
+    <span class="eyebrow">03 &middot; System architecture</span>
+    <h2>Three surface families, one contract, one tenant-scoped database</h2>
+    <p class="lede">The AI service sits beside the API rather than inside it, and its only write privilege is the proposal table. That separation is what makes the AI stance enforceable instead of aspirational.</p>
+    <div class="rule"></div>
+
+    <figure>
+      <div class="scroller">
+      <svg viewBox="0 0 1000 380" role="img" aria-label="Architecture diagram: three Flutter apps, a React console and a Next.js public site all speak one OpenAPI contract to a NestJS API; the API writes to PostgreSQL, Redis and object storage, while a separate FastAPI AI gateway writes only the ai_proposal table.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="a1d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--indigo)"/>
+          </marker>
+        </defs>
+
+        <!-- gutter labels -->
+        <text x="10" y="102" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1" fill="currentColor" fill-opacity=".45">SURFACES</text>
+        <text x="10" y="218" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1" fill="currentColor" fill-opacity=".45">SERVICES</text>
+        <text x="10" y="328" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1" fill="currentColor" fill-opacity=".45">STATE</text>
+
+        <!-- group labels -->
+        <text x="110" y="58" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing=".8" fill="currentColor" fill-opacity=".55">FLUTTER &#183; 1 CODEBASE, 3 FLAVORS</text>
+        <text x="520" y="58" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing=".8" fill="currentColor" fill-opacity=".55">REACT + TYPESCRIPT</text>
+        <text x="744" y="58" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing=".8" fill="currentColor" fill-opacity=".55">NEXT.JS &#183; SSR</text>
+
+        <!-- flutter group -->
+        <rect x="110" y="68" width="376" height="58" rx="12" fill="none" stroke="var(--indigo)" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="5 4"/>
+        <rect x="120" y="78" width="114" height="38" rx="9" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="177" y="102" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="currentColor">Parent app</text>
+        <rect x="244" y="78" width="114" height="38" rx="9" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="301" y="102" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="currentColor">Student app</text>
+        <rect x="368" y="78" width="108" height="38" rx="9" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="422" y="102" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="currentColor">Teacher app</text>
+
+        <!-- react -->
+        <rect x="520" y="68" width="190" height="58" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="615" y="92" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="currentColor">Admin &amp; teacher</text>
+        <text x="615" y="108" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="currentColor">console</text>
+
+        <!-- next -->
+        <rect x="744" y="68" width="196" height="58" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="842" y="92" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="currentColor">Public school sites</text>
+        <text x="842" y="108" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">per-tenant subdomain</text>
+
+        <!-- bus -->
+        <line x1="298" y1="126" x2="298" y2="152" stroke="currentColor" stroke-opacity=".38"/>
+        <line x1="615" y1="126" x2="615" y2="152" stroke="currentColor" stroke-opacity=".38"/>
+        <line x1="842" y1="126" x2="842" y2="152" stroke="currentColor" stroke-opacity=".38"/>
+        <line x1="298" y1="152" x2="842" y2="152" stroke="currentColor" stroke-opacity=".38"/>
+        <line x1="440" y1="152" x2="440" y2="180" stroke="currentColor" stroke-opacity=".55" marker-end="url(#a1)"/>
+        <text x="452" y="172" font-family="JetBrains Mono, monospace" font-size="9.5" fill="currentColor" fill-opacity=".6">HTTPS &#183; one OpenAPI spec</text>
+
+        <!-- services -->
+        <rect x="300" y="186" width="290" height="56" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="445" y="209" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="currentColor">NestJS API</text>
+        <text x="445" y="226" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".58">OpenFGA authz &#183; audit on every write</text>
+
+        <rect x="650" y="186" width="210" height="56" rx="12" fill="var(--card)" stroke="var(--indigo)" stroke-opacity=".55" stroke-width="1.3"/>
+        <text x="755" y="209" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="currentColor">FastAPI &#183; AI gateway</text>
+        <text x="755" y="226" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="var(--indigo)" font-weight="600">proposals only</text>
+
+        <line x1="590" y1="214" x2="644" y2="214" stroke="currentColor" stroke-opacity=".55" marker-end="url(#a1)"/>
+        <text x="617" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">asks</text>
+
+        <!-- state -->
+        <rect x="150" y="296" width="150" height="56" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="225" y="319" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Redis</text>
+        <text x="225" y="335" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">queues &#183; cache</text>
+
+        <rect x="330" y="296" width="180" height="56" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="420" y="319" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">S3 / R2</text>
+        <text x="420" y="335" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">answer sheets &#183; docs</text>
+
+        <rect x="540" y="296" width="260" height="56" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="670" y="319" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">PostgreSQL 16 &#183; RLS</text>
+        <text x="670" y="335" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">pgvector &#183; PostGIS &#183; partitioned audit</text>
+
+        <!-- api to state -->
+        <path d="M340 242 L340 278 L225 278 L225 290" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a1)"/>
+        <line x1="420" y1="242" x2="420" y2="290" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a1)"/>
+        <path d="M560 242 L560 272 L670 272 L670 290" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a1)"/>
+
+        <!-- ai to postgres -->
+        <line x1="760" y1="242" x2="760" y2="290" stroke="var(--indigo)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a1d)"/>
+        <text x="772" y="272" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--indigo)" font-weight="600">ai_proposal only</text>
+      </svg>
+      </div>
+      <figcaption>Every surface speaks the same generated contract, so a change to the permission model reaches the parent app and the principal&rsquo;s console at the same time. The dashed indigo edge is the AI service&rsquo;s entire write surface &mdash; one table.</figcaption>
+    </figure>
+
+    <div class="rule"></div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Layer</th><th>Choice</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Console</td><td><span class="pk">React 19</span> <span class="pk">TypeScript</span> <span class="pk">Vite</span> <span class="pk">TanStack Router</span> <span class="pk">TanStack Query</span></td><td class="n">Server-driven screens &mdash; Query owns nearly all state. Tailwind + Radix primitives; the design system is already tokens plus composition, so skip a component library&rsquo;s opinions.</td></tr>
+          <tr><td class="k">Public site</td><td><span class="pk">Next.js</span> on ISR</td><td class="n">Wildcard subdomain per tenant slug. Needs SEO and a fast cold load; the ERP needs neither.</td></tr>
+          <tr><td class="k">Mobile</td><td><span class="pk">Flutter</span> &middot; 3 flavors</td><td class="n">Detailed in section 04.</td></tr>
+          <tr><td class="k">API</td><td><span class="pk">NestJS</span> + <span class="pk">TypeScript</span></td><td class="n">Guards map cleanly onto the permission matrix. Django/DRF is the defensible alternative if the team is Python-heavy &mdash; see open decisions.</td></tr>
+          <tr><td class="k">AI service</td><td><span class="pk">FastAPI</span> + Python</td><td class="n">Separate regardless of the API language. The ML ecosystem lives here.</td></tr>
+          <tr><td class="k">Authorization</td><td><span class="pk">OpenFGA</span> (or SpiceDB)</td><td class="n">Zanzibar-style relationship auth. Postgres RLS underneath as the backstop, so an application bug still cannot cross a tenant.</td></tr>
+          <tr><td class="k">Auth</td><td>Phone OTP &middot; email &middot; Google &middot; Microsoft</td><td class="n">Phone OTP is the primary factor for parents &mdash; most do not have email. Keycloak only if enterprise SAML becomes a requirement.</td></tr>
+          <tr><td class="k">Video</td><td><span class="pk">Mux</span> or <span class="pk">Cloudflare Stream</span></td><td class="n">HLS with auto-transcripts, which the lesson-player transcript search depends on. Do not serve LMS video from S3 in India; egress will dominate the bill.</td></tr>
+          <tr><td class="k">Realtime</td><td><span class="pk">Socket.IO</span> for chat &middot; <span class="pk">EMQX</span> MQTT for GPS</td><td class="n">Bus positions land in Redis and fan out over SSE. Chat messages persist to Postgres for the retention rule.</td></tr>
+          <tr><td class="k">Jobs</td><td><span class="pk">BullMQ</span> &middot; <span class="pk">Temporal</span></td><td class="n">BullMQ for ordinary work. Temporal for payroll runs and settlement cycles &mdash; long-running, resumable, and auditable by construction.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section>
+    <span class="eyebrow">04 &middot; Mobile &middot; Flutter</span>
+    <h2>Three apps, one codebase, and a sync engine you do not write yourself</h2>
+    <p class="lede">Attendance, homework and chat must work with no signal and sync exactly once when it returns. That requirement, more than any rendering argument, shapes the mobile stack.</p>
+    <div class="rule"></div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Need</th><th>Package</th><th>Why this one</th></tr></thead>
+        <tbody>
+          <tr><td class="k">State</td><td><span class="pk">riverpod</span> + <span class="pk">riverpod_generator</span></td><td class="n">Compile-safe providers; testable without a widget tree.</td></tr>
+          <tr><td class="k">Local database</td><td><span class="pk">drift</span></td><td class="n">Type-safe SQLite with migrations and reactive queries. Every screen reads from here, never from the network directly.</td></tr>
+          <tr><td class="k">Sync</td><td><span class="pk">powersync</span></td><td class="n">The strongest single argument for this stack. Syncs Postgres to SQLite over logical replication with an upload queue and conflict rules &mdash; it replaces the sync engine you would otherwise hand-write and get subtly wrong.</td></tr>
+          <tr><td class="k">API client</td><td><span class="pk">openapi-generator</span> &rarr; <span class="pk">dart-dio</span></td><td class="n">Generated in CI from the NestJS spec. Types stay in sync by codegen, not by discipline.</td></tr>
+          <tr><td class="k">Bus map</td><td><span class="pk">google_maps_flutter</span> + <span class="pk">flutter_polyline_points</span></td><td class="n">Markedly better than the React Native equivalents for live route rendering.</td></tr>
+          <tr><td class="k">GPS stream</td><td><span class="pk">mqtt_client</span> to EMQX</td><td class="n">Falls back to SSE over <span class="pk">dio</span> where MQTT is blocked by a carrier.</td></tr>
+          <tr><td class="k">Answer-sheet capture</td><td><span class="pk">camera</span> + Google ML&#8239;Kit document scanner</td><td class="n">On-device edge detection and de-skew before upload. Straightened sheets raise downstream OCR accuracy more than any model change.</td></tr>
+          <tr><td class="k">LMS video</td><td><span class="pk">video_player</span> + <span class="pk">better_player</span></td><td class="n">HLS from Mux, with chapter markers and a resume position written back through the sync engine.</td></tr>
+          <tr><td class="k">Payments</td><td><span class="pk">razorpay_flutter</span></td><td class="n">Official plugin. UPI intent flow included, which is how the overwhelming majority of fee payments will actually happen.</td></tr>
+          <tr><td class="k">Push</td><td><span class="pk">firebase_messaging</span></td><td class="n">Bus board/drop pings, fee reminders, homework posts.</td></tr>
+          <tr><td class="k">Design tokens</td><td><span class="pk">ThemeExtension</span></td><td class="n">Ink / Paper / Indigo / Lime map directly. The two-letter module marks avoid an icon-font dependency entirely.</td></tr>
+          <tr><td class="k">Languages</td><td><span class="pk">flutter_localizations</span> + ARB</td><td class="n">English and Hindi at launch, string layer ready for regional languages.</td></tr>
+          <tr><td class="k">Testing</td><td><span class="pk">flutter_test</span> &middot; <span class="pk">patrol</span> or Maestro</td><td class="n">Patrol can drive native permission dialogs, which the camera and location flows need.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rule"></div>
+
+    <figure>
+      <div class="scroller">
+      <svg viewBox="0 0 900 400" role="img" aria-label="Offline sync diagram: the Flutter UI reads and writes to a local Drift SQLite database, the PowerSync client queues mutations in an outbox and pushes them with an idempotency key across the network boundary to the PowerSync service, which commits to PostgreSQL and streams changes back.">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="a2i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--indigo)"/>
+          </marker>
+        </defs>
+
+        <text x="120" y="28" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1" fill="currentColor" fill-opacity=".45">ON DEVICE</text>
+        <text x="580" y="28" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1" fill="currentColor" fill-opacity=".45">SERVER &#183; AP-SOUTH-1</text>
+        <line x1="450" y1="16" x2="450" y2="384" stroke="currentColor" stroke-opacity=".2" stroke-dasharray="4 5"/>
+
+        <rect x="120" y="44" width="200" height="52" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="220" y="67" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Flutter UI</text>
+        <text x="220" y="83" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">Riverpod</text>
+
+        <rect x="120" y="136" width="200" height="52" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="220" y="159" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Drift &#183; SQLite</text>
+        <text x="220" y="175" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">every screen reads here</text>
+
+        <rect x="120" y="232" width="200" height="52" rx="12" fill="var(--card)" stroke="var(--indigo)" stroke-opacity=".5" stroke-width="1.3"/>
+        <text x="220" y="255" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">PowerSync client</text>
+        <text x="220" y="271" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">outbox + cursor</text>
+
+        <rect x="580" y="232" width="210" height="52" rx="12" fill="var(--card)" stroke="var(--indigo)" stroke-opacity=".5" stroke-width="1.3"/>
+        <text x="685" y="255" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">PowerSync service</text>
+        <text x="685" y="271" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">rules per tenant</text>
+
+        <rect x="580" y="316" width="210" height="52" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="685" y="339" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">PostgreSQL</text>
+        <text x="685" y="355" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">source of truth</text>
+
+        <line x1="196" y1="96" x2="196" y2="130" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="188" y="118" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">write</text>
+        <line x1="246" y1="136" x2="246" y2="102" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="256" y="118" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">read</text>
+
+        <line x1="196" y1="188" x2="196" y2="226" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="188" y="212" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">queue</text>
+        <line x1="246" y1="232" x2="246" y2="194" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="256" y="212" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">apply</text>
+
+        <line x1="320" y1="248" x2="574" y2="248" stroke="var(--indigo)" stroke-width="1.4" marker-end="url(#a2i)"/>
+        <text x="447" y="240" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--indigo)" font-weight="600">push &#183; idempotency_key + client_ts</text>
+
+        <line x1="580" y1="270" x2="326" y2="270" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="453" y="288" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="currentColor" fill-opacity=".6">pull changed rows since cursor</text>
+
+        <line x1="656" y1="284" x2="656" y2="310" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="648" y="303" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">commit</text>
+        <line x1="716" y1="316" x2="716" y2="290" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a2)"/>
+        <text x="726" y="303" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">logical repl</text>
+      </svg>
+      </div>
+      <figcaption>A teacher marks attendance in a basement classroom with no signal: the write lands in SQLite, the UI updates immediately, and the mutation waits in the outbox. When the phone reconnects, the idempotency key means a retried push cannot double-mark a student. The conflict rule the handoff already specifies &mdash; bus boarding pre-fills, teacher wins &mdash; is enforced server-side on apply.</figcaption>
+    </figure>
+  </section>
+
+  <!-- OTA gap -->
+  <section class="ink">
+    <span class="eyebrow">The one gap Flutter leaves open</span>
+    <h2>No official over-the-air updates &mdash; budget for Shorebird from day one</h2>
+    <p class="lede">Expo can ship a JavaScript fix to every device in an hour. Flutter has no equivalent from Google, so a code fix waits on the Play Store review cycle unless you add <span class="pk">Shorebird</span>, a third-party Dart code-push service.</p>
+    <div class="rule" style="background:var(--panel-hair)"></div>
+    <div class="grid2">
+      <div class="note">
+        <div class="h">Why this matters more here than usual</div>
+        <div class="b">Parents do not update apps voluntarily. If a fee-payment bug ships on the 10th and Term&nbsp;2 instalments are due on the 12th, you need a same-day fix path or you lose a collection window and the trust that goes with it.</div>
+      </div>
+      <div class="note">
+        <div class="h">What to do about it</div>
+        <div class="b">Treat Shorebird as part of the stack, not an optimisation &mdash; roughly &#36;20&ndash;200/month depending on monthly active devices. Wire it into CI in slice&nbsp;3, alongside a forced-upgrade gate in the API for changes a patch cannot cover.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section>
+    <span class="eyebrow">05 &middot; Data &amp; tenancy</span>
+    <h2>One database, isolated by row, with the audit trail as a real table</h2>
+    <p class="lede">Schema-per-tenant looks tidy at three schools and collapses at a hundred &mdash; migrations, connection pools and cross-branch group queries all break. Row-Level Security keeps one schema and pushes isolation into the database itself.</p>
+    <div class="rule"></div>
+
+    <div class="grid2">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <h3>Tenant isolation, enforced below the application</h3>
+        <pre><span class="c">-- set once per request, from the verified JWT claim</span>
+<span class="kw">SET LOCAL</span> app.tenant_id = <span class="st">'greenfield'</span>;
+
+<span class="kw">ALTER TABLE</span> student <span class="kw">ENABLE ROW LEVEL SECURITY</span>;
+
+<span class="kw">CREATE POLICY</span> tenant_isolation <span class="kw">ON</span> student
+  <span class="kw">USING</span> (tenant_id = current_setting(<span class="st">'app.tenant_id'</span>)::uuid);
+
+<span class="c">-- the group console reads across branches,</span>
+<span class="c">-- never across tenants</span>
+<span class="kw">CREATE POLICY</span> branch_scope <span class="kw">ON</span> student
+  <span class="kw">USING</span> (branch_id = <span class="kw">ANY</span>(current_setting(<span class="st">'app.branches'</span>)::uuid[]));</pre>
+        <p class="lede" style="margin:0">A missing <span class="pk">WHERE tenant_id</span> in application code becomes an empty result set, not a data breach. OpenFGA answers the finer question &mdash; which classes, which fields &mdash; on top of this floor.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <h3>Extensions and physical layout</h3>
+        <div class="tw">
+          <table style="min-width:0">
+            <tbody>
+              <tr><td class="k"><span class="pk">pgvector</span></td><td class="n">Question-bank retrieval for Exam Studio, LMS semantic search, transcript lookup in the lesson player</td></tr>
+              <tr><td class="k"><span class="pk">PostGIS</span></td><td class="n">Routes, stop geofences, the &ldquo;unclaimed child&rdquo; proximity check</td></tr>
+              <tr><td class="k"><span class="pk">pg_partman</span></td><td class="n">Monthly partitions on <span class="pk">attendance_mark</span> and <span class="pk">audit_event</span> &mdash; your two volume tables by an order of magnitude</td></tr>
+              <tr><td class="k"><span class="pk">pgcrypto</span></td><td class="n">Field-level encryption for medical and counsellor notes, which the handoff gates separately</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">
+          <div class="h">Audit is not logging</div>
+          <div class="b"><span class="pk">audit_event</span> is written inside the same transaction as the mutation, carrying actor, before, after and reason. If the audit write fails, the mutation rolls back. A log pipeline cannot make that guarantee, and &ldquo;one-click full tenant export at any time&rdquo; is a query against this table.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section>
+    <span class="eyebrow">06 &middot; The AI gate</span>
+    <h2>The edge that does not exist is the design</h2>
+    <p class="lede">Six AI features ship across the product. None of them writes a mark, a rupee, or a line in a child&rsquo;s record. Everything a model produces lands in one table, carries its evidence, and waits for a named person.</p>
+    <div class="rule"></div>
+
+    <figure>
+      <div class="scroller">
+      <svg viewBox="0 0 960 250" role="img" aria-label="AI gate diagram: signals feed an AI gateway which writes a proposal row carrying evidence and confidence; only a human confirmation moves it into the domain tables. A crossed-out arc shows there is no direct write path from the AI gateway to the domain tables.">
+        <defs>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <!-- forbidden arc -->
+        <path d="M330 110 C 400 30, 770 30, 840 110" fill="none" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity=".8"/>
+        <line x1="573" y1="34" x2="597" y2="58" stroke="var(--bad)" stroke-width="2.2"/>
+        <line x1="597" y1="34" x2="573" y2="58" stroke="var(--bad)" stroke-width="2.2"/>
+        <text x="585" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--bad)">no direct write path</text>
+
+        <rect x="30" y="110" width="150" height="76" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="105" y="136" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Signals</text>
+        <text x="105" y="153" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">attendance &#183; marks</text>
+        <text x="105" y="168" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">LMS &#183; transport</text>
+
+        <rect x="240" y="110" width="180" height="76" rx="12" fill="var(--card)" stroke="var(--indigo)" stroke-opacity=".55" stroke-width="1.3"/>
+        <text x="330" y="142" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">AI gateway</text>
+        <text x="330" y="160" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">Claude &#183; XGBoost &#183; OCR</text>
+
+        <rect x="480" y="110" width="190" height="76" rx="12" fill="var(--card)" stroke="var(--indigo)" stroke-opacity=".55" stroke-width="1.3"/>
+        <text x="575" y="134" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" fill="currentColor">ai_proposal</text>
+        <text x="575" y="151" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--indigo)">confirm_required: true</text>
+        <text x="575" y="168" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">payload &#183; evidence[] &#183; confidence</text>
+
+        <rect x="740" y="110" width="200" height="76" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="840" y="142" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Domain tables</text>
+        <text x="840" y="160" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">marks &#183; invoices &#183; records</text>
+
+        <line x1="180" y1="148" x2="234" y2="148" stroke="currentColor" stroke-opacity=".55" marker-end="url(#a3)"/>
+        <text x="207" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">reads</text>
+
+        <line x1="420" y1="148" x2="474" y2="148" stroke="currentColor" stroke-opacity=".55" marker-end="url(#a3)"/>
+        <text x="447" y="140" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">writes</text>
+
+        <line x1="670" y1="148" x2="734" y2="148" stroke="currentColor" stroke-opacity=".55" marker-end="url(#a3)"/>
+        <rect x="698" y="128" width="10" height="40" rx="3" fill="var(--indigo)"/>
+        <text x="703" y="206" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="var(--indigo)">PATCH /ai/proposals/:id/confirm</text>
+        <text x="703" y="222" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">confirmed_by &#183; reason &#183; audit_event</text>
+      </svg>
+      </div>
+      <figcaption>The indigo bar is the only door. Nothing downstream reads a proposal until <span class="pk">confirmed_by</span> is set, so &ldquo;AI proposes, a named human commits&rdquo; is a schema constraint rather than a policy people have to remember.</figcaption>
+    </figure>
+
+    <div class="rule"></div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Feature</th><th>Technique</th><th>Why not simply an LLM</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Student risk &amp; early warning</td><td><span class="pk">XGBoost</span> or <span class="pk">LightGBM</span> + <span class="pk">SHAP</span></td><td class="n">SHAP values <em>are</em> the &ldquo;reasons with evidence&rdquo; the design promises &mdash; each contribution is a real number tied to a real signal. An LLM would invent plausible ones. Use Claude only to phrase the explanation for a parent.</td></tr>
+          <tr><td class="k">Exam paper generation</td><td>Claude + <span class="pk">pgvector</span> retrieval, structured output</td><td class="n">Genuinely generative. Prompt-cache the syllabus and blueprint; the bank supplies most items and the model fills gaps.</td></tr>
+          <tr><td class="k">OCR answer-sheet grading</td><td>Google Document&nbsp;AI or Azure Document Intelligence, Claude vision for low-confidence re-reads</td><td class="n">Mixed Devanagari and English handwriting realistically lands at 70&ndash;85%. That number is exactly why the confirm step exists.</td></tr>
+          <tr><td class="k">Route optimisation</td><td><span class="pk">OR-Tools</span> VRP solver</td><td class="n">Deterministic and provable. A model would give you a plausible route and no guarantee.</td></tr>
+          <tr><td class="k">Timetable solving</td><td><span class="pk">OR-Tools CP-SAT</span> or Timefold</td><td class="n">Constraint satisfaction, not generation. Teacher load, subject spacing and lab conflicts are hard constraints.</td></tr>
+          <tr><td class="k">Content &rarr; notes &rarr; quiz</td><td><span class="pk">Whisper</span> or Sarvam&nbsp;AI for transcript, then Claude</td><td class="n">Evaluate Sarvam for Hindi and regional-language speech &mdash; Whisper is weaker on Indian-accented classroom audio.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rule"></div>
+    <div class="note flag">
+      <div class="h">Design the OCR review queue as the primary flow</div>
+      <div class="b">At 70&ndash;85% accuracy, roughly one answer in five reaches a teacher. If the queue is built as an exception path, teachers will experience the AI as extra work rather than less. Build it as the main screen, with confident answers pre-filled and the low-confidence ones surfaced first with the image beside them.</div>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section>
+    <span class="eyebrow">07 &middot; Money</span>
+    <h2>Funds never sit with us, and both legs post to the same ledger</h2>
+    <p class="lede">The handoff assumes a platform-held nodal account. Under RBI&rsquo;s payment-aggregator rules that is a licensing burden you do not want &mdash; use a licensed aggregator&rsquo;s split-settlement product instead. The user experience is identical; the compliance exposure is not.</p>
+    <div class="rule"></div>
+
+    <figure>
+      <div class="scroller">
+      <svg viewBox="0 0 1000 280" role="img" aria-label="Money flow diagram: a parent pays by UPI into a payment aggregator's nodal account, which splits at settlement into the school fee account, a vendor payout and platform commission. All three legs post to one double-entry ledger in Postgres.">
+        <defs>
+          <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="a4i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--indigo)"/>
+          </marker>
+        </defs>
+
+        <rect x="24" y="120" width="140" height="60" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="94" y="146" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Parent app</text>
+        <text x="94" y="163" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">Flutter</text>
+
+        <rect x="234" y="110" width="210" height="80" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="339" y="138" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Payment aggregator</text>
+        <text x="339" y="155" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">Razorpay Route / Cashfree Split</text>
+        <text x="339" y="172" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="currentColor" fill-opacity=".7">splits at settlement</text>
+        <text x="339" y="210" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--bad)">licensed PA &#183; we never hold funds</text>
+
+        <rect x="530" y="44" width="190" height="56" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="625" y="68" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700" fill="currentColor">School fee account</text>
+        <text x="625" y="84" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">tuition &#183; GST-exempt</text>
+
+        <rect x="530" y="122" width="190" height="56" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".22"/>
+        <text x="625" y="146" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700" fill="currentColor">Vendor payout</text>
+        <text x="625" y="162" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">on the 15th &#183; T+2</text>
+
+        <rect x="530" y="200" width="190" height="56" rx="12" fill="var(--card)" stroke="var(--indigo)" stroke-opacity=".55" stroke-width="1.3"/>
+        <text x="625" y="224" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="700" fill="currentColor">Platform commission</text>
+        <text x="625" y="240" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="var(--indigo)" font-weight="600">6&ndash;12% &#183; GST applies</text>
+
+        <rect x="800" y="110" width="170" height="80" rx="12" fill="var(--card)" stroke="currentColor" stroke-opacity=".3"/>
+        <text x="885" y="142" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">Double-entry</text>
+        <text x="885" y="159" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="currentColor">ledger</text>
+        <text x="885" y="175" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" fill="currentColor" fill-opacity=".55">one set of books</text>
+
+        <line x1="164" y1="150" x2="228" y2="150" stroke="currentColor" stroke-opacity=".55" marker-end="url(#a4)"/>
+        <text x="196" y="142" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".6">UPI</text>
+
+        <path d="M444 140 L487 140 L487 72 L524 72" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a4)"/>
+        <line x1="444" y1="150" x2="524" y2="150" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a4)"/>
+        <path d="M444 160 L487 160 L487 228 L524 228" fill="none" stroke="var(--indigo)" stroke-width="1.3" marker-end="url(#a4i)"/>
+
+        <path d="M720 72 L760 72 L760 130 L794 130" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a4)"/>
+        <line x1="720" y1="150" x2="794" y2="150" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a4)"/>
+        <path d="M720 228 L760 228 L760 170 L794 170" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#a4)"/>
+      </svg>
+      </div>
+      <figcaption>Tuition is GST-exempt in India; marketplace goods are not. Both post to the same ledger from day one with separate tax treatment &mdash; retrofitting double-entry after a year of transactions is a rewrite, not a refactor.</figcaption>
+    </figure>
+
+    <div class="rule"></div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Need</th><th>Choice</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Fee collection</td><td>Razorpay &middot; Cashfree &middot; PayU</td><td class="n"><strong>UPI AutoPay e-mandate</strong> for instalments is the single biggest lever on collection rate &mdash; it turns a chase into a standing instruction.</td></tr>
+          <tr><td class="k">Marketplace escrow</td><td>Razorpay Route or Cashfree Easy Split</td><td class="n">Their nodal account, their licence. Confirm per-split limits and the vendor KYC burden before committing &mdash; see open decisions.</td></tr>
+          <tr><td class="k">Ledger</td><td>Built in-house, in Postgres</td><td class="n">Fee heads, instalments, concessions, marketplace orders, hostel and transport all post here. Library fines too.</td></tr>
+          <tr><td class="k">Invoicing</td><td>GST-compliant numbering per branch</td><td class="n">Separate series for exempt and taxable supply. 80G receipts for the alumni donation module.</td></tr>
+          <tr><td class="k">Settlement runs</td><td><span class="pk">Temporal</span> workflows</td><td class="n">Resumable, inspectable, and every step already carries the audit event you need for reconciliation disputes.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section>
+    <span class="eyebrow">08 &middot; The India layer</span>
+    <h2>The parts that are not optional and are easy to schedule late</h2>
+    <p class="lede">Each of these has a lead time measured in weeks of paperwork rather than days of code. Start them in parallel with slice&nbsp;1, not when the feature needs them.</p>
+    <div class="rule"></div>
+    <div class="grid3">
+      <div class="note watch">
+        <div class="h">DLT registration for SMS</div>
+        <div class="b">Every transactional SMS template must be registered on a TRAI DLT platform before it can send. Budget two weeks and register the templates you know you need &mdash; fee reminder, bus delay, OTP, absence alert &mdash; during slice&nbsp;1.</div>
+      </div>
+      <div class="note">
+        <div class="h">WhatsApp Business API</div>
+        <div class="b">Via Gupshup or Interakt. Parents live here, not in a push notification tray. Bus board/drop pings and fee reminders should reach WhatsApp; message templates need Meta approval.</div>
+      </div>
+      <div class="note flag">
+        <div class="h">DPDP Act 2023 &middot; children&rsquo;s data</div>
+        <div class="b">Processing a child&rsquo;s personal data requires verifiable parental consent, and behavioural monitoring or tracking of children is restricted. AI Student Insights is precisely that shape. Get a legal read before slice&nbsp;4 &mdash; it may change who can see what, not whether you build it.</div>
+      </div>
+      <div class="note">
+        <div class="h">Data residency</div>
+        <div class="b">Host in <span class="pk">ap-south-1</span> (Mumbai) or Central India. Keep backups in-country too; a cross-region replica in Singapore quietly breaks the promise you make to schools.</div>
+      </div>
+      <div class="note">
+        <div class="h">Certificate verification</div>
+        <div class="b">Playwright renders numbered PDFs from HTML, so the certificate templates share the design system. Consider a DigiLocker issuer integration for transfer certificates and marksheets &mdash; it makes verification a scan rather than a phone call.</div>
+      </div>
+      <div class="note">
+        <div class="h">Languages</div>
+        <div class="b">English and Hindi at launch, with the string layer ready for regional languages. Devanagari changes line heights &mdash; verify the design system&rsquo;s type scale in Hindi before it ships, not after.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section>
+    <span class="eyebrow">09 &middot; Platform &amp; operations</span>
+    <h2>Repository shape, infrastructure, and how you know it works</h2>
+    <div class="rule"></div>
+    <div class="grid2">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <h3>Monorepo</h3>
+        <pre>vidyalay/
+  apps/
+    web/          <span class="c">React + TS  &#183; admin, teacher, group,</span>
+                  <span class="c">              platform, vendor</span>
+    public/       <span class="c">Next.js     &#183; per-school sites</span>
+    mobile/       <span class="c">Flutter     &#183; parent, student, teacher</span>
+  services/
+    api/          <span class="c">NestJS      &#183; emits openapi.json</span>
+    ai/           <span class="c">FastAPI     &#183; proposals only</span>
+  packages/
+    tokens/       <span class="c">source of truth for the design system</span>
+    types-ts/     <span class="c">generated from openapi.json</span>
+    client-dart/  <span class="c">generated from openapi.json</span>
+  infra/          <span class="c">Terraform</span></pre>
+        <p class="lede" style="margin:0"><span class="pk">pnpm</span> + <span class="pk">Turborepo</span> for the JS side; Flutter sits alongside with its own toolchain. Both client packages regenerate in CI when <span class="pk">openapi.json</span> changes, and a drifted client fails the build.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <h3>Infrastructure and observability</h3>
+        <div class="tw">
+          <table style="min-width:0">
+            <tbody>
+              <tr><td class="k">Compute</td><td class="n">ECS Fargate to start; Kubernetes only when you have a reason. Terraform for everything, GitHub Actions for CI.</td></tr>
+              <tr><td class="k">Telemetry</td><td class="n">OpenTelemetry into Grafana (Loki, Tempo) or Datadog. Sentry for web and Flutter crash reporting.</td></tr>
+              <tr><td class="k">CDN</td><td class="n">CloudFront or Cloudflare in front of the public sites and object storage.</td></tr>
+              <tr><td class="k">Secrets</td><td class="n">AWS Secrets Manager, rotated. Tenant-scoped gateway keys never leave the API service.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:6px">Testing</h3>
+        <div class="chips">
+          <span class="chip">Vitest &middot; unit</span>
+          <span class="chip">Playwright &middot; web E2E</span>
+          <span class="chip">flutter_test &middot; widget</span>
+          <span class="chip">Maestro &middot; mobile E2E</span>
+          <span class="chip">k6 &middot; load</span>
+          <span class="chip">pgTAP &middot; RLS policies</span>
+        </div>
+        <div class="note watch">
+          <div class="h">Load-test the two spikes that actually happen</div>
+          <div class="b">Exam-result publication and the fee due date each run roughly 50&#215; normal traffic, and both are date-certain. Model them in k6 before slice&nbsp;2 ships, and test the RLS policies with pgTAP &mdash; a policy regression is a data breach, not a bug.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section>
+    <span class="eyebrow">10 &middot; Build order</span>
+    <h2>Four slices, twenty-two weeks, each demo-able on its own</h2>
+    <p class="lede">The slices come from the developer handoff; what follows maps the stack onto them. Nothing in a later slice is a prerequisite for demoing an earlier one.</p>
+    <div class="rule"></div>
+
+    <figure>
+      <div class="scroller">
+      <svg viewBox="0 0 1000 200" role="img" aria-label="Timeline of four build slices across twenty-two weeks: tenant spine weeks zero to four, money and records weeks four to nine, classroom and mobile weeks nine to fifteen, AI transport and marketplace weeks fifteen to twenty-two, with the technology landing in each.">
+        <line x1="120" y1="44" x2="960" y2="44" stroke="currentColor" stroke-opacity=".2"/>
+        <g font-family="JetBrains Mono, monospace" font-size="9.5" fill="currentColor" fill-opacity=".5">
+          <text x="120" y="34">W0</text>
+          <text x="273" y="34">W4</text>
+          <text x="464" y="34">W9</text>
+          <text x="693" y="34">W15</text>
+          <text x="960" y="34" text-anchor="end">W22</text>
+        </g>
+        <g stroke="currentColor" stroke-opacity=".25">
+          <line x1="120" y1="40" x2="120" y2="48"/>
+          <line x1="273" y1="40" x2="273" y2="48"/>
+          <line x1="464" y1="40" x2="464" y2="48"/>
+          <line x1="693" y1="40" x2="693" y2="48"/>
+          <line x1="960" y1="40" x2="960" y2="48"/>
+        </g>
+
+        <rect x="120" y="60" width="147" height="46" rx="10" fill="var(--t-violet-bg)"/>
+        <text x="132" y="79" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" letter-spacing=".6" fill="var(--t-violet-ink)">SLICE 1</text>
+        <text x="132" y="95" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="var(--t-violet-ink)">Tenant spine</text>
+
+        <rect x="273" y="60" width="185" height="46" rx="10" fill="var(--t-lime-bg)"/>
+        <text x="285" y="79" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" letter-spacing=".6" fill="var(--t-lime-ink)">SLICE 2</text>
+        <text x="285" y="95" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="var(--t-lime-ink)">Money &amp; records</text>
+
+        <rect x="464" y="60" width="223" height="46" rx="10" fill="var(--t-peach-bg)"/>
+        <text x="476" y="79" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" letter-spacing=".6" fill="var(--t-peach-ink)">SLICE 3</text>
+        <text x="476" y="95" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="var(--t-peach-ink)">Classroom &amp; mobile</text>
+
+        <rect x="693" y="60" width="267" height="46" rx="10" fill="var(--t-sky-bg)"/>
+        <text x="705" y="79" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" letter-spacing=".6" fill="var(--t-sky-ink)">SLICE 4</text>
+        <text x="705" y="95" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="var(--t-sky-ink)">AI, transport, marketplace</text>
+
+        <g font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".62">
+          <text x="120" y="128">Postgres + RLS</text>
+          <text x="120" y="144">NestJS &#183; OpenFGA</text>
+          <text x="120" y="160">React shell</text>
+          <text x="120" y="176">audit_event</text>
+
+          <text x="273" y="128">Razorpay + AutoPay</text>
+          <text x="273" y="144">double-entry ledger</text>
+          <text x="273" y="160">Temporal</text>
+          <text x="273" y="176">PDF certificates</text>
+
+          <text x="464" y="128">Flutter + PowerSync</text>
+          <text x="464" y="144">Mux / Stream</text>
+          <text x="464" y="160">Socket.IO chat</text>
+          <text x="464" y="176">OR-Tools CP-SAT</text>
+
+          <text x="693" y="128">FastAPI AI gateway</text>
+          <text x="693" y="144">XGBoost + SHAP</text>
+          <text x="693" y="160">Document AI OCR</text>
+          <text x="693" y="176">EMQX + PostGIS</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Mobile does not appear until week&nbsp;9 &mdash; the offline sync engine has nothing to sync until attendance and the classroom exist. Shorebird and the DLT template registration both need starting well before their slice.</figcaption>
+    </figure>
+
+    <div class="rule"></div>
+
+    <div class="grid4">
+      <div class="slice s1">
+        <div class="top"><span class="tag">SLICE 1</span><span class="nm">Tenant spine</span><span class="wk">~4 wk</span></div>
+        <div class="body">
+          <div>
+            <div class="lbl" style="margin-bottom:7px">Stack that lands</div>
+            <div class="chips">
+              <span class="chip v">PostgreSQL + RLS</span><span class="chip v">NestJS</span><span class="chip v">OpenFGA</span><span class="chip v">React + Vite</span><span class="chip v">Terraform</span><span class="chip v">audit_event</span>
+            </div>
+          </div>
+          <div>
+            <div class="lbl" style="margin-bottom:5px">Done when</div>
+            <div class="done">A school is created, staff are invited, and a week of attendance is marked &mdash; with every write visible in the audit trail.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slice s2">
+        <div class="top"><span class="tag">SLICE 2</span><span class="nm">Money &amp; records</span><span class="wk">~5 wk</span></div>
+        <div class="body">
+          <div>
+            <div class="lbl" style="margin-bottom:7px">Stack that lands</div>
+            <div class="chips">
+              <span class="chip l">Razorpay Route</span><span class="chip l">UPI AutoPay</span><span class="chip l">Double-entry ledger</span><span class="chip l">Temporal</span><span class="chip l">Playwright PDF</span><span class="chip l">DLT SMS</span>
+            </div>
+          </div>
+          <div>
+            <div class="lbl" style="margin-bottom:5px">Done when</div>
+            <div class="done">One term is billed and collected end to end, with receipts issued and a transfer certificate generated and numbered.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slice s3">
+        <div class="top"><span class="tag">SLICE 3</span><span class="nm">Classroom &amp; mobile</span><span class="wk">~6 wk</span></div>
+        <div class="body">
+          <div>
+            <div class="lbl" style="margin-bottom:7px">Stack that lands</div>
+            <div class="chips">
+              <span class="chip p">Flutter</span><span class="chip p">Drift + PowerSync</span><span class="chip p">Shorebird</span><span class="chip p">Mux</span><span class="chip p">Socket.IO</span><span class="chip p">OR-Tools CP-SAT</span><span class="chip p">WhatsApp API</span>
+            </div>
+          </div>
+          <div>
+            <div class="lbl" style="margin-bottom:5px">Done when</div>
+            <div class="done">A term of papers, homework and results runs on phones with weak signal &mdash; and a flight-mode attendance mark still lands exactly once.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slice s4">
+        <div class="top"><span class="tag">SLICE 4</span><span class="nm">AI, transport, marketplace</span><span class="wk">~7 wk</span></div>
+        <div class="body">
+          <div>
+            <div class="lbl" style="margin-bottom:7px">Stack that lands</div>
+            <div class="chips">
+              <span class="chip s">FastAPI gateway</span><span class="chip s">Claude</span><span class="chip s">XGBoost + SHAP</span><span class="chip s">Document AI</span><span class="chip s">EMQX</span><span class="chip s">PostGIS</span><span class="chip s">OR-Tools VRP</span>
+            </div>
+          </div>
+          <div>
+            <div class="lbl" style="margin-bottom:5px">Done when</div>
+            <div class="done">AI flags reach teachers with their evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="ink">
+    <span class="eyebrow">11 &middot; Decisions still open</span>
+    <h2>Six calls this document has assumed &mdash; confirm or correct them</h2>
+    <p class="lede">Each has a deadline expressed as the slice it blocks. None of them stops slice&nbsp;1 from starting this week.</p>
+    <div class="rule" style="background:var(--panel-hair)"></div>
+    <div class="grid2">
+      <div class="note">
+        <div class="who">Blocks slice 1</div>
+        <div class="h">NestJS or Django for the API?</div>
+        <div class="b">Assumed NestJS for one language across web and API. Django wins if the team is Python-heavy &mdash; its admin and i18n batteries are real, and the AI service is Python regardless. This is a team-skills read, not a technical one.</div>
+      </div>
+      <div class="note">
+        <div class="who">Blocks slice 2</div>
+        <div class="h">Which aggregator, and what are the split limits?</div>
+        <div class="b">Razorpay Route and Cashfree Easy Split differ on per-transaction split counts, vendor onboarding KYC burden and settlement timing. Get both to quote against a real marketplace order with three legs before signing.</div>
+      </div>
+      <div class="note">
+        <div class="who">Blocks slice 3</div>
+        <div class="h">PowerSync, or a hand-rolled sync engine?</div>
+        <div class="b">Assumed PowerSync. The alternative is roughly four weeks of engineering plus a permanent maintenance surface. Run its sync rules against the tenant model first &mdash; per-tenant, per-class row filtering is the thing to prove.</div>
+      </div>
+      <div class="note">
+        <div class="who">Blocks slice 3</div>
+        <div class="h">Shorebird from launch, or accept store latency?</div>
+        <div class="b">Assumed Shorebird from launch. If it is cut, the mitigation is a hard version gate in the API and a much more conservative mobile release cadence.</div>
+      </div>
+      <div class="note">
+        <div class="who">Blocks slice 4</div>
+        <div class="h">Which OCR vendor survives a real bake-off?</div>
+        <div class="b">Assumed Google Document&nbsp;AI. Run 200 real answer sheets &mdash; mixed Devanagari and English, actual student handwriting, phone-camera capture &mdash; through Document&nbsp;AI, Azure and Claude vision before committing. The accuracy number sets the teacher&rsquo;s workload, so it sets the sell.</div>
+      </div>
+      <div class="note">
+        <div class="who">Blocks slice 4</div>
+        <div class="h">What is the consent model for children&rsquo;s data?</div>
+        <div class="b">Assumed school-as-consent-collector under a legitimate educational purpose. DPDP restricts behavioural monitoring of children, and AI Student Insights is exactly that. A legal read here may change which roles can see a risk score.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Vidyalay ERP &middot; Technology Stack v0.1 &middot; sits alongside the clickable prototype, the design system and the developer handoff. Week counts assume a team of five to seven engineers and exclude the paperwork lead times in section&nbsp;08.</footer>
+
+</div>

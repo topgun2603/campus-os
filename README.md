@@ -1,0 +1,63 @@
+# Vidyalay ERP
+
+A multi-tenant school ERP for the Indian market: ten roles, thirty screens, three
+mobile apps, and an AI layer that proposes but never commits.
+
+Design is settled. This repository is the build.
+
+| | |
+| --- | --- |
+| **Console, public site, API, AI service** | TypeScript / React, Next.js, NestJS, FastAPI |
+| **Mobile** | Flutter — parent, student and teacher from one codebase |
+| **Data** | PostgreSQL 16 with Row-Level Security, in `ap-south-1` |
+| **Plan of record** | [`docs/stack-blueprint.html`](docs/stack-blueprint.html) |
+| **Work registry** | [`BACKLOG.md`](BACKLOG.md), generated from [`backlog/items.json`](backlog/items.json) |
+| **How we work** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+
+## Getting oriented
+
+```bash
+node scripts/backlog.mjs status     # where the build is, by slice
+node scripts/backlog.mjs next       # what is unblocked right now
+```
+
+## The rule that keeps us on the path
+
+Every branch is named for exactly one item in the registry, every PR title carries
+that ID, and every squashed commit ends with an `Item:` trailer. CI rejects
+anything that breaks the chain.
+
+Nothing stores status. `backlog.mjs` derives it by reading commit trailers on
+`main` and open branch names, so the report cannot drift from what actually
+shipped. If an item reads as "not started", no code for it has landed —
+regardless of what anyone remembers.
+
+Work that fits no item means the plan needs an item, not that the branch needs
+widening. Add it to `backlog/items.json` in its own PR first.
+
+## Build order
+
+| Slice | Weeks | What lands | Demo-able when |
+| --- | --- | --- | --- |
+| 1 · Tenant spine | 0–4 | Postgres + RLS, NestJS, OpenFGA, React shell, audit trail | A school exists, staff are invited, a week of attendance is marked |
+| 2 · Money & records | 4–9 | Razorpay + UPI AutoPay, double-entry ledger, Temporal, certificates | One term billed and collected, receipts and a TC issued |
+| 3 · Classroom & mobile | 9–15 | Flutter + PowerSync, Mux, chat, CP-SAT timetable | A term runs on phones with weak signal |
+| 4 · AI, transport, marketplace | 15–22 | AI gateway, XGBoost + SHAP, OCR, EMQX + PostGIS, settlements | AI flags carry evidence, buses track live, a vendor is paid |
+
+## Repository shape
+
+```
+apps/web/         React console — admin, teacher, group, platform, vendor
+apps/public/      Next.js per-school sites
+apps/mobile/      Flutter — parent, student, teacher
+services/api/     NestJS, emits openapi.json
+services/ai/      FastAPI, writes ai_proposal and nothing else
+packages/tokens/  design system source of truth, consumed by web and Flutter
+infra/            Terraform
+backlog/          the work registry
+scripts/          backlog tooling
+docs/             plan of record
+```
+
+Directories appear as their slice-1 items land. `S1-INF-01` creates the monorepo
+scaffold; `S3-MOB-01` creates `apps/mobile`.

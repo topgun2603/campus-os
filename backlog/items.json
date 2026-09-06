@@ -1,0 +1,164 @@
+{
+  "$comment": "Work-item registry for Vidyalay ERP. One item = one branch = one PR. IDs are permanent and never reused. Status is NOT stored here - it is derived from git (see scripts/backlog.mjs).",
+  "version": 1,
+  "source": [
+    "docs/stack-blueprint.html  - technology decisions and slice mapping",
+    "Developer Handoff v0.1     - screen map, entities, permission matrix, API surface",
+    "Design System v0.1         - tokens, components, five states, layout rules"
+  ],
+  "areas": {
+    "INF": "Infrastructure, CI, repo tooling",
+    "DAT": "Database schema, migrations, RLS",
+    "API": "NestJS API endpoints and services",
+    "WEB": "React console (admin, teacher, group, platform, vendor)",
+    "PUB": "Next.js public school sites",
+    "MOB": "Flutter apps (parent, student, teacher)",
+    "AI": "FastAPI model gateway and models",
+    "PAY": "Payments, ledger, settlement",
+    "TRA": "Transport telemetry and routing",
+    "MKT": "Vendor marketplace",
+    "PLT": "Platform console (ours)",
+    "GRP": "Group / franchise console",
+    "OPS": "Workflows, comms, load, observability"
+  },
+  "slices": [
+    { "id": 1, "name": "Tenant spine",              "weeks": "0-4",   "done_when": "A school is created, staff invited, and a week of attendance marked with a complete audit trail." },
+    { "id": 2, "name": "Money & records",           "weeks": "4-9",   "done_when": "One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated." },
+    { "id": 3, "name": "Classroom & mobile",        "weeks": "9-15",  "done_when": "A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once." },
+    { "id": 4, "name": "AI, transport, marketplace","weeks": "15-22", "done_when": "AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement." }
+  ],
+  "decisions": [
+    { "id": "DEC-01", "blocks_slice": 1, "question": "NestJS or Django for the API?",                          "assumed": "NestJS, for one language across web and API", "owner": "TBD" },
+    { "id": "DEC-02", "blocks_slice": 2, "question": "Which aggregator, and what are the split limits?",        "assumed": "Razorpay Route",                             "owner": "TBD" },
+    { "id": "DEC-03", "blocks_slice": 3, "question": "PowerSync, or a hand-rolled sync engine?",                "assumed": "PowerSync",                                  "owner": "TBD" },
+    { "id": "DEC-04", "blocks_slice": 3, "question": "Shorebird from launch, or accept store latency?",         "assumed": "Shorebird from launch",                      "owner": "TBD" },
+    { "id": "DEC-05", "blocks_slice": 4, "question": "Which OCR vendor survives a bake-off on real sheets?",    "assumed": "Google Document AI",                         "owner": "TBD" },
+    { "id": "DEC-06", "blocks_slice": 4, "question": "What is the consent model for children's data (DPDP)?",   "assumed": "School as consent collector",                "owner": "TBD" }
+  ],
+  "items": [
+
+    { "id": "S1-INF-01", "slice": 1, "area": "INF", "days": 3, "title": "Monorepo scaffold: pnpm, Turborepo, packages/tokens", "deps": [] },
+    { "id": "S1-INF-02", "slice": 1, "area": "INF", "days": 4, "title": "Terraform baseline in ap-south-1: VPC, ECS, RDS, S3, Secrets Manager", "deps": [] },
+    { "id": "S1-INF-03", "slice": 1, "area": "INF", "days": 2, "title": "GitHub Actions CI: lint, typecheck, test, build per workspace", "deps": ["S1-INF-01"] },
+    { "id": "S1-INF-04", "slice": 1, "area": "INF", "days": 2, "title": "Observability baseline: OpenTelemetry traces, Sentry, log shipping", "deps": ["S1-INF-02"] },
+
+    { "id": "S1-DAT-01", "slice": 1, "area": "DAT", "days": 3, "title": "Core schema: tenant, branch, user, role, role_grant", "deps": ["S1-INF-02"] },
+    { "id": "S1-DAT-02", "slice": 1, "area": "DAT", "days": 3, "title": "Student, class, section, guardian schema with field-level ACL columns", "deps": ["S1-DAT-01"] },
+    { "id": "S1-DAT-03", "slice": 1, "area": "DAT", "days": 4, "title": "Row-Level Security policies and per-request tenant context", "deps": ["S1-DAT-01"], "notes": "Verified with pgTAP. A missing tenant filter must yield zero rows, not a leak." },
+    { "id": "S1-DAT-04", "slice": 1, "area": "DAT", "days": 3, "title": "audit_event table, partitioning, and transactional write helper", "deps": ["S1-DAT-01"], "notes": "Audit write failure rolls back the mutation." },
+    { "id": "S1-DAT-05", "slice": 1, "area": "DAT", "days": 2, "title": "attendance_mark schema, monthly partitions, idempotency key", "deps": ["S1-DAT-02"] },
+    { "id": "S1-DAT-06", "slice": 1, "area": "DAT", "days": 2, "title": "Migration tooling and sandbox-school seed data", "deps": ["S1-DAT-02"] },
+
+    { "id": "S1-API-01", "slice": 1, "area": "API", "days": 3, "title": "NestJS scaffold, OpenAPI emission, generated TS + Dart clients in CI", "deps": ["S1-INF-01", "S1-INF-03"] },
+    { "id": "S1-API-02", "slice": 1, "area": "API", "days": 5, "title": "Auth: phone OTP, email/password, JWT carrying tenant and branch claims", "deps": ["S1-API-01", "S1-DAT-01"] },
+    { "id": "S1-API-03", "slice": 1, "area": "API", "days": 5, "title": "OpenFGA authorization model and NestJS guard", "deps": ["S1-API-02", "S1-DAT-03"], "notes": "Encodes the handoff permission matrix: N/R/W/A per module, class or branch scope." },
+    { "id": "S1-API-04", "slice": 1, "area": "API", "days": 2, "title": "GET /dash/summary - KPIs, chart series, alert and approval counts", "deps": ["S1-API-03"] },
+    { "id": "S1-API-05", "slice": 1, "area": "API", "days": 3, "title": "GET /students with server-side filter chips and pagination", "deps": ["S1-API-03", "S1-DAT-02"] },
+    { "id": "S1-API-06", "slice": 1, "area": "API", "days": 3, "title": "POST /attendance/batch - idempotent replay with client timestamps", "deps": ["S1-API-03", "S1-DAT-05"] },
+    { "id": "S1-API-07", "slice": 1, "area": "API", "days": 2, "title": "GET /audit - searchable trail by entity, actor and date range", "deps": ["S1-API-03", "S1-DAT-04"] },
+
+    { "id": "S1-WEB-01", "slice": 1, "area": "WEB", "days": 3, "title": "Console shell: 238px ink nav rail, header, tenant and term context", "deps": ["S1-INF-01"] },
+    { "id": "S1-WEB-02", "slice": 1, "area": "WEB", "days": 5, "title": "Design system components from tokens: buttons, pills, tiles, KPI, data row, ink panel", "deps": ["S1-WEB-01"], "notes": "Source of truth is packages/tokens. Flutter regenerates from the same file in S3-MOB-01." },
+    { "id": "S1-WEB-03", "slice": 1, "area": "WEB", "days": 3, "title": "Five screen states: loading, empty, offline, error, no-permission", "deps": ["S1-WEB-02"], "notes": "Every screen ships all five. This item builds the shared primitives." },
+    { "id": "S1-WEB-04", "slice": 1, "area": "WEB", "days": 2, "title": "Sign in with tenant slug, SSO buttons, language switch", "deps": ["S1-WEB-02", "S1-API-02"] },
+    { "id": "S1-WEB-05", "slice": 1, "area": "WEB", "days": 4, "title": "Admin dashboard: KPIs, attendance-vs-fees chart, alerts, approvals, transport strip", "deps": ["S1-WEB-03", "S1-API-04"] },
+    { "id": "S1-WEB-06", "slice": 1, "area": "WEB", "days": 3, "title": "Student records list with filter chips and row click-through", "deps": ["S1-WEB-03", "S1-API-05"] },
+    { "id": "S1-WEB-07", "slice": 1, "area": "WEB", "days": 3, "title": "Attendance: toggle roster, present/absent counts, submit", "deps": ["S1-WEB-03", "S1-API-06"] },
+    { "id": "S1-WEB-08", "slice": 1, "area": "WEB", "days": 5, "title": "Roles and audit: permission designer, approval chains, audit trail", "deps": ["S1-WEB-03", "S1-API-03", "S1-API-07"] },
+
+    { "id": "S2-DAT-01", "slice": 2, "area": "DAT", "days": 4, "title": "Fee structure, invoice, payment, concession schema", "deps": ["S1-DAT-02"] },
+    { "id": "S2-DAT-02", "slice": 2, "area": "DAT", "days": 5, "title": "Double-entry ledger schema and posting rules", "deps": ["S2-DAT-01"], "notes": "Tuition exempt, marketplace taxable. Both post here from day one." },
+    { "id": "S2-DAT-03", "slice": 2, "area": "DAT", "days": 3, "title": "Admission application schema and stage machine", "deps": ["S1-DAT-02"] },
+    { "id": "S2-DAT-04", "slice": 2, "area": "DAT", "days": 3, "title": "Staff, payroll_run, leave_request schema", "deps": ["S1-DAT-01"] },
+    { "id": "S2-DAT-05", "slice": 2, "area": "DAT", "days": 2, "title": "Certificate schema with per-branch numbering series", "deps": ["S1-DAT-02"] },
+
+    { "id": "S2-PAY-01", "slice": 2, "area": "PAY", "days": 5, "title": "Aggregator integration: order create, webhook handling, reconciliation", "deps": ["S2-DAT-02"], "blocked_by_decision": "DEC-02" },
+    { "id": "S2-PAY-02", "slice": 2, "area": "PAY", "days": 5, "title": "UPI AutoPay e-mandate registration and scheduled debit", "deps": ["S2-PAY-01"], "notes": "Single biggest lever on collection rate." },
+    { "id": "S2-PAY-03", "slice": 2, "area": "PAY", "days": 4, "title": "Split settlement: school, vendor and platform legs", "deps": ["S2-PAY-01"], "blocked_by_decision": "DEC-02" },
+    { "id": "S2-PAY-04", "slice": 2, "area": "PAY", "days": 3, "title": "GST-compliant invoice numbering, exempt and taxable series", "deps": ["S2-DAT-02"] },
+
+    { "id": "S2-API-01", "slice": 2, "area": "API", "days": 4, "title": "Finance endpoints: collection summary, outstanding, settlements", "deps": ["S2-DAT-02"] },
+    { "id": "S2-API-02", "slice": 2, "area": "API", "days": 4, "title": "Admissions endpoints and rate-limited public enquiry intake", "deps": ["S2-DAT-03"] },
+    { "id": "S2-API-03", "slice": 2, "area": "API", "days": 4, "title": "Staff, payroll and leave endpoints", "deps": ["S2-DAT-04"] },
+    { "id": "S2-API-04", "slice": 2, "area": "API", "days": 4, "title": "Certificates endpoint and Playwright PDF render service", "deps": ["S2-DAT-05"] },
+    { "id": "S2-API-05", "slice": 2, "area": "API", "days": 2, "title": "POST /approvals/:id/decide with reason, writing audit_event", "deps": ["S1-API-07"] },
+
+    { "id": "S2-OPS-01", "slice": 2, "area": "OPS", "days": 4, "title": "Temporal workflow: monthly payroll run", "deps": ["S2-API-03"] },
+    { "id": "S2-OPS-02", "slice": 2, "area": "OPS", "days": 4, "title": "Temporal workflow: settlement cycle with reconciliation", "deps": ["S2-PAY-03"] },
+    { "id": "S2-OPS-03", "slice": 2, "area": "OPS", "days": 3, "title": "DLT template registration and SMS provider integration", "deps": [], "notes": "Two-week paperwork lead time. Start during slice 1." },
+
+    { "id": "S2-WEB-01", "slice": 2, "area": "WEB", "days": 4, "title": "Finance screen: collection donut, default risk, settlements", "deps": ["S2-API-01", "S1-WEB-03"] },
+    { "id": "S2-WEB-02", "slice": 2, "area": "WEB", "days": 3, "title": "Admissions pipeline: stage filter, advance applicant", "deps": ["S2-API-02", "S1-WEB-03"] },
+    { "id": "S2-WEB-03", "slice": 2, "area": "WEB", "days": 4, "title": "Staff, HR and payroll: register, run payroll, leave approvals", "deps": ["S2-API-03", "S1-WEB-03"] },
+    { "id": "S2-WEB-04", "slice": 2, "area": "WEB", "days": 3, "title": "Certificates: type, student, preview, numbered issue", "deps": ["S2-API-04", "S1-WEB-03"] },
+    { "id": "S2-WEB-05", "slice": 2, "area": "WEB", "days": 2, "title": "Approvals queue resolving in place from the dashboard", "deps": ["S2-API-05", "S1-WEB-05"] },
+
+    { "id": "S2-PUB-01", "slice": 2, "area": "PUB", "days": 3, "title": "Next.js scaffold with per-tenant subdomain routing and ISR", "deps": ["S1-INF-01"] },
+    { "id": "S2-PUB-02", "slice": 2, "area": "PUB", "days": 3, "title": "Public admissions enquiry page feeding Admissions stage 1", "deps": ["S2-PUB-01", "S2-API-02"] },
+
+    { "id": "S3-MOB-01", "slice": 3, "area": "MOB", "days": 4, "title": "Flutter scaffold: three flavors, ThemeExtension generated from packages/tokens", "deps": ["S1-WEB-02"], "blocked_by_decision": "DEC-03" },
+    { "id": "S3-MOB-02", "slice": 3, "area": "MOB", "days": 4, "title": "Drift schema and PowerSync client wiring", "deps": ["S3-MOB-01"] },
+    { "id": "S3-MOB-03", "slice": 3, "area": "MOB", "days": 5, "title": "PowerSync service and sync rules scoped per tenant and class", "deps": ["S3-MOB-02", "S1-DAT-03"], "notes": "Prove per-tenant row filtering before committing to PowerSync." },
+    { "id": "S3-MOB-04", "slice": 3, "area": "MOB", "days": 5, "title": "Offline outbox: idempotency keys, client timestamps, conflict rule", "deps": ["S3-MOB-03", "S1-API-06"], "notes": "Bus boarding pre-fills attendance; teacher wins. Enforced server-side on apply." },
+    { "id": "S3-MOB-05", "slice": 3, "area": "MOB", "days": 3, "title": "Mobile auth: phone OTP flow and multi-child switcher", "deps": ["S3-MOB-01", "S1-API-02"] },
+    { "id": "S3-MOB-06", "slice": 3, "area": "MOB", "days": 6, "title": "Parent app: home, bus, fees, learn, messages", "deps": ["S3-MOB-04", "S3-MOB-05"] },
+    { "id": "S3-MOB-07", "slice": 3, "area": "MOB", "days": 6, "title": "Student app: today, homework, practice, learn, class", "deps": ["S3-MOB-04", "S3-MOB-05"] },
+    { "id": "S3-MOB-08", "slice": 3, "area": "MOB", "days": 6, "title": "Teacher app: today, attendance, homework, library, class", "deps": ["S3-MOB-04", "S3-MOB-05"] },
+    { "id": "S3-MOB-09", "slice": 3, "area": "MOB", "days": 3, "title": "Shorebird code push and API-side forced-upgrade gate", "deps": ["S3-MOB-01"], "blocked_by_decision": "DEC-04" },
+    { "id": "S3-MOB-10", "slice": 3, "area": "MOB", "days": 4, "title": "Push notifications and WhatsApp Business templates", "deps": ["S3-MOB-06", "S2-OPS-03"] },
+
+    { "id": "S3-DAT-01", "slice": 3, "area": "DAT", "days": 3, "title": "Timetable, period and substitution schema", "deps": ["S1-DAT-02"] },
+    { "id": "S3-DAT-02", "slice": 3, "area": "DAT", "days": 4, "title": "Exam, paper and question_bank schema with pgvector embeddings", "deps": ["S1-DAT-02"] },
+    { "id": "S3-DAT-03", "slice": 3, "area": "DAT", "days": 3, "title": "LMS content, enrolment progress and transcript schema", "deps": ["S1-DAT-02"] },
+    { "id": "S3-DAT-04", "slice": 3, "area": "DAT", "days": 3, "title": "Chat channel and message schema with full retention", "deps": ["S1-DAT-02"] },
+
+    { "id": "S3-API-01", "slice": 3, "area": "API", "days": 6, "title": "Timetable endpoints and OR-Tools CP-SAT solver service", "deps": ["S3-DAT-01"] },
+    { "id": "S3-API-02", "slice": 3, "area": "API", "days": 5, "title": "Exams and grading endpoints with HOD sign-off gate", "deps": ["S3-DAT-02"] },
+    { "id": "S3-API-03", "slice": 3, "area": "API", "days": 4, "title": "LMS endpoints, video upload and signed playback URLs", "deps": ["S3-DAT-03"] },
+    { "id": "S3-API-04", "slice": 3, "area": "API", "days": 4, "title": "Chat gateway over Socket.IO with quiet hours and persistence", "deps": ["S3-DAT-04"] },
+
+    { "id": "S3-WEB-01", "slice": 3, "area": "WEB", "days": 4, "title": "Timetable grid, gaps, substitute ranking, re-solve", "deps": ["S3-API-01", "S1-WEB-03"] },
+    { "id": "S3-WEB-02", "slice": 3, "area": "WEB", "days": 5, "title": "AI Exam Studio: five-step wizard, lock and swap items", "deps": ["S3-API-02", "S1-WEB-03"] },
+    { "id": "S3-WEB-03", "slice": 3, "area": "WEB", "days": 4, "title": "Smart LMS library tabs and classroom channel", "deps": ["S3-API-03", "S3-API-04", "S1-WEB-03"] },
+    { "id": "S3-WEB-04", "slice": 3, "area": "WEB", "days": 4, "title": "Lesson player with chapters and transcript search", "deps": ["S3-API-03", "S3-OPS-01"] },
+    { "id": "S3-WEB-05", "slice": 3, "area": "WEB", "days": 3, "title": "Doubts and study groups, teacher-moderated", "deps": ["S3-API-04", "S1-WEB-03"] },
+
+    { "id": "S3-OPS-01", "slice": 3, "area": "OPS", "days": 4, "title": "Mux or Cloudflare Stream integration and transcript pipeline", "deps": ["S3-DAT-03"] },
+    { "id": "S3-OPS-02", "slice": 3, "area": "OPS", "days": 3, "title": "k6 load model for results day and fee deadline (50x normal)", "deps": ["S2-API-01", "S3-API-02"] },
+
+    { "id": "S4-AI-01", "slice": 4, "area": "AI", "days": 4, "title": "FastAPI gateway scaffold and ai_proposal contract", "deps": ["S1-DAT-04"], "notes": "The service has write access to ai_proposal and nothing else." },
+    { "id": "S4-AI-02", "slice": 4, "area": "AI", "days": 3, "title": "PATCH /ai/proposals/:id/confirm - the only path that commits AI output", "deps": ["S4-AI-01", "S1-API-07"] },
+    { "id": "S4-AI-03", "slice": 4, "area": "AI", "days": 6, "title": "Student risk model: XGBoost with SHAP evidence per flag", "deps": ["S4-AI-01"], "blocked_by_decision": "DEC-06" },
+    { "id": "S4-AI-04", "slice": 4, "area": "AI", "days": 5, "title": "Exam paper generation: Claude with pgvector bank retrieval", "deps": ["S4-AI-01", "S3-DAT-02"] },
+    { "id": "S4-AI-05", "slice": 4, "area": "AI", "days": 6, "title": "OCR pipeline and low-confidence teacher review queue", "deps": ["S4-AI-02"], "blocked_by_decision": "DEC-05", "notes": "Build the review queue as the primary flow, not an exception path." },
+    { "id": "S4-AI-06", "slice": 4, "area": "AI", "days": 4, "title": "Fee-default risk model and nudge channel recommendation", "deps": ["S4-AI-01", "S2-DAT-02"] },
+    { "id": "S4-AI-07", "slice": 4, "area": "AI", "days": 5, "title": "Content to notes to quiz pipeline with transcript ingestion", "deps": ["S4-AI-01", "S3-OPS-01"] },
+
+    { "id": "S4-TRA-01", "slice": 4, "area": "TRA", "days": 4, "title": "Route, stop, vehicle and boarding schema with PostGIS geofences", "deps": ["S1-DAT-02"] },
+    { "id": "S4-TRA-02", "slice": 4, "area": "TRA", "days": 5, "title": "EMQX ingestion, Redis geo store, SSE fan-out to parent apps", "deps": ["S4-TRA-01"] },
+    { "id": "S4-TRA-03", "slice": 4, "area": "TRA", "days": 4, "title": "OR-Tools VRP route optimisation and traffic re-route proposals", "deps": ["S4-TRA-01", "S4-AI-01"] },
+    { "id": "S4-TRA-04", "slice": 4, "area": "TRA", "days": 3, "title": "Safety signals and unclaimed-child escalation call tree", "deps": ["S4-TRA-02", "S3-MOB-10"] },
+
+    { "id": "S4-MKT-01", "slice": 4, "area": "MKT", "days": 3, "title": "Vendor, SKU and order schema with KYC state machine", "deps": ["S2-DAT-02"] },
+    { "id": "S4-MKT-02", "slice": 4, "area": "MKT", "days": 5, "title": "Vendor portal: catalog, orders, payouts and KYC", "deps": ["S4-MKT-01", "S2-PAY-03"] },
+    { "id": "S4-MKT-03", "slice": 4, "area": "MKT", "days": 4, "title": "School store and parent-facing bundles on the fee statement", "deps": ["S4-MKT-01", "S2-PAY-03"] },
+
+    { "id": "S4-PLT-01", "slice": 4, "area": "PLT", "days": 4, "title": "Platform console: tenants, plans, MRR, module gating", "deps": ["S1-DAT-01"] },
+    { "id": "S4-PLT-02", "slice": 4, "area": "PLT", "days": 4, "title": "Support desk, adoption health scores, sandbox reset", "deps": ["S4-PLT-01"] },
+    { "id": "S4-PLT-03", "slice": 4, "area": "PLT", "days": 3, "title": "Impersonation: time-boxed, logged, visible in the school's own audit", "deps": ["S4-PLT-01", "S1-API-07"] },
+    { "id": "S4-PLT-04", "slice": 4, "area": "PLT", "days": 5, "title": "Careers network and candidate portal across tenants", "deps": ["S4-PLT-01"] },
+
+    { "id": "S4-GRP-01", "slice": 4, "area": "GRP", "days": 4, "title": "Group benchmarking across branches by metric", "deps": ["S1-API-03"] },
+    { "id": "S4-GRP-02", "slice": 4, "area": "GRP", "days": 4, "title": "Consolidated finance and group P&L", "deps": ["S2-API-01", "S4-GRP-01"] },
+    { "id": "S4-GRP-03", "slice": 4, "area": "GRP", "days": 4, "title": "Policy and template push-down with per-branch overrides", "deps": ["S4-GRP-01"] },
+    { "id": "S4-GRP-04", "slice": 4, "area": "GRP", "days": 3, "title": "Shared teacher pool: lend staff, group vacancies", "deps": ["S2-API-03", "S4-GRP-01"] },
+
+    { "id": "S4-WEB-01", "slice": 4, "area": "WEB", "days": 5, "title": "Student 360 profile: risk with reasons, mastery heatmap, next actions", "deps": ["S4-AI-03", "S1-WEB-06"] },
+    { "id": "S4-WEB-02", "slice": 4, "area": "WEB", "days": 4, "title": "Smart Transport: route select, live map, timeline, safety signals", "deps": ["S4-TRA-02", "S1-WEB-03"] },
+    { "id": "S4-WEB-03", "slice": 4, "area": "WEB", "days": 3, "title": "Library and inventory: search, issue, return, overdue fines", "deps": ["S1-WEB-03", "S2-DAT-02"] },
+    { "id": "S4-WEB-04", "slice": 4, "area": "WEB", "days": 3, "title": "Facilities and hostel: bed grid allotment, maintenance, spaces", "deps": ["S1-WEB-03", "S2-DAT-02"] },
+    { "id": "S4-WEB-05", "slice": 4, "area": "WEB", "days": 3, "title": "Events and calendar with publish to parent and student apps", "deps": ["S1-WEB-03", "S3-MOB-10"] },
+    { "id": "S4-WEB-06", "slice": 4, "area": "WEB", "days": 3, "title": "Alumni and donations: campaigns, 80G receipts, give-back", "deps": ["S1-WEB-03", "S2-DAT-02"] },
+    { "id": "S4-WEB-07", "slice": 4, "area": "WEB", "days": 3, "title": "Teacher appraisal: ERP evidence and five competencies", "deps": ["S1-WEB-03", "S2-API-03"] }
+  ]
+}
