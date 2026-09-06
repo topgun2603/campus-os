@@ -407,7 +407,7 @@
       "deps": [
         "S1-WEB-01"
       ],
-      "notes": "Source of truth is packages/tokens. Flutter regenerates from the same file in S3-MOB-01."
+      "notes": "Framer Motion for animation, decided by the owner. Every component that moves does so through it rather than through hand-written CSS transitions, so that motion is one vocabulary and one place to honour prefers-reduced-motion. The design system asks for skeletons that mirror the final layout so nothing shifts when data lands - that is a motion problem before it is a styling one."
     },
     {
       "id": "S1-WEB-03",

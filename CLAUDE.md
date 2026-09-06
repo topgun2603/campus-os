@@ -69,6 +69,12 @@ sites, **Flutter** for the three mobile apps, NestJS API, FastAPI AI gateway,
 PostgreSQL 16 in `ap-south-1`. Full reasoning and diagrams in
 `docs/stack-blueprint.html`.
 
+**Animation is Framer Motion**, in the console and the public sites. Anything
+that moves moves through it rather than through hand-rolled CSS transitions, so
+motion is one vocabulary with one place to honour `prefers-reduced-motion` —
+which matters here, because the design system's loading rule is that skeletons
+mirror the final layout so nothing shifts when data lands.
+
 Open decisions in `backlog/items.json` gate specific items, and `backlog.mjs`
 warns when you start something one of them blocks. Do not quietly assume a
 decision is settled — check `docs/adr/` for the ones that are, and why. The
