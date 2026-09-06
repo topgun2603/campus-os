@@ -18,7 +18,7 @@ is one school reading another school's data.
 
 ## Decision
 
-**Plain `.sql` files in `db/migrations`, applied by `@vidyalay/migrate`.**
+**Plain `.sql` files in `db/migrations`, applied by `@ai-school/migrate`.**
 
 Numbered `NNNN_snake_case_name.sql`, applied in filename order, one transaction
 per file. The runner is about 200 lines and we own all of it.
@@ -41,7 +41,7 @@ Four properties it enforces, each because the alternative is a real incident:
   otherwise both read an empty ledger and both apply the same file.
 
 Migrations connect as the owner via `DATABASE_MIGRATION_URL`. The application
-connects as `vidyalay_app` via `DATABASE_URL` and owns nothing.
+connects as `ai_school_app` via `DATABASE_URL` and owns nothing.
 
 ## Consequences
 

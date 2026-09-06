@@ -35,7 +35,7 @@ $$;
 COMMENT ON FUNCTION app_current_tenant_id() IS
   'The tenant of the current transaction, or NULL. NULL means every policy excludes every row.';
 
-GRANT EXECUTE ON FUNCTION app_current_tenant_id() TO vidyalay_app;
+GRANT EXECUTE ON FUNCTION app_current_tenant_id() TO ai_school_app;
 
 -- ------------------------------------------------------------------- policies
 
@@ -43,7 +43,7 @@ GRANT EXECUTE ON FUNCTION app_current_tenant_id() TO vidyalay_app;
 -- In development the owner is the superuser `postgres`, which bypasses row
 -- level security entirely no matter what is set here - superusers always do.
 -- FORCE is what makes this correct once the owner is an ordinary role, and it
--- costs nothing now. The role that actually serves requests, vidyalay_app,
+-- costs nothing now. The role that actually serves requests, ai_school_app,
 -- is neither superuser nor owner, which is the whole reason it exists.
 
 ALTER TABLE tenant     ENABLE ROW LEVEL SECURITY;
@@ -58,13 +58,13 @@ ALTER TABLE role_grant ENABLE ROW LEVEL SECURITY;
 ALTER TABLE role_grant FORCE  ROW LEVEL SECURITY;
 
 -- A tenant may see itself and nothing else. There is deliberately no policy
--- under which vidyalay_app can INSERT a tenant: the WITH CHECK would have to
+-- under which ai_school_app can INSERT a tenant: the WITH CHECK would have to
 -- pass for a tenant that does not exist yet, and provisioning a school is an
 -- operation the platform performs with the owner credential, not something a
 -- request should be able to do.
 CREATE POLICY tenant_isolation ON tenant
   FOR ALL
-  TO vidyalay_app
+  TO ai_school_app
   USING (id = app_current_tenant_id())
   WITH CHECK (id = app_current_tenant_id());
 
@@ -73,25 +73,25 @@ CREATE POLICY tenant_isolation ON tenant
 -- stamped with another tenant's id - visible to them, invisible to its author.
 CREATE POLICY branch_isolation ON branch
   FOR ALL
-  TO vidyalay_app
+  TO ai_school_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY app_user_isolation ON app_user
   FOR ALL
-  TO vidyalay_app
+  TO ai_school_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY role_isolation ON role
   FOR ALL
-  TO vidyalay_app
+  TO ai_school_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 
 CREATE POLICY role_grant_isolation ON role_grant
   FOR ALL
-  TO vidyalay_app
+  TO ai_school_app
   USING (tenant_id = app_current_tenant_id())
   WITH CHECK (tenant_id = app_current_tenant_id());
 

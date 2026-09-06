@@ -22,13 +22,13 @@ function leaves(node, path = []) {
 }
 
 test('documentation keys never reach the generated CSS', () => {
-  assert.equal(css.includes('--vd-$'), false);
+  assert.equal(css.includes('--ais-$'), false);
   assert.equal(css.includes('Marks what is not an ordinary record'), false);
 });
 
 test('every custom property is declared exactly once', () => {
   // The generator pads names for alignment, so allow whitespace before the colon.
-  const names = [...css.matchAll(/^\s+(--vd-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
+  const names = [...css.matchAll(/^\s+(--ais-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
   const dupes = names.filter((n, i) => names.indexOf(n) !== i);
   assert.deepEqual(dupes, [], `duplicate custom properties: ${dupes.join(', ')}`);
   assert.ok(names.length > 60, `expected a full token set, got ${names.length}`);
@@ -56,7 +56,7 @@ test('every type style carries all four values', () => {
     for (const part of ['size', 'weight', 'leading', 'tracking']) {
       assert.ok(style[part] !== undefined, `type.${name} is missing ${part}`);
     }
-    assert.match(css, /\.vd-type-/, 'type utility classes are missing');
+    assert.match(css, /\.ais-type-/, 'type utility classes are missing');
   }
 });
 

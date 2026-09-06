@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
-import { migrate } from '@vidyalay/migrate';
+import { migrate } from '@ai-school/migrate';
 
 /**
  * The API's half of tenant isolation, tested end to end against a real
@@ -14,7 +14,7 @@ import { migrate } from '@vidyalay/migrate';
  */
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:vidyalay_dev@127.0.0.1:5432/vidyalay';
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
 
 const MIGRATIONS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -25,14 +25,14 @@ const MIGRATIONS = join(
   'migrations',
 );
 
-const dbName = `vidyalay_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `ai_school_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 const ownerUrl = new URL(ADMIN);
 ownerUrl.pathname = `/${dbName}`;
 
 const appUrl = new URL(ownerUrl.toString());
-appUrl.username = 'vidyalay_app';
-appUrl.password = 'vidyalay_dev';
+appUrl.username = 'ai_school_app';
+appUrl.password = 'ai_school_dev';
 
 let owner;
 let db;

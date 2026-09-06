@@ -3,11 +3,11 @@
  * Emits dist/tokens.css from src/tokens.json.
  *
  * Walks the token tree and writes one custom property per string leaf, named
- * --vd-<dash-separated-path>. Keys beginning with $ are documentation and are
+ * --ais-<dash-separated-path>. Keys beginning with $ are documentation and are
  * skipped, which is what lets the source file explain itself without polluting
  * the output.
  *
- * Composite type styles additionally get a .vd-type-* utility class, because a
+ * Composite type styles additionally get a .ais-type-* utility class, because a
  * type style is four values that must travel together and a component that
  * picks three of them is a bug.
  *
@@ -30,7 +30,7 @@ function flatten(node, path = []) {
   for (const [key, value] of Object.entries(node)) {
     if (key.startsWith('$')) continue;
     const next = [...path, kebab(key)];
-    if (typeof value === 'string') out.push([`--vd-${next.join('-')}`, value]);
+    if (typeof value === 'string') out.push([`--ais-${next.join('-')}`, value]);
     else if (value && typeof value === 'object') out.push(...flatten(value, next));
   }
   return out;
@@ -42,7 +42,7 @@ const vars = flatten(tokens);
 // in devtools rather than a single undifferentiated wall.
 const groups = new Map();
 for (const [name, value] of vars) {
-  // '--vd-color-surface-ink' splits to ['', '', 'vd', 'color', ...] - the
+  // '--ais-color-surface-ink' splits to ['', '', 'vd', 'color', ...] - the
   // group is index 3, after the two empty leading segments and the prefix.
   const group = name.split('-')[3] ?? 'misc';
   if (!groups.has(group)) groups.set(group, []);
@@ -53,7 +53,7 @@ const pad = Math.max(...vars.map(([n]) => n.length));
 
 const lines = [
   '/* Generated from src/tokens.json by scripts/build-css.mjs. Do not edit. */',
-  '/* Run: pnpm --filter @vidyalay/tokens build */',
+  '/* Run: pnpm --filter @ai-school/tokens build */',
   '',
   ':root {',
 ];
@@ -70,13 +70,13 @@ lines.push('');
 lines.push('/* Type styles. Use these rather than assembling size and weight by hand. */');
 for (const name of Object.keys(tokens.type)) {
   if (name.startsWith('$')) continue;
-  const p = `--vd-type-${kebab(name)}`;
-  lines.push(`.vd-type-${kebab(name)} {`);
+  const p = `--ais-type-${kebab(name)}`;
+  lines.push(`.ais-type-${kebab(name)} {`);
   lines.push(`  font-size: var(${p}-size);`);
   lines.push(`  font-weight: var(${p}-weight);`);
   lines.push(`  line-height: var(${p}-leading);`);
   lines.push(`  letter-spacing: var(${p}-tracking);`);
-  lines.push(`  font-family: var(--vd-font-${name === 'sectionLabel' ? 'mono' : 'sans'});`);
+  lines.push(`  font-family: var(--ais-font-${name === 'sectionLabel' ? 'mono' : 'sans'});`);
   lines.push('}');
 }
 lines.push('');

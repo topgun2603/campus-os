@@ -2,7 +2,7 @@ import createOpenApiFetch from 'openapi-fetch';
 import type { paths } from './schema.js';
 
 /**
- * The only supported way for TypeScript code to call the Vidyalay API.
+ * The only supported way for TypeScript code to call the AI School API.
  *
  * `schema.d.ts` is generated from contracts/openapi.json at build time and is
  * not committed, so a route that no longer exists in the contract fails to

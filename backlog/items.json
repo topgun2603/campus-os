@@ -1,5 +1,5 @@
 {
-  "$comment": "Work-item registry for Vidyalay ERP. One item = one branch = one PR. IDs are permanent and never reused. Status is NOT stored here - it is derived from git (see scripts/backlog.mjs).",
+  "$comment": "Work-item registry for AI School ERP. One item = one branch = one PR. IDs are permanent and never reused. Status is NOT stored here - it is derived from git (see scripts/backlog.mjs).",
   "version": 1,
   "source": [
     "docs/stack-blueprint.html  - technology decisions and slice mapping",

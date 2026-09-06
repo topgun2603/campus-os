@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate } from '@vidyalay/migrate';
+import { migrate } from '@ai-school/migrate';
 
 /**
  * What this file tests is what the database REFUSES.
@@ -21,9 +21,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:vidyalay_dev@127.0.0.1:5432/vidyalay';
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
 
-const dbName = `vidyalay_schema_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `ai_school_schema_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 /** @type {pg.Client} */
 let db;
@@ -376,9 +376,9 @@ test('the application role has DML on every table and owns none of them', async 
     for (const priv of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
       const { rows } = await db.query(
         'SELECT has_table_privilege($1, $2, $3) AS ok',
-        ['vidyalay_app', table, priv],
+        ['ai_school_app', table, priv],
       );
-      assert.ok(rows[0].ok, `vidyalay_app should have ${priv} on ${table}`);
+      assert.ok(rows[0].ok, `ai_school_app should have ${priv} on ${table}`);
     }
 
     // Ownership is what matters for S1-DAT-03: Postgres exempts a table's owner
@@ -388,6 +388,6 @@ test('the application role has DML on every table and owns none of them', async 
       'SELECT tableowner FROM pg_tables WHERE tablename = $1 AND schemaname = current_schema()',
       [table],
     );
-    assert.notEqual(rows[0].tableowner, 'vidyalay_app', `vidyalay_app must not own ${table}`);
+    assert.notEqual(rows[0].tableowner, 'ai_school_app', `ai_school_app must not own ${table}`);
   }
 });

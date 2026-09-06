@@ -1,5 +1,5 @@
 {
-  "name": "@vidyalay/tokens",
+  "name": "@ai-school/tokens",
   "version": "0.1.0",
   "private": true,
   "description": "Design system source of truth. React and Flutter both generate from this.",

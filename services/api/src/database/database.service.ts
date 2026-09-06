@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * declared its tenant. Nothing else is offered, because a plain `query()`
  * method would be the one path around row level security, and it would be used.
  *
- * The connection is `vidyalay_app`: not a superuser, and not the owner of any
+ * The connection is `ai_school_app`: not a superuser, and not the owner of any
  * table. Postgres exempts both from row level security, so connecting as either
  * would leave every policy in place and enforcing nothing.
  */
@@ -51,7 +51,7 @@ export class DatabaseService implements OnModuleDestroy {
       connectionString,
       // Named so that pg_stat_activity distinguishes API connections from a
       // migration or a psql session during an incident.
-      application_name: 'vidyalay-api',
+      application_name: 'ai-school-api',
       max: Number(process.env['DATABASE_POOL_MAX'] ?? 10),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,

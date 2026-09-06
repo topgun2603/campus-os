@@ -4,8 +4,8 @@
 # interceptors for the offline outbox, the idempotency-key header and token
 # refresh, and dio is where those live. Swapping generators later means
 # rewriting every call site, so it is decided here rather than in S3-MOB-01.
-pubName: vidyalay_api
-pubAuthor: Vidyalay
-pubDescription: Generated Dart client for the Vidyalay API. Do not edit by hand.
+pubName: ai_school_api
+pubAuthor: AI School
+pubDescription: Generated Dart client for the AI School API. Do not edit by hand.
 pubVersion: 0.1.0
 serializationLibrary: built_value

@@ -257,5 +257,5 @@ CREATE TRIGGER role_grant_set_updated_at BEFORE UPDATE ON role_grant
 -- no policy, which is the entire reason it exists rather than the API
 -- connecting as the owner. Row level security itself arrives in S1-DAT-03.
 GRANT SELECT, INSERT, UPDATE, DELETE ON tenant, branch, app_user, role, role_grant
-  TO vidyalay_app;
-GRANT EXECUTE ON FUNCTION uuid_generate_v7() TO vidyalay_app;
+  TO ai_school_app;
+GRANT EXECUTE ON FUNCTION uuid_generate_v7() TO ai_school_app;

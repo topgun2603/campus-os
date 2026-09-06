@@ -32,7 +32,7 @@ importers:
 
   db:
     devDependencies:
-      '@vidyalay/migrate':
+      '@ai-school/migrate':
         specifier: workspace:*
         version: link:../packages/migrate
       pg:
@@ -45,7 +45,7 @@ importers:
         specifier: ^0.13.4
         version: 0.13.8
     devDependencies:
-      '@vidyalay/api':
+      '@ai-school/api':
         specifier: workspace:*
         version: link:../../services/api
       openapi-typescript:
@@ -110,6 +110,9 @@ importers:
         specifier: ^7.8.1
         version: 7.8.2
     devDependencies:
+      '@ai-school/migrate':
+        specifier: workspace:*
+        version: link:../../packages/migrate
       '@nestjs/cli':
         specifier: ^11
         version: 11.0.24(@types/node@22.20.1)
@@ -122,9 +125,6 @@ importers:
       '@types/pg':
         specifier: ^8.11.10
         version: 8.23.1
-      '@vidyalay/migrate':
-        specifier: workspace:*
-        version: link:../../packages/migrate
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

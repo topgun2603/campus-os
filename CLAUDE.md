@@ -1,6 +1,6 @@
 # Operating rules for this repository
 
-Vidyalay ERP — a multi-tenant school ERP for the Indian market. Ten roles,
+AI School ERP — a multi-tenant school ERP for the Indian market. Ten roles,
 thirty screens, three Flutter apps, and an AI layer that proposes but never
 commits.
 

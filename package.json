@@ -1,5 +1,5 @@
 {
-  "name": "vidyalay",
+  "name": "ai-school",
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "engines": {
@@ -15,10 +15,10 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d --wait",
-    "db:psql": "docker compose exec postgres psql -U postgres -d vidyalay",
+    "db:psql": "docker compose exec postgres psql -U postgres -d ai_school",
     "db:logs": "docker compose logs -f",
-    "db:migrate": "turbo run build --filter @vidyalay/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js up",
-    "db:migrate:status": "turbo run build --filter @vidyalay/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
+    "db:migrate": "turbo run build --filter @ai-school/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js up",
+    "db:migrate:status": "turbo run build --filter @ai-school/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
   },
   "devDependencies": {
     "@eslint/js": "^9",

@@ -19,10 +19,10 @@ const { migrate, status, MigrationError } = await import('../dist/index.js');
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:vidyalay_dev@127.0.0.1:5432/vidyalay';
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
 
 async function withDatabase(fn) {
-  const name = `vidyalay_test_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+  const name = `ai_school_test_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
   const admin = new pg.Client({ connectionString: ADMIN });
   await admin.connect();
@@ -32,7 +32,7 @@ async function withDatabase(fn) {
   const url = new URL(ADMIN);
   url.pathname = `/${name}`;
 
-  const dir = await mkdtemp(join(tmpdir(), 'vidyalay-migrations-'));
+  const dir = await mkdtemp(join(tmpdir(), 'ai-school-migrations-'));
   try {
     return await fn(url.toString(), dir);
   } finally {

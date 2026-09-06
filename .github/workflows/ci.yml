@@ -72,7 +72,7 @@ jobs:
       - name: Committed contract matches the code
         run: |
           if ! git diff --exit-code -- contracts/openapi.json; then
-            echo "::error::contracts/openapi.json is stale. Run 'pnpm --filter @vidyalay/api build' and commit the result."
+            echo "::error::contracts/openapi.json is stale. Run 'pnpm --filter @ai-school/api build' and commit the result."
             exit 1
           fi
 
@@ -82,7 +82,7 @@ jobs:
       - name: Generated tokens are complete
         run: |
           CSS=packages/tokens/dist/tokens.css
-          COUNT=$(grep -cE '^\s+--vd-' "$CSS")
+          COUNT=$(grep -cE '^\s+--ais-' "$CSS")
           echo "custom properties: $COUNT"
           if [ "$COUNT" -lt 60 ]; then
             echo "::error::Only $COUNT custom properties generated. The token set has shrunk unexpectedly."
@@ -155,20 +155,20 @@ jobs:
           # connected as either would pass every isolation test while enforcing
           # nothing, and the leak would only appear once there were two tenants.
           docker compose exec -T postgres \
-            psql -U postgres -d vidyalay -tAc \
-            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'vidyalay_app'" \
+            psql -U postgres -d ai_school -tAc \
+            "SELECT rolsuper::text || ',' || rolbypassrls::text FROM pg_roles WHERE rolname = 'ai_school_app'" \
             | tr -d '\r' | grep -qx 'false,false'
 
       - name: The app role can actually connect
         run: |
-          docker compose exec -T -e PGPASSWORD=vidyalay_dev postgres \
-            psql -h 127.0.0.1 -U vidyalay_app -d vidyalay -tAc "SELECT current_user" \
-            | tr -d '\r' | grep -qx vidyalay_app
+          docker compose exec -T -e PGPASSWORD=ai_school_dev postgres \
+            psql -h 127.0.0.1 -U ai_school_app -d ai_school -tAc "SELECT current_user" \
+            | tr -d '\r' | grep -qx ai_school_app
 
       - name: pgvector is present
         run: |
           docker compose exec -T postgres \
-            psql -U postgres -d vidyalay -tAc \
+            psql -U postgres -d ai_school -tAc \
             "SELECT extname FROM pg_extension WHERE extname = 'vector'" \
             | tr -d '\r' | grep -qx vector
 

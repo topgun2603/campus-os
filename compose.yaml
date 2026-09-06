@@ -4,7 +4,7 @@
 # CI uses this same file rather than GitHub Actions service containers, so
 # there is exactly one definition of what the database is and no chance of the
 # two drifting apart.
-name: vidyalay
+name: ai-school
 
 services:
   postgres:
@@ -13,10 +13,10 @@ services:
     # extension is missing means rebuilding every developer's database.
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: vidyalay
+      POSTGRES_DB: ai_school
       POSTGRES_USER: postgres
       # Local only, bound to loopback below. Never used outside development.
-      POSTGRES_PASSWORD: vidyalay_dev
+      POSTGRES_PASSWORD: ai_school_dev
       # Deterministic collation. Ordering differences between a developer's
       # machine and CI show up as test failures nobody can reproduce.
       POSTGRES_INITDB_ARGS: '--locale=C --encoding=UTF8'
@@ -29,7 +29,7 @@ services:
       # Runs once, on an empty data directory only.
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d vidyalay']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d ai_school']
       interval: 5s
       timeout: 5s
       retries: 12

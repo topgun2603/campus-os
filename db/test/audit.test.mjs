@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate } from '@vidyalay/migrate';
+import { migrate } from '@ai-school/migrate';
 
 /**
  * audit_event, tested for the three properties that make it worth having:
@@ -15,9 +15,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:vidyalay_dev@127.0.0.1:5432/vidyalay';
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
 
-const dbName = `vidyalay_audit_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `ai_school_audit_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 let owner;
 let app;
@@ -38,8 +38,8 @@ test.before(async () => {
   await owner.connect();
 
   const appUrl = new URL(ownerUrl.toString());
-  appUrl.username = 'vidyalay_app';
-  appUrl.password = 'vidyalay_dev';
+  appUrl.username = 'ai_school_app';
+  appUrl.password = 'ai_school_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 
@@ -137,19 +137,19 @@ test('the application role is not granted UPDATE or DELETE at all', async () => 
   // who has not read the trigger - can modify history.
   for (const priv of ['SELECT', 'INSERT']) {
     const { rows } = await app.query('SELECT has_table_privilege($1, $2, $3) AS ok', [
-      'vidyalay_app',
+      'ai_school_app',
       'audit_event',
       priv,
     ]);
-    assert.ok(rows[0].ok, `vidyalay_app should have ${priv}`);
+    assert.ok(rows[0].ok, `ai_school_app should have ${priv}`);
   }
   for (const priv of ['UPDATE', 'DELETE']) {
     const { rows } = await app.query('SELECT has_table_privilege($1, $2, $3) AS ok', [
-      'vidyalay_app',
+      'ai_school_app',
       'audit_event',
       priv,
     ]);
-    assert.equal(rows[0].ok, false, `vidyalay_app must not have ${priv} on audit_event`);
+    assert.equal(rows[0].ok, false, `ai_school_app must not have ${priv} on audit_event`);
   }
 });
 

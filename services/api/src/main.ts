@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
   }
 
   await app.listen(PORT, '0.0.0.0');
-  new Logger('bootstrap').log(`Vidyalay API listening on :${PORT}`);
+  new Logger('bootstrap').log(`AI School API listening on :${PORT}`);
 }
 
 void bootstrap();

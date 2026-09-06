@@ -1,5 +1,5 @@
 /**
- * Typed access to the Vidyalay design tokens.
+ * Typed access to the AI School design tokens.
  *
  * Prefer the generated CSS custom properties in a component's stylesheet. Reach
  * for these values in TypeScript only where CSS cannot go: a canvas drawing, an
@@ -20,7 +20,7 @@ export type PillKey = keyof Omit<Tokens['pill'], `$${string}`>;
 /**
  * The custom-property name for a token path.
  *
- *   cssVar('color', 'surface', 'ink')  ->  'var(--vd-color-surface-ink)'
+ *   cssVar('color', 'surface', 'ink')  ->  'var(--ais-color-surface-ink)'
  *
  * Use this instead of writing the string by hand, so a rename in tokens.json
  * fails the typecheck rather than silently rendering the wrong colour.
@@ -29,5 +29,5 @@ export function cssVar(...path: string[]): string {
   const name = path
     .map((p) => p.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase())
     .join('-');
-  return `var(--vd-${name})`;
+  return `var(--ais-${name})`;
 }

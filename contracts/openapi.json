@@ -41,7 +41,7 @@
   "info": {
     "contact": {},
     "description": "Multi-tenant school ERP. Every request is scoped to one tenant and one branch; the server derives that scope from the access token and never from a body field.",
-    "title": "Vidyalay API",
+    "title": "AI School API",
     "version": "1.0.0"
   },
   "openapi": "3.0.0",

@@ -1,4 +1,4 @@
-# Vidyalay ERP
+# AI School ERP
 
 A multi-tenant school ERP for the Indian market: ten roles, thirty screens, three
 mobile apps, and an AI layer that proposes but never commits.
@@ -55,7 +55,7 @@ runner refuses to continue when a file changes, because otherwise two databases
 report the same version while holding different schemas. Write a new migration
 instead. Reasoning in `docs/adr/0003-plain-sql-migrations.md`.
 
-The application connects as `vidyalay_app`, never as `postgres`. Postgres
+The application connects as `ai_school_app`, never as `postgres`. Postgres
 exempts superusers and table owners from row level security, so an application
 connected as either would pass every tenant-isolation test while enforcing
 nothing at all — and the leak would only appear once a second school existed.
@@ -83,7 +83,7 @@ middleware or a connection used outside a request sees nothing at all.
 `SET LOCAL`, so a pooled connection never carries one request's tenant into the
 next — the leak that only appears under load, when connections are reused.
 
-The API connects as `vidyalay_app`, which is neither a superuser nor the owner
+The API connects as `ai_school_app`, which is neither a superuser nor the owner
 of any table. Postgres exempts both from row level security, so connecting as
 either would leave every policy in place and enforcing nothing.
 
@@ -103,7 +103,7 @@ before COMMIT. So a rejected audit event aborts the mutation with it, and a
 mutation that records nothing throws rather than committing unexplained. There
 is no ordering in which the change is durable and the record of it is missing.
 
-`audit_event` is append-only — `vidyalay_app` is granted SELECT and INSERT and
+`audit_event` is append-only — `ai_school_app` is granted SELECT and INSERT and
 nothing else — and partitioned by month. `audit_event_ensure_partition(date)`
 creates them ahead of time; anything landing in `audit_event_default` means that
 maintenance stopped running, which is worth an alert.

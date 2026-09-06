@@ -4,11 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { migrate } from '@vidyalay/migrate';
+import { migrate } from '@ai-school/migrate';
 
 /**
  * Row level security, tested through the connection the application actually
- * uses - vidyalay_app, which owns nothing and is not a superuser.
+ * uses - ai_school_app, which owns nothing and is not a superuser.
  *
  * Testing this as `postgres` would prove nothing: superusers bypass row level
  * security unconditionally, so every assertion here would pass against a
@@ -20,9 +20,9 @@ const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migratio
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
-  'postgresql://postgres:vidyalay_dev@127.0.0.1:5432/vidyalay';
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
 
-const dbName = `vidyalay_rls_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const dbName = `ai_school_rls_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 
 /** Owner connection: creates fixtures, bypasses policies. */
 let owner;
@@ -46,8 +46,8 @@ test.before(async () => {
   await owner.connect();
 
   const appUrl = new URL(ownerUrl.toString());
-  appUrl.username = 'vidyalay_app';
-  appUrl.password = 'vidyalay_dev';
+  appUrl.username = 'ai_school_app';
+  appUrl.password = 'ai_school_dev';
   app = new pg.Client({ connectionString: appUrl.toString() });
   await app.connect();
 
@@ -124,7 +124,7 @@ test('the test connection is neither superuser nor owner', async () => {
     `SELECT DISTINCT tableowner FROM pg_tables
       WHERE schemaname = 'public' AND tablename IN ('tenant','branch','app_user','role','role_grant')`,
   );
-  for (const row of owners.rows) assert.notEqual(row.tableowner, 'vidyalay_app');
+  for (const row of owners.rows) assert.notEqual(row.tableowner, 'ai_school_app');
 });
 
 test('with no tenant set, every table returns zero rows', async () => {

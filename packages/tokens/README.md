@@ -1,4 +1,4 @@
-# @vidyalay/tokens
+# @ai-school/tokens
 
 The design system, written down once.
 
@@ -12,13 +12,13 @@ twice — this package is what stops it being *decided* twice.
 
 ```css
 /* once, at the app root */
-@import "@vidyalay/tokens/tokens.css";
+@import "@ai-school/tokens/tokens.css";
 
 .card {
-  background: var(--vd-color-surface-card);
-  border: 1px solid var(--vd-color-border-hairline);
-  border-radius: var(--vd-radius-card);
-  padding: var(--vd-space-loose);
+  background: var(--ais-color-surface-card);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  padding: var(--ais-space-loose);
 }
 ```
 
@@ -26,17 +26,17 @@ Type styles travel as a set of four values, so use the utility class rather than
 assembling them by hand:
 
 ```html
-<div class="vd-type-metric">₹3.56 Cr</div>
+<div class="ais-type-metric">₹3.56 Cr</div>
 ```
 
 In TypeScript, only where CSS cannot reach — a canvas drawing, an SVG chart
 series, a value handed to a charting library:
 
 ```ts
-import { tokens, cssVar } from '@vidyalay/tokens';
+import { tokens, cssVar } from '@ai-school/tokens';
 
 const series = tokens.color.accent.indigo;      // '#4F46E5'
-const border = cssVar('color', 'border', 'hairline');  // 'var(--vd-color-border-hairline)'
+const border = cssVar('color', 'border', 'hairline');  // 'var(--ais-color-border-hairline)'
 ```
 
 ## Change it

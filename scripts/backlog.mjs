@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Vidyalay backlog tool - zero dependencies.
+ * AI School backlog tool - zero dependencies.
  *
  * The registry (backlog/items.json) is the plan. Git is the record.
  * Status is never stored - it is derived, so the two cannot drift:
@@ -141,7 +141,7 @@ function cmdStatus() {
   const { state } = classify();
   let gDone = 0, gTotal = 0, gDaysLeft = 0;
 
-  console.log(`\n${C.b}Vidyalay ERP - build progress${C.x}\n`);
+  console.log(`\n${C.b}AI School ERP - build progress${C.x}\n`);
 
   for (const s of registry.slices) {
     const mine = items.filter((i) => i.slice === s.id);
@@ -419,7 +419,7 @@ switch (cmd) {
   case 'render': cmdRender(); break;
   default:
     console.log(`
-  ${C.b}Vidyalay backlog${C.x}
+  ${C.b}AI School backlog${C.x}
 
     status              progress by slice
     next [slice]        items ready to start

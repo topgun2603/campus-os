@@ -12,7 +12,7 @@ import type { OpenAPIObject } from '@nestjs/swagger';
  */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Vidyalay API')
+    .setTitle('AI School API')
     .setDescription(
       'Multi-tenant school ERP. Every request is scoped to one tenant and one branch; ' +
         'the server derives that scope from the access token and never from a body field.',
