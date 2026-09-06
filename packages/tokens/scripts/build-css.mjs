@@ -77,6 +77,13 @@ for (const name of Object.keys(tokens.type)) {
   lines.push(`  line-height: var(${p}-leading);`);
   lines.push(`  letter-spacing: var(${p}-tracking);`);
   lines.push(`  font-family: var(--ais-font-${name === 'sectionLabel' ? 'mono' : 'sans'});`);
+  if (name === 'sectionLabel') {
+    // The design system's own sample is "TRANSPORT · LIVE" and the prototype
+    // applies it. Without this, 0.08em of tracking on 10px sentence-case mono
+    // reads as small body copy rather than as a label - which is how the nav
+    // rail ended up with a pillar that looked exactly like the links under it.
+    lines.push('  text-transform: uppercase;');
+  }
   lines.push('}');
 }
 lines.push('');

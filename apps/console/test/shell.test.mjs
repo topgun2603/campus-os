@@ -87,6 +87,17 @@ test('every nav group and item from the pillar list is rendered', async () => {
   }
 });
 
+test('a pillar is not styled like the sections under it', async () => {
+  // Reported on looking at it: the rail read as one flat list of eleven
+  // similar things. A heading and a link that share a colour and a size are
+  // not two levels, whatever the markup says.
+  const html = await render();
+  assert.match(html, /class="rail-pillar ais-type-section-label"/);
+  assert.match(html, /class="rail-item"/);
+  // Different classes doing different work, rather than one class on both.
+  assert.ok(!/class="rail-item[^"]*ais-type-section-label/.test(html));
+});
+
 test('the school name is in the rail', async () => {
   assert.match(await render(), /Greenwood Public School/);
 });

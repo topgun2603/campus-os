@@ -67,6 +67,21 @@ test('the five screen states are all present, and there are only five', () => {
   }
 });
 
+test('a section label is upper case, wherever it is used', () => {
+  // The design system's own sample is "TRANSPORT · LIVE". Without the
+  // transform, 0.08em of tracking on 10px sentence-case mono reads as small
+  // body copy rather than as a label - which is how the nav rail ended up with
+  // a pillar indistinguishable from the links beneath it.
+  assert.match(css, /\.ais-type-section-label \{[^}]*text-transform: uppercase/s);
+});
+
+test('a section label is the only type style in mono', () => {
+  // "Mono is never used for body copy, only for ids, codes, timestamps and
+  // section labels."
+  const monoStyles = [...css.matchAll(/\.ais-type-([a-z-]+) \{[^}]*font-mono/gs)].map((m) => m[1]);
+  assert.deepEqual(monoStyles, ['section-label']);
+});
+
 test('every type style carries all four values', () => {
   for (const [name, style] of Object.entries(tokens.type)) {
     if (name.startsWith('$')) continue;

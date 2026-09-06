@@ -556,6 +556,29 @@
       "notes": "Found by signing in. vite.config.ts proxies /v1 to the API so the browser stays on one origin - \"no CORS configuration that exists only to make development work\" - and session.ts then built an absolute http://localhost:3000 URL that goes straight past it. Every request left the console origin, and the API has no CORS, so sign-in failed with \"we cannot reach AI School\". Port 3000 is also not ours alone on a developer machine; the proxy target and the API port both need to be settable."
     },
     {
+      "id": "S1-WEB-14",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "The nav rail reads as pillars and sections, and section labels are upper case",
+      "deps": [
+        "S1-WEB-01"
+      ],
+      "notes": "Reported on looking at it: the rail is undifferentiated, a pillar and the items under it look identical. Two causes. The pillar and the items are both --ais-color-text-on-ink-muted, so nothing separates a heading from a link. And .ais-type-section-label has no text-transform, though the design system’s own sample is \"TRANSPORT · LIVE\" and the prototype applies uppercase - so every section label in the product renders sentence case at 10px mono, which reads as small body text rather than as a label."
+    },
+    {
+      "id": "S1-WEB-15",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Lists and pagination move to TanStack Table",
+      "deps": [
+        "S1-WEB-06",
+        "S1-WEB-08"
+      ],
+      "notes": "Decided by the owner. The student list and the audit trail each grew their own pager and their own row rendering, and the dashboard, register and roles screens will each grow another. TanStack Table is headless, so the design system still owns every pixel; what it owns is the row model, the column definitions and the pagination state, which is the part that is otherwise copied per screen and drifts. Paging stays server-side - the API returns pages and cursors, and a table that paginated a page it already holds would be a table that lies about the total."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",

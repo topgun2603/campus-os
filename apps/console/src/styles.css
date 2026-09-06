@@ -74,7 +74,7 @@ body {
   color: var(--ais-color-text-on-ink);
   display: flex;
   flex-direction: column;
-  gap: var(--ais-space-loose);
+  gap: var(--ais-space-section);
   padding: var(--ais-space-loose) var(--ais-space-base);
   position: sticky;
   top: 0;
@@ -86,7 +86,11 @@ body {
   display: flex;
   align-items: center;
   gap: var(--ais-space-tight);
-  padding: 0 var(--ais-space-tight);
+  padding: 0 var(--ais-space-tight) var(--ais-space-base);
+  /* The school's name is not one of the sections. A hairline says so, and it
+     is the only rule in the rail - a second one would start to look like a
+     list of boxes rather than a list of places. */
+  border-bottom: 1px solid var(--ais-color-border-on-ink);
 }
 
 .rail-brand-mark {
@@ -114,9 +118,23 @@ body {
   gap: 2px;
 }
 
+/*
+ * A pillar is a heading, not a link.
+ *
+ * It shared both its colour and its size with the items under it, so the rail
+ * read as one flat list of eleven similar things - which is what was reported,
+ * and it was right. Three things separate them now and they work together:
+ * the pillar is upper-case mono at 10px (the type utility does that), it is
+ * dimmer than the items rather than the same, and it is indented less, so the
+ * items sit visibly underneath it.
+ */
 .rail-pillar {
   color: var(--ais-color-text-on-ink-muted);
-  padding: 0 var(--ais-space-tight) var(--ais-space-tight);
+  /* Dimmer still than the token alone: a heading in a rail is a signpost, and
+     a signpost as bright as the road is a signpost you read instead of the
+     road. */
+  opacity: 0.75;
+  padding: 0 var(--ais-space-tight) 6px 2px;
 }
 
 .rail-item {
@@ -129,7 +147,9 @@ body {
   min-height: var(--ais-layout-touch-target);
   padding: 0 var(--ais-space-tight);
   border-radius: var(--ais-radius-chip);
-  color: var(--ais-color-text-on-ink-muted);
+  /* Brighter than the pillar above it. The items are the thing being chosen
+     between; the pillar only says which kind of thing they are. */
+  color: var(--ais-color-text-on-ink-soft);
   text-decoration: none;
   font-size: 13.5px;
   font-weight: var(--ais-weight-medium);
@@ -143,6 +163,7 @@ body {
 .rail-item--current {
   background: var(--ais-color-accent-indigo);
   color: var(--ais-color-text-on-ink);
+  font-weight: var(--ais-weight-semibold);
 }
 
 .rail-item:focus-visible {

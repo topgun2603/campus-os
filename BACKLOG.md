@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 41 items, 110 engineer-days
+Weeks 0-4 - 43 items, 113 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -72,6 +72,8 @@ Weeks 0-4 - 41 items, 110 engineer-days
 | `S1-WEB-11` | WEB | 3 | Translate the console, not only sign-in | S1-WEB-04 |
 | `S1-WEB-12` | WEB | 4 | Permission designer: the matrix a school edits | S1-API-13, S1-WEB-08 |
 | `S1-WEB-13` | WEB | 1 | The console reaches the API through the dev proxy, and the port is not hard-coded | S1-WEB-04 |
+| `S1-WEB-14` | WEB | 1 | The nav rail reads as pillars and sections, and section labels are upper case | S1-WEB-01 |
+| `S1-WEB-15` | WEB | 2 | Lists and pagination move to TanStack Table | S1-WEB-06, S1-WEB-08 |
 
 ## Slice 2 - Money & records
 
