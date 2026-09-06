@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 33 items, 93 engineer-days
+Weeks 0-4 - 34 items, 95 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -56,6 +56,7 @@ Weeks 0-4 - 33 items, 93 engineer-days
 | `S1-API-08` | API | 3 | POST /attendance/batch - idempotent replay with client timestamps | S1-API-03, S1-DAT-05 |
 | `S1-API-07` | API | 2 | GET /audit - searchable trail by entity, actor and date range | S1-API-03, S1-DAT-04 |
 | `S1-API-10` | API | 2 | Audit event detail: mask-aware before and after | S1-API-07 |
+| `S1-API-11` | API | 2 | GET /me/context - school, campuses, terms and permitted modules | S1-API-03, S1-DAT-02 |
 | `S1-WEB-01` | WEB | 3 | Console shell: 238px ink nav rail, header, tenant and term context | S1-INF-01 |
 | `S1-WEB-02` | WEB | 5 | Design system components from tokens: buttons, pills, tiles, KPI, data row, ink panel | S1-WEB-01 |
 | `S1-WEB-03` | WEB | 3 | Five screen states: loading, empty, offline, error, no-permission | S1-WEB-02 |

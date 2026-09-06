@@ -63,3 +63,6 @@ tmp/
 # Generated from contracts/openapi.json at build time.
 packages/api-client/src/schema.d.ts
 contracts/dart/
+
+# Compiled for the console tests; never committed.
+dist-test/

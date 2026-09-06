@@ -144,6 +144,26 @@ permission:
                      row: { kind: 'student', from: 'params', key: 'studentId' } })
 ```
 
+## The console
+
+```bash
+corepack pnpm --filter @ai-school/console dev     # http://localhost:5173
+```
+
+React and Vite, proxying `/v1` to the API so the browser stays on one origin
+and no CORS configuration exists purely to make development work.
+
+The shell comes from the design system's layout section, and the numbers are
+not approximate: a 238px fixed ink rail, fluid content on a 24px gutter, and a
+280–330px context column that drops below the main area under 1100px rather
+than being squeezed. Every colour, radius and gap is a custom property from
+`@ai-school/tokens` — there are no literals in `styles.css`, so a change to the
+design system reaches the console without anyone editing it.
+
+Components are `S1-WEB-02`, the five screen states `S1-WEB-03`, sign-in
+`S1-WEB-04`. Until then the header renders against `src/dev-fixture.ts`, because
+the API has no endpoint that answers what a header needs — that is `S1-API-11`.
+
 ## Reaching the database
 
 There is one way, and it names a tenant:

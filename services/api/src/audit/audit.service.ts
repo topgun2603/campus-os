@@ -18,6 +18,16 @@ interface Row {
   reason: string | null;
   impersonated_by_label: string | null;
   has_changes: boolean;
+  /**
+   * The timestamp as Postgres holds it, for the cursor.
+   *
+   * Not derived from `occurred_at` in JavaScript: a Date carries milliseconds
+   * and Postgres stores microseconds, so a cursor built from one silently
+   * rounds down and the next page starts too late - skipping every row inside
+   * the same millisecond. Rare locally, ordinary on a fast machine writing
+   * several events at once.
+   */
+  cursor_at: string;
 }
 
 /**
@@ -99,7 +109,8 @@ export class AuditService {
         `SELECT a.id, a.occurred_at, a.action, a.entity_type, a.entity_id,
                 a.actor_label, a.actor_role, a.actor_kind, a.summary, a.reason,
                 a.impersonated_by_label,
-                (a.before IS NOT NULL OR a.after IS NOT NULL) AS has_changes
+                (a.before IS NOT NULL OR a.after IS NOT NULL) AS has_changes,
+                a.occurred_at::text AS cursor_at
            FROM audit_event a
           ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
           ORDER BY a.occurred_at DESC, a.id DESC
@@ -114,7 +125,7 @@ export class AuditService {
 
     return {
       items: page.map(present),
-      nextCursor: rows.length > limit && last ? encodeCursor(last.occurred_at, last.id) : null,
+      nextCursor: rows.length > limit && last ? encodeCursor(last.cursor_at, last.id) : null,
     };
   }
 }
@@ -140,11 +151,13 @@ function present(row: Row): AuditEntry {
  * Opaque, so that nobody builds a client that constructs one by hand and then
  * depends on the ordering never changing.
  */
-function encodeCursor(occurredAt: Date, id: string): string {
-  return Buffer.from(`${occurredAt.toISOString()}|${id}`).toString('base64url');
+function encodeCursor(occurredAt: string, id: string): string {
+  return Buffer.from(`${occurredAt}|${id}`).toString('base64url');
 }
 
 function decodeCursor(cursor: string): { occurredAt: string; id: string } {
+  // A Postgres timestamp renders as "2026-09-06 11:09:47.123456+00", which has
+  // a space rather than a T. Splitting on '|' keeps both halves intact.
   const [occurredAt, id] = Buffer.from(cursor, 'base64url').toString('utf8').split('|');
   if (!occurredAt || !id || Number.isNaN(Date.parse(occurredAt))) {
     throw new BadRequestException('That cursor is not one of ours.');

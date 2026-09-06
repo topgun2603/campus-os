@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Tests render components to a string with react-dom/server, so they need
+    // real JavaScript on disk. No DOM and no second test runner: the same
+    // `node --test` as everything else in this repository.
+    "noEmit": false,
+    "outDir": "./dist-test",
+    "module": "NodeNext",
+    "moduleResolution": "nodenext",
+    "types": ["node"]
+  },
+  "include": ["src/**/*"]
+}

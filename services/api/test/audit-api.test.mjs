@@ -316,3 +316,37 @@ test('a cursor from somewhere else is refused', async () => {
   const { status } = await search('principal', '?cursor=bm90LW91cnM');
   assert.equal(status, 400);
 });
+
+test('events written inside one millisecond are all walked, none skipped', async () => {
+  // The bug CI found and this test exists for: a Date carries milliseconds and
+  // Postgres stores microseconds, so a cursor built by round-tripping through
+  // JavaScript rounded down and the next page began too late - skipping every
+  // row inside the same millisecond. Rare on a laptop, ordinary on a runner
+  // writing several events at once.
+  const at = '2031-03-01 09:00:00.123456+00';
+  const ids = [];
+  for (let i = 0; i < 5; i += 1) {
+    const { rows } = await owner.query(
+      `INSERT INTO audit_event
+         (tenant_id, branch_id, occurred_at, action, entity_type, actor_kind, summary)
+       VALUES ($1, $2, $3::timestamptz + ($4 || ' microseconds')::interval,
+               'branch.created', 'branch', 'system', $5)
+       RETURNING id`,
+      [fixture.tenantId, fixture.branch.MAIN, at, i, `same-ms-${i}`],
+    );
+    ids.push(rows[0].id);
+  }
+
+  const window = '?from=2031-03-01T00:00:00Z&to=2031-03-02T00:00:00Z&limit=1';
+  const seen = [];
+  let cursor = null;
+  for (let page = 0; page < 20; page += 1) {
+    const { body } = await search('principal', `${window}${cursor ? `&cursor=${cursor}` : ''}`);
+    seen.push(...body.items.map((i) => i.id));
+    cursor = body.nextCursor;
+    if (!cursor) break;
+  }
+
+  assert.equal(seen.length, 5, 'a page boundary inside one millisecond lost events');
+  assert.deepEqual([...seen].sort(), [...ids].sort());
+});

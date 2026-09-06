@@ -377,6 +377,18 @@
       "notes": "GET /audit returns hasChanges and not the values. A recorded row is a whole row, and a whole row can contain fields the reader is masked from - a student's medical notes are in the after of every student.updated event. Returning them would route around the field mask through the one table nobody thinks of as a way to read student records. The diff view has to apply the reader's mask to both blobs."
     },
     {
+      "id": "S1-API-11",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "GET /me/context - school, campuses, terms and permitted modules",
+      "deps": [
+        "S1-API-03",
+        "S1-DAT-02"
+      ],
+      "notes": "The console header needs the school's name, its campuses with names, and its terms; the nav rail needs to know which modules to show, because a rail offering Fees to someone who will be refused is a rail that lies. /v1/auth/me answers who somebody is, not what to draw. Terms have no table yet - that arrives with the timetable schema - so this may ship with academic years from `class` until it does."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",

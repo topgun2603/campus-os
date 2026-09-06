@@ -1,0 +1,29 @@
+{
+  "name": "@ai-school/console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The school console. React, Vite, TanStack Router.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "tsc -p tsconfig.test.json && node --test"
+  },
+  "dependencies": {
+    "@ai-school/tokens": "workspace:*",
+    "@tanstack/react-router": "^1.95.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}

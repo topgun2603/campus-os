@@ -15,6 +15,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '**/dist-test/**',
       '**/build/**',
       '**/.next/**',
       '**/.turbo/**',
@@ -54,6 +55,15 @@ export default tseslint.config(
       // justified assertion can be argued for in review.
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-non-null-assertion': 'warn',
+    },
+  },
+
+  // The console runs in a browser. Without this, `document` and `window` are
+  // undefined identifiers rather than the two objects the whole app is built on.
+  {
+    files: ['apps/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: { ...globals.browser },
     },
   },
 
