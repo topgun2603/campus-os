@@ -492,3 +492,50 @@ test('a masked role reads a real student without the gated fields', async () => 
   assert.match(asPrincipal.medical_notes, /inhaler/);
   assert.equal(principalAccess.level, 'W');
 });
+
+// ------------------------------------------------------- what the school has
+
+test('a module the school does not have is denied, whatever the role says', async () => {
+  const s = await school([{ roleKey: 'principal', cells: { transport: 'A' } }]);
+  assert.equal(await s.may('transport', 'A'), true);
+
+  // The plan changes. The matrix is untouched - the principal still approves
+  // transport - but the school no longer has Transport, so there is nothing to
+  // approve and the nav rail should not offer it.
+  await owner.query(
+    `UPDATE tenant SET modules_enabled = $2::jsonb WHERE id = $1`,
+    [s.tenantId, JSON.stringify(['student_records', 'attendance'])],
+  );
+
+  assert.equal(await s.may('transport', 'R'), false);
+  assert.equal(await s.access('transport'), null);
+  // And the modules it does have are unaffected.
+  assert.equal(await s.may('student_records', 'R'), false, 'no cell for it either');
+});
+
+test('a school with no module list has every module', async () => {
+  // NULL means all. A default of "nothing enabled" would make every new school
+  // look broken on its first day.
+  const s = await school([{ roleKey: 'principal', cells: { exams_grading: 'A' } }]);
+  const { rows } = await owner.query('SELECT modules_enabled FROM tenant WHERE id = $1', [
+    s.tenantId,
+  ]);
+  assert.equal(rows[0].modules_enabled, null);
+  assert.equal(await s.may('exams_grading', 'A'), true);
+});
+
+test('enabling a module restores access without touching the matrix', async () => {
+  const s = await school([{ roleKey: 'accounts', cells: { fee_structure: 'W' } }]);
+
+  await owner.query('UPDATE tenant SET modules_enabled = $2::jsonb WHERE id = $1', [
+    s.tenantId,
+    JSON.stringify(['student_records']),
+  ]);
+  assert.equal(await s.may('fee_structure', 'W'), false);
+
+  await owner.query('UPDATE tenant SET modules_enabled = $2::jsonb WHERE id = $1', [
+    s.tenantId,
+    JSON.stringify(['student_records', 'fee_structure']),
+  ]);
+  assert.equal(await s.may('fee_structure', 'W'), true, 'the grant was never removed');
+});

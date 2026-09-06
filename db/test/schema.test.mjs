@@ -391,3 +391,115 @@ test('the application role has DML on every table and owns none of them', async 
     assert.notEqual(rows[0].tableowner, 'ai_school_app', `ai_school_app must not own ${table}`);
   }
 });
+
+// ------------------------------------------------- what the school is paying for
+
+test('money is stored in paise, as an integer, and never negative', async () => {
+  const t = await makeTenant();
+  await db.query('UPDATE tenant SET mrr_paise = 1250000 WHERE id = $1', [t]);
+
+  const { rows } = await db.query('SELECT mrr_paise FROM tenant WHERE id = $1', [t]);
+  // ₹12,500.00 exactly. A float would already have lost this by the time it was
+  // summed across forty branches.
+  assert.equal(rows[0].mrr_paise, '1250000');
+
+  await rejects(
+    'UPDATE tenant SET mrr_paise = -1 WHERE id = $1',
+    [t],
+    'tenant_mrr_not_negative',
+  );
+});
+
+test('a plan outside the known set is refused', async () => {
+  const t = await makeTenant();
+  await rejects("UPDATE tenant SET plan = 'enterprise' WHERE id = $1", [t], 'tenant_plan_known');
+});
+
+test('a new school starts with every module rather than none', async () => {
+  const t = await makeTenant();
+  const { rows } = await db.query('SELECT modules_enabled, plan FROM tenant WHERE id = $1', [t]);
+  // NULL means all. Defaulting to an empty list would make every school look
+  // broken on its first day.
+  assert.equal(rows[0].modules_enabled, null);
+  assert.equal(rows[0].plan, 'trial');
+});
+
+test('the module gate answers for a list, for NULL, and for a school that does not exist', async () => {
+  const t = await makeTenant();
+  const has = async (tenantId, module) => {
+    const { rows } = await db.query('SELECT app_tenant_has_module($1, $2) AS ok', [
+      tenantId,
+      module,
+    ]);
+    return rows[0].ok;
+  };
+
+  assert.equal(await has(t, 'transport'), true, 'NULL means every module');
+
+  await db.query('UPDATE tenant SET modules_enabled = $2::jsonb WHERE id = $1', [
+    t,
+    JSON.stringify(['student_records', 'attendance']),
+  ]);
+  assert.equal(await has(t, 'attendance'), true);
+  assert.equal(await has(t, 'transport'), false);
+
+  // Fails closed rather than returning NULL, which a caller would have to
+  // remember to treat as false.
+  assert.equal(await has(randomUUID(), 'attendance'), false);
+});
+
+test('modules_enabled must be a list, not an object', async () => {
+  const t = await makeTenant();
+  await rejects(
+    `UPDATE tenant SET modules_enabled = '{"transport": true}'::jsonb WHERE id = $1`,
+    [t],
+    'tenant_modules_enabled_shape',
+  );
+});
+
+test('a health score outside 0-100 is refused', async () => {
+  const t = await makeTenant();
+  await rejects('UPDATE tenant SET health_score = 120 WHERE id = $1', [t], 'tenant_health_score_range');
+});
+
+// ------------------------------------------------------ what a campus decides
+
+test('a branch carries its own board and grading scale', async () => {
+  const t = await makeTenant();
+  const b = await makeBranch(t, 'MAIN');
+  await db.query(
+    `UPDATE branch SET board = 'CBSE', grading_scale = $2::jsonb, address = 'Anna Nagar, Chennai'
+      WHERE id = $1`,
+    [b, JSON.stringify({ kind: 'letter', bands: [{ grade: 'A1', from: 91 }] })],
+  );
+
+  const { rows } = await db.query('SELECT board, grading_scale FROM branch WHERE id = $1', [b]);
+  // Per campus, not per school: a group can run a CBSE campus and an IB one,
+  // and reporting that assumes a single scale across both is wrong.
+  assert.equal(rows[0].board, 'CBSE');
+  assert.equal(rows[0].grading_scale.kind, 'letter');
+});
+
+test('policy overrides record a deviation from a group push', async () => {
+  const t = await makeTenant();
+  const b = await makeBranch(t, 'NORTH');
+  await db.query('UPDATE branch SET policy_overrides = $2::jsonb WHERE id = $1', [
+    b,
+    JSON.stringify({ late_fee_policy: { source: 'local', reason: 'Fee committee declined' } }),
+  ]);
+
+  const { rows } = await db.query('SELECT policy_overrides FROM branch WHERE id = $1', [b]);
+  // The recording is the point: the next group push has to know what it must
+  // not silently undo.
+  assert.match(rows[0].policy_overrides.late_fee_policy.reason, /declined/);
+});
+
+test('a grading scale that is not an object is refused', async () => {
+  const t = await makeTenant();
+  const b = await makeBranch(t, 'SOUTH');
+  await rejects(
+    `UPDATE branch SET grading_scale = '["A1","A2"]'::jsonb WHERE id = $1`,
+    [b],
+    'branch_grading_scale_shape',
+  );
+});

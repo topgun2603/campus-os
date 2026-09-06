@@ -35,6 +35,9 @@ export interface ModuleAccess {
  * Row level security applies here as everywhere else, so a check can only ever
  * see the current tenant's grants and the current tenant's matrix - the
  * isolation is not something this class has to remember.
+ *
+ * Three things must agree before an answer is yes: the school has the module,
+ * a role of theirs reaches it, and the grant is inside its validity window.
  */
 @Injectable()
 export class PermissionService {
@@ -60,6 +63,11 @@ export class PermissionService {
              ON p.role_id = g.role_id AND p.tenant_id = g.tenant_id
           WHERE g.user_id = $1
             AND p.module = $2
+            -- Whether the school has the module at all, which is upstream of
+            -- who may use it. A principal with approve on transport at a
+            -- school without Transport is answering the wrong question: the
+            -- matrix says what their role reaches, this says what exists.
+            AND app_tenant_has_module(g.tenant_id, p.module)
             AND g.valid_from <= now()
             AND (g.valid_until IS NULL OR g.valid_until > now())`,
         [query.userId, query.module],
