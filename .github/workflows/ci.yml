@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push supersedes the run in flight. main is exempt - every commit there
+# should have a recorded result, since that is what we deploy from.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # corepack reads the packageManager field, so the pnpm version here is
+      # the one in package.json and cannot drift from local development.
+      - name: Enable corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Turborepo skips tasks whose inputs have not changed. Restoring the cache
+      # makes a docs-only PR finish in seconds instead of rebuilding everything.
+      - name: Restore turbo cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # The generated CSS is not committed, so nothing else would notice if the
+      # generator started producing something different from what the tests
+      # assume. This catches a generator change that silently drops tokens.
+      - name: Generated tokens are complete
+        run: |
+          CSS=packages/tokens/dist/tokens.css
+          COUNT=$(grep -cE '^\s+--vd-' "$CSS")
+          echo "custom properties: $COUNT"
+          if [ "$COUNT" -lt 60 ]; then
+            echo "::error::Only $COUNT custom properties generated. The token set has shrunk unexpectedly."
+            exit 1
+          fi
+
+  lockfile:
+    name: Lockfile is in sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # --frozen-lockfile fails when package.json and the lockfile disagree.
+      # Worth its own job: the failure is unrelated to code quality and the
+      # message is much clearer when it is not buried in a long build log.
+      - name: Install with frozen lockfile
+        run: pnpm install --frozen-lockfile

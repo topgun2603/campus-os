@@ -11,7 +11,10 @@
     },
     "lint": {},
     "test": {
-      "dependsOn": ["^build"]
+      // Its own build, not just upstream builds. The tokens tests read the
+      // generated dist/tokens.css, so on a clean checkout - which is every CI
+      // run - `test` alone fails on a missing file instead of an assertion.
+      "dependsOn": ["^build", "build"]
     },
     "dev": {
       "cache": false,

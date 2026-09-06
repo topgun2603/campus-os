@@ -56,7 +56,7 @@ test('every type style carries all four values', () => {
     for (const part of ['size', 'weight', 'leading', 'tracking']) {
       assert.ok(style[part] !== undefined, `type.${name} is missing ${part}`);
     }
-    assert.match(css, new RegExp(`\.vd-type-`), 'type utility classes are missing');
+    assert.match(css, /\.vd-type-/, 'type utility classes are missing');
   }
 });
 

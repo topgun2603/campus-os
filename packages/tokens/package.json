@@ -14,11 +14,15 @@
     "./tokens.css": "./dist/tokens.css",
     "./tokens.json": "./src/tokens.json"
   },
-  "files": ["dist", "src/tokens.json"],
+  "files": [
+    "dist",
+    "src/tokens.json"
+  ],
   "scripts": {
     "build": "node scripts/build-css.mjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "typescript": "^5.7.3"

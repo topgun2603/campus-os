@@ -68,7 +68,7 @@ lines[lines.length - 1] = '}';
 // Type utilities - the four values of a type style always travel together.
 lines.push('');
 lines.push('/* Type styles. Use these rather than assembling size and weight by hand. */');
-for (const [name, style] of Object.entries(tokens.type)) {
+for (const name of Object.keys(tokens.type)) {
   if (name.startsWith('$')) continue;
   const p = `--vd-type-${kebab(name)}`;
   lines.push(`.vd-type-${kebab(name)} {`);
