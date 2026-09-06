@@ -808,6 +808,103 @@
         ],
         "type": "object"
       },
+      "RoleDto": {
+        "properties": {
+          "grantCount": {
+            "description": "How many people hold this role. A role held by nobody is safe to change.",
+            "example": 4,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "example": "class_teacher",
+            "type": "string"
+          },
+          "name": {
+            "example": "Class teacher",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "grantCount",
+          "permissions"
+        ],
+        "type": "object"
+      },
+      "RoleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoleDto"
+            },
+            "type": "array"
+          },
+          "modules": {
+            "description": "Every module this school has switched on. The columns of the matrix - a designer that offered a module the school has not bought would be offering a permission that does nothing.",
+            "example": [
+              "student_records",
+              "attendance"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "modules"
+        ],
+        "type": "object"
+      },
+      "RolePermissionDto": {
+        "properties": {
+          "deny": {
+            "description": "Fields this role may not see. Absent means all of them. A deny list rather than an allow list, so a column added next month is visible to whoever could see its neighbours until somebody decides otherwise.",
+            "example": [
+              "medical_notes",
+              "counsellor_notes"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "level": {
+            "description": "R, W or A. There is no N: a level of none is the absence of a row, so a matrix cannot grant by accident through a value nobody read.",
+            "enum": [
+              "R",
+              "W",
+              "A"
+            ],
+            "type": "string"
+          },
+          "module": {
+            "description": "A module key from the permission matrix.",
+            "example": "attendance",
+            "pattern": "^[a-z][a-z0-9_]{1,47}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "module",
+          "level"
+        ],
+        "type": "object"
+      },
       "SectionSummary": {
         "properties": {
           "id": {
@@ -1020,6 +1117,33 @@
           "key",
           "label",
           "reason"
+        ],
+        "type": "object"
+      },
+      "UpdateRoleDto": {
+        "properties": {
+          "name": {
+            "example": "Class teacher",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "permissions": {
+            "description": "The role’s whole matrix row, not a patch. A module absent from this list is set to none - which is the only way to say \"take this away\" without a separate delete, and the only shape a designer can send without knowing what it is replacing.",
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionDto"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "reason": {
+            "description": "Why. Recorded on the audit event, because widening access is a judgement.",
+            "example": "Heads of year need to see attendance across their whole form",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissions"
         ],
         "type": "object"
       },
@@ -1619,6 +1743,93 @@
         "summary": "Everything the console needs before it can draw anything",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/roles": {
+      "get": {
+        "description": "Every role with its whole row, plus the modules the school has switched on - the columns of the matrix. A designer offering a module the school does not have would be offering a permission that does nothing.",
+        "operationId": "listRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to roles and audit."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The permission matrix, as this school has it",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/v1/roles/{id}": {
+      "put": {
+        "description": "The whole row, not a patch: a module absent from the list is set to none. That is the only shape that can say \"take this away\" without a second endpoint, and the only one a screen can send without first knowing exactly what it is replacing - which it cannot, if somebody edited the role while it was open. One transaction, one audit event carrying the row before and after, because \"who gave the accounts clerk the medical notes, and when\" is the question this data exists to answer.",
+        "operationId": "updateRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoleDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A module twice, or one the school does not have."
+          },
+          "403": {
+            "description": "Requires approval-level access to roles and audit."
+          },
+          "404": {
+            "description": "No such role."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a role’s permissions",
+        "tags": [
+          "roles"
         ]
       }
     },

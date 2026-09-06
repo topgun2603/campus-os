@@ -1,0 +1,182 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import type { RoleDto, RoleList, RolePermissionDto, UpdateRoleDto } from './roles.dto';
+
+interface RoleRow {
+  id: string;
+  key: string;
+  name: string;
+  grant_count: string;
+  permissions: { module: string; level: string; field_mask: { deny?: string[] } | null }[] | null;
+}
+
+/**
+ * The permission matrix a school edits.
+ *
+ * "We ship presets; schools clone and tighten per module, with field-level
+ * read/write and class or branch scope. Permissions are rows on role_grant."
+ * They have been rows since S1-API-09 and nothing has ever exposed them, so
+ * the second half of that sentence - schools clone and tighten - has not been
+ * reachable at all.
+ *
+ * The write takes the role's whole row rather than a patch. A designer sends
+ * what the matrix now says; anything not in the list is none. That is the only
+ * shape that can express "take this away" without a second endpoint, and the
+ * only one a screen can send without first knowing exactly what it is
+ * replacing - which it cannot, if somebody else edited the role while it was
+ * open.
+ */
+@Injectable()
+export class RolesService {
+  constructor(private readonly db: DatabaseService) {}
+
+  async list(tenantId: string): Promise<RoleList> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<RoleRow>(
+        `SELECT r.id, r.key, r.name,
+                (SELECT count(*) FROM role_grant g WHERE g.role_id = r.id) AS grant_count,
+                (SELECT json_agg(json_build_object(
+                          'module', p.module, 'level', p.level, 'field_mask', p.field_mask)
+                        ORDER BY p.module)
+                   FROM role_permission p WHERE p.role_id = r.id) AS permissions
+           FROM role r
+          ORDER BY r.key`,
+      );
+
+      // The columns of the matrix. A designer offering a module the school has
+      // not switched on would be offering a permission that does nothing, and
+      // teaching an admin that we ignore their settings.
+      const { rows: modules } = await client.query<{ module: string }>(
+        `SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
+           FROM tenant t WHERE t.id = $1
+          ORDER BY 1`,
+        [tenantId],
+      );
+
+      return {
+        items: rows.map(present),
+        modules: modules.map((m) => m.module),
+      };
+    });
+  }
+
+  /**
+   * Replaces a role's permissions.
+   *
+   * One transaction, one audit event carrying the whole row before and after.
+   * A permission change is the change a school most often needs to explain
+   * later - "who gave the accounts clerk the medical notes, and when" - and an
+   * event that recorded only the new state could not answer it.
+   */
+  async update(tenantId: string, roleId: string, body: UpdateRoleDto): Promise<RoleDto> {
+    const seen = new Set<string>();
+    for (const permission of body.permissions) {
+      if (seen.has(permission.module)) {
+        throw new BadRequestException(
+          `The module "${permission.module}" appears twice. Send one level per module.`,
+        );
+      }
+      seen.add(permission.module);
+    }
+
+    return this.db.mutate(async (client, audit) => {
+      const before = await this.readOne(client, roleId);
+      if (!before) throw new NotFoundException('No such role.');
+
+      // A school may only grant what it has. Checked here rather than trusted
+      // from the screen, because the screen is not the only caller a contract
+      // ever has.
+      const { rows: enabled } = await client.query<{ module: string }>(
+        `SELECT jsonb_array_elements_text(coalesce(t.modules_enabled, '[]'::jsonb)) AS module
+           FROM tenant t WHERE t.id = $1`,
+        [tenantId],
+      );
+      const available = new Set(enabled.map((m) => m.module));
+      const unknown = body.permissions.filter((p) => !available.has(p.module));
+      if (unknown.length > 0) {
+        throw new BadRequestException(
+          `Your school does not have ${unknown.map((p) => p.module).join(', ')}. ` +
+            'Ask us to switch it on before granting it.',
+        );
+      }
+
+      if (body.name) {
+        await client.query('UPDATE role SET name = $1 WHERE id = $2', [body.name, roleId]);
+      }
+
+      // Delete then insert, in one transaction. A merge would need three
+      // statements and a diff to get right, and the row count here is a
+      // handful per role.
+      await client.query('DELETE FROM role_permission WHERE role_id = $1', [roleId]);
+      for (const permission of body.permissions) {
+        await client.query(
+          `INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            tenantId,
+            roleId,
+            permission.module,
+            permission.level,
+            permission.deny && permission.deny.length > 0
+              ? JSON.stringify({ deny: permission.deny })
+              : null,
+          ],
+        );
+      }
+
+      const after = await this.readOne(client, roleId);
+
+      audit({
+        action: 'role.permissions_changed',
+        entityType: 'role',
+        entityId: roleId,
+        summary: `${before.key}: ${describe(before.permissions)} → ${describe(after?.permissions ?? [])}`,
+        ...(body.reason ? { reason: body.reason } : {}),
+        before,
+        after,
+      });
+
+      return after!;
+    });
+  }
+
+  private async readOne(
+    client: { query: <T>(sql: string, params: unknown[]) => Promise<{ rows: T[] }> },
+    roleId: string,
+  ): Promise<RoleDto | null> {
+    const { rows } = await client.query<RoleRow>(
+      `SELECT r.id, r.key, r.name,
+              (SELECT count(*) FROM role_grant g WHERE g.role_id = r.id) AS grant_count,
+              (SELECT json_agg(json_build_object(
+                        'module', p.module, 'level', p.level, 'field_mask', p.field_mask)
+                      ORDER BY p.module)
+                 FROM role_permission p WHERE p.role_id = r.id) AS permissions
+         FROM role r WHERE r.id = $1`,
+      [roleId],
+    );
+    return rows[0] ? present(rows[0]) : null;
+  }
+}
+
+function present(row: RoleRow): RoleDto {
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    grantCount: Number(row.grant_count),
+    permissions: (row.permissions ?? []).map((p): RolePermissionDto => {
+      const deny = p.field_mask?.deny ?? [];
+      return {
+        module: p.module,
+        level: p.level as RolePermissionDto['level'],
+        ...(deny.length > 0 ? { deny } : {}),
+      };
+    }),
+  };
+}
+
+/** "attendance W, students R" — readable in a trail without opening the diff. */
+function describe(permissions: readonly RolePermissionDto[]): string {
+  if (permissions.length === 0) return 'nothing';
+  return permissions.map((p) => `${p.module} ${p.level}`).join(', ');
+}

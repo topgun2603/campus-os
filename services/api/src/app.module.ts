@@ -9,6 +9,7 @@ import { DatabaseModule } from './database/database.module';
 import { ExportModule } from './export/export.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
+import { RolesModule } from './roles/roles.module';
 import { StudentsModule } from './students/students.module';
 
 /**
@@ -36,6 +37,7 @@ import { StudentsModule } from './students/students.module';
     ExportModule,
     HealthModule,
     MeModule,
+    RolesModule,
     StudentsModule,
   ],
 })
