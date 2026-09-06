@@ -1,6 +1,11 @@
 # 5. Permissions in OpenFGA, role assignment in Postgres
 
-Date: 2026-09-06 · Status: accepted · Item: S1-API-03
+Date: 2026-09-06 · **Status: superseded by [ADR-0006](0006-permissions-in-postgres.md)** · Item: S1-API-03
+
+> Kept because the reasoning is still the reasoning, and because the thing it
+> got wrong is instructive: it was written from a summary of a handoff that was
+> not yet in this repository, and it read a rule requiring permissions to be
+> *data* as a rule requiring a graph engine.
 
 ## Context
 

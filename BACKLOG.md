@@ -21,11 +21,11 @@ node scripts/backlog.mjs status
 | DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | open - assumed Shorebird from launch | TBD |
 | DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
-| DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | open - assumed OpenFGA, per ADR-0005, with role assignment staying in Postgres. | undefined |
+| DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 32 items, 90 engineer-days
+Weeks 0-4 - 32 items, 91 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -49,7 +49,7 @@ Weeks 0-4 - 32 items, 90 engineer-days
 | `S1-API-01` | API | 3 | NestJS scaffold, OpenAPI emission, generated TS + Dart clients in CI | S1-INF-01, S1-INF-03 |
 | `S1-API-02` | API | 5 | Auth: phone OTP, email/password, JWT carrying tenant and branch claims | S1-API-01, S1-DAT-01 |
 | `S1-API-03` | API | 5 | OpenFGA authorization model and NestJS guard | S1-API-02, S1-DAT-03 |
-| `S1-API-08` | API | 1 | Correct the permission matrix against the developer handoff | S1-API-03 |
+| `S1-API-09` | API | 2 | Move permissions to role_grant columns, remove OpenFGA | S1-API-03 |
 | `S1-API-06` | API | 3 | Row-level scope: a class teacher's own class, a parent's own children | S1-API-03, S1-DAT-02 |
 | `S1-API-04` | API | 2 | GET /dash/summary - KPIs, chart series, alert and approval counts | S1-API-03 |
 | `S1-API-05` | API | 3 | GET /students with server-side filter chips and pagination | S1-API-03, S1-DAT-02 |

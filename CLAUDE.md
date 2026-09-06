@@ -42,7 +42,7 @@ convenience. Violating one is a bug even if the tests pass.
 | --- | --- |
 | Multi-tenant by row | Every table carries `tenant_id` and `branch_id`. Postgres RLS is the floor; a missing filter yields zero rows, never another school's data. |
 | AI proposes, a human commits | The AI service writes `ai_proposal` and nothing else. There is no code path from a model to marks, money, or a student record. |
-| Roles are school-authored | Permissions are data in OpenFGA, never `if (role === 'teacher')`. |
+| Roles are school-authored | We ship presets; schools clone and tighten per module, with field-level read/write and class or branch scope. Permissions are rows on `role_grant`, never `if (role === 'teacher')`. |
 | Offline-first mobile | Attendance, homework and chat queue locally with an idempotency key. Replays must be safe. |
 | Money through escrow | Funds never rest with the platform. The aggregator splits at settlement. |
 | Everything auditable | Every mutation writes `audit_event` in the same transaction. If the audit write fails, the mutation rolls back. |
