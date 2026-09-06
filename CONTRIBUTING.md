@@ -4,6 +4,11 @@ One item, one branch, one PR. Nothing reaches `main` that does not trace back to
 an item in [`backlog/items.json`](backlog/items.json). That registry is the plan;
 git is the record; CI refuses anything that breaks the link between them.
 
+The team is one developer and Claude. That makes this discipline more important
+rather than less: Claude starts every session with no memory of the last one, so
+the registry and the commit trailers are the only thing carrying intent forward.
+Operating rules for AI sessions live in [`CLAUDE.md`](CLAUDE.md).
+
 ## The loop
 
 ```bash
@@ -67,9 +72,27 @@ item will still read as "not started" no matter how much code shipped.
 
 - Title begins with the item ID: `S1-DAT-03 Row-level security policies for tenant isolation`
 - Base branch is always `main`. No long-lived integration branches.
-- One reviewer minimum. Two for anything touching `DAT`, `PAY`, or the AI confirm path.
 - CI must be green: lint, typecheck, tests, and the traceability check.
 - Squash merge only. Delete the branch on merge.
+
+```bash
+gh pr create --fill --base main
+gh pr merge --squash --delete-branch      # once checks pass
+```
+
+### Reviewing, with a team of one
+
+There is no second human to approve anything, so the PR is not a gate someone
+else opens — it is the moment you read your own diff as a stranger would, and
+the moment CI checks the work traces to the plan. Both still earn their keep.
+
+Ask Claude to review the branch before merging. A second reader that has not
+been staring at the problem for two hours catches things, and it is the only
+second reader available.
+
+Never merge with `--admin` or push with `--no-verify`. Those flags exist to
+overrule a team; with a team of one they only overrule your earlier judgement,
+which was better rested.
 
 ## When the work does not fit an item
 

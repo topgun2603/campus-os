@@ -13,6 +13,7 @@ Design is settled. This repository is the build.
 | **Plan of record** | [`docs/stack-blueprint.html`](docs/stack-blueprint.html) |
 | **Work registry** | [`BACKLOG.md`](BACKLOG.md), generated from [`backlog/items.json`](backlog/items.json) |
 | **How we work** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| **Rules for AI sessions** | [`CLAUDE.md`](CLAUDE.md) |
 
 ## Getting oriented
 

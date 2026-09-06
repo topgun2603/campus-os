@@ -1,0 +1,74 @@
+# Operating rules for this repository
+
+Vidyalay ERP — a multi-tenant school ERP for the Indian market. Ten roles,
+thirty screens, three Flutter apps, and an AI layer that proposes but never
+commits.
+
+**The team is one human developer and Claude.** There is no second reviewer and
+no institutional memory. Claude loses all context between sessions, so this
+repository is the memory. That is why the work registry exists and why the
+traceability rules are not negotiable — they are the only thing carrying intent
+from one session to the next.
+
+## Before writing any code
+
+```bash
+node scripts/backlog.mjs status     # where the build actually is
+node scripts/backlog.mjs next       # what is unblocked right now
+node scripts/backlog.mjs show <ID>  # the item's scope, deps and notes
+```
+
+Never start work without an item ID in hand. If you cannot name the item, you do
+not yet know what you are building.
+
+## Rules that do not bend
+
+1. **Never commit to `main`.** Every change goes through a branch and a PR.
+   `node scripts/backlog.mjs start <ID>` names the branch correctly.
+2. **The PR body's last line is `Item: <ID>`.** Squash merge turns the PR body
+   into the commit message, and that trailer is the only record that the item
+   shipped. No trailer, and `status` will keep reporting it as not started.
+3. **One item per PR.** If the work grows past the item's scope, stop and add a
+   new item to `backlog/items.json` rather than widening the branch.
+4. **Never use `--no-verify` or `--admin` to bypass a failing check.** The
+   checks exist because nobody else is looking.
+
+## Design non-negotiables
+
+These come from the developer handoff and cannot be traded away for
+convenience. Violating one is a bug even if the tests pass.
+
+| Rule | What it means in code |
+| --- | --- |
+| Multi-tenant by row | Every table carries `tenant_id` and `branch_id`. Postgres RLS is the floor; a missing filter yields zero rows, never another school's data. |
+| AI proposes, a human commits | The AI service writes `ai_proposal` and nothing else. There is no code path from a model to marks, money, or a student record. |
+| Roles are school-authored | Permissions are data in OpenFGA, never `if (role === 'teacher')`. |
+| Offline-first mobile | Attendance, homework and chat queue locally with an idempotency key. Replays must be safe. |
+| Money through escrow | Funds never rest with the platform. The aggregator splits at settlement. |
+| Everything auditable | Every mutation writes `audit_event` in the same transaction. If the audit write fails, the mutation rolls back. |
+
+## Definition of done
+
+- Behaviour matches the screen or contract in the handoff documents
+- Every mutation writes an `audit_event` in the same transaction
+- Cross-tenant read returns zero rows, proven by a test
+- All five screen states where the item ships UI: loading, empty, offline, error, no-permission
+- Tests cover the failure path, not only the happy path
+- OpenAPI regenerated and clients rebuilt if the contract changed
+
+## Stack
+
+TypeScript everywhere except the AI service. React console, Next.js public
+sites, **Flutter** for the three mobile apps, NestJS API, FastAPI AI gateway,
+PostgreSQL 16 in `ap-south-1`. Full reasoning and diagrams in
+`docs/stack-blueprint.html`.
+
+Six decisions in `backlog/items.json` are still open and gate specific items.
+`backlog.mjs` warns when you start something a decision blocks. Do not quietly
+assume one is settled.
+
+## When something is wrong with the plan
+
+Say so. The registry, the blueprint and the handoff are all editable, and a
+plan that no longer matches reality is worse than no plan. Change it in a `META`
+PR with the reasoning written down — not by drifting away from it in silence.
