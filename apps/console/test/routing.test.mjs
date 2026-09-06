@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement as h } from 'react';
+import { RouterProvider } from '@tanstack/react-router';
+
+/**
+ * The nav rail's links go somewhere.
+ *
+ * They rendered real hrefs from the day the shell was written and nothing
+ * caught them: every one was a full page load back to the same screen, because
+ * the app rendered one thing regardless of the address. These tests hold the
+ * two halves of the fix - that every link in the rail resolves to a route, and
+ * that the rail knows which of them the reader is on.
+ */
+const { makeRouter } = await import('../dist-test/app/router.js');
+const { NAV_PATHS } = await import('../dist-test/app/routes.js');
+const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { devFixture } = await import('../dist-test/dev-fixture.js');
+
+/** The href of the one rail link marked current. Attribute order is the router's business. */
+function currentHref(html) {
+  const link = html.match(/<a[^>]*aria-current="page"[^>]*>/);
+  return link ? (link[0].match(/href="([^"]*)"/)?.[1] ?? null) : null;
+}
+
+async function at(path) {
+  const router = makeRouter(path);
+  await router.load();
+  return renderToStaticMarkup(
+    h(TenantProvider, { value: devFixture() }, h(RouterProvider, { router })),
+  );
+}
+
+// ------------------------------------------------------------- every link
+
+test('every link in the nav rail resolves to a route', async () => {
+  // The rail is the product's table of contents. A link in it that 404s is
+  // worse than a missing section, because the reader concludes the software is
+  // broken rather than unfinished.
+  assert.equal(NAV_PATHS.length, 9, 'every destination in the rail');
+  for (const path of NAV_PATHS) {
+    const html = await at(path);
+    assert.ok(!html.includes('No such page'), `${path} has no route`);
+    assert.match(html, /class="rail"/, `${path} lost the shell`);
+  }
+});
+
+test('a section that is not built says which item builds it', async () => {
+  // One person builds this and the registry is the only memory the project
+  // has. "Coming soon" is a sentence nobody can act on; an item id is one that
+  // can be looked up in a command.
+  const html = await at('/attendance');
+  assert.match(html, /This screen is not built yet/);
+  assert.match(html, /S1-WEB-07/);
+  assert.match(html, /backlog\.mjs show S1-WEB-07/);
+});
+
+test('an address nothing answers to says so, inside the shell', async () => {
+  // Still the shell, so the reader can get out with one click rather than the
+  // back button.
+  const html = await at('/no-such-thing');
+  assert.match(html, /No such page/);
+  assert.match(html, /class="rail"/);
+});
+
+// ------------------------------------------------------------ the screens
+
+test('the student list is at /students', async () => {
+  const html = await at('/students');
+  assert.match(html, /Student records/);
+  assert.match(html, /Search name or admission number/);
+});
+
+test('a student row lands somewhere rather than 404ing', async () => {
+  // The 360° profile is S4-WEB-01 and waits on a risk model. The link is real
+  // anyway: a row that cannot be clicked, or one that 404s, both read as a bug
+  // in the list rather than as a screen that has not been built.
+  const html = await at('/students/student-003');
+  assert.match(html, /Student profile/);
+  assert.match(html, /S4-WEB-01/);
+  assert.match(html, /student-003/);
+});
+
+test('the gallery is reachable but is not a section of the product', async () => {
+  const html = await at('/gallery');
+  assert.match(html, /Components/);
+  // Not in the rail: it is a development page, and a rail that lists our own
+  // scaffolding is a rail that has stopped being the product's contents.
+  assert.ok(!NAV_PATHS.includes('/gallery'));
+});
+
+// ------------------------------------------------------- which one is current
+
+test('the rail marks the section the reader is actually on', async () => {
+  // This is the half that was quietly broken. The rail read
+  // window.location.pathname once at render, so under client navigation the
+  // pathname the browser had loaded never changed and the highlight stayed
+  // wherever the last full page load had put it.
+  assert.ok(currentHref(await at('/students')) === '/students');
+  assert.ok(currentHref(await at('/fees')) === '/fees');
+
+  const fees = await at('/fees');
+  // And only one at a time.
+  assert.equal((fees.match(/aria-current="page"/g) ?? []).length, 1);
+});
+
+test('the dashboard is current only at the dashboard', async () => {
+  // "/" is a prefix of every other path, so a prefix match makes the whole
+  // rail permanently current. Dashboard has to match exactly.
+  const dash = await at('/');
+  assert.equal((dash.match(/aria-current="page"/g) ?? []).length, 1);
+  assert.equal(currentHref(dash), '/');
+
+  // "/" is a prefix of "/students", so a prefix match would light both.
+  assert.equal(currentHref(await at('/students')), '/students');
+});
+
+test('a student profile keeps the Students section lit', async () => {
+  // The reader has not left People by opening one of them, and a rail that
+  // goes dark says they have.
+  assert.equal(currentHref(await at('/students/student-003')), '/students');
+});

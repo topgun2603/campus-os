@@ -1,41 +1,30 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react';
+import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
-import { AppShell } from './shell/AppShell.js';
+import { RouterProvider } from '@tanstack/react-router';
+import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
 import { devFixture } from './dev-fixture.js';
-import { Gallery } from './Gallery.js';
-import { InkPanel } from './components/index.js';
-import { StudentsScreen } from './students/StudentsScreen.js';
-import { devStudentSource } from './students/students.dev.js';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
 import './students/students.css';
+import './app/routes.css';
 
 /**
- * The shell, with a screen in it.
+ * The console.
  *
- * There is no router yet - the nav rail renders real hrefs and nothing catches
- * them, which is S1-WEB-10. Until it lands the hash picks the view, so both
- * the student list and the component gallery can be opened without one. That
- * is a stand-in and it is meant to be deleted, not extended.
+ * The router owns the shell, because the shell is on every page and the screen
+ * inside it is the part that changes. Which screens exist is `app/routes.tsx`;
+ * this file is only the three things wrapped around them - the school context,
+ * the motion settings, and the router.
+ *
+ * The `location.hash` switch that stood in for routing is gone, along with the
+ * two links that explained it.
  */
-function useHashView(): string {
-  const [hash, setHash] = useState(() =>
-    typeof window === 'undefined' ? '' : window.location.hash,
-  );
-  useEffect(() => {
-    const onChange = () => setHash(window.location.hash);
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
-  }, []);
-  return hash;
-}
 function App() {
   const base = useMemo(() => devFixture(), []);
-  const source = useMemo(() => devStudentSource(), []);
-  const view = useHashView();
+  const router = useMemo(() => makeRouter(), []);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [termId, setTermId] = useState<string | null>(base.term?.id ?? null);
 
@@ -49,28 +38,8 @@ function App() {
 
   return (
     <TenantProvider value={value}>
-      <AppShell awaiting={{ Exams: 3, Invoices: 12 }} context={<GalleryContext />}>
-        {view === '#gallery' ? <Gallery /> : <StudentsScreen source={source} />}
-      </AppShell>
+      <RouterProvider router={router} />
     </TenantProvider>
-  );
-}
-
-/**
- * The context column, which is where ink panels actually belong.
- *
- * Showing one here as well as in the gallery is deliberate: an ink panel on a
- * paper page and an ink panel in the column beside a screen are not the same
- * object to look at, and the column is the one that ships.
- */
-function GalleryContext() {
-  return (
-    <InkPanel kind="platform" title="Console" action="Docs →">
-      <p className="ais-type-body" style={{ margin: 0 }}>
-        The student list is the first real screen. <a href="#gallery">Open the component gallery</a>{' '}
-        or <a href="#students">go back to students</a> — routing proper is S1-WEB-10.
-      </p>
-    </InkPanel>
   );
 }
 

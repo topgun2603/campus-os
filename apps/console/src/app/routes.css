@@ -1,0 +1,32 @@
+/*
+ * A screen that has not been built, and the page that answers nothing.
+ *
+ * Small on purpose: these are the two pages that should never be worth
+ * designing, and every one of them that acquires a feature is a reason the
+ * real screen stays unbuilt.
+ */
+
+.notbuilt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  max-width: 60ch;
+}
+
+.notbuilt h1 {
+  margin: 0;
+}
+
+.notbuilt p {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.notbuilt-item {
+  font-family: var(--ais-font-mono);
+  font-size: 11px;
+  background: var(--ais-color-surface-paper);
+  border-radius: var(--ais-radius-chip);
+  padding: 2px 6px;
+  color: var(--ais-color-text-secondary);
+}

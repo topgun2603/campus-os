@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import { NAV } from './nav.js';
 import { useTenant } from './tenant-context.js';
 
@@ -43,7 +44,6 @@ export function AppShell({
 
 function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const { school } = useTenant();
-  const path = typeof window === 'undefined' ? '/' : window.location.pathname;
 
   return (
     <nav className="rail" aria-label="Sections">
@@ -57,13 +57,19 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
           <div className="rail-pillar ais-type-section-label">{group.pillar}</div>
           {group.items.map((item) => {
             const count = awaiting[item.label] ?? 0;
-            const current = item.to === '/' ? path === '/' : path.startsWith(item.to);
             return (
-              <a
+              <Link
                 key={item.to}
-                href={item.to}
-                className={current ? 'rail-item rail-item--current' : 'rail-item'}
-                aria-current={current ? 'page' : undefined}
+                to={item.to}
+                className="rail-item"
+                // The router decides what is current, not window.location read
+                // once at render: under client navigation the pathname never
+                // changed and the highlight stayed on whichever section the
+                // browser had last loaded from the server.
+                activeProps={{ className: 'rail-item--current', 'aria-current': 'page' }}
+                // Dashboard is "/" and every other path starts with it, so
+                // without this the whole rail is permanently current.
+                activeOptions={{ exact: item.to === '/' }}
               >
                 <span>{item.label}</span>
                 {/* Only things needing a human, and only when there are any. */}
@@ -72,7 +78,7 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
                     {count}
                   </span>
                 ) : null}
-              </a>
+              </Link>
             );
           })}
         </div>
