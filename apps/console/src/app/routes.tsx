@@ -5,6 +5,7 @@ import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
 import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
+import { AuditScreen } from '../audit/AuditScreen.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api } from '../auth/session.js';
 import { InkPanel, NoPermissionState } from '../components/index.js';
@@ -29,7 +30,6 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
   '/fees': { title: 'Fee structure', item: 'S2-WEB-01' },
   '/invoices': { title: 'Invoices', item: 'S2-WEB-02' },
   '/transport': { title: 'Transport', item: 'S4-WEB-03' },
-  '/governance': { title: 'Roles & audit', item: 'S1-WEB-08' },
 };
 
 /** Every path the rail can reach, so a link that goes nowhere is a test failure. */
@@ -195,6 +195,16 @@ const attendanceRoute = createRoute({
   ),
 });
 
+const auditRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/governance',
+  component: () => (
+    <Gated path="/governance">
+      <AuditScreen />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -220,6 +230,7 @@ export const routeTree = rootRoute.addChildren([
   ...placeholderRoutes,
   dashboardRoute,
   attendanceRoute,
+  auditRoute,
   studentsRoute,
   studentRoute,
   galleryRoute,

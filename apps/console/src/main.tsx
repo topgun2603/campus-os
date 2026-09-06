@@ -19,6 +19,7 @@ import './students/students.css';
 import './app/routes.css';
 import './dash/dash.css';
 import './attendance/register.css';
+import './audit/audit.css';
 import './auth/signin.css';
 
 /**

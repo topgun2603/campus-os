@@ -400,6 +400,17 @@
       "notes": "Found building S1-WEB-06. GET /students filters by class id, but nothing enumerates the classes a caller reaches, so the roster screen cannot build its chips from the contract - it ships with none rather than with chips that do nothing. Same three narrowings as the student list: tenant by RLS, reach by grant scope, and only classes that actually hold a student the caller may see."
     },
     {
+      "id": "S1-API-13",
+      "slice": 1,
+      "area": "API",
+      "days": 3,
+      "title": "GET and PUT /roles: read and edit the permission matrix",
+      "deps": [
+        "S1-API-09"
+      ],
+      "notes": "Found building S1-WEB-08. Permissions are rows on role_permission and role_grant and nothing exposes them, so the permission designer has nothing to read, let alone write. \"We ship presets; schools clone and tighten per module\" is a non-negotiable and it is unreachable without this. Editing a permission is itself a mutation that must write audit_event in the same transaction, and a role edit that widens somebody else’s access is exactly the change a school will later want to explain."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",
@@ -520,6 +531,18 @@
         "S1-WEB-04"
       ],
       "notes": "S1-WEB-04 built the string layer and translated sign-in, because sign-in is the one screen somebody meets before anybody has explained anything to them. Every other screen is English, and the language switch says so rather than pretending. The open question about which languages ship first is still open - English and Hindi are what the handoff assumes, and the layer takes a third without changing shape."
+    },
+    {
+      "id": "S1-WEB-12",
+      "slice": 1,
+      "area": "WEB",
+      "days": 4,
+      "title": "Permission designer: the matrix a school edits",
+      "deps": [
+        "S1-API-13",
+        "S1-WEB-08"
+      ],
+      "notes": "The half of S1-WEB-08 that had no API behind it. S1-WEB-08 shipped the audit trail and named this in its place rather than drawing a matrix nobody could save."
     },
     {
       "id": "S2-DAT-01",

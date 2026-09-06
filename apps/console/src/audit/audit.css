@@ -1,0 +1,113 @@
+/*
+ * The audit trail.
+ *
+ * A table for the diff and rows for the trail: the diff is three columns of
+ * short values that line up, and the trail is a list of sentences that do not.
+ */
+
+.audit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.audit-head h1 {
+  margin: 0;
+}
+
+.audit-lead {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+  max-width: 68ch;
+}
+
+.audit-notyet {
+  border: 1px dashed var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+}
+
+.audit-notyet p {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.audit-notyet code {
+  font-family: var(--ais-font-mono);
+  color: var(--ais-color-text-secondary);
+}
+
+.audit-select {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-tight);
+}
+
+.audit-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  overflow: hidden;
+}
+
+.audit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-raised);
+  padding: var(--ais-space-loose);
+}
+
+.audit-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+}
+
+.audit-detail-head h2 {
+  margin: 0;
+}
+
+.audit-detail-meta {
+  color: var(--ais-color-text-muted);
+  margin: 2px 0 0;
+}
+
+.audit-reason,
+.audit-withheld {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.audit-diff {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+
+.audit-diff th {
+  color: var(--ais-color-text-faint);
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  padding-bottom: var(--ais-space-tight);
+}
+
+.audit-diff td {
+  padding: var(--ais-space-tight) var(--ais-space-tight) var(--ais-space-tight) 0;
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  vertical-align: top;
+}
+
+/* The old value is quieter than the new one: the eye should land on what it
+   became, which is what somebody came here to find out. */
+.audit-was {
+  color: var(--ais-color-text-faint);
+}
