@@ -24,7 +24,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 26 items, 80 engineer-days
+Weeks 0-4 - 27 items, 80 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -35,12 +35,13 @@ Weeks 0-4 - 26 items, 80 engineer-days
 | `S1-INF-03` | INF | 2 | GitHub Actions CI: lint, typecheck, test, build per workspace | S1-INF-01 |
 | `S1-INF-04` | INF | 2 | Observability baseline: OpenTelemetry traces, Sentry, log shipping | S1-INF-02 |
 | `S1-INF-05` | INF | 1 | Local development stack: Postgres 16 and Redis via docker compose | S1-INF-01 |
-| `S1-DAT-01` | DAT | 3 | Core schema: tenant, branch, user, role, role_grant | S1-INF-05 |
+| `S1-DAT-01` | DAT | 3 | Core schema: tenant, branch, user, role, role_grant | S1-DAT-07 |
 | `S1-DAT-02` | DAT | 3 | Student, class, section, guardian schema with field-level ACL columns | S1-DAT-01 |
 | `S1-DAT-03` | DAT | 4 | Row-Level Security policies and per-request tenant context | S1-DAT-01 |
 | `S1-DAT-04` | DAT | 3 | audit_event table, partitioning, and transactional write helper | S1-DAT-01 |
 | `S1-DAT-05` | DAT | 2 | attendance_mark schema, monthly partitions, idempotency key | S1-DAT-02 |
-| `S1-DAT-06` | DAT | 2 | Migration tooling and sandbox-school seed data | S1-DAT-02 |
+| `S1-DAT-06` | DAT | 1 | Sandbox-school seed data | S1-DAT-02, S1-DAT-07 |
+| `S1-DAT-07` | DAT | 1 | Migration runner and schema versioning | S1-INF-05 |
 | `S1-API-01` | API | 3 | NestJS scaffold, OpenAPI emission, generated TS + Dart clients in CI | S1-INF-01, S1-INF-03 |
 | `S1-API-02` | API | 5 | Auth: phone OTP, email/password, JWT carrying tenant and branch claims | S1-API-01, S1-DAT-01 |
 | `S1-API-03` | API | 5 | OpenFGA authorization model and NestJS guard | S1-API-02, S1-DAT-03 |

@@ -153,7 +153,7 @@
       "days": 3,
       "title": "Core schema: tenant, branch, user, role, role_grant",
       "deps": [
-        "S1-INF-05"
+        "S1-DAT-07"
       ],
       "notes": "Written and tested against the local Postgres from S1-INF-05. Schema and RLS are database behaviour, not cloud behaviour - nothing here needs RDS, and waiting for it would gate the whole product on a purchase."
     },
@@ -203,11 +203,24 @@
       "id": "S1-DAT-06",
       "slice": 1,
       "area": "DAT",
-      "days": 2,
-      "title": "Migration tooling and sandbox-school seed data",
+      "days": 1,
+      "title": "Sandbox-school seed data",
       "deps": [
-        "S1-DAT-02"
-      ]
+        "S1-DAT-02",
+        "S1-DAT-07"
+      ],
+      "notes": "One realistic school - two branches, a term, staff, classes and students - so that every screen has something to render and no developer has to invent test data twice."
+    },
+    {
+      "id": "S1-DAT-07",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "Migration runner and schema versioning",
+      "deps": [
+        "S1-INF-05"
+      ],
+      "notes": "Plain SQL migrations applied in a transaction, with an applied-versions table. Not an ORM migration DSL: RLS policies, FORCE ROW LEVEL SECURITY, grants to a non-owner role and partitioning are all things those DSLs express badly or not at all, and they are the parts of this schema that must be exactly right."
     },
     {
       "id": "S1-API-01",
