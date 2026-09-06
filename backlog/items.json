@@ -366,6 +366,17 @@
       ]
     },
     {
+      "id": "S1-API-10",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Audit event detail: mask-aware before and after",
+      "deps": [
+        "S1-API-07"
+      ],
+      "notes": "GET /audit returns hasChanges and not the values. A recorded row is a whole row, and a whole row can contain fields the reader is masked from - a student's medical notes are in the after of every student.updated event. Returning them would route around the field mask through the one table nobody thinks of as a way to read student records. The diff view has to apply the reader's mask to both blobs."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",

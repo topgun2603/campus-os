@@ -1,6 +1,100 @@
 {
   "components": {
     "schemas": {
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "example": "invoice.voided",
+            "type": "string"
+          },
+          "actorKind": {
+            "enum": [
+              "user",
+              "system",
+              "ai"
+            ],
+            "example": "user",
+            "type": "string"
+          },
+          "actorLabel": {
+            "description": "Kept even after the account is deleted.",
+            "example": "Lakshmi Raghavan",
+            "nullable": true,
+            "type": "string"
+          },
+          "actorRole": {
+            "description": "What they were acting as at the time, which is not what they hold now.",
+            "example": "principal",
+            "nullable": true,
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "entityType": {
+            "example": "invoice",
+            "type": "string"
+          },
+          "hasChanges": {
+            "description": "Whether this event recorded a before and after. The values themselves are not returned here — see the description on this endpoint.",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "impersonatedBy": {
+            "description": "Present when a platform operator was acting as this user.",
+            "example": "Support: priya@ai-school.example",
+            "nullable": true,
+            "type": "string"
+          },
+          "occurredAt": {
+            "example": "2026-09-06T10:14:02.113Z",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, where the action called for one.",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "entityType",
+          "actorKind",
+          "hasChanges"
+        ],
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Pass as `cursor` for the next page. Absent when there are no more.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -335,6 +429,111 @@
         "summary": "Liveness probe",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "description": "Newest first, paged by cursor rather than page number: the trail only grows, and a page number shifts under a reader while the school works. The before and after values are deliberately not returned — a recorded row can contain fields the reader is masked from, and this table must not become a way around that (S1-API-10).",
+        "operationId": "searchAudit",
+        "parameters": [
+          {
+            "description": "Entity type, e.g. \"student\" or \"invoice\".",
+            "in": "query",
+            "name": "entity",
+            "required": false,
+            "schema": {
+              "example": "student",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "One particular record.",
+            "in": "query",
+            "name": "entityId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Who did it.",
+            "in": "query",
+            "name": "actor",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-09-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exclusive.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "description": "From a previous response. Paging is by cursor, not page number.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to roles and audit."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The searchable trail behind the governance screen",
+        "tags": [
+          "audit"
         ]
       }
     },
