@@ -3,6 +3,7 @@ import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
+import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api } from '../auth/session.js';
 import { InkPanel, NoPermissionState } from '../components/index.js';
@@ -22,7 +23,6 @@ import { useTenant } from '../shell/tenant-context.js';
  * failed to arrive.
  */
 const NOT_BUILT: Record<string, { title: string; item: string }> = {
-  '/': { title: 'Dashboard', item: 'S1-WEB-05' },
   '/attendance': { title: 'Attendance', item: 'S1-WEB-07' },
   '/exams': { title: 'Exams', item: 'S3-WEB-02' },
   '/lms': { title: 'Learning', item: 'S3-WEB-04' },
@@ -175,6 +175,16 @@ function StudentProfile() {
   );
 }
 
+const dashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: () => (
+    <Gated path="/">
+      <DashboardScreen />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -198,6 +208,7 @@ const placeholderRoutes = Object.entries(NOT_BUILT).map(([path, { title, item }]
 
 export const routeTree = rootRoute.addChildren([
   ...placeholderRoutes,
+  dashboardRoute,
   studentsRoute,
   studentRoute,
   galleryRoute,

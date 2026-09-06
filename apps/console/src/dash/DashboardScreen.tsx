@@ -1,0 +1,196 @@
+import { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  InkPanel,
+  KpiCard,
+  Screen,
+  SkeletonKpi,
+  type ScreenStatus,
+} from '../components/index.js';
+import { useTenant } from '../shell/tenant-context.js';
+import { api } from '../auth/session.js';
+import type { components } from '@ai-school/api-client';
+
+export type DashSummary = components['schemas']['DashSummary'];
+type Kpi = components['schemas']['Kpi'];
+type Point = components['schemas']['AttendancePoint'];
+type Missing = components['schemas']['UnavailablePanel'];
+
+/**
+ * The dashboard.
+ *
+ * The design system draws four KPIs and an attendance-versus-fees chart. One
+ * KPI and half the chart exist; the API says so panel by panel rather than
+ * leaving this screen to guess, and this screen draws what it is told rather
+ * than deciding for itself which numbers are real.
+ *
+ * The missing panels are drawn as cards that say what they are and which item
+ * builds them. That is the same choice the routes made for unbuilt screens,
+ * for the same reason: a dashboard with three fewer cards looks finished, and
+ * one with three zeros is read as three facts.
+ */
+export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<DashSummary> }) {
+  const { user, school } = useTenant();
+  const [data, setData] = useState<DashSummary | null>(null);
+  const [failure, setFailure] = useState<number | null>(null);
+
+  const run = useCallback(() => {
+    setFailure(null);
+    load()
+      .then(setData)
+      .catch((error: unknown) => {
+        setData(null);
+        setFailure(error instanceof DashError ? error.status : 0);
+      });
+  }, [load]);
+
+  useEffect(run, [run]);
+
+  const status: ScreenStatus = !failure
+    ? data
+      ? { kind: 'ready' }
+      : { kind: 'loading' }
+    : failure === 403
+      ? {
+          kind: 'noPermission',
+          module: 'the dashboard',
+          roles: [...user.roles],
+          onRefused: () => undefined,
+        }
+      : {
+          kind: 'error',
+          what: 'The dashboard could not be loaded.',
+          wrote: 'nothing',
+          traceId: `web_${Date.now().toString(36)}`,
+          onRetry: run,
+        };
+
+  return (
+    <div className="dash">
+      <header className="dash-head">
+        <h1 className="ais-type-page-title">{school.name}</h1>
+        <p className="dash-asof ais-type-body">
+          {data ? `As at ${data.asOf}` : 'Today'}
+        </p>
+      </header>
+
+      <Screen
+        status={status}
+        skeleton={
+          <div className="dash-kpis">
+            <SkeletonKpi />
+            <SkeletonKpi />
+            <SkeletonKpi />
+          </div>
+        }
+      >
+        {data ? (
+          <>
+            <div className="dash-kpis">
+              {data.kpis.map((k: Kpi) => (
+                <KpiCard
+                  key={k.key}
+                  label={k.label}
+                  value={k.value}
+                  note={k.note}
+                  {...(k.delta ? { delta: k.delta } : {})}
+                  {...(k.deltaTone ? { deltaTone: k.deltaTone } : {})}
+                />
+              ))}
+              {data.unavailable.map((panel: Missing) => (
+                <MissingCard key={panel.key} panel={panel} />
+              ))}
+            </div>
+
+            <AttendanceChart points={data.attendance} />
+          </>
+        ) : null}
+      </Screen>
+    </div>
+  );
+}
+
+/**
+ * A panel with nothing behind it.
+ *
+ * Three reasons and three different sentences. "Nobody has built this yet" is
+ * a fact about us; "your role does not include it" is a fact about them; "your
+ * school has not bought it" is a fact about their school. Collapsing them into
+ * one grey card would send every reader to the wrong person.
+ */
+export function MissingCard({ panel }: { panel: Missing }) {
+  const why =
+    panel.reason === 'no_permission'
+      ? 'Not part of your role.'
+      : panel.reason === 'module_off'
+        ? 'Your school has not switched this on.'
+        : `Not built yet — ${panel.item ?? 'no item'}.`;
+
+  return (
+    <article className="kpi dash-missing" data-reason={panel.reason}>
+      <span className="kpi-label ais-type-section-label">{panel.label}</span>
+      <span className="dash-missing-why ais-type-body">{why}</span>
+    </article>
+  );
+}
+
+/**
+ * Attendance over the last school days.
+ *
+ * Hand-drawn bars rather than a charting library: fourteen values with a fixed
+ * range do not need one, and the smallest chart library is larger than this
+ * whole screen. Every bar is labelled, so the chart is readable without
+ * hovering - which is how it will be read on a phone.
+ */
+export function AttendanceChart({ points }: { points: readonly Point[] }) {
+  if (points.length === 0) {
+    return (
+      <InkPanel kind="live" title="Attendance">
+        <span className="ais-type-body">
+          No registers have been marked yet. They appear here the day somebody submits one.
+        </span>
+      </InkPanel>
+    );
+  }
+
+  return (
+    <section className="dash-chart" aria-label="Attendance by day">
+      <h2 className="ais-type-section-label dash-chart-title">Attendance · last {points.length} school days</h2>
+      <div className="dash-bars">
+        {points.map((point) => (
+          <motion.div
+            key={point.date}
+            className="dash-bar"
+            title={`${point.date}: ${point.present} of ${point.marked}`}
+            initial={{ height: 0 }}
+            animate={{ height: `${Math.max(2, point.rate)}%` }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            // The number is on the bar, not in a tooltip: a tooltip is a fact
+            // hidden behind a gesture that does not exist on a phone.
+            data-rate={point.rate}
+          >
+            <span className="sr-only">{`${point.date}: ${point.rate}% of ${point.marked} marked`}</span>
+          </motion.div>
+        ))}
+      </div>
+      <div className="dash-axis ais-type-meta">
+        <span>{points[0]?.date}</span>
+        <span>{points.at(-1)?.date}</span>
+      </div>
+    </section>
+  );
+}
+
+export class DashError extends Error {
+  constructor(readonly status: number) {
+    super(`GET /v1/dash/summary returned ${status}`);
+    this.name = 'DashError';
+  }
+}
+
+async function fetchSummary(): Promise<DashSummary> {
+  const { data, error, response } = await api.GET('/v1/dash/summary', {});
+  const status = response.status;
+  if (error || !data) throw new DashError(status);
+  return data;
+}
