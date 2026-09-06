@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
+const tokens = JSON.parse(readFileSync(join(PKG, 'src', 'tokens.json'), 'utf8'));
+const css = readFileSync(join(PKG, 'dist', 'tokens.css'), 'utf8');
+
+const HEX = /^#[0-9A-F]{6}$/;
+const RGBA = /^rgba\(\d+, \d+, \d+, [\d.]+\)$/;
+
+function leaves(node, path = []) {
+  const out = [];
+  for (const [k, v] of Object.entries(node)) {
+    if (k.startsWith('$')) continue;
+    if (typeof v === 'string') out.push([[...path, k].join('.'), v]);
+    else if (v && typeof v === 'object') out.push(...leaves(v, [...path, k]));
+  }
+  return out;
+}
+
+test('documentation keys never reach the generated CSS', () => {
+  assert.equal(css.includes('--vd-$'), false);
+  assert.equal(css.includes('Marks what is not an ordinary record'), false);
+});
+
+test('every custom property is declared exactly once', () => {
+  // The generator pads names for alignment, so allow whitespace before the colon.
+  const names = [...css.matchAll(/^\s+(--vd-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
+  const dupes = names.filter((n, i) => names.indexOf(n) !== i);
+  assert.deepEqual(dupes, [], `duplicate custom properties: ${dupes.join(', ')}`);
+  assert.ok(names.length > 60, `expected a full token set, got ${names.length}`);
+});
+
+test('every colour is uppercase hex or spaced rgba', () => {
+  for (const [path, value] of leaves(tokens.color)) {
+    assert.ok(HEX.test(value) || RGBA.test(value), `color.${path} = "${value}" is malformed`);
+  }
+});
+
+test('module and pill tints each carry a bg and an ink', () => {
+  for (const group of ['module', 'pill']) {
+    for (const [name, pair] of Object.entries(tokens[group])) {
+      if (name.startsWith('$')) continue;
+      assert.ok(pair.bg, `${group}.${name} has no bg`);
+      assert.ok(pair.ink, `${group}.${name} has no ink`);
+    }
+  }
+});
+
+test('every type style carries all four values', () => {
+  for (const [name, style] of Object.entries(tokens.type)) {
+    if (name.startsWith('$')) continue;
+    for (const part of ['size', 'weight', 'leading', 'tracking']) {
+      assert.ok(style[part] !== undefined, `type.${name} is missing ${part}`);
+    }
+    assert.match(css, new RegExp(`\.vd-type-`), 'type utility classes are missing');
+  }
+});
+
+test('the palette has not silently grown', () => {
+  // The design system says: two surfaces, one action colour, one accent, four
+  // module tints, a fixed semantic set - "Nothing else." A new colour is a
+  // design decision, so it should fail here and be argued for, not slip in.
+  assert.equal(Object.keys(tokens.color.surface).filter((k) => !k.startsWith('$')).length, 3);
+  assert.equal(Object.keys(tokens.module).filter((k) => !k.startsWith('$')).length, 4);
+  assert.equal(Object.keys(tokens.color.semantic).filter((k) => !k.startsWith('$')).length, 4);
+});
+
+test('radius never exceeds 22px outside the phone frame', () => {
+  for (const [name, value] of Object.entries(tokens.radius)) {
+    if (name.startsWith('$') || name === 'phone') continue;
+    assert.ok(parseInt(value, 10) <= 22, `radius.${name} = ${value} breaks the 22px ceiling`);
+  }
+});

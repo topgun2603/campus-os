@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "services/api"
+
+# services/ai is Python and is deliberately outside the pnpm workspace.
+# It shares only the OpenAPI contract, never a package.

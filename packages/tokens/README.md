@@ -1,0 +1,65 @@
+# @vidyalay/tokens
+
+The design system, written down once.
+
+Every colour, type style, radius and spacing value in the product comes from
+`src/tokens.json`. The React console consumes the generated CSS custom
+properties; Flutter's `ThemeExtension` will be generated from the same file in
+`S3-MOB-01`. Choosing Flutter for mobile means the design system is implemented
+twice — this package is what stops it being *decided* twice.
+
+## Use it
+
+```css
+/* once, at the app root */
+@import "@vidyalay/tokens/tokens.css";
+
+.card {
+  background: var(--vd-color-surface-card);
+  border: 1px solid var(--vd-color-border-hairline);
+  border-radius: var(--vd-radius-card);
+  padding: var(--vd-space-loose);
+}
+```
+
+Type styles travel as a set of four values, so use the utility class rather than
+assembling them by hand:
+
+```html
+<div class="vd-type-metric">₹3.56 Cr</div>
+```
+
+In TypeScript, only where CSS cannot reach — a canvas drawing, an SVG chart
+series, a value handed to a charting library:
+
+```ts
+import { tokens, cssVar } from '@vidyalay/tokens';
+
+const series = tokens.color.accent.indigo;      // '#4F46E5'
+const border = cssVar('color', 'border', 'hairline');  // 'var(--vd-color-border-hairline)'
+```
+
+## Change it
+
+Edit `src/tokens.json` and rebuild. Nothing else. A colour written directly into
+a component is a bug, because Flutter will never see it.
+
+Keys beginning with `$` are documentation — they explain intent to the next
+reader and are skipped by every generator.
+
+## What the tests enforce
+
+These are design rules, not plumbing checks. They fail on purpose when someone
+widens the system without arguing for it:
+
+| Test | Rule it defends |
+| --- | --- |
+| the palette has not silently grown | Two surfaces, four module tints, four semantic colours. The design system says "Nothing else." |
+| radius never exceeds 22px | Nothing above 22px except phone frames |
+| every colour is uppercase hex or spaced rgba | One notation, so diffs stay readable |
+| every type style carries all four values | A type style is size, weight, leading and tracking together |
+| documentation keys never reach the CSS | `$` keys are for humans |
+
+Adding a fifth module tint should fail CI. If the product genuinely needs one,
+change the test in the same PR and say why in the description — that is the
+argument the guard exists to force.

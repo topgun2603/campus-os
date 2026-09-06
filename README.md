@@ -15,6 +15,20 @@ Design is settled. This repository is the build.
 | **How we work** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | **Rules for AI sessions** | [`CLAUDE.md`](CLAUDE.md) |
 
+## Getting started
+
+```bash
+corepack pnpm install          # Node 22+; corepack ships with it
+corepack pnpm build
+corepack pnpm test
+
+git config core.hooksPath .githooks   # once per clone, guards main
+```
+
+`corepack enable` would let you drop the prefix, but on Windows it needs an
+administrator shell. `pnpm` is also a root devDependency so that Turborepo can
+resolve it without the global shim — that is the only reason it is there.
+
 ## Getting oriented
 
 ```bash
