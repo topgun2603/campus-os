@@ -68,6 +68,18 @@ warns when you start something one of them blocks. Do not quietly assume a
 decision is settled — check `docs/adr/` for the ones that are, and why. The
 rejected option is recorded deliberately, so it is not re-argued every session.
 
+## Work blocked by the outside world
+
+Some items cannot be built yet for reasons that have nothing to do with code —
+no cloud account, no vendor contract, a decision someone else owns. Those are
+marked `parked` in the registry with a reason and an unpark condition. `next`
+lists them separately so they stay visible, and `start` refuses them.
+
+Unparking is a plan change: remove `parked` in a META PR. Do not `--force` past
+it, and do not let a parked item silently gate work that does not actually need
+it — check whether the dependency is real first. `S1-DAT-01` was gated on
+Terraform for no better reason than habit, and that one edge held 92 items.
+
 ## When something is wrong with the plan
 
 Say so. The registry, the blueprint and the handoff are all editable, and a

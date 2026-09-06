@@ -188,6 +188,7 @@ function cmdNext(sliceArg) {
   const ready = items.filter((i) => {
     if (state.get(i.id) !== 'todo') return false;
     if (want && i.slice !== want) return false;
+    if (i.parked) return false;
     return blockers(i, done).length === 0;
   });
 
@@ -198,6 +199,7 @@ function cmdNext(sliceArg) {
       console.log(`    ${C.d}${i.id}  waiting on ${blockers(i, done).join(', ')}${C.x}`);
     }
     console.log('');
+    printParked(want);
     return;
   }
 
@@ -214,7 +216,31 @@ function cmdNext(sliceArg) {
     }
     console.log('');
   }
+
+  printParked(want);
   console.log(`  ${C.d}Start one:  node scripts/backlog.mjs start ${ready[0].id}${C.x}\n`);
+}
+
+/**
+ * Parked work is blocked by something outside this repository - an account that
+ * does not exist yet, a vendor contract, a decision someone else owns.
+ *
+ * It is printed on every `next` so that it stays visible. The failure mode for
+ * parked work is not that someone starts it too early; it is that everyone
+ * forgets it until something downstream needs it and the delay is a surprise.
+ */
+function printParked(want) {
+  const parked = items.filter((i) => i.parked && (!want || i.slice === want));
+  if (!parked.length) return;
+  console.log(`  ${C.y}Parked${C.x} ${C.d}(waiting on something outside this repository)${C.x}\n`);
+  for (const i of parked) {
+    console.log(`    ${C.y}${i.id}${C.x}  ${i.title}`);
+    console.log(`    ${C.d}            ${i.parked.reason}${C.x}`);
+    if (i.parked.unpark_when) {
+      console.log(`    ${C.d}            Unpark when: ${i.parked.unpark_when}${C.x}`);
+    }
+  }
+  console.log('');
 }
 
 function cmdShow(id) {
@@ -235,6 +261,10 @@ function cmdShow(id) {
     console.log(`    decision   ${it.blocked_by_decision} - ${d.question}`);
   }
   if (bl.length) console.log(`    ${C.r}blocked by ${bl.join(', ')}${C.x}`);
+  if (it.parked) {
+    console.log(`    ${C.y}parked${C.x}     since ${it.parked.since} - ${it.parked.reason}`);
+    if (it.parked.unpark_when) console.log(`               unpark when: ${it.parked.unpark_when}`);
+  }
   if (it.notes) console.log(`\n    ${C.d}${it.notes}${C.x}`);
   console.log('');
 }
@@ -244,6 +274,19 @@ function cmdStart(id) {
   if (!it) return fail(`Unknown item "${id}".`);
   const { state, done } = classify();
   if (state.get(id) === 'done') return fail(`${id} has already landed on main.`);
+
+  // Parked work is refused rather than warned about. --force exists for a
+  // dependency you have judged satisfied in practice; it should not become a
+  // way to start work whose external blocker has not actually moved. If it
+  // has moved, remove `parked` in a META PR so the reason is recorded.
+  if (it.parked) {
+    console.error(`
+  ${C.r}${id} is parked since ${it.parked.since}.${C.x}`);
+    console.error(`  ${it.parked.reason}`);
+    console.error(`
+  ${C.d}Unpark when: ${it.parked.unpark_when ?? "the blocker above is resolved"}${C.x}`);
+    return fail("Remove `parked` from backlog/items.json in a META PR first.");
+  }
 
   const bl = blockers(it, done);
   if (bl.length) {
@@ -349,7 +392,10 @@ function cmdRender() {
     L.push('| --- | --- | --- | --- | --- |');
     for (const i of mine) {
       const dep = [...(i.deps || []), i.blocked_by_decision].filter(Boolean).join(', ') || '-';
-      L.push(`| \`${i.id}\` | ${i.area} | ${i.days} | ${i.title} | ${dep} |`);
+      // Parked is a property of the plan and lives in the registry, not in
+      // git, so rendering it here keeps BACKLOG.md deterministic.
+      const title = i.parked ? `${i.title} **(parked: ${i.parked.reason})**` : i.title;
+      L.push(`| \`${i.id}\` | ${i.area} | ${i.days} | ${title} | ${dep} |`);
     }
     L.push('');
   }
