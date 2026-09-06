@@ -85,27 +85,28 @@ Reasoning, and the rejected options, in `docs/adr/0004-authentication.md`.
 
 ## Permissions
 
-Roles are school-authored, so permissions are relationships in OpenFGA, never
-`if (role === 'teacher')`. A route declares what it needs:
+Roles are school-authored, so permissions are rows, never `if (role === 'teacher')`.
+A route declares what it needs:
 
 ```ts
 @RequirePermission({ module: 'attendance', level: 'W', branchFrom: 'params', branchKey: 'branchId' })
 ```
 
 `R`, `W`, `A` — read, write, approve — nested, so `A` implies the other two.
-`N` is the absence of an entry. The starting matrix is
-[`authz/default-matrix.json`](authz/default-matrix.json); `pnpm fga:sync` applies
-it to every school and is idempotent.
+`N` is the absence of a row. The presets are
+[`authz/default-matrix.json`](authz/default-matrix.json), transcribed from the
+developer handoff; `corepack pnpm authz:sync` applies them to every school and
+removes what the file no longer grants.
 
-Who holds which role stays in `role_grant`, in Postgres, and is passed to each
-check as a contextual tuple. Copying it into OpenFGA would be a dual write with
-no transaction across the two, and they would disagree the first time half of it
-failed.
+`role_permission` holds the matrix, one row per role and module.
+`role_grant` says who holds which role and where. A check joins the two, in one
+query, inside the request's tenant — so a revoked role stops working when it is
+revoked rather than when the holder's next token is issued.
 
-A failed check denies. An authorization service that grants access when it
-cannot reach its authority is worse than none, because it looks like it works.
-
-Reasoning in `docs/adr/0005-authorization.md`.
+A `field_mask` on a permission hides fields rather than refusing records: a
+class teacher opens a student and gets the student, without the medical and
+counsellor notes. Reasoning in `docs/adr/0006-permissions-in-postgres.md`, which
+supersedes `0005`.
 
 ## Reaching the database
 

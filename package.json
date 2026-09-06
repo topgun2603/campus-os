@@ -18,7 +18,7 @@
     "db:psql": "docker compose exec postgres psql -U postgres -d ai_school",
     "db:logs": "docker compose logs -f",
     "db:migrate": "turbo run build --filter @ai-school/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js up",
-    "fga:sync": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/fga-sync.js",
+    "authz:sync": "turbo run build --filter @ai-school/api && node --env-file-if-exists=.env services/api/dist/scripts/authz-sync.js",
     "db:migrate:status": "turbo run build --filter @ai-school/migrate && node --env-file-if-exists=.env packages/migrate/dist/cli.js status"
   },
   "devDependencies": {

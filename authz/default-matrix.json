@@ -1,99 +1,103 @@
 {
+  "$source": "docs/design/developer-handoff.dc.html, section 04 · PERMISSION MATRIX",
   "$comment": [
-    "The permission matrix a school starts with. Data, not code: roles are",
-    "school-authored, and a school may edit any of this. This file is the",
-    "default applied when a school is provisioned.",
+    "The presets a school starts with. Data, not code: schools clone and tighten",
+    "these, and once one has, re-running the sync must not undo their work.",
     "",
-    "N/R/W/A, as in the developer handoff. N is written as an absent entry.",
-    "Approver implies writer implies reader, so a cell says the highest level",
-    "only - listing all three is how a matrix ends up saying two of them.",
+    "N/R/W/A as in the handoff. N is an absent entry - a level of 'none' is never",
+    "stored, so a matrix cannot grant by accident through a row nobody reads.",
+    "A implies W implies R, so a cell names the highest level only.",
     "",
-    "!! NEEDS CONFIRMING AGAINST THE HANDOFF. The mechanism is settled; these",
-    "particular cells were reconstructed and are the part most likely to be",
-    "wrong. Every one of them is a line in this file, so correcting them is an",
-    "edit here and `pnpm fga:sync`, not a code change."
+    "This is transcribed from the handoff, not reconstructed. An earlier version",
+    "of this file invented eleven roles and fourteen modules, had no HOD, and gave",
+    "Accounts approval over money. See ADR-0006."
   ],
 
   "modules": {
-    "admissions": "Enquiries, applications, and the stages between them",
-    "students": "Student records, guardians, and enrolment",
+    "student_records": "Student records, guardians and enrolment",
     "attendance": "Daily and period attendance",
-    "timetable": "Periods, substitutions, and the timetable itself",
-    "exams": "Exam scheduling, marks entry, and results",
-    "fees": "Fee structures, invoices, concessions, and receipts",
-    "ledger": "Double-entry accounts and financial reports",
-    "payroll": "Staff salary runs and payslips",
-    "transport": "Routes, stops, vehicles, and tracking",
-    "library": "Catalogue, issues, and returns",
-    "communication": "Announcements, SMS, and chat",
-    "lms": "Content, assignments, and progress",
-    "reports": "Cross-module reporting and exports",
-    "settings": "School configuration, roles, and users"
+    "exams_grading": "Exam scheduling, marks entry and results",
+    "fee_structure": "Fee heads, instalments and concessions",
+    "invoicing_payments": "Invoices, receipts and settlement",
+    "ai_student_insights": "Risk and performance proposals, none of which commit",
+    "smart_lms": "Content, assignments and progress",
+    "transport": "Routes, stops, vehicles and tracking",
+    "roles_audit": "Roles, permissions and the audit trail"
   },
 
   "roles": {
-    "owner": {
-      "$comment": "Trustee or proprietor. Sees everything, approves nothing day to day.",
-      "admissions": "R", "students": "R", "attendance": "R", "timetable": "R",
-      "exams": "R", "fees": "A", "ledger": "A", "payroll": "A",
-      "transport": "R", "library": "R", "communication": "R", "lms": "R",
-      "reports": "R", "settings": "A"
+    "class_teacher": {
+      "$name": "Class teacher",
+      "$comment": "Owns one class. Which class is a scope on their grant, not a cell here.",
+      "student_records": "R",
+      "attendance": "W",
+      "exams_grading": "W",
+      "ai_student_insights": "R",
+      "smart_lms": "W",
+      "transport": "R"
+    },
+    "hod": {
+      "$name": "HOD",
+      "$comment": "Head of department. Approves academics; sees money not at all.",
+      "student_records": "R",
+      "attendance": "R",
+      "exams_grading": "A",
+      "ai_student_insights": "R",
+      "smart_lms": "A"
+    },
+    "accounts": {
+      "$name": "Accounts",
+      "$comment": "Writes money, approves none of it. Only the principal approves.",
+      "student_records": "R",
+      "fee_structure": "W",
+      "invoicing_payments": "W",
+      "transport": "R"
+    },
+    "transport": {
+      "$name": "Transport",
+      "$comment": "Routes and vehicles. Reads students to know who boards where.",
+      "student_records": "R",
+      "attendance": "R",
+      "transport": "W"
     },
     "principal": {
-      "$comment": "Runs the school. Approves what leaves it - results, certificates, concessions.",
-      "admissions": "A", "students": "W", "attendance": "W", "timetable": "A",
-      "exams": "A", "fees": "A", "ledger": "R", "payroll": "R",
-      "transport": "W", "library": "R", "communication": "A", "lms": "W",
-      "reports": "R", "settings": "W"
-    },
-    "vice_principal": {
-      "$comment": "Deputises for the principal on academics, not on money.",
-      "admissions": "W", "students": "W", "attendance": "W", "timetable": "A",
-      "exams": "A", "fees": "R", "transport": "R", "library": "R",
-      "communication": "W", "lms": "W", "reports": "R"
-    },
-    "class_teacher": {
-      "$comment": "Owns one class. Scope is enforced separately - see the note below.",
-      "students": "R", "attendance": "W", "timetable": "R", "exams": "W",
-      "communication": "W", "lms": "W", "reports": "R"
-    },
-    "teacher": {
-      "$comment": "Teaches subjects across classes.",
-      "students": "R", "attendance": "W", "timetable": "R", "exams": "W",
-      "communication": "R", "lms": "W"
-    },
-    "accountant": {
-      "$comment": "Money, and nothing academic.",
-      "fees": "A", "ledger": "A", "payroll": "W", "students": "R",
-      "reports": "R"
-    },
-    "admissions_officer": {
-      "admissions": "A", "students": "W", "communication": "W", "reports": "R"
-    },
-    "transport_manager": {
-      "transport": "A", "students": "R", "communication": "W"
-    },
-    "librarian": {
-      "library": "A", "students": "R"
-    },
-    "parent": {
-      "$comment": "Sees their own children only. That narrowing is not in this matrix - it is a scope, and scopes are enforced per row.",
-      "students": "R", "attendance": "R", "exams": "R", "fees": "R",
-      "transport": "R", "communication": "R", "lms": "R"
-    },
-    "student": {
-      "attendance": "R", "timetable": "R", "exams": "R", "communication": "R",
-      "lms": "R"
+      "$name": "Principal",
+      "$comment": "The only role that approves money, and the only one that touches roles and audit.",
+      "student_records": "W",
+      "attendance": "W",
+      "exams_grading": "A",
+      "fee_structure": "A",
+      "invoicing_payments": "A",
+      "ai_student_insights": "W",
+      "smart_lms": "A",
+      "transport": "W",
+      "roles_audit": "W"
     }
+  },
+
+  "field_masks": {
+    "$comment": [
+      "The handoff, on the student entity: 'Field-level ACL: medical and",
+      "counsellor notes are separately gated.' A masked role sees the record with",
+      "those fields removed rather than being refused the record.",
+      "",
+      "Denial rather than an allow-list, so that a column added later is visible",
+      "to whoever could already see its neighbours instead of invisible until",
+      "every role is updated."
+    ],
+    "class_teacher": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } },
+    "hod": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } },
+    "accounts": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } },
+    "transport": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } }
   },
 
   "$scope_note": [
     "This matrix answers 'may this role touch this module at all'. It does not",
     "answer 'whose rows'. A class teacher may write attendance - for their own",
-    "class. A parent may read fees - their own child's.",
+    "class; a parent may read fees - their own child's.",
     "",
-    "Branch scope is carried in the access token and checked by the guard.",
-    "Row-level scope (a class, a child) needs the tables that hold those rows,",
-    "which arrive in S1-DAT-02. Tracked as S1-API-06."
+    "Branch scope is on role_grant.branch_id and in the access token. Row-level",
+    "scope is role_grant.scope, which needs the tables from S1-DAT-02 and the",
+    "check in S1-API-06."
   ]
 }

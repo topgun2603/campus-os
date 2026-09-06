@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import type { Level } from './model';
+import type { Level } from './permission.service';
 
 export const PERMISSION = 'authz:permission';
 

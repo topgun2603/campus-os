@@ -21,11 +21,11 @@ Recorded on the day the documents arrived, against code already merged. Nothing
 here is a bug in the sense of "broken" — every one of these is a place where
 this repository guessed and can now stop guessing.
 
+Rows are deleted as they are fixed, so this table is what is still wrong —
+not a history of what once was.
+
 | # | The handoff says | The code does | Owner |
 | --- | --- | --- | --- |
-| 1 | `role_grant` carries `module`, `level enum(N\|R\|W\|A)`, `scope jsonb(class\|branch\|all)`, `field_mask jsonb` — "the permission designer writes rows here; every API check reads them" | Permissions are OpenFGA tuples; `role_grant` carries only user, role and branch | ~~DEC-07~~ → `S1-API-09` ([ADR-0006](../adr/0006-permissions-in-postgres.md)) |
-| 2 | Matrix roles are Class teacher, HOD, Accounts, Transport, Principal; modules include **Roles & audit** and **AI student insights**, with Fee structure and Invoicing & payments separate | 11 invented roles, 14 invented modules, no HOD, no AI module, and a test asserting audit must *not* be grantable | `S1-API-09` |
-| 3 | Accounts is **W** on fees and invoicing; only Principal is **A** | Accountant was given **A** on both | `S1-API-09` |
 | 4 | `audit_event` carries `actor_role` and `reason`, and records impersonation start/stop | Neither column exists; impersonation is not modelled | `S1-DAT-08` |
 | 5 | `tenant` carries `plan`, `mrr_paise`, `student_cap`, `modules_enabled jsonb`, `health_score`; **`modules_enabled` gates nav** | Only slug, name, status | `S1-DAT-09` |
 | 6 | `branch` carries `address`, `board`, `grading_scale`, `policy_overrides jsonb` | Only code, name, status | `S1-DAT-09` |
@@ -33,7 +33,8 @@ this repository guessed and can now stop guessing.
 
 ### What "field-level ACL columns" means
 
-`S1-DAT-02`'s phrase, now answered by the handoff:
+Answered, and implemented in `S1-API-09` as `role_permission.field_mask`.
+`S1-DAT-02` consumes it. The handoff's wording:
 
 > **student** — Field-level ACL: medical and counsellor notes are separately gated.
 

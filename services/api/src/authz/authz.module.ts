@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { FgaService } from './fga.service';
+import { PermissionService } from './permission.service';
 import { PermissionGuard } from './permission.guard';
 
 /**
@@ -11,7 +11,7 @@ import { PermissionGuard } from './permission.guard';
  */
 @Global()
 @Module({
-  providers: [FgaService, { provide: APP_GUARD, useClass: PermissionGuard }],
-  exports: [FgaService],
+  providers: [PermissionService, { provide: APP_GUARD, useClass: PermissionGuard }],
+  exports: [PermissionService],
 })
 export class AuthzModule {}

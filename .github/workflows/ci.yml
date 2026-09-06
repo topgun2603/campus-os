@@ -172,13 +172,6 @@ jobs:
             "SELECT extname FROM pg_extension WHERE extname = 'vector'" \
             | tr -d '\r' | grep -qx vector
 
-      - name: OpenFGA is serving
-        run: |
-          # Permission checks fail closed, so an OpenFGA that is up but not
-          # serving would show as "everything is forbidden" rather than as an
-          # error, which is a confusing way to find out.
-          docker compose exec -T openfga /usr/local/bin/grpc_health_probe -addr=127.0.0.1:8081
-
       - name: Redis will not evict queued jobs
         run: |
           docker compose exec -T redis redis-cli ping | tr -d '\r' | grep -qx PONG

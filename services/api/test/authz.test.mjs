@@ -4,235 +4,296 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
 
 /**
- * Authorization, against a real OpenFGA.
+ * Authorization, against Postgres (ADR-0006).
  *
- * Each test invents its own tenant id, so the tuples it writes cannot collide
- * with another test's or with whatever `pnpm fga:sync` last wrote - object names
- * are `module:<tenantId>/<key>`, which makes tenants a namespace for free.
+ * Each test invents its own school, so no test can pass because of a row
+ * another one left behind.
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MATRIX = JSON.parse(
   readFileSync(join(HERE, '..', '..', '..', 'authz', 'default-matrix.json'), 'utf8'),
 );
+const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 
-process.env.OPENFGA_API_URL ??= 'http://127.0.0.1:8080';
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
 
-const { FgaService } = await import('../dist/authz/index.js');
-const { PermissionGuard } = await import('../dist/authz/permission.guard.js');
+const dbName = `ai_school_authz_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const ownerUrl = new URL(ADMIN);
+ownerUrl.pathname = `/${dbName}`;
+const appUrl = new URL(ownerUrl.toString());
+appUrl.username = 'ai_school_app';
+appUrl.password = 'ai_school_dev';
 
-let fga;
-let storeId;
+let owner;
+let db;
+let permissions;
+let PermissionGuard;
+let runInTenantContext;
 
 test.before(async () => {
-  fga = new FgaService();
-  ({ storeId } = await fga.ensureStoreAndModel());
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+  await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+
+  owner = new pg.Client({ connectionString: ownerUrl.toString() });
+  await owner.connect();
+
+  process.env.DATABASE_URL = appUrl.toString();
+  const dbMod = await import('../dist/database/index.js');
+  const authzMod = await import('../dist/authz/index.js');
+  ({ runInTenantContext } = dbMod);
+  ({ PermissionGuard } = await import('../dist/authz/permission.guard.js'));
+
+  db = new dbMod.DatabaseService();
+  permissions = new authzMod.PermissionService(db);
 });
 
-/** Every module in the committed matrix - what a sync is authoritative for. */
-const ALL_MODULES = Object.keys(MATRIX.modules);
+test.after(async () => {
+  await db?.onModuleDestroy();
+  await owner?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
 
-/** Writes one school's matrix and returns a checker bound to a user of it. */
-async function school(cells) {
-  const tenantId = randomUUID();
-  const userId = randomUUID();
-  await fga.replaceTenantMatrix(storeId, tenantId, cells, ALL_MODULES);
+let n = 0;
+/** A school with one user, and whatever roles and cells the test asks for. */
+async function school(grants) {
+  n += 1;
+  const t = await owner.query('INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id', [
+    `school-${n}-${Date.now().toString(36)}`,
+  ]);
+  const tenantId = t.rows[0].id;
+
+  const u = await owner.query(
+    'INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, $2, $3) RETURNING id',
+    [tenantId, 'Someone', `someone-${n}@example.com`],
+  );
+  const userId = u.rows[0].id;
+
+  for (const g of grants) {
+    const r = await owner.query(
+      'INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id',
+      [tenantId, g.roleKey],
+    );
+    const roleId = r.rows[0].id;
+
+    if (g.held !== false) {
+      await owner.query(
+        `INSERT INTO role_grant (tenant_id, user_id, role_id, valid_from, valid_until)
+         VALUES ($1, $2, $3, coalesce($4, now()), $5)`,
+        [tenantId, userId, roleId, g.validFrom ?? null, g.validUntil ?? null],
+      );
+    }
+
+    for (const [module, cell] of Object.entries(g.cells ?? {})) {
+      const level = typeof cell === 'string' ? cell : cell.level;
+      const mask = typeof cell === 'string' ? null : (cell.mask ?? null);
+      await owner.query(
+        'INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, $3, $4, $5)',
+        [tenantId, roleId, module, level, mask],
+      );
+    }
+  }
 
   return {
     tenantId,
     userId,
-    may: (module, level, roles) =>
-      fga.isAllowed({ tenantId, userId, roles, module, level }),
+    may: (module, level) => permissions.isAllowed({ tenantId, userId, module, level }),
+    access: (module) => permissions.accessTo({ tenantId, userId, module }),
   };
 }
 
 // ------------------------------------------------------------------- levels
 
-test('a granted level allows exactly what it should', async () => {
-  const s = await school([{ roleKey: 'accountant', module: 'fees', level: 'W' }]);
+test('a level allows exactly what it should', async () => {
+  const s = await school([{ roleKey: 'accounts', cells: { fee_structure: 'W' } }]);
 
-  assert.equal(await s.may('fees', 'R', ['accountant']), true, 'write implies read');
-  assert.equal(await s.may('fees', 'W', ['accountant']), true);
-  assert.equal(await s.may('fees', 'A', ['accountant']), false, 'write must not imply approve');
+  assert.equal(await s.may('fee_structure', 'R'), true, 'write implies read');
+  assert.equal(await s.may('fee_structure', 'W'), true);
+  assert.equal(await s.may('fee_structure', 'A'), false, 'write must not imply approve');
 });
 
 test('approve implies write implies read', async () => {
-  const s = await school([{ roleKey: 'principal', module: 'exams', level: 'A' }]);
-
-  // The reason the matrix says "A" once instead of listing all three: a matrix
-  // that has to list them eventually lists two.
+  const s = await school([{ roleKey: 'principal', cells: { exams_grading: 'A' } }]);
   for (const level of ['R', 'W', 'A']) {
-    assert.equal(await s.may('exams', level, ['principal']), true, `A should imply ${level}`);
+    assert.equal(await s.may('exams_grading', level), true, `A should imply ${level}`);
   }
 });
 
-test('read does not imply write', async () => {
-  const s = await school([{ roleKey: 'parent', module: 'fees', level: 'R' }]);
-
-  assert.equal(await s.may('fees', 'R', ['parent']), true);
-  assert.equal(await s.may('fees', 'W', ['parent']), false);
+test('a module with no row is denied - N is the absence of a row', async () => {
+  const s = await school([{ roleKey: 'librarian', cells: { smart_lms: 'A' } }]);
+  assert.equal(await s.may('smart_lms', 'A'), true);
+  assert.equal(await s.may('invoicing_payments', 'R'), false);
+  assert.equal(await s.access('invoicing_payments'), null);
 });
 
-test('a module with no entry is denied - N is the absence of a tuple', async () => {
-  const s = await school([{ roleKey: 'librarian', module: 'library', level: 'A' }]);
-
-  assert.equal(await s.may('library', 'A', ['librarian']), true);
-  assert.equal(await s.may('payroll', 'R', ['librarian']), false);
-});
-
-test('holding several roles grants the union of them', async () => {
+test('holding several roles grants the strongest of them', async () => {
   const s = await school([
-    { roleKey: 'teacher', module: 'attendance', level: 'W' },
-    { roleKey: 'librarian', module: 'library', level: 'A' },
+    { roleKey: 'class_teacher', cells: { exams_grading: 'W' } },
+    { roleKey: 'hod', cells: { exams_grading: 'A' } },
+  ]);
+  assert.equal(await s.may('exams_grading', 'A'), true);
+});
+
+test('a role the person does not hold grants nothing', async () => {
+  const s = await school([{ roleKey: 'principal', held: false, cells: { roles_audit: 'W' } }]);
+  // The cell exists; nobody is standing in it.
+  assert.equal(await s.may('roles_audit', 'R'), false);
+});
+
+// -------------------------------------------------------------------- time
+
+test('an expired grant grants nothing', async () => {
+  const s = await school([
+    {
+      roleKey: 'substitute',
+      cells: { attendance: 'W' },
+      validFrom: new Date(Date.now() - 86400000),
+      validUntil: new Date(Date.now() - 3600000),
+    },
+  ]);
+  // A substitute teacher's access ends when the window closes, not when
+  // somebody remembers to delete the row.
+  assert.equal(await s.may('attendance', 'R'), false);
+});
+
+test('a grant that has not started yet grants nothing', async () => {
+  const s = await school([
+    {
+      roleKey: 'incoming_head',
+      cells: { roles_audit: 'W' },
+      validFrom: new Date(Date.now() + 86400000),
+    },
+  ]);
+  assert.equal(await s.may('roles_audit', 'R'), false);
+});
+
+// -------------------------------------------------------------- field masks
+
+test('a masked role sees the module without the masked fields', async () => {
+  const s = await school([
+    {
+      roleKey: 'class_teacher',
+      cells: {
+        student_records: { level: 'R', mask: { deny: ['medical_notes', 'counsellor_notes'] } },
+      },
+    },
   ]);
 
-  assert.equal(await s.may('attendance', 'W', ['teacher', 'librarian']), true);
-  assert.equal(await s.may('library', 'A', ['teacher', 'librarian']), true);
-  assert.equal(await s.may('payroll', 'R', ['teacher', 'librarian']), false);
+  const access = await s.access('student_records');
+  assert.equal(access.level, 'R');
+  assert.deepEqual([...access.deniedFields].sort(), ['counsellor_notes', 'medical_notes']);
+
+  // The handoff's behaviour: the record arrives, minus the gated fields.
+  const student = { id: 'x', name: 'Asha', medical_notes: 'private', counsellor_notes: 'private' };
+  assert.deepEqual(permissions.redact(student, access.deniedFields), { id: 'x', name: 'Asha' });
 });
 
-test('a role the user does not hold grants nothing', async () => {
-  const s = await school([{ roleKey: 'accountant', module: 'ledger', level: 'A' }]);
+test('masks intersect: a second role that may see a field clears the denial', async () => {
+  const s = await school([
+    {
+      roleKey: 'class_teacher',
+      cells: { student_records: { level: 'R', mask: { deny: ['medical_notes'] } } },
+    },
+    { roleKey: 'principal', cells: { student_records: 'W' } },
+  ]);
 
-  // The tuple exists; this user simply is not an assignee of that role, and the
-  // contextual tuples are what say so.
-  assert.equal(await s.may('ledger', 'R', ['teacher']), false);
-  assert.equal(await s.may('ledger', 'R', []), false);
+  // Holding an extra role must not take access away, which is what a union of
+  // denials would do.
+  const access = await s.access('student_records');
+  assert.equal(access.level, 'W');
+  assert.deepEqual(access.deniedFields, []);
+});
+
+test('two masked roles deny only what both deny', async () => {
+  const s = await school([
+    {
+      roleKey: 'class_teacher',
+      cells: {
+        student_records: { level: 'R', mask: { deny: ['medical_notes', 'counsellor_notes'] } },
+      },
+    },
+    {
+      roleKey: 'transport',
+      cells: { student_records: { level: 'R', mask: { deny: ['medical_notes'] } } },
+    },
+  ]);
+
+  const access = await s.access('student_records');
+  assert.deepEqual(access.deniedFields, ['medical_notes']);
 });
 
 // ------------------------------------------------------------------ tenants
 
-test("one school's matrix does not reach another's modules", async () => {
-  const a = await school([{ roleKey: 'principal', module: 'fees', level: 'A' }]);
-  const b = await school([{ roleKey: 'librarian', module: 'library', level: 'A' }]);
+test("one school's matrix does not reach another's", async () => {
+  const a = await school([{ roleKey: 'principal', cells: { roles_audit: 'W' } }]);
+  const b = await school([{ roleKey: 'principal', cells: { transport: 'W' } }]);
 
-  // Objects are `module:<tenantId>/fees`, so granting principals access at one
-  // school creates no relationship at another. What stops a user of A from
-  // being checked against B at all is the token: the tenant comes from it, and
-  // the guard refuses a token whose tenant disagrees with the request context.
-  assert.equal(await b.may('fees', 'R', ['principal']), false);
-  assert.equal(await a.may('library', 'R', ['librarian']), false);
-});
+  assert.equal(await a.may('transport', 'R'), false);
+  assert.equal(await b.may('roles_audit', 'R'), false);
 
-test('the guard refuses a token whose tenant disagrees with the context', async () => {
-  const { runInTenantContext } = await import('../dist/database/index.js');
-  const s = await school([{ roleKey: 'principal', module: 'fees', level: 'A' }]);
-
-  const guard = new PermissionGuard(reflectorReturning({ module: 'fees', level: 'R' }), fga);
-
-  // Cannot happen through the middleware, which builds the context from the
-  // token. Asserted because the tenant is what every object name and every
-  // contextual tuple is built from.
-  await runInTenantContext({ tenantId: randomUUID(), userId: s.userId }, async () => {
-    await assert.rejects(
-      () =>
-        guard.canActivate(
-          contextFor({ claims: { sub: s.userId, tid: s.tenantId, roles: ['principal'], branches: '*' } }),
-        ),
-      /Not permitted/,
-    );
-  });
-});
-
-// -------------------------------------------------------------------- sync
-
-test('re-applying a matrix is idempotent', async () => {
-  const tenantId = randomUUID();
-  const cells = [
-    { roleKey: 'principal', module: 'exams', level: 'A' },
-    { roleKey: 'teacher', module: 'attendance', level: 'W' },
-  ];
-
-  const first = await fga.replaceTenantMatrix(storeId, tenantId, cells, ALL_MODULES);
-  assert.equal(first.written, 2);
-
-  const second = await fga.replaceTenantMatrix(storeId, tenantId, cells, ALL_MODULES);
-  assert.equal(second.written, 0, 'nothing should be rewritten');
-  assert.equal(second.removed, 0, 'nothing should be removed');
-});
-
-test('removing a cell from the matrix removes the access', async () => {
-  const tenantId = randomUUID();
-  const userId = randomUUID();
-  const may = (module, level) =>
-    fga.isAllowed({ tenantId, userId, roles: ['clerk'], module, level });
-
-  await fga.replaceTenantMatrix(
-    storeId,
-    tenantId,
-    [
-      { roleKey: 'clerk', module: 'fees', level: 'W' },
-      { roleKey: 'clerk', module: 'payroll', level: 'R' },
-    ],
-    ALL_MODULES,
+  // Asking about one school's user inside another school's tenant sees nothing:
+  // row level security is filtering both the grants and the matrix.
+  assert.equal(
+    await permissions.isAllowed({
+      tenantId: b.tenantId,
+      userId: a.userId,
+      module: 'roles_audit',
+      level: 'R',
+    }),
+    false,
   );
-  assert.equal(await may('payroll', 'R'), true);
-
-  // A school taking an access away has to actually take it away. A sync that
-  // only added would leave the old grant in place, invisible in the file that
-  // is supposed to describe it.
-  const { removed } = await fga.replaceTenantMatrix(
-    storeId,
-    tenantId,
-    [{ roleKey: 'clerk', module: 'fees', level: 'W' }],
-    ALL_MODULES,
-  );
-  assert.equal(removed, 1);
-  assert.equal(await may('payroll', 'R'), false);
-  assert.equal(await may('fees', 'W'), true);
 });
 
 // -------------------------------------------------------------- fail closed
 
-test('an unreachable OpenFGA denies rather than allows', async () => {
-  // An authorization service that grants access when it cannot reach its
-  // authority is worse than none, because it looks like it is working.
-  const previous = process.env.OPENFGA_API_URL;
-  process.env.OPENFGA_API_URL = 'http://127.0.0.1:9';
+test('a database it cannot reach denies rather than allows', async () => {
+  const previous = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = 'postgresql://ai_school_app:ai_school_dev@127.0.0.1:9/nothing';
 
-  const isolated = new FgaService();
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const { PermissionService } = await import('../dist/authz/index.js');
+  const isolated = new PermissionService(new DatabaseService());
+
   const allowed = await isolated.isAllowed({
     tenantId: randomUUID(),
     userId: randomUUID(),
-    roles: ['principal'],
-    module: 'fees',
+    module: 'fee_structure',
     level: 'R',
   });
 
-  process.env.OPENFGA_API_URL = previous;
+  process.env.DATABASE_URL = previous;
   assert.equal(allowed, false);
 });
 
 // ------------------------------------------------------------------- guard
 
-/** The smallest ExecutionContext the guard actually reads. */
-function contextFor(request, handler = {}) {
+function contextFor(request) {
   return {
-    getHandler: () => handler,
+    getHandler: () => ({}),
     getClass: () => class {},
     switchToHttp: () => ({ getRequest: () => request }),
   };
 }
-
 const reflectorReturning = (value) => ({ getAllAndOverride: () => value });
 
 test('a route with no declared permission is left alone', async () => {
-  const guard = new PermissionGuard(reflectorReturning(undefined), fga);
+  const guard = new PermissionGuard(reflectorReturning(undefined), permissions);
   assert.equal(await guard.canActivate(contextFor({})), true);
 });
 
 test('a branch-scoped call is refused outside the branches the token claims', async () => {
-  const { runInTenantContext } = await import('../dist/database/index.js');
-  const tenantId = randomUUID();
-  const userId = randomUUID();
-  await fga.replaceTenantMatrix(
-    storeId,
-    tenantId,
-    [{ roleKey: 'class_teacher', module: 'attendance', level: 'W' }],
-    ALL_MODULES,
-  );
-
+  const s = await school([{ roleKey: 'class_teacher', cells: { attendance: 'W' } }]);
   const guard = new PermissionGuard(
     reflectorReturning({
       module: 'attendance',
@@ -240,19 +301,22 @@ test('a branch-scoped call is refused outside the branches the token claims', as
       branchFrom: 'params',
       branchKey: 'branchId',
     }),
-    fga,
+    permissions,
   );
+  const claims = {
+    sub: s.userId,
+    tid: s.tenantId,
+    roles: ['class_teacher'],
+    branches: ['branch-a'],
+  };
 
-  const claims = { sub: userId, tid: tenantId, roles: ['class_teacher'], branches: ['branch-a'] };
-
-  await runInTenantContext({ tenantId, userId }, async () => {
-    const allowed = await guard.canActivate(
-      contextFor({ claims, params: { branchId: 'branch-a' } }),
+  await runInTenantContext({ tenantId: s.tenantId, userId: s.userId }, async () => {
+    assert.equal(
+      await guard.canActivate(contextFor({ claims, params: { branchId: 'branch-a' } })),
+      true,
     );
-    assert.equal(allowed, true);
-
-    // The module permission is fine; the campus is not. Two different failures,
-    // and the caller is told which.
+    // The module permission is fine; the campus is not. Different failures, and
+    // the caller is told which.
     await assert.rejects(
       () => guard.canActivate(contextFor({ claims, params: { branchId: 'branch-b' } })),
       /Not permitted in this branch/,
@@ -260,45 +324,61 @@ test('a branch-scoped call is refused outside the branches the token claims', as
   });
 });
 
-test("a tenant-wide grant may act in any branch", async () => {
-  const { runInTenantContext } = await import('../dist/database/index.js');
-  const tenantId = randomUUID();
-  const userId = randomUUID();
-  await fga.replaceTenantMatrix(
-    storeId,
-    tenantId,
-    [{ roleKey: 'owner', module: 'ledger', level: 'R' }],
-    ALL_MODULES,
-  );
-
+test('a tenant-wide grant may act in any branch', async () => {
+  const s = await school([{ roleKey: 'principal', cells: { transport: 'W' } }]);
   const guard = new PermissionGuard(
-    reflectorReturning({ module: 'ledger', level: 'R', branchFrom: 'params', branchKey: 'branchId' }),
-    fga,
+    reflectorReturning({
+      module: 'transport',
+      level: 'W',
+      branchFrom: 'params',
+      branchKey: 'branchId',
+    }),
+    permissions,
   );
 
-  await runInTenantContext({ tenantId, userId }, async () => {
-    const allowed = await guard.canActivate(
-      contextFor({
-        claims: { sub: userId, tid: tenantId, roles: ['owner'], branches: '*' },
-        params: { branchId: randomUUID() },
-      }),
+  await runInTenantContext({ tenantId: s.tenantId, userId: s.userId }, async () => {
+    assert.equal(
+      await guard.canActivate(
+        contextFor({
+          claims: { sub: s.userId, tid: s.tenantId, roles: ['principal'], branches: '*' },
+          params: { branchId: randomUUID() },
+        }),
+      ),
+      true,
     );
-    assert.equal(allowed, true);
+  });
+});
+
+test('the guard refuses a token whose tenant disagrees with the context', async () => {
+  const s = await school([{ roleKey: 'principal', cells: { roles_audit: 'W' } }]);
+  const guard = new PermissionGuard(
+    reflectorReturning({ module: 'roles_audit', level: 'R' }),
+    permissions,
+  );
+
+  await runInTenantContext({ tenantId: randomUUID(), userId: s.userId }, async () => {
+    await assert.rejects(
+      () =>
+        guard.canActivate(
+          contextFor({ claims: { sub: s.userId, tid: s.tenantId, roles: [], branches: '*' } }),
+        ),
+      /Not permitted/,
+    );
   });
 });
 
 test('a request with no claims is refused', async () => {
-  const guard = new PermissionGuard(reflectorReturning({ module: 'fees', level: 'R' }), fga);
+  const guard = new PermissionGuard(
+    reflectorReturning({ module: 'fee_structure', level: 'R' }),
+    permissions,
+  );
   await assert.rejects(() => guard.canActivate(contextFor({})), /Not permitted/);
 });
 
 // ------------------------------------------------------------------ matrix
 
 test('the committed matrix only uses declared modules and levels', async () => {
-  // The sync script would refuse a bad file, but only when someone runs it.
-  // This fails on the pull request that introduces the mistake.
-  const modules = Object.keys(MATRIX.modules);
-
+  const modules = Object.keys(MATRIX.modules).filter((m) => !m.startsWith('$'));
   for (const [roleKey, cells] of Object.entries(MATRIX.roles)) {
     for (const [module, level] of Object.entries(cells)) {
       if (module.startsWith('$')) continue;
@@ -308,9 +388,35 @@ test('the committed matrix only uses declared modules and levels', async () => {
   }
 });
 
-test('the matrix gives nobody write access to the audit trail', async () => {
-  // There is deliberately no 'audit' module. The trail is append-only in the
-  // database, and adding a module here would be the first step towards a
-  // console button that edits it.
-  assert.ok(!('audit' in MATRIX.modules), 'audit must not be a grantable module');
+test('the matrix matches the handoff on the cells that carry consequences', async () => {
+  // An earlier version of this file invented eleven roles and fourteen modules
+  // and gave Accounts approval over money. These are the assertions that were
+  // wrong, now transcribed from the developer handoff.
+  assert.equal(MATRIX.roles.accounts.fee_structure, 'W', 'Accounts writes money');
+  assert.equal(MATRIX.roles.accounts.invoicing_payments, 'W', 'Accounts does not approve money');
+  assert.equal(MATRIX.roles.principal.fee_structure, 'A', 'only the principal approves');
+  assert.equal(
+    MATRIX.roles.principal.roles_audit,
+    'W',
+    'roles and audit is a module, and it is the principal who holds it',
+  );
+
+  assert.ok(MATRIX.roles.hod, 'HOD is a role in the handoff and was missing entirely');
+  assert.ok('roles_audit' in MATRIX.modules, 'roles_audit is a module');
+  assert.ok('ai_student_insights' in MATRIX.modules, 'AI student insights is a module');
+  // Separate modules in the handoff: a school may let Accounts raise invoices
+  // without letting them change what the fees are.
+  assert.ok('fee_structure' in MATRIX.modules && 'invoicing_payments' in MATRIX.modules);
+});
+
+test('every masked role in the matrix has the module it masks', async () => {
+  for (const [roleKey, masks] of Object.entries(MATRIX.field_masks ?? {})) {
+    if (roleKey.startsWith('$')) continue;
+    for (const module of Object.keys(masks)) {
+      assert.ok(
+        MATRIX.roles[roleKey]?.[module],
+        `${roleKey} has a field mask on "${module}" but no permission on it`,
+      );
+    }
+  }
 });

@@ -3,15 +3,15 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
-import { FgaService } from './fga.service';
+import { PermissionService } from './permission.service';
 import { PERMISSION } from './permission.decorator';
 import type { PermissionRequirement } from './permission.decorator';
 
 /**
  * Two questions, in order.
  *
- *   May this role touch this module at all? OpenFGA answers that, from
- *   relationships the school authored.
+ *   May this role touch this module at all? role_permission answers that,
+ *   from rows the school authored.
  *
  *   Is this call about a branch the person may act in? The token answers that,
  *   from role_grant at sign-in.
@@ -27,7 +27,7 @@ export class PermissionGuard implements CanActivate {
 
   constructor(
     private readonly reflector: Reflector,
-    private readonly fga: FgaService,
+    private readonly permissions: PermissionService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -60,10 +60,9 @@ export class PermissionGuard implements CanActivate {
       throw new ForbiddenException('Not permitted in this branch.');
     }
 
-    const allowed = await this.fga.isAllowed({
+    const allowed = await this.permissions.isAllowed({
       tenantId: tenant.tenantId,
       userId: claims.sub,
-      roles: claims.roles ?? [],
       module: requirement.module,
       level: requirement.level,
     });
