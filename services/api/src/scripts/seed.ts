@@ -197,8 +197,13 @@ async function seed(client: PoolClient): Promise<void> {
            ON CONFLICT (user_id) DO UPDATE SET password_hash = excluded.password_hash`,
           [teacherId, tenantId, passwordHash],
         );
+        // Scoped to the sections they are class teacher of, rather than to
+        // the campus. Without the scope a class teacher would reach every
+        // child at their branch, which is the bug S1-API-06 exists to prevent
+        // and the one a seed should demonstrate rather than hide.
         await client.query(
-          `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id) VALUES ($1, $2, $3, $4)
+          `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+           VALUES ($1, $2, $3, $4, '{"own_sections": true}'::jsonb)
            ON CONFLICT DO NOTHING`,
           [tenantId, teacherId, roleIds['class_teacher'], branches[code]],
         );
@@ -262,8 +267,12 @@ async function seed(client: PoolClient): Promise<void> {
         name: `${SURNAMES[familyNo % SURNAMES.length]} parent`,
         phone: parentPhone,
       });
+      // Scoped to their own children. Without the scope the grant has no
+      // narrowing, and no narrowing means the whole campus - every parent
+      // reading every child's record.
       await client.query(
-        `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id) VALUES ($1, $2, $3, $4)
+        `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+         VALUES ($1, $2, $3, $4, '{"own_children": true}'::jsonb)
          ON CONFLICT DO NOTHING`,
         [tenantId, parentId, roleIds['parent'], branches[section.branch]],
       );

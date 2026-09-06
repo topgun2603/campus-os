@@ -111,20 +111,22 @@ test('the permission matrix is applied, with the cells the handoff specifies', a
   assert.equal(cell('principal', 'roles_audit'), 'W');
 });
 
-test('the parent role exists and grants no modules', async () => {
-  // Not an omission. The handoff's matrix is five roles; a parent's access is
-  // guardianship, not a module grant, and S1-API-06 is what makes it an answer.
+test('parents hold a read-only role, narrowed to their own children', async () => {
+  // Every parent cell is R: a parent reads, and the row scope is what makes it
+  // their own child rather than the campus.
   const { rows } = await db.query(
-    `SELECT count(p.*)::int AS c FROM role r
-       LEFT JOIN role_permission p ON p.role_id = r.id
-      WHERE r.key = 'parent'`,
+    `SELECT p.level FROM role_permission p JOIN role r ON r.id = p.role_id WHERE r.key = 'parent'`,
   );
-  assert.equal(rows[0].c, 0);
+  assert.ok(rows.length > 0, 'the parent role should grant the modules the parent screens need');
+  assert.ok(rows.every((r) => r.level === 'R'), 'no parent cell should be W or A');
 
-  assert.ok(
-    (await count("SELECT count(*) c FROM role_grant g JOIN role r ON r.id=g.role_id WHERE r.key='parent'")) > 0,
-    'parents should hold the role even though it grants no modules',
+  // The narrowing has to be written down: a grant with no scope reaches the
+  // whole branch, which for a parent means every child at the campus.
+  const unscoped = await count(
+    `SELECT count(*) c FROM role_grant g JOIN role r ON r.id = g.role_id
+      WHERE r.key = 'parent' AND g.scope IS NULL`,
   );
+  assert.equal(unscoped, 0, 'every parent grant must be scoped to own_children');
 });
 
 test('there are children with gated notes, so the masking is visible in the seed', async () => {

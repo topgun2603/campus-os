@@ -12,7 +12,6 @@
     "of this file invented eleven roles and fourteen modules, had no HOD, and gave",
     "Accounts approval over money. See ADR-0006."
   ],
-
   "modules": {
     "student_records": "Student records, guardians and enrolment",
     "attendance": "Daily and period attendance",
@@ -24,7 +23,6 @@
     "transport": "Routes, stops, vehicles and tracking",
     "roles_audit": "Roles, permissions and the audit trail"
   },
-
   "roles": {
     "class_teacher": {
       "$name": "Class teacher",
@@ -72,9 +70,18 @@
       "smart_lms": "A",
       "transport": "W",
       "roles_audit": "W"
+    },
+    "parent": {
+      "$name": "Parent",
+      "$comment": "INFERRED, NOT TRANSCRIBED. The handoff's permission matrix is a sample of five staff roles and has no parent row; its screen map has 'Parent / student - MOBILE - own child / own record'. These cells are the smallest set that makes the parent screens work, all read-only, and every one of them is narrowed to their own children by row scope. Confirm against the full matrix when it is available.",
+      "student_records": "R",
+      "attendance": "R",
+      "exams_grading": "R",
+      "invoicing_payments": "R",
+      "smart_lms": "R",
+      "transport": "R"
     }
   },
-
   "field_masks": {
     "$comment": [
       "The handoff, on the student entity: 'Field-level ACL: medical and",
@@ -85,12 +92,47 @@
       "to whoever could already see its neighbours instead of invisible until",
       "every role is updated."
     ],
-    "class_teacher": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } },
-    "hod": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } },
-    "accounts": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } },
-    "transport": { "student_records": { "deny": ["medical_notes", "counsellor_notes"] } }
+    "class_teacher": {
+      "student_records": {
+        "deny": [
+          "medical_notes",
+          "counsellor_notes"
+        ]
+      }
+    },
+    "hod": {
+      "student_records": {
+        "deny": [
+          "medical_notes",
+          "counsellor_notes"
+        ]
+      }
+    },
+    "accounts": {
+      "student_records": {
+        "deny": [
+          "medical_notes",
+          "counsellor_notes"
+        ]
+      }
+    },
+    "transport": {
+      "student_records": {
+        "deny": [
+          "medical_notes",
+          "counsellor_notes"
+        ]
+      }
+    },
+    "parent": {
+      "$comment": "A parent sees their own child's medical notes - they are usually the source of them - and not the counsellor's. Also inferred; the handoff gates both together for staff and says nothing about parents.",
+      "student_records": {
+        "deny": [
+          "counsellor_notes"
+        ]
+      }
+    }
   },
-
   "$scope_note": [
     "This matrix answers 'may this role touch this module at all'. It does not",
     "answer 'whose rows'. A class teacher may write attendance - for their own",

@@ -1,0 +1,362 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
+
+/**
+ * Row-level scope: whose rows, as opposed to which modules.
+ *
+ * The two questions fail differently on purpose - "you may not do this" is not
+ * the same answer as "not for them" - so most of these tests are about someone
+ * who has the permission and still cannot touch the row.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+
+const dbName = `ai_school_scope_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const ownerUrl = new URL(ADMIN);
+ownerUrl.pathname = `/${dbName}`;
+const appUrl = new URL(ownerUrl.toString());
+appUrl.username = 'ai_school_app';
+appUrl.password = 'ai_school_dev';
+
+let owner;
+let db;
+let scope;
+let permissions;
+let school;
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+  await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+
+  owner = new pg.Client({ connectionString: ownerUrl.toString() });
+  await owner.connect();
+
+  process.env.DATABASE_URL = appUrl.toString();
+  const dbMod = await import('../dist/database/index.js');
+  const authzMod = await import('../dist/authz/index.js');
+  db = new dbMod.DatabaseService();
+  scope = new authzMod.ScopeService(db);
+  permissions = new authzMod.PermissionService(db);
+
+  school = await buildSchool();
+});
+
+test.after(async () => {
+  await db?.onModuleDestroy();
+  await owner?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+/**
+ * One school, two campuses, two sections at the first — enough to tell "my
+ * section", "my campus" and "the school" apart, which a single-section fixture
+ * cannot.
+ */
+async function buildSchool() {
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('scope-school', 'Scope School') RETURNING id",
+  );
+  const tenantId = t.rows[0].id;
+
+  const branch = {};
+  for (const code of ['MAIN', 'NORTH']) {
+    const b = await owner.query(
+      'INSERT INTO branch (tenant_id, code, name) VALUES ($1, $2, $2) RETURNING id',
+      [tenantId, code],
+    );
+    branch[code] = b.rows[0].id;
+  }
+
+  const user = async (name) => {
+    const { rows } = await owner.query(
+      'INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, $2, $3) RETURNING id',
+      [tenantId, name, `${name.toLowerCase().replaceAll(' ', '.')}@scope.example`],
+    );
+    return rows[0].id;
+  };
+
+  const people = {
+    teacherA: await user('Teacher A'),
+    teacherB: await user('Teacher B'),
+    principal: await user('Principal'),
+    accounts: await user('Accounts'),
+    parent: await user('Parent'),
+  };
+
+  const c = await owner.query(
+    "INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal) VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id",
+    [tenantId, branch.MAIN],
+  );
+  const classId = c.rows[0].id;
+
+  const section = {};
+  for (const [letter, teacher] of [
+    ['A', people.teacherA],
+    ['B', people.teacherB],
+  ]) {
+    const s = await owner.query(
+      'INSERT INTO section (tenant_id, class_id, name, class_teacher_id) VALUES ($1, $2, $3, $4) RETURNING id',
+      [tenantId, classId, letter, teacher],
+    );
+    section[letter] = s.rows[0].id;
+  }
+
+  // A class at the other campus, so "whole branch" is distinguishable from
+  // "whole school".
+  const northClass = await owner.query(
+    "INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal) VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id",
+    [tenantId, branch.NORTH],
+  );
+  const northSection = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
+    [tenantId, northClass.rows[0].id],
+  );
+
+  const student = async (label, branchId, sectionId) => {
+    const { rows } = await owner.query(
+      `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id)
+       VALUES ($1, $2, $3, $3, $4) RETURNING id`,
+      [tenantId, branchId, label, sectionId],
+    );
+    return rows[0].id;
+  };
+
+  const students = {
+    inA: await student('IN-A', branch.MAIN, section.A),
+    inB: await student('IN-B', branch.MAIN, section.B),
+    atNorth: await student('AT-NORTH', branch.NORTH, northSection.rows[0].id),
+    unplaced: await student('UNPLACED', branch.MAIN, null),
+  };
+
+  // The parent's child is in section B - so their access cannot be explained
+  // by any section or branch they were granted, only by guardianship.
+  await owner.query(
+    "INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship) VALUES ($1, $2, $3, 'Mother')",
+    [tenantId, students.inB, people.parent],
+  );
+
+  const role = async (key) => {
+    const { rows } = await owner.query(
+      'INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id',
+      [tenantId, key],
+    );
+    return rows[0].id;
+  };
+  const roles = {
+    class_teacher: await role('class_teacher'),
+    principal: await role('principal'),
+    accounts: await role('accounts'),
+    parent: await role('parent'),
+  };
+
+  const grant = (userId, roleId, branchId, scopeJson) =>
+    owner.query(
+      'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, $5)',
+      [tenantId, userId, roleId, branchId, scopeJson],
+    );
+
+  await grant(people.teacherA, roles.class_teacher, branch.MAIN, { own_sections: true });
+  await grant(people.teacherB, roles.class_teacher, branch.MAIN, { own_sections: true });
+  await grant(people.principal, roles.principal, null, null);
+  await grant(people.accounts, roles.accounts, branch.MAIN, null);
+  await grant(people.parent, roles.parent, null, { own_children: true });
+
+  for (const [roleKey, roleId] of Object.entries(roles)) {
+    await owner.query(
+      "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'student_records', $3)",
+      [tenantId, roleId, roleKey === 'principal' ? 'W' : 'R'],
+    );
+  }
+
+  return { tenantId, branch, section, people, students, roles, classId };
+}
+
+const reach = (userId, studentId) =>
+  scope.canReachStudent(school.tenantId, userId, studentId);
+
+// ------------------------------------------------------------ own sections
+
+test('a class teacher reaches their own section and no other', async () => {
+  assert.equal(await reach(school.people.teacherA, school.students.inA), true);
+
+  // Same campus, same class, same permission on the module. Different section.
+  assert.equal(
+    await reach(school.people.teacherA, school.students.inB),
+    false,
+    'a branch-wide reading of the grant would let this through',
+  );
+});
+
+test('the other class teacher is the mirror image', async () => {
+  assert.equal(await reach(school.people.teacherB, school.students.inB), true);
+  assert.equal(await reach(school.people.teacherB, school.students.inA), false);
+});
+
+test('a class teacher does not reach an unplaced student', async () => {
+  // No section, so no section of theirs.
+  assert.equal(await reach(school.people.teacherA, school.students.unplaced), false);
+});
+
+test('reassigning a section moves the reach with it', async () => {
+  // {"own_sections": true} is resolved at question time, not written into the
+  // grant - so a timetable change does not need every grant rewritten.
+  await owner.query('UPDATE section SET class_teacher_id = $1 WHERE id = $2', [
+    school.people.teacherA,
+    school.section.B,
+  ]);
+  assert.equal(await reach(school.people.teacherA, school.students.inB), true);
+
+  await owner.query('UPDATE section SET class_teacher_id = $1 WHERE id = $2', [
+    school.people.teacherB,
+    school.section.B,
+  ]);
+  assert.equal(await reach(school.people.teacherA, school.students.inB), false);
+});
+
+// ------------------------------------------------------------ branch and all
+
+test('a branch grant reaches its campus and stops there', async () => {
+  assert.equal(await reach(school.people.accounts, school.students.inA), true);
+  assert.equal(await reach(school.people.accounts, school.students.inB), true);
+  assert.equal(await reach(school.people.accounts, school.students.atNorth), false);
+});
+
+test('a grant with no branch reaches the school', async () => {
+  for (const student of Object.values(school.students)) {
+    assert.equal(await reach(school.people.principal, student), true);
+  }
+});
+
+// ------------------------------------------------------------------ parents
+
+test('a parent reaches their own child and nobody else', async () => {
+  assert.equal(await reach(school.people.parent, school.students.inB), true);
+  assert.equal(await reach(school.people.parent, school.students.inA), false);
+  assert.equal(await reach(school.people.parent, school.students.atNorth), false);
+});
+
+test('guardianship is not a role and cannot be revoked by removing one', async () => {
+  // The parent's role grants a module; their reach comes from guardianship.
+  // Taking the role away should end the permission, not the relationship.
+  await owner.query('DELETE FROM role_grant WHERE user_id = $1', [school.people.parent]);
+
+  assert.equal(await reach(school.people.parent, school.students.inB), true);
+  assert.equal(
+    await permissions.isAllowed({
+      tenantId: school.tenantId,
+      userId: school.people.parent,
+      module: 'student_records',
+      level: 'R',
+    }),
+    false,
+    'reach without permission is still no access - both have to agree',
+  );
+
+  // Restored with its scope. Putting it back unscoped would hand the parent the
+  // whole school and quietly break every test that runs after this one.
+  await owner.query(
+    `INSERT INTO role_grant (tenant_id, user_id, role_id, scope)
+     VALUES ($1, $2, $3, '{"own_children": true}'::jsonb)`,
+    [school.tenantId, school.people.parent, school.roles.parent],
+  );
+});
+
+// ----------------------------------------------------------------- nobody
+
+test('somebody with no grants and no children reaches nothing', async () => {
+  const { rows } = await owner.query(
+    "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'Nobody', 'nobody@scope.example') RETURNING id",
+    [school.tenantId],
+  );
+  for (const student of Object.values(school.students)) {
+    assert.equal(await reach(rows[0].id, student), false);
+  }
+});
+
+test('an expired grant reaches nothing', async () => {
+  const { rows } = await owner.query(
+    "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'Former', 'former@scope.example') RETURNING id",
+    [school.tenantId],
+  );
+  await owner.query(
+    `INSERT INTO role_grant (tenant_id, user_id, role_id, valid_from, valid_until)
+     VALUES ($1, $2, $3, now() - interval '2 days', now() - interval '1 day')`,
+    [school.tenantId, rows[0].id, school.roles.principal],
+  );
+  assert.equal(await reach(rows[0].id, school.students.inA), false);
+});
+
+// -------------------------------------------------------- the list filter
+
+test('the filter narrows a list the same way the check narrows a row', async () => {
+  // A list endpoint and a single-record endpoint disagreeing about who is
+  // visible is how a roster shows a name that 404s when clicked.
+  for (const [person, expected] of [
+    [school.people.teacherA, ['IN-A']],
+    [school.people.accounts, ['IN-A', 'IN-B', 'UNPLACED']],
+    [school.people.parent, ['IN-B']],
+    [school.people.principal, ['AT-NORTH', 'IN-A', 'IN-B', 'UNPLACED']],
+  ]) {
+    const s = await scope.studentScope(school.tenantId, person);
+    const filter = scope.studentFilter(s, person, 'student');
+
+    const rows = await db.withTenant(school.tenantId, async (client) => {
+      const result = await client.query(
+        `SELECT admission_no FROM student WHERE ${filter.sql} ORDER BY admission_no`,
+        filter.params,
+      );
+      return result.rows.map((r) => r.admission_no);
+    });
+
+    assert.deepEqual(rows, expected);
+  }
+});
+
+test('a scope reaching nobody filters to nothing, not to everything', async () => {
+  // An empty set of clauses joined with OR is an empty WHERE, which is TRUE.
+  // That mistake hands over the school.
+  const empty = { everyone: false, branchIds: [], sectionIds: [], guardianOf: false };
+  assert.equal(scope.studentFilter(empty, randomUUID()).sql, 'FALSE');
+});
+
+// ------------------------------------------------------------ scope shape
+
+test('a misspelled scope key is refused rather than ignored', async () => {
+  // Scope only narrows, so an ignored key silently widens: {"own_section"} -
+  // singular - would leave a class teacher reaching their whole campus.
+  await assert.rejects(
+    () =>
+      owner.query(
+        `INSERT INTO role_grant (tenant_id, user_id, role_id, scope)
+         VALUES ($1, $2, $3, '{"own_section": true}'::jsonb)`,
+        [school.tenantId, school.people.teacherA, school.roles.principal],
+      ),
+    (e) => e.constraint === 'role_grant_scope_shape',
+  );
+});
+
+test('an empty scope object is refused', async () => {
+  await assert.rejects(
+    () =>
+      owner.query(
+        `INSERT INTO role_grant (tenant_id, user_id, role_id, scope)
+         VALUES ($1, $2, $3, '{}'::jsonb)`,
+        [school.tenantId, school.people.teacherA, school.roles.principal],
+      ),
+    (e) => e.constraint === 'role_grant_scope_shape',
+  );
+});

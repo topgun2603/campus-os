@@ -4,6 +4,7 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { PermissionService } from './permission.service';
+import { ScopeService } from './scope.service';
 import { PERMISSION } from './permission.decorator';
 import type { PermissionRequirement } from './permission.decorator';
 
@@ -16,10 +17,13 @@ import type { PermissionRequirement } from './permission.decorator';
  *   Is this call about a branch the person may act in? The token answers that,
  *   from role_grant at sign-in.
  *
+ *   Is the row it names within their reach? ScopeService answers that, from
+ *   live grants and guardianship - a class teacher's own sections, a parent's
+ *   own children.
+ *
  * They are separate because they fail for different reasons and a caller
- * deserves to know which. Row-level scope - this class, this child - is neither
- * of these; it needs the tables that hold those rows and is tracked as
- * S1-API-06.
+ * deserves to know which: "you may not do this" is not the same answer as
+ * "not for them".
  */
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -28,6 +32,7 @@ export class PermissionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly permissions: PermissionService,
+    private readonly scope: ScopeService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -67,6 +72,14 @@ export class PermissionGuard implements CanActivate {
       level: requirement.level,
     });
 
+    const rowId = this.rowFrom(request, requirement);
+    if (rowId && !(await this.scope.canReachStudent(tenant.tenantId, claims.sub, rowId))) {
+      // Deliberately the same wording whether the student is out of reach or
+      // does not exist. Distinguishing them turns this into a way to ask
+      // whether a given child attends the school.
+      throw new ForbiddenException('Not permitted for this student.');
+    }
+
     if (!allowed) {
       // Logged, not returned. Telling a caller which module and level they
       // lacked maps the permission matrix for them.
@@ -77,6 +90,14 @@ export class PermissionGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  private rowFrom(request: Request, requirement: PermissionRequirement): string | undefined {
+    const row = requirement.row;
+    if (!row) return undefined;
+    const source = request[row.from] as Record<string, unknown> | undefined;
+    const value = source?.[row.key];
+    return typeof value === 'string' ? value : undefined;
   }
 
   private branchFrom(request: Request, requirement: PermissionRequirement): string | undefined {

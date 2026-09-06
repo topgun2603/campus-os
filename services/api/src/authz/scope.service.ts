@@ -1,0 +1,193 @@
+import { Injectable } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+
+/**
+ * Which rows, as opposed to which modules.
+ *
+ * PermissionService answers "may this role touch attendance at all". This
+ * answers "whose attendance" - a class teacher writes it for their own
+ * sections, a parent reads it for their own children, a principal for the
+ * school. Both have to agree before anything happens, and they fail
+ * differently on purpose: one is "you may not do this", the other is "not for
+ * them".
+ *
+ * Everything here is expressed in terms of students, because in a school
+ * almost every row is about one. Attendance, marks, invoices and bus boardings
+ * are all reached through the same question.
+ */
+export interface StudentScope {
+  /** No narrowing at all: a grant with no branch and no scope. */
+  readonly everyone: boolean;
+  /** Whole branches, from grants that named one and narrowed no further. */
+  readonly branchIds: readonly string[];
+  /** Sections, from {"own_sections": true} and {"class_ids": [...]}. */
+  readonly sectionIds: readonly string[];
+  /** Their own children, which no role grants and no role can take away. */
+  readonly guardianOf: boolean;
+}
+
+@Injectable()
+export class ScopeService {
+  constructor(private readonly db: DatabaseService) {}
+
+  /**
+   * Works out how far someone reaches, from their live grants.
+   *
+   * Read rather than taken from the token: a grant narrowed this morning
+   * should narrow this morning, and the branches claim in an access token is
+   * up to fifteen minutes old.
+   */
+  async studentScope(tenantId: string, userId: string): Promise<StudentScope> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows: grants } = await client.query<{
+        branch_id: string | null;
+        scope: { own_sections?: boolean; class_ids?: string[]; own_children?: boolean } | null;
+      }>(
+        `SELECT branch_id, scope FROM role_grant
+          WHERE user_id = $1
+            AND valid_from <= now()
+            AND (valid_until IS NULL OR valid_until > now())`,
+        [userId],
+      );
+
+      const branchIds = new Set<string>();
+      const classIds = new Set<string>();
+      let everyone = false;
+      let ownSections = false;
+
+      for (const grant of grants) {
+        const scope = grant.scope;
+        if (!scope) {
+          // No narrowing. A branch grant reaches that branch; a grant with no
+          // branch reaches the school.
+          if (grant.branch_id) branchIds.add(grant.branch_id);
+          else everyone = true;
+          continue;
+        }
+        // A grant that names a scope contributes only what the scope names.
+        // own_children adds nothing here: guardianship is looked up below and
+        // holds whether or not a role says so. What it does is stop the grant
+        // falling back to its branch, which is the whole point of writing it.
+        if (scope.own_sections) ownSections = true;
+        for (const id of scope.class_ids ?? []) classIds.add(id);
+      }
+
+      const sectionIds = new Set<string>();
+      if (ownSections || classIds.size) {
+        const { rows } = await client.query<{ id: string }>(
+          `SELECT id FROM section
+            WHERE ($1::boolean AND class_teacher_id = $2)
+               OR class_id = ANY($3::uuid[])`,
+          [ownSections, userId, [...classIds]],
+        );
+        for (const row of rows) sectionIds.add(row.id);
+      }
+
+      const { rows: guardian } = await client.query<{ present: boolean }>(
+        'SELECT EXISTS (SELECT 1 FROM student_guardian WHERE user_id = $1) AS present',
+        [userId],
+      );
+
+      return {
+        everyone,
+        branchIds: [...branchIds],
+        sectionIds: [...sectionIds],
+        guardianOf: guardian[0]?.present ?? false,
+      };
+    });
+  }
+
+  /**
+   * Whether one particular student is within reach.
+   *
+   * One EXISTS query rather than fetching the scope and comparing in
+   * JavaScript: the guard runs on every request that names a student, and the
+   * database can answer this without materialising anything.
+   */
+  async canReachStudent(tenantId: string, userId: string, studentId: string): Promise<boolean> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ reachable: boolean }>(
+        `WITH grants AS (
+           SELECT branch_id, scope FROM role_grant
+            WHERE user_id = $1
+              AND valid_from <= now()
+              AND (valid_until IS NULL OR valid_until > now())
+         )
+         SELECT EXISTS (
+           SELECT 1 FROM student s
+            WHERE s.id = $2
+              AND (
+                -- the whole school
+                EXISTS (SELECT 1 FROM grants g WHERE g.branch_id IS NULL AND g.scope IS NULL)
+                -- a whole branch
+                OR EXISTS (
+                  SELECT 1 FROM grants g
+                   WHERE g.scope IS NULL AND g.branch_id = s.branch_id
+                )
+                -- the sections this person is class teacher of
+                OR EXISTS (
+                  SELECT 1 FROM grants g
+                    JOIN section sec ON sec.id = s.section_id
+                   WHERE (g.scope -> 'own_sections')::boolean IS TRUE
+                     AND sec.class_teacher_id = $1
+                )
+                -- named classes
+                OR EXISTS (
+                  SELECT 1 FROM grants g
+                    JOIN section sec ON sec.id = s.section_id
+                   WHERE sec.class_id::text = ANY (
+                     SELECT jsonb_array_elements_text(coalesce(g.scope -> 'class_ids', '[]'::jsonb))
+                   )
+                )
+                -- their own child, which is not a role and cannot be revoked
+                -- by changing one
+                OR EXISTS (
+                  SELECT 1 FROM student_guardian sg
+                   WHERE sg.student_id = s.id AND sg.user_id = $1
+                )
+              )
+         ) AS reachable`,
+        [userId, studentId],
+      );
+      return rows[0]?.reachable ?? false;
+    });
+  }
+
+  /**
+   * A WHERE fragment for listing students, and the parameters it needs.
+   *
+   * Returned as SQL rather than as a list of ids because a school has thousands
+   * of students and a principal reaches all of them: `id IN (…)` would put the
+   * whole roll through the application on every page of every list.
+   *
+   * `alias` is the table alias the caller used, so this composes with whatever
+   * query it is being dropped into.
+   */
+  studentFilter(scope: StudentScope, userId: string, alias = 'student'): { sql: string; params: unknown[] } {
+    if (scope.everyone) return { sql: 'TRUE', params: [] };
+
+    const clauses: string[] = [];
+    const params: unknown[] = [];
+
+    if (scope.branchIds.length) {
+      params.push(scope.branchIds);
+      clauses.push(`${alias}.branch_id = ANY($${params.length}::uuid[])`);
+    }
+    if (scope.sectionIds.length) {
+      params.push(scope.sectionIds);
+      clauses.push(`${alias}.section_id = ANY($${params.length}::uuid[])`);
+    }
+    if (scope.guardianOf) {
+      params.push(userId);
+      clauses.push(
+        `EXISTS (SELECT 1 FROM student_guardian sg WHERE sg.student_id = ${alias}.id AND sg.user_id = $${params.length})`,
+      );
+    }
+
+    // Nobody in scope. FALSE rather than an empty WHERE, which would be TRUE
+    // and hand over the school.
+    if (!clauses.length) return { sql: 'FALSE', params: [] };
+
+    return { sql: `(${clauses.join(' OR ')})`, params };
+  }
+}

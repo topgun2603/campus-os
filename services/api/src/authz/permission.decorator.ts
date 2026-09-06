@@ -18,6 +18,22 @@ export interface PermissionRequirement {
   readonly branchFrom?: 'params' | 'query' | 'body';
   /** The property name to read, when branchFrom is set. */
   readonly branchKey?: string;
+
+  /**
+   * The row this call acts on, when it acts on one.
+   *
+   * Declaring it means the guard checks reach as well as permission - a class
+   * teacher may write attendance, and this says whose. Omitted for calls that
+   * are not about a particular student: a roster, a school-wide report.
+   *
+   *     @RequirePermission({ module: 'attendance', level: 'W',
+   *                          row: { kind: 'student', from: 'params', key: 'studentId' } })
+   */
+  readonly row?: {
+    readonly kind: 'student';
+    readonly from: 'params' | 'query' | 'body';
+    readonly key: string;
+  };
 }
 
 /**

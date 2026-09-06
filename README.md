@@ -121,6 +121,29 @@ class teacher opens a student and gets the student, without the medical and
 counsellor notes. Reasoning in `docs/adr/0006-permissions-in-postgres.md`, which
 supersedes `0005`.
 
+Two questions, not one. The matrix answers *may this role touch attendance at
+all*; `role_grant.scope` answers *whose attendance*:
+
+```jsonc
+{ "own_sections": true }   // a class teacher: the sections they are class teacher of
+{ "class_ids": ["…"] }     // named classes, whoever teaches them
+{ "own_children": true }   // a parent: the students they are a guardian of
+```
+
+No scope means the whole branch, and no branch means the whole school — so the
+narrowing has to be written down. Unknown keys are refused by a constraint,
+because scope only ever narrows: a misspelled `own_section` would be ignored,
+the grant would fall back to its branch, and a class teacher meant to see one
+section would silently see the campus.
+
+A route declares the row it acts on and the guard checks reach as well as
+permission:
+
+```ts
+@RequirePermission({ module: 'attendance', level: 'W',
+                     row: { kind: 'student', from: 'params', key: 'studentId' } })
+```
+
 ## Reaching the database
 
 There is one way, and it names a tenant:
