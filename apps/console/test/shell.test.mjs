@@ -18,7 +18,7 @@ import {
  */
 const { AppShell } = await import('../dist-test/shell/AppShell.js');
 const { TenantProvider, useTenant } = await import('../dist-test/shell/tenant-context.js');
-const { devFixture } = await import('../dist-test/dev-fixture.js');
+import { tenant } from './fixture.mjs';
 const { NAV } = await import('../dist-test/shell/nav.js');
 
 /**
@@ -35,7 +35,7 @@ const render = async (props = {}, context = {}, at = '/') => {
     component: () =>
       h(
         TenantProvider,
-        { value: devFixture(context) },
+        { value: tenant(context) },
         h(AppShell, { children: h('p', null, 'the screen'), ...props }),
       ),
   });
@@ -174,7 +174,7 @@ test('the provider passes its value through unchanged', async () => {
     return h('span', null, `${school.slug}:${branch?.code ?? 'none'}`);
   }
   const html = renderToStaticMarkup(
-    h(TenantProvider, { value: devFixture() }, h(Probe, null)),
+    h(TenantProvider, { value: tenant() }, h(Probe, null)),
   );
   assert.match(html, /greenwood-public:none/);
 });

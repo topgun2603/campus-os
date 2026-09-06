@@ -1,44 +1,118 @@
-import { StrictMode, useMemo, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
 import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
-import { devFixture } from './dev-fixture.js';
+import { ModulesProvider } from './shell/modules-context.js';
+import { SignInScreen } from './auth/SignInScreen.js';
+import { couldResume, ensureSession, signOut } from './auth/session.js';
+import { loadContext } from './auth/context.js';
+import type { LoadedContext } from './auth/context.js';
+import { storedLocale } from './i18n/strings.js';
+import type { Locale } from './i18n/strings.js';
+import { LoadingLabel, SkeletonKpi } from './components/index.js';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
 import './students/students.css';
 import './app/routes.css';
+import './auth/signin.css';
 
 /**
  * The console.
  *
- * The router owns the shell, because the shell is on every page and the screen
- * inside it is the part that changes. Which screens exist is `app/routes.tsx`;
- * this file is only the three things wrapped around them - the school context,
- * the motion settings, and the router.
- *
- * The `location.hash` switch that stood in for routing is gone, along with the
- * two links that explained it.
+ * Three states before any screen renders: signed out, resuming, and signed in.
+ * The middle one is why `couldResume` exists - showing the sign-in form for
+ * half a second on every reload, to somebody who is already signed in, is the
+ * flicker that teaches people the software logs them out at random.
  */
 function App() {
-  const base = useMemo(() => devFixture(), []);
+  const [locale, setLocale] = useState<Locale>(() => storedLocale());
+  const [context, setContext] = useState<LoadedContext | null>(null);
+  const [resuming, setResuming] = useState(() => couldResume());
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    loadContext()
+      .then(setContext)
+      .catch(() => setFailed(true))
+      .finally(() => setResuming(false));
+  }, []);
+
+  useEffect(() => {
+    if (!couldResume()) return;
+    void ensureSession().then((session) => {
+      if (session) load();
+      else setResuming(false);
+    });
+  }, [load]);
+
+  if (context) {
+    return (
+      <SignedIn
+        context={context}
+        onSignOut={() => {
+          void signOut().then(() => setContext(null));
+        }}
+      />
+    );
+  }
+
+  if (resuming) return <Resuming />;
+
+  if (failed) {
+    // A token that works and a context that does not is our fault, not theirs.
+    // Signing them out here would hide our failure behind a login box and cost
+    // them their password.
+    return (
+      <div className="signin">
+        <main className="signin-card">
+          <h1 className="ais-type-page-title">We could not load your school</h1>
+          <p className="signin-lead ais-type-body">
+            You are signed in; something on our side did not answer. Nothing has been changed.
+          </p>
+          <button type="button" className="signin-switch ais-type-meta" onClick={load}>
+            Try again
+          </button>
+        </main>
+      </div>
+    );
+  }
+
+  return <SignInScreen onSignedIn={load} locale={locale} onLocale={setLocale} />;
+}
+
+function Resuming() {
+  return (
+    <div className="signin">
+      <main className="signin-card">
+        <SkeletonKpi />
+        <LoadingLabel>Signing you back in</LoadingLabel>
+      </main>
+    </div>
+  );
+}
+
+function SignedIn({ context, onSignOut }: { context: LoadedContext; onSignOut: () => void }) {
   const router = useMemo(() => makeRouter(), []);
   const [branchId, setBranchId] = useState<string | null>(null);
-  const [termId, setTermId] = useState<string | null>(base.term?.id ?? null);
+  const [termId, setTermId] = useState<string | null>(context.base.terms[0]?.id ?? null);
 
   const value = {
-    ...base,
-    branch: base.branches.find((b) => b.id === branchId) ?? null,
+    ...context.base,
+    branch: context.base.branches.find((b) => b.id === branchId) ?? null,
     setBranch: setBranchId,
-    term: base.terms.find((t) => t.id === termId) ?? null,
+    term: context.base.terms.find((t) => t.id === termId) ?? null,
     setTerm: setTermId,
   };
 
   return (
     <TenantProvider value={value}>
-      <RouterProvider router={router} />
+      <ModulesProvider value={{ modules: context.modules, signOut: onSignOut }}>
+        <RouterProvider router={router} />
+      </ModulesProvider>
     </TenantProvider>
   );
 }

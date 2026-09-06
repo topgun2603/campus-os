@@ -3,7 +3,8 @@ import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
-import { devStudentSource } from '../students/students.dev.js';
+import { apiStudentSource } from '../students/students.source.js';
+import { api } from '../auth/session.js';
 import { InkPanel } from '../components/index.js';
 
 /**
@@ -87,7 +88,9 @@ function NotFound() {
   );
 }
 
-const source = devStudentSource();
+// The real one. The development roll went with dev-fixture.ts in S1-WEB-04:
+// there is a token now, so there is nothing left for it to stand in for.
+const source = apiStudentSource(api);
 
 const studentsRoute = createRoute({
   getParentRoute: () => rootRoute,

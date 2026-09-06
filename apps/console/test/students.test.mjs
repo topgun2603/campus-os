@@ -17,7 +17,7 @@ const { toStatus, countLine, metaFor, readable, StatusPill } = await import(
   '../dist-test/students/StudentsScreen.js'
 );
 const { apiStudentSource, StudentsError } = await import('../dist-test/students/students.source.js');
-const { devStudentSource, DEV_CLASSES } = await import('../dist-test/students/students.dev.js');
+import { studentSource, SECTIONS, rollSize } from './fixture.mjs';
 
 const page = (items, over = {}) => ({
   page: { items, page: 1, pageSize: 10, total: items.length, withheldFields: [], ...over },
@@ -261,36 +261,37 @@ test('a chip carries no count, because a count goes stale', () => {
     .then((list) => assert.ok(!list[0].label.includes('12')));
 });
 
-// ---------------------------------------------------- the development roll
+// ------------------------------------------------------------ the fixture
 
-test('the development roll filters and pages the way the server does', async () => {
-  const source = devStudentSource();
+test('the fixture filters and pages the way the server does', async () => {
+  const source = studentSource();
 
   const first = await source.list({ page: 1, pageSize: 10 });
   assert.equal(first.items.length, 10);
-  assert.equal(first.total, 23);
+  assert.equal(first.total, rollSize);
 
   // Twenty-three against ten, so the last page is partial and the pager has to
   // be right rather than lucky.
   const last = await source.list({ page: 3, pageSize: 10 });
   assert.equal(last.items.length, 3);
-  assert.equal(last.total, 23);
+  assert.equal(last.total, rollSize);
 });
 
-test('the development roll narrows the total, not just the page', async () => {
-  const source = devStudentSource();
+test('the fixture narrows the total, not just the page', async () => {
+  const source = studentSource();
   const searched = await source.list({ q: 'aarav' });
   assert.equal(searched.total, 1);
   assert.equal(searched.items[0].fullName, 'Aarav Khanna');
 
-  const byClass = await source.list({ sectionId: DEV_CLASSES[1].id });
-  assert.ok(byClass.total > 0 && byClass.total < 23);
-  for (const s of byClass.items) {
-    assert.equal(`${s.className}-${s.sectionName}`, DEV_CLASSES[1].label);
+  const bySection = await source.list({ sectionId: SECTIONS[1].id });
+  assert.ok(bySection.total > 0 && bySection.total < rollSize);
+  for (const s of bySection.items) {
+    // The label is "9 B"; the row carries the two halves separately.
+    assert.equal(`${s.className} ${s.sectionName}`, SECTIONS[1].label);
   }
 });
 
-test('the development roll includes a student nobody has placed yet', async () => {
+test('the fixture includes a student nobody has placed yet', async () => {
   // Deliberate. Both bugs found in the shell were found by running it against
   // something less tidy than a fixture.
   const all = await source23();
@@ -299,7 +300,6 @@ test('the development roll includes a student nobody has placed yet', async () =
 });
 
 async function source23() {
-  const source = devStudentSource();
-  const first = await source.list({ page: 1, pageSize: 200 });
+  const first = await studentSource().list({ page: 1, pageSize: 200 });
   return first.items;
 }

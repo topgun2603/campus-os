@@ -16,7 +16,7 @@ import { RouterProvider } from '@tanstack/react-router';
 const { makeRouter } = await import('../dist-test/app/router.js');
 const { NAV_PATHS } = await import('../dist-test/app/routes.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
-const { devFixture } = await import('../dist-test/dev-fixture.js');
+import { tenant } from './fixture.mjs';
 
 /** The href of the one rail link marked current. Attribute order is the router's business. */
 function currentHref(html) {
@@ -28,7 +28,7 @@ async function at(path) {
   const router = makeRouter(path);
   await router.load();
   return renderToStaticMarkup(
-    h(TenantProvider, { value: devFixture() }, h(RouterProvider, { router })),
+    h(TenantProvider, { value: tenant() }, h(RouterProvider, { router })),
   );
 }
 

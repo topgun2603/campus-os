@@ -1,0 +1,121 @@
+/*
+ * Sign in.
+ *
+ * The one screen with no shell around it, so it carries its own centring. Same
+ * rule as everywhere else: no literals.
+ */
+
+.signin {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ais-space-section);
+  background: var(--ais-color-surface-paper);
+}
+
+.signin-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  width: 100%;
+  max-width: 380px;
+  background: var(--ais-color-surface-card);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  box-shadow: var(--ais-shadow-raised);
+  padding: var(--ais-space-section);
+}
+
+.signin-card h1 {
+  margin: 0;
+}
+
+.signin-lead {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.signin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.signin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.signin-label {
+  color: var(--ais-color-text-faint);
+}
+
+.signin-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-tight);
+}
+
+.signin-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.signin-hint,
+.signin-note {
+  color: var(--ais-color-text-faint);
+  margin: 0;
+}
+
+/* Not a red banner across the top: the message belongs beside the thing it is
+   about, and the person is still standing at the form. */
+.signin-error {
+  margin: 0;
+  color: var(--ais-color-semantic-danger);
+}
+
+.signin-switch {
+  border: 0;
+  background: none;
+  color: var(--ais-color-accent-indigo);
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  min-height: var(--ais-layout-touch-target);
+}
+
+.signin-sso,
+.signin-lang {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  border-top: 1px solid var(--ais-color-border-hairline);
+  padding-top: var(--ais-space-base);
+}
+
+.signin-sso h2 {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.signin-sso-row {
+  display: flex;
+  gap: var(--ais-space-tight);
+}
+
+.signin-select {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  min-height: 32px;
+  padding: 0 var(--ais-space-tight);
+  align-self: flex-start;
+}

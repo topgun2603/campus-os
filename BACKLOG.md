@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 37 items, 99 engineer-days
+Weeks 0-4 - 38 items, 102 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -68,6 +68,7 @@ Weeks 0-4 - 37 items, 99 engineer-days
 | `S1-WEB-08` | WEB | 5 | Roles and audit: permission designer, approval chains, audit trail | S1-WEB-03, S1-API-03, S1-API-07 |
 | `S1-WEB-09` | WEB | 1 | Nav rail shows only the modules this person may see | S1-WEB-01, S1-API-11 |
 | `S1-WEB-10` | WEB | 2 | Console routing: the nav rail links go somewhere | S1-WEB-03 |
+| `S1-WEB-11` | WEB | 3 | Translate the console, not only sign-in | S1-WEB-04 |
 
 ## Slice 2 - Money & records
 

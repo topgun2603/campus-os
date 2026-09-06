@@ -1,0 +1,176 @@
+import { createApiClient } from '@ai-school/api-client';
+import type { ApiClient } from '@ai-school/api-client';
+
+/**
+ * The signed-in session.
+ *
+ * Two tokens with very different lives. The access token stays in memory and
+ * nowhere else: it is a bearer token, it is short, and writing it to
+ * localStorage would leave a working credential on a shared staffroom machine
+ * long after somebody walked away. The refresh token is stored, because
+ * otherwise every reload signs the person out - and it is single use, so a
+ * copy that has been used once is worth nothing.
+ *
+ * That trade is deliberate and it is not free: a stolen refresh token is a
+ * session until it is used. The API's reuse detection is what limits it - the
+ * first replay of an already-spent token revokes the family - and there is
+ * nowhere better to put it while the API answers in JSON rather than setting
+ * an httpOnly cookie. If that changes, this file is the whole change.
+ */
+const REFRESH_KEY = 'ai-school.refresh';
+const SLUG_KEY = 'ai-school.slug';
+
+export interface Session {
+  accessToken: string;
+  /** Seconds from now, as the API gave it. */
+  expiresIn: number;
+  tenantSlug: string;
+}
+
+let current: Session | null = null;
+let refreshing: Promise<Session | null> | null = null;
+
+/**
+ * Where the API is.
+ *
+ * `import.meta.env` is Vite's, and the test compiler does not load Vite's
+ * types - it compiles the same sources with node's. Reading it through a local
+ * shape rather than a global declaration keeps one definition of the
+ * environment instead of two that can disagree.
+ */
+interface ViteEnv {
+  readonly VITE_API_URL?: string;
+}
+
+export const baseUrl = (): string =>
+  (import.meta as ImportMeta & { env?: ViteEnv }).env?.VITE_API_URL ?? 'http://localhost:3000';
+
+/**
+ * One client for the whole application.
+ *
+ * `getAccessToken` is called per request rather than captured, so a refresh
+ * that happens mid-flight is picked up by the next call without anybody
+ * rebuilding the client.
+ */
+export const api: ApiClient = createApiClient({
+  baseUrl: baseUrl(),
+  getAccessToken: async () => (await ensureSession())?.accessToken ?? null,
+});
+
+export function currentSession(): Session | null {
+  return current;
+}
+
+export function storedSlug(): string {
+  return read(SLUG_KEY) ?? '';
+}
+
+export function setSession(session: Session, refreshToken: string): void {
+  current = session;
+  write(REFRESH_KEY, refreshToken);
+  // Remembered so the next sign-in does not ask a teacher to type their
+  // school's subdomain again. It is not a secret; it is on the address bar.
+  write(SLUG_KEY, session.tenantSlug);
+}
+
+export function clearSession(): void {
+  current = null;
+  write(REFRESH_KEY, null);
+}
+
+/** Whether a reload could plausibly be resumed, without doing it yet. */
+export function couldResume(): boolean {
+  return read(REFRESH_KEY) !== null;
+}
+
+/**
+ * The session, refreshing it once if it is missing.
+ *
+ * Concurrent callers share one refresh. Without that, a screen that fires four
+ * requests on mount would spend four refresh tokens against a rotation that
+ * revokes each previous one - and three of them would come back as reuse,
+ * which the API is right to treat as theft.
+ */
+export async function ensureSession(): Promise<Session | null> {
+  if (current) return current;
+  refreshing ??= refresh().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function refresh(): Promise<Session | null> {
+  const refreshToken = read(REFRESH_KEY);
+  if (!refreshToken) return null;
+
+  const response = await fetch(`${baseUrl()}/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  }).catch(() => null);
+
+  if (!response?.ok) {
+    // Spent, revoked, or the API is unreachable. Dropping the token in the
+    // last case costs a sign-in; keeping a token the server has revoked costs
+    // a loop of failed refreshes on every request.
+    write(REFRESH_KEY, null);
+    return null;
+  }
+
+  const pair = (await response.json()) as {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+  };
+  const session: Session = {
+    accessToken: pair.accessToken,
+    expiresIn: pair.expiresIn,
+    tenantSlug: storedSlug(),
+  };
+  setSession(session, pair.refreshToken);
+  return session;
+}
+
+/**
+ * Ends the session here and at the API.
+ *
+ * The local half happens whatever the network says. A person pressing sign out
+ * on a shared machine has to end up signed out on that machine even if the
+ * request never leaves it.
+ */
+export async function signOut(): Promise<void> {
+  const refreshToken = read(REFRESH_KEY);
+  clearSession();
+  if (!refreshToken) return;
+  await fetch(`${baseUrl()}/v1/auth/logout`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  }).catch(() => undefined);
+}
+
+/*
+ * Storage that cannot throw.
+ *
+ * localStorage is unavailable in a private window on some browsers and behind
+ * a blocked-cookies setting on others, and it throws rather than returning
+ * null. A sign-in screen that crashes for those people is worse than one that
+ * asks them to sign in again after every reload.
+ */
+function read(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Nothing to do and nothing worth saying: the session simply lasts until
+    // the tab closes.
+  }
+}

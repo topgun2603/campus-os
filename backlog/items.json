@@ -511,6 +511,17 @@
       "notes": "The rail has rendered real hrefs since S1-WEB-01 and nothing catches them. S1-WEB-06 stands in with a location.hash switch in main.tsx, which is meant to be deleted rather than extended. TanStack Router is already a dependency and unused. Routing also owns the row click-through target: /students/:id is a link today with no screen behind it."
     },
     {
+      "id": "S1-WEB-11",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "Translate the console, not only sign-in",
+      "deps": [
+        "S1-WEB-04"
+      ],
+      "notes": "S1-WEB-04 built the string layer and translated sign-in, because sign-in is the one screen somebody meets before anybody has explained anything to them. Every other screen is English, and the language switch says so rather than pretending. The open question about which languages ship first is still open - English and Hindi are what the handoff assumes, and the layer takes a third without changing shape."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
