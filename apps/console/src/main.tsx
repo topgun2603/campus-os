@@ -1,16 +1,22 @@
 import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MotionConfig } from 'framer-motion';
 import { AppShell } from './shell/AppShell.js';
 import { TenantProvider } from './shell/tenant-context.js';
 import { devFixture } from './dev-fixture.js';
+import { Gallery } from './Gallery.js';
+import { InkPanel } from './components/index.js';
 import './styles.css';
+import './components/components.css';
+import './gallery.css';
 
 /**
- * The shell, and nothing inside it yet.
+ * The shell, with the component gallery in it.
  *
  * Screens arrive as their own items: the dashboard is S1-WEB-05, the student
- * list S1-WEB-06. What this proves is the frame - 238px ink rail, fluid
- * content, a context column that drops below the main area on a narrow window.
+ * list S1-WEB-06. Until then the content area holds the parts those screens
+ * will be assembled from, so they can be looked at in the frame they will live
+ * in rather than on a white page of their own.
  */
 function App() {
   const base = useMemo(() => devFixture(), []);
@@ -27,36 +33,28 @@ function App() {
 
   return (
     <TenantProvider value={value}>
-      <AppShell awaiting={{ Exams: 3, Invoices: 12 }} context={<PlaceholderContext />}>
-        <PlaceholderContent />
+      <AppShell awaiting={{ Exams: 3, Invoices: 12 }} context={<GalleryContext />}>
+        <Gallery />
       </AppShell>
     </TenantProvider>
   );
 }
 
-function PlaceholderContent() {
+/**
+ * The context column, which is where ink panels actually belong.
+ *
+ * Showing one here as well as in the gallery is deliberate: an ink panel on a
+ * paper page and an ink panel in the column beside a screen are not the same
+ * object to look at, and the column is the one that ships.
+ */
+function GalleryContext() {
   return (
-    <div>
-      <h1 className="ais-type-page-title">Dashboard</h1>
-      <p className="ais-type-body" style={{ color: 'var(--ais-color-text-muted)' }}>
-        The shell is here; the screens are not. This area is where S1-WEB-05 puts the KPI tiles
-        and the attendance-versus-fees chart.
+    <InkPanel kind="platform" title="Console" action="Docs →">
+      <p className="ais-type-body" style={{ margin: 0 }}>
+        The shell is here and so are its parts. Screens are assembled from them next: the
+        dashboard is S1-WEB-05, the student list S1-WEB-06.
       </p>
-    </div>
-  );
-}
-
-function PlaceholderContext() {
-  return (
-    <div>
-      <div className="ais-type-section-label" style={{ color: 'var(--ais-color-text-faint)' }}>
-        Context column
-      </div>
-      <p className="ais-type-body" style={{ color: 'var(--ais-color-text-muted)' }}>
-        Live, AI or approval content sits here. Narrow the window past 1100px and it moves below
-        the main area rather than being squeezed.
-      </p>
-    </div>
+    </InkPanel>
   );
 }
 
@@ -65,6 +63,14 @@ if (!root) throw new Error('No #root element. index.html and main.tsx disagree.'
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    {/*
+      The single place prefers-reduced-motion is honoured. "user" means Framer
+      Motion reads the operating system setting and drops transforms for
+      anybody who has asked for less movement - so no component has to
+      remember, and none of them can forget.
+    */}
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>
   </StrictMode>,
 );

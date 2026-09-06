@@ -1,0 +1,301 @@
+/*
+ * The parts every screen is built from.
+ *
+ * Same rule as the shell: no literals. Every colour, radius and gap is a
+ * custom property, so the design system reaches these components without
+ * anyone editing them.
+ */
+
+/* ----------------------------------------------------------------- buttons */
+
+.btn {
+  /* 20px, which is --ais-radius-pill. The design system calls buttons pills
+     and that is the same radius the status pills use. */
+  border-radius: var(--ais-radius-pill);
+  border: 1px solid transparent;
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-loose);
+  font-family: var(--ais-font-sans);
+  font-size: 13px;
+  font-weight: var(--ais-weight-semibold);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* The label and the confirmation swap in the same box, so the button does
+     not resize under the cursor. */
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+}
+
+.btn--secondary {
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  border-color: var(--ais-color-border-strong);
+}
+
+.btn--onInk {
+  background: var(--ais-color-accent-lime);
+  color: var(--ais-color-surface-ink);
+}
+
+/*
+ * Destructive is secondary with a word, never a red fill. The colour is on the
+ * text, so "Delete" reads as serious without becoming the brightest thing on
+ * the screen and the easiest to hit by accident.
+ */
+.btn--destructive {
+  color: var(--ais-color-semantic-danger);
+  border-color: var(--ais-color-semantic-danger);
+}
+
+.btn--done {
+  background: var(--ais-color-semantic-success);
+  color: var(--ais-color-text-on-ink);
+  border-color: transparent;
+  cursor: default;
+}
+
+.btn:disabled:not(.btn--done) {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-disabled);
+  border-color: var(--ais-color-border-hairline);
+  cursor: not-allowed;
+}
+
+.btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------- pills */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--ais-radius-pill);
+  padding: 2px var(--ais-space-tight);
+  font-family: var(--ais-font-sans);
+  font-size: 10.5px;
+  font-weight: var(--ais-weight-semibold);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Tint background, full-strength ink of the same hue. */
+.pill--paid      { background: var(--ais-pill-paid-bg);      color: var(--ais-pill-paid-ink); }
+.pill--pending   { background: var(--ais-pill-pending-bg);   color: var(--ais-pill-pending-ink); }
+.pill--highRisk  { background: var(--ais-pill-high-risk-bg); color: var(--ais-pill-high-risk-ink); }
+.pill--selected  { background: var(--ais-pill-selected-bg);  color: var(--ais-pill-selected-ink); }
+.pill--read      { background: var(--ais-pill-read-bg);      color: var(--ais-pill-read-ink); }
+.pill--skipped   { background: var(--ais-pill-skipped-bg);   color: var(--ais-pill-skipped-ink); }
+
+/* ------------------------------------------------------------ module tiles */
+
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 2px var(--ais-space-tight);
+  align-items: center;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-base);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  font-family: var(--ais-font-sans);
+  cursor: pointer;
+  min-height: var(--ais-layout-touch-target);
+}
+
+.tile-mark {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ais-radius-chip);
+  /* Mono, because a two-letter mark is a code, not a word. */
+  font-family: var(--ais-font-mono);
+  letter-spacing: 0;
+}
+
+.tile--academics  .tile-mark { background: var(--ais-module-academics-bg);  color: var(--ais-module-academics-ink); }
+.tile--exams      .tile-mark { background: var(--ais-module-exams-bg);      color: var(--ais-module-exams-ink); }
+.tile--finance    .tile-mark { background: var(--ais-module-finance-bg);    color: var(--ais-module-finance-ink); }
+.tile--operations .tile-mark { background: var(--ais-module-operations-bg); color: var(--ais-module-operations-ink); }
+
+.tile-sub { color: var(--ais-color-text-muted); }
+
+/* --------------------------------------------------------------- kpi cards */
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+  min-width: 0;
+}
+
+.kpi-label { color: var(--ais-color-text-faint); }
+
+.kpi-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ais-space-tight);
+}
+
+.kpi-value {
+  /* tabular so a column of KPIs lines up and a changing number does not
+     shuffle the digits beside it. */
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-delta--good    { color: var(--ais-color-semantic-success); }
+.kpi-delta--bad     { color: var(--ais-color-semantic-danger); }
+.kpi-delta--neutral { color: var(--ais-color-text-muted); }
+
+.kpi-note { color: var(--ais-color-text-muted); }
+
+/* -------------------------------------------------------------- data rows */
+
+.row {
+  /* The whole row is the target, and 44px is the floor. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ais-space-base);
+  width: 100%;
+  min-height: var(--ais-layout-touch-target);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  border: 0;
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  font-family: var(--ais-font-sans);
+  cursor: pointer;
+}
+
+.row:hover { background: var(--ais-color-surface-paper); }
+
+.row:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: -2px;
+}
+
+.row-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-muted);
+  font-family: var(--ais-font-mono);
+}
+
+.row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-title,
+.row-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-meta { color: var(--ais-color-text-muted); }
+
+.row-chevron {
+  color: var(--ais-color-text-faint);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------- ink panels */
+
+.ink-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  background: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+  border-radius: var(--ais-radius-card);
+  padding: var(--ais-space-loose);
+}
+
+.ink-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+}
+
+.ink-panel-label { color: var(--ais-color-text-on-ink-muted); }
+
+/* Lime is reserved for AI and platform-positive moments, which is why the
+   live panel does not borrow it. */
+.ink-panel--ai .ink-panel-label,
+.ink-panel--platform .ink-panel-label {
+  color: var(--ais-color-accent-lime);
+}
+
+.ink-panel-action { color: var(--ais-color-text-on-ink-muted); }
+
+.ink-panel-foot {
+  color: var(--ais-color-text-on-ink-muted);
+  border-top: 1px solid var(--ais-color-border-on-ink);
+  padding-top: var(--ais-space-tight);
+}
+
+/* -------------------------------------------------------------- skeletons */
+
+/*
+ * A skeleton is the shape of the thing that is coming, not a grey rectangle
+ * where it will go. These carry no size of their own: SkeletonRow and
+ * SkeletonKpi reuse .row and .kpi, so the layout cannot drift apart from the
+ * loaded one.
+ */
+.skeleton {
+  display: block;
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-paper);
+}
+
+.row--skeleton,
+.kpi--skeleton {
+  cursor: default;
+}
+
+.row--skeleton .row-text {
+  gap: var(--ais-space-tight);
+}
+
+.skeleton-label {
+  color: var(--ais-color-text-faint);
+}

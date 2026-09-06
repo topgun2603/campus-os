@@ -1,0 +1,50 @@
+/*
+ * The component gallery.
+ *
+ * Layout only - every colour and gap still comes from a token. This page is
+ * where the parts are looked at together, which is the only reliable way to
+ * notice that two of them do not sit well side by side.
+ */
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-section);
+  max-width: 900px;
+}
+
+.gallery-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.gallery-heading {
+  color: var(--ais-color-text-faint);
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  padding-bottom: var(--ais-space-tight);
+}
+
+.gallery-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ais-space-base);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--ais-space-base);
+}
+
+.gallery-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-note {
+  color: var(--ais-color-text-muted);
+  max-width: 68ch;
+  margin: 0;
+}
