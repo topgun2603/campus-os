@@ -103,12 +103,16 @@
 
 /* ------------------------------------------------------------------- list */
 
-.students-list {
+/* The name and the number a parent quotes on the phone, in one cell: two
+   columns for one identity is two columns to scan. */
+.students-cell {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  overflow: hidden;
+}
+
+.students-admission {
+  color: var(--ais-color-text-faint);
+  font-family: var(--ais-font-mono);
 }
 
 .students-withheld {
@@ -116,32 +120,3 @@
   margin: 0;
 }
 
-/* ------------------------------------------------------------------ pager */
-
-.students-pager {
-  display: flex;
-  align-items: center;
-  gap: var(--ais-space-base);
-}
-
-.pager-step {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-secondary);
-  font-family: var(--ais-font-sans);
-  font-size: 11.5px;
-  font-weight: var(--ais-weight-semibold);
-  min-height: 32px;
-  padding: 0 var(--ais-space-base);
-  cursor: pointer;
-}
-
-.pager-step:disabled {
-  color: var(--ais-color-text-disabled);
-  cursor: not-allowed;
-}
-
-.pager-where {
-  color: var(--ais-color-text-muted);
-}

@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement as h } from 'react';
+
+/**
+ * The table every list uses.
+ *
+ * TanStack Table is headless, so what is worth testing is not that it renders
+ * rows - it is the pager, which is the part that can lie. A count that
+ * described the page rather than the result set would say "1-10 of 10" while a
+ * hundred and forty-six students nobody fetched sat behind it.
+ */
+globalThis.SVGElement = class SVGElement {};
+globalThis.HTMLElement = class HTMLElement {};
+
+const { DataTable } = await import('../dist-test/components/DataTable.js');
+
+const columns = [
+  { id: 'name', header: 'Name', cell: ({ row }) => row.original.name },
+  { id: 'form', header: 'Form', cell: ({ row }) => row.original.form },
+];
+
+const rows = (n, from = 1) =>
+  Array.from({ length: n }, (_, i) => ({ id: `r${from + i}`, name: `Child ${from + i}`, form: '9-A' }));
+
+const render = (props) =>
+  renderToStaticMarkup(h(DataTable, { label: 'Students', columns, data: rows(10), ...props }));
+
+// ---------------------------------------------------------------- the table
+
+test('the headers a screen declares are the headers it gets', async () => {
+  const html = render({});
+  assert.match(html, />Name</);
+  assert.match(html, />Form</);
+  assert.match(html, /aria-label="Students"/);
+});
+
+test('one row per record, and no more', async () => {
+  // manualPagination: the server has already paged, and the table must not
+  // slice what it was handed.
+  const html = render({ data: rows(7) });
+  assert.equal((html.match(/class="table-row/g) ?? []).length, 7);
+});
+
+test('a table with somewhere to go makes the whole row the target', async () => {
+  // The design system's rule for a data row: "whole row is the hit target".
+  // A row where only the name is clickable misses on a phone.
+  const html = render({ onRow: () => {} });
+  assert.match(html, /table-row table-row--go/);
+  assert.match(html, /role="button"/);
+  assert.match(html, /tabindex="0"/);
+});
+
+test('a table with nowhere to go is not pretending to be clickable', async () => {
+  const html = render({});
+  assert.ok(!html.includes('table-row--go'));
+  assert.ok(!html.includes('role="button"'));
+});
+
+// ---------------------------------------------------------------- the pager
+
+test('the count is of everything that matches, not of what fitted on the page', async () => {
+  // The whole reason paging is the server's. A table that counted its own rows
+  // would quietly lose a hundred and forty-six students.
+  const html = render({
+    pager: { kind: 'pages', page: 1, pageSize: 10, total: 156, onPage: () => {} },
+  });
+  assert.match(html, /1–10 of 156/);
+});
+
+test('a later page counts from where it starts', async () => {
+  const html = render({
+    data: rows(10, 11),
+    pager: { kind: 'pages', page: 2, pageSize: 10, total: 156, onPage: () => {} },
+  });
+  assert.match(html, /11–20 of 156/);
+});
+
+test('a partial last page counts what is actually on it', async () => {
+  // Twenty-three against ten. Saying "21-30 of 23" is the arithmetic mistake
+  // every hand-rolled pager makes once.
+  const html = render({
+    data: rows(3, 21),
+    pager: { kind: 'pages', page: 3, pageSize: 10, total: 23, onPage: () => {} },
+  });
+  assert.match(html, /21–23 of 23/);
+});
+
+test('the ends of the range are dead ends, not wrapping ones', async () => {
+  const first = render({
+    pager: { kind: 'pages', page: 1, pageSize: 10, total: 23, onPage: () => {} },
+  });
+  assert.match(first, /‹ Previous<\/button>/);
+  assert.equal((first.match(/disabled=""/g) ?? []).length, 1);
+
+  const last = render({
+    data: rows(3, 21),
+    pager: { kind: 'pages', page: 3, pageSize: 10, total: 23, onPage: () => {} },
+  });
+  assert.equal((last.match(/disabled=""/g) ?? []).length, 1);
+});
+
+test('one page of results has both ends disabled and still says the total', async () => {
+  const html = render({
+    data: rows(2),
+    pager: { kind: 'pages', page: 1, pageSize: 10, total: 2, onPage: () => {} },
+  });
+  assert.equal((html.match(/disabled=""/g) ?? []).length, 2);
+  assert.match(html, /1–2 of 2/);
+});
+
+test('nothing at all says so rather than showing a range', async () => {
+  const html = render({
+    data: [],
+    pager: { kind: 'pages', page: 1, pageSize: 10, total: 0, onPage: () => {} },
+  });
+  assert.match(html, /Nothing to show/);
+  assert.ok(!html.includes('–'));
+});
+
+// -------------------------------------------------------------- the cursor
+
+test('a walked list offers to show older, and nothing else', async () => {
+  // An append-only trail is walked rather than jumped around, and a total for
+  // it would be a count over a partitioned table that changes while you read.
+  const html = render({ pager: { kind: 'more', hasMore: true, onMore: () => {} } });
+  assert.match(html, /Show older/);
+  assert.ok(!html.includes('Previous'));
+  assert.ok(!html.includes(' of '));
+});
+
+test('the end of a walked list has no control at all', async () => {
+  // A greyed-out "show older" at the bottom of a trail is a control that
+  // exists to be disabled.
+  const html = render({ pager: { kind: 'more', hasMore: false, onMore: () => {} } });
+  assert.ok(!html.includes('Show older'));
+  assert.ok(!html.includes('table-pager'));
+});
+
+test('a list with no pager shows no pager', async () => {
+  assert.ok(!render({}).includes('table-pager'));
+});
+
+// ------------------------------------------------------------- the wrapping
+
+test('a wide table scrolls inside itself', async () => {
+  // Otherwise it pushes the 238px nav rail off the screen, which is the one
+  // thing the shell grid exists to prevent.
+  assert.match(render({}), /class="table-scroll"/);
+});

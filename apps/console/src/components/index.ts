@@ -13,6 +13,7 @@ export {
   TraceId,
 } from './ScreenState.js';
 export { Screen } from './Screen.js';
+export { DataTable } from './DataTable.js';
 
 export type { ButtonProps, ButtonVariant } from './Button.js';
 export type { PillTone } from './Pill.js';
@@ -22,3 +23,4 @@ export type { DataRowProps } from './DataRow.js';
 export type { InkPanelKind } from './InkPanel.js';
 export type { Wrote } from './ScreenState.js';
 export type { ScreenProps, ScreenStatus } from './Screen.js';
+export type { Column, DataTableProps, Pager } from './DataTable.js';

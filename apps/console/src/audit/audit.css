@@ -47,6 +47,21 @@
   padding: 0 var(--ais-space-tight);
 }
 
+/* The one column read on every row, so it carries the weight. */
+.audit-what {
+  color: var(--ais-color-text-primary);
+}
+
+.audit-when {
+  color: var(--ais-color-text-muted);
+  font-family: var(--ais-font-mono);
+  white-space: nowrap;
+}
+
+.audit-role {
+  color: var(--ais-color-text-faint);
+}
+
 .audit-list {
   display: flex;
   flex-direction: column;

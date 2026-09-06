@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Button,
-  DataRow,
+  DataTable,
   Pill,
   Screen,
   SkeletonRow,
+  type Column,
   type ScreenStatus,
 } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -70,6 +71,46 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
       )
       .catch(() => undefined);
   };
+
+  /*
+   * What happened, when, and who. The summary is first because it is the only
+   * column somebody reads every row of; the actor is what they scan for when
+   * they already know what they are looking for.
+   */
+  const columns = useMemo<Column<Entry>[]>(
+    () => [
+      {
+        id: 'what',
+        header: 'What happened',
+        cell: ({ row }) => (
+          <span className="audit-what ais-type-row-title">
+            {row.original.summary ?? row.original.action}
+          </span>
+        ),
+      },
+      {
+        id: 'when',
+        header: 'When',
+        cell: ({ row }) => (
+          <span className="audit-when ais-type-meta">{when(row.original.occurredAt)}</span>
+        ),
+      },
+      {
+        id: 'who',
+        header: 'Who',
+        cell: ({ row }) => (
+          <span className="audit-who">
+            {row.original.actorLabel ?? row.original.actorKind}
+            {row.original.actorRole ? (
+              <span className="audit-role ais-type-meta"> {row.original.actorRole}</span>
+            ) : null}
+          </span>
+        ),
+      },
+      { id: 'kind', header: '', cell: ({ row }) => <ActorPill entry={row.original} /> },
+    ],
+    [],
+  );
 
   const status: ScreenStatus = failure
     ? failure === 403
@@ -142,29 +183,22 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
         }
       >
         {page ? (
-          <>
-            <div className="audit-list">
-              {page.items.map((entry: Entry) => (
-                <DataRow
-                  key={entry.id}
-                  title={entry.summary ?? entry.action}
-                  meta={`${when(entry.occurredAt)} · ${entry.actorLabel ?? entry.actorKind}${
-                    entry.actorRole ? ` (${entry.actorRole})` : ''
-                  }`}
-                  status={<ActorPill entry={entry} />}
-                  onClick={() => {
-                    void open(entry.id).then(setDetail).catch(() => undefined);
-                  }}
-                />
-              ))}
-            </div>
-
-            {page.nextCursor ? (
-              <Button variant="secondary" onClick={more}>
-                Show older
-              </Button>
-            ) : null}
-          </>
+          <DataTable
+            label="Audit trail"
+            columns={columns}
+            data={page.items}
+            onRow={(entry) => {
+              void open(entry.id)
+                .then(setDetail)
+                .catch(() => undefined);
+            }}
+            /*
+             * Cursor, not pages. An append-only trail is walked rather than
+             * jumped around, and a total for it would be a count over a
+             * partitioned table that changes while you read it.
+             */
+            pager={{ kind: 'more', hasMore: Boolean(page.nextCursor), onMore: more }}
+          />
         ) : null}
       </Screen>
 

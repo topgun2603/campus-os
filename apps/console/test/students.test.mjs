@@ -13,7 +13,7 @@ import { createElement as h } from 'react';
  * never leaves loading in a test - which is why `toStatus` and the source are
  * separate, exported, and tested directly rather than through the markup.
  */
-const { toStatus, countLine, metaFor, readable, StatusPill } = await import(
+const { toStatus, countLine, placeOf, readable, StatusPill } = await import(
   '../dist-test/students/StudentsScreen.js'
 );
 const { apiStudentSource, StudentsError } = await import('../dist-test/students/students.source.js');
@@ -114,14 +114,15 @@ test('one page of results does not pretend to be a range', () => {
 
 test('a student with no class says so rather than showing a gap', () => {
   // A blank where the class goes reads as a broken screen. Somebody who has
-  // been admitted and not placed is a real and ordinary state.
+  // been admitted and not placed is a real and ordinary state, and the cell
+  // says which it is.
   assert.equal(
-    metaFor({ admissionNo: 'ADM-1049', fullName: 'A', status: 'enrolled', className: null }),
-    'ADM-1049 · Not placed in a class yet',
+    placeOf({ admissionNo: 'ADM-1049', fullName: 'A', status: 'enrolled', className: null }),
+    'Not placed yet',
   );
   assert.equal(
-    metaFor({ admissionNo: 'ADM-1042', fullName: 'A', status: 'enrolled', className: '9', sectionName: 'B' }),
-    'ADM-1042 · 9-B',
+    placeOf({ admissionNo: 'ADM-1042', fullName: 'A', status: 'enrolled', className: '9', sectionName: 'B' }),
+    '9-B',
   );
 });
 

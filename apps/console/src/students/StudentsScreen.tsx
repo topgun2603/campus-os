@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { DataRow, Pill, Screen, SkeletonRow } from '../components/index.js';
-import type { ScreenStatus } from '../components/index.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DataTable, Pill, Screen, SkeletonRow } from '../components/index.js';
+import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { StudentsError } from './students.source.js';
 import type { ClassOption, StudentPage, StudentSource, StudentSummary } from './students.source.js';
@@ -103,6 +102,42 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   const total = loaded?.page.total ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  /*
+   * The columns the contract can actually fill.
+   *
+   * The prototype draws attendance, an average and an AI risk score beside
+   * these. None of the three exists - see docs/design/README.md - and a column
+   * of plausible numbers is worse than a missing one, because somebody acts on
+   * it.
+   */
+  const columns = useMemo<Column<StudentSummary>[]>(
+    () => [
+      {
+        id: 'student',
+        header: 'Student',
+        cell: ({ row }) => (
+          <span className="students-cell">
+            <span className="ais-type-row-title">{row.original.fullName}</span>
+            <span className="students-admission ais-type-meta">{row.original.admissionNo}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'class',
+        header: 'Class',
+        cell: ({ row }) => placeOf(row.original),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        // Only an unusual status gets a badge. Nineteen hundred rows each
+        // saying "enrolled" hides the one that says "suspended".
+        cell: ({ row }) => <StatusPill status={row.original.status} />,
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="students">
       <header className="students-head">
@@ -152,27 +187,21 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           </div>
         }
       >
-        <div className="students-list">
-          <AnimatePresence initial={false}>
-            {items.map((s: StudentSummary) => (
-              <motion.div
-                key={s.id}
-                layout
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.14 }}
-              >
-                <DataRow
-                  title={s.fullName}
-                  meta={metaFor(s)}
-                  href={profileHref(s)}
-                  status={<StatusPill status={s.status} />}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
+        <DataTable
+          label="Students"
+          columns={columns}
+          data={items}
+          onRow={(s) => {
+            window.location.href = profileHref(s);
+          }}
+          pager={{
+            kind: 'pages',
+            page,
+            pageSize: PAGE_SIZE,
+            total,
+            onPage: setPage,
+          }}
+        />
 
         {loaded && loaded.page.withheldFields.length > 0 ? (
           <p className="students-withheld ais-type-meta">
@@ -181,29 +210,6 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           </p>
         ) : null}
 
-        {lastPage > 1 ? (
-          <nav className="students-pager" aria-label="Pages">
-            <button
-              type="button"
-              className="pager-step"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              ‹ Previous
-            </button>
-            <span className="pager-where ais-type-meta">
-              Page {page} of {lastPage}
-            </span>
-            <button
-              type="button"
-              className="pager-step"
-              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
-              disabled={page >= lastPage}
-            >
-              Next ›
-            </button>
-          </nav>
-        ) : null}
       </Screen>
     </div>
   );
@@ -288,12 +294,16 @@ export function countLine(loaded: Loaded | null, page: number, lastPage: number)
   return `${range} · click a row to open the profile`;
 }
 
-/** "ADM-1042 · 9-A" — or the honest version for a student not placed yet. */
-export function metaFor(s: StudentSummary): string {
-  const where = s.className
-    ? `${s.className}${s.sectionName ? `-${s.sectionName}` : ''}`
-    : 'Not placed in a class yet';
-  return `${s.admissionNo} · ${where}`;
+/**
+ * "9-A", or the honest version for a student nobody has placed yet.
+ *
+ * A blank where the class goes reads as a broken screen. Somebody admitted and
+ * not yet placed is a real and ordinary state, and the table says so in the
+ * cell rather than leaving it for the reader to guess.
+ */
+export function placeOf(s: StudentSummary): string {
+  if (!s.className) return 'Not placed yet';
+  return `${s.className}${s.sectionName ? `-${s.sectionName}` : ''}`;
 }
 
 export function StatusPill({ status }: { status: StudentSummary['status'] }) {
