@@ -2,6 +2,9 @@ packages:
   - "apps/*"
   - "packages/*"
   - "services/api"
+  # The schema is not a library, but it has tests, so it needs a package.json
+  # for the workspace to run them. Migrations live in db/migrations.
+  - "db"
 
 # services/ai is Python and is deliberately outside the pnpm workspace.
 # It shares only the OpenAPI contract, never a package.
