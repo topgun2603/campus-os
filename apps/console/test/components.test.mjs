@@ -255,7 +255,10 @@ test('the components hold no colours of their own', () => {
 test('every custom property the components use actually exists', () => {
   // Nothing warns about `var(--ais-colour-danger)`; it simply renders with no
   // colour at all, which on an ink panel is invisible text.
-  const sheet = css('../src/components/components.css') + css('../src/gallery.css');
+  const sheet =
+    css('../src/components/components.css') +
+    css('../src/gallery.css') +
+    css('../src/students/students.css');
   const tokens = new Set(
     (css('../../../packages/tokens/dist/tokens.css').match(/--ais-[a-z0-9-]+(?=\s*:)/g) ?? []),
   );

@@ -1,4 +1,4 @@
-import { StrictMode, useMemo, useState } from 'react';
+import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
 import { AppShell } from './shell/AppShell.js';
@@ -6,20 +6,36 @@ import { TenantProvider } from './shell/tenant-context.js';
 import { devFixture } from './dev-fixture.js';
 import { Gallery } from './Gallery.js';
 import { InkPanel } from './components/index.js';
+import { StudentsScreen } from './students/StudentsScreen.js';
+import { devStudentSource } from './students/students.dev.js';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
+import './students/students.css';
 
 /**
- * The shell, with the component gallery in it.
+ * The shell, with a screen in it.
  *
- * Screens arrive as their own items: the dashboard is S1-WEB-05, the student
- * list S1-WEB-06. Until then the content area holds the parts those screens
- * will be assembled from, so they can be looked at in the frame they will live
- * in rather than on a white page of their own.
+ * There is no router yet - the nav rail renders real hrefs and nothing catches
+ * them, which is S1-WEB-10. Until it lands the hash picks the view, so both
+ * the student list and the component gallery can be opened without one. That
+ * is a stand-in and it is meant to be deleted, not extended.
  */
+function useHashView(): string {
+  const [hash, setHash] = useState(() =>
+    typeof window === 'undefined' ? '' : window.location.hash,
+  );
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return hash;
+}
 function App() {
   const base = useMemo(() => devFixture(), []);
+  const source = useMemo(() => devStudentSource(), []);
+  const view = useHashView();
   const [branchId, setBranchId] = useState<string | null>(null);
   const [termId, setTermId] = useState<string | null>(base.term?.id ?? null);
 
@@ -34,7 +50,7 @@ function App() {
   return (
     <TenantProvider value={value}>
       <AppShell awaiting={{ Exams: 3, Invoices: 12 }} context={<GalleryContext />}>
-        <Gallery />
+        {view === '#gallery' ? <Gallery /> : <StudentsScreen source={source} />}
       </AppShell>
     </TenantProvider>
   );
@@ -51,8 +67,8 @@ function GalleryContext() {
   return (
     <InkPanel kind="platform" title="Console" action="Docs →">
       <p className="ais-type-body" style={{ margin: 0 }}>
-        The shell is here and so are its parts. Screens are assembled from them next: the
-        dashboard is S1-WEB-05, the student list S1-WEB-06.
+        The student list is the first real screen. <a href="#gallery">Open the component gallery</a>{' '}
+        or <a href="#students">go back to students</a> — routing proper is S1-WEB-10.
       </p>
     </InkPanel>
   );

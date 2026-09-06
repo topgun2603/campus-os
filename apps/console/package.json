@@ -13,6 +13,7 @@
     "test": "tsc -p tsconfig.test.json && node --test"
   },
   "dependencies": {
+    "@ai-school/api-client": "workspace:*",
     "@ai-school/tokens": "workspace:*",
     "@tanstack/react-router": "^1.95.1",
     "framer-motion": "^11.15.0",

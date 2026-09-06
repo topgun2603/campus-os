@@ -389,6 +389,17 @@
       "notes": "The console header needs the school's name, its campuses with names, and its terms; the nav rail needs to know which modules to show, because a rail offering Fees to someone who will be refused is a rail that lies. /v1/auth/me answers who somebody is, not what to draw. Terms have no table yet - that arrives with the timetable schema - so this may ship with academic years from `class` until it does."
     },
     {
+      "id": "S1-API-12",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "GET /classes: the classes a person reaches, for the filter chips",
+      "deps": [
+        "S1-API-05"
+      ],
+      "notes": "Found building S1-WEB-06. GET /students filters by class id, but nothing enumerates the classes a caller reaches, so the roster screen cannot build its chips from the contract - it ships with none rather than with chips that do nothing. Same three narrowings as the student list: tenant by RLS, reach by grant scope, and only classes that actually hold a student the caller may see."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",
@@ -475,6 +486,29 @@
         "S1-API-03",
         "S1-API-07"
       ]
+    },
+    {
+      "id": "S1-WEB-09",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "Nav rail shows only the modules this person may see",
+      "deps": [
+        "S1-WEB-01",
+        "S1-API-11"
+      ],
+      "notes": "shell/nav.ts has referenced S1-WEB-09 since it was written, and no such item existed - a dangling id found while building S1-WEB-06. Every NavItem already carries its permission module; GET /v1/me/context now returns the modules a person reaches, gated by the school’s modules_enabled. Nothing joins them, so the rail still offers Fees to somebody who will be refused, and a rail that lies is worse than a short one."
+    },
+    {
+      "id": "S1-WEB-10",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Console routing: the nav rail links go somewhere",
+      "deps": [
+        "S1-WEB-03"
+      ],
+      "notes": "The rail has rendered real hrefs since S1-WEB-01 and nothing catches them. S1-WEB-06 stands in with a location.hash switch in main.tsx, which is meant to be deleted rather than extended. TanStack Router is already a dependency and unused. Routing also owns the row click-through target: /students/:id is a link today with no screen behind it."
     },
     {
       "id": "S2-DAT-01",

@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 34 items, 95 engineer-days
+Weeks 0-4 - 37 items, 99 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -57,6 +57,7 @@ Weeks 0-4 - 34 items, 95 engineer-days
 | `S1-API-07` | API | 2 | GET /audit - searchable trail by entity, actor and date range | S1-API-03, S1-DAT-04 |
 | `S1-API-10` | API | 2 | Audit event detail: mask-aware before and after | S1-API-07 |
 | `S1-API-11` | API | 2 | GET /me/context - school, campuses, terms and permitted modules | S1-API-03, S1-DAT-02 |
+| `S1-API-12` | API | 1 | GET /classes: the classes a person reaches, for the filter chips | S1-API-05 |
 | `S1-WEB-01` | WEB | 3 | Console shell: 238px ink nav rail, header, tenant and term context | S1-INF-01 |
 | `S1-WEB-02` | WEB | 5 | Design system components from tokens: buttons, pills, tiles, KPI, data row, ink panel | S1-WEB-01 |
 | `S1-WEB-03` | WEB | 3 | Five screen states: loading, empty, offline, error, no-permission | S1-WEB-02 |
@@ -65,6 +66,8 @@ Weeks 0-4 - 34 items, 95 engineer-days
 | `S1-WEB-06` | WEB | 3 | Student records list with filter chips and row click-through | S1-WEB-03, S1-API-05 |
 | `S1-WEB-07` | WEB | 3 | Attendance: toggle roster, present/absent counts, submit | S1-WEB-03, S1-API-08 |
 | `S1-WEB-08` | WEB | 5 | Roles and audit: permission designer, approval chains, audit trail | S1-WEB-03, S1-API-03, S1-API-07 |
+| `S1-WEB-09` | WEB | 1 | Nav rail shows only the modules this person may see | S1-WEB-01, S1-API-11 |
+| `S1-WEB-10` | WEB | 2 | Console routing: the nav rail links go somewhere | S1-WEB-03 |
 
 ## Slice 2 - Money & records
 

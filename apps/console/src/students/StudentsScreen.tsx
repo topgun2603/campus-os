@@ -1,0 +1,349 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { DataRow, Pill, Screen, SkeletonRow } from '../components/index.js';
+import type { ScreenStatus } from '../components/index.js';
+import { useTenant } from '../shell/tenant-context.js';
+import { StudentsError } from './students.source.js';
+import type { ClassOption, StudentPage, StudentSource, StudentSummary } from './students.source.js';
+
+/**
+ * Student records.
+ *
+ * The handoff: "Search, filter chips, row → profile", against
+ * `GET /v1/students?q=&class=&page=`. Every filter is a query parameter, so
+ * the server does the filtering and the count under the title is the count of
+ * everything that matches rather than the count of what fitted on this page.
+ * Filtering the page the browser happens to hold would be a lie the moment
+ * there is a second page, and the roll is 1,842 students.
+ *
+ * The prototype draws five columns: student, class, attendance, average and AI
+ * risk. Three of those do not exist yet - attendance is S1-DAT-05, the average
+ * needs exams in slice 3, and the risk score is a model that has not been
+ * built (S4-AI-03). They are left out rather than filled with plausible
+ * numbers: a column of invented attendance is worse than a missing one,
+ * because somebody will act on it. `docs/design/README.md` records the gap.
+ */
+const PAGE_SIZE = 10;
+
+export interface StudentsScreenProps {
+  source: StudentSource;
+  /** Where a row goes. The profile screen is not built yet; the link is real anyway. */
+  profileHref?: (student: StudentSummary) => string;
+}
+
+interface Loaded {
+  page: StudentPage;
+  /** The query this page answers, so a stale response can be dropped. */
+  token: number;
+}
+
+export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}` }: StudentsScreenProps) {
+  const { user } = useTenant();
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+  const [classId, setClassId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [classes, setClasses] = useState<ClassOption[]>([]);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [failure, setFailure] = useState<{ status: number } | null>(null);
+
+  // Typing is not a request per keystroke. A roster search that fires on every
+  // letter puts eight queries behind "Aarav" and shows the answer to "Aara".
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQ(text.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [text]);
+
+  useEffect(() => {
+    let live = true;
+    source
+      .classes()
+      .then((list) => {
+        if (live) setClasses(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [source]);
+
+  // Every request carries a token, and only the newest one is allowed to
+  // render. Without it a slow answer to "A" lands after the fast answer to
+  // "Aarav" and the screen shows the wrong roster under the right search box.
+  const token = useRef(0);
+
+  const load = useCallback(() => {
+    const mine = ++token.current;
+    setFailure(null);
+    source
+      .list({ q: q || undefined, classId: classId ?? undefined, page, pageSize: PAGE_SIZE })
+      .then((result) => {
+        if (mine === token.current) setLoaded({ page: result, token: mine });
+      })
+      .catch((error: unknown) => {
+        if (mine !== token.current) return;
+        setLoaded(null);
+        setFailure({ status: error instanceof StudentsError ? error.status : 0 });
+      });
+  }, [source, q, classId, page]);
+
+  useEffect(load, [load]);
+
+  const status = toStatus({ loaded, failure, q, classId, roles: user.roles, onRetry: load, onClear: () => {
+    setText('');
+    setQ('');
+    setClassId(null);
+    setPage(1);
+  } });
+
+  const items = loaded?.page.items ?? [];
+  const total = loaded?.page.total ?? 0;
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <div className="students">
+      <header className="students-head">
+        <div className="students-title">
+          <h1 className="ais-type-page-title">Student records</h1>
+          <p className="students-count ais-type-body">{countLine(loaded, page, lastPage)}</p>
+        </div>
+        <label className="students-search">
+          <span className="sr-only">Search students</span>
+          <input
+            className="students-search-input ais-type-body"
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Search name or admission number"
+          />
+        </label>
+      </header>
+
+      {classes.length > 0 ? (
+        <div className="students-chips" role="group" aria-label="Filter by class">
+          <Chip active={classId === null} onClick={() => { setClassId(null); setPage(1); }}>
+            All classes
+          </Chip>
+          {classes.map((c) => (
+            <Chip
+              key={c.id}
+              active={classId === c.id}
+              onClick={() => {
+                setClassId(c.id);
+                setPage(1);
+              }}
+            >
+              {c.label}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+
+      <Screen
+        status={status}
+        skeleton={
+          <div className="students-list">
+            {Array.from({ length: 6 }, (_, i) => (
+              <SkeletonRow key={i} />
+            ))}
+          </div>
+        }
+      >
+        <div className="students-list">
+          <AnimatePresence initial={false}>
+            {items.map((s: StudentSummary) => (
+              <motion.div
+                key={s.id}
+                layout
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.14 }}
+              >
+                <DataRow
+                  title={s.fullName}
+                  meta={metaFor(s)}
+                  href={profileHref(s)}
+                  status={<StatusPill status={s.status} />}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
+        {loaded && loaded.page.withheldFields.length > 0 ? (
+          <p className="students-withheld ais-type-meta">
+            {readable(loaded.page.withheldFields)} {loaded.page.withheldFields.length === 1 ? 'is' : 'are'}{' '}
+            hidden by your role, not empty. Your school admin can change that.
+          </p>
+        ) : null}
+
+        {lastPage > 1 ? (
+          <nav className="students-pager" aria-label="Pages">
+            <button
+              type="button"
+              className="pager-step"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+            >
+              ‹ Previous
+            </button>
+            <span className="pager-where ais-type-meta">
+              Page {page} of {lastPage}
+            </span>
+            <button
+              type="button"
+              className="pager-step"
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+              disabled={page >= lastPage}
+            >
+              Next ›
+            </button>
+          </nav>
+        ) : null}
+      </Screen>
+    </div>
+  );
+}
+
+/**
+ * Which of the five states this screen is in.
+ *
+ * Kept apart from the component and exported, because it is the part with the
+ * decisions in it: a 403 is a refusal and a 500 is a failure, and an empty
+ * roster and an empty search are two different sentences.
+ */
+export function toStatus({
+  loaded,
+  failure,
+  q,
+  classId,
+  roles,
+  onRetry,
+  onClear,
+}: {
+  loaded: Loaded | null;
+  failure: { status: number } | null;
+  q: string;
+  classId: string | null;
+  roles: readonly string[];
+  onRetry: () => void;
+  onClear: () => void;
+}): ScreenStatus {
+  if (failure) {
+    // A refusal is not a failure. Sending somebody to the helpdesk when their
+    // principal is the one who can fix it wastes both their days.
+    if (failure.status === 403) {
+      return {
+        kind: 'noPermission',
+        module: 'student records',
+        roles: [...roles],
+        onRefused: () => undefined,
+      };
+    }
+    return {
+      kind: 'error',
+      what: 'Students could not be loaded.',
+      // A list is a read. Nothing was written, and saying so is free.
+      wrote: 'nothing',
+      traceId: traceId(),
+      onRetry,
+    };
+  }
+
+  if (!loaded) return { kind: 'loading' };
+
+  if (loaded.page.items.length === 0) {
+    const filtered = q !== '' || classId !== null;
+    return filtered
+      ? {
+          // Not "no students". There are students; none of them match, and the
+          // reader needs to know which of those two it is.
+          kind: 'empty',
+          what: q ? `No student matches “${q}”.` : 'No student in that class.',
+          action: 'Clear the search',
+          onAction: onClear,
+        }
+      : {
+          kind: 'empty',
+          what: 'No students on the roll yet',
+          action: 'Add a student',
+          importPath: 'Import from a spreadsheet',
+        };
+  }
+
+  return { kind: 'ready' };
+}
+
+export function countLine(loaded: Loaded | null, page: number, lastPage: number): string {
+  if (!loaded) return 'Loading the roll';
+  const { items, total } = loaded.page;
+  if (total === 0) return 'Nothing to show';
+  const from = (page - 1) * PAGE_SIZE + 1;
+  const to = from + items.length - 1;
+  const range = lastPage > 1 ? `${from}–${to} of ${total}` : `${total}`;
+  return `${range} · click a row to open the profile`;
+}
+
+/** "ADM-1042 · 9-A" — or the honest version for a student not placed yet. */
+export function metaFor(s: StudentSummary): string {
+  const where = s.className
+    ? `${s.className}${s.sectionName ? `-${s.sectionName}` : ''}`
+    : 'Not placed in a class yet';
+  return `${s.admissionNo} · ${where}`;
+}
+
+export function StatusPill({ status }: { status: StudentSummary['status'] }) {
+  // Only "enrolled" is unremarkable, and an unremarkable thing does not need a
+  // badge on every row of a list of nineteen hundred.
+  if (status === 'enrolled') return null;
+  const tone = status === 'suspended' ? 'highRisk' : 'skipped';
+  return <Pill tone={tone}>{status}</Pill>;
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`chip${active ? ' chip--on' : ''}`}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** "medicalNotes" and "counsellorNotes" -> "Medical notes and counsellor notes". */
+export function readable(fields: string[]): string {
+  const words = fields.map((f) =>
+    f.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(),
+  );
+  const joined =
+    words.length <= 1
+      ? (words[0] ?? '')
+      : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+  return joined.charAt(0).toUpperCase() + joined.slice(1);
+}
+
+/**
+ * Something to quote on a support call.
+ *
+ * The server's own trace id is the one that matters and it is not on the
+ * response yet; this is the client's, so the reader is never shown an error
+ * with nothing to say about it. When the API returns one, use that instead.
+ */
+function traceId(): string {
+  return `web_${Date.now().toString(36)}`;
+}

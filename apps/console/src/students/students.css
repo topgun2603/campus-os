@@ -1,0 +1,147 @@
+/*
+ * Student records.
+ *
+ * Same rule as everywhere else: no literals. The search box, the chips and the
+ * pager all come from tokens, so the day the design system changes a radius
+ * this screen changes with it.
+ */
+
+.students {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.students-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ais-space-loose);
+  flex-wrap: wrap;
+}
+
+.students-title {
+  flex: 1;
+  min-width: 240px;
+}
+
+.students-title h1 {
+  margin: 0;
+}
+
+.students-count {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+}
+
+.students-search {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+  background: var(--ais-color-surface-card);
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-section);
+  padding: 0 var(--ais-space-base);
+  min-width: 260px;
+  min-height: var(--ais-layout-touch-target);
+}
+
+.students-search:focus-within {
+  border-color: var(--ais-color-accent-indigo);
+}
+
+.students-search-input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--ais-color-text-primary);
+  font: inherit;
+}
+
+/* Present for a screen reader, absent for everyone else. The search box has a
+   placeholder, and a placeholder is not a label. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------- chips */
+
+.students-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-secondary);
+  font-family: var(--ais-font-sans);
+  font-size: 11.5px;
+  font-weight: var(--ais-weight-semibold);
+  padding: 7px var(--ais-space-tight);
+  cursor: pointer;
+}
+
+.chip--on {
+  background: var(--ais-color-surface-ink);
+  border-color: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------- list */
+
+.students-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  overflow: hidden;
+}
+
+.students-withheld {
+  color: var(--ais-color-text-muted);
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ pager */
+
+.students-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-base);
+}
+
+.pager-step {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-secondary);
+  font-family: var(--ais-font-sans);
+  font-size: 11.5px;
+  font-weight: var(--ais-weight-semibold);
+  min-height: 32px;
+  padding: 0 var(--ais-space-base);
+  cursor: pointer;
+}
+
+.pager-step:disabled {
+  color: var(--ais-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.pager-where {
+  color: var(--ais-color-text-muted);
+}

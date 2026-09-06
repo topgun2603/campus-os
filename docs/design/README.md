@@ -27,6 +27,8 @@ not a history of what once was.
 | # | The handoff says | The code does | Owner |
 | --- | --- | --- | --- |
 | 7 | "One-click full tenant export must be possible at any time" — a non-negotiable | Nothing, in no item | `S1-OPS-01` |
+| 8 | The student list draws five columns: student, class, **attendance, average, AI risk** | Three of them, and no invented numbers. Attendance has no table yet, the average needs exams, and the risk score is a model nobody has built | `S1-DAT-05`, slice 3, `S4-AI-03` |
+| 9 | The student list offers the chips "All classes", "At risk", "Class 9-B", "Fees due" | Class chips only, and none of those until something enumerates classes. "At risk" needs the model; "Fees due" needs invoices in slice 2 | `S1-API-12` |
 
 ### What "field-level ACL columns" means
 

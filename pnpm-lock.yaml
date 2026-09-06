@@ -32,6 +32,9 @@ importers:
 
   apps/console:
     dependencies:
+      '@ai-school/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@ai-school/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
