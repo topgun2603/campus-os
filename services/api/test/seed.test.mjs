@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
+
+/**
+ * The seed, run for real against a throwaway database.
+ *
+ * It is tested by running the compiled script rather than by importing pieces
+ * of it: what matters is that `pnpm seed` works on a machine where nothing has
+ * been set up, and the only way to know that is to do it.
+ */
+const run = promisify(execFile);
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SEED = join(HERE, '..', 'dist', 'scripts', 'seed.js');
+const ROOT = join(HERE, '..', '..', '..');
+
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+
+const dbName = `ai_school_seed_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const url = new URL(ADMIN);
+url.pathname = `/${dbName}`;
+
+let db;
+
+const seed = (extraEnv = {}) =>
+  run(process.execPath, [SEED], {
+    cwd: ROOT,
+    env: { ...process.env, DATABASE_MIGRATION_URL: url.toString(), ...extraEnv },
+  });
+
+const count = async (sql, params = []) => {
+  const { rows } = await db.query(sql, params);
+  return Number(rows[0].c);
+};
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+
+  await migrate({ databaseUrl: url.toString(), dir: join(ROOT, 'db', 'migrations') });
+  db = new pg.Client({ connectionString: url.toString() });
+  await db.connect();
+});
+
+test.after(async () => {
+  await db?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+test('the seed builds a school out of an empty database', async () => {
+  const { stdout } = await seed();
+  assert.match(stdout, /Greenwood Public School/);
+
+  assert.equal(await count("SELECT count(*) c FROM tenant WHERE slug = 'greenwood-public'"), 1);
+  assert.equal(await count('SELECT count(*) c FROM branch'), 2, 'two campuses, so branch scope is exercisable');
+  assert.equal(await count('SELECT count(*) c FROM section'), 13);
+  assert.equal(await count('SELECT count(*) c FROM student'), 156);
+  assert.ok(await count('SELECT count(*) c FROM student_guardian') > 100);
+});
+
+test('running it again changes nothing', async () => {
+  const before = await count('SELECT count(*) c FROM student');
+  const guardiansBefore = await count('SELECT count(*) c FROM student_guardian');
+  const permissionsBefore = await count('SELECT count(*) c FROM role_permission');
+
+  await seed();
+
+  // A seed you are afraid to run twice is a seed nobody runs at all.
+  assert.equal(await count('SELECT count(*) c FROM student'), before);
+  assert.equal(await count('SELECT count(*) c FROM student_guardian'), guardiansBefore);
+  assert.equal(await count('SELECT count(*) c FROM role_permission'), permissionsBefore);
+});
+
+test('it produces the same school every time', async () => {
+  // Deterministic, so that "ADM-0042 shows the wrong guardian" is a sentence
+  // that means something on someone else's machine.
+  const { rows } = await db.query(
+    "SELECT full_name FROM student WHERE admission_no = 'ADM-0042'",
+  );
+  assert.equal(rows.length, 1);
+
+  await seed();
+  const again = await db.query("SELECT full_name FROM student WHERE admission_no = 'ADM-0042'");
+  assert.equal(again.rows[0].full_name, rows[0].full_name);
+});
+
+test('the permission matrix is applied, with the cells the handoff specifies', async () => {
+  const { rows } = await db.query(
+    `SELECT r.key, p.module, p.level FROM role_permission p
+       JOIN role r ON r.id = p.role_id
+      WHERE r.key IN ('accounts', 'principal') AND p.module IN ('fee_structure', 'roles_audit')
+      ORDER BY r.key, p.module`,
+  );
+  const cell = (key, module) => rows.find((r) => r.key === key && r.module === module)?.level;
+
+  assert.equal(cell('accounts', 'fee_structure'), 'W', 'Accounts writes money');
+  assert.equal(cell('principal', 'fee_structure'), 'A', 'only the principal approves it');
+  assert.equal(cell('principal', 'roles_audit'), 'W');
+});
+
+test('the parent role exists and grants no modules', async () => {
+  // Not an omission. The handoff's matrix is five roles; a parent's access is
+  // guardianship, not a module grant, and S1-API-06 is what makes it an answer.
+  const { rows } = await db.query(
+    `SELECT count(p.*)::int AS c FROM role r
+       LEFT JOIN role_permission p ON p.role_id = r.id
+      WHERE r.key = 'parent'`,
+  );
+  assert.equal(rows[0].c, 0);
+
+  assert.ok(
+    (await count("SELECT count(*) c FROM role_grant g JOIN role r ON r.id=g.role_id WHERE r.key='parent'")) > 0,
+    'parents should hold the role even though it grants no modules',
+  );
+});
+
+test('there are children with gated notes, so the masking is visible in the seed', async () => {
+  const medical = await count('SELECT count(*) c FROM student WHERE medical_notes IS NOT NULL');
+  const counsellor = await count('SELECT count(*) c FROM student WHERE counsellor_notes IS NOT NULL');
+
+  // Not every child, or the mask would be indistinguishable from hiding the
+  // column; not none, or nobody would ever see it work.
+  assert.ok(medical > 0 && medical < 156, `expected some children with medical notes, got ${medical}`);
+  assert.ok(counsellor > 0 && counsellor < 156);
+});
+
+test('every section has a class teacher, and staff can sign in', async () => {
+  assert.equal(
+    await count('SELECT count(*) c FROM section WHERE class_teacher_id IS NULL'),
+    0,
+    'S1-API-06 scopes a class teacher to their section; a section without one cannot exercise it',
+  );
+
+  // A seeded school nobody can sign in to is a fixture, not a sandbox.
+  const { rows } = await db.query(
+    `SELECT u.email FROM user_credential c JOIN app_user u ON u.id = c.user_id
+      WHERE u.email = 'principal@greenwood.example'`,
+  );
+  assert.equal(rows.length, 1);
+});
+
+test('some families have two children', async () => {
+  // The parent app has a child switcher; a seed where every family has one
+  // child would let it ship broken.
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS c FROM (
+       SELECT user_id FROM student_guardian GROUP BY user_id HAVING count(*) > 1
+     ) AS families`,
+  );
+  assert.ok(rows[0].c > 0, 'expected at least one family with more than one child');
+});
+
+test('it refuses to run against production', async () => {
+  // The one thing in this file that must never work.
+  await assert.rejects(
+    () => seed({ NODE_ENV: 'production' }),
+    (error) => /must never run against production/.test(String(error.stderr ?? error)),
+  );
+});

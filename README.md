@@ -49,6 +49,19 @@ corepack pnpm db:migrate          # apply everything pending
 corepack pnpm db:migrate:status   # what is applied, what is not
 ```
 
+```bash
+corepack pnpm seed                # one realistic school to develop against
+```
+
+Greenwood Public School: two campuses, thirteen sections, 156 children with
+guardians, staff in the roles the handoff names, and the preset permission
+matrix applied. Deterministic and idempotent — the same children in the same
+sections every time, and running it twice changes nothing. It refuses to run
+when `NODE_ENV=production`.
+
+Sign in as `principal@greenwood.example` with `sandbox school password`, or as a
+parent on any `+9190000xxxxx` number, taking the code from the API log.
+
 Migrations are plain SQL in `db/migrations`, applied in filename order, one
 transaction each. An applied migration is immutable — it is checksummed, and the
 runner refuses to continue when a file changes, because otherwise two databases
