@@ -109,6 +109,35 @@
         ],
         "type": "object"
       },
+      "AttendancePoint": {
+        "properties": {
+          "date": {
+            "example": "2026-09-07",
+            "type": "string"
+          },
+          "marked": {
+            "description": "Marks recorded that day, not the school roll.",
+            "example": 1842,
+            "type": "number"
+          },
+          "present": {
+            "example": 1735,
+            "type": "number"
+          },
+          "rate": {
+            "description": "Percent, one decimal.",
+            "example": 94.2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "present",
+          "marked",
+          "rate"
+        ],
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -348,6 +377,42 @@
         ],
         "type": "object"
       },
+      "DashSummary": {
+        "properties": {
+          "asOf": {
+            "example": "2026-09-07",
+            "type": "string"
+          },
+          "attendance": {
+            "description": "Oldest first, one point per day that has any marks. Empty is a valid answer.",
+            "items": {
+              "$ref": "#/components/schemas/AttendancePoint"
+            },
+            "type": "array"
+          },
+          "kpis": {
+            "description": "Only the ones this person may see and that have data behind them.",
+            "items": {
+              "$ref": "#/components/schemas/Kpi"
+            },
+            "type": "array"
+          },
+          "unavailable": {
+            "description": "What the dashboard is not showing, and why. The design system draws four KPIs; three of them need data this build does not have, and saying so is better than drawing three zeros.",
+            "items": {
+              "$ref": "#/components/schemas/UnavailablePanel"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "asOf",
+          "kpis",
+          "attendance",
+          "unavailable"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -373,6 +438,49 @@
           "status",
           "version",
           "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "Kpi": {
+        "properties": {
+          "delta": {
+            "example": "+1.8%",
+            "nullable": true,
+            "type": "string"
+          },
+          "deltaTone": {
+            "description": "Whether the delta is good news. Said rather than inferred from the sign, because two fewer at-risk students is good news wearing a minus.",
+            "enum": [
+              "good",
+              "bad",
+              "neutral"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "key": {
+            "example": "attendance_today",
+            "type": "string"
+          },
+          "label": {
+            "example": "Attendance today",
+            "type": "string"
+          },
+          "note": {
+            "description": "The denominator or the comparison. Never absent: a number alone is not a metric, and the console makes this a required property for the same reason.",
+            "example": "1,735 of 1,842 present",
+            "type": "string"
+          },
+          "value": {
+            "example": "94.2%",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "note"
         ],
         "type": "object"
       },
@@ -748,6 +856,40 @@
           "accessToken",
           "refreshToken",
           "expiresIn"
+        ],
+        "type": "object"
+      },
+      "UnavailablePanel": {
+        "properties": {
+          "item": {
+            "description": "The item that will build it, when the reason is that nothing has yet.",
+            "example": "S2-API-02",
+            "nullable": true,
+            "type": "string"
+          },
+          "key": {
+            "example": "fees_collected",
+            "type": "string"
+          },
+          "label": {
+            "example": "Fees collected",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why this panel is missing. A dashboard that draws a zero where a number belongs is a dashboard that lies; one that says which of these three it is can be acted on.",
+            "enum": [
+              "no_data_yet",
+              "no_permission",
+              "module_off"
+            ],
+            "example": "no_data_yet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "reason"
         ],
         "type": "object"
       },
@@ -1198,6 +1340,60 @@
         "summary": "The classes and sections this person reaches",
         "tags": [
           "classes"
+        ]
+      }
+    },
+    "/v1/dash/summary": {
+      "get": {
+        "description": "Each panel is gated by its own module, so the answer differs by role rather than the screen hiding things after the fact. Panels that are missing are listed with the reason - not built yet, not permitted, or a module the school has not bought - because a dashboard that draws a zero where a number belongs is a dashboard that lies.",
+        "operationId": "getDashSummary",
+        "parameters": [
+          {
+            "description": "One campus. Omitted means every campus this person acts in.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "School days in the attendance series. The design system asks for 14.",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What this person may see on the dashboard, and what they may not",
+        "tags": [
+          "dashboard"
         ]
       }
     },
