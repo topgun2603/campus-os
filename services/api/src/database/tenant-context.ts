@@ -13,7 +13,15 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 export interface RequestContext {
   /** Never taken from a request body or header - it comes from the verified access token. */
   readonly tenantId: string;
-  readonly userId?: string;
+  readonly userId?: string | undefined;
+  /**
+   * Who the actor was, in words. Copied onto every audit event, because
+   * audit_event holds no foreign key to app_user: the record has to stay
+   * readable after the account is deleted.
+   */
+  readonly actorLabel?: string | undefined;
+  /** Correlates this request's audit events with its logs and traces. */
+  readonly requestId?: string | undefined;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

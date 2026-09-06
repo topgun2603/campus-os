@@ -266,7 +266,11 @@ test('every application table has row level security enabled and forced', async 
       FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public'
-       AND c.relkind = 'r'
+       -- 'r' ordinary tables and 'p' partitioned ones. Partitions themselves
+       -- are excluded: policies live on the parent, which is the only relation
+       -- the application is granted anything on.
+       AND c.relkind IN ('r', 'p')
+       AND NOT c.relispartition
        AND c.relname <> 'schema_migration'
      ORDER BY c.relname
   `);

@@ -3,6 +3,9 @@ import type { OnModuleDestroy } from '@nestjs/common';
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
 import { currentContext, NoTenantContextError } from './tenant-context';
+import type { RequestContext } from './tenant-context';
+import { UnauditedMutationError, writeAuditEvents } from './audit';
+import type { AuditEvent, AuditRecorder } from './audit';
 
 /** Rejected before it can reach set_config, where it would fail as a cast error. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,8 +88,8 @@ export class DatabaseService implements OnModuleDestroy {
       await client.query('BEGIN');
       await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', tenantId]);
 
-      // S1-DAT-04 attaches the audit_event write here, so that a failed audit
-      // rolls the mutation back with it.
+      // mutate() layers the audit_event write on top of this, inside the same
+      // transaction, so that a failed audit rolls the mutation back with it.
       const result = await fn(client);
 
       await client.query('COMMIT');
@@ -110,6 +113,53 @@ export class DatabaseService implements OnModuleDestroy {
     const context = currentContext();
     if (!context) throw new NoTenantContextError();
     return this.withTenant(context.tenantId, fn);
+  }
+
+  /**
+   * The way to change anything.
+   *
+   * The callback is handed an `audit` function alongside the client, and must
+   * call it. A mutation that records nothing throws - not because recording is
+   * polite, but because an unexplained change in a school's fee ledger is worse
+   * than no change at all.
+   *
+   * Making `audit` a parameter rather than a separate call afterwards is the
+   * point: there is no version of this method that forgets, and no window in
+   * which the mutation has committed and the record has not. The events are
+   * written on the same connection, inside the same transaction, before COMMIT.
+   *
+   *     await db.mutate(async (client, audit) => {
+   *       const { rows } = await client.query('UPDATE ... RETURNING *');
+   *       audit({ action: 'branch.renamed', entityType: 'branch',
+   *               entityId: rows[0].id, before, after: rows[0] });
+   *       return rows[0];
+   *     });
+   */
+  async mutate<T>(
+    fn: (client: PoolClient, audit: AuditRecorder) => Promise<T>,
+  ): Promise<T> {
+    const context = currentContext();
+    if (!context) throw new NoTenantContextError();
+    return this.mutateAsTenant(context, fn);
+  }
+
+  /** `mutate` for work with no request behind it - a scheduled job, a webhook. */
+  async mutateAsTenant<T>(
+    context: RequestContext,
+    fn: (client: PoolClient, audit: AuditRecorder) => Promise<T>,
+  ): Promise<T> {
+    return this.withTenant(context.tenantId, async (client) => {
+      const events: AuditEvent[] = [];
+      const result = await fn(client, (event) => events.push(event));
+
+      // Checked before the audit write rather than after the callback returns,
+      // so the error names the actual mistake instead of surfacing as an empty
+      // INSERT that silently does nothing.
+      if (!events.length) throw new UnauditedMutationError();
+
+      await writeAuditEvents(client, context, events);
+      return result;
+    });
   }
 
   /**

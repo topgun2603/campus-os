@@ -87,6 +87,27 @@ The API connects as `vidyalay_app`, which is neither a superuser nor the owner
 of any table. Postgres exempts both from row level security, so connecting as
 either would leave every policy in place and enforcing nothing.
 
+Changing anything goes through `mutate`, which hands you an `audit` function you
+have to call:
+
+```ts
+await db.mutate(async (client, audit) => {
+  const { rows } = await client.query('UPDATE branch SET name = $1 ... RETURNING *', [name]);
+  audit({ action: 'branch.renamed', entityType: 'branch', entityId: rows[0].id, before, after: rows[0] });
+  return rows[0];
+});
+```
+
+The audit row is written on the same connection, inside the same transaction,
+before COMMIT. So a rejected audit event aborts the mutation with it, and a
+mutation that records nothing throws rather than committing unexplained. There
+is no ordering in which the change is durable and the record of it is missing.
+
+`audit_event` is append-only — `vidyalay_app` is granted SELECT and INSERT and
+nothing else — and partitioned by month. `audit_event_ensure_partition(date)`
+creates them ahead of time; anything landing in `audit_event_default` means that
+maintenance stopped running, which is worth an alert.
+
 ## Getting oriented
 
 ```bash
