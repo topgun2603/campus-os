@@ -16,6 +16,12 @@ export interface AuditEvent {
   readonly entityId?: string | undefined;
   readonly branchId?: string | undefined;
   readonly summary?: string | undefined;
+  /**
+   * Why, in the actor's own words. Required by the endpoints where a human is
+   * making a judgement - an approval, a decline, a voided invoice - and absent
+   * where the action speaks for itself.
+   */
+  readonly reason?: string | undefined;
   readonly before?: unknown;
   readonly after?: unknown;
 }
@@ -54,29 +60,42 @@ export async function writeAuditEvents(
   // database refuses a 'user' event that names no user.
   const actorKind = context.userId ? 'user' : 'system';
 
+  const COLUMNS = 17;
   const values: unknown[] = [];
   const tuples = events.map((event, i) => {
-    const b = i * 11;
+    const b = i * COLUMNS;
     values.push(
       context.tenantId,
       event.branchId ?? null,
       context.userId ?? null,
       context.actorLabel ?? null,
       actorKind,
+      // What they were acting as, not what they hold now.
+      context.actorRole ?? null,
       event.action,
       event.entityType,
       event.entityId ?? null,
       event.summary ?? null,
+      event.reason ?? null,
       event.before === undefined ? null : JSON.stringify(event.before),
       event.after === undefined ? null : JSON.stringify(event.after),
+      context.requestId ?? null,
+      context.ip ?? null,
+      context.impersonatedBy?.userId ?? null,
+      // The label travels with the id: audit_event_impersonation_named refuses
+      // one without the other, because an id alone is unreadable in a trail
+      // whose whole purpose is being read by a person.
+      context.impersonatedBy?.label ?? null,
     );
-    return `($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $${b + 6}, $${b + 7}, $${b + 8}, $${b + 9}, $${b + 10}, $${b + 11})`;
+    const placeholders = Array.from({ length: COLUMNS }, (_, n) => `$${b + n + 1}`);
+    return `(${placeholders.join(', ')})`;
   });
 
   await client.query(
     `INSERT INTO audit_event
-       (tenant_id, branch_id, actor_user_id, actor_label, actor_kind,
-        action, entity_type, entity_id, summary, before, after)
+       (tenant_id, branch_id, actor_user_id, actor_label, actor_kind, actor_role,
+        action, entity_type, entity_id, summary, reason, before, after,
+        request_id, ip, impersonated_by, impersonated_by_label)
      VALUES ${tuples.join(', ')}`,
     values,
   );

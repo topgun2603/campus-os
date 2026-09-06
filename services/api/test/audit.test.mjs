@@ -269,3 +269,85 @@ test('mutate outside a request context raises', async () => {
     /No tenant context/,
   );
 });
+
+// ----------------------------------------- what the request context records
+
+test('an event carries the role, address and reason from the request', async () => {
+  const entityId = randomUUID();
+
+  await runInTenantContext(
+    {
+      tenantId: tenant.id,
+      userId: tenant.user,
+      actorLabel: 'Head Teacher',
+      actorRole: 'principal,accounts',
+      ip: '203.0.113.42',
+      requestId: 'req-abc',
+    },
+    () =>
+      db.mutate(async (client, audit) => {
+        await client.query('SELECT 1');
+        audit({
+          action: 'concession.declined',
+          entityType: 'concession',
+          entityId,
+          summary: 'Declined',
+          reason: 'Sibling discount already applied',
+        });
+      }),
+  );
+
+  const { rows } = await owner.query(
+    'SELECT actor_role, ip, reason, request_id FROM audit_event WHERE entity_id = $1',
+    [entityId],
+  );
+
+  assert.equal(rows[0].actor_role, 'principal,accounts');
+  assert.equal(rows[0].ip, '203.0.113.42');
+  assert.match(rows[0].reason, /Sibling discount/);
+  assert.equal(rows[0].request_id, 'req-abc');
+});
+
+test('an impersonated request records the operator on every event it writes', async () => {
+  const entityId = randomUUID();
+  const operator = randomUUID();
+
+  await db.mutateAsTenant(
+    {
+      tenantId: tenant.id,
+      userId: tenant.user,
+      actorLabel: 'Head Teacher',
+      actorRole: 'principal',
+      impersonatedBy: { userId: operator, label: 'Support: priya@ai-school.example' },
+    },
+    async (client, audit) => {
+      await client.query('SELECT 1');
+      audit({ action: 'student.updated', entityType: 'student', entityId, summary: 'corrected' });
+    },
+  );
+
+  const { rows } = await owner.query(
+    'SELECT actor_user_id, impersonated_by, impersonated_by_label FROM audit_event WHERE entity_id = $1',
+    [entityId],
+  );
+
+  // Not only the start and stop markers: the operator is on the action itself,
+  // which is what makes "who actually changed this" answerable.
+  assert.equal(rows[0].actor_user_id, tenant.user);
+  assert.equal(rows[0].impersonated_by, operator);
+  assert.match(rows[0].impersonated_by_label, /Support/);
+});
+
+test('an ordinary request records no impersonation', async () => {
+  const entityId = randomUUID();
+  await db.mutateAsTenant({ tenantId: tenant.id, userId: tenant.user }, async (client, audit) => {
+    await client.query('SELECT 1');
+    audit({ action: 'branch.created', entityType: 'branch', entityId, summary: 'x' });
+  });
+
+  const { rows } = await owner.query(
+    'SELECT impersonated_by FROM audit_event WHERE entity_id = $1',
+    [entityId],
+  );
+  assert.equal(rows[0].impersonated_by, null);
+});

@@ -22,6 +22,18 @@ export interface RequestContext {
   readonly actorLabel?: string | undefined;
   /** Correlates this request's audit events with its logs and traces. */
   readonly requestId?: string | undefined;
+  /**
+   * The roles held at the moment of the request, comma-separated.
+   *
+   * Recorded on every audit event because it cannot be reconstructed later:
+   * grants expire and roles are revoked, so asking the database afterwards
+   * answers what someone holds now, not what they acted as then.
+   */
+  readonly actorRole?: string | undefined;
+  /** Where the request came from. */
+  readonly ip?: string | undefined;
+  /** The real person, when a platform operator is acting as this user. */
+  readonly impersonatedBy?: { readonly userId: string; readonly label: string } | undefined;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

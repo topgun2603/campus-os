@@ -40,6 +40,10 @@ export class TenantContextMiddleware implements NestMiddleware {
             tenantId: claims.tid,
             userId: claims.sub,
             actorLabel: claims.name,
+            // From the token, so the trail records what was true when the
+            // token was issued rather than what a later query would find.
+            actorRole: claims.roles?.length ? claims.roles.join(',') : undefined,
+            ip: request.ip ?? undefined,
             requestId: request.header('x-request-id') ?? undefined,
           },
           () => {

@@ -369,3 +369,99 @@ test('an audit event survives the deletion of the user who caused it', async () 
   assert.equal(rows.length, 1);
   assert.equal(rows[0].actor_label, 'Departing Clerk', 'the name must outlive the account');
 });
+
+// ------------------------------------------------- who they were acting as
+
+test('an event records the role held at the time, not the role held now', async () => {
+  const entityId = randomUUID();
+  await owner.query(
+    `INSERT INTO audit_event (tenant_id, action, entity_type, entity_id, actor_user_id, actor_label, actor_role, summary)
+     VALUES ($1, 'invoice.voided', 'invoice', $2, $3, 'Head Teacher', 'principal,accounts', 'voided an invoice')`,
+    [tenantA.id, entityId, tenantA.user],
+  );
+
+  // The point of the column: revoke every role and the record still says what
+  // they were acting as. Nothing else can answer that afterwards.
+  await owner.query('DELETE FROM role_grant WHERE user_id = $1', [tenantA.user]);
+
+  const { rows } = await owner.query(
+    'SELECT actor_role FROM audit_event WHERE entity_id = $1',
+    [entityId],
+  );
+  assert.equal(rows[0].actor_role, 'principal,accounts');
+});
+
+test('a reason is recorded when the action carries one', async () => {
+  const entityId = randomUUID();
+  await owner.query(
+    `INSERT INTO audit_event (tenant_id, action, entity_type, entity_id, actor_kind, summary, reason)
+     VALUES ($1, 'concession.declined', 'concession', $2, 'system', 'declined', 'Sibling discount already applied')`,
+    [tenantA.id, entityId],
+  );
+  const { rows } = await owner.query('SELECT reason FROM audit_event WHERE entity_id = $1', [
+    entityId,
+  ]);
+  assert.match(rows[0].reason, /Sibling discount/);
+});
+
+test('a malformed address is refused rather than stored as text', async () => {
+  await assert.rejects(() =>
+    owner.query(
+      `INSERT INTO audit_event (tenant_id, action, entity_type, actor_kind, summary, ip)
+       VALUES ($1, 'branch.created', 'branch', 'system', 'x', 'not-an-address')`,
+      [tenantA.id],
+    ),
+  );
+});
+
+// ------------------------------------------------------------ impersonation
+
+test('an impersonated action records both the authority and the person', async () => {
+  const entityId = randomUUID();
+  const operator = randomUUID();
+
+  await owner.query(
+    `INSERT INTO audit_event
+       (tenant_id, action, entity_type, entity_id, actor_user_id, actor_label, actor_role,
+        impersonated_by, impersonated_by_label, summary)
+     VALUES ($1, 'student.updated', 'student', $2, $3, 'Head Teacher', 'principal',
+             $4, 'Support: priya@ai-school.example', 'corrected a spelling')`,
+    [tenantA.id, entityId, tenantA.user, operator],
+  );
+
+  const { rows } = await owner.query(
+    'SELECT actor_user_id, impersonated_by, impersonated_by_label FROM audit_event WHERE entity_id = $1',
+    [entityId],
+  );
+
+  // actor_user_id stays the school's own user - that is whose authority was
+  // used. impersonated_by is who was actually at the keyboard, which is the
+  // question a school asks when it finds a change it did not make.
+  assert.equal(rows[0].actor_user_id, tenantA.user);
+  assert.equal(rows[0].impersonated_by, operator);
+  assert.match(rows[0].impersonated_by_label, /Support/);
+});
+
+test('an impersonation id without a label is refused', async () => {
+  // An id alone is unreadable in a trail whose purpose is being read.
+  await assert.rejects(
+    () =>
+      owner.query(
+        `INSERT INTO audit_event (tenant_id, action, entity_type, actor_kind, summary, impersonated_by)
+         VALUES ($1, 'student.updated', 'student', 'system', 'x', $2)`,
+        [tenantA.id, randomUUID()],
+      ),
+    (e) => e.constraint === 'audit_event_impersonation_named',
+  );
+});
+
+test('every impersonated action at a school is findable together', async () => {
+  const { rows } = await owner.query(
+    `SELECT count(*)::int AS c FROM audit_event
+      WHERE tenant_id = $1 AND impersonated_by IS NOT NULL`,
+    [tenantA.id],
+  );
+  // "Show me everything support did here" is the first query a school runs
+  // when it asks the question at all.
+  assert.ok(rows[0].c > 0);
+});

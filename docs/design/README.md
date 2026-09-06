@@ -26,7 +26,6 @@ not a history of what once was.
 
 | # | The handoff says | The code does | Owner |
 | --- | --- | --- | --- |
-| 4 | `audit_event` carries `actor_role` and `reason`, and records impersonation start/stop | Neither column exists; impersonation is not modelled | `S1-DAT-08` |
 | 5 | `tenant` carries `plan`, `mrr_paise`, `student_cap`, `modules_enabled jsonb`, `health_score`; **`modules_enabled` gates nav** | Only slug, name, status | `S1-DAT-09` |
 | 6 | `branch` carries `address`, `board`, `grading_scale`, `policy_overrides jsonb` | Only code, name, status | `S1-DAT-09` |
 | 7 | "One-click full tenant export must be possible at any time" — a non-negotiable | Nothing, in no item | `S1-OPS-01` |
