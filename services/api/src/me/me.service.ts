@@ -1,0 +1,95 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { ScopeService } from '../authz/scope.service';
+import type { MeContext } from './me.dto';
+
+/**
+ * Everything the console needs before it can draw anything.
+ *
+ * /v1/auth/me answers who somebody is. This answers what to put on the screen:
+ * the school's name for the rail, its campuses and terms for the header, and
+ * the modules this person may actually reach for the nav.
+ *
+ * That last one is the reason this endpoint exists rather than four. A nav
+ * rail offering Fees to somebody who will be refused when they click it is a
+ * rail that lies, and the console cannot work that out for itself - it depends
+ * on the school's plan and on the school's own permission matrix, neither of
+ * which belongs in a browser.
+ */
+@Injectable()
+export class MeService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly scope: ScopeService,
+  ) {}
+
+  async context(
+    tenantId: string,
+    user: { id: string; name: string; roles: readonly string[] },
+    impersonatedBy?: string | null,
+  ): Promise<MeContext> {
+    // Campuses, not students: see ScopeService.branchReach.
+    const reach = await this.scope.branchReach(tenantId, user.id);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      // Row level security means this can only be the caller's own school; the
+      // query needs no WHERE and could not find another one if it had.
+      const school = await client.query<{ id: string; name: string; slug: string }>(
+        'SELECT id, name, slug FROM tenant',
+      );
+      if (!school.rows[0]) throw new NotFoundException('That school is not available.');
+
+      // Every campus when their grant names no branch, otherwise only the ones
+      // it does. An empty list for somebody scoped to nothing is correct and
+      // is what the header will show.
+      const branches = await client.query<{ id: string; code: string; name: string }>(
+        `SELECT id, code, name FROM branch
+          WHERE ($1::boolean OR id = ANY($2::uuid[]))
+            AND status = 'active'
+          ORDER BY code`,
+        [reach.everyone, [...reach.branchIds]],
+      );
+
+      // Academic years standing in for terms. There is no term table yet - it
+      // arrives with the timetable schema - and inventing one here would mean
+      // migrating away from it later.
+      const terms = await client.query<{ academic_year: string }>(
+        'SELECT DISTINCT academic_year FROM class ORDER BY academic_year DESC',
+      );
+
+      // What this person may reach, which is the school's plan and the
+      // school's matrix and their grants, all at once. The same predicate the
+      // permission check uses, so the rail cannot offer what a click would
+      // refuse.
+      const modules = await client.query<{ module: string; level: string }>(
+        `SELECT p.module,
+                CASE max(CASE p.level WHEN 'A' THEN 3 WHEN 'W' THEN 2 ELSE 1 END)
+                  WHEN 3 THEN 'A' WHEN 2 THEN 'W' ELSE 'R' END AS level
+           FROM role_grant g
+           JOIN role_permission p
+             ON p.role_id = g.role_id AND p.tenant_id = g.tenant_id
+          WHERE g.user_id = $1
+            AND app_tenant_has_module(g.tenant_id, p.module)
+            AND g.valid_from <= now()
+            AND (g.valid_until IS NULL OR g.valid_until > now())
+          GROUP BY p.module
+          ORDER BY p.module`,
+        [user.id],
+      );
+
+      return {
+        school: school.rows[0],
+        branches: branches.rows,
+        allBranches: reach.everyone,
+        terms: terms.rows.map((row) => ({
+          id: row.academic_year,
+          name: 'Academic year',
+          academicYear: row.academic_year,
+        })),
+        modules: modules.rows.map((row) => ({ key: row.module, level: row.level })),
+        user: { id: user.id, name: user.name, roles: [...user.roles] },
+        impersonatedBy: impersonatedBy ?? null,
+      };
+    });
+  }
+}

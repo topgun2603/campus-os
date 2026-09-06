@@ -95,6 +95,97 @@
         ],
         "type": "object"
       },
+      "ContextBranch": {
+        "properties": {
+          "code": {
+            "example": "MAIN",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Anna Nagar Campus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ContextModule": {
+        "properties": {
+          "key": {
+            "description": "A module key from the permission matrix.",
+            "example": "attendance",
+            "type": "string"
+          },
+          "level": {
+            "description": "The strongest level this person holds. Absent modules are not returned at all.",
+            "enum": [
+              "R",
+              "W",
+              "A"
+            ],
+            "example": "W",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "level"
+        ],
+        "type": "object"
+      },
+      "ContextSchool": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Greenwood Public School",
+            "type": "string"
+          },
+          "slug": {
+            "description": "The login subdomain.",
+            "example": "greenwood-public",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "ContextTerm": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "id": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "name": {
+            "example": "Academic year",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -120,6 +211,76 @@
           "status",
           "version",
           "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "MeContext": {
+        "properties": {
+          "allBranches": {
+            "description": "Whether they act across the whole school. Not the same as being offered every campus in a list — it is the absence of a branch on their grant, and it is what lets a header show \"All campuses\" honestly.",
+            "example": true,
+            "type": "boolean"
+          },
+          "branches": {
+            "description": "The campuses this person may act in. Every campus when their grant names no branch; otherwise only the ones it does.",
+            "items": {
+              "$ref": "#/components/schemas/ContextBranch"
+            },
+            "type": "array"
+          },
+          "impersonatedBy": {
+            "description": "Present when a platform operator is acting as this user.",
+            "example": "Support: priya@ai-school.example",
+            "nullable": true,
+            "type": "string"
+          },
+          "modules": {
+            "description": "What to draw. A module the school has not bought, or that no role of theirs reaches, is not listed — a nav rail offering Fees to someone who will be refused is a rail that lies.",
+            "items": {
+              "$ref": "#/components/schemas/ContextModule"
+            },
+            "type": "array"
+          },
+          "school": {
+            "$ref": "#/components/schemas/ContextSchool"
+          },
+          "terms": {
+            "description": "Academic years, standing in for terms until there is a term table — that arrives with the timetable schema. Derived from the classes that exist.",
+            "items": {
+              "$ref": "#/components/schemas/ContextTerm"
+            },
+            "type": "array"
+          },
+          "user": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roles": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "roles"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "school",
+          "branches",
+          "allBranches",
+          "terms",
+          "modules",
+          "user"
         ],
         "type": "object"
       },
@@ -725,6 +886,34 @@
         "summary": "Exchange a refresh token for a new pair",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/me/context": {
+      "get": {
+        "description": "The school, the campuses this person may act in, the terms, and the modules they may reach. The modules list is the point: it is the school’s plan, the school’s permission matrix and this person’s grants resolved together, so the nav rail cannot offer what a click would refuse.",
+        "operationId": "getMyContext",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeContext"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Everything the console needs before it can draw anything",
+        "tags": [
+          "me"
         ]
       }
     },

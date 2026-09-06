@@ -4,6 +4,7 @@ import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { MeModule } from './me/me.module';
 import { StudentsModule } from './students/students.module';
 
 /**
@@ -20,6 +21,6 @@ import { StudentsModule } from './students/students.module';
  * is scoped by.
  */
 @Module({
-  imports: [DatabaseModule, AuthModule, AuthzModule, AuditModule, HealthModule, StudentsModule],
+  imports: [DatabaseModule, AuthModule, AuthzModule, AuditModule, HealthModule, MeModule, StudentsModule],
 })
 export class AppModule {}

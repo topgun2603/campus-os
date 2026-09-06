@@ -31,6 +31,38 @@ export class ScopeService {
   constructor(private readonly db: DatabaseService) {}
 
   /**
+   * Which campuses somebody belongs to.
+   *
+   * Deliberately not the same question as studentScope. A class teacher's
+   * grant names a campus and then narrows to their own sections: the sections
+   * are which students they reach, the campus is where they work. A header
+   * that used the student narrowing would show them no campus at all, which is
+   * how this was found - the tests had a branch grant with no scope on it and
+   * never asked.
+   */
+  async branchReach(
+    tenantId: string,
+    userId: string,
+  ): Promise<{ everyone: boolean; branchIds: string[] }> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string | null }>(
+        `SELECT DISTINCT branch_id FROM role_grant
+          WHERE user_id = $1
+            AND valid_from <= now()
+            AND (valid_until IS NULL OR valid_until > now())`,
+        [userId],
+      );
+
+      return {
+        // A grant with no branch is a grant across the school, whatever else
+        // it narrows.
+        everyone: rows.some((r) => r.branch_id === null),
+        branchIds: rows.filter((r) => r.branch_id !== null).map((r) => r.branch_id as string),
+      };
+    });
+  }
+
+  /**
    * Works out how far someone reaches, from their live grants.
    *
    * Read rather than taken from the token: a grant narrowed this morning
