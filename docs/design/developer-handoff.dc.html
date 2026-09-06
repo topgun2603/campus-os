@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;background:#EDEEF2;font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#4F46E5;text-decoration:none}a:hover{color:#3730A3}</style></helmet>
+
+<div style="max-width:1180px;margin:0 auto;padding:40px 26px 64px;display:flex;flex-direction:column;gap:24px">
+
+  <header style="display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap">
+    <div style="flex:1;min-width:280px">
+      <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">VIDYALAY ERP · DEVELOPER HANDOFF v0.1</div>
+      <div style="color:#0F1218;font:800 34px/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:-1px;margin-top:14px">What to build, in what order, from which screen</div>
+      <div style="color:#6B7280;font:500 13.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:9px;max-width:660px;text-wrap:pretty">Design is done for 10 roles and 30 screens. This page is the bridge: screen map, entities, permission matrix, API surface and a build order that gets a demo-able slice out first.</div>
+    </div>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <a href="School ERP Prototype.dc.html" style="background:#0F1218;color:#fff;font:700 12.5px/1 'Plus Jakarta Sans',sans-serif;padding:13px 18px;border-radius:22px">Prototype →</a>
+      <a href="Design System.dc.html" style="border:1px solid rgba(15,18,24,.14);color:#3D4453;font:700 12.5px/1 'Plus Jakarta Sans',sans-serif;padding:13px 18px;border-radius:22px">Design system →</a>
+    </div>
+  </header>
+
+  <section style="background:#0F1218;border-radius:20px;padding:24px">
+    <div style="color:rgba(255,255,255,.45);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">01 · NON-NEGOTIABLES</div>
+    <div style="color:#fff;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Decisions the UI already assumes — changing them changes the design</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:20px">
+      <sc-for list="{{ rules }}" as="r" hint-placeholder-count="6">
+        <div style="background:rgba(255,255,255,.06);border-radius:14px;padding:16px">
+          <div style="color:#D6F24B;font:700 11px/1.3 'Plus Jakarta Sans',sans-serif">{{ r.k }}</div>
+          <div style="color:rgba(255,255,255,.75);font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:9px">{{ r.v }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">02 · SCREEN MAP</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">30 screens across 10 roles</div>
+    <div style="display:flex;flex-direction:column;gap:16px;margin-top:20px">
+      <sc-for list="{{ screenMap }}" as="g" hint-placeholder-count="6">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;background:#FAFAFC;border-bottom:1px solid rgba(15,18,24,.06);flex-wrap:wrap">
+            <span style="color:#0F1218;font:700 13px/1.2 'Plus Jakarta Sans',sans-serif">{{ g.role }}</span>
+            <span style="background:{{ g.tagBg }};color:{{ g.tagInk }};font:700 9.5px/1 'JetBrains Mono',monospace;padding:5px 7px;border-radius:6px">{{ g.surface }}</span>
+            <span style="margin-left:auto;color:#8A91A0;font:500 11px/1 'Plus Jakarta Sans',sans-serif">{{ g.scope }}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1px;background:rgba(15,18,24,.06)">
+            <sc-for list="{{ g.screens }}" as="s" hint-placeholder-count="4">
+              <div style="background:#fff;padding:13px 15px">
+                <div style="color:#0F1218;font:700 11.5px/1.3 'Plus Jakarta Sans',sans-serif">{{ s.name }}</div>
+                <div style="color:#98A0AE;font:500 10px/1.4 'JetBrains Mono',monospace;margin-top:5px">{{ s.route }}</div>
+                <div style="color:#8A91A0;font:500 10.5px/1.5 'Plus Jakarta Sans',sans-serif;margin-top:6px">{{ s.note }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">03 · CORE ENTITIES</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Shapes the screens actually read</div>
+    <div style="color:#6B7280;font:500 12.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:8px;max-width:680px">Indicative, not final DDL — every row carries <span style="font:500 11.5px/1 'JetBrains Mono',monospace;color:#4F46E5">tenant_id</span> and <span style="font:500 11.5px/1 'JetBrains Mono',monospace;color:#4F46E5">branch_id</span>, and every write carries <span style="font:500 11.5px/1 'JetBrains Mono',monospace;color:#4F46E5">actor_id</span> for the audit trail.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:20px">
+      <sc-for list="{{ entities }}" as="e" hint-placeholder-count="8">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:16px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="color:#0F1218;font:700 12.5px/1.2 'Plus Jakarta Sans',sans-serif">{{ e.name }}</span>
+            <span style="margin-left:auto;background:{{ e.tagBg }};color:{{ e.tagInk }};font:700 9px/1 'JetBrains Mono',monospace;padding:4px 6px;border-radius:5px">{{ e.tag }}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:12px">
+            <sc-for list="{{ e.fields }}" as="f" hint-placeholder-count="5">
+              <div style="display:flex;gap:10px;align-items:baseline">
+                <span style="color:#3D4453;font:500 11px/1.5 'JetBrains Mono',monospace;flex:1">{{ f.k }}</span>
+                <span style="color:#98A0AE;font:500 10px/1.5 'JetBrains Mono',monospace">{{ f.t }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="color:#8A91A0;font:500 10.5px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:12px">{{ e.note }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">04 · PERMISSION MATRIX</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Default presets · schools clone and tighten</div>
+    <div style="overflow-x:auto;margin-top:20px">
+      <div style="min-width:640px">
+        <div style="display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr));gap:8px;padding:0 4px 10px">
+          <div></div>
+          <sc-for list="{{ permRoles }}" as="r" hint-placeholder-count="5">
+            <div style="color:#8A91A0;font:600 9.5px/1.3 'JetBrains Mono',monospace;letter-spacing:.04em;text-align:center">{{ r }}</div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <sc-for list="{{ permMatrix }}" as="row" hint-placeholder-count="9">
+            <div style="display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr));gap:8px;align-items:center">
+              <div style="color:#3D4453;font:600 11.5px/1.3 'Plus Jakarta Sans',sans-serif;padding-left:4px">{{ row.module }}</div>
+              <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="5">
+                <div style="{{ c.style }}">{{ c.v }}</div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">05 · API SURFACE</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Endpoints each screen needs to be real</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:20px">
+      <sc-for list="{{ endpoints }}" as="e" hint-placeholder-count="10">
+        <div style="display:flex;align-items:center;gap:12px;border:1px solid rgba(15,18,24,.07);border-radius:13px;padding:12px 14px;flex-wrap:wrap">
+          <span style="{{ e.verbStyle }}">{{ e.verb }}</span>
+          <span style="color:#0F1218;font:500 11.5px/1.4 'JetBrains Mono',monospace;flex:1;min-width:220px">{{ e.path }}</span>
+          <span style="color:#8A91A0;font:500 11px/1.45 'Plus Jakarta Sans',sans-serif;flex:1;min-width:200px">{{ e.note }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="color:#98A0AE;font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:16px">All AI endpoints return a proposal plus its evidence and a <span style="font:500 11px/1 'JetBrains Mono',monospace;color:#4F46E5">confirm_required: true</span> flag. The client must not present AI output as committed until a named user confirms.</div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">06 · BUILD ORDER</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Four slices, each demo-able on its own</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px">
+      <sc-for list="{{ phases }}" as="p" hint-placeholder-count="4">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:16px;display:flex;gap:16px;flex-wrap:wrap">
+          <div style="width:150px;flex:none">
+            <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">{{ p.tag }}</div>
+            <div style="color:#0F1218;font:700 13px/1.3 'Plus Jakarta Sans',sans-serif;margin-top:8px">{{ p.name }}</div>
+            <div style="color:#98A0AE;font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:5px">{{ p.weeks }}</div>
+          </div>
+          <div style="flex:1;min-width:240px">
+            <div style="color:#3D4453;font:500 12px/1.65 'Plus Jakarta Sans',sans-serif">{{ p.what }}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:11px">
+              <sc-for list="{{ p.screens }}" as="s" hint-placeholder-count="4">
+                <span style="background:#F4F5F7;color:#3D4453;font:600 10.5px/1 'Plus Jakarta Sans',sans-serif;padding:7px 10px;border-radius:14px">{{ s }}</span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="width:200px;flex:none">
+            <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">DONE WHEN</div>
+            <div style="color:#3D4453;font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:8px">{{ p.done }}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">07 · OPEN QUESTIONS FOR THE TEAM</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Design assumed an answer — confirm or correct it</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:20px">
+      <sc-for list="{{ questions }}" as="q" hint-placeholder-count="6">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:16px">
+          <div style="color:#0F1218;font:700 12.5px/1.4 'Plus Jakarta Sans',sans-serif">{{ q.q }}</div>
+          <div style="color:#8A91A0;font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:9px">Design assumes: {{ q.assumed }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1240,&quot;height&quot;:1000}}">
+const LV = { W: ["Write", "#E4E1FB", "#4F46E5"], R: ["Read", "#D9EDF9", "#1E6C99"], A: ["Approve", "#EAF4CE", "#5E7A15"], N: ["—", "#F4F5F7", "#98A0AE"], O: ["Own", "#FFE6D8", "#B5561F"] };
+
+class Component extends DCLogic {
+  renderVals() {
+    const cell = k => ({ v: LV[k][0],
+      style: "text-align:center;background:" + LV[k][1] + ";color:" + LV[k][2] + ";font:700 10.5px/1 'Plus Jakarta Sans',sans-serif;padding:9px 6px;border-radius:9px" });
+    const verb = v => ({ GET: "#4F46E5", POST: "#1E7A4E", PATCH: "#95601A", DELETE: "#C0372C" }[v]);
+
+    return {
+      rules: [
+        { k: "Multi-tenant by row, not by database", v: "Every table carries tenant_id + branch_id. No query runs without a tenant scope; the group console aggregates across branch_id within one tenant." },
+        { k: "AI proposes, a human commits", v: "Marks, money and student records never write from a model. AI responses carry evidence and confirm_required; the UI shows a named confirmer." },
+        { k: "Roles are school-authored", v: "We ship presets. Schools clone and tighten per module, with field-level read/write and class or branch scope." },
+        { k: "Offline-first mobile", v: "Attendance, homework, content and chat queue locally with a sync log. Server must accept idempotent replays with client timestamps." },
+        { k: "Money flows through escrow", v: "Marketplace payments land in a nodal account; commission books to platform, balance settles to vendor on a cycle. Never vendor-direct." },
+        { k: "Everything is auditable", v: "Every write emits an audit event (actor, before, after, reason). One-click full tenant export must be possible at any time." }
+      ],
+      screenMap: [
+        { role: "Super admin (platform)", surface: "WEB", scope: "All tenants · no student data", tagBg: "#E4E1FB", tagInk: "#4F46E5",
+          screens: [
+            { name: "Schools & billing", route: "/platform/tenants", note: "MRR, plans, health, impersonate (logged)" },
+            { name: "Support & adoption", route: "/platform/support", note: "Tickets, health scores, sandbox reset" },
+            { name: "Vendor marketplace", route: "/platform/vendors", note: "KYC approval, commission, payout split" },
+            { name: "Careers network", route: "/platform/careers", note: "Postings across schools, candidate pool" },
+            { name: "Platform audit", route: "/platform/audit", note: "Cross-tenant admin actions" }
+          ] },
+        { role: "Group / franchise", surface: "WEB", scope: "One tenant · all branches", tagBg: "#EAF4CE", tagInk: "#5E7A15",
+          screens: [
+            { name: "Benchmarking", route: "/group/benchmark", note: "Metric switch, per-branch comparison" },
+            { name: "Consolidated finance", route: "/group/finance", note: "Billed vs collected per branch, group P&L" },
+            { name: "Policy push-down", route: "/group/policies", note: "Template → branch selection → push, overrides" },
+            { name: "Shared teacher pool", route: "/group/pool", note: "Lend staff, vacancies, group hiring" }
+          ] },
+        { role: "School admin", surface: "WEB", scope: "One branch (or all, by role)", tagBg: "#FFE6D8", tagInk: "#B5561F",
+          screens: [
+            { name: "Dashboard", route: "/dash", note: "KPIs, chart, AI alerts, approvals, transport" },
+            { name: "Student records", route: "/students", note: "Search, filter chips, row → profile" },
+            { name: "Student 360 profile", route: "/students/:id", note: "Risk score + reasons, mastery heat, next actions" },
+            { name: "Admissions", route: "/admissions", note: "Stage filter, advance applicant" },
+            { name: "Finance", route: "/finance", note: "Collection donut, default risk, settlements" },
+            { name: "Store & orders", route: "/store", note: "Approved catalog, cart, publish bundles" },
+            { name: "AI Exam Studio", route: "/exams/studio", note: "5-step wizard, difficulty mix, outputs" },
+            { name: "Smart Transport", route: "/transport", note: "Route select, timeline, safety signals" },
+            { name: "Smart LMS", route: "/lms", note: "Library tabs + classroom channel" },
+            { name: "Attendance", route: "/attendance", note: "Toggle roster, submit" },
+            { name: "Timetable", route: "/timetable", note: "Grid, gaps, substitute ranking, re-solve" },
+            { name: "Staff, HR & payroll", route: "/staff", note: "Register, run payroll, leave approvals" },
+            { name: "Teacher appraisal", route: "/appraisal", note: "ERP evidence + 5 competencies" },
+            { name: "Hiring", route: "/hiring", note: "Own postings, 4-stage pipeline" },
+            { name: "Certificates", route: "/certificates", note: "Type + student → preview → numbered issue" },
+            { name: "Library & inventory", route: "/library", note: "Search, issue/return, overdue, assets" },
+            { name: "Facilities & hostel", route: "/facilities", note: "Bed grid allotment, maintenance, spaces" },
+            { name: "Events & calendar", route: "/events", note: "Month grid, publish to apps" },
+            { name: "Alumni & donations", route: "/alumni", note: "Campaigns, donations, give-back" },
+            { name: "Roles & audit", route: "/governance", note: "Permission designer, chains, audit trail" }
+          ] },
+        { role: "Teacher", surface: "WEB · MOBILE", scope: "Own classes", tagBg: "#D9EDF9", tagInk: "#1E6C99",
+          screens: [
+            { name: "My classes / attendance", route: "/t/classes", note: "Same attendance component, teacher scope" },
+            { name: "Exam Studio (teacher)", route: "/t/exams", note: "Review + regenerate, HOD sign-off gate" },
+            { name: "Mobile · today", route: "/m/t/today", note: "Periods, sign-off queue, offline queue" },
+            { name: "Mobile · attendance", route: "/m/t/attendance", note: "Pre-filled from bus boarding" },
+            { name: "Mobile · homework", route: "/m/t/homework", note: "Grade, OCR confirm, post" }
+          ] },
+        { role: "Parent / student", surface: "MOBILE", scope: "Own child / own record", tagBg: "#E4E1FB", tagInk: "#4F46E5",
+          screens: [
+            { name: "Parent · home", route: "/m/p/home", note: "Bus strip, today, homework, fees" },
+            { name: "Parent · bus", route: "/m/p/bus", note: "Live ETA, stops, alert rules" },
+            { name: "Parent · fees", route: "/m/p/fees", note: "Invoice breakdown, receipts, concessions" },
+            { name: "Parent · chat", route: "/m/p/chat", note: "Teacher threads, notices, PTM booking" },
+            { name: "Student · today / practice", route: "/m/s/*", note: "Strengths, homework, AI practice set" }
+          ] },
+        { role: "Vendor / candidate / public", surface: "WEB", scope: "Own data only", tagBg: "#F0F1F5", tagInk: "#5A6273",
+          screens: [
+            { name: "Vendor catalog", route: "/v/catalog", note: "SKUs, approval state, restock" },
+            { name: "Vendor orders", route: "/v/orders", note: "Mark shipped → settlement cycle" },
+            { name: "Vendor payouts & KYC", route: "/v/payouts", note: "Statements, next payout, compliance" },
+            { name: "Candidate jobs", route: "/c/jobs", note: "Network postings, one-tap apply" },
+            { name: "Public admissions", route: "/:school/admissions", note: "Enquiry → Admissions stage 1" },
+            { name: "Public careers / store", route: "/:school/careers", note: "Public postings, parent-facing store" }
+          ] }
+      ],
+      entities: [
+        { name: "tenant", tag: "PLATFORM", tagBg: "#E4E1FB", tagInk: "#4F46E5",
+          fields: [{ k: "id, slug", t: "uuid, text" }, { k: "plan, mrr_paise", t: "enum, bigint" }, { k: "student_cap", t: "int" }, { k: "modules_enabled", t: "jsonb" }, { k: "health_score", t: "int" }],
+          note: "slug drives the login subdomain; modules_enabled gates nav." },
+        { name: "branch", tag: "TENANT", tagBg: "#EAF4CE", tagInk: "#5E7A15",
+          fields: [{ k: "id, tenant_id", t: "uuid" }, { k: "name, address", t: "text" }, { k: "board, grading_scale", t: "enum, jsonb" }, { k: "policy_overrides", t: "jsonb" }],
+          note: "policy_overrides records deviation from a group push." },
+        { name: "student", tag: "CORE", tagBg: "#FFE6D8", tagInk: "#B5561F",
+          fields: [{ k: "id, admission_no", t: "uuid, text" }, { k: "class_id, section", t: "uuid, text" }, { k: "guardians[]", t: "jsonb" }, { k: "transport_route_id", t: "uuid?" }, { k: "status", t: "enum" }],
+          note: "Field-level ACL: medical and counsellor notes are separately gated." },
+        { name: "attendance_mark", tag: "OFFLINE", tagBg: "#D9EDF9", tagInk: "#1E6C99",
+          fields: [{ k: "student_id, period_id", t: "uuid" }, { k: "state", t: "enum(present|absent|late)" }, { k: "source", t: "enum(teacher|rfid|bus)" }, { k: "client_ts, synced_at", t: "timestamptz" }, { k: "idempotency_key", t: "text" }],
+          note: "Replays must be idempotent; bus boarding pre-fills but teacher wins." },
+        { name: "invoice / payment", tag: "MONEY", tagBg: "#EAF4CE", tagInk: "#5E7A15",
+          fields: [{ k: "heads[], instalment_no", t: "jsonb, int" }, { k: "amount_paise, due_on", t: "bigint, date" }, { k: "concessions[]", t: "jsonb" }, { k: "gateway_ref, escrow_state", t: "text, enum" }],
+          note: "Marketplace orders and hostel/transport fees post to the same ledger." },
+        { name: "role_grant", tag: "ACCESS", tagBg: "#E4E1FB", tagInk: "#4F46E5",
+          fields: [{ k: "user_id, role_id", t: "uuid" }, { k: "module, level", t: "text, enum(N|R|W|A)" }, { k: "scope", t: "jsonb(class|branch|all)" }, { k: "field_mask", t: "jsonb" }],
+          note: "The permission designer writes rows here; every API check reads them." },
+        { name: "ai_proposal", tag: "AI", tagBg: "#FFE6D8", tagInk: "#B5561F",
+          fields: [{ k: "kind", t: "enum(risk|paper|ocr|route|nudge)" }, { k: "payload, evidence[]", t: "jsonb" }, { k: "confidence", t: "numeric" }, { k: "confirmed_by, confirmed_at", t: "uuid?, ts?" }],
+          note: "Nothing downstream reads a proposal until confirmed_by is set." },
+        { name: "audit_event", tag: "GOVERNANCE", tagBg: "#F0F1F5", tagInk: "#5A6273",
+          fields: [{ k: "actor_id, actor_role", t: "uuid, text" }, { k: "entity, entity_id", t: "text, uuid" }, { k: "before, after", t: "jsonb" }, { k: "reason, ip", t: "text, inet" }],
+          note: "Written on every mutation, including impersonation start/stop." }
+      ],
+      permRoles: ["Class teacher", "HOD", "Accounts", "Transport", "Principal"],
+      permMatrix: [
+        { module: "Student records", cells: [cell("R"), cell("R"), cell("R"), cell("R"), cell("W")] },
+        { module: "Attendance", cells: [cell("W"), cell("R"), cell("N"), cell("R"), cell("W")] },
+        { module: "Exams & grading", cells: [cell("W"), cell("A"), cell("N"), cell("N"), cell("A")] },
+        { module: "Fee structure", cells: [cell("N"), cell("N"), cell("W"), cell("N"), cell("A")] },
+        { module: "Invoicing & payments", cells: [cell("N"), cell("N"), cell("W"), cell("N"), cell("A")] },
+        { module: "AI student insights", cells: [cell("R"), cell("R"), cell("N"), cell("N"), cell("W")] },
+        { module: "Smart LMS", cells: [cell("W"), cell("A"), cell("N"), cell("N"), cell("A")] },
+        { module: "Transport", cells: [cell("R"), cell("N"), cell("R"), cell("W"), cell("W")] },
+        { module: "Roles & audit", cells: [cell("N"), cell("N"), cell("N"), cell("N"), cell("W")] }
+      ],
+      endpoints: [
+        { verb: "GET", path: "/api/v1/dash/summary?branch=:id&term=:id", note: "KPIs, chart series, alert + approval counts" }
+      ].slice(0, 0).concat([
+        { verb: "GET", path: "/api/v1/dash/summary?branch=:id&term=:id", note: "KPIs, chart series, alert + approval counts" },
+        { verb: "GET", path: "/api/v1/students?q=&class=&risk=&page=", note: "Student list with server-side filter chips" },
+        { verb: "GET", path: "/api/v1/students/:id/insights", note: "Risk score, reasons, mastery matrix, proposals" },
+        { verb: "POST", path: "/api/v1/attendance/batch", note: "Offline replay; idempotency_key required" },
+        { verb: "POST", path: "/api/v1/exams/papers/:id/generate", note: "Returns draft items + blueprint match, unconfirmed" },
+        { verb: "PATCH", path: "/api/v1/ai/proposals/:id/confirm", note: "The only path that commits AI output" },
+        { verb: "POST", path: "/api/v1/approvals/:id/decide", note: "Approve/decline with reason → audit_event" },
+        { verb: "GET", path: "/api/v1/transport/routes/:id/live", note: "SSE or poll; positions, ETA, safety flags" },
+        { verb: "POST", path: "/api/v1/marketplace/orders/:id/ship", note: "Vendor action; releases into settlement" },
+        { verb: "POST", path: "/api/v1/platform/tenants/:id/impersonate", note: "Time-boxed, logged, visible to the school" },
+        { verb: "GET", path: "/api/v1/audit?entity=&actor=&from=&to=", note: "Searchable trail behind the governance screen" },
+        { verb: "POST", path: "/api/v1/public/:school/enquiries", note: "Public form → Admissions stage 1, rate-limited" }
+      ]).map(e => ({ ...e,
+        verbStyle: "background:" + verb(e.verb) + ";color:#fff;font:700 9.5px/1 'JetBrains Mono',monospace;padding:6px 8px;border-radius:6px;min-width:52px;text-align:center" })),
+      phases: [
+        { tag: "SLICE 1", name: "Tenant spine", weeks: "~4 weeks",
+          what: "Auth with tenant slug, role grants, students, classes, attendance and the admin dashboard. No AI, no money.",
+          screens: ["Sign in", "Dashboard", "Student records", "Attendance", "Roles & audit"],
+          done: "A school can be created, staff invited, and a week of attendance marked with an audit trail." },
+        { tag: "SLICE 2", name: "Money & records", weeks: "~5 weeks",
+          what: "Fee structure, invoicing, gateway with escrow, admissions pipeline, certificates, staff and payroll.",
+          screens: ["Finance", "Admissions", "Certificates", "Staff & payroll", "Public enquiry"],
+          done: "One term billed and collected end-to-end, with receipts and a TC issued." },
+        { tag: "SLICE 3", name: "Classroom & mobile", weeks: "~6 weeks",
+          what: "Timetable solver, exams and grading, LMS library plus classroom chat, parent/student/teacher apps with offline sync.",
+          screens: ["Timetable", "Exam Studio", "Smart LMS", "Parent app", "Student app", "Teacher app"],
+          done: "A term's papers, homework and results run through the system on phones with weak signal." },
+        { tag: "SLICE 4", name: "AI, transport, marketplace", weeks: "~7 weeks",
+          what: "Model gateway with proposal/confirm, student insights, OCR grading, live transport, vendor portal and settlements, group console.",
+          screens: ["Student 360", "Transport", "Vendor portal", "Group console", "Support desk"],
+          done: "AI flags reach teachers with evidence, buses track live, and a vendor gets paid on cycle." }
+      ],
+      questions: [
+        { q: "Is the fee gateway a nodal/escrow account we control, or does each school hold its own merchant account?", assumed: "Platform-held nodal account, so commission can be split at settlement." },
+        { q: "Who owns OCR answer-sheet accuracy liability when a teacher confirms a wrong score?", assumed: "The confirming teacher is the record of decision; we store the model's confidence and the image." },
+        { q: "Do parents get one login per family or per child?", assumed: "One login, multiple children, with a child switcher in the app header." },
+        { q: "Is cross-school LMS content moderated centrally by us or only by the uploading school?", assumed: "School admin approves for their own tenant; we moderate only what is marked public to the network." },
+        { q: "How long is impersonation valid, and does the school get notified live?", assumed: "Time-boxed to 60 minutes, logged, and visible in the school's own audit trail." },
+        { q: "Which languages ship first for UI and content?", assumed: "English + Hindi at launch, with the string layer ready for regional languages." }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

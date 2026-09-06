@@ -68,6 +68,18 @@ warns when you start something one of them blocks. Do not quietly assume a
 decision is settled — check `docs/adr/` for the ones that are, and why. The
 rejected option is recorded deliberately, so it is not re-argued every session.
 
+## The design documents
+
+`docs/design/` holds the canvases the product is specified by. Open a `.dc.html`
+in a browser; it renders standalone. The developer handoff is the one that
+settles arguments: non-negotiables, the screen map, entity shapes, the
+permission matrix and the open questions.
+
+`docs/design/README.md` also records **where this code and the handoff
+disagree**. Everything in that table was built while the documents were missing.
+Read it before extending anything it names — and when you fix one, delete the
+row rather than leaving a description of a problem that no longer exists.
+
 ## Work blocked by the outside world
 
 Some items cannot be built yet for reasons that have nothing to do with code —

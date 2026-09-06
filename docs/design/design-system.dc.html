@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;background:#EDEEF2;font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#4F46E5;text-decoration:none}a:hover{color:#3730A3}</style></helmet>
+
+<div style="max-width:1180px;margin:0 auto;padding:40px 26px 64px;display:flex;flex-direction:column;gap:26px">
+
+  <header style="display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap">
+    <div style="flex:1;min-width:280px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:32px;height:32px;border-radius:10px;background:#4F46E5;display:flex;align-items:center;justify-content:center;color:#fff;font:800 14px/1 'Plus Jakarta Sans',sans-serif">V</div>
+        <span style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">VIDYALAY ERP · DESIGN SYSTEM v0.1</span>
+      </div>
+      <div style="color:#0F1218;font:800 34px/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:-1px;margin-top:16px">Tokens, components and the rules behind them</div>
+      <div style="color:#6B7280;font:500 13.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:9px;max-width:640px;text-wrap:pretty">Extracted from the clickable prototype. Everything here is already in use across the ten roles — this page is the reference a dev team builds from, not a wish list.</div>
+    </div>
+    <a href="School ERP Prototype.dc.html" style="background:#0F1218;color:#fff;font:700 12.5px/1 'Plus Jakarta Sans',sans-serif;padding:13px 18px;border-radius:22px">Open the prototype →</a>
+  </header>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">01 · COLOR</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Ink ground, one indigo action, lime for AI</div>
+    <div style="color:#6B7280;font:500 12.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:8px;max-width:680px">Two surfaces (ink and paper), one action colour, one accent reserved for AI-proposed and platform-positive moments, four tinted module colours for wayfinding, and a fixed semantic set. Nothing else.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px">
+      <sc-for list="{{ colors }}" as="c" hint-placeholder-count="8">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:14px;overflow:hidden">
+          <div style="height:64px;background:{{ c.hex }};border-bottom:1px solid rgba(15,18,24,.06)"></div>
+          <div style="padding:12px">
+            <div style="color:#0F1218;font:700 11.5px/1.3 'Plus Jakarta Sans',sans-serif">{{ c.name }}</div>
+            <div style="color:#8A91A0;font:500 10px/1.4 'JetBrains Mono',monospace;margin-top:4px">{{ c.hex }}</div>
+            <div style="color:#98A0AE;font:500 10.5px/1.45 'Plus Jakarta Sans',sans-serif;margin-top:6px">{{ c.use }}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">02 · TYPE</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Plus Jakarta Sans for everything, JetBrains Mono for labels and ids</div>
+    <div style="display:flex;flex-direction:column;gap:14px;margin-top:20px">
+      <sc-for list="{{ typeScale }}" as="t" hint-placeholder-count="6">
+        <div style="display:flex;align-items:baseline;gap:18px;border-bottom:1px solid rgba(15,18,24,.06);padding-bottom:14px;flex-wrap:wrap">
+          <div style="width:150px;flex:none">
+            <div style="color:#0F1218;font:700 11.5px/1.3 'Plus Jakarta Sans',sans-serif">{{ t.name }}</div>
+            <div style="color:#8A91A0;font:500 10px/1.4 'JetBrains Mono',monospace;margin-top:4px">{{ t.spec }}</div>
+          </div>
+          <div style="flex:1;min-width:220px;color:#0F1218;{{ t.style }}">{{ t.sample }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="color:#98A0AE;font:500 11.5px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:16px">Numerals in KPIs and money always 800 weight with −0.5px tracking; mono is never used for body copy, only for ids, codes, timestamps and section labels.</div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">03 · COMPONENTS</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">The parts every screen is built from</div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:20px">
+
+      <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:18px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">BUTTONS · 20px radius pill</div>
+        <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px">
+          <div style="background:#0F1218;color:#fff;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px 18px;border-radius:20px">Primary</div>
+          <div style="border:1px solid rgba(15,18,24,.12);color:#3D4453;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px 18px;border-radius:20px">Secondary</div>
+          <div style="background:#D6F24B;color:#0F1218;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px 18px;border-radius:20px">On ink / AI</div>
+          <div style="background:#E9F6EF;color:#1E7A4E;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px 18px;border-radius:20px">Done ✓</div>
+          <div style="background:#F0F1F5;color:#98A0AE;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px 18px;border-radius:20px">Disabled</div>
+        </div>
+        <div style="color:#98A0AE;font:500 11px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:14px">Confirmed actions become their own done state in place — no toasts. Destructive actions are secondary, never red-filled.</div>
+      </div>
+
+      <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:18px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">STATUS PILLS · semantic pairs</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+          <sc-for list="{{ pills }}" as="p" hint-placeholder-count="6">
+            <span style="background:{{ p.bg }};color:{{ p.ink }};font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:6px 9px;border-radius:20px">{{ p.label }}</span>
+          </sc-for>
+        </div>
+        <div style="color:#98A0AE;font:500 11px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:14px">Tint background + full-strength ink of the same hue. Risk levels never appear as a single numeric score in student-facing views.</div>
+      </div>
+
+      <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:18px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">MODULE TILE · quick action</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px">
+          <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4">
+            <div style="background:{{ t.bg }};border-radius:16px;padding:14px">
+              <div style="width:34px;height:34px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:{{ t.ink }};font:800 12px/1 'Plus Jakarta Sans',sans-serif;margin-bottom:22px">{{ t.mark }}</div>
+              <div style="color:#0F1218;font:700 12.5px/1.25 'Plus Jakarta Sans',sans-serif">{{ t.title }}</div>
+              <div style="color:rgba(15,18,24,.55);font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:4px">{{ t.sub }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="color:#98A0AE;font:500 11px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:14px">Two-letter marks instead of icons — an ERP has 40+ modules and no icon set survives that honestly.</div>
+      </div>
+
+      <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:18px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">KPI CARD</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px">
+          <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="2">
+            <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:15px">
+              <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase">{{ k.label }}</div>
+              <div style="display:flex;align-items:baseline;gap:7px;margin-top:10px">
+                <span style="color:#0F1218;font:800 23px/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:-.5px">{{ k.value }}</span>
+                <span style="color:{{ k.tone }};font:700 11px/1 'Plus Jakarta Sans',sans-serif">{{ k.delta }}</span>
+              </div>
+              <div style="color:#98A0AE;font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:5px">{{ k.note }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="color:#98A0AE;font:500 11px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:14px">Every KPI carries a denominator or a comparison in the note line. A number alone is not a metric.</div>
+      </div>
+
+      <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:18px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">DATA ROW · click-through list</div>
+        <div style="margin-top:14px;border:1px solid rgba(15,18,24,.07);border-radius:13px;overflow:hidden">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+            <div style="display:flex;align-items:center;gap:11px;padding:12px;border-bottom:1px solid rgba(15,18,24,.05)">
+              <div style="width:30px;height:30px;flex:none;border-radius:9px;background:{{ r.bg }};display:flex;align-items:center;justify-content:center;color:#0F1218;font:700 10px/1 'Plus Jakarta Sans',sans-serif">{{ r.mark }}</div>
+              <div style="flex:1;min-width:0">
+                <div style="color:#0F1218;font:700 12px/1.3 'Plus Jakarta Sans',sans-serif">{{ r.title }}</div>
+                <div style="color:#8A91A0;font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">{{ r.meta }}</div>
+              </div>
+              <span style="background:{{ r.pillBg }};color:{{ r.pillInk }};font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:6px 9px;border-radius:20px">{{ r.pill }}</span>
+              <span style="color:#B4BAC6;font:700 13px/1 'Plus Jakarta Sans',sans-serif">›</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="color:#98A0AE;font:500 11px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:14px">Mark · title + meta · status · chevron. Whole row is the hit target; 44px minimum on mobile.</div>
+      </div>
+
+      <div style="border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:18px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">INK PANEL · live, AI or platform</div>
+        <div style="background:#0F1218;border-radius:16px;padding:16px;margin-top:14px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="width:7px;height:7px;border-radius:50%;background:#7BE38B"></span>
+            <span style="color:rgba(255,255,255,.55);font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.08em">TRANSPORT · LIVE</span>
+            <span style="margin-left:auto;color:#D6F24B;font:600 10.5px/1 'Plus Jakarta Sans',sans-serif">Fleet map →</span>
+          </div>
+          <div style="color:#fff;font:800 20px/1.15 'Plus Jakarta Sans',sans-serif;margin-top:14px">18/21</div>
+          <div style="color:rgba(255,255,255,.5);font:500 10.5px/1.35 'Plus Jakarta Sans',sans-serif;margin-top:5px">buses en route</div>
+        </div>
+        <div style="color:#98A0AE;font:500 11px/1.55 'Plus Jakarta Sans',sans-serif;margin-top:14px">Ink panels mark the three things that aren't ordinary records: live telemetry, AI output, and platform-side (our) data.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#0F1218;border-radius:20px;padding:24px">
+    <div style="color:rgba(255,255,255,.45);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">04 · TENANCY &amp; ROLE RULES</div>
+    <div style="color:#fff;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Who sees what, and what the UI must never do</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:20px">
+      <sc-for list="{{ tenancy }}" as="t" hint-placeholder-count="6">
+        <div style="background:rgba(255,255,255,.06);border-radius:14px;padding:16px">
+          <div style="color:#D6F24B;font:700 11px/1 'Plus Jakarta Sans',sans-serif">{{ t.who }}</div>
+          <div style="color:rgba(255,255,255,.75);font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:9px">{{ t.rule }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">05 · STATES</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">Every screen ships five states, not one</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:20px">
+      <sc-for list="{{ states }}" as="s" hint-placeholder-count="5">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:14px;padding:16px">
+          <div style="display:flex;align-items:center;gap:9px">
+            <span style="width:26px;height:26px;border-radius:8px;background:{{ s.bg }};color:{{ s.ink }};display:flex;align-items:center;justify-content:center;font:800 11px/1 'Plus Jakarta Sans',sans-serif">{{ s.mark }}</span>
+            <span style="color:#0F1218;font:700 12.5px/1.2 'Plus Jakarta Sans',sans-serif">{{ s.name }}</span>
+          </div>
+          <div style="color:#6B7280;font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:10px">{{ s.rule }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:20px;padding:24px">
+    <div style="color:#8A91A0;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">06 · LAYOUT &amp; SPACING</div>
+    <div style="color:#0F1218;font:700 19px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin-top:12px">238px rail, fluid main, 330px context column</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:20px">
+      <sc-for list="{{ layout }}" as="l" hint-placeholder-count="6">
+        <div style="border:1px solid rgba(15,18,24,.07);border-radius:14px;padding:16px">
+          <div style="color:#0F1218;font:700 12px/1.25 'Plus Jakarta Sans',sans-serif">{{ l.k }}</div>
+          <div style="color:#8A91A0;font:500 10px/1.4 'JetBrains Mono',monospace;margin-top:6px">{{ l.v }}</div>
+          <div style="color:#6B7280;font:500 11.5px/1.6 'Plus Jakarta Sans',sans-serif;margin-top:9px">{{ l.note }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1240,&quot;height&quot;:1000}}">
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      colors: [
+        { name: "Ink", hex: "#0F1218", use: "Sidebar, live/AI panels, primary buttons" },
+        { name: "Paper", hex: "#F4F5F7", use: "App canvas behind cards" },
+        { name: "Card", hex: "#FFFFFF", use: "Every record surface · 1px rgba(15,18,24,.07) border" },
+        { name: "Indigo 600", hex: "#4F46E5", use: "Active nav, links, primary data series" },
+        { name: "Lime", hex: "#D6F24B", use: "AI-proposed, CTA on ink, positive platform" },
+        { name: "Violet tint", hex: "#E4E1FB", use: "Academics module tint" },
+        { name: "Lime tint", hex: "#EAF4CE", use: "Exams / approved tint" },
+        { name: "Peach tint", hex: "#FFE6D8", use: "Finance / attention tint" },
+        { name: "Sky tint", hex: "#D9EDF9", use: "Operations / transport tint" },
+        { name: "Success", hex: "#1E7A4E", use: "Paid, verified, on time" },
+        { name: "Warning", hex: "#95601A", use: "Pending, delayed, hold" },
+        { name: "Danger", hex: "#C0372C", use: "Absent, failed, high risk" }
+      ],
+      typeScale: [
+        { name: "Page title", spec: "800 · 23–27px · −.5px", sample: "Good morning, Rekha", style: "font:800 25px/1.2 'Plus Jakarta Sans',sans-serif;letter-spacing:-.6px" },
+        { name: "Card title", spec: "700 · 15px", sample: "Attendance vs fee collection", style: "font:700 15px/1.2 'Plus Jakarta Sans',sans-serif" },
+        { name: "Metric", spec: "800 · 23px · −.5px", sample: "₹3.56 Cr", style: "font:800 23px/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:-.5px" },
+        { name: "Row title", spec: "700 · 12.5px", sample: "Aarav Khanna · 9-B", style: "font:700 12.5px/1.3 'Plus Jakarta Sans',sans-serif" },
+        { name: "Body / meta", spec: "500 · 11–12.5px", sample: "Maths mastery down 22% · 3 homeworks skipped", style: "font:500 12px/1.5 'Plus Jakarta Sans',sans-serif;color:#6B7280" },
+        { name: "Section label", spec: "Mono 600 · 10px · .08em", sample: "TRANSPORT · LIVE", style: "font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:#8A91A0" }
+      ],
+      pills: [
+        { label: "Paid", bg: "#E9F6EF", ink: "#1E7A4E" },
+        { label: "Pending", bg: "#FFF3E0", ink: "#95601A" },
+        { label: "High risk", bg: "#FDECEA", ink: "#C0372C" },
+        { label: "Selected", bg: "#E4E1FB", ink: "#4F46E5" },
+        { label: "Read", bg: "#D9EDF9", ink: "#1E6C99" },
+        { label: "Skipped", bg: "#F0F1F5", ink: "#5A6273" }
+      ],
+      tiles: [
+        { mark: "AD", title: "Admissions", sub: "42 open", bg: "#E4E1FB", ink: "#4F46E5" },
+        { mark: "EX", title: "Exam Studio", sub: "Due Fri", bg: "#EAF4CE", ink: "#5E7A15" },
+        { mark: "FE", title: "Fee run", sub: "₹1.26 Cr", bg: "#FFE6D8", ink: "#B5561F" },
+        { mark: "TT", title: "Timetable", sub: "4 subs", bg: "#D9EDF9", ink: "#1E6C99" }
+      ],
+      kpis: [
+        { label: "Attendance today", value: "94.2%", delta: "+1.8%", tone: "#1E7A4E", note: "1,735 of 1,842 present" },
+        { label: "At-risk students", value: "14", delta: "-2", tone: "#1E7A4E", note: "AI flagged, teacher review" }
+      ],
+      rows: [
+        { mark: "AK", title: "Aarav Khanna · 9-B", meta: "Maths mastery down 22%", pill: "High", pillBg: "#FDECEA", pillInk: "#C0372C", bg: "#E4E1FB" },
+        { mark: "RV", title: "Rohan Verma · 8-C", meta: "Low LMS engagement", pill: "Medium", pillBg: "#FFF3E0", pillInk: "#95601A", bg: "#EAF4CE" },
+        { mark: "MN", title: "Meera Nair · 10-A", meta: "Late submissions rising", pill: "Watch", pillBg: "#F0F1F5", pillInk: "#5A6273", bg: "#D9EDF9" }
+      ],
+      tenancy: [
+        { who: "Super admin (us)", rule: "Tenant metadata, billing and marketplace only. Opening a school's records requires impersonation, and impersonation is logged and visible to the school." },
+        { who: "Group / franchise", rule: "Every branch rolled up, but each branch keeps its own ledger, roles and student data. Group can push templates; branches may be allowed to override." },
+        { who: "School admin", rule: "Full scope inside one tenant. Builds its own roles — we ship presets, the school tightens them." },
+        { who: "Teacher", rule: "Own classes by default. Cross-branch access only when the group lends them. Every 1:1 with a student is logged and parent-visible." },
+        { who: "Parent / student", rule: "Own child or own record. Parents get softened AI wording; students see strengths and next steps, never a rank or a bare risk score." },
+        { who: "Vendor / candidate", rule: "Own orders, payouts or applications. Never any student, parent or staff record." }
+      ],
+      states: [
+        { mark: "1", name: "Loading", bg: "#E4E1FB", ink: "#4F46E5", rule: "Skeletons mirror the final layout so nothing shifts when data lands. No spinners on full pages." },
+        { mark: "2", name: "Empty", bg: "#EAF4CE", ink: "#5E7A15", rule: "Say what belongs here in the school's words, give one primary action, and an import path where it exists." },
+        { mark: "3", name: "Offline", bg: "#FFF3E0", ink: "#95601A", rule: "Content stays readable with a timestamp; writes queue on device and the banner counts them." },
+        { mark: "4", name: "Error", bg: "#FDECEA", ink: "#C0372C", rule: "State whether anything was written, show a copyable trace id, never blame the user's connection." },
+        { mark: "5", name: "No permission", bg: "#F0F1F5", ink: "#5A6273", rule: "Name the role and the module, offer a request that lands in the admin's queue, log the attempt." }
+      ],
+      layout: [
+        { k: "Nav rail", v: "238px fixed · ink", note: "Grouped by pillar; badge counts only for things needing a human." },
+        { k: "Content", v: "fluid · 24px gutter", note: "Cards reflow with minmax(0,1fr) — never a fixed page width." },
+        { k: "Context column", v: "280–330px", note: "Live, AI or approval content; drops below main under ~1100px." },
+        { k: "Radius", v: "10 / 14 / 18 / 20px", note: "Chips, inner cards, cards, pills. Nothing above 22px except phone frames." },
+        { k: "Spacing", v: "gap 9 / 14 / 18px", note: "Flex and grid gap only — never margins between siblings." },
+        { k: "Mobile", v: "390px frame · 44px targets", note: "Bottom tabs of four; ink header, paper body, one ink card per screen." }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

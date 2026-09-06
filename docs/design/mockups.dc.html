@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>body{margin:0;background:#EDEEF2;font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#4F46E5;text-decoration:none}a:hover{color:#3730A3}.dv-turn{padding:44px 48px 36px;border-bottom:1px solid rgba(15,18,24,.08)}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 22px}.dv-tid{font:600 10px "JetBrains Mono",monospace;padding:3px 7px;background:#0F1218;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 "Plus Jakarta Sans",sans-serif;color:#0F1218}.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px}.dv-oid{font:600 10.5px "JetBrains Mono",monospace;padding:3px 7px;background:rgba(15,18,24,.08);color:#0F1218;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11px/1.3 "Plus Jakarta Sans",sans-serif;color:rgba(15,18,24,.55)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(15,18,24,.08);border-radius:14px;box-shadow:0 2px 8px rgba(15,18,24,.06);overflow:hidden}.dv-opt:target .dv-oid{background:#4F46E5;color:#fff}.dv-next{margin:24px 0 0;font:12px/1.5 "Plus Jakarta Sans",sans-serif;color:rgba(15,18,24,.5)}</style></helmet>
+
+<section class="dv-turn" id="t2">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Two more screens in the <a class="dv-oid" href="#1a">1a</a> system</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a">
+<div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>AI Student Insights — 360° student profile (web, 1440)</div>
+<div class="dv-card" style="width:1440px;background:#F4F5F7;padding:0">
+
+  <div style="background:#fff;border-bottom:1px solid rgba(15,18,24,.07);padding:16px 30px;display:flex;align-items:center;gap:14px">
+    <div style="display:flex;align-items:center;gap:8px;color:#8A91A0;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif">
+      <span>AI Student Insights</span><span style="color:#C7CBD4">/</span><span>Class 9-B</span><span style="color:#C7CBD4">/</span><span style="color:#0F1218">Aarav Khanna</span>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:7px;background:#F4F5F7;border-radius:20px;padding:9px 13px">
+        <span style="width:6px;height:6px;border-radius:50%;background:#4F46E5"></span>
+        <span style="color:#3D4453;font:600 11px/1 'Plus Jakarta Sans',sans-serif">Teacher view · full access</span>
+      </div>
+      <div style="border:1px solid rgba(15,18,24,.12);border-radius:20px;padding:9px 14px;color:#3D4453;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">Parent summary</div>
+      <div style="background:#0F1218;border-radius:20px;padding:9px 15px;color:#fff;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">Log intervention</div>
+    </div>
+  </div>
+
+  <div style="padding:24px 30px 32px;display:grid;grid-template-columns:300px minmax(0,1fr) 316px;gap:20px;align-items:start">
+
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px">
+        <div style="display:flex;gap:14px;align-items:center">
+          <div style="width:62px;height:62px;flex:none;border-radius:18px;background:repeating-linear-gradient(135deg,#E4E6EC 0 6px,#F1F2F6 6px 12px);display:flex;align-items:center;justify-content:center;color:#8A91A0;font:500 8px/1 'JetBrains Mono',monospace">PHOTO</div>
+          <div style="min-width:0">
+            <div style="color:#0F1218;font:800 17px/1.2 'Plus Jakarta Sans',sans-serif;letter-spacing:-.3px">Aarav Khanna</div>
+            <div style="color:#8A91A0;font:500 11.5px/1.5 'Plus Jakarta Sans',sans-serif;margin-top:4px">9-B · Roll 24 · Adm 2019/0412</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:7px;margin-top:14px;flex-wrap:wrap">
+          <span style="background:#FDECEA;color:#C0372C;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:6px 9px;border-radius:20px">High risk · Maths</span>
+          <span style="background:#F0F1F5;color:#5A6273;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:6px 9px;border-radius:20px">Transport R-04</span>
+        </div>
+        <div style="height:1px;background:rgba(15,18,24,.08);margin:16px 0"></div>
+        <div style="display:flex;flex-direction:column;gap:11px">
+          <sc-for list="{{ profileRows }}" as="p" hint-placeholder-count="5">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="color:#8A91A0;font:500 11.5px/1 'Plus Jakarta Sans',sans-serif;flex:1">{{ p.k }}</span>
+              <span style="color:#0F1218;font:700 11.5px/1 'Plus Jakarta Sans',sans-serif">{{ p.v }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="background:#0F1218;border-radius:18px;padding:20px">
+        <div style="color:rgba(255,255,255,.5);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em;margin-bottom:14px">SIGNALS IN</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <sc-for list="{{ signals }}" as="s" hint-placeholder-count="5">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                <span style="color:#fff;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif;flex:1">{{ s.label }}</span>
+                <span style="color:rgba(255,255,255,.55);font:600 10.5px/1 'JetBrains Mono',monospace">{{ s.value }}</span>
+              </div>
+              <div style="height:5px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden">
+                <div style="height:100%;width:{{ s.pct }};border-radius:4px;background:{{ s.c }}"></div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="color:rgba(255,255,255,.4);font:500 10.5px/1.5 'Plus Jakarta Sans',sans-serif;margin-top:16px">Every flag is advisory and carries its evidence. Nothing is recorded until you confirm.</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+      <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px 22px">
+        <div style="display:flex;align-items:center;margin-bottom:16px">
+          <div>
+            <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">Topic mastery heatmap</div>
+            <div style="color:#8A91A0;font:500 11.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:3px">Question-level accuracy across Term 1–2</div>
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:12px">
+            <span style="color:#8A91A0;font:500 10.5px/1 'Plus Jakarta Sans',sans-serif">Shaky</span>
+            <div style="display:flex;gap:3px">
+              <span style="width:16px;height:9px;border-radius:2px;background:#FFD9C9"></span>
+              <span style="width:16px;height:9px;border-radius:2px;background:#F1EBBE"></span>
+              <span style="width:16px;height:9px;border-radius:2px;background:#D6F24B"></span>
+              <span style="width:16px;height:9px;border-radius:2px;background:#4F46E5"></span>
+            </div>
+            <span style="color:#8A91A0;font:500 10.5px/1 'Plus Jakarta Sans',sans-serif">Solid</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ heat }}" as="row" hint-placeholder-count="5">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:96px;flex:none;color:#3D4453;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif">{{ row.subject }}</div>
+              <div style="flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px">
+                <sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="12">
+                  <div style="height:28px;border-radius:6px;background:{{ c.c }}"></div>
+                </sc-for>
+              </div>
+              <div style="width:38px;text-align:right;color:#0F1218;font:700 11.5px/1 'Plus Jakarta Sans',sans-serif">{{ row.score }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(15,18,24,.08)">
+          <div style="flex:1;background:#FFF3EE;border-radius:12px;padding:12px">
+            <div style="color:#B5561F;font:700 10px/1 'JetBrains Mono',monospace;letter-spacing:.05em">NEVER ATTEMPTED</div>
+            <div style="color:#0F1218;font:600 12px/1.45 'Plus Jakarta Sans',sans-serif;margin-top:7px">Quadratic word problems · Trigonometric ratios</div>
+          </div>
+          <div style="flex:1;background:#F3F7E4;border-radius:12px;padding:12px">
+            <div style="color:#5E7A15;font:700 10px/1 'JetBrains Mono',monospace;letter-spacing:.05em">STRONGEST</div>
+            <div style="color:#0F1218;font:600 12px/1.45 'Plus Jakarta Sans',sans-serif;margin-top:7px">Chemical reactions · Indian polity · Geometry proofs</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px">
+        <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px 22px">
+          <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">Homework pattern</div>
+          <div style="color:#8A91A0;font:500 11.5px/1.4 'Plus Jakarta Sans',sans-serif">Submission timing, last 8 weeks</div>
+          <div style="display:flex;align-items:flex-end;gap:6px;height:128px;margin-top:18px;border-bottom:1px solid rgba(15,18,24,.08);padding-bottom:2px">
+            <sc-for list="{{ hw }}" as="h" hint-placeholder-count="8">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;height:100%">
+                <div style="height:{{ h.late }};background:#FF8A7A;border-radius:5px 5px 0 0"></div>
+                <div style="height:{{ h.last }};background:#F1EBBE"></div>
+                <div style="height:{{ h.early }};background:#4F46E5;border-radius:0 0 5px 5px"></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:14px;margin-top:12px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#4F46E5"></span><span style="color:#6B7280;font:500 10.5px/1 'Plus Jakarta Sans',sans-serif">Early</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#F1EBBE"></span><span style="color:#6B7280;font:500 10.5px/1 'Plus Jakarta Sans',sans-serif">Last minute</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:#FF8A7A"></span><span style="color:#6B7280;font:500 10.5px/1 'Plus Jakarta Sans',sans-serif">Late / missed</span></div>
+          </div>
+        </div>
+
+        <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px 22px">
+          <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">Learning style</div>
+          <div style="color:#8A91A0;font:500 11.5px/1.4 'Plus Jakarta Sans',sans-serif">Derived from LMS activity</div>
+          <div style="display:flex;flex-direction:column;gap:14px;margin-top:18px">
+            <sc-for list="{{ style }}" as="s" hint-placeholder-count="4">
+              <div>
+                <div style="display:flex;align-items:baseline;gap:8px">
+                  <span style="color:#3D4453;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif;flex:1">{{ s.k }}</span>
+                  <span style="color:#0F1218;font:700 12px/1 'Plus Jakarta Sans',sans-serif">{{ s.v }}</span>
+                </div>
+                <div style="height:6px;border-radius:4px;background:#F0F1F5;margin-top:7px;overflow:hidden">
+                  <div style="height:100%;width:{{ s.pct }};border-radius:4px;background:{{ s.c }}"></div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div style="background:linear-gradient(165deg,#4F46E5,#3A31BE);border-radius:18px;padding:20px">
+        <div style="color:rgba(255,255,255,.6);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">EARLY WARNING</div>
+        <div style="display:flex;align-items:flex-end;gap:9px;margin:14px 0 4px">
+          <span style="color:#fff;font:800 40px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-1.4px">72</span>
+          <span style="color:rgba(255,255,255,.65);font:600 12px/1 'Plus Jakarta Sans',sans-serif;padding-bottom:5px">/100 risk</span>
+        </div>
+        <div style="height:7px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden;margin:12px 0 16px"><div style="height:100%;width:72%;background:#D6F24B;border-radius:5px"></div></div>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4">
+            <div style="display:flex;gap:9px;align-items:flex-start">
+              <span style="width:5px;height:5px;border-radius:50%;background:#D6F24B;margin-top:6px;flex:none"></span>
+              <span style="color:rgba(255,255,255,.86);font:500 11.5px/1.45 'Plus Jakarta Sans',sans-serif">{{ r }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px">
+        <div style="display:flex;align-items:center;margin-bottom:13px">
+          <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">Next actions</div>
+          <span style="margin-left:auto;background:#EAF4CE;color:#5E7A15;font:700 9.5px/1 'JetBrains Mono',monospace;padding:5px 7px;border-radius:6px">AI PROPOSED</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{ actions }}" as="a" hint-placeholder-count="4">
+            <div style="border:1px solid rgba(15,18,24,.07);border-radius:13px;padding:12px">
+              <div style="color:#0F1218;font:700 12.5px/1.35 'Plus Jakarta Sans',sans-serif">{{ a.title }}</div>
+              <div style="color:#8A91A0;font:500 11px/1.45 'Plus Jakarta Sans',sans-serif;margin-top:4px">{{ a.meta }}</div>
+              <div style="display:flex;gap:7px;margin-top:11px">
+                <div style="flex:1;text-align:center;background:#0F1218;color:#fff;font:700 11px/1 'Plus Jakarta Sans',sans-serif;padding:9px;border-radius:18px;cursor:pointer">{{ a.cta }}</div>
+                <div style="width:34px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(15,18,24,.12);border-radius:18px;color:#8A91A0;font:700 12px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">✕</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="dv-opt" id="2b">
+<div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Parent app — home + live bus (mobile, 390)</div>
+<div style="display:flex;gap:24px;align-items:flex-start">
+
+  <div class="dv-card" style="width:390px;border-radius:34px;background:#F4F5F7;position:relative;overflow:hidden">
+    <div style="height:52px;background:#0F1218;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 8px">
+      <span style="color:#fff;font:700 12px/1 'Plus Jakarta Sans',sans-serif">9:41</span>
+      <div style="display:flex;gap:5px;align-items:center">
+        <span style="width:16px;height:9px;border-radius:2px;background:rgba(255,255,255,.55)"></span>
+        <span style="width:16px;height:9px;border-radius:2px;background:rgba(255,255,255,.55)"></span>
+        <span style="width:22px;height:10px;border-radius:3px;border:1.2px solid rgba(255,255,255,.55)"></span>
+      </div>
+    </div>
+
+    <div style="background:#0F1218;padding:14px 22px 26px;border-radius:0 0 26px 26px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:42px;height:42px;border-radius:14px;background:repeating-linear-gradient(135deg,#2A2F3A 0 6px,#343A47 6px 12px);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45);font:500 7px/1 'JetBrains Mono',monospace">PHOTO</div>
+        <div style="flex:1;min-width:0">
+          <div style="color:rgba(255,255,255,.5);font:500 11px/1.3 'Plus Jakarta Sans',sans-serif">Parent of</div>
+          <div style="color:#fff;font:700 15px/1.25 'Plus Jakarta Sans',sans-serif;margin-top:2px">Aarav Khanna · 9-B</div>
+        </div>
+        <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;position:relative">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6.5a4 4 0 018 0V10l1.2 2H2.8L4 10V6.5z" stroke="rgba(255,255,255,.8)" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          <span style="position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:#FF8A7A"></span>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:14px;margin-top:18px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="width:7px;height:7px;border-radius:50%;background:#7BE38B"></span>
+          <span style="color:rgba(255,255,255,.6);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.06em">BUS R-04 · LIVE</span>
+          <span style="margin-left:auto;color:#D6F24B;font:700 11px/1 'Plus Jakarta Sans',sans-serif">ETA 4 min</span>
+        </div>
+        <div style="height:74px;border-radius:12px;margin-top:12px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 7px,rgba(255,255,255,.04) 7px 14px);display:flex;align-items:center;justify-content:center">
+          <span style="color:rgba(255,255,255,.6);font:500 9px/1 'JetBrains Mono',monospace;letter-spacing:.06em">LIVE MAP · ROUTE R-04</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:12px">
+          <span style="color:#fff;font:600 11.5px/1.3 'Plus Jakarta Sans',sans-serif;flex:1">Boarded 8:12 AM · Palm Grove stop</span>
+          <span style="background:#D6F24B;color:#0F1218;font:700 10.5px/1 'Plus Jakarta Sans',sans-serif;padding:7px 11px;border-radius:16px">Track</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:20px 22px 96px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px">
+        <sc-for list="{{ mQuick }}" as="q" hint-placeholder-count="4">
+          <div style="background:{{ q.bg }};border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px">
+            <div style="width:32px;height:32px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:{{ q.ink }};font:800 11px/1 'Plus Jakarta Sans',sans-serif">{{ q.mark }}</div>
+            <span style="color:#0F1218;font:600 10.5px/1.2 'Plus Jakarta Sans',sans-serif;text-align:center">{{ q.label }}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:16px">
+        <div style="display:flex;align-items:center;margin-bottom:12px">
+          <span style="color:#0F1218;font:700 14px/1.2 'Plus Jakarta Sans',sans-serif">Today at school</span>
+          <span style="margin-left:auto;color:#4F46E5;font:600 11px/1 'Plus Jakarta Sans',sans-serif">Timetable</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:11px">
+          <sc-for list="{{ mToday }}" as="t" hint-placeholder-count="3">
+            <div style="display:flex;gap:11px;align-items:center">
+              <div style="width:46px;flex:none;color:#8A91A0;font:600 10.5px/1.3 'JetBrains Mono',monospace">{{ t.time }}</div>
+              <div style="width:3px;height:30px;border-radius:3px;background:{{ t.c }};flex:none"></div>
+              <div style="flex:1;min-width:0">
+                <div style="color:#0F1218;font:700 12px/1.3 'Plus Jakarta Sans',sans-serif">{{ t.title }}</div>
+                <div style="color:#8A91A0;font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">{{ t.meta }}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:16px">
+        <div style="display:flex;align-items:center;margin-bottom:12px">
+          <span style="color:#0F1218;font:700 14px/1.2 'Plus Jakarta Sans',sans-serif">Homework</span>
+          <span style="margin-left:auto;background:#FFF3E0;color:#95601A;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:5px 8px;border-radius:16px">1 pending</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <sc-for list="{{ mHw }}" as="h" hint-placeholder-count="3">
+            <div style="display:flex;align-items:center;gap:10px;border:1px solid rgba(15,18,24,.07);border-radius:13px;padding:11px">
+              <div style="width:30px;height:30px;flex:none;border-radius:9px;background:{{ h.bg }};display:flex;align-items:center;justify-content:center;color:#0F1218;font:700 10.5px/1 'Plus Jakarta Sans',sans-serif">{{ h.mark }}</div>
+              <div style="flex:1;min-width:0">
+                <div style="color:#0F1218;font:700 11.5px/1.3 'Plus Jakarta Sans',sans-serif">{{ h.title }}</div>
+                <div style="color:#8A91A0;font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">{{ h.due }}</div>
+              </div>
+              <span style="color:{{ h.tone }};font:700 10.5px/1 'Plus Jakarta Sans',sans-serif">{{ h.status }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="background:#0F1218;border-radius:18px;padding:16px">
+        <div style="display:flex;align-items:center;gap:9px">
+          <span style="color:rgba(255,255,255,.5);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.06em">FEES · TERM 2</span>
+          <span style="margin-left:auto;background:#FF8A7A;color:#0F1218;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:5px 8px;border-radius:16px">Due 12 Sep</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:12px">
+          <span style="color:#fff;font:800 24px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.6px">₹28,400</span>
+          <span style="color:rgba(255,255,255,.45);font:500 11px/1 'Plus Jakarta Sans',sans-serif">of ₹72,000 remaining</span>
+        </div>
+        <div style="height:6px;border-radius:4px;background:rgba(255,255,255,.14);margin:12px 0 14px;overflow:hidden"><div style="height:100%;width:61%;background:#D6F24B;border-radius:4px"></div></div>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1;text-align:center;background:#D6F24B;color:#0F1218;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px;border-radius:20px">Pay now</div>
+          <div style="flex:1;text-align:center;border:1px solid rgba(255,255,255,.16);color:#fff;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:12px;border-radius:20px">Receipts</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid rgba(15,18,24,.08);padding:11px 18px 22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px">
+      <sc-for list="{{ mTabs }}" as="t" hint-placeholder-count="5">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div style="width:22px;height:22px;border-radius:7px;background:{{ t.bg }}"></div>
+          <span style="color:{{ t.ink }};font:600 9.5px/1 'Plus Jakarta Sans',sans-serif">{{ t.label }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div class="dv-card" style="width:390px;border-radius:34px;background:#0F1218;position:relative;overflow:hidden">
+    <div style="height:52px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 8px">
+      <span style="color:#fff;font:700 12px/1 'Plus Jakarta Sans',sans-serif">9:41</span>
+      <div style="display:flex;gap:5px;align-items:center">
+        <span style="width:16px;height:9px;border-radius:2px;background:rgba(255,255,255,.55)"></span>
+        <span style="width:22px;height:10px;border-radius:3px;border:1.2px solid rgba(255,255,255,.55)"></span>
+      </div>
+    </div>
+    <div style="padding:8px 22px 0;display:flex;align-items:center;gap:12px">
+      <div style="width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:#fff;font:700 15px/1 'Plus Jakarta Sans',sans-serif">‹</div>
+      <div style="flex:1">
+        <div style="color:#fff;font:700 15px/1.2 'Plus Jakarta Sans',sans-serif">Route R-04 · Morning</div>
+        <div style="color:rgba(255,255,255,.45);font:500 11px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">Driver Suresh P. · Attendant Latha</div>
+      </div>
+    </div>
+    <div style="height:290px;margin:16px 22px 0;border-radius:20px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.13) 0 8px,rgba(255,255,255,.04) 8px 16px);position:relative;display:flex;align-items:center;justify-content:center">
+      <span style="color:rgba(255,255,255,.55);font:500 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.06em">LIVE GPS MAP PLACEHOLDER</span>
+      <div style="position:absolute;left:20px;bottom:20px;background:#fff;border-radius:14px;padding:11px 13px">
+        <div style="color:#8A91A0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.05em">NEXT STOP</div>
+        <div style="color:#0F1218;font:700 13px/1.25 'Plus Jakarta Sans',sans-serif;margin-top:5px">Gate 2 · 4 min</div>
+      </div>
+    </div>
+    <div style="background:#fff;margin-top:18px;border-radius:26px 26px 0 0;padding:20px 22px 26px;min-height:250px">
+      <div style="width:38px;height:4px;border-radius:3px;background:rgba(15,18,24,.14);margin:0 auto 18px"></div>
+      <div style="display:flex;align-items:center;margin-bottom:16px">
+        <span style="color:#0F1218;font:700 15px/1.2 'Plus Jakarta Sans',sans-serif">Ride timeline</span>
+        <span style="margin-left:auto;background:#E9F6EF;color:#1E7A4E;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:6px 9px;border-radius:16px">On board</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{ ride }}" as="r" hint-placeholder-count="4">
+          <div style="display:flex;gap:12px">
+            <div style="width:56px;flex:none;color:#8A91A0;font:600 10.5px/1.5 'JetBrains Mono',monospace;padding-top:1px">{{ r.time }}</div>
+            <div style="display:flex;flex-direction:column;align-items:center;flex:none;width:14px">
+              <span style="width:11px;height:11px;border-radius:50%;background:{{ r.dot }};border:2.5px solid #fff;box-shadow:0 0 0 1.5px {{ r.dot }}"></span>
+              <span style="flex:1;width:2px;background:#EAECF1;min-height:26px"></span>
+            </div>
+            <div style="flex:1;padding-bottom:18px">
+              <div style="color:#0F1218;font:700 12px/1.3 'Plus Jakarta Sans',sans-serif">{{ r.title }}</div>
+              <div style="color:#8A91A0;font:500 10.5px/1.45 'Plus Jakarta Sans',sans-serif;margin-top:3px">{{ r.meta }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:9px;margin-top:4px">
+        <div style="flex:1;text-align:center;background:#0F1218;color:#fff;font:700 12px/1 'Plus Jakarta Sans',sans-serif;padding:13px;border-radius:20px">Call attendant</div>
+        <div style="flex:none;padding:13px 16px;border:1px solid rgba(15,18,24,.12);border-radius:20px;color:#C0372C;font:700 12px/1 'Plus Jakarta Sans',sans-serif">SOS</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: "now the teacher web screens — attendance, Exam Studio, LMS classroom" · "student mobile app next" · "make <a class="dv-oid" href="#2b">2b</a> lighter — white header instead of ink"</p>
+</section>
+
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">School ERP · Admin Dashboard (web, 1440)</span></div>
+<div class="dv-opts">
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Ink sidebar · indigo primary · tinted pillar tiles</div>
+<div class="dv-card" style="width:1440px;display:flex;background:#F4F5F7">
+
+  <aside style="width:248px;flex:none;background:#0F1218;padding:26px 18px;display:flex;flex-direction:column;gap:26px;min-height:1020px">
+    <div style="display:flex;align-items:center;gap:11px;padding:0 8px">
+      <div style="width:34px;height:34px;border-radius:10px;background:#4F46E5;display:flex;align-items:center;justify-content:center;color:#fff;font:800 15px/1 'Plus Jakarta Sans',sans-serif">V</div>
+      <div>
+        <div style="color:#fff;font:800 15px/1.1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.2px">Vidyalay</div>
+        <div style="color:rgba(255,255,255,.4);font:500 10px/1.4 'JetBrains Mono',monospace;letter-spacing:.04em">ERP CORE</div>
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:11px 12px;display:flex;align-items:center;gap:10px;cursor:pointer" style-hover="background:rgba(255,255,255,.1)">
+      <div style="width:26px;height:26px;border-radius:7px;background:#D6F24B;display:flex;align-items:center;justify-content:center;color:#0F1218;font:800 11px/1 'Plus Jakarta Sans',sans-serif">GP</div>
+      <div style="flex:1;min-width:0">
+        <div style="color:#fff;font:600 12px/1.2 'Plus Jakarta Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Greenfield Public</div>
+        <div style="color:rgba(255,255,255,.42);font:500 10px/1.4 'Plus Jakarta Sans',sans-serif">Branch: Sector 59</div>
+      </div>
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4L5 6.5L7.5 4" stroke="rgba(255,255,255,.5)" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </div>
+
+    <nav style="display:flex;flex-direction:column;gap:3px">
+      <div style="color:rgba(255,255,255,.32);font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.1em;padding:0 10px 9px">OVERVIEW</div>
+      <div style="display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;background:#4F46E5;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.6" fill="#fff"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.6" fill="rgba(255,255,255,.55)"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.6" fill="rgba(255,255,255,.55)"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.6" fill="#fff"/></svg>
+        <span style="color:#fff;font:600 13px/1 'Plus Jakarta Sans',sans-serif">Dashboard</span>
+      </div>
+
+      <div style="color:rgba(255,255,255,.32);font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.1em;padding:18px 10px 9px">PILLARS</div>
+      <sc-for list="{{ nav }}" as="n" hint-placeholder-count="8">
+        <div style="display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;cursor:pointer" style-hover="background:rgba(255,255,255,.07)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3.4" stroke="rgba(255,255,255,.5)" stroke-width="1.3"/><circle cx="8" cy="8" r="2.1" fill="rgba(255,255,255,.5)"/></svg>
+          <span style="color:rgba(255,255,255,.68);font:500 13px/1 'Plus Jakarta Sans',sans-serif;flex:1">{{ n.label }}</span>
+          <sc-if value="{{ n.badge }}" hint-placeholder-val="{{ false }}">
+            <span style="background:#F2564B;color:#fff;font:700 9.5px/1 'Plus Jakarta Sans',sans-serif;padding:4px 6px;border-radius:20px">{{ n.badge }}</span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </nav>
+
+    <div style="margin-top:auto;background:linear-gradient(160deg,#4F46E5,#3B32C4);border-radius:16px;padding:16px;position:relative;overflow:hidden">
+      <div style="width:100%;height:56px;border-radius:10px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 6px,rgba(255,255,255,.05) 6px 12px);display:flex;align-items:center;justify-content:center;margin-bottom:12px">
+        <span style="color:rgba(255,255,255,.75);font:500 9px/1 'JetBrains Mono',monospace;letter-spacing:.06em">AI INSIGHTS ART</span>
+      </div>
+      <div style="color:#fff;font:700 13.5px/1.35 'Plus Jakarta Sans',sans-serif">AI Insights digest is ready</div>
+      <div style="color:rgba(255,255,255,.65);font:500 11px/1.45 'Plus Jakarta Sans',sans-serif;margin:5px 0 12px">14 students flagged this week</div>
+      <div style="background:#D6F24B;color:#0F1218;font:700 11.5px/1 'Plus Jakarta Sans',sans-serif;padding:9px 14px;border-radius:20px;display:inline-block;cursor:pointer">Review now</div>
+    </div>
+  </aside>
+
+  <main style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;gap:18px;padding:20px 28px;background:#fff;border-bottom:1px solid rgba(15,18,24,.07)">
+      <div style="flex:1;max-width:400px;display:flex;align-items:center;gap:10px;background:#F4F5F7;border:1px solid rgba(15,18,24,.06);border-radius:22px;padding:10px 14px">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.6" stroke="#98A0AE" stroke-width="1.4"/><path d="M10.6 10.6L14 14" stroke="#98A0AE" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span style="color:#98A0AE;font:500 12.5px/1 'Plus Jakarta Sans',sans-serif">Search students, staff, invoices, modules…</span>
+        <span style="margin-left:auto;color:#B4BAC6;font:500 10px/1 'JetBrains Mono',monospace">⌘K</span>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+        <div style="display:flex;align-items:center;gap:7px;background:#F4F5F7;border-radius:20px;padding:8px 12px;cursor:pointer">
+          <span style="color:#3D4453;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif">2026–27 · Term 2</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4L5 6.5L7.5 4" stroke="#6B7280" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </div>
+        <div style="position:relative;width:38px;height:38px;border-radius:12px;background:#F4F5F7;display:flex;align-items:center;justify-content:center;cursor:pointer">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6.5a4 4 0 018 0V10l1.2 2H2.8L4 10V6.5z" stroke="#3D4453" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.6 13.4a1.6 1.6 0 002.8 0" stroke="#3D4453" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span style="position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:#F2564B;border:1.5px solid #fff"></span>
+        </div>
+        <div style="width:1px;height:26px;background:rgba(15,18,24,.09)"></div>
+        <div style="display:flex;align-items:center;gap:10px;cursor:pointer">
+          <div style="width:38px;height:38px;border-radius:12px;background:repeating-linear-gradient(135deg,#E4E6EC 0 5px,#EFF1F5 5px 10px);display:flex;align-items:center;justify-content:center;font:700 12px/1 'Plus Jakarta Sans',sans-serif;color:#6B7280">RM</div>
+          <div>
+            <div style="color:#0F1218;font:700 12.5px/1.2 'Plus Jakarta Sans',sans-serif">Rekha Menon</div>
+            <div style="color:#8A91A0;font:500 10.5px/1.3 'Plus Jakarta Sans',sans-serif">Principal · Admin</div>
+          </div>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4L5 6.5L7.5 4" stroke="#6B7280" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </header>
+
+    <div style="padding:26px 28px 34px;display:flex;flex-direction:column;gap:20px">
+
+      <div style="display:flex;align-items:flex-end;gap:20px">
+        <div style="flex:1">
+          <div style="color:#0F1218;font:800 27px/1.2 'Plus Jakarta Sans',sans-serif;letter-spacing:-.6px">Good morning, Rekha</div>
+          <div style="color:#6B7280;font:500 13.5px/1.5 'Plus Jakarta Sans',sans-serif;margin-top:5px">Tuesday, 8 September · 1,842 students on roll · 3 items need your approval</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid rgba(15,18,24,.1);border-radius:22px;padding:11px 16px;cursor:pointer" style-hover="border-color:rgba(15,18,24,.24)">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.6v8.2M3.6 6.6L7 10l3.4-3.4M2 12h10" stroke="#3D4453" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span style="color:#3D4453;font:600 12.5px/1 'Plus Jakarta Sans',sans-serif">Export</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;background:#0F1218;border-radius:22px;padding:11px 18px;cursor:pointer" style-hover="background:#252A34">
+            <span style="color:#fff;font:600 12.5px/1 'Plus Jakarta Sans',sans-serif">Approvals</span>
+            <span style="background:#D6F24B;color:#0F1218;font:700 10.5px/1 'Plus Jakarta Sans',sans-serif;padding:4px 6px;border-radius:20px">3</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+        <sc-for list="{{ quick }}" as="q" hint-placeholder-count="4">
+          <div style="background:{{ q.bg }};border-radius:16px;padding:18px;cursor:pointer;position:relative;overflow:hidden" style-hover="transform:translateY(-2px)">
+            <div style="width:38px;height:38px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;font:800 13px/1 'Plus Jakarta Sans',sans-serif;color:{{ q.ink }};margin-bottom:32px">{{ q.mark }}</div>
+            <div style="color:#0F1218;font:700 14.5px/1.25 'Plus Jakarta Sans',sans-serif">{{ q.title }}</div>
+            <div style="color:rgba(15,18,24,.55);font:500 11.5px/1.45 'Plus Jakarta Sans',sans-serif;margin-top:4px">{{ q.sub }}</div>
+            <div style="position:absolute;top:18px;right:18px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center">
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M3 8L8 3M8 3H4.2M8 3v3.8" stroke="#0F1218" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:20px;align-items:start">
+
+        <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+            <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+              <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:16px;padding:16px">
+                <div style="color:#8A91A0;font:600 10.5px/1 'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase">{{ k.label }}</div>
+                <div style="display:flex;align-items:baseline;gap:7px;margin-top:11px">
+                  <span style="color:#0F1218;font:800 24px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-.5px">{{ k.value }}</span>
+                  <span style="color:{{ k.tone }};font:700 11.5px/1 'Plus Jakarta Sans',sans-serif">{{ k.delta }}</span>
+                </div>
+                <div style="color:#98A0AE;font:500 11px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:6px">{{ k.note }}</div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px 22px 18px">
+            <div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">
+              <div>
+                <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">Attendance vs fee collection</div>
+                <div style="color:#8A91A0;font:500 11.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:3px">Last 14 school days</div>
+              </div>
+              <div style="margin-left:auto;display:flex;align-items:center;gap:16px">
+                <div style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:3px;background:#4F46E5"></span><span style="color:#6B7280;font:600 11px/1 'Plus Jakarta Sans',sans-serif">Attendance</span></div>
+                <div style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:3px;background:#D6F24B"></span><span style="color:#6B7280;font:600 11px/1 'Plus Jakarta Sans',sans-serif">Fees paid</span></div>
+                <div style="display:flex;align-items:center;gap:6px;background:#F4F5F7;border-radius:18px;padding:7px 11px;cursor:pointer">
+                  <span style="color:#3D4453;font:600 11px/1 'Plus Jakarta Sans',sans-serif">Daily</span>
+                  <svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M2.5 4L5 6.5L7.5 4" stroke="#6B7280" stroke-width="1.4" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:10px;height:196px;padding-top:22px;border-bottom:1px solid rgba(15,18,24,.08)">
+              <sc-for list="{{ bars }}" as="b" hint-placeholder-count="14">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end">
+                  <div style="display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center;height:100%">
+                    <div style="width:11px;border-radius:5px 5px 0 0;background:{{ b.c1 }};height:{{ b.h1 }}"></div>
+                    <div style="width:11px;border-radius:5px 5px 0 0;background:{{ b.c2 }};height:{{ b.h2 }}"></div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:9px">
+              <sc-for list="{{ bars }}" as="b" hint-placeholder-count="14">
+                <div style="flex:1;text-align:center;color:#98A0AE;font:500 10px/1 'JetBrains Mono',monospace">{{ b.label }}</div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:20px">
+            <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px 22px">
+              <div style="display:flex;align-items:center;margin-bottom:14px">
+                <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">AI risk alerts</div>
+                <span style="margin-left:9px;background:#FDECEA;color:#C0372C;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:5px 8px;border-radius:20px">14 open</span>
+                <a href="#1a" style="margin-left:auto;color:#4F46E5;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif">View all</a>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ alerts }}" as="a" hint-placeholder-count="4">
+                  <div style="display:flex;align-items:center;gap:12px;padding:11px;border:1px solid rgba(15,18,24,.07);border-radius:13px" style-hover="background:#FAFAFC">
+                    <div style="width:34px;height:34px;flex:none;border-radius:10px;background:{{ a.bg }};display:flex;align-items:center;justify-content:center;color:#0F1218;font:700 11.5px/1 'Plus Jakarta Sans',sans-serif">{{ a.mark }}</div>
+                    <div style="min-width:0;flex:1">
+                      <div style="color:#0F1218;font:700 12.5px/1.3 'Plus Jakarta Sans',sans-serif">{{ a.name }}</div>
+                      <div style="color:#8A91A0;font:500 11px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">{{ a.reason }}</div>
+                    </div>
+                    <span style="background:{{ a.pillBg }};color:{{ a.pillInk }};font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:6px 9px;border-radius:20px;white-space:nowrap">{{ a.level }}</span>
+                    <div style="color:#B4BAC6;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">›</div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column">
+              <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">Fee collection</div>
+              <div style="color:#8A91A0;font:500 11.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:3px">Term 2 · ₹4.82 Cr billed</div>
+              <div style="align-self:center;position:relative;width:168px;height:168px;margin:16px 0 14px;border-radius:50%;background:conic-gradient(#4F46E5 0 74%,#D6F24B 74% 88%,#E7E9EF 88% 100%)">
+                <div style="position:absolute;inset:19px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center">
+                  <div style="color:#0F1218;font:800 30px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-1px">74%</div>
+                  <div style="color:#8A91A0;font:600 10.5px/1.3 'Plus Jakarta Sans',sans-serif;margin-top:4px">collected</div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:9px;margin-top:auto">
+                <sc-for list="{{ feeLegend }}" as="f" hint-placeholder-count="3">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="width:9px;height:9px;border-radius:3px;background:{{ f.c }}"></span>
+                    <span style="color:#6B7280;font:500 11.5px/1 'Plus Jakarta Sans',sans-serif;flex:1">{{ f.label }}</span>
+                    <span style="color:#0F1218;font:700 11.5px/1 'Plus Jakarta Sans',sans-serif">{{ f.value }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+          <div style="background:#0F1218;border-radius:18px;padding:20px;position:relative;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+              <span style="width:7px;height:7px;border-radius:50%;background:#7BE38B"></span>
+              <span style="color:rgba(255,255,255,.55);font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.08em">TRANSPORT · LIVE</span>
+              <a href="#1a" style="margin-left:auto;color:#D6F24B;font:600 11px/1 'Plus Jakarta Sans',sans-serif">Fleet map</a>
+            </div>
+            <div style="display:flex;gap:10px;margin-bottom:14px">
+              <div style="flex:1;background:rgba(255,255,255,.06);border-radius:12px;padding:12px">
+                <div style="color:#fff;font:800 20px/1 'Plus Jakarta Sans',sans-serif">18/21</div>
+                <div style="color:rgba(255,255,255,.5);font:500 10.5px/1.3 'Plus Jakarta Sans',sans-serif;margin-top:5px">buses en route</div>
+              </div>
+              <div style="flex:1;background:rgba(255,255,255,.06);border-radius:12px;padding:12px">
+                <div style="color:#fff;font:800 20px/1 'Plus Jakarta Sans',sans-serif">1,204</div>
+                <div style="color:rgba(255,255,255,.5);font:500 10.5px/1.3 'Plus Jakarta Sans',sans-serif;margin-top:5px">boarded today</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ buses }}" as="b" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.045);border-radius:11px;padding:10px 12px">
+                  <div style="color:#fff;font:700 11.5px/1 'JetBrains Mono',monospace;width:44px">{{ b.route }}</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="color:rgba(255,255,255,.85);font:500 11px/1.3 'Plus Jakarta Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ b.stop }}</div>
+                  </div>
+                  <span style="color:{{ b.tone }};font:700 10.5px/1 'Plus Jakarta Sans',sans-serif">{{ b.eta }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px">
+            <div style="display:flex;align-items:center;margin-bottom:13px">
+              <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">Needs approval</div>
+              <a href="#1a" style="margin-left:auto;color:#4F46E5;font:600 11.5px/1 'Plus Jakarta Sans',sans-serif">Queue</a>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:11px">
+              <sc-for list="{{ approvals }}" as="ap" hint-placeholder-count="3">
+                <div style="border:1px solid rgba(15,18,24,.07);border-radius:13px;padding:12px">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="background:{{ ap.bg }};color:{{ ap.ink }};font:700 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.04em;padding:5px 7px;border-radius:6px">{{ ap.tag }}</span>
+                    <span style="color:#98A0AE;font:500 10.5px/1 'Plus Jakarta Sans',sans-serif;margin-left:auto">{{ ap.age }}</span>
+                  </div>
+                  <div style="color:#0F1218;font:700 12.5px/1.35 'Plus Jakarta Sans',sans-serif;margin:9px 0 3px">{{ ap.title }}</div>
+                  <div style="color:#8A91A0;font:500 11px/1.45 'Plus Jakarta Sans',sans-serif">{{ ap.meta }}</div>
+                  <div style="display:flex;gap:7px;margin-top:11px">
+                    <div style="flex:1;text-align:center;background:#0F1218;color:#fff;font:700 11px/1 'Plus Jakarta Sans',sans-serif;padding:9px;border-radius:18px;cursor:pointer">Approve</div>
+                    <div style="flex:1;text-align:center;border:1px solid rgba(15,18,24,.12);color:#3D4453;font:700 11px/1 'Plus Jakarta Sans',sans-serif;padding:9px;border-radius:18px;cursor:pointer">Decline</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="background:#fff;border:1px solid rgba(15,18,24,.07);border-radius:18px;padding:20px">
+            <div style="display:flex;align-items:center;margin-bottom:13px">
+              <div style="color:#0F1218;font:700 15.5px/1.2 'Plus Jakarta Sans',sans-serif">Marketplace</div>
+              <span style="margin-left:9px;background:#E9F6EF;color:#1E7A4E;font:700 10px/1 'Plus Jakarta Sans',sans-serif;padding:5px 8px;border-radius:20px">₹2.4L settled</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <sc-for list="{{ orders }}" as="o" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:11px">
+                  <div style="width:34px;height:34px;flex:none;border-radius:10px;background:repeating-linear-gradient(135deg,#E4E6EC 0 5px,#F1F2F6 5px 10px)"></div>
+                  <div style="flex:1;min-width:0">
+                    <div style="color:#0F1218;font:700 12px/1.3 'Plus Jakarta Sans',sans-serif">{{ o.item }}</div>
+                    <div style="color:#8A91A0;font:500 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">{{ o.vendor }}</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div style="color:#0F1218;font:700 12px/1.3 'Plus Jakarta Sans',sans-serif">{{ o.amount }}</div>
+                    <div style="color:{{ o.tone }};font:600 10.5px/1.4 'Plus Jakarta Sans',sans-serif;margin-top:2px">{{ o.status }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</div>
+<p class="dv-next">Try next: "lock this style and build the teacher + parent mobile screens" · "show a lighter variant with a white sidebar" · "add the AI Exam Studio and Transport screens"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1560,&quot;height&quot;:1180}}">
+class Component extends DCLogic {
+  renderVals() {
+    const bars = [
+      [78,58],[86,44],[72,66],[92,52],[64,38],[88,74],[80,48],
+      [94,62],[70,42],[84,70],[76,54],[90,58],[68,46],[96,80]
+    ].map((p, i) => ({
+      h1: p[0] + "%", h2: p[1] + "%",
+      c1: i === 13 ? "#4F46E5" : "#C7C4F5",
+      c2: i === 13 ? "#D6F24B" : "#EDF3C9",
+      label: (i + 1)
+    }));
+    return {
+      nav: [
+        { label: "Academics" }, { label: "Administration" }, { label: "Finance" },
+        { label: "Engagement", badge: "6" }, { label: "Smart LMS" },
+        { label: "AI Exam Studio" }, { label: "AI Student Insights", badge: "14" },
+        { label: "Smart Transport" }, { label: "Vendor Marketplace" },
+        { label: "Careers Portal" }, { label: "Governance & Audit" }
+      ],
+      quick: [
+        { mark: "AD", title: "Admissions", sub: "42 applications open", bg: "#E4E1FB", ink: "#4F46E5" },
+        { mark: "EX", title: "Exam Studio", sub: "Term 2 papers due Fri", bg: "#EAF4CE", ink: "#5E7A15" },
+        { mark: "FE", title: "Fee run", sub: "₹1.26 Cr outstanding", bg: "#FFE6D8", ink: "#B5561F" },
+        { mark: "TT", title: "Timetable", sub: "4 substitutions today", bg: "#D9EDF9", ink: "#1E6C99" }
+      ],
+      kpis: [
+        { label: "Attendance today", value: "94.2%", delta: "+1.8%", tone: "#1E7A4E", note: "1,735 of 1,842 present" },
+        { label: "Fees collected", value: "₹3.56 Cr", delta: "+₹18L", tone: "#1E7A4E", note: "74% of Term 2 billing" },
+        { label: "Staff on leave", value: "7", delta: "+3", tone: "#C0372C", note: "4 substitutions unassigned" },
+        { label: "At-risk students", value: "14", delta: "-2", tone: "#1E7A4E", note: "AI flagged, teacher review" }
+      ],
+      alerts: [
+        { mark: "AK", name: "Aarav Khanna · 9-B", reason: "Maths mastery down 22% · 3 homeworks skipped", level: "High", bg: "#FFE6D8", pillBg: "#FDECEA", pillInk: "#C0372C" },
+        { mark: "IS", name: "Ishita Sharma · 11-A", reason: "Attendance 68% · repeated transport delays", level: "High", bg: "#E4E1FB", pillBg: "#FDECEA", pillInk: "#C0372C" },
+        { mark: "RV", name: "Rohan Verma · 8-C", reason: "Physics topic gaps · low LMS engagement", level: "Medium", bg: "#EAF4CE", pillBg: "#FFF3E0", pillInk: "#95601A" },
+        { mark: "MN", name: "Meera Nair · 10-A", reason: "Late submissions trending up this term", level: "Watch", bg: "#D9EDF9", pillBg: "#F0F1F5", pillInk: "#5A6273" }
+      ],
+      feeLegend: [
+        { c: "#4F46E5", label: "Collected", value: "₹3.56 Cr" },
+        { c: "#D6F24B", label: "In escrow / clearing", value: "₹0.67 Cr" },
+        { c: "#E7E9EF", label: "Outstanding", value: "₹0.59 Cr" }
+      ],
+      buses: [
+        { route: "R-04", stop: "Palm Grove → arriving Gate 2", eta: "4 min", tone: "#7BE38B" },
+        { route: "R-11", stop: "Sector 62 · traffic re-route", eta: "12 min", tone: "#FFD166" },
+        { route: "R-07", stop: "Nithari · 2 students unclaimed", eta: "Alert", tone: "#FF8A7A" }
+      ],
+      approvals: [
+        { tag: "FEE WAIVER", age: "2d", title: "Full concession · Sanya Gupta, 7-A", meta: "Requested by counsellor · ₹42,000 · sibling case", bg: "#FFE6D8", ink: "#B5561F" },
+        { tag: "MARKS FIX", age: "6h", title: "Term 1 Chemistry re-evaluation, 12-B", meta: "HOD verified · 3 students affected", bg: "#E4E1FB", ink: "#4F46E5" },
+        { tag: "PURCHASE", age: "1d", title: "Science lab consumables — Q3", meta: "Vendor: Nucleus Labs · ₹1,18,500", bg: "#EAF4CE", ink: "#5E7A15" }
+      ],
+      orders: [
+        { item: "Winter uniform bundle × 180", vendor: "Threadline Apparel", amount: "₹3.24L", status: "Fulfilled", tone: "#1E7A4E" },
+        { item: "Grade 6 book set × 96", vendor: "Sarvodaya Books", amount: "₹1.72L", status: "In transit", tone: "#95601A" },
+        { item: "Student insurance renewal", vendor: "SafeKid Cover", amount: "₹88,400", status: "Awaiting KYC", tone: "#C0372C" }
+      ],
+      bars,
+      profileRows: [
+        { k: "Attendance (term)", v: "82%" },
+        { k: "Overall average", v: "64%" },
+        { k: "Homework done", v: "71%" },
+        { k: "Fee status", v: "₹28,400 due" },
+        { k: "Guardian", v: "N. Khanna" }
+      ],
+      signals: [
+        { label: "Exams", value: "term 1–2", pct: "58%", c: "#D6F24B" },
+        { label: "Homework", value: "8 weeks", pct: "71%", c: "#4F46E5" },
+        { label: "Behaviour", value: "12 notes", pct: "46%", c: "#FF8A7A" },
+        { label: "LMS activity", value: "24 h", pct: "38%", c: "#7BE38B" },
+        { label: "Wellbeing & context", value: "3 flags", pct: "62%", c: "#FFD166" }
+      ],
+      heat: (() => {
+        const palette = ["#FFD9C9", "#F1EBBE", "#D6F24B", "#4F46E5"];
+        const rows = [
+          { subject: "Mathematics", score: "48%", seq: [0,0,1,0,2,1,0,0,1,0,2,1] },
+          { subject: "Science", score: "72%", seq: [2,3,2,1,3,2,3,1,2,3,2,2] },
+          { subject: "English", score: "76%", seq: [3,2,3,3,2,3,1,2,3,3,2,3] },
+          { subject: "Social Sc.", score: "81%", seq: [3,3,2,3,3,2,3,3,1,3,3,2] },
+          { subject: "Hindi", score: "66%", seq: [2,1,2,3,1,2,2,1,3,2,2,1] }
+        ];
+        return rows.map(r => ({ subject: r.subject, score: r.score, cells: r.seq.map(i => ({ c: palette[i] })) }));
+      })(),
+      hw: [[10,26,64],[14,30,56],[8,22,70],[22,34,44],[18,28,54],[30,38,32],[26,30,44],[34,40,26]]
+        .map(p => ({ late: p[0] + "%", last: p[1] + "%", early: p[2] + "%" })),
+      style: [
+        { k: "Prefers video over text", v: "68%", pct: "68%", c: "#4F46E5" },
+        { k: "Best study window · 8–10 PM", v: "high", pct: "82%", c: "#D6F24B" },
+        { k: "Consistency", v: "low", pct: "34%", c: "#FF8A7A" },
+        { k: "Replays on hard topics", v: "3.4×", pct: "58%", c: "#7BE38B" }
+      ],
+      reasons: [
+        "Maths topic mastery fell 22% since Term 1",
+        "3 homework submissions missed in 2 weeks",
+        "Attendance 82% with 6 late arrivals (transport R-04)",
+        "LMS time down 41% vs class median"
+      ],
+      actions: [
+        { title: "Assign remedial set · Quadratics", meta: "12 practice items from the bank, difficulty ramped", cta: "Assign" },
+        { title: "Parent conversation prompt", meta: "Study routine + late arrivals · script attached", cta: "Send draft" },
+        { title: "Recommend LMS content", meta: "3 videos on trigonometric ratios, 22 min total", cta: "Add to library" },
+        { title: "Counsellor referral", meta: "Optional · behaviour notes trending down", cta: "Refer" }
+      ],
+      mQuick: [
+        { mark: "AT", label: "Attendance", bg: "#E4E1FB", ink: "#4F46E5" },
+        { mark: "FE", label: "Fees", bg: "#FFE6D8", ink: "#B5561F" },
+        { mark: "RE", label: "Results", bg: "#EAF4CE", ink: "#5E7A15" },
+        { mark: "CH", label: "Chat", bg: "#D9EDF9", ink: "#1E6C99" }
+      ],
+      mToday: [
+        { time: "08:40", title: "Mathematics · Ch. 4 test", meta: "Ms. Bhatia · Room 204", c: "#4F46E5" },
+        { time: "10:20", title: "Science lab — practical", meta: "Mr. Iyer · Lab 2", c: "#D6F24B" },
+        { time: "14:00", title: "Basketball practice", meta: "Coach Rao · Court A", c: "#FFB4A2" }
+      ],
+      mHw: [
+        { mark: "MA", title: "Maths · Exercise 4.3", due: "Due today, 9 PM", status: "Pending", tone: "#C0372C", bg: "#FFE6D8" },
+        { mark: "SC", title: "Science · Lab record", due: "Submitted 8:02 AM", status: "Done", tone: "#1E7A4E", bg: "#EAF4CE" },
+        { mark: "EN", title: "English · Book review", due: "Graded · 18/20", status: "18/20", tone: "#4F46E5", bg: "#E4E1FB" }
+      ],
+      mTabs: [
+        { label: "Home", bg: "#4F46E5", ink: "#0F1218" },
+        { label: "Bus", bg: "#DDDEE6", ink: "#8A91A0" },
+        { label: "Fees", bg: "#DDDEE6", ink: "#8A91A0" },
+        { label: "Chat", bg: "#DDDEE6", ink: "#8A91A0" },
+        { label: "More", bg: "#DDDEE6", ink: "#8A91A0" }
+      ],
+      ride: [
+        { time: "08:04 AM", title: "Bus departed depot", meta: "21 students expected on this route", dot: "#4F46E5" },
+        { time: "08:12 AM", title: "Aarav boarded · Palm Grove", meta: "RFID verified · photo captured", dot: "#7BE38B" },
+        { time: "08:26 AM", title: "Traffic re-route · Sector 62", meta: "ETA pushed by 3 min, parents notified", dot: "#FFD166" },
+        { time: "08:44 AM", title: "Arriving Gate 2", meta: "Predicted · 18 of 21 on board", dot: "#DDDEE6" }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

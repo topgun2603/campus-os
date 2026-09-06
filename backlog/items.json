@@ -91,6 +91,13 @@
       "question": "What is the consent model for children's data (DPDP)?",
       "assumed": "School as consent collector",
       "owner": "TBD"
+    },
+    {
+      "id": "DEC-07",
+      "question": "Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant?",
+      "assumed": "OpenFGA, per ADR-0005, with role assignment staying in Postgres.",
+      "blocks_slice": 1,
+      "notes": "The handoff models permissions as columns on role_grant and says every API check reads them. ADR-0005 put them in OpenFGA specifically to avoid a dual write. Both cannot be true. field_mask is the sharpest test: field-level read masks are awkward in OpenFGA and trivial as a jsonb column, and S1-DAT-02 needs them."
     }
   ],
   "items": [
@@ -190,6 +197,39 @@
       "notes": "Audit write failure rolls back the mutation."
     },
     {
+      "id": "S1-DAT-09",
+      "slice": 1,
+      "area": "DAT",
+      "days": 2,
+      "title": "tenant and branch columns the handoff requires",
+      "deps": [
+        "S1-DAT-01"
+      ],
+      "notes": "tenant needs plan, mrr_paise, student_cap, modules_enabled jsonb and health_score; modules_enabled gates navigation, so it is an authorization input, not decoration. branch needs address, board, grading_scale and policy_overrides, the last recording deviation from a group push."
+    },
+    {
+      "id": "S1-OPS-01",
+      "slice": 1,
+      "area": "OPS",
+      "days": 3,
+      "title": "One-click full tenant export",
+      "deps": [
+        "S1-DAT-02"
+      ],
+      "notes": "A non-negotiable in the handoff: a school must be able to take everything it has, at any time, without asking. It is also the cheapest possible answer to a DPDP data-portability request, and the thing a school asks for first when deciding whether to trust a vendor."
+    },
+    {
+      "id": "S1-DAT-08",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "audit_event: actor_role, reason, and impersonation events",
+      "deps": [
+        "S1-DAT-04"
+      ],
+      "notes": "The handoff requires actor_role and reason on every event, and that impersonation start and stop are recorded. Neither column exists. actor_role matters because a role can be revoked - the trail must say what someone was acting as at the time, not what they hold now."
+    },
+    {
       "id": "S1-DAT-05",
       "slice": 1,
       "area": "DAT",
@@ -255,6 +295,17 @@
         "S1-DAT-03"
       ],
       "notes": "Encodes the handoff permission matrix: N/R/W/A per module, class or branch scope."
+    },
+    {
+      "id": "S1-API-08",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "Correct the permission matrix against the developer handoff",
+      "deps": [
+        "S1-API-03"
+      ],
+      "notes": "The handoff matrix is 5 roles - class teacher, HOD, accounts, transport, principal - over 9 modules, with Fee structure and Invoicing & payments separate, and 'Roles & audit' and 'AI student insights' as modules. authz/default-matrix.json invented 11 roles and 14 modules, has no HOD, and a test asserts audit must not be grantable, which the handoff contradicts. Accounts is W on money, not A: only the principal approves."
     },
     {
       "id": "S1-API-06",

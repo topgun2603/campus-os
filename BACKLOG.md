@@ -21,10 +21,11 @@ node scripts/backlog.mjs status
 | DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | open - assumed Shorebird from launch | TBD |
 | DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
+| DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | open - assumed OpenFGA, per ADR-0005, with role assignment staying in Postgres. | undefined |
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 28 items, 83 engineer-days
+Weeks 0-4 - 32 items, 90 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -39,12 +40,16 @@ Weeks 0-4 - 28 items, 83 engineer-days
 | `S1-DAT-02` | DAT | 3 | Student, class, section, guardian schema with field-level ACL columns | S1-DAT-01 |
 | `S1-DAT-03` | DAT | 4 | Row-Level Security policies and per-request tenant context | S1-DAT-01 |
 | `S1-DAT-04` | DAT | 3 | audit_event table, partitioning, and transactional write helper | S1-DAT-01 |
+| `S1-DAT-09` | DAT | 2 | tenant and branch columns the handoff requires | S1-DAT-01 |
+| `S1-OPS-01` | OPS | 3 | One-click full tenant export | S1-DAT-02 |
+| `S1-DAT-08` | DAT | 1 | audit_event: actor_role, reason, and impersonation events | S1-DAT-04 |
 | `S1-DAT-05` | DAT | 2 | attendance_mark schema, monthly partitions, idempotency key | S1-DAT-02 |
 | `S1-DAT-06` | DAT | 1 | Sandbox-school seed data | S1-DAT-02, S1-DAT-07 |
 | `S1-DAT-07` | DAT | 1 | Migration runner and schema versioning | S1-INF-05 |
 | `S1-API-01` | API | 3 | NestJS scaffold, OpenAPI emission, generated TS + Dart clients in CI | S1-INF-01, S1-INF-03 |
 | `S1-API-02` | API | 5 | Auth: phone OTP, email/password, JWT carrying tenant and branch claims | S1-API-01, S1-DAT-01 |
 | `S1-API-03` | API | 5 | OpenFGA authorization model and NestJS guard | S1-API-02, S1-DAT-03 |
+| `S1-API-08` | API | 1 | Correct the permission matrix against the developer handoff | S1-API-03 |
 | `S1-API-06` | API | 3 | Row-level scope: a class teacher's own class, a parent's own children | S1-API-03, S1-DAT-02 |
 | `S1-API-04` | API | 2 | GET /dash/summary - KPIs, chart series, alert and approval counts | S1-API-03 |
 | `S1-API-05` | API | 3 | GET /students with server-side filter chips and pagination | S1-API-03, S1-DAT-02 |
