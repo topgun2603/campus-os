@@ -420,3 +420,75 @@ test('every masked role in the matrix has the module it masks', async () => {
     }
   }
 });
+
+// ------------------------------------------------- the whole path, on a row
+
+test('a masked role reads a real student without the gated fields', async () => {
+  // The item's headline, end to end: matrix -> role_permission -> accessTo ->
+  // redact, against a student row that actually has medical notes in it.
+  n += 1;
+  const t = await owner.query('INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id', [
+    `masked-${n}-${Date.now().toString(36)}`,
+  ]);
+  const tenantId = t.rows[0].id;
+
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenantId],
+  );
+  const student = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, medical_notes, counsellor_notes)
+     VALUES ($1, $2, 'ADM-1', 'Asha Menon', 'Asthma; inhaler in the office', 'Settling in after a move')
+     RETURNING id, full_name, medical_notes, counsellor_notes`,
+    [tenantId, b.rows[0].id],
+  );
+
+  // Two people: one masked by the matrix, one not.
+  const people = {};
+  for (const [roleKey, mask] of [
+    ['class_teacher', { deny: ['medical_notes', 'counsellor_notes'] }],
+    ['principal', null],
+  ]) {
+    const u = await owner.query(
+      'INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, $2, $3) RETURNING id',
+      [tenantId, roleKey, `${roleKey}-${n}@example.com`],
+    );
+    const r = await owner.query(
+      'INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id',
+      [tenantId, roleKey],
+    );
+    await owner.query(
+      'INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)',
+      [tenantId, u.rows[0].id, r.rows[0].id],
+    );
+    await owner.query(
+      'INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, $3, $4, $5)',
+      [tenantId, r.rows[0].id, 'student_records', roleKey === 'principal' ? 'W' : 'R', mask],
+    );
+    people[roleKey] = u.rows[0].id;
+  }
+
+  const row = student.rows[0];
+
+  const teacherAccess = await permissions.accessTo({
+    tenantId,
+    userId: people.class_teacher,
+    module: 'student_records',
+  });
+  const asTeacher = permissions.redact(row, teacherAccess.deniedFields);
+
+  // The record arrives. The notes do not.
+  assert.equal(asTeacher.full_name, 'Asha Menon');
+  assert.equal(asTeacher.medical_notes, undefined);
+  assert.equal(asTeacher.counsellor_notes, undefined);
+
+  const principalAccess = await permissions.accessTo({
+    tenantId,
+    userId: people.principal,
+    module: 'student_records',
+  });
+  const asPrincipal = permissions.redact(row, principalAccess.deniedFields);
+
+  assert.match(asPrincipal.medical_notes, /inhaler/);
+  assert.equal(principalAccess.level, 'W');
+});
