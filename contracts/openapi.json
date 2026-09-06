@@ -138,6 +138,116 @@
         ],
         "type": "object"
       },
+      "AuditDetail": {
+        "properties": {
+          "action": {
+            "example": "invoice.voided",
+            "type": "string"
+          },
+          "actorKind": {
+            "enum": [
+              "user",
+              "system",
+              "ai"
+            ],
+            "example": "user",
+            "type": "string"
+          },
+          "actorLabel": {
+            "description": "Kept even after the account is deleted.",
+            "example": "Lakshmi Raghavan",
+            "nullable": true,
+            "type": "string"
+          },
+          "actorRole": {
+            "description": "What they were acting as at the time, which is not what they hold now.",
+            "example": "principal",
+            "nullable": true,
+            "type": "string"
+          },
+          "changes": {
+            "description": "What changed, as far as this reader may see. A field their role is masked from is not here and not in withheldFields either way round - see the endpoint description.",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            },
+            "type": "array"
+          },
+          "entityId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "entityType": {
+            "example": "invoice",
+            "type": "string"
+          },
+          "hasChanges": {
+            "description": "Whether this event recorded a before and after. The values themselves are not returned here — see the description on this endpoint.",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "impersonatedBy": {
+            "description": "Present when a platform operator was acting as this user.",
+            "example": "Support: priya@ai-school.example",
+            "nullable": true,
+            "type": "string"
+          },
+          "occurredAt": {
+            "example": "2026-09-06T10:14:02.113Z",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, where the action called for one.",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "valuesVisible": {
+            "description": "Whether the values could be read at all. False when the entity type has no registered mask, or the reader holds nothing on the module it belongs to - the event is still shown, its contents are not.",
+            "example": true,
+            "type": "boolean"
+          },
+          "withheldFields": {
+            "description": "Fields removed from this diff by the reader’s role. Named so a screen can say the record is partly hidden rather than appear to show all of it.",
+            "example": [
+              "medicalNotes"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "withheldReason": {
+            "description": "Why the values are withheld entirely, when they are.",
+            "enum": [
+              "no_permission",
+              "unknown_entity"
+            ],
+            "example": "no_permission",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "entityType",
+          "actorKind",
+          "hasChanges",
+          "changes",
+          "withheldFields",
+          "valuesVisible"
+        ],
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -410,6 +520,26 @@
           "kpis",
           "attendance",
           "unavailable"
+        ],
+        "type": "object"
+      },
+      "FieldChange": {
+        "properties": {
+          "after": {
+            "description": "Absent on a deletion.",
+            "type": "object"
+          },
+          "before": {
+            "description": "Absent on a creation.",
+            "type": "object"
+          },
+          "field": {
+            "example": "fullName",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field"
         ],
         "type": "object"
       },
@@ -1104,6 +1234,49 @@
           }
         ],
         "summary": "The searchable trail behind the governance screen",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/audit/{id}": {
+      "get": {
+        "description": "audit_event.before and after hold whole rows, so a student’s medical notes are in the after of every student.updated event. Returning the blob would route around the field mask through the one table nobody thinks of as a way to read student records. Both sides are masked with the reader’s own mask - the same one the student list applies - and a withheld field is reported as withheld, never as changed: saying \"the medical notes changed, but not what to\" publishes that a particular child had a note edited on a particular afternoon, which is most of what the mask was hiding. An entity type with no registered module has its values withheld rather than shown, so a table added next month cannot leak here before anybody has decided what of it may be read.",
+        "operationId": "getAuditEvent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the audit trail."
+          },
+          "404": {
+            "description": "No such event, or it belongs to another school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One recorded change, with the reader’s field mask applied to it",
         "tags": [
           "audit"
         ]
