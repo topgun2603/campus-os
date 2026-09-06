@@ -41,7 +41,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   const { user } = useTenant();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const [classId, setClassId] = useState<string | null>(null);
+  const [sectionId, setSectionId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -79,7 +79,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     const mine = ++token.current;
     setFailure(null);
     source
-      .list({ q: q || undefined, classId: classId ?? undefined, page, pageSize: PAGE_SIZE })
+      .list({ q: q || undefined, sectionId: sectionId ?? undefined, page, pageSize: PAGE_SIZE })
       .then((result) => {
         if (mine === token.current) setLoaded({ page: result, token: mine });
       })
@@ -88,14 +88,14 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         setLoaded(null);
         setFailure({ status: error instanceof StudentsError ? error.status : 0 });
       });
-  }, [source, q, classId, page]);
+  }, [source, q, sectionId, page]);
 
   useEffect(load, [load]);
 
-  const status = toStatus({ loaded, failure, q, classId, roles: user.roles, onRetry: load, onClear: () => {
+  const status = toStatus({ loaded, failure, q, sectionId, roles: user.roles, onRetry: load, onClear: () => {
     setText('');
     setQ('');
-    setClassId(null);
+    setSectionId(null);
     setPage(1);
   } });
 
@@ -124,15 +124,15 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
       {classes.length > 0 ? (
         <div className="students-chips" role="group" aria-label="Filter by class">
-          <Chip active={classId === null} onClick={() => { setClassId(null); setPage(1); }}>
+          <Chip active={sectionId === null} onClick={() => { setSectionId(null); setPage(1); }}>
             All classes
           </Chip>
           {classes.map((c) => (
             <Chip
               key={c.id}
-              active={classId === c.id}
+              active={sectionId === c.id}
               onClick={() => {
-                setClassId(c.id);
+                setSectionId(c.id);
                 setPage(1);
               }}
             >
@@ -220,7 +220,7 @@ export function toStatus({
   loaded,
   failure,
   q,
-  classId,
+  sectionId,
   roles,
   onRetry,
   onClear,
@@ -228,7 +228,7 @@ export function toStatus({
   loaded: Loaded | null;
   failure: { status: number } | null;
   q: string;
-  classId: string | null;
+  sectionId: string | null;
   roles: readonly string[];
   onRetry: () => void;
   onClear: () => void;
@@ -257,7 +257,7 @@ export function toStatus({
   if (!loaded) return { kind: 'loading' };
 
   if (loaded.page.items.length === 0) {
-    const filtered = q !== '' || classId !== null;
+    const filtered = q !== '' || sectionId !== null;
     return filtered
       ? {
           // Not "no students". There are students; none of them match, and the

@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
+import { ClassesModule } from './classes/classes.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
@@ -28,6 +29,7 @@ import { StudentsModule } from './students/students.module';
     AuthzModule,
     AttendanceModule,
     AuditModule,
+    ClassesModule,
     HealthModule,
     MeModule,
     StudentsModule,

@@ -69,14 +69,14 @@ export function devStudentSource(options: { withheld?: string[] } = {}): Student
 
   return {
     classes: () => Promise.resolve(DEV_CLASSES),
-    list({ q, classId, page = 1, pageSize = 10 }: StudentQuery): Promise<StudentPage> {
+    list({ q, sectionId, page = 1, pageSize = 10 }: StudentQuery): Promise<StudentPage> {
       const needle = (q ?? '').trim().toLowerCase();
       const matches = ROLL.filter((s) => {
         const byText =
           !needle ||
           s.fullName.toLowerCase().includes(needle) ||
           s.admissionNo.toLowerCase().includes(needle);
-        const byClass = !classId || classOf(s) === classId;
+        const byClass = !sectionId || classOf(s) === sectionId;
         return byText && byClass;
       });
 

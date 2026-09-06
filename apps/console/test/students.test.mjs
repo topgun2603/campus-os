@@ -28,7 +28,7 @@ const state = (over = {}) =>
     loaded: null,
     failure: null,
     q: '',
-    classId: null,
+    sectionId: null,
     roles: ['class_teacher'],
     onRetry: () => {},
     onClear: () => {},
@@ -83,7 +83,7 @@ test('an empty roll and an empty search are different sentences', () => {
 });
 
 test('an empty class is not an empty school', () => {
-  const byClass = state({ loaded: page([]), classId: 'class-9b' });
+  const byClass = state({ loaded: page([]), sectionId: 'class-9b' });
   assert.match(byClass.what, /No student in that class/);
 });
 
@@ -156,10 +156,10 @@ test('the chosen filters reach the API as query parameters', () => {
     },
   };
   return apiStudentSource(client)
-    .list({ q: 'asha', classId: 'class-9b', page: 3, pageSize: 10 })
+    .list({ q: 'asha', sectionId: 'class-9b', page: 3, pageSize: 10 })
     .then(() => {
       assert.equal(seen.path, '/v1/students');
-      assert.deepEqual(seen.query, { q: 'asha', class: 'class-9b', page: 3, pageSize: 10 });
+      assert.deepEqual(seen.query, { q: 'asha', section: 'class-9b', page: 3, pageSize: 10 });
     });
 });
 
@@ -193,10 +193,72 @@ test('a failed request carries its status through, so the screen can tell which 
     );
 });
 
-test('the real source offers no class chips, because nothing enumerates classes yet', () => {
-  // A chip that silently does nothing is worse than a chip that is not
-  // offered. The endpoint is S1-API-12.
-  return apiStudentSource({}).classes().then((list) => assert.deepEqual(list, []));
+test('the chips are the sections the API says this person reaches', () => {
+  // Every chip opens onto at least one student, because GET /v1/classes
+  // narrows the same way the list does. The screen does not have to decide
+  // which chips are worth offering.
+  const client = {
+    GET: () =>
+      Promise.resolve({
+        data: {
+          items: [
+            {
+              id: 'c1',
+              name: 'Grade 2',
+              academicYear: '2026-27',
+              ordinal: 2,
+              branchId: 'b1',
+              sections: [
+                { id: 'sec-a', name: 'A', label: 'Grade 2 A', studentCount: 12 },
+                { id: 'sec-b', name: 'B', label: 'Grade 2 B', studentCount: 9 },
+              ],
+            },
+          ],
+        },
+        error: undefined,
+        response: { status: 200 },
+      }),
+  };
+  return apiStudentSource(client)
+    .classes()
+    .then((list) =>
+      assert.deepEqual(list, [
+        { id: 'sec-a', label: 'Grade 2 A' },
+        { id: 'sec-b', label: 'Grade 2 B' },
+      ]),
+    );
+});
+
+test('a chip row that fails to load leaves the list working', () => {
+  // The list underneath is the screen. Losing the chips is not worth a screen
+  // state of its own; losing the list is.
+  const client = {
+    GET: () => Promise.resolve({ data: undefined, error: {}, response: { status: 500 } }),
+  };
+  return apiStudentSource(client).classes().then((list) => assert.deepEqual(list, []));
+});
+
+test('a chip carries no count, because a count goes stale', () => {
+  // "Grade 2 A (12)" is wrong the moment somebody is admitted, and a filter
+  // chip is not the place to learn that.
+  const client = {
+    GET: () =>
+      Promise.resolve({
+        data: {
+          items: [
+            {
+              id: 'c1', name: 'Grade 2', academicYear: '2026-27', ordinal: 2, branchId: 'b1',
+              sections: [{ id: 'sec-a', name: 'A', label: 'Grade 2 A', studentCount: 12 }],
+            },
+          ],
+        },
+        error: undefined,
+        response: { status: 200 },
+      }),
+  };
+  return apiStudentSource(client)
+    .classes()
+    .then((list) => assert.ok(!list[0].label.includes('12')));
 });
 
 // ---------------------------------------------------- the development roll
@@ -221,7 +283,7 @@ test('the development roll narrows the total, not just the page', async () => {
   assert.equal(searched.total, 1);
   assert.equal(searched.items[0].fullName, 'Aarav Khanna');
 
-  const byClass = await source.list({ classId: DEV_CLASSES[1].id });
+  const byClass = await source.list({ sectionId: DEV_CLASSES[1].id });
   assert.ok(byClass.total > 0 && byClass.total < 23);
   for (const s of byClass.items) {
     assert.equal(`${s.className}-${s.sectionName}`, DEV_CLASSES[1].label);

@@ -203,6 +203,60 @@
         ],
         "type": "object"
       },
+      "ClassList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ClassSummary": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "The sort order the school chose, because Grade 10 sorts before Grade 2.",
+            "example": 8,
+            "type": "number"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "academicYear",
+          "ordinal",
+          "branchId",
+          "sections"
+        ],
+        "type": "object"
+      },
       "ContextBranch": {
         "properties": {
           "code": {
@@ -513,6 +567,35 @@
         "required": [
           "tenantSlug",
           "phone"
+        ],
+        "type": "object"
+      },
+      "SectionSummary": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "description": "What a filter chip shows: the class and the section, as the school says it.",
+            "example": "Grade 8 A",
+            "type": "string"
+          },
+          "name": {
+            "example": "A",
+            "type": "string"
+          },
+          "studentCount": {
+            "description": "Students in this section that this person reaches, not the section roll.",
+            "example": 12,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "studentCount"
         ],
         "type": "object"
       },
@@ -1072,6 +1155,49 @@
         "summary": "Exchange a refresh token for a new pair",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/classes": {
+      "get": {
+        "description": "What a filter chip is made of. Narrowed exactly as the student list is: a class teacher gets their own sections, a parent the classes their children sit in, a principal the school. A section this person reaches no student in is not returned, because a chip that opens an empty list reads as a broken screen rather than as a permission.",
+        "operationId": "listClasses",
+        "parameters": [
+          {
+            "description": "One academic year. Omitted means every year this person reaches.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "maxLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The classes and sections this person reaches",
+        "tags": [
+          "classes"
         ]
       }
     },

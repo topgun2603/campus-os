@@ -20,8 +20,8 @@ export type StudentSummary = components['schemas']['StudentSummary'];
 
 export interface StudentQuery {
   q?: string | undefined;
-  /** A class id. The chips send this; the server does the filtering. */
-  classId?: string | undefined;
+  /** A section id. The chips send this; the server does the filtering. */
+  sectionId?: string | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
 }
@@ -37,23 +37,23 @@ export interface StudentSource {
   /**
    * The classes to offer as chips.
    *
-   * There is no endpoint for this. `GET /v1/students` filters by class id but
-   * nothing enumerates the classes a person reaches, so the chips cannot be
-   * built from the contract as it stands - see S1-API-12. Until that ships the
-   * real source returns none, and a screen with no chips is honest where a
-   * screen with chips that do nothing is not.
+   * `GET /v1/classes` (S1-API-12) narrows exactly as the student list does, so
+   * every chip it returns opens onto at least one student. A screen never has
+   * to decide which chips are worth offering.
    */
   classes(): Promise<ClassOption[]>;
 }
 
 export function apiStudentSource(client: ApiClient): StudentSource {
   return {
-    async list({ q, classId, page, pageSize }) {
+    async list({ q, sectionId, page, pageSize }) {
       const { data, error, response } = await client.GET('/v1/students', {
         params: {
           query: {
             ...(q ? { q } : {}),
-            ...(classId ? { class: classId } : {}),
+            // A section, not a class: a chip is one register, and "Grade 2"
+            // with two sections in it is two different rooms.
+            ...(sectionId ? { section: sectionId } : {}),
             ...(page ? { page } : {}),
             ...(pageSize ? { pageSize } : {}),
           },
@@ -68,7 +68,22 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       }
       return data;
     },
-    classes: () => Promise.resolve([]),
+    async classes() {
+      const { data, error } = await client.GET('/v1/classes', {});
+      // A chip row that fails to load is not worth a screen state of its own:
+      // the list underneath is the screen, and it still works unfiltered.
+      if (error || !data) return [];
+
+      return data.items.flatMap((klass) =>
+        klass.sections.map((section) => ({
+          id: section.id,
+          // The section's own label, from the school's words. The count is
+          // deliberately not in it: a chip that says "Grade 2 A (12)" goes
+          // stale the moment somebody is admitted.
+          label: section.label,
+        })),
+      );
+    },
   };
 }
 
