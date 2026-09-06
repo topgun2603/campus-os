@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Button } from '../components/index.js';
+import { Button, Select } from '../components/index.js';
 import { baseUrl, setSession } from './session.js';
 import { LOCALES, LOCALE_NAMES, stringsFor, storeLocale } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
@@ -242,25 +242,16 @@ export function SignInScreen({ onSignedIn, locale, onLocale }: SignInScreenProps
         </section>
 
         <section className="signin-lang">
-          <label className="ais-type-meta" htmlFor="locale">
-            {t.languageLabel}
-          </label>
-          <select
-            id="locale"
-            className="signin-select ais-type-meta"
+          <span className="ais-type-section-label">{t.languageLabel}</span>
+          <Select
+            label={t.languageLabel}
             value={locale}
-            onChange={(e) => {
-              const next = e.target.value as Locale;
-              storeLocale(next);
-              onLocale(next);
+            onChange={(next) => {
+              storeLocale(next as Locale);
+              onLocale(next as Locale);
             }}
-          >
-            {LOCALES.map((code) => (
-              <option key={code} value={code}>
-                {LOCALE_NAMES[code]}
-              </option>
-            ))}
-          </select>
+            options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
+          />
           <p className="signin-note ais-type-meta">{t.languagePartial}</p>
         </section>
       </motion.main>

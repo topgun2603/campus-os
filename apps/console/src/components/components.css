@@ -502,3 +502,172 @@
   color: var(--ais-color-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------------------------------------------------------------- selects */
+
+/*
+ * A dropdown that is ours rather than the operating system's.
+ *
+ * Radix draws the structure and the behaviour; every value here is a token, so
+ * the menu belongs to the same product as the screen behind it.
+ */
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-tight);
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 var(--ais-space-tight) 0 var(--ais-space-base);
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font-family: var(--ais-font-sans);
+  font-size: 13px;
+  font-weight: var(--ais-weight-medium);
+  cursor: pointer;
+}
+
+.select-trigger:hover {
+  border-color: var(--ais-color-text-faint);
+}
+
+.select-trigger:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+.select-trigger[data-state='open'] {
+  border-color: var(--ais-color-accent-indigo);
+}
+
+.select-trigger[data-disabled] {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.select-caret {
+  color: var(--ais-color-text-faint);
+  display: inline-flex;
+  flex: none;
+}
+
+.select-menu {
+  z-index: 40;
+  min-width: var(--radix-select-trigger-width);
+  /* Never taller than the space it has: Radix measures, this obeys. */
+  max-height: var(--radix-select-content-available-height);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-modal);
+  overflow: hidden;
+}
+
+.select-viewport {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: inherit;
+  overflow-y: auto;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  /* The 44px floor. A menu is used on a tablet in a corridor too. */
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-tight);
+  border-radius: var(--ais-radius-chip);
+  color: var(--ais-color-text-secondary);
+  font-family: var(--ais-font-sans);
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+/* Where the keyboard is. Radix sets this for hover and for arrow keys alike,
+   which is the point: one highlight, however you are driving it. */
+.select-option[data-highlighted] {
+  background: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+}
+
+.select-option[data-state='checked'] {
+  font-weight: var(--ais-weight-semibold);
+  color: var(--ais-color-text-primary);
+}
+
+.select-option[data-highlighted][data-state='checked'] {
+  color: var(--ais-color-text-on-ink);
+}
+
+.select-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.select-option-hint {
+  color: var(--ais-color-text-faint);
+}
+
+.select-option[data-highlighted] .select-option-hint {
+  color: var(--ais-color-text-on-ink-muted);
+}
+
+.select-tick {
+  color: var(--ais-color-accent-indigo);
+  flex: none;
+}
+
+.select-option[data-highlighted] .select-tick {
+  color: var(--ais-color-accent-lime);
+}
+
+/* A sortable heading is a button, so it is reachable by keyboard as well as
+   by pointer. The arrow is decoration; aria-sort on the cell is what a screen
+   reader reads. */
+.table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.table-sort:hover {
+  color: var(--ais-color-text-secondary);
+}
+
+.table-sort:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+  border-radius: var(--ais-radius-chip);
+}
+
+.table-sort--on {
+  color: var(--ais-color-text-primary);
+}
+
+/* Present on every sortable column, not only the sorted one: a control that
+   appears on hover is a control nobody knows is there. */
+.table-arrow {
+  color: var(--ais-color-text-disabled);
+}
+
+.table-sort--on .table-arrow {
+  color: var(--ais-color-accent-indigo);
+}

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { NAV } from './nav.js';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
+import { Select } from '../components/Select.js';
 
 /**
  * The frame every console screen sits in.
@@ -119,62 +120,62 @@ function Header() {
           a section, at a campus, in a term. Putting them on the screens would
           mean every screen deciding for itself, and two screens disagreeing.
         */}
-        <label className="header-field">
-          <span className="header-label ais-type-section-label">Campus</span>
-          <select
-            className="header-select"
-            value={branch?.id ?? ''}
-            onChange={(event) => setBranch(event.target.value || null)}
-          >
-            {/* Absent, not a fourth option: no branch is what a school-wide
-                grant actually is. */}
-            <option value="">All campuses</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Campus"
+          value={branch?.id ?? ''}
+          onChange={(next) => setBranch(next || null)}
+          // Offered as a choice, not only as placeholder text: "all campuses"
+          // is the absence of a branch, which is what a school-wide grant
+          // actually is - and somebody who narrowed has to be able to widen.
+          clearable
+          placeholder="All campuses"
+          options={branches.map((b) => ({ value: b.id, label: b.name, hint: b.code }))}
+        />
 
-        <label className="header-field">
-          <span className="header-label ais-type-section-label">Term</span>
-          <select
-            className="header-select"
-            value={term?.id ?? ''}
-            onChange={(event) => setTerm(event.target.value)}
-            disabled={terms.length === 0}
-          >
-            {terms.length === 0 ? <option value="">No terms yet</option> : null}
-            {terms.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} · {t.academicYear}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Term"
+          value={term?.id ?? ''}
+          onChange={setTerm}
+          placeholder="Term"
+          // "No terms yet" rather than an empty menu: nothing to choose is not
+          // the same as choosing nothing, and an empty box reads as a failure
+          // to load.
+          emptyLabel="No terms yet"
+          options={terms.map((t) => ({ value: t.id, label: t.name, hint: t.academicYear }))}
+        />
       </div>
 
-      <div className="header-user">
-        <span className="header-user-name">{user.name}</span>
-        <span className="header-user-role ais-type-section-label">
-          {user.roles.length ? user.roles.join(' · ') : 'No role'}
-        </span>
-        <span className="header-user-school" title={school.slug}>
-          {school.slug}
-        </span>
-      </div>
       {/*
-        Sign out belongs beside the name of the person signing out. On a shared
-        staffroom machine it is the most important control on the page, and one
-        buried in a menu is one nobody finds in the ten seconds before the next
-        teacher sits down.
+        The person and the way out, together on the right.
+        
+        These were two children of a space-between header alongside the campus
+        and term pickers, so the name floated in the middle of the bar with a
+        hole on either side. They are one group now: who you are, and how you
+        stop being them.
       */}
-      {modules ? (
-        <button type="button" className="header-signout ais-type-meta" onClick={modules.signOut}>
-          Sign out
-        </button>
-      ) : null}
+      <div className="header-who">
+        <div className="header-user">
+          <span className="header-user-name">{user.name}</span>
+          <span className="header-user-role ais-type-section-label">
+            {user.roles.length ? user.roles.join(' · ') : 'No role'}
+          </span>
+          <span className="header-user-school" title={school.slug}>
+            {school.slug}
+          </span>
+        </div>
+
+        {/*
+          Sign out belongs beside the name of the person signing out. On a
+          shared staffroom machine it is the most important control on the
+          page, and one buried in a menu is one nobody finds in the ten seconds
+          before the next teacher sits down.
+        */}
+        {modules ? (
+          <button type="button" className="header-signout ais-type-meta" onClick={modules.signOut}>
+            Sign out
+          </button>
+        ) : null}
+      </div>
     </header>
   );
 }

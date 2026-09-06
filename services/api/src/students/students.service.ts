@@ -6,6 +6,24 @@ import type { ListStudentsQuery, StudentPage, StudentSummary } from './students.
 
 const DEFAULT_PAGE_SIZE = 50;
 
+/**
+ * How each sort key becomes an ORDER BY, and nothing else does.
+ *
+ * A lookup rather than interpolation: the query parameter is validated against
+ * the same closed list in the DTO, and this is the second lock on the same
+ * door. Every one ends in `s.id` so a page boundary never falls in the middle
+ * of two students who sort the same - which is how a name appears on page one
+ * and again on page two.
+ */
+const ORDER: Record<string, (direction: string) => string> = {
+  name: (d) => `s.full_name ${d}, s.id`,
+  admissionNo: (d) => `s.admission_no ${d}, s.id`,
+  class: (d) => `c.ordinal ${d} NULLS LAST, sec.name ${d} NULLS LAST, s.full_name, s.id`,
+};
+
+/** The school's own order: year group, then section, then name. */
+const DEFAULT_ORDER = 'c.ordinal NULLS LAST, sec.name NULLS LAST, s.full_name, s.id';
+
 /** The columns a field mask can withhold, and what they are called in the API. */
 const MASKABLE = {
   medical_notes: 'medicalNotes',
@@ -77,6 +95,11 @@ export class StudentsService {
       where.push(`sec.class_id = $${params.length}`);
     }
 
+    // Built from the lookup, never from the parameter. `direction` is one of
+    // two literals rather than anything a caller sent.
+    const direction = query.desc ? 'DESC' : 'ASC';
+    const orderBy = query.sort ? (ORDER[query.sort]?.(direction) ?? DEFAULT_ORDER) : DEFAULT_ORDER;
+
     params.push(pageSize, (page - 1) * pageSize);
 
     const rows = await this.db.withTenant(tenantId, async (client) => {
@@ -91,7 +114,7 @@ export class StudentsService {
            LEFT JOIN section sec ON sec.id = s.section_id
            LEFT JOIN class c ON c.id = sec.class_id
           WHERE ${where.join(' AND ')}
-          ORDER BY c.ordinal NULLS LAST, sec.name NULLS LAST, s.full_name, s.id
+          ORDER BY ${orderBy}
           LIMIT $${params.length - 1} OFFSET $${params.length}`,
         params,
       );

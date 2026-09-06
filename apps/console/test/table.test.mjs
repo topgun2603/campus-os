@@ -142,6 +142,50 @@ test('a list with no pager shows no pager', async () => {
   assert.ok(!render({}).includes('table-pager'));
 });
 
+// --------------------------------------------------------------- sorting
+
+const sortable = (over = {}) => ({
+  by: null,
+  descending: false,
+  sortable: ['name'],
+  onSort: () => {},
+  ...over,
+});
+
+test('only the columns the server can order by become buttons', async () => {
+  // A header that sorts nothing is the filter-chip problem again, wearing a
+  // caret: a control that looks like it does something and does not.
+  const html = render({ sort: sortable() });
+  assert.equal((html.match(/class="table-sort/g) ?? []).length, 1);
+});
+
+test('a sortable header says which way it is sorted, as a property not a caret', async () => {
+  // aria-sort is what a screen reader reads. An arrow it cannot see is not an
+  // answer to "which way is this ordered".
+  const ascending = render({ sort: sortable({ by: 'name' }) });
+  assert.match(ascending, /aria-sort="ascending"/);
+
+  const descending = render({ sort: sortable({ by: 'name', descending: true }) });
+  assert.match(descending, /aria-sort="descending"/);
+});
+
+test('only the sorted column claims an order', async () => {
+  const html = render({ sort: sortable({ by: 'name', sortable: ['name', 'form'] }) });
+  assert.equal((html.match(/aria-sort=/g) ?? []).length, 1);
+});
+
+test('an unsorted column still shows it can be sorted', async () => {
+  // A control that appears on hover is a control nobody knows is there.
+  const html = render({ sort: sortable({ by: null }) });
+  assert.match(html, /↕/);
+});
+
+test('a table with no sort has no sort controls at all', async () => {
+  const html = render({});
+  assert.ok(!html.includes('table-sort'));
+  assert.ok(!html.includes('aria-sort'));
+});
+
 // ------------------------------------------------------------- the wrapping
 
 test('a wide table scrolls inside itself', async () => {

@@ -1882,6 +1882,29 @@
             }
           },
           {
+            "description": "Ordered by the database, not by the page. Sorting the rows a client already holds would order ten students out of nineteen hundred and look exactly like a sort.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "admissionNo",
+                "class"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Descending. Ascending is the default and the useful one.",
+            "in": "query",
+            "name": "desc",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "pageSize",
             "required": false,

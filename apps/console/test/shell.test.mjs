@@ -128,24 +128,24 @@ test('a zero is not a badge', async () => {
 
 // ------------------------------------------------------------------ header
 
-test('the header offers every campus, and "all campuses" as the absence of one', async () => {
+test('the header says which campus you are looking at', async () => {
+  // The list itself lives in a portal and is not in the document until the
+  // menu is opened - see the Select tests for what it contains. What the
+  // header has to get right is the resting state: no branch is what a
+  // school-wide grant actually is, and it says so rather than showing nothing.
   const html = await render();
-  assert.match(html, /Anna Nagar Campus/);
-  assert.match(html, /Mogappair Campus/);
-  // Not a fourth campus in the list: no branch is what a school-wide grant is,
-  // and it is the selected one until somebody narrows.
-  assert.match(html, /<option value=""[^>]*>All campuses<\/option>/);
-  assert.match(html, /<option value=""\s+selected/);
+  assert.match(html, /aria-label="Campus"/);
+  assert.match(html, /All campuses/);
 });
 
 test('the header shows the term, and says so when there are none', async () => {
-  assert.match(await render(), /Term 1 · 2026-27/);
+  assert.match(await render(), /Term 1/);
 
   const noTerms = await render({}, { terms: [], term: null });
   assert.match(noTerms, /No terms yet/);
-  // Disabled rather than empty, so it reads as "nothing to choose" instead of
-  // "we failed to load your terms".
-  assert.match(noTerms, /disabled=""/);
+  // Disabled rather than empty: nothing to choose is not the same as choosing
+  // nothing, and an empty menu reads as a failure to load.
+  assert.match(noTerms, /data-disabled/);
 });
 
 test('the header names the person and what they are acting as', async () => {

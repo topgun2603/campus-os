@@ -1,6 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+
+/**
+ * The columns a caller may order by.
+ *
+ * A closed list, and it is closed for two reasons. One is that a sort column
+ * reaches an ORDER BY, and anything a caller can put there is something a
+ * caller can put there. The other is that a screen offering to sort by
+ * something the database cannot order cheaply is a screen that gets slower the
+ * larger the school.
+ */
+export const SORTS = ['name', 'admissionNo', 'class'] as const;
 
 /**
  * The chips the handoff specifies: `?q=&class=&risk=&page=`.
@@ -40,6 +51,22 @@ export class ListStudentsQuery {
   @IsInt()
   @Min(1)
   page?: number;
+
+  @ApiPropertyOptional({
+    enum: SORTS,
+    description:
+      'Ordered by the database, not by the page. Sorting the rows a client already holds ' +
+      'would order ten students out of nineteen hundred and look exactly like a sort.',
+  })
+  @IsOptional()
+  @IsIn(SORTS)
+  sort?: (typeof SORTS)[number];
+
+  @ApiPropertyOptional({ description: 'Descending. Ascending is the default and the useful one.' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  desc?: boolean;
 
   @ApiPropertyOptional({ example: 50, default: 50, maximum: 200 })
   @IsOptional()

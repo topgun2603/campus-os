@@ -579,6 +579,17 @@
       "notes": "Decided by the owner. The student list and the audit trail each grew their own pager and their own row rendering, and the dashboard, register and roles screens will each grow another. TanStack Table is headless, so the design system still owns every pixel; what it owns is the row model, the column definitions and the pagination state, which is the part that is otherwise copied per screen and drifts. Paging stays server-side - the API returns pages and cursors, and a table that paginated a page it already holds would be a table that lies about the total."
     },
     {
+      "id": "S1-WEB-16",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Real dropdowns on Radix primitives, and a header that is not three things spaced apart",
+      "deps": [
+        "S1-WEB-02"
+      ],
+      "notes": "Reported on looking at it. Every dropdown in the console is a native select, which is the browser’s design rather than ours and cannot be styled past its border. The owner asked for shadcn: shadcn is Radix plus Tailwind plus copied files, and the Tailwind half would put a second set of design values beside packages/tokens, which CLAUDE.md calls the only place a design value is written down. So the Radix half is taken - the same primitives shadcn is built on, giving keyboard navigation, focus management and portal positioning - and styled from our tokens. The header is a separate fault: three children under space-between, so the person’s name floated in the middle of the bar with a hole either side."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",

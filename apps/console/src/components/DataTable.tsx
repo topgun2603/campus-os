@@ -1,14 +1,24 @@
-import { flexRender, rowPaginationFeature, tableFeatures, useTable } from '@tanstack/react-table';
+import {
+  flexRender,
+  rowPaginationFeature,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+} from '@tanstack/react-table';
 import type { ColumnDef, RowData } from '@tanstack/react-table';
 import { Button } from './Button.js';
 
 /*
  * TanStack Table v9 registers features explicitly rather than shipping them
- * all. Paging is the only one this table has: sorting and filtering are the
- * server's, because a screen that sorted the page it holds would order ten
- * students out of nineteen hundred and call it a sort.
+ * all. Paging and sorting are registered; filtering is not, because a search
+ * box that filtered the page it holds would search ten students out of
+ * nineteen hundred.
+ *
+ * Sorting is registered but the sort itself is still the server's - see
+ * `sort` below. What the feature gives us is the header's state: which column,
+ * which direction, and the aria the header has to carry.
  */
-const FEATURES = tableFeatures({ rowPaginationFeature });
+const FEATURES = tableFeatures({ rowPaginationFeature, rowSortingFeature });
 
 /**
  * Every list in the console.
@@ -56,6 +66,23 @@ export type Pager =
  */
 export type Column<T extends RowData> = ColumnDef<typeof FEATURES, T, unknown>;
 
+/**
+ * Which column the server is ordering by, and which way.
+ *
+ * Given rather than held, because the sort is the server's: a table that
+ * sorted the rows it holds would order one page of ten and leave the other
+ * hundred and forty-six students where they were, which looks exactly like a
+ * sort and is not one.
+ */
+export interface Sort {
+  /** A column id, or null for the server's own order. */
+  by: string | null;
+  descending: boolean;
+  onSort: (by: string, descending: boolean) => void;
+  /** Column ids the server can actually order by. Others are not offered. */
+  sortable: readonly string[];
+}
+
 export interface DataTableProps<T extends RowData> {
   columns: Column<T>[];
   data: T[];
@@ -64,6 +91,7 @@ export interface DataTableProps<T extends RowData> {
   /** Read out for the whole table. Not optional: an unlabelled table is a shape. */
   label: string;
   pager?: Pager;
+  sort?: Sort;
 }
 
 export function DataTable<T extends RowData>({
@@ -72,6 +100,7 @@ export function DataTable<T extends RowData>({
   onRow,
   label,
   pager,
+  sort,
 }: DataTableProps<T>) {
   /*
    * Always given, never spread conditionally.
@@ -95,8 +124,14 @@ export function DataTable<T extends RowData>({
     columns,
     // The server has already paged. See the note above.
     manualPagination: true,
+    // The server sorts too. Without this the table would re-order the page it
+    // holds on top of the order the server already applied.
+    manualSorting: true,
     rowCount: pagination.rowCount,
-    state: { pagination: { pageIndex: pagination.pageIndex, pageSize: pagination.pageSize } },
+    state: {
+      pagination: { pageIndex: pagination.pageIndex, pageSize: pagination.pageSize },
+      sorting: sort?.by ? [{ id: sort.by, desc: sort.descending }] : [],
+    },
   });
 
   return (
@@ -108,13 +143,44 @@ export function DataTable<T extends RowData>({
           <thead>
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
-                {group.headers.map((header) => (
-                  <th key={header.id} className="ais-type-section-label" scope="col">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
-                  </th>
-                ))}
+                {group.headers.map((header) => {
+                  const heading = header.isPlaceholder
+                    ? null
+                    : flexRender(header.column.columnDef.header, header.getContext());
+                  const canSort = sort?.sortable.includes(header.column.id) ?? false;
+                  const active = canSort && sort?.by === header.column.id;
+
+                  return (
+                    <th
+                      key={header.id}
+                      className="ais-type-section-label"
+                      scope="col"
+                      // A screen reader is told the order as a property of the
+                      // column, which is what aria-sort is for - not as a
+                      // caret it cannot see.
+                      aria-sort={
+                        active ? (sort?.descending ? 'descending' : 'ascending') : undefined
+                      }
+                    >
+                      {canSort && sort ? (
+                        <button
+                          type="button"
+                          className={`table-sort${active ? ' table-sort--on' : ''}`}
+                          onClick={() =>
+                            sort.onSort(header.column.id, active ? !sort.descending : false)
+                          }
+                        >
+                          {heading}
+                          <span className="table-arrow" aria-hidden="true">
+                            {active ? (sort.descending ? '↓' : '↑') : '↕'}
+                          </span>
+                        </button>
+                      ) : (
+                        heading
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             ))}
           </thead>

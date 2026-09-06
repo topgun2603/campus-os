@@ -5,6 +5,7 @@ import {
   DataTable,
   Pill,
   Screen,
+  Select,
   SkeletonRow,
   type Column,
   type ScreenStatus,
@@ -156,20 +157,19 @@ export function AuditScreen({ load = fetchPage, open = fetchDetail }: AuditScree
       <NotYet />
 
       <div className="audit-filters">
-        <label className="audit-filter">
-          <span className="sr-only">Kind of record</span>
-          <select
-            className="audit-select ais-type-body"
-            value={filters.entity}
-            onChange={(e) => setFilters({ ...filters, entity: e.target.value })}
-          >
-            <option value="">Everything</option>
-            <option value="student">Students</option>
-            <option value="attendance_batch">Attendance</option>
-            <option value="app_user">People</option>
-            <option value="role_grant">Roles</option>
-          </select>
-        </label>
+        <Select
+          label="Kind of record"
+          value={filters.entity}
+          onChange={(entity) => setFilters({ ...filters, entity })}
+          clearable
+          placeholder="Everything"
+          options={[
+            { value: 'student', label: 'Students' },
+            { value: 'attendance_batch', label: 'Attendance' },
+            { value: 'app_user', label: 'People' },
+            { value: 'role_grant', label: 'Roles' },
+          ]}
+        />
       </div>
 
       <Screen

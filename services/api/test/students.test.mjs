@@ -333,3 +333,49 @@ test('a malformed filter is refused rather than ignored', async () => {
   const { status } = await list('principal', '?section=not-a-uuid');
   assert.equal(status, 400);
 });
+
+// ------------------------------------------------------------------ sorting
+
+test('the school lists itself by year group, then section, then name', async () => {
+  // The default, and it is the school's own order rather than alphabetical:
+  // a roster is read a class at a time.
+  const { body } = await list('principal');
+  assert.equal(body.items[0].className, 'Grade 8');
+});
+
+test('sorting by name orders the whole result set, not the page', async () => {
+  const up = await list('principal', '?sort=name');
+  assert.deepEqual(
+    up.body.items.map((s) => s.fullName),
+    ['Asha Menon', 'Diya Nair', 'Rohan Iyer'],
+  );
+
+  const down = await list('principal', '?sort=name&desc=true');
+  assert.deepEqual(
+    down.body.items.map((s) => s.fullName),
+    ['Rohan Iyer', 'Diya Nair', 'Asha Menon'],
+  );
+});
+
+test('sorting by admission number is not sorting by name', async () => {
+  const { body } = await list('principal', '?sort=admissionNo&desc=true');
+  assert.deepEqual(
+    body.items.map((s) => s.admissionNo),
+    ['ADM-0003', 'ADM-0002', 'ADM-0001'],
+  );
+});
+
+test('a sort nobody defined is refused rather than ignored', async () => {
+  // Ignoring it would mean a client that thinks it sorted and did not - and
+  // the parameter reaches an ORDER BY, so the closed list is a lock as well as
+  // a contract.
+  const { status } = await list('principal', '?sort=medical_notes');
+  assert.equal(status, 400);
+});
+
+test('a sort still respects who may see whom', async () => {
+  // Ordering is not a way around reach: a class teacher sorting by name gets
+  // their own sections in a different order, not the school.
+  const { body } = await list('teacherA', '?sort=name&desc=true');
+  assert.deepEqual(names(body), ['Asha Menon', 'Rohan Iyer']);
+});

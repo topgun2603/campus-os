@@ -208,12 +208,16 @@ test('the language switch says how far the translation goes', async () => {
   assert.match(html, /S1-WEB-11/);
 });
 
-test('every language is offered in its own script', async () => {
+test('every language is named in its own script', async () => {
   // A menu listing "Hindi" in English is a menu for people who already read
-  // English.
-  const html = render();
-  for (const code of LOCALES) assert.ok(html.includes(LOCALE_NAMES[code]), code);
+  // English. The menu is a portal and is not in the document until it opens -
+  // the Select tests cover the list - so this holds the names themselves and
+  // that the current one is on the trigger.
   assert.equal(LOCALE_NAMES.hi, 'हिन्दी');
+  assert.equal(LOCALE_NAMES.en, 'English');
+  assert.match(render(), /English/);
+  assert.match(render({ locale: 'hi' }), /हिन्दी/);
+  assert.equal(LOCALES.length, 2);
 });
 
 test('the whole screen changes language, not just its title', async () => {

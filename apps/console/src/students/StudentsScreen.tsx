@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DataTable, Pill, Screen, SkeletonRow } from '../components/index.js';
+import { DataTable, Pill, Screen, Select, SkeletonRow } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { StudentsError } from './students.source.js';
@@ -37,10 +37,20 @@ interface Loaded {
 }
 
 export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}` }: StudentsScreenProps) {
-  const { user } = useTenant();
+  const { user, branches } = useTenant();
+  const branchName = useCallback(
+    (id: string) => branches.find((b) => b.id === id)?.name ?? 'Another campus',
+    [branches],
+  );
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [sectionId, setSectionId] = useState<string | null>(null);
+  // The server's own order until somebody asks for another: year group, then
+  // section, then name, which is how a school lists itself.
+  const [sort, setSort] = useState<{ by: string | null; descending: boolean }>({
+    by: null,
+    descending: false,
+  });
   const [page, setPage] = useState(1);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -78,7 +88,14 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     const mine = ++token.current;
     setFailure(null);
     source
-      .list({ q: q || undefined, sectionId: sectionId ?? undefined, page, pageSize: PAGE_SIZE })
+      .list({
+        q: q || undefined,
+        sectionId: sectionId ?? undefined,
+        page,
+        pageSize: PAGE_SIZE,
+        sort: sort.by ?? undefined,
+        desc: sort.descending || undefined,
+      })
       .then((result) => {
         if (mine === token.current) setLoaded({ page: result, token: mine });
       })
@@ -87,7 +104,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         setLoaded(null);
         setFailure({ status: error instanceof StudentsError ? error.status : 0 });
       });
-  }, [source, q, sectionId, page]);
+  }, [source, q, sectionId, page, sort]);
 
   useEffect(load, [load]);
 
@@ -113,7 +130,11 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   const columns = useMemo<Column<StudentSummary>[]>(
     () => [
       {
-        id: 'student',
+        // The id is the API's sort key, not a name for the column. A header
+        // called "student" that sent sort=student would be a 400 the moment
+        // anybody clicked it - the id and the ORDER BY have to be the same
+        // word.
+        id: 'name',
         header: 'Student',
         cell: ({ row }) => (
           <span className="students-cell">
@@ -158,22 +179,29 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       </header>
 
       {classes.length > 0 ? (
-        <div className="students-chips" role="group" aria-label="Filter by class">
-          <Chip active={sectionId === null} onClick={() => { setSectionId(null); setPage(1); }}>
-            All classes
-          </Chip>
-          {classes.map((c) => (
-            <Chip
-              key={c.id}
-              active={sectionId === c.id}
-              onClick={() => {
-                setSectionId(c.id);
-                setPage(1);
-              }}
-            >
-              {c.label}
-            </Chip>
-          ))}
+        <div className="students-filters">
+          {/*
+            A dropdown, not a row of chips. Fourteen sections is a wall of
+            pills that wraps onto three lines and pushes the roster off the
+            screen, and it grows with the school - a picker is the same size at
+            four sections and at ninety.
+          */}
+          <Select
+            label="Class"
+            value={sectionId ?? ''}
+            onChange={(next) => {
+              setSectionId(next || null);
+              setPage(1);
+            }}
+            clearable
+            placeholder="All classes"
+            options={classes.map((c) => ({
+              value: c.id,
+              label: c.label,
+              // Only where another section shares the label. See the source.
+              ...(c.branchId ? { hint: branchName(c.branchId) } : {}),
+            }))}
+          />
         </div>
       ) : null}
 
@@ -200,6 +228,19 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             pageSize: PAGE_SIZE,
             total,
             onPage: setPage,
+          }}
+          sort={{
+            by: sort.by,
+            descending: sort.descending,
+            // Only what the API can order by. A header that sorts nothing is
+            // the filter chip problem again, wearing a caret.
+            sortable: ['name', 'class'],
+            onSort: (by, descending) => {
+              setSort({ by, descending });
+              // Back to the first page: staying on page four of an order that
+              // no longer exists shows an arbitrary slice of the school.
+              setPage(1);
+            },
           }}
         />
 
@@ -314,26 +355,6 @@ export function StatusPill({ status }: { status: StudentSummary['status'] }) {
   return <Pill tone={tone}>{status}</Pill>;
 }
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className={`chip${active ? ' chip--on' : ''}`}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  );
-}
 
 /** "medicalNotes" and "counsellorNotes" -> "Medical notes and counsellor notes". */
 export function readable(fields: string[]): string {

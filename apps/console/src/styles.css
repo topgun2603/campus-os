@@ -184,6 +184,13 @@ body {
 
 /* ------------------------------------------------------------------ header */
 
+/*
+ * Two groups, not three things spaced apart.
+ *
+ * The context pickers on the left, the person on the right, and the space in
+ * between belonging to neither. space-between across three children is what
+ * put the name in the middle of the bar.
+ */
 .header {
   display: flex;
   align-items: center;
@@ -203,33 +210,18 @@ body {
   min-width: 0;
 }
 
-.header-field {
+/*
+ * Who you are, and how you stop being them.
+ *
+ * The name and the sign-out button were two separate children of a
+ * space-between header, so the name floated in the middle of the bar with a
+ * hole on either side. One group, hard right.
+ */
+.header-who {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: var(--ais-space-base);
   min-width: 0;
-}
-
-.header-label {
-  color: var(--ais-color-text-faint);
-}
-
-.header-select {
-  appearance: none;
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-chip);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: var(--ais-weight-medium);
-  min-height: 32px;
-  padding: 0 var(--ais-space-tight);
-  max-width: 240px;
-}
-
-.header-select:disabled {
-  color: var(--ais-color-text-disabled);
 }
 
 .header-user {

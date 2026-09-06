@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Pill, Screen, SkeletonRow, type ScreenStatus } from '../components/index.js';
+import { Button, Pill, Screen, Select, SkeletonRow, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { api } from '../auth/session.js';
 import { enqueue, dequeue, flush, queued, send } from './queue.js';
@@ -145,21 +145,14 @@ export function AttendanceScreen({
           <p className="register-day ais-type-body">{today}</p>
         </div>
         {roster && roster.sections.length > 0 ? (
-          <label className="register-pick">
-            <span className="sr-only">Class</span>
-            <select
-              className="register-select ais-type-body"
-              value={sectionId ?? ''}
-              onChange={(e) => setSectionId(e.target.value || null)}
-            >
-              <option value="">Everyone you teach</option>
-              {roster.sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Class"
+            value={sectionId ?? ''}
+            onChange={(next) => setSectionId(next || null)}
+            clearable
+            placeholder="Everyone you teach"
+            options={roster.sections.map((s) => ({ value: s.id, label: s.label }))}
+          />
         ) : null}
       </header>
 
