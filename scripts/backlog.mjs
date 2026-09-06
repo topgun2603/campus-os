@@ -28,7 +28,10 @@ import { dirname, join } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY = join(ROOT, 'backlog', 'items.json');
 
-const ID_RE = /^(S[1-4]-[A-Z]{3}-\d{2})/;
+// Work items must exist in the registry. META items cover repo, tooling and
+// registry changes - real work that no product item describes.
+const ID_RE = /^(S[1-4]-[A-Z]{3}-\d{2}|META-\d{2})/;
+const isMeta = (id) => id.startsWith('META-');
 
 const C = process.stdout.isTTY
   ? { d: '\x1b[2m', b: '\x1b[1m', g: '\x1b[32m', y: '\x1b[33m', r: '\x1b[31m', c: '\x1b[36m', x: '\x1b[0m' }
@@ -248,9 +251,9 @@ function cmdCheck(argBranch, argTitle) {
 
   const bm = branch.match(ID_RE);
   if (!bm) {
-    errors.push(`Branch "${branch}" does not start with a work-item ID (e.g. S1-DAT-03-rls-tenant-policies).`);
-  } else if (!byId.has(bm[1])) {
-    errors.push(`Branch references "${bm[1]}", which is not in backlog/items.json.`);
+    errors.push(`Branch "${branch}" does not start with a work-item ID (e.g. S1-DAT-03-rls-tenant-policies, or META-01-... for repo and tooling changes).`);
+  } else if (!isMeta(bm[1]) && !byId.has(bm[1])) {
+    errors.push(`Branch references "${bm[1]}", which is not in backlog/items.json. Add the item first, in its own PR.`);
   }
 
   if (argTitle) {
@@ -273,6 +276,10 @@ function cmdCheck(argBranch, argTitle) {
     process.exit(1);
   }
 
+  if (isMeta(bm[1])) {
+    console.log(`\n  ${C.g}OK${C.x}  ${bm[1]}  ${C.d}repo / tooling change${C.x}\n`);
+    return;
+  }
   const it = byId.get(bm[1]);
   console.log(`\n  ${C.g}OK${C.x}  ${it.id}  ${it.title}\n`);
 }

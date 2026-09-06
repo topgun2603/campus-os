@@ -16,6 +16,16 @@ git commit -m "Row-level security policies for tenant isolation" -m "Item: S1-DA
 gh pr create --fill --base main
 ```
 
+## First, once per clone
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Branch protection needs GitHub Pro on a private repo, so `main` is guarded
+client-side instead. The hook refuses a direct push to `main` and any branch
+that is not named for an item.
+
 ## Branch names
 
 ```
@@ -24,7 +34,19 @@ gh pr create --fill --base main
 S1-DAT-03-rls-tenant-policies
 S3-MOB-04-offline-outbox-idempotency
 S4-AI-02-proposal-confirm-endpoint
+META-01-process-guards
 ```
+
+Two kinds of ID:
+
+| Prefix | For | Must exist in the registry |
+| --- | --- | --- |
+| `S1`–`S4` | Product work | Yes |
+| `META` | Repo, CI, tooling, registry changes | No |
+
+`META` exists so process work has an honest home. Reach for it when the change
+is about how we build, not what we build — and never to smuggle product work
+past the registry.
 
 `backlog.mjs start` generates this for you. Do not hand-name branches: the ID
 prefix is what CI, the status report and the PR check all key off.
@@ -57,7 +79,7 @@ describes, **stop and add the item first** — that is the whole mechanism.
 ```bash
 # edit backlog/items.json, add the item with a new sequential ID
 node scripts/backlog.mjs render     # regenerates BACKLOG.md
-git commit -m "Add S2-API-06 for refund handling" -m "Item: BACKLOG"
+git commit -m "Add S2-API-06 for refund handling" -m "Item: META-02"
 ```
 
 Registry changes go through a PR like anything else, so scope growth is visible

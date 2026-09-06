@@ -29,7 +29,7 @@ jobs:
           BRANCH: ${{ github.head_ref }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          ID="$(printf '%s' "$BRANCH" | grep -oE '^S[1-4]-[A-Z]{3}-[0-9]{2}')"
+          ID="$(printf '%s' "$BRANCH" | grep -oE '^(S[1-4]-[A-Z]{3}|META)-[0-9]{2}')"
           if ! printf '%s' "$BODY" | grep -qE "^[[:space:]]*Item:[[:space:]]*${ID}[[:space:]]*$"; then
             echo "::error::The PR body must end with a trailer line reading exactly:  Item: ${ID}"
             echo ""
