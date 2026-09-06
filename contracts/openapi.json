@@ -1,6 +1,114 @@
 {
   "components": {
     "schemas": {
+      "AttendanceBatchResult": {
+        "properties": {
+          "created": {
+            "example": 38,
+            "type": "number"
+          },
+          "date": {
+            "example": "2026-09-07",
+            "type": "string"
+          },
+          "refused": {
+            "example": 0,
+            "type": "number"
+          },
+          "results": {
+            "description": "One per submitted mark, in the order submitted, so a device can clear exactly what was accepted rather than clearing its whole queue on a 200.",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceMarkResult"
+            },
+            "type": "array"
+          },
+          "unchanged": {
+            "description": "Replays. A device that retries because it never saw our reply lands here.",
+            "example": 0,
+            "type": "number"
+          },
+          "updated": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "created",
+          "updated",
+          "unchanged",
+          "refused",
+          "results"
+        ],
+        "type": "object"
+      },
+      "AttendanceMarkInput": {
+        "properties": {
+          "clientTs": {
+            "description": "When the device says it was marked. Recorded and never trusted: it is a phone's clock, nothing is ordered by it, and a teacher disputing a record needs to see what their own device claimed.",
+            "example": "2026-09-07T09:12:00.000Z",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "What the device calls this mark. Stable across retries of the same mark, so a replay can be told from a correction. It is not what prevents the duplicate - one student, one day, one period is one row whatever key arrives.",
+            "example": "roster-9b-2026-09-07-asha",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "periodId": {
+            "description": "The period this marks. Omit for the day itself, which is what the register screen submits until the timetable exists.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "state",
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "AttendanceMarkResult": {
+        "properties": {
+          "outcome": {
+            "description": "created: there was no mark. updated: there was one and it changed. unchanged: the same mark arrived again, which is what a replay is. refused: a lower-ranked source did not overrule a higher one - normal for a bus feed, not an error.",
+            "enum": [
+              "created",
+              "updated",
+              "unchanged",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "periodId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "outcome"
+        ],
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -503,6 +611,40 @@
         ],
         "type": "object"
       },
+      "SubmitAttendanceBatch": {
+        "properties": {
+          "date": {
+            "description": "The day this register is for, not the day it was sent.",
+            "example": "2026-09-07",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "marks": {
+            "description": "One entry per student. A student may appear once.",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceMarkInput"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          },
+          "source": {
+            "default": "teacher",
+            "description": "Who is claiming this. teacher beats rfid beats bus: a gate reader saying a child arrived does not overrule the person who looked at the room.",
+            "enum": [
+              "teacher",
+              "rfid",
+              "bus"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "marks"
+        ],
+        "type": "object"
+      },
       "TokenPairDto": {
         "properties": {
           "accessToken": {
@@ -590,6 +732,50 @@
         "summary": "Liveness probe",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/attendance/batch": {
+      "post": {
+        "description": "Idempotent. One student, one day, one period is one mark, so a device that retries because it never saw our reply produces no duplicates - and is told, per mark, whether it created, changed, replayed or was outranked, so it can clear exactly what was accepted. teacher beats rfid beats bus: a gate reader does not overrule the person who looked at the room. A batch naming a student outside this person's classes is refused whole, and the attempt is recorded.",
+        "operationId": "submitAttendanceBatch",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitAttendanceBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceBatchResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The same student appears twice, or a field is malformed."
+          },
+          "403": {
+            "description": "No write access to attendance, or a student outside this person’s classes."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A register, from a device that may have been offline",
+        "tags": [
+          "attendance"
         ]
       }
     },

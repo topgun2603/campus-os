@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
+import { AttendanceModule } from './attendance/attendance.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
 import { DatabaseModule } from './database/database.module';
@@ -21,6 +22,15 @@ import { StudentsModule } from './students/students.module';
  * is scoped by.
  */
 @Module({
-  imports: [DatabaseModule, AuthModule, AuthzModule, AuditModule, HealthModule, MeModule, StudentsModule],
+  imports: [
+    DatabaseModule,
+    AuthModule,
+    AuthzModule,
+    AttendanceModule,
+    AuditModule,
+    HealthModule,
+    MeModule,
+    StudentsModule,
+  ],
 })
 export class AppModule {}
