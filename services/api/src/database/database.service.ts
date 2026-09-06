@@ -163,6 +163,27 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * Maps a school's subdomain to its id, before anyone is authenticated.
+   *
+   * Signing in cannot have a tenant context - establishing one is what signing
+   * in is for - and row level security correctly returns nothing from `tenant`
+   * without it. This calls a SECURITY DEFINER function that takes a slug and
+   * returns an id or nothing, reading no other column and no other table.
+   *
+   * It is a named, single-purpose method for the same reason there is no
+   * general `query()`: the exception is auditable precisely because it is the
+   * only one, and it can give away nothing but which subdomains exist - which
+   * DNS already answers.
+   */
+  async resolveTenantBySlug(slug: string): Promise<string | null> {
+    const { rows } = await this.getPool().query<{ id: string | null }>(
+      'SELECT app_resolve_tenant($1) AS id',
+      [slug],
+    );
+    return rows[0]?.id ?? null;
+  }
+
+  /**
    * Whether the database is reachable. Deliberately not tenant-scoped and
    * deliberately not exposed as a query escape hatch - it runs one fixed
    * statement and returns a boolean.

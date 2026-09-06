@@ -13,8 +13,20 @@ const PORT = Number(process.env['PORT'] ?? 3000);
  */
 const REQUIRED_ENV = ['DATABASE_URL'] as const;
 
+/**
+ * Only in production. Unset in development, the API generates an ephemeral
+ * signing key, which is convenient there and catastrophic across replicas -
+ * each one would issue tokens the others reject, and every deploy would sign
+ * out every user.
+ */
+const REQUIRED_IN_PRODUCTION = ['AUTH_JWT_PRIVATE_KEY', 'AUTH_JWT_PUBLIC_KEY'] as const;
+
 async function bootstrap(): Promise<void> {
-  const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
+  const required: readonly string[] =
+    process.env['NODE_ENV'] === 'production'
+      ? [...REQUIRED_ENV, ...REQUIRED_IN_PRODUCTION]
+      : REQUIRED_ENV;
+  const missing = required.filter((name) => !process.env[name]);
   if (missing.length) {
     new Logger('bootstrap').error(
       `Refusing to start: ${missing.join(', ')} not set. Copy .env.example to .env.`,

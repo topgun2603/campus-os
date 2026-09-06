@@ -61,6 +61,28 @@ connected as either would pass every tenant-isolation test while enforcing
 nothing at all — and the leak would only appear once a second school existed.
 `DATABASE_URL` and `DATABASE_MIGRATION_URL` are separate for that reason.
 
+## Signing in
+
+Two ways in, one session. Parents use a phone and a one-time code; staff use an
+email and a password. Both return an access token (fifteen minutes) and a
+refresh token (sixty days, single use — each refresh revokes the one presented).
+
+```bash
+curl -X POST localhost:3000/v1/auth/otp/request   -H 'content-type: application/json'   -d '{"tenantSlug":"greenwood-public","phone":"+919876543210"}'
+# the code is printed in the API log until the SMS provider lands (S2-OPS-03)
+```
+
+Every route requires a token unless it is marked `@Public()` — the guard is
+global, so a new endpoint is protected by default rather than protected once
+somebody remembers.
+
+Sign-in failures are deliberately uninformative. An unknown number, an unknown
+school, a wrong password and a wrong code all look the same, because anything
+else turns this into a way to ask which children attend a school. Throttling is
+the one exception: someone who is not attacking needs to know to wait.
+
+Reasoning, and the rejected options, in `docs/adr/0004-authentication.md`.
+
 ## Reaching the database
 
 There is one way, and it names a tenant:

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 
@@ -10,11 +11,12 @@ import { HealthModule } from './health/health.module';
  * an unscoped query method, so there is no path from a feature module to the
  * database that has not named a tenant.
  *
- * Authentication arrives with S1-API-02 and is what will populate the request
- * context. Until then nothing calls runInTenantContext() on the HTTP path, and
- * database access outside a context raises rather than defaulting to anything.
+ * AuthModule registers a global guard, so every route needs a token unless it
+ * is marked @Public(). It also installs the middleware that turns a verified
+ * token into the request's tenant context - the thing every query downstream
+ * is scoped by.
  */
 @Module({
-  imports: [DatabaseModule, HealthModule],
+  imports: [DatabaseModule, AuthModule, HealthModule],
 })
 export class AppModule {}

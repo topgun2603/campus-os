@@ -1,5 +1,6 @@
 import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '../auth/public.decorator';
 import { HealthResponse } from './health.dto';
 
 /**
@@ -15,6 +16,7 @@ import { HealthResponse } from './health.dto';
 export class HealthController {
   private readonly startedAt = Date.now();
 
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Liveness probe', operationId: 'getHealth' })
   @ApiOkResponse({ type: HealthResponse })
