@@ -1,0 +1,123 @@
+/*
+ * The register.
+ *
+ * Three buttons per row at the touch-target floor, because this is taken on a
+ * phone with one hand while the other holds a book.
+ */
+
+.register {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.register-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  flex-wrap: wrap;
+}
+
+.register-head h1 {
+  margin: 0;
+}
+
+.register-day {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+  font-family: var(--ais-font-mono);
+}
+
+.register-select {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-tight);
+}
+
+.register-counts {
+  display: flex;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+}
+
+.register-list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  overflow: hidden;
+}
+
+.register-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  min-height: var(--ais-layout-touch-target);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  background: var(--ais-color-surface-card);
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+}
+
+.register-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.register-meta {
+  color: var(--ais-color-text-faint);
+  font-family: var(--ais-font-mono);
+}
+
+.register-toggle {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+/* Not a dropdown per child: three visible states are three taps away each,
+   and a select is two taps plus a scroll before you can even see the options. */
+.register-state {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-muted);
+  font-family: var(--ais-font-sans);
+  font-size: 11px;
+  font-weight: var(--ais-weight-semibold);
+  min-height: 34px;
+  padding: 0 var(--ais-space-tight);
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+.register-state--on {
+  background: var(--ais-color-surface-ink);
+  border-color: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+}
+
+.register-state:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+.register-submit {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-base);
+  flex-wrap: wrap;
+}
+
+.register-waiting {
+  color: var(--ais-color-state-offline-ink);
+}

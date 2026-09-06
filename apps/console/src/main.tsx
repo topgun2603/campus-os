@@ -18,6 +18,7 @@ import './gallery.css';
 import './students/students.css';
 import './app/routes.css';
 import './dash/dash.css';
+import './attendance/register.css';
 import './auth/signin.css';
 
 /**

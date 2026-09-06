@@ -50,10 +50,12 @@ test('a section that is not built says which item builds it', async () => {
   // One person builds this and the registry is the only memory the project
   // has. "Coming soon" is a sentence nobody can act on; an item id is one that
   // can be looked up in a command.
-  const html = await at('/attendance');
+  // Attendance and the dashboard are built now; exams is not, and is the one
+  // this asserts against until slice three builds it too.
+  const html = await at('/exams');
   assert.match(html, /This screen is not built yet/);
-  assert.match(html, /S1-WEB-07/);
-  assert.match(html, /backlog\.mjs show S1-WEB-07/);
+  assert.match(html, /S3-WEB-02/);
+  assert.match(html, /backlog\.mjs show S3-WEB-02/);
 });
 
 test('an address nothing answers to says so, inside the shell', async () => {
