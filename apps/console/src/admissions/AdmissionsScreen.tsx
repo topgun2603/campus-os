@@ -1,0 +1,721 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Button, DataTable, Pill, Screen, Skeleton, SkeletonTable } from '../components/index.js';
+import type { Column, ScreenStatus } from '../components/index.js';
+import { useTenant } from '../shell/tenant-context.js';
+import { useStrings } from '../i18n/context.js';
+import type { Strings } from '../i18n/strings.js';
+import { AdmissionsError } from './admissions.source.js';
+import type {
+  AdmissionsSource,
+  AllowedMove,
+  Applicant,
+  ApplicantDetail,
+  Pipeline,
+  PipelinePage,
+} from './admissions.source.js';
+
+/**
+ * The admissions funnel, and moving a child along it.
+ *
+ * Two ideas hold this screen together, and both are about not keeping a
+ * second copy of something the database already knows.
+ *
+ * **The stages come from the server.** The strip is drawn from the
+ * pipeline's own stages in their own order with their own labels, so a
+ * school that adds a stage gets it here without a deploy. Nothing in this
+ * file lists them.
+ *
+ * **So do the moves.** Each applicant carries `allowedNext`, read from the
+ * transition table the trigger reads, and every button on the detail panel
+ * comes from it. There is no row here saying which stage follows which, so
+ * there is no button that always errors - and since `S2-API-06` each move
+ * also says whether it needs a reason, so the confirm can be refused
+ * before the press rather than after a 422.
+ *
+ * The counts above the list are deliberately not narrowed by the filter
+ * underneath it. A funnel that redrew itself to describe whatever was on
+ * screen would stop being a funnel.
+ */
+const PAGE_SIZE = 10;
+
+export interface AdmissionsScreenProps {
+  source: AdmissionsSource;
+}
+
+export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
+  const { user, branch } = useTenant();
+  const t = useStrings();
+  const branchId = branch?.id;
+
+  const [pipeline, setPipeline] = useState<Pipeline | null>(null);
+  const [stage, setStage] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const [listed, setListed] = useState<PipelinePage | null>(null);
+  const [failure, setFailure] = useState<number | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  // Typing is not a request per keystroke: eight queries behind "Aarav"
+  // and the answer to "Aara" on screen.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQ(text.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const loadPipeline = useCallback(() => {
+    source
+      .pipeline({ branchId })
+      .then(setPipeline)
+      // The strip failing is not worth a screen state: the list underneath
+      // is the screen, and it works with no strip at all.
+      .catch(() => setPipeline(null));
+  }, [source, branchId]);
+
+  useEffect(loadPipeline, [loadPipeline]);
+
+  const token = useRef(0);
+  const loadList = useCallback(() => {
+    const mine = ++token.current;
+    setFailure(null);
+    source
+      .list({
+        branchId,
+        stage: stage ?? undefined,
+        q: q || undefined,
+        page,
+        pageSize: PAGE_SIZE,
+      })
+      .then((result) => {
+        if (mine === token.current) setListed(result);
+      })
+      .catch((error: unknown) => {
+        if (mine !== token.current) return;
+        setListed(null);
+        setFailure(error instanceof AdmissionsError ? error.status : 0);
+      });
+  }, [source, branchId, stage, q, page]);
+
+  useEffect(loadList, [loadList]);
+
+  /** A move landed: the counts changed, and so did the row. */
+  const onMoved = useCallback(() => {
+    loadPipeline();
+    loadList();
+  }, [loadPipeline, loadList]);
+
+  /*
+   * The stage's own word, from the pipeline the strip is drawn with.
+   *
+   * The applicant rows carry the key and not the label, and a Pill reading
+   * "assessment" next to a strip reading "Assessment" is the same thing
+   * spelled two ways on one screen. Falling back to the key means a stage
+   * added between the two calls still reads, rather than rendering blank.
+   */
+  const stageLabel = useCallback(
+    (key: string) => pipeline?.stages.find((s) => s.stage === key)?.label ?? key,
+    [pipeline],
+  );
+
+  const columns = useMemo<Column<Applicant>[]>(
+    () => [
+      {
+        id: 'name',
+        header: t.admissions.colApplicant,
+        cell: ({ row }) => (
+          <span className="adm-who">
+            <span className="ais-type-row-title">{row.original.fullName}</span>
+            <span className="adm-ref ais-type-meta">{row.original.reference}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'seeking',
+        header: t.admissions.colSeeking,
+        cell: ({ row }) => (
+          <span className="ais-type-body">
+            {row.original.seekingClass ?? t.admissions.noClassNamed}
+          </span>
+        ),
+      },
+      {
+        id: 'guardian',
+        header: t.admissions.colGuardian,
+        cell: ({ row }) => (
+          <span className="adm-who">
+            <span className="ais-type-body">{row.original.guardianName}</span>
+            {/* The number a family quotes on the telephone, set as the code
+                it is rather than as prose. */}
+            <span className="adm-phone ais-type-meta">{row.original.guardianPhone}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'stage',
+        header: t.admissions.colStage,
+        cell: ({ row }) => (
+          <Pill tone={stageTone(row.original.stage)}>{stageLabel(row.original.stage)}</Pill>
+        ),
+      },
+    ],
+    [t, stageLabel],
+  );
+
+  const total = listed?.total ?? 0;
+
+  return (
+    <div className="adm">
+      <header className="adm-head">
+        <div>
+          <h1 className="ais-type-page-title">{t.admissions.title}</h1>
+          <p className="adm-scope ais-type-body">
+            {pipeline ? t.admissions.inFunnel(pipeline.total) : t.admissions.loadingFunnel}
+          </p>
+        </div>
+        <label className="adm-search">
+          <span className="sr-only">{t.admissions.search}</span>
+          <input
+            className="adm-search-input ais-type-body"
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t.admissions.search}
+          />
+        </label>
+      </header>
+
+      <StageStrip
+        pipeline={pipeline}
+        selected={stage}
+        onSelect={(next) => {
+          setStage(next);
+          setPage(1);
+          // The chosen applicant may not be in the new slice; keeping the
+          // panel open beside a list they are not in reads as a bug.
+          setSelected(null);
+        }}
+        t={t}
+      />
+
+      <div className="adm-body">
+        <section className="adm-list" aria-label={t.admissions.listLabel}>
+          <Screen
+            status={listStatus({
+              t,
+              listed,
+              failure,
+              filtered: stage !== null || q !== '',
+              roles: user.roles,
+              onRetry: loadList,
+              onClear: () => {
+                setStage(null);
+                setText('');
+                setQ('');
+                setPage(1);
+              },
+            })}
+            skeleton={
+              <SkeletonTable columns={columns.map((c) => String(c.header))} rows={PAGE_SIZE} />
+            }
+          >
+            <DataTable
+              label={t.admissions.listLabel}
+              columns={columns}
+              data={listed?.items ?? []}
+              onRow={(applicant) => setSelected(applicant.id)}
+              pager={{ kind: 'pages', page, pageSize: PAGE_SIZE, total, onPage: setPage }}
+            />
+          </Screen>
+        </section>
+
+        {/*
+          The detail sits beside the list rather than on a page of its own.
+          Moving a child along is a decision taken while looking at the
+          queue - the same argument the approvals queue makes - and a
+          round trip through a detail route loses the reader's place.
+        */}
+        <Detail id={selected} source={source} onMoved={onMoved} onClose={() => setSelected(null)} />
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------- the strip
+
+/**
+ * The funnel, drawn from the server's own stages.
+ *
+ * Nothing here lists the stages, their order or their words - a school
+ * that adds one gets it without a deploy. The selected chip carries a
+ * travelling marker rather than a border, which is the console's motion
+ * vocabulary everywhere else a single choice moves.
+ */
+export function StageStrip({
+  pipeline,
+  selected,
+  onSelect,
+  t,
+}: {
+  pipeline: Pipeline | null;
+  selected: string | null;
+  onSelect: (stage: string | null) => void;
+  t: Strings;
+}) {
+  if (!pipeline) {
+    return (
+      <div className="adm-strip adm-strip--skeleton" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} width={104} height={54} />
+        ))}
+      </div>
+    );
+  }
+
+  const stages = [...pipeline.stages].sort((a, b) => a.ordinal - b.ordinal);
+
+  return (
+    <div className="adm-strip" role="group" aria-label={t.admissions.stripLabel}>
+      <StageChip
+        label={t.admissions.everyStage}
+        count={pipeline.total}
+        on={selected === null}
+        onClick={() => onSelect(null)}
+      />
+      {stages.map((s) => (
+        <StageChip
+          key={s.stage}
+          label={s.label}
+          count={s.count}
+          on={selected === s.stage}
+          // An empty stage is still offered. "Nobody is at assessment" is
+          // a fact about the funnel, and a chip that disappears when it
+          // empties makes the pipeline change shape week to week.
+          onClick={() => onSelect(s.stage)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function StageChip({
+  label,
+  count,
+  on,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  on: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={on ? 'adm-chip adm-chip--on' : 'adm-chip'}
+      aria-pressed={on}
+      onClick={onClick}
+    >
+      {on ? (
+        <motion.span
+          layoutId="adm-stage-marker"
+          className="adm-chip-marker"
+          transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
+          aria-hidden="true"
+        />
+      ) : null}
+      <span className="adm-chip-count ais-type-metric">{count}</span>
+      <span className="adm-chip-label ais-type-meta">{label}</span>
+    </button>
+  );
+}
+
+// ------------------------------------------------------------ the detail
+
+/** What the panel is doing about a move the reader asked for. */
+type MoveState =
+  | { kind: 'idle' }
+  | { kind: 'asking'; move: AllowedMove; reason: string }
+  | { kind: 'sending'; move: AllowedMove }
+  | { kind: 'refused'; move: AllowedMove; reason: string; status: number };
+
+function Detail({
+  id,
+  source,
+  onMoved,
+  onClose,
+}: {
+  id: string | null;
+  source: AdmissionsSource;
+  onMoved: () => void;
+  onClose: () => void;
+}) {
+  const t = useStrings();
+  const [detail, setDetail] = useState<ApplicantDetail | null>(null);
+  const [failure, setFailure] = useState<number | null>(null);
+  const [move, setMove] = useState<MoveState>({ kind: 'idle' });
+
+  useEffect(() => {
+    if (!id) {
+      setDetail(null);
+      return;
+    }
+    let live = true;
+    setDetail(null);
+    setFailure(null);
+    setMove({ kind: 'idle' });
+    source
+      .get(id)
+      .then((d) => {
+        if (live) setDetail(d);
+      })
+      .catch((error: unknown) => {
+        if (live) setFailure(error instanceof AdmissionsError ? error.status : 0);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, source]);
+
+  if (!id) {
+    return (
+      <aside className="adm-detail adm-detail--empty">
+        {/* Not a blank column. A panel with nothing in it reads as a panel
+            that failed to load; this says what fills it. */}
+        <p className="ais-type-body">{t.admissions.pickSomebody}</p>
+      </aside>
+    );
+  }
+
+  if (failure !== null) {
+    return (
+      <aside className="adm-detail">
+        <p className="ais-type-body">{t.admissions.detailFailed}</p>
+      </aside>
+    );
+  }
+
+  if (!detail) {
+    return (
+      <aside className="adm-detail">
+        <Skeleton width="60%" height={18} />
+        <Skeleton width="40%" />
+        <Skeleton width="80%" />
+        <Skeleton width="70%" />
+      </aside>
+    );
+  }
+
+  const send = (chosen: AllowedMove, reason: string) => {
+    setMove({ kind: 'sending', move: chosen });
+    source
+      .advance(detail.id, chosen.stage, reason || undefined)
+      .then((updated) => {
+        setDetail(updated);
+        setMove({ kind: 'idle' });
+        onMoved();
+      })
+      .catch((error: unknown) => {
+        const status = error instanceof AdmissionsError ? error.status : 0;
+        setMove({ kind: 'refused', move: chosen, reason, status });
+
+        /*
+         * A 409 means the pipeline moved under them - somebody else
+         * advanced this child while the panel was open - so allowedNext is
+         * stale and every button on it is now a guess. Re-read the
+         * applicant, and the buttons become the ones that are actually
+         * available. Leaving the old ones up offers a press that is
+         * guaranteed to fail again, which is how a screen teaches somebody
+         * that it is broken.
+         */
+        if (status === 409) {
+          source
+            .get(detail.id)
+            .then(setDetail)
+            .catch(() => undefined);
+          onMoved();
+        }
+      });
+  };
+
+  return (
+    <aside className="adm-detail" aria-label={t.admissions.detailLabel}>
+      <header className="adm-detail-head">
+        <div>
+          <h2 className="ais-type-card-title adm-detail-name">{detail.fullName}</h2>
+          <p className="adm-ref ais-type-meta">{detail.reference}</p>
+        </div>
+        <button type="button" className="adm-close" onClick={onClose}>
+          <span className="sr-only">{t.admissions.close}</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <dl className="adm-facts">
+        <Fact label={t.admissions.seeking} value={detail.seekingClass ?? t.admissions.noClassNamed} />
+        <Fact label={t.admissions.guardian} value={detail.guardianName} />
+        <Fact label={t.admissions.phone} value={detail.guardianPhone} />
+        <Fact label={t.admissions.source} value={detail.source ?? t.admissions.unknownSource} />
+      </dl>
+
+      <MovePanel detail={detail} state={move} setState={setMove} onSend={send} t={t} />
+
+      <Timeline detail={detail} t={t} />
+    </aside>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="adm-fact">
+      <dt className="ais-type-meta">{label}</dt>
+      <dd className="ais-type-body">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * Where this child may go next, and nowhere else.
+ *
+ * Every button is a row of `allowedNext`. A terminal stage returns none,
+ * and the panel says so rather than drawing an empty row of buttons that
+ * looks like a rendering failure.
+ */
+export function MovePanel({
+  detail,
+  state,
+  setState,
+  onSend,
+  t,
+}: {
+  detail: ApplicantDetail;
+  state: MoveState;
+  setState: (next: MoveState) => void;
+  onSend: (move: AllowedMove, reason: string) => void;
+  t: Strings;
+}) {
+  if (detail.allowedNext.length === 0) {
+    return (
+      <p className="adm-terminal ais-type-body">{t.admissions.nowhereToGo(detail.stage)}</p>
+    );
+  }
+
+  /*
+   * A 409 is not a retry. Somebody else moved this child, so the form is
+   * put away and the buttons - refreshed by then - are offered again under
+   * a line saying what happened. A 422 or a failure keeps the form, reason
+   * and all, because those are the reader's to fix.
+   */
+  const beaten = state.kind === 'refused' && state.status === 409;
+
+  if (!beaten && (state.kind === 'asking' || state.kind === 'refused')) {
+    const move = state.move;
+    // needsReason comes from admission_transition, so this is the
+    // database's rule and not a copy of it. The 422 path below still
+    // exists, because a console can be older than the graph it is drawing.
+    const ready = !move.needsReason || state.reason.trim().length > 0;
+
+    return (
+      <form
+        className="adm-move-ask"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) onSend(move, state.reason.trim());
+        }}
+      >
+        <label className="adm-reason">
+          <span className="ais-type-meta">
+            {move.needsReason
+              ? t.admissions.whyRequired(move.label)
+              : t.admissions.whyOptional(move.label)}
+          </span>
+          <textarea
+            className="adm-reason-input ais-type-body"
+            rows={2}
+            value={state.reason}
+            onChange={(e) => setState({ ...state, kind: 'asking', reason: e.target.value })}
+            autoFocus
+            placeholder={t.admissions.reasonPlaceholder}
+          />
+        </label>
+
+        {state.kind === 'refused' ? (
+          <p className="adm-refused ais-type-meta" role="status">
+            {refusalWords(state.status, move, t)}
+          </p>
+        ) : null}
+
+        <div className="adm-move-buttons">
+          <Button type="submit" disabled={!ready} destructive={move.stage === 'rejected'}>
+            {t.admissions.confirmMove(move.label)}
+          </Button>
+          <Button variant="secondary" onClick={() => setState({ kind: 'idle' })}>
+            {t.admissions.cancel}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  if (state.kind === 'sending') {
+    return (
+      <p className="adm-sending ais-type-meta" role="status">
+        {t.admissions.moving(state.move.label)}
+      </p>
+    );
+  }
+
+  return (
+    <div className="adm-move">
+      <span className="ais-type-section-label adm-move-title">{t.admissions.moveTo}</span>
+      {beaten && state.kind === 'refused' ? (
+        <p className="adm-refused ais-type-meta" role="status">
+          {refusalWords(state.status, state.move, t)}
+        </p>
+      ) : null}
+      <div className="adm-move-buttons">
+        {detail.allowedNext.map((move, i) => (
+          <Button
+            key={move.stage}
+            /*
+             * One primary, and it is the first.
+             *
+             * allowedNext arrives in pipeline order, so the first is the
+             * natural next step - assessment from applied, offered from
+             * assessment. Three filled buttons side by side would weigh
+             * rejecting a child the same as advancing them, which is not
+             * a thing a screen should be neutral about.
+             */
+            variant={i === 0 ? 'primary' : 'secondary'}
+            destructive={move.stage === 'rejected'}
+            onClick={() => setState({ kind: 'asking', move, reason: '' })}
+          >
+            {move.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What the server refused, in words.
+ *
+ * Three different sentences, because three different things went wrong and
+ * only one of them is the reader's to fix. A 409 means the pipeline moved
+ * under them - somebody else advanced this child while the panel was open.
+ */
+export function refusalWords(status: number, move: AllowedMove, t: Strings): string {
+  if (status === 409) return t.admissions.noLongerAllowed(move.label);
+  if (status === 422) return t.admissions.reasonRequired;
+  if (status === 403) return t.admissions.cannotMove;
+  return t.admissions.moveFailed;
+}
+
+/**
+ * Every move this application made, written by the database.
+ *
+ * Newest last, the way a history reads, and the reason is on the entry
+ * that carried it - a rejection whose reason was somewhere else would be
+ * a rejection nobody can explain to a parent on the telephone.
+ */
+export function Timeline({ detail, t }: { detail: ApplicantDetail; t: Strings }) {
+  return (
+    <section className="adm-timeline" aria-label={t.admissions.timelineLabel}>
+      <span className="ais-type-section-label adm-move-title">{t.admissions.timelineLabel}</span>
+      <ol className="adm-timeline-list">
+        {detail.timeline.map((entry, i) => (
+          <li key={`${entry.occurredAt}-${i}`} className="adm-timeline-entry">
+            <span className="adm-timeline-when ais-type-meta">{onDay(entry.occurredAt)}</span>
+            <span className="adm-timeline-what ais-type-body">
+              {entry.fromStage
+                ? t.admissions.movedFromTo(entry.fromStage, entry.toStage)
+                : t.admissions.started(entry.toStage)}
+              {entry.actor ? ` · ${entry.actor}` : ''}
+            </span>
+            {entry.reason ? (
+              <span className="adm-timeline-why ais-type-meta">{entry.reason}</span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** The day, which is what anybody asks about. The minute is not the point. */
+export function onDay(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+/**
+ * The colour of a stage.
+ *
+ * Only the three terminal ones are remarkable: enrolled is a win, rejected
+ * is the school's decision, withdrawn is the family's. Everything in
+ * between is somebody's ordinary Tuesday and gets the neutral tone.
+ */
+export function stageTone(stage: string): 'paid' | 'highRisk' | 'skipped' | 'pending' {
+  if (stage === 'enrolled') return 'paid';
+  if (stage === 'rejected') return 'highRisk';
+  if (stage === 'withdrawn') return 'skipped';
+  return 'pending';
+}
+
+// -------------------------------------------------------------- the states
+
+export function listStatus({
+  t,
+  listed,
+  failure,
+  filtered,
+  roles,
+  onRetry,
+  onClear,
+}: {
+  t: Strings;
+  listed: PipelinePage | null;
+  failure: number | null;
+  filtered: boolean;
+  roles: readonly string[];
+  onRetry: () => void;
+  onClear: () => void;
+}): ScreenStatus {
+  if (failure !== null) {
+    if (failure === 403) {
+      return {
+        kind: 'noPermission',
+        module: t.admissions.title.toLowerCase(),
+        roles: [...roles],
+        onRefused: () => undefined,
+      };
+    }
+    return {
+      kind: 'error',
+      what: t.admissions.listFailed,
+      wrote: 'nothing',
+      traceId: `web_${Date.now().toString(36)}`,
+      onRetry,
+    };
+  }
+
+  if (!listed) return { kind: 'loading' };
+
+  if (listed.items.length === 0) {
+    // "Nobody has applied" and "nobody at this stage" send the reader to
+    // two different places, and the second is one click from being wrong.
+    return filtered
+      ? { kind: 'empty', what: t.admissions.noneHere, action: t.admissions.clear, onAction: onClear }
+      : {
+          kind: 'empty',
+          what: t.admissions.nobodyYet,
+          action: t.admissions.refresh,
+          onAction: onRetry,
+        };
+  }
+
+  return { kind: 'ready' };
+}

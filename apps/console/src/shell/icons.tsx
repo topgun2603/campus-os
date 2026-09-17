@@ -50,6 +50,20 @@ const PATHS = {
     </>
   ),
 
+  /* A doorway with somebody arriving through it.
+   *
+   * Not a form and not a person. A form is Exams or Invoices at 20px, and a
+   * person is "users" in every admin tool ever built - whereas admissions is
+   * specifically about getting in, and the arrow through the opening is the
+   * only part of this glyph that carries that. */
+  admissions: (
+    <>
+      <path d="M13.4 3.6H18a1.6 1.6 0 0 1 1.6 1.6v13.6a1.6 1.6 0 0 1-1.6 1.6h-4.6" />
+      <path d="M9.6 8.2 13.4 12l-3.8 3.8" />
+      <path d="M13.4 12H4.4" />
+    </>
+  ),
+
   /* An answer sheet: bubbles down the left, questions to the right. */
   exams: (
     <>

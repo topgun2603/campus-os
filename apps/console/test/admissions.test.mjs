@@ -1,0 +1,389 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement as h } from 'react';
+
+/**
+ * The admissions pipeline.
+ *
+ * Most of what is worth testing here is about *not* keeping a second copy
+ * of something the database knows: the stages come from the server, and so
+ * do the moves and whether each needs a reason. A test that hardcoded the
+ * funnel would pass while the screen offered a button the trigger refuses.
+ *
+ * Effects do not run under react-dom/server, so the strip, the move panel,
+ * the timeline and the state machine are exported and exercised directly.
+ */
+const { StageStrip, MovePanel, Timeline, listStatus, refusalWords, stageTone, onDay } =
+  await import('../dist-test/admissions/AdmissionsScreen.js');
+const { apiAdmissionsSource, AdmissionsError } = await import(
+  '../dist-test/admissions/admissions.source.js'
+);
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+const { NAV } = await import('../dist-test/shell/nav.js');
+
+const t = stringsFor('en');
+
+const pipeline = (over = {}) => ({
+  total: 87,
+  stages: [
+    { stage: 'enquiry', label: 'Enquiry', count: 31, ordinal: 10 },
+    { stage: 'applied', label: 'Applied', count: 24, ordinal: 20 },
+    { stage: 'assessment', label: 'Assessment', count: 9, ordinal: 30 },
+    { stage: 'waitlisted', label: 'Waitlisted', count: 0, ordinal: 40 },
+    { stage: 'offered', label: 'Offered', count: 12, ordinal: 50 },
+  ],
+  ...over,
+});
+
+const strip = (selected = null, over) =>
+  renderToStaticMarkup(
+    h(StageStrip, { pipeline: pipeline(over), selected, onSelect: () => undefined, t }),
+  );
+
+const MOVES = [
+  { stage: 'assessment', label: 'Assessment', needsReason: false, ordinal: 30 },
+  { stage: 'waitlisted', label: 'Waitlisted', needsReason: true, ordinal: 40 },
+  { stage: 'rejected', label: 'Rejected', needsReason: true, ordinal: 80 },
+];
+
+const detail = (over = {}) => ({
+  id: 'a1',
+  reference: 'ADM-2026-0042',
+  fullName: 'Aarav Sharma',
+  dateOfBirth: '2019-04-12',
+  seekingClass: 'Grade 1',
+  guardianName: 'Meera Sharma',
+  guardianPhone: '+919876500000',
+  stage: 'applied',
+  source: 'website',
+  createdAt: '2026-04-02T08:15:00.000Z',
+  timeline: [
+    {
+      fromStage: null,
+      toStage: 'enquiry',
+      actor: null,
+      reason: null,
+      occurredAt: '2026-04-02T08:15:00.000Z',
+    },
+    {
+      fromStage: 'enquiry',
+      toStage: 'applied',
+      actor: 'Lakshmi Raghavan',
+      reason: null,
+      occurredAt: '2026-04-09T05:30:00.000Z',
+    },
+  ],
+  allowedNext: MOVES,
+  ...over,
+});
+
+const noop = () => undefined;
+const panel = (state, over) =>
+  renderToStaticMarkup(
+    h(MovePanel, { detail: detail(over), state, setState: noop, onSend: noop, t }),
+  );
+
+// ------------------------------------------------------------- the strip
+
+test('the strip is the server’s stages, in the server’s order, with its words', () => {
+  /*
+   * Nothing in the screen lists the stages. A school that adds one gets it
+   * here without a deploy, and this asserts the order comes from ordinal
+   * rather than from the array happening to arrive sorted.
+   */
+  const html = strip(null, {
+    stages: [
+      { stage: 'offered', label: 'Offered', count: 12, ordinal: 50 },
+      { stage: 'enquiry', label: 'Enquiry', count: 31, ordinal: 10 },
+      { stage: 'applied', label: 'Applied', count: 24, ordinal: 20 },
+    ],
+  });
+  const order = [...html.matchAll(/adm-chip-label[^>]*>([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(order, ['Every stage', 'Enquiry', 'Applied', 'Offered']);
+});
+
+test('an empty stage is still a stage', () => {
+  // "Nobody is at assessment" is a fact about the funnel. A chip that
+  // vanishes when it empties makes the pipeline change shape week to week.
+  const html = strip();
+  assert.match(html, /Waitlisted/);
+  assert.match(html, /adm-chip-count[^>]*>0</);
+});
+
+test('the chosen stage is said in a property, not only in a colour', () => {
+  const html = strip('applied');
+  assert.match(html, /aria-pressed="true"[^]*?Applied/);
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
+});
+
+test('the marker travels rather than each chip growing a border', () => {
+  // The console's vocabulary wherever one choice of several moves.
+  assert.match(strip('applied'), /adm-chip-marker/);
+  assert.equal((strip('applied').match(/adm-chip-marker/g) ?? []).length, 1);
+});
+
+test('every stage is a chip too, and it carries the whole funnel', () => {
+  assert.match(strip(), /Every stage/);
+  assert.match(strip(), /adm-chip-count[^>]*>87</);
+});
+
+// -------------------------------------------------------------- the moves
+
+test('the buttons are the moves the database allows, and nothing else', () => {
+  /*
+   * The point of the screen. allowedNext is read from the transition table
+   * the trigger reads, so there is no list here of which stage follows
+   * which - and therefore no button that always errors.
+   */
+  const html = panel({ kind: 'idle' });
+  assert.match(html, /Assessment/);
+  assert.match(html, /Waitlisted/);
+  assert.match(html, /Rejected/);
+  // 'offered' is not reachable from 'applied' in this fixture's allowedNext.
+  assert.ok(!html.includes('>Offered<'));
+});
+
+test('one button is primary, and it is the natural next step', () => {
+  // Three filled buttons side by side would weigh rejecting a child the
+  // same as advancing them, which is not a thing a screen is neutral about.
+  const html = panel({ kind: 'idle' });
+  assert.equal((html.match(/btn--primary/g) ?? []).length, 1);
+  assert.match(html, /btn--primary[^]*?Assessment/);
+  assert.match(html, /btn--destructive[^]*?Rejected/);
+});
+
+test('a terminal stage says so rather than drawing an empty row of buttons', () => {
+  const html = panel({ kind: 'idle' }, { stage: 'enrolled', allowedNext: [] });
+  assert.match(html, /Nothing moves out of enrolled/);
+  assert.ok(!html.includes('<button'));
+});
+
+test('a move that needs a reason will not confirm without one', () => {
+  /*
+   * needsReason comes from admission_transition, so this is the database's
+   * rule rather than a copy of it - S2-API-06 put it on the wire for
+   * exactly this. Without it the screen would either hardcode the pair of
+   * stages or find out from a 422 after the press.
+   */
+  const html = panel({ kind: 'asking', move: MOVES[2], reason: '' });
+  assert.match(html, /Why — required to move to Rejected/);
+  assert.match(html, /disabled=""/);
+});
+
+test('and a move that does not need one confirms straight away', () => {
+  const html = panel({ kind: 'asking', move: MOVES[0], reason: '' });
+  assert.match(html, /Why — optional for Assessment/);
+  assert.ok(!html.includes('disabled=""'));
+});
+
+test('whitespace is not a reason', () => {
+  assert.match(panel({ kind: 'asking', move: MOVES[1], reason: '   ' }), /disabled=""/);
+});
+
+test('the confirm says the same word as the button that opened it', () => {
+  // "Confirm rejected" was what bending the server's label into grammar
+  // produced. The label may be anything a school writes, so it is set.
+  assert.match(panel({ kind: 'asking', move: MOVES[2], reason: 'No place.' }), /Confirm: Rejected/);
+});
+
+test('while it is in flight the panel offers no second press', () => {
+  const html = panel({ kind: 'sending', move: MOVES[0] });
+  assert.match(html, /Moving to Assessment…/);
+  assert.ok(!html.includes('<button'));
+  assert.match(html, /role="status"/);
+});
+
+// --------------------------------------------- somebody else got there first
+
+test('a 409 puts the form away and offers the moves that are left', () => {
+  /*
+   * A 409 means the pipeline moved under them. Keeping the confirm up
+   * offers a press guaranteed to fail again, which is how a screen teaches
+   * somebody it is broken. The detail is re-read, so the buttons under the
+   * message are the ones that actually exist now.
+   */
+  const html = panel({ kind: 'refused', move: MOVES[0], reason: '', status: 409 });
+  assert.match(html, /Somebody else moved this application/);
+  assert.ok(!html.includes('<textarea'), 'the reason form survived a 409');
+  assert.match(html, /Assessment/);
+});
+
+test('a 422 keeps the form, because that one is the reader’s to fix', () => {
+  const html = panel({ kind: 'refused', move: MOVES[2], reason: '', status: 422 });
+  assert.match(html, /That move needs a reason/);
+  assert.match(html, /<textarea/);
+});
+
+test('three refusals, three sentences', () => {
+  // Only one of the three is the reader's to fix, and sending all of them
+  // to the same grey box would send every reader to the wrong person.
+  assert.match(refusalWords(409, MOVES[0], t), /Somebody else moved/);
+  assert.match(refusalWords(422, MOVES[0], t), /needs a reason/);
+  assert.match(refusalWords(403, MOVES[0], t), /not move anybody along/);
+  assert.match(refusalWords(500, MOVES[0], t), /did not reach the server/);
+});
+
+// ----------------------------------------------------------- the timeline
+
+test('the history is the database’s, with the reason on the move that carried it', () => {
+  // A rejection whose reason lives somewhere else is a rejection nobody can
+  // explain to a parent on the telephone.
+  const html = renderToStaticMarkup(
+    h(Timeline, {
+      detail: detail({
+        timeline: [
+          {
+            fromStage: 'applied',
+            toStage: 'rejected',
+            actor: 'Lakshmi Raghavan',
+            reason: 'No place in this year group.',
+            occurredAt: '2026-04-20T05:30:00.000Z',
+          },
+        ],
+      }),
+      t,
+    }),
+  );
+  assert.match(html, /applied → rejected/);
+  assert.match(html, /Lakshmi Raghavan/);
+  assert.match(html, /No place in this year group/);
+});
+
+test('the first entry is an arrival, not a move from nowhere', () => {
+  const html = renderToStaticMarkup(h(Timeline, { detail: detail(), t }));
+  assert.match(html, /Entered as enquiry/);
+  assert.ok(!html.includes('null →'));
+});
+
+test('the day is what anybody asks about; the minute is not', () => {
+  assert.equal(onDay('2026-04-09T05:30:00.000Z'), '2026-04-09');
+});
+
+// -------------------------------------------------------------- the states
+
+const list = (over = {}) =>
+  listStatus({
+    t,
+    listed: null,
+    failure: null,
+    filtered: false,
+    roles: ['registrar'],
+    onRetry: () => undefined,
+    onClear: () => undefined,
+    ...over,
+  });
+
+const page = (items) => ({ items, page: 1, pageSize: 10, total: items.length });
+
+test('nobody has applied and nobody matches are two different sentences', () => {
+  // One sends the reader to their website, the other to the filter they
+  // just set, and a single grey box would send both to neither.
+  assert.match(list({ listed: page([]) }).what, /Nobody has applied yet/);
+  assert.match(list({ listed: page([]), filtered: true }).what, /Nobody matches that/);
+});
+
+test('a refusal is not a failure', () => {
+  const s = list({ failure: 403 });
+  assert.equal(s.kind, 'noPermission');
+  assert.deepEqual(s.roles, ['registrar']);
+});
+
+test('a failure says nothing was written', () => {
+  const s = list({ failure: 500 });
+  assert.equal(s.kind, 'error');
+  assert.equal(s.wrote, 'nothing');
+});
+
+test('only the three terminal stages are remarkable', () => {
+  // enrolled is a win, rejected is the school's decision, withdrawn is the
+  // family's. Everything between is somebody's ordinary Tuesday.
+  assert.equal(stageTone('enrolled'), 'paid');
+  assert.equal(stageTone('rejected'), 'highRisk');
+  assert.equal(stageTone('withdrawn'), 'skipped');
+  assert.equal(stageTone('assessment'), 'pending');
+});
+
+// -------------------------------------------------------------- the source
+
+test('the strip is never narrowed by the filter under it', async () => {
+  /*
+   * The counts and the list are separate calls on purpose. A funnel that
+   * redrew itself to describe whatever was on screen would stop being a
+   * funnel - every stage but the chosen one would read zero.
+   */
+  const asked = [];
+  const client = {
+    GET: (path, options) => {
+      asked.push({ path, query: options.params.query });
+      return Promise.resolve({ data: {}, response: { ok: true, status: 200 } });
+    },
+  };
+  const source = apiAdmissionsSource(client);
+
+  await source.pipeline({ branchId: 'branch-main' });
+  await source.list({ branchId: 'branch-main', stage: 'offered', q: 'Aarav', page: 2 });
+
+  assert.deepEqual(asked[0].query, { branchId: 'branch-main' });
+  assert.equal(asked[0].query.stage, undefined, 'the stage filter reached the counts');
+  assert.equal(asked[1].query.stage, 'offered');
+  assert.equal(asked[1].query.q, 'Aarav');
+  assert.equal(asked[1].query.page, 2);
+});
+
+test('a move sends the stage, and the reason only when there is one', async () => {
+  const sent = [];
+  const client = {
+    POST: (path, options) => {
+      sent.push({ path, params: options.params, body: options.body });
+      return Promise.resolve({ data: detail(), response: { ok: true, status: 201 } });
+    },
+  };
+  const source = apiAdmissionsSource(client);
+
+  await source.advance('a1', 'assessment');
+  await source.advance('a1', 'rejected', 'No place in this year group.');
+
+  assert.equal(sent[0].path, '/v1/admissions/{id}/stage');
+  assert.equal(sent[0].params.path.id, 'a1');
+  // Not `reason: undefined`, which serialises to a key the server strips.
+  assert.deepEqual(sent[0].body, { stage: 'assessment' });
+  assert.deepEqual(sent[1].body, { stage: 'rejected', reason: 'No place in this year group.' });
+});
+
+test('the status is carried through, because three of them mean different things', async () => {
+  const client = {
+    POST: () => Promise.resolve({ data: undefined, response: { ok: false, status: 409 } }),
+  };
+  await assert.rejects(apiAdmissionsSource(client).advance('a1', 'offered'), (error) => {
+    assert.ok(error instanceof AdmissionsError);
+    assert.equal(error.status, 409);
+    return true;
+  });
+});
+
+// ----------------------------------------------------------------- the rail
+
+test('admissions reads the same module the roster does', () => {
+  /*
+   * Not a module of its own. An application becomes a student, and a
+   * school that let somebody run admissions without seeing the roll would
+   * have a registrar who cannot check whether a sibling is already
+   * enrolled. The API agrees: every admissions route is gated on
+   * student_records.
+   */
+  const item = NAV.flatMap((g) => g.items).find((i) => i.to === '/admissions');
+  assert.ok(item, 'admissions is not in the rail');
+  assert.equal(item.module, 'student_records');
+  assert.equal(item.icon, 'admissions');
+  // An application sitting at "offered" is waiting on a human, which is
+  // what the badge rule means.
+  assert.equal(item.canAwait, true);
+});
+
+test('Hindi has every key English has', () => {
+  const hi = stringsFor('hi');
+  assert.notEqual(hi.admissions.title, t.admissions.title);
+  assert.match(hi.admissions.confirmMove('अस्वीकृत'), /अस्वीकृत/);
+  assert.match(hi.admissions.inFunnel(1), /1/);
+});

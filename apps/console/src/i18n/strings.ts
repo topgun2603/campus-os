@@ -135,6 +135,49 @@ export interface Strings {
     withheld: (fields: string) => string;
     failed: string;
   };
+  admissions: {
+    title: string;
+    inFunnel: (n: number) => string;
+    loadingFunnel: string;
+    search: string;
+    stripLabel: string;
+    everyStage: string;
+    listLabel: string;
+    colApplicant: string;
+    colSeeking: string;
+    colGuardian: string;
+    colStage: string;
+    noClassNamed: string;
+    detailLabel: string;
+    pickSomebody: string;
+    detailFailed: string;
+    close: string;
+    seeking: string;
+    guardian: string;
+    phone: string;
+    source: string;
+    unknownSource: string;
+    moveTo: string;
+    nowhereToGo: (stage: string) => string;
+    whyRequired: (stage: string) => string;
+    whyOptional: (stage: string) => string;
+    reasonPlaceholder: string;
+    confirmMove: (stage: string) => string;
+    cancel: string;
+    moving: (stage: string) => string;
+    noLongerAllowed: (stage: string) => string;
+    reasonRequired: string;
+    cannotMove: string;
+    moveFailed: string;
+    timelineLabel: string;
+    movedFromTo: (from: string, to: string) => string;
+    started: (stage: string) => string;
+    noneHere: string;
+    nobodyYet: string;
+    clear: string;
+    refresh: string;
+    listFailed: string;
+  };
   finance: {
     title: string;
     scope: (campus: string, year: string) => string;
@@ -402,6 +445,54 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+  },
+  admissions: {
+    title: 'Admissions',
+    inFunnel: (n) =>
+      n === 1 ? '1 application in the funnel' : `${n.toLocaleString('en-IN')} applications in the funnel`,
+    loadingFunnel: 'Counting the funnel…',
+    search: 'Name, reference or phone',
+    stripLabel: 'Filter by stage',
+    everyStage: 'Every stage',
+    listLabel: 'Applications',
+    colApplicant: 'Applicant',
+    colSeeking: 'Seeking',
+    colGuardian: 'Guardian',
+    colStage: 'Stage',
+    noClassNamed: 'No class named',
+    detailLabel: 'Application',
+    pickSomebody: 'Choose an applicant to see their history and move them along.',
+    detailFailed: 'That application could not be loaded.',
+    close: 'Close',
+    seeking: 'Seeking',
+    guardian: 'Guardian',
+    phone: 'Phone',
+    source: 'Came from',
+    unknownSource: 'Not recorded',
+    moveTo: 'Move to',
+    nowhereToGo: (stage) => `Nothing moves out of ${stage}.`,
+    // The stage's label is the server's word and may be anything a school
+    // writes, so every sentence sets it rather than bending it into
+    // grammar. "Confirm rejected" was what bending it produced.
+    whyRequired: (stage) => `Why — required to move to ${stage}`,
+    whyOptional: (stage) => `Why — optional for ${stage}`,
+    reasonPlaceholder: 'Assessed on 14 September; no place in this year group…',
+    confirmMove: (stage) => `Confirm: ${stage}`,
+    cancel: 'Cancel',
+    moving: (stage) => `Moving to ${stage}…`,
+    noLongerAllowed: (stage) =>
+      `Somebody else moved this application, so ${stage} is no longer one of its options.`,
+    reasonRequired: 'That move needs a reason.',
+    cannotMove: 'You may read admissions but not move anybody along.',
+    moveFailed: 'That did not reach the server.',
+    timelineLabel: 'History',
+    movedFromTo: (from, to) => `${from} → ${to}`,
+    started: (stage) => `Entered as ${stage}`,
+    noneHere: 'Nobody matches that.',
+    nobodyYet: 'Nobody has applied yet.',
+    clear: 'Clear the filters',
+    refresh: 'Check again',
+    listFailed: 'The applications could not be loaded.',
   },
   finance: {
     title: 'Invoices and payments',
@@ -702,6 +793,51 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  admissions: {
+    title: 'प्रवेश',
+    inFunnel: (n) =>
+      n === 1 ? 'प्रक्रिया में 1 आवेदन' : `प्रक्रिया में ${n.toLocaleString('en-IN')} आवेदन`,
+    loadingFunnel: 'गिनती हो रही है…',
+    search: 'नाम, संदर्भ या फ़ोन',
+    stripLabel: 'चरण से छाँटें',
+    everyStage: 'सभी चरण',
+    listLabel: 'आवेदन',
+    colApplicant: 'आवेदक',
+    colSeeking: 'किस कक्षा के लिए',
+    colGuardian: 'अभिभावक',
+    colStage: 'चरण',
+    noClassNamed: 'कक्षा नहीं बताई',
+    detailLabel: 'आवेदन',
+    pickSomebody: 'इतिहास देखने और आगे बढ़ाने के लिए कोई आवेदक चुनें।',
+    detailFailed: 'यह आवेदन लोड नहीं हो सका।',
+    close: 'बंद करें',
+    seeking: 'किस कक्षा के लिए',
+    guardian: 'अभिभावक',
+    phone: 'फ़ोन',
+    source: 'कहाँ से आया',
+    unknownSource: 'दर्ज नहीं',
+    moveTo: 'आगे बढ़ाएँ',
+    nowhereToGo: (stage) => `${stage} से आगे कुछ नहीं है।`,
+    whyRequired: (stage) => `कारण — ${stage} के लिए ज़रूरी`,
+    whyOptional: (stage) => `कारण — ${stage} के लिए वैकल्पिक`,
+    reasonPlaceholder: '14 सितंबर को मूल्यांकन; इस वर्ष में स्थान नहीं…',
+    confirmMove: (stage) => `पक्का करें: ${stage}`,
+    cancel: 'रहने दें',
+    moving: (stage) => `${stage} किया जा रहा है…`,
+    noLongerAllowed: (stage) =>
+      `किसी और ने यह आवेदन बढ़ा दिया, इसलिए ${stage} अब इसका विकल्प नहीं है।`,
+    reasonRequired: 'इस बदलाव के लिए कारण चाहिए।',
+    cannotMove: 'आप प्रवेश देख सकते हैं, किसी को आगे नहीं बढ़ा सकते।',
+    moveFailed: 'यह सर्वर तक नहीं पहुँचा।',
+    timelineLabel: 'इतिहास',
+    movedFromTo: (from, to) => `${from} → ${to}`,
+    started: (stage) => `${stage} के रूप में आया`,
+    noneHere: 'इससे कुछ मेल नहीं खाता।',
+    nobodyYet: 'अभी किसी ने आवेदन नहीं किया।',
+    clear: 'छँटनी हटाएँ',
+    refresh: 'फिर देखें',
+    listFailed: 'आवेदन लोड नहीं हो सके।',
   },
   finance: {
     title: 'बिल और भुगतान',

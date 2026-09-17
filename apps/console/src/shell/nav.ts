@@ -44,7 +44,28 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'People',
-    items: [{ label: 'Students', to: '/students', module: 'student_records', icon: 'students' }],
+    items: [
+      { label: 'Students', to: '/students', module: 'student_records', icon: 'students' },
+      /*
+       * Admissions reads student_records, the same module the roster does.
+       *
+       * Not a module of its own: an application becomes a student, and a
+       * school that let somebody run admissions without seeing the roll
+       * would have a registrar who cannot check whether a sibling is
+       * already enrolled. The API agrees - every admissions route is
+       * gated on student_records.
+       *
+       * It can carry a badge: an application sitting at "offered" is
+       * waiting on a human, which is what the badge rule means.
+       */
+      {
+        label: 'Admissions',
+        to: '/admissions',
+        module: 'student_records',
+        icon: 'admissions',
+        canAwait: true,
+      },
+    ],
   },
   {
     pillar: 'Academics',

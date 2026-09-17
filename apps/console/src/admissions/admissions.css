@@ -1,0 +1,309 @@
+/*
+ * The admissions funnel.
+ *
+ * A stage strip across the top, the applications under it, and the chosen
+ * one beside them. The detail is a column rather than a page because
+ * moving a child along is a decision taken while looking at the queue.
+ */
+
+.adm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.adm-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  flex-wrap: wrap;
+}
+
+.adm-head h1 {
+  margin: 0;
+}
+
+.adm-scope {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+}
+
+.adm-search-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  min-width: 260px;
+  font: inherit;
+}
+
+.adm-search-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------- the strip */
+
+/* Scrolls sideways rather than wrapping: a funnel that wraps onto two lines
+   stops reading as a sequence, and a school may have eight stages. */
+.adm-strip {
+  display: flex;
+  gap: var(--ais-space-tight);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.adm-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  flex: none;
+  min-width: 104px;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.adm-chip:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+/* The marker travels between chips rather than each chip growing a border,
+   which is the console's vocabulary wherever one choice of several moves. */
+.adm-chip-marker {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-accent-indigo);
+}
+
+.adm-chip-count,
+.adm-chip-label {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-chip-label {
+  color: var(--ais-color-text-muted);
+}
+
+.adm-chip--on .adm-chip-count,
+.adm-chip--on .adm-chip-label {
+  color: var(--ais-color-text-on-accent);
+}
+
+.adm-strip--skeleton {
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------- the body */
+
+.adm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: var(--ais-space-base);
+  align-items: start;
+}
+
+.adm-list {
+  min-width: 0;
+}
+
+.adm-who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* A reference and a telephone number are codes, and the design system
+   reserves mono for exactly that. */
+.adm-ref,
+.adm-phone {
+  font-family: var(--ais-font-mono);
+  color: var(--ais-color-text-faint);
+}
+
+/* ------------------------------------------------------------ the detail */
+
+.adm-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+  position: sticky;
+  /* Stays in view while somebody scrolls a long list, because the decision
+     is taken against the row they are looking at. */
+  top: var(--ais-space-base);
+}
+
+.adm-detail--empty {
+  color: var(--ais-color-text-muted);
+  border-style: dashed;
+}
+
+.adm-detail--empty p {
+  margin: 0;
+}
+
+.adm-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ais-space-tight);
+}
+
+.adm-detail-name {
+  margin: 0;
+}
+
+.adm-detail-head p {
+  margin: 2px 0 0;
+}
+
+.adm-close {
+  border: none;
+  background: none;
+  color: var(--ais-color-text-muted);
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: var(--ais-radius-chip);
+}
+
+.adm-close:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.adm-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--ais-space-tight);
+  margin: 0;
+}
+
+.adm-fact dt {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.adm-fact dd {
+  margin: 1px 0 0;
+  color: var(--ais-color-text-primary);
+}
+
+.adm-move,
+.adm-move-ask,
+.adm-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+}
+
+.adm-move-title {
+  color: var(--ais-color-text-faint);
+}
+
+.adm-move-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ais-space-tight);
+}
+
+.adm-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.adm-reason span {
+  color: var(--ais-color-text-muted);
+}
+
+.adm-reason-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  font: inherit;
+}
+
+.adm-reason-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.adm-refused {
+  margin: 0;
+  color: var(--ais-color-semantic-danger);
+}
+
+.adm-sending,
+.adm-terminal {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+/* ---------------------------------------------------------- the timeline */
+
+.adm-timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--ais-space-base);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  /* One line down the side, so a history of six moves reads as a sequence
+     rather than as six unrelated sentences. */
+  border-left: 2px solid var(--ais-color-border-hairline);
+}
+
+.adm-timeline-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.adm-timeline-when {
+  color: var(--ais-color-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-timeline-why {
+  color: var(--ais-color-text-secondary);
+}
+
+/*
+ * One column under a laptop.
+ *
+ * The detail moves below the list rather than squeezing beside it: a
+ * 280px panel holding a timeline and four buttons next to a four-column
+ * table is two things neither of which can be read.
+ */
+@media (max-width: 1000px) {
+  .adm-body {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-detail {
+    position: static;
+  }
+}

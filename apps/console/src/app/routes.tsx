@@ -5,6 +5,8 @@ import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
+import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
+import { apiAdmissionsSource } from '../admissions/admissions.source.js';
 import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
@@ -210,6 +212,18 @@ const invoicesRoute = createRoute({
   ),
 });
 
+const admissions = apiAdmissionsSource(api);
+
+const admissionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admissions',
+  component: () => (
+    <Gated path="/admissions">
+      <AdmissionsScreen source={admissions} />
+    </Gated>
+  ),
+});
+
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -277,6 +291,7 @@ const placeholderRoutes = Object.entries(NOT_BUILT).map(([path, { title, item }]
 export const routeTree = rootRoute.addChildren([
   ...placeholderRoutes,
   dashboardRoute,
+  admissionsRoute,
   invoicesRoute,
   attendanceRoute,
   auditRoute,
