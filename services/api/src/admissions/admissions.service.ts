@@ -191,9 +191,33 @@ export class AdmissionsService {
        * database is going to refuse. Two copies of this list - one here and
        * one in the console - is how a screen ends up offering a button that
        * always errors.
+       *
+       * needs_reason travels with each move for exactly the same reason,
+       * and it used not to. Without it a screen offering these buttons
+       * cannot tell that rejecting a child needs a sentence and moving one
+       * to assessment does not, so it either hardcodes the pair - a copy of
+       * this table, in TypeScript, stale the day a school edits the graph -
+       * or finds out from a 422 after somebody has pressed the button.
+       *
+       * The label comes along because the console would otherwise map stage
+       * keys to words in a second place, and the pipeline endpoint already
+       * returns one per stage. Two places would eventually disagree, and
+       * the one that was wrong would be the one nobody was looking at.
        */
-      const next = await client.query<{ to_stage: string }>(
-        'SELECT to_stage FROM admission_transition WHERE from_stage = $1 ORDER BY to_stage',
+      const next = await client.query<{
+        to_stage: string;
+        label: string;
+        needs_reason: boolean;
+        ordinal: number;
+      }>(
+        `SELECT t.to_stage, s.label, t.needs_reason, s.ordinal
+           FROM admission_transition t
+           JOIN admission_stage s ON s.key = t.to_stage
+          WHERE t.from_stage = $1
+          -- The pipeline's own order, so the buttons read left to right the
+          -- way the strip above them does. Alphabetical put "rejected"
+          -- between "offered" and "withdrawn", which is not a pipeline.
+          ORDER BY s.ordinal`,
         [row.stage],
       );
 
@@ -206,7 +230,12 @@ export class AdmissionsService {
           reason: t.reason,
           occurredAt: t.occurred_at.toISOString(),
         })),
-        allowedNext: next.rows.map((r) => r.to_stage),
+        allowedNext: next.rows.map((r) => ({
+          stage: r.to_stage,
+          label: r.label,
+          needsReason: r.needs_reason,
+          ordinal: r.ordinal,
+        })),
       };
     });
   }

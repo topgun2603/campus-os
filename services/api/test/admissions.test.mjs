@@ -235,14 +235,35 @@ test('one application carries its timeline and where it may go next', async () =
    * Read from the same transition table the trigger reads. Two copies of
    * this list - one here and one in the console - is how a screen ends up
    * offering a button that always errors.
+   *
+   * Not sorted here: they arrive in pipeline order, which is what a row of
+   * buttons under a stage strip has to read as. Alphabetical put
+   * "rejected" between "offered" and "withdrawn", which is not a pipeline.
    */
-  assert.deepEqual(body.allowedNext.sort(), [
-    'assessment',
-    'offered',
-    'rejected',
-    'waitlisted',
-    'withdrawn',
-  ]);
+  assert.deepEqual(
+    body.allowedNext.map((m) => m.stage),
+    ['assessment', 'waitlisted', 'offered', 'rejected', 'withdrawn'],
+  );
+});
+
+test('each move says whether it needs a reason, and what to call it', async () => {
+  /*
+   * needs_reason is on admission_transition and the trigger enforces it.
+   * Without it here, a screen offering these buttons either hardcodes the
+   * pair of stages - a copy of a database table, stale the day a school
+   * edits the graph - or finds out from a 422 after somebody pressed.
+   */
+  const { body } = await get(`admissions/${id.applied}`, 'registrar');
+  const by = Object.fromEntries(body.allowedNext.map((m) => [m.stage, m]));
+
+  assert.equal(by['rejected'].needsReason, true);
+  assert.equal(by['waitlisted'].needsReason, true);
+  assert.equal(by['assessment'].needsReason, false);
+
+  // The stage's own word, from the same table the pipeline strip reads, so
+  // the two cannot drift apart.
+  assert.equal(by['rejected'].label, 'Rejected');
+  assert.equal(by['assessment'].label, 'Assessment');
 });
 
 // ----------------------------------------------------------- the moves

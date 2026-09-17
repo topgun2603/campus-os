@@ -167,6 +167,29 @@ export class TimelineEntry {
   occurredAt!: string;
 }
 
+export class AllowedMove {
+  @ApiProperty({ example: 'rejected' })
+  stage!: string;
+
+  @ApiProperty({ example: 'Rejected', description: 'The stage’s own word, from admission_stage.' })
+  label!: string;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Whether the move needs somebody to say why. Refusing a child and waitlisting a ' +
+      'family are decisions a parent may ask about later, and the trigger refuses those ' +
+      'without a reason. It travels here so a screen can require one before the press ' +
+      'rather than learn it from a 422 afterwards - and so that the pair of stages is ' +
+      'not copied into a console, where it would go stale the day a school edits the ' +
+      'transition graph.',
+  })
+  needsReason!: boolean;
+
+  @ApiProperty({ example: 70, description: 'Where the destination sits in the pipeline.' })
+  ordinal!: number;
+}
+
 export class ApplicantDetail extends Applicant {
   @ApiProperty({
     type: [TimelineEntry],
@@ -177,13 +200,13 @@ export class ApplicantDetail extends Applicant {
   timeline!: TimelineEntry[];
 
   @ApiProperty({
-    type: [String],
-    example: ['assessment', 'offered', 'rejected', 'withdrawn'],
+    type: [AllowedMove],
     description:
-      'Where it may go from here, read from the transition table. The screen greys ' +
-      'everything else rather than offering a move the database will refuse.',
+      'Where it may go from here, read from the transition table and in pipeline order. ' +
+      'The screen greys everything else rather than offering a move the database will ' +
+      'refuse.',
   })
-  allowedNext!: string[];
+  allowedNext!: AllowedMove[];
 }
 
 /**

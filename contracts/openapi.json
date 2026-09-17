@@ -27,6 +27,36 @@
         ],
         "type": "object"
       },
+      "AllowedMove": {
+        "properties": {
+          "label": {
+            "description": "The stage’s own word, from admission_stage.",
+            "example": "Rejected",
+            "type": "string"
+          },
+          "needsReason": {
+            "description": "Whether the move needs somebody to say why. Refusing a child and waitlisting a family are decisions a parent may ask about later, and the trigger refuses those without a reason. It travels here so a screen can require one before the press rather than learn it from a 422 afterwards - and so that the pair of stages is not copied into a console, where it would go stale the day a school edits the transition graph.",
+            "example": true,
+            "type": "boolean"
+          },
+          "ordinal": {
+            "description": "Where the destination sits in the pipeline.",
+            "example": 70,
+            "type": "number"
+          },
+          "stage": {
+            "example": "rejected",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "label",
+          "needsReason",
+          "ordinal"
+        ],
+        "type": "object"
+      },
       "Applicant": {
         "properties": {
           "createdAt": {
@@ -87,15 +117,9 @@
       "ApplicantDetail": {
         "properties": {
           "allowedNext": {
-            "description": "Where it may go from here, read from the transition table. The screen greys everything else rather than offering a move the database will refuse.",
-            "example": [
-              "assessment",
-              "offered",
-              "rejected",
-              "withdrawn"
-            ],
+            "description": "Where it may go from here, read from the transition table and in pipeline order. The screen greys everything else rather than offering a move the database will refuse.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AllowedMove"
             },
             "type": "array"
           },
