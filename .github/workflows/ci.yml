@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -183,3 +183,36 @@ jobs:
       - name: Stop
         if: always()
         run: docker compose down -v
+
+  terraform:
+    name: Terraform is formatted and valid
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.2
+
+      # Catches the drift that nobody notices in review: two spaces here, a
+      # misaligned = there, and every later diff carries noise that hides the
+      # one line that changed.
+      - name: Formatted
+        run: terraform fmt -check -recursive infra
+
+      # -backend=false is what makes this free and credential-free. It reads
+      # the provider schemas and checks every resource, attribute and reference
+      # without touching the account or the state bucket - so a typo in a
+      # resource name fails here rather than in front of somebody running
+      # apply.
+      #
+      # What it cannot check is anything that needs the account: whether a
+      # subnet is free, whether an instance class exists in ap-south-1, whether
+      # a bucket name is taken. That is `terraform plan`, and plan needs
+      # credentials - which arrive with OIDC rather than as a stored key.
+      - name: Valid
+        working-directory: infra/dev
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate

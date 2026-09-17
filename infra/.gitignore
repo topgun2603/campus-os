@@ -1,0 +1,24 @@
+# Provider binaries and the lock's working directory. Hundreds of megabytes,
+# re-downloaded by `terraform init` in seconds.
+.terraform/
+
+# State, and state is credentials. This directory should never contain one -
+# the backend is S3 - but a stray `terraform init -backend=false` followed by
+# an apply would write one here, and the day that happens the database
+# password must not be what gets committed.
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Variable files hold the alert address and anything else local. The example
+# is committed; the real one is not.
+*.tfvars
+!*.tfvars.example
+
+# Saved plans. A plan file contains every value the plan resolved, secrets
+# included.
+*.tfplan
+
+# Crash logs, which include the full provider request and response.
+crash.log
+crash.*.log

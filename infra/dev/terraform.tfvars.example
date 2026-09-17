@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars, which is not committed.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+
+# Where the budget alarm notifies. Required - there is no default, because a
+# default would be either somebody's address baked into a repository or an
+# address nobody reads.
+alert_email = "you@example.com"
+
+# Warn at 80% of this, and again when the month is forecast to exceed it.
+monthly_budget_usd = 10
+
+# Fargate tasks to run. 0 costs nothing; each one is about $9/month.
+# This is the single variable standing between this account and a bill.
+api_desired_count = 0

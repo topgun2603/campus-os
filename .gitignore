@@ -1,4 +1,4 @@
-# ---- node / monorepo ----
+﻿# ---- node / monorepo ----
 node_modules/
 .pnpm-store/
 .turbo/
@@ -35,8 +35,11 @@ venv/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
-.terraform.lock.hcl
 
+# .terraform.lock.hcl is deliberately NOT ignored. It pins the exact provider
+# versions and their checksums, so CI and a laptop resolve the same ones - and
+# without it a provider release between two runs changes the plan with nothing
+# in the diff to say why. It was ignored here until S1-INF-02 went to write it.
 # ---- secrets & env ----
 .env
 .env.*
