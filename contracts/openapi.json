@@ -163,6 +163,135 @@
         ],
         "type": "object"
       },
+      "ApprovalDecision": {
+        "properties": {
+          "reason": {
+            "description": "Required, and not decoration. A decision cannot be taken twice, so this is the only record of why it went the way it did - and it is the question an auditor actually asks.",
+            "example": "Approved at the fee committee on 12 September; minuted.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ApprovalRequest": {
+        "properties": {
+          "amount": {
+            "example": "₹25,000",
+            "nullable": true,
+            "type": "string"
+          },
+          "amountPaise": {
+            "example": 2500000,
+            "nullable": true,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "canDecide": {
+            "description": "Whether this caller holds A on the module and could decide it. The queue shows things they may only watch as well as things they may act on, and a button that 403s is worse than a button that is not there.",
+            "example": true,
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByLabel": {
+            "example": "Meena Iyer",
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityType": {
+            "example": "invoice_concession",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "module": {
+            "enum": [
+              "student_records",
+              "attendance",
+              "exams_grading",
+              "fee_structure",
+              "invoicing_payments",
+              "staff_hr_payroll",
+              "ai_student_insights",
+              "smart_lms",
+              "transport",
+              "roles_audit"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedAt": {
+            "example": "2026-09-12T09:41:00.000Z",
+            "type": "string"
+          },
+          "requestedByLabel": {
+            "example": "Priya Nair",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "example": "Waive one term of tuition for Aarav Sharma",
+            "type": "string"
+          },
+          "supersedesId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "module",
+          "summary",
+          "requestedAt",
+          "status",
+          "canDecide"
+        ],
+        "type": "object"
+      },
       "AttendanceBatchResult": {
         "properties": {
           "created": {
@@ -1671,6 +1800,71 @@
         ],
         "type": "object"
       },
+      "RaiseApproval": {
+        "properties": {
+          "amountPaise": {
+            "description": "In paise, where money turns on it. Omitted rather than zero when none does - a role change is not a nil-value payment.",
+            "example": 2500000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityId": {
+            "description": "The row being approved.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityType": {
+            "description": "What kind of thing is being approved. Free text, the way audit_event names things: a fee concession, a payroll run and an AI proposal are all approvable and none of them should need a schema change here.",
+            "example": "invoice_concession",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "module": {
+            "description": "The module whose A level decides this. It is the permission, not a label: a request against invoicing_payments is decidable by whoever holds A there and by nobody else.",
+            "enum": [
+              "student_records",
+              "attendance",
+              "exams_grading",
+              "fee_structure",
+              "invoicing_payments",
+              "staff_hr_payroll",
+              "ai_student_insights",
+              "smart_lms",
+              "transport",
+              "roles_audit"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "example": "Father lost his job in June; the family has asked twice.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "summary": {
+            "example": "Waive one term of tuition for Aarav Sharma",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "supersedesId": {
+            "description": "The decided request this one revisits, when a school changes its mind.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityType",
+          "entityId",
+          "module",
+          "summary"
+        ],
+        "type": "object"
+      },
       "RefreshDto": {
         "properties": {
           "refreshToken": {
@@ -2350,6 +2544,20 @@
           "code"
         ],
         "type": "object"
+      },
+      "WithdrawApproval": {
+        "properties": {
+          "reason": {
+            "example": "The family paid in full before the committee met.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2638,6 +2846,271 @@
         "summary": "Move an application to another stage",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/v1/approvals": {
+      "get": {
+        "description": "Narrowed to the modules the caller may read and the campuses they act in. waitingOnMe narrows further, to pending requests in modules they hold A on - the dashboard question, which is not the same as the queue. Each row carries canDecide, so a screen can show what somebody may only watch without offering them a button that would 403.",
+        "operationId": "listApprovals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "required": false,
+            "schema": {
+              "enum": [
+                "student_records",
+                "attendance",
+                "exams_grading",
+                "fee_structure",
+                "invoicing_payments",
+                "staff_hr_payroll",
+                "ai_student_insights",
+                "smart_lms",
+                "transport",
+                "roles_audit"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only what this caller can actually decide: pending, and in a module they hold A on. This is the dashboard question, and it is not the same as the queue.",
+            "in": "query",
+            "name": "waitingOnMe",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalRequest"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The approval queue",
+        "tags": [
+          "approvals"
+        ]
+      },
+      "post": {
+        "description": "Needs write on the module the request is about - the same permission the unapproved action would have needed. Asking for a waiver is a clerk’s job; granting it is not, and somebody who cannot touch invoices has no business filling the finance queue.",
+        "operationId": "raiseApproval",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseApproval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to that module."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask for a decision",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/v1/approvals/{id}": {
+      "get": {
+        "operationId": "getApproval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such request - including another school’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One request",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/v1/approvals/{id}/decide": {
+      "post": {
+        "description": "Needs A on the module the row names, and A on nothing else will do. The reason is required: a decision is taken once, so it is the only record of why it went the way it did. Two people deciding at the same moment do not both win - the write goes straight at the row, and the loser gets a 409 rather than silently overwriting the first decision.",
+        "operationId": "decideApproval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve access to that module."
+          },
+          "409": {
+            "description": "Already decided, or withdrawn."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve or reject, with a reason",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/v1/approvals/{id}/withdraw": {
+      "post": {
+        "description": "A status, never a delete: the row stays, saying somebody asked and then thought better of it. The application holds no DELETE on this table at all.",
+        "operationId": "withdrawApproval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawApproval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That request is no longer pending."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a request back",
+        "tags": [
+          "approvals"
         ]
       }
     },

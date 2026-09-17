@@ -89,6 +89,36 @@ export class PermissionService {
     return { level: best, deniedFields: denied };
   }
 
+  /**
+   * Every module this person holds at least `level` on.
+   *
+   * `accessTo` answers "may I, here", which is the question a guard asks
+   * because a route names its module in a decorator. An approval queue asks
+   * the inverse - "what is waiting on me" - and the modules are the answer
+   * rather than the input. Listing them client-side by calling `accessTo`
+   * ten times would be ten round trips to build one WHERE clause, and the
+   * screen that shows the queue loads it on every page view.
+   */
+  async modulesAtLeast(tenantId: string, userId: string, level: Level): Promise<string[]> {
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const result = await client.query<{ module: string; level: Level }>(
+        `SELECT DISTINCT p.module, p.level
+           FROM role_grant g
+           JOIN role_permission p
+             ON p.role_id = g.role_id AND p.tenant_id = g.tenant_id
+          WHERE g.user_id = $1
+            AND app_tenant_has_module(g.tenant_id, p.module)
+            AND g.valid_from <= now()
+            AND (g.valid_until IS NULL OR g.valid_until > now())`,
+        [userId],
+      );
+      return result.rows;
+    });
+
+    const strong = rows.filter((r) => RANK[r.level] >= RANK[level]).map((r) => r.module);
+    return [...new Set(strong)];
+  }
+
   /** True when this person holds at least the level asked for. */
   async isAllowed(query: PermissionQuery): Promise<boolean> {
     try {
