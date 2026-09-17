@@ -1,0 +1,442 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+import { ScopeService } from '../authz/scope.service';
+import type {
+  Applicant,
+  ApplicantDetail,
+  EnquiryAccepted,
+  EnquiryIntake,
+  Pipeline,
+  PipelinePage,
+  PipelineQuery,
+  StageMove,
+} from './admissions.dto';
+
+/**
+ * The admissions pipeline.
+ *
+ * The stage machine is in the database - S2-DAT-03 put the allowed moves in
+ * a table and a trigger refuses the rest - so this service does not
+ * re-implement it. What it does is turn the database's refusals into HTTP
+ * answers a screen can act on: an illegal move is a 409 and a missing
+ * reason is a 422, rather than both arriving as a 500 with a Postgres
+ * message in it.
+ *
+ * That split matters. If this service carried its own copy of the
+ * transition table, the two would disagree the first time somebody changed
+ * one, and the version that actually decides is the one in Postgres.
+ */
+
+const DEFAULT_PAGE_SIZE = 25;
+
+/** The reference a family quotes. Short, sayable, and unique per school. */
+function reference(year: number, serial: number): string {
+  return `ADM-${year}-${String(serial).padStart(4, '0')}`;
+}
+
+interface ApplicantRow {
+  id: string;
+  reference: string;
+  full_name: string;
+  date_of_birth: string | null;
+  class_name: string | null;
+  guardian_name: string;
+  guardian_phone: string;
+  stage: string;
+  source: string | null;
+  created_at: Date;
+}
+
+@Injectable()
+export class AdmissionsService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly scope: ScopeService,
+  ) {}
+
+  /** The board: how many applications sit in each stage. */
+  async pipeline(tenantId: string, userId: string, branchId?: string): Promise<Pipeline> {
+    const reach = await this.scope.branchReach(tenantId, userId);
+    const params: unknown[] = [];
+    const where = this.branchWhere(reach, branchId, params);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        stage: string;
+        label: string;
+        ordinal: number;
+        count: string;
+      }>(
+        /*
+         * A LEFT JOIN from the stage table, not a GROUP BY over applications.
+         *
+         * A stage with nobody in it is a column the screen still has to
+         * draw - an empty Waitlisted tells a registrar something, and a
+         * pipeline that silently loses its empty columns changes shape as
+         * people move through it.
+         */
+        `SELECT s.key AS stage, s.label, s.ordinal,
+                count(a.id)::text AS count
+           FROM admission_stage s
+           LEFT JOIN admission_application a
+             ON a.stage = s.key ${where ? `AND ${where}` : ''}
+          GROUP BY s.key, s.label, s.ordinal
+          ORDER BY s.ordinal`,
+        params,
+      );
+
+      return {
+        stages: rows.map((r) => ({
+          stage: r.stage,
+          label: r.label,
+          ordinal: Number(r.ordinal),
+          count: Number(r.count),
+        })),
+        total: rows.reduce((sum, r) => sum + Number(r.count), 0),
+      };
+    });
+  }
+
+  async list(tenantId: string, userId: string, query: PipelineQuery): Promise<PipelinePage> {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
+    const reach = await this.scope.branchReach(tenantId, userId);
+
+    const params: unknown[] = [];
+    const clauses: string[] = [];
+    const branch = this.branchWhere(reach, query.branchId, params);
+    if (branch) clauses.push(branch);
+
+    if (query.stage) {
+      params.push(query.stage);
+      clauses.push(`a.stage = $${params.length}`);
+    }
+    if (query.q) {
+      /*
+       * Name, reference or phone, in one box.
+       *
+       * A registrar at a counter has one of the three and does not know
+       * which field it belongs to. ILIKE with a leading wildcard cannot use
+       * an index, which is fine at the scale of an intake - a few thousand
+       * applications - and is worth revisiting when it is not.
+       */
+      params.push(`%${query.q}%`);
+      clauses.push(
+        `(a.full_name ILIKE $${params.length} OR a.reference ILIKE $${params.length}` +
+          ` OR a.guardian_phone ILIKE $${params.length})`,
+      );
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<ApplicantRow & { total: string }>(
+        `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
+                a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at,
+                count(*) OVER () AS total
+           FROM admission_application a
+           LEFT JOIN class c ON c.id = a.seeking_class_id
+           ${where}
+          ORDER BY a.created_at DESC, a.id
+          LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+        params,
+      );
+
+      return {
+        items: rows.map(toApplicant),
+        page,
+        pageSize,
+        total: rows.length ? Number(rows[0]?.total ?? 0) : 0,
+      };
+    });
+  }
+
+  async get(tenantId: string, id: string): Promise<ApplicantDetail> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<ApplicantRow>(
+        `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
+                a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at
+           FROM admission_application a
+           LEFT JOIN class c ON c.id = a.seeking_class_id
+          WHERE a.id = $1`,
+        [id],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such application.');
+
+      const timeline = await client.query<{
+        from_stage: string | null;
+        to_stage: string;
+        actor_label: string | null;
+        reason: string | null;
+        occurred_at: Date;
+      }>(
+        `SELECT from_stage, to_stage, actor_label, reason, occurred_at
+           FROM admission_stage_event
+          WHERE application_id = $1
+          ORDER BY occurred_at, id`,
+        [id],
+      );
+
+      /*
+       * Where it may go next, read from the same table the trigger reads.
+       *
+       * The screen greys everything else rather than offering a move the
+       * database is going to refuse. Two copies of this list - one here and
+       * one in the console - is how a screen ends up offering a button that
+       * always errors.
+       */
+      const next = await client.query<{ to_stage: string }>(
+        'SELECT to_stage FROM admission_transition WHERE from_stage = $1 ORDER BY to_stage',
+        [row.stage],
+      );
+
+      return {
+        ...toApplicant(row),
+        timeline: timeline.rows.map((t) => ({
+          fromStage: t.from_stage,
+          toStage: t.to_stage,
+          actor: t.actor_label,
+          reason: t.reason,
+          occurredAt: t.occurred_at.toISOString(),
+        })),
+        allowedNext: next.rows.map((r) => r.to_stage),
+      };
+    });
+  }
+
+  /**
+   * Moves an application, and lets the database decide whether it may.
+   *
+   * The reason travels as a transaction-local setting because that is what
+   * the trigger reads and what the history row records. Setting it here
+   * rather than passing it as a column is the schema's design: it belongs
+   * to the move, and a column would keep only the most recent one.
+   */
+  async advance(
+    tenantId: string,
+    id: string,
+    actorLabel: string | undefined,
+    move: StageMove,
+  ): Promise<ApplicantDetail> {
+    await this.db.mutate(async (client, audit) => {
+      const before = await client.query<{ stage: string }>(
+        'SELECT stage FROM admission_application WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const from = before.rows[0]?.stage;
+      if (!from) throw new NotFoundException('No such application.');
+
+      await client.query('SELECT set_config($1, $2, true)', [
+        'app.stage_reason',
+        move.reason ?? '',
+      ]);
+      if (actorLabel) {
+        await client.query('SELECT set_config($1, $2, true)', ['app.actor_label', actorLabel]);
+      }
+
+      try {
+        await client.query('UPDATE admission_application SET stage = $2 WHERE id = $1', [
+          id,
+          move.stage,
+        ]);
+      } catch (error) {
+        throw translate(error, from, move.stage);
+      }
+
+      audit({
+        action: 'admission.stage_changed',
+        entityType: 'admission_application',
+        entityId: id,
+        before: { stage: from },
+        after: { stage: move.stage, reason: move.reason ?? null },
+      });
+    });
+
+    return this.get(tenantId, id);
+  }
+
+  /**
+   * An enquiry from a school's public website.
+   *
+   * No token and no session, so there is no tenant context to inherit -
+   * mutateAsTenant is how work with no request behind it gets one, and the
+   * slug resolves through the same SECURITY DEFINER function sign-in uses.
+   *
+   * It can only ever create an application at the first stage. There is no
+   * field on the intake that chooses one, because a public form that could
+   * write 'offered' would be a public form that admits children.
+   */
+  async enquiry(intake: EnquiryIntake, ip: string | undefined): Promise<EnquiryAccepted> {
+    const tenantId = await this.db.resolveTenantBySlug(intake.tenantSlug);
+    /*
+     * The same answer for an unknown school as for a known one.
+     *
+     * A 404 here would turn this endpoint into a way to enumerate which
+     * schools are on the platform, from the open internet, at no cost. The
+     * form says thank you either way and nothing is written.
+     */
+    if (!tenantId) {
+      return { reference: 'ADM-0000-0000', stage: 'enquiry' };
+    }
+
+    const year = new Date().getUTCFullYear();
+
+    return this.db.mutateAsTenant(
+      {
+        tenantId,
+        // No user: nobody signed in. The label is what the audit trail will
+        // show, and "a public enquiry form" is the honest actor.
+        actorLabel: 'Public enquiry form',
+        ...(ip ? { ip } : {}),
+      },
+      async (client, audit) => {
+        const branchId = await defaultBranch(client, intake.seekingClassId);
+        if (!branchId) {
+          // A school with no campus cannot receive an application, and that
+          // is a configuration problem rather than the parent's.
+          throw new UnprocessableEntityException('This school is not accepting enquiries yet.');
+        }
+
+        /*
+         * The reference is allocated by counting, inside the transaction.
+         *
+         * Not the gapless machinery of certificates or invoices: an
+         * admission reference has no legal weight and a gap in it costs
+         * nobody anything. What it does need is uniqueness, and the unique
+         * constraint on (tenant_id, reference) is what actually guarantees
+         * that - this is just a readable starting point.
+         */
+        const { rows: counted } = await client.query<{ next: string }>(
+          `SELECT coalesce(max(substring(reference from '[0-9]+$')::int), 0) + 1 AS next
+             FROM admission_application
+            WHERE reference LIKE $1`,
+          [`ADM-${year}-%`],
+        );
+
+        const ref = reference(year, Number(counted[0]?.next ?? 1));
+
+        const { rows } = await client.query<{ id: string; reference: string; stage: string }>(
+          `INSERT INTO admission_application
+             (tenant_id, branch_id, reference, full_name, date_of_birth, seeking_class_id,
+              guardian_name, guardian_phone, guardian_email, source, stage)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'enquiry')
+           RETURNING id, reference, stage`,
+          [
+            tenantId,
+            branchId,
+            ref,
+            intake.fullName,
+            intake.dateOfBirth ?? null,
+            intake.seekingClassId ?? null,
+            intake.guardianName,
+            intake.guardianPhone,
+            intake.guardianEmail ?? null,
+            intake.source ?? 'website',
+          ],
+        );
+
+        const created = rows[0];
+        if (!created) throw new ConflictException('The enquiry could not be recorded.');
+
+        audit({
+          action: 'admission.enquiry_received',
+          entityType: 'admission_application',
+          entityId: created.id,
+          after: { reference: created.reference, source: intake.source ?? 'website' },
+        });
+
+        return { reference: created.reference, stage: created.stage };
+      },
+    );
+  }
+
+  /**
+   * Which campuses this person reaches, as SQL.
+   *
+   * A grant with no branch reaches the school; a branch grant reaches that
+   * branch. Nobody in reach is FALSE rather than an absent clause, because
+   * an absent clause is TRUE and hands over every applicant in the school.
+   */
+  private branchWhere(
+    reach: { everyone: boolean; branchIds: string[] },
+    branchId: string | undefined,
+    params: unknown[],
+  ): string {
+    const clauses: string[] = [];
+
+    if (!reach.everyone) {
+      if (!reach.branchIds.length) return 'FALSE';
+      params.push(reach.branchIds);
+      clauses.push(`a.branch_id = ANY($${params.length}::uuid[])`);
+    }
+    if (branchId) {
+      params.push(branchId);
+      clauses.push(`a.branch_id = $${params.length}`);
+    }
+
+    return clauses.join(' AND ');
+  }
+}
+
+async function defaultBranch(client: PoolClient, classId?: string): Promise<string | null> {
+  if (classId) {
+    const { rows } = await client.query<{ branch_id: string }>(
+      'SELECT branch_id FROM class WHERE id = $1',
+      [classId],
+    );
+    if (rows[0]) return rows[0].branch_id;
+  }
+  const { rows } = await client.query<{ id: string }>(
+    'SELECT id FROM branch ORDER BY created_at LIMIT 1',
+  );
+  return rows[0]?.id ?? null;
+}
+
+function toApplicant(row: ApplicantRow): Applicant {
+  return {
+    id: row.id,
+    reference: row.reference,
+    fullName: row.full_name,
+    dateOfBirth: row.date_of_birth,
+    seekingClass: row.class_name,
+    guardianName: row.guardian_name,
+    guardianPhone: row.guardian_phone,
+    stage: row.stage,
+    source: row.source,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+/**
+ * Turns the trigger's refusals into answers a screen can act on.
+ *
+ * Both arrive as check_violation with a message written for a person, and
+ * they mean different things to a caller: one is "that move is not in the
+ * pipeline" and the other is "you have to say why". A 500 for either would
+ * tell the screen only that something broke.
+ */
+function translate(error: unknown, from: string, to: string): unknown {
+  const message = (error as { message?: string }).message ?? '';
+
+  if (message.includes('needs a reason')) {
+    return new UnprocessableEntityException(
+      `Moving an application from ${from} to ${to} needs a reason.`,
+    );
+  }
+  if (message.includes('cannot go from')) {
+    return new ConflictException(`An application cannot go from ${from} to ${to}.`);
+  }
+  if (message.includes('enrolled_has_student')) {
+    return new UnprocessableEntityException(
+      'An application can only be enrolled together with the student record it creates.',
+    );
+  }
+  return error;
+}

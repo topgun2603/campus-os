@@ -1,0 +1,190 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
+import { currentContext } from '../database/tenant-context';
+import { RequirePermission } from '../authz/permission.decorator';
+import { Public } from '../auth/public.decorator';
+import type { AccessTokenClaims } from '../auth/tokens.service';
+import { AdmissionsService } from './admissions.service';
+import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from './enquiry-limit';
+import {
+  Applicant,
+  ApplicantDetail,
+  EnquiryAccepted,
+  EnquiryIntake,
+  Pipeline,
+  PipelinePage,
+  PipelineQuery,
+  StageMove,
+} from './admissions.dto';
+
+/**
+ * Admissions, for staff.
+ *
+ * Gated on student_records, which is the module a school grants to whoever
+ * runs its front office. The pipeline and the list are additionally narrowed
+ * to the campuses the caller reaches, so a branch registrar sees their own
+ * intake rather than every campus's.
+ */
+@ApiTags('admissions')
+@Controller({ path: 'admissions', version: '1' })
+export class AdmissionsController {
+  constructor(private readonly admissions: AdmissionsService) {}
+
+  @Get('pipeline')
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getAdmissionsPipeline',
+    summary: 'How many applications sit in each stage',
+    description:
+      'Every stage is returned, including the empty ones. An empty Waitlisted tells a ' +
+      'registrar something, and a board that silently loses its empty columns changes ' +
+      'shape as people move through it.',
+  })
+  @ApiOkResponse({ type: Pipeline })
+  pipeline(@Query() query: PipelineQuery, @Req() request: Request): Promise<Pipeline> {
+    const { tenantId, userId } = who(request);
+    return this.admissions.pipeline(tenantId, userId, query.branchId);
+  }
+
+  @Get()
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listAdmissions',
+    summary: 'The applications themselves, filtered and paged',
+    description:
+      'One search box over name, reference and guardian phone, because a registrar at a ' +
+      'counter has one of the three and does not know which field it belongs to.',
+  })
+  @ApiOkResponse({ type: PipelinePage })
+  list(@Query() query: PipelineQuery, @Req() request: Request): Promise<PipelinePage> {
+    const { tenantId, userId } = who(request);
+    return this.admissions.list(tenantId, userId, query);
+  }
+
+  @Get(':id')
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getAdmission',
+    summary: 'One application, its timeline and where it may go next',
+    description:
+      'allowedNext is read from the same transition table the trigger reads, so the ' +
+      'screen greys the moves the database would refuse rather than offering a button ' +
+      'that always errors.',
+  })
+  @ApiOkResponse({ type: ApplicantDetail })
+  get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ApplicantDetail> {
+    const { tenantId } = who(request);
+    return this.admissions.get(tenantId, id);
+  }
+
+  @Post(':id/stage')
+  /*
+   * Writing, not reading. Moving somebody from Offered to Enrolled is the
+   * moment a child joins the school, and a school that lets its whole front
+   * office read the pipeline may still want only a registrar to move it.
+   */
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'advanceAdmission',
+    summary: 'Move an application to another stage',
+    description:
+      'The database decides whether the move is allowed - the pipeline is rows in a ' +
+      'transition table, not a list in this service. A move the pipeline does not allow ' +
+      'is a 409 and a move that needs a reason without one is a 422, because those are ' +
+      'different things for a screen to do about.',
+  })
+  @ApiOkResponse({ type: ApplicantDetail })
+  @ApiConflictResponse({ description: 'The pipeline does not allow that move.' })
+  @ApiUnprocessableEntityResponse({ description: 'That move needs a reason.' })
+  @ApiForbiddenResponse({ description: 'No write access to student records.' })
+  advance(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() move: StageMove,
+    @Req() request: Request,
+  ): Promise<ApplicantDetail> {
+    const { tenantId, name } = who(request);
+    return this.admissions.advance(tenantId, id, name, move);
+  }
+}
+
+/**
+ * The one door open to anybody.
+ *
+ * Separate controller because it is a different thing: no token, no
+ * session, reachable from the open internet, and the only endpoint in this
+ * service where every field is hostile input. Keeping it beside the staff
+ * routes would eventually get it a @RequirePermission by copy-paste, or
+ * worse, get one of them a @Public.
+ */
+@ApiTags('admissions')
+@Controller({ path: 'public/admissions', version: '1' })
+@UseGuards(ThrottlerGuard)
+export class PublicAdmissionsController {
+  constructor(private readonly admissions: AdmissionsService) {}
+
+  @Post('enquiry')
+  @Public()
+  /*
+   * Rate limited by address, at the module's configured limit.
+   *
+   * The cost of being wrong in the strict direction is a family telephoning
+   * the school, which they were going to do anyway. The cost of being wrong
+   * in the other is a database full of invented children and a registrar
+   * who cannot find the real ones.
+   */
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'submitAdmissionEnquiry',
+    summary: 'An admission enquiry from a school’s public website',
+    description:
+      'Unauthenticated and rate limited by address. It can only ever create an ' +
+      'application at the first stage: there is no field here that chooses one, because ' +
+      'a public form that could write "offered" would be a public form that admits ' +
+      'children. An unknown school gets the same answer as a known one, so this cannot ' +
+      'be used to enumerate which schools are on the platform.',
+  })
+  @ApiOkResponse({ type: EnquiryAccepted })
+  @ApiTooManyRequestsResponse({ description: 'More than five enquiries in an hour.' })
+  enquiry(@Body() intake: EnquiryIntake, @Req() request: Request): Promise<EnquiryAccepted> {
+    return this.admissions.enquiry(intake, request.ip);
+  }
+}
+
+/** The signed-in person, or a 401 rather than a query with no tenant in it. */
+function who(request: Request): { tenantId: string; userId: string; name: string | undefined } {
+  const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+  const context = currentContext();
+  if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+  return { tenantId: context.tenantId, userId: claims.sub, name: context.actorLabel };
+}
+
+export type { Applicant };

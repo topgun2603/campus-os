@@ -1,0 +1,267 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import {
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+
+/**
+ * The admissions pipeline, and the one door into it that is open to anybody.
+ *
+ * Two audiences in one file. Everything except EnquiryIntake is for a member
+ * of staff holding a token; EnquiryIntake is what a parent posts from a
+ * school's public website, with no account and no session, and every field
+ * on it is hostile input until proven otherwise.
+ */
+
+export class PipelineQuery {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({
+    example: 'offered',
+    description: 'One stage. Omitted means every stage, which is what the pipeline draws.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  stage?: string;
+
+  @ApiPropertyOptional({ description: 'Name, reference or guardian phone.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 25 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  pageSize?: number;
+}
+
+export class Applicant {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'ADM-2026-0042' })
+  reference!: string;
+
+  @ApiProperty({ example: 'Aarav Sharma' })
+  fullName!: string;
+
+  @ApiPropertyOptional({ nullable: true, example: '2019-04-12' })
+  dateOfBirth!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Grade 1' })
+  seekingClass!: string | null;
+
+  @ApiProperty({ example: 'Meera Sharma' })
+  guardianName!: string;
+
+  @ApiProperty({ example: '+919876500000' })
+  guardianPhone!: string;
+
+  @ApiProperty({ example: 'applied' })
+  stage!: string;
+
+  @ApiPropertyOptional({ nullable: true, example: 'website' })
+  source!: string | null;
+
+  @ApiProperty({ example: '2026-04-02T08:15:00.000Z' })
+  createdAt!: string;
+}
+
+export class PipelinePage {
+  @ApiProperty({ type: [Applicant] })
+  items!: Applicant[];
+
+  @ApiProperty({ example: 1 })
+  page!: number;
+
+  @ApiProperty({ example: 25 })
+  pageSize!: number;
+
+  @ApiProperty({ example: 87 })
+  total!: number;
+}
+
+export class StageCount {
+  @ApiProperty({ example: 'offered' })
+  stage!: string;
+
+  @ApiProperty({ example: 'Offered' })
+  label!: string;
+
+  @ApiProperty({ example: 12 })
+  count!: number;
+
+  @ApiProperty({
+    example: 50,
+    description: 'Where the stage sits in a pipeline drawn left to right.',
+  })
+  ordinal!: number;
+}
+
+export class Pipeline {
+  @ApiProperty({ type: [StageCount] })
+  stages!: StageCount[];
+
+  @ApiProperty({
+    example: 87,
+    description: 'Every application in scope, across every stage.',
+  })
+  total!: number;
+}
+
+export class StageMove {
+  @ApiProperty({ example: 'offered', description: 'The stage to move to.' })
+  @IsString()
+  @MaxLength(32)
+  stage!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Why. Required by the database for the moves a family asks about - a rejection ' +
+      'and a waitlisting - and refused with a 422 rather than a 500 when it is missing.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class TimelineEntry {
+  @ApiPropertyOptional({ nullable: true, example: 'applied' })
+  fromStage!: string | null;
+
+  @ApiProperty({ example: 'assessment' })
+  toStage!: string;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Lakshmi Raghavan' })
+  actor!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  reason!: string | null;
+
+  @ApiProperty({ example: '2026-04-09T05:30:00.000Z' })
+  occurredAt!: string;
+}
+
+export class ApplicantDetail extends Applicant {
+  @ApiProperty({
+    type: [TimelineEntry],
+    description:
+      'Every move this application made. Written by the database rather than by a ' +
+      'handler, so it has no gaps in it.',
+  })
+  timeline!: TimelineEntry[];
+
+  @ApiProperty({
+    type: [String],
+    example: ['assessment', 'offered', 'rejected', 'withdrawn'],
+    description:
+      'Where it may go from here, read from the transition table. The screen greys ' +
+      'everything else rather than offering a move the database will refuse.',
+  })
+  allowedNext!: string[];
+}
+
+/**
+ * What a parent posts from a school's public website.
+ *
+ * No token, no session, no account. Every field is hostile input, the whole
+ * thing is rate limited by address, and it can only ever create an
+ * application at the first stage - there is no field here that chooses a
+ * stage, because a public form that could write 'offered' would be a public
+ * form that admits children.
+ */
+export class EnquiryIntake {
+  @ApiProperty({
+    example: 'greenwood-public',
+    description: 'The school, from its own subdomain. Resolved server-side.',
+  })
+  @IsString()
+  @Matches(/^[a-z0-9][a-z0-9-]{1,62}$/, { message: 'tenantSlug is not a school address.' })
+  tenantSlug!: string;
+
+  @ApiProperty({ example: 'Aarav Sharma' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  fullName!: string;
+
+  @ApiProperty({ example: 'Meera Sharma' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  guardianName!: string;
+
+  @ApiProperty({
+    example: '+919876500000',
+    description: 'E.164. Indian mobiles arrive written a dozen ways; one of them is stored.',
+  })
+  @IsString()
+  @Matches(/^\+[1-9][0-9]{7,14}$/, { message: 'guardianPhone must be in +91… form.' })
+  guardianPhone!: string;
+
+  @ApiPropertyOptional({ example: 'meera@example.com' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(160)
+  guardianEmail?: string;
+
+  @ApiPropertyOptional({ example: '2019-04-12' })
+  @IsOptional()
+  @IsISO8601()
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The class being applied for, if the form offered a list.',
+  })
+  @IsOptional()
+  @IsUUID()
+  seekingClassId?: string;
+
+  @ApiPropertyOptional({
+    enum: ['website', 'walk_in', 'referral', 'campaign'],
+    description:
+      'Constrained on this endpoint even though the column is free text. A public form ' +
+      'may not invent its own attribution, or the conversion report becomes whatever an ' +
+      'automated submitter decided to type.',
+  })
+  @IsOptional()
+  @IsIn(['website', 'walk_in', 'referral', 'campaign'])
+  source?: string;
+}
+
+export class EnquiryAccepted {
+  @ApiProperty({
+    example: 'ADM-2026-0042',
+    description: 'What the family quotes on the telephone. The only thing returned.',
+  })
+  reference!: string;
+
+  @ApiProperty({ example: 'enquiry' })
+  stage!: string;
+}

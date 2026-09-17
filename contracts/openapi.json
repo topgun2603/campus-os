@@ -1,6 +1,142 @@
 {
   "components": {
     "schemas": {
+      "Applicant": {
+        "properties": {
+          "createdAt": {
+            "example": "2026-04-02T08:15:00.000Z",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2019-04-12",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Aarav Sharma",
+            "type": "string"
+          },
+          "guardianName": {
+            "example": "Meera Sharma",
+            "type": "string"
+          },
+          "guardianPhone": {
+            "example": "+919876500000",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reference": {
+            "example": "ADM-2026-0042",
+            "type": "string"
+          },
+          "seekingClass": {
+            "example": "Grade 1",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "example": "website",
+            "nullable": true,
+            "type": "string"
+          },
+          "stage": {
+            "example": "applied",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "fullName",
+          "guardianName",
+          "guardianPhone",
+          "stage",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "ApplicantDetail": {
+        "properties": {
+          "allowedNext": {
+            "description": "Where it may go from here, read from the transition table. The screen greys everything else rather than offering a move the database will refuse.",
+            "example": [
+              "assessment",
+              "offered",
+              "rejected",
+              "withdrawn"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "example": "2026-04-02T08:15:00.000Z",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2019-04-12",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Aarav Sharma",
+            "type": "string"
+          },
+          "guardianName": {
+            "example": "Meera Sharma",
+            "type": "string"
+          },
+          "guardianPhone": {
+            "example": "+919876500000",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reference": {
+            "example": "ADM-2026-0042",
+            "type": "string"
+          },
+          "seekingClass": {
+            "example": "Grade 1",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "example": "website",
+            "nullable": true,
+            "type": "string"
+          },
+          "stage": {
+            "example": "applied",
+            "type": "string"
+          },
+          "timeline": {
+            "description": "Every move this application made. Written by the database rather than by a handler, so it has no gaps in it.",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "fullName",
+          "guardianName",
+          "guardianPhone",
+          "stage",
+          "createdAt",
+          "timeline",
+          "allowedNext"
+        ],
+        "type": "object"
+      },
       "AttendanceBatchResult": {
         "properties": {
           "created": {
@@ -559,6 +695,84 @@
         ],
         "type": "object"
       },
+      "EnquiryAccepted": {
+        "properties": {
+          "reference": {
+            "description": "What the family quotes on the telephone. The only thing returned.",
+            "example": "ADM-2026-0042",
+            "type": "string"
+          },
+          "stage": {
+            "example": "enquiry",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "EnquiryIntake": {
+        "properties": {
+          "dateOfBirth": {
+            "example": "2019-04-12",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Aarav Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "guardianEmail": {
+            "example": "meera@example.com",
+            "format": "email",
+            "maxLength": 160,
+            "type": "string"
+          },
+          "guardianName": {
+            "example": "Meera Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "guardianPhone": {
+            "description": "E.164. Indian mobiles arrive written a dozen ways; one of them is stored.",
+            "example": "+919876500000",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "seekingClassId": {
+            "description": "The class being applied for, if the form offered a list.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "description": "Constrained on this endpoint even though the column is free text. A public form may not invent its own attribution, or the conversion report becomes whatever an automated submitter decided to type.",
+            "enum": [
+              "website",
+              "walk_in",
+              "referral",
+              "campaign"
+            ],
+            "type": "string"
+          },
+          "tenantSlug": {
+            "description": "The school, from its own subdomain. Resolved server-side.",
+            "example": "greenwood-public",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantSlug",
+          "fullName",
+          "guardianName",
+          "guardianPhone"
+        ],
+        "type": "object"
+      },
       "FieldChange": {
         "properties": {
           "after": {
@@ -907,6 +1121,55 @@
         ],
         "type": "object"
       },
+      "Pipeline": {
+        "properties": {
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCount"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "Every application in scope, across every stage.",
+            "example": 87,
+            "type": "number"
+          }
+        },
+        "required": [
+          "stages",
+          "total"
+        ],
+        "type": "object"
+      },
+      "PipelinePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Applicant"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 25,
+            "type": "number"
+          },
+          "total": {
+            "example": 87,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
       "RefreshDto": {
         "properties": {
           "refreshToken": {
@@ -1135,6 +1398,53 @@
         ],
         "type": "object"
       },
+      "StageCount": {
+        "properties": {
+          "count": {
+            "example": 12,
+            "type": "number"
+          },
+          "label": {
+            "example": "Offered",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Where the stage sits in a pipeline drawn left to right.",
+            "example": 50,
+            "type": "number"
+          },
+          "stage": {
+            "example": "offered",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "label",
+          "count",
+          "ordinal"
+        ],
+        "type": "object"
+      },
+      "StageMove": {
+        "properties": {
+          "reason": {
+            "description": "Why. Required by the database for the moves a family asks about - a rejection and a waitlisting - and refused with a 422 rather than a 500 when it is missing.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "stage": {
+            "description": "The stage to move to.",
+            "example": "offered",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "type": "object"
+      },
       "StudentPage": {
         "properties": {
           "items": {
@@ -1261,6 +1571,37 @@
         "required": [
           "date",
           "marks"
+        ],
+        "type": "object"
+      },
+      "TimelineEntry": {
+        "properties": {
+          "actor": {
+            "example": "Lakshmi Raghavan",
+            "nullable": true,
+            "type": "string"
+          },
+          "fromStage": {
+            "example": "applied",
+            "nullable": true,
+            "type": "string"
+          },
+          "occurredAt": {
+            "example": "2026-04-09T05:30:00.000Z",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "toStage": {
+            "example": "assessment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "toStage",
+          "occurredAt"
         ],
         "type": "object"
       },
@@ -1412,6 +1753,257 @@
         "summary": "Liveness probe",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/admissions": {
+      "get": {
+        "description": "One search box over name, reference and guardian phone, because a registrar at a counter has one of the three and does not know which field it belongs to.",
+        "operationId": "listAdmissions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One stage. Omitted means every stage, which is what the pipeline draws.",
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "example": "offered",
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name, reference or guardian phone.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinePage"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The applications themselves, filtered and paged",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/v1/admissions/pipeline": {
+      "get": {
+        "description": "Every stage is returned, including the empty ones. An empty Waitlisted tells a registrar something, and a board that silently loses its empty columns changes shape as people move through it.",
+        "operationId": "getAdmissionsPipeline",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One stage. Omitted means every stage, which is what the pipeline draws.",
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "example": "offered",
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name, reference or guardian phone.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pipeline"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How many applications sit in each stage",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/v1/admissions/{id}": {
+      "get": {
+        "description": "allowedNext is read from the same transition table the trigger reads, so the screen greys the moves the database would refuse rather than offering a button that always errors.",
+        "operationId": "getAdmission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One application, its timeline and where it may go next",
+        "tags": [
+          "admissions"
+        ]
+      }
+    },
+    "/v1/admissions/{id}/stage": {
+      "post": {
+        "description": "The database decides whether the move is allowed - the pipeline is rows in a transition table, not a list in this service. A move the pipeline does not allow is a 409 and a move that needs a reason without one is a 422, because those are different things for a screen to do about.",
+        "operationId": "advanceAdmission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to student records."
+          },
+          "409": {
+            "description": "The pipeline does not allow that move."
+          },
+          "422": {
+            "description": "That move needs a reason."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Move an application to another stage",
+        "tags": [
+          "admissions"
         ]
       }
     },
@@ -2136,6 +2728,42 @@
         "summary": "Everything the console needs before it can draw anything",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/public/admissions/enquiry": {
+      "post": {
+        "description": "Unauthenticated and rate limited by address. It can only ever create an application at the first stage: there is no field here that chooses one, because a public form that could write \"offered\" would be a public form that admits children. An unknown school gets the same answer as a known one, so this cannot be used to enumerate which schools are on the platform.",
+        "operationId": "submitAdmissionEnquiry",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnquiryIntake"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnquiryAccepted"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "description": "More than five enquiries in an hour."
+          }
+        },
+        "summary": "An admission enquiry from a school’s public website",
+        "tags": [
+          "admissions"
         ]
       }
     },
