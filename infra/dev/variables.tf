@@ -91,6 +91,26 @@ variable "db_allocated_gb" {
   default     = 20
 }
 
+/*
+ * Which repository may assume the GitHub Actions role.
+ *
+ * Not cosmetic. It is interpolated into the sub condition on the OIDC trust
+ * policy, and that condition is the only thing standing between this role and
+ * every GitHub Actions workflow in the world - they all present tokens from
+ * the same issuer. Wrong value here means CI cannot assume the role; missing
+ * condition means anybody can.
+ */
+variable "github_repository" {
+  description = "owner/repo allowed to assume the ECR push role, matched exactly against the OIDC sub claim."
+  type        = string
+  default     = "topgun2603/AI-School"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
+    error_message = "Must be owner/repo. This is matched against an OIDC claim, so a typo means either no access or too much."
+  }
+}
+
 variable "vpc_cidr" {
   description = "Private range for the VPC. /16 leaves room the account will never need but costs nothing."
   type        = string

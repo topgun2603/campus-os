@@ -108,16 +108,16 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 }
 
 /*
- * One secret, by ARN.
+ * Two secrets, by ARN.
  *
  * Not secretsmanager:GetSecretValue on "*". The execution role exists to
- * inject this database URL and has no business reading anything else that
- * lands in this account later.
+ * inject the database URL and the token signing keys, and has no business
+ * reading anything else that lands in this account later.
  */
 data "aws_iam_policy_document" "execution_secret" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.db.arn]
+    resources = [aws_secretsmanager_secret.db.arn, aws_secretsmanager_secret.jwt.arn]
   }
 }
 
@@ -171,9 +171,24 @@ resource "aws_ecs_task_definition" "api" {
 
   runtime_platform {
     operating_system_family = "LINUX"
-    # Graviton. Cheaper than x86 for the same work, and the API is TypeScript,
-    # so nothing in it cares which architecture it runs on.
-    cpu_architecture = "ARM64"
+
+    /*
+     * X86_64, and it was ARM64 until S1-INF-08 went to build the image.
+     *
+     * Graviton is about 20% cheaper per vCPU-hour for the same work and
+     * nothing in a TypeScript service cares which architecture it runs on,
+     * which is why it was chosen. What that missed is where the image comes
+     * from. This repository is private, so GitHub's free arm64 runners are
+     * not available to it, and producing an arm64 image from an x86 runner
+     * means QEMU - an emulated pnpm install and an emulated tsc, roughly
+     * fifteen minutes added to every pull request that touches the API.
+     *
+     * The saving being given up is exactly zero right now, because
+     * api_desired_count is 0. Going back is one line here and one in
+     * ci.yml, and is worth doing the day something runs continuously - or
+     * the day this repository goes public and the arm runners become free.
+     */
+    cpu_architecture = "X86_64"
   }
 
   container_definitions = jsonencode([{
@@ -194,17 +209,33 @@ resource "aws_ecs_task_definition" "api" {
     ]
 
     /*
-     * The password is injected, never templated.
+     * Injected, never templated.
      *
-     * `secrets` makes ECS read the value at launch and hand it to the
-     * container as an environment variable. Putting it in `environment` would
-     * write it into the task definition, which is readable by anybody with
-     * console access and is kept as a numbered revision forever.
+     * `secrets` makes ECS read each value at launch and hand it to the
+     * container as an environment variable. Putting them in `environment`
+     * would write them into the task definition, which is readable by
+     * anybody with console access and is kept as a numbered revision
+     * forever.
+     *
+     * The two JWT entries were missing until S1-INF-08, and their absence
+     * was invisible: main.ts refuses to start in production without them, so
+     * the task exited immediately - and with desired_count at 0, no task had
+     * ever tried.
      */
-    secrets = [{
-      name      = "DATABASE_URL"
-      valueFrom = "${aws_secretsmanager_secret.db.arn}:url::"
-    }]
+    secrets = [
+      {
+        name      = "DATABASE_URL"
+        valueFrom = "${aws_secretsmanager_secret.db.arn}:url::"
+      },
+      {
+        name      = "AUTH_JWT_PRIVATE_KEY"
+        valueFrom = "${aws_secretsmanager_secret.jwt.arn}:private::"
+      },
+      {
+        name      = "AUTH_JWT_PUBLIC_KEY"
+        valueFrom = "${aws_secretsmanager_secret.jwt.arn}:public::"
+      },
+    ]
 
     logConfiguration = {
       logDriver = "awslogs"

@@ -1,0 +1,57 @@
+# What never belongs in the build context.
+#
+# Everything here is either rebuilt inside the image, irrelevant to it, or
+# actively dangerous to copy in. The last group is the reason this file is not
+# optional: `COPY . .` with no .dockerignore puts .env and every terraform
+# state file into a layer, and a layer is readable by anybody who can pull the
+# image even if a later step deletes the file.
+
+# ---- rebuilt inside the image ----
+node_modules
+**/node_modules
+dist
+**/dist
+dist-test
+**/dist-test
+build
+**/build
+.turbo
+**/.turbo
+*.tsbuildinfo
+.pnpm-store
+
+# ---- secrets, and things that hold them ----
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.keystore
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfvars
+infra/**/.terraform
+
+# ---- not part of the API ----
+.git
+.github
+apps
+docs
+backlog
+BACKLOG.md
+contracts/dart
+services/ai
+coverage
+**/test
+
+# apps/ is excluded above, but the console's package.json is still needed:
+# pnpm reads every workspace manifest to resolve the lockfile, and a missing
+# one fails the install with a message about an outdated lockfile rather than
+# about the file that is absent.
+!apps/console/package.json
+
+# ---- editors and os ----
+.vscode
+.idea
+.DS_Store
+Thumbs.db

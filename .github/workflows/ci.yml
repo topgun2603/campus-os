@@ -216,3 +216,87 @@ jobs:
         run: |
           terraform init -backend=false -input=false
           terraform validate
+
+  # ---------------------------------------------------------------- the image
+  #
+  # Built on every pull request and pushed only from main.
+  #
+  # The split is a security boundary, not a convenience. A pull request from a
+  # fork runs with a GitHub OIDC `sub` claim that the trust policy in
+  # infra/dev/github-oidc.tf does not match, so it could not assume the role
+  # even if this job asked it to. Asking and failing would turn every
+  # contributor's first PR into a red build, so the PR path simply does not
+  # ask: it builds, proves the Dockerfile still works, and throws the image
+  # away.
+  image:
+    name: Container image builds, and ships from main
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # The token is what GitHub mints for AWS to verify. Without `id-token:
+    # write` the login step fails with a message about a missing token that
+    # reads like a misconfigured role, so it is worth knowing this is the
+    # cause.
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to AWS
+        if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Sign in to ECR
+        id: ecr
+        if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Two tags, and both earn their place. The sha is the one that is
+      # unambiguous - it says exactly which commit is running, which is the
+      # first question during an incident. `latest` is what the task
+      # definition points at, so that a deploy does not need a Terraform
+      # change.
+      # linux/amd64, matching the runner, and matching the cpu_architecture in
+      # ecs.tf - which S1-INF-08 changed from ARM64 for this reason.
+      #
+      # Graviton is about 20% cheaper per vCPU-hour and was the original
+      # choice. Getting an arm64 image out of this workflow needs either an
+      # arm64 runner - not available free on a private repository - or QEMU
+      # emulation, which for a Node build means an emulated pnpm install and
+      # an emulated tsc, and adds something like fifteen minutes to every pull
+      # request that touches the API.
+      #
+      # The saving that buys is currently zero, because api_desired_count is
+      # 0 and no task runs. Going back to Graviton is one line here and one in
+      # ecs.tf, worth doing the day something runs continuously.
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != '' }}
+          tags: |
+            ${{ vars.ECR_REPOSITORY || 'ai-school/api' }}:${{ github.sha }}
+            ${{ vars.ECR_REPOSITORY || 'ai-school/api' }}:latest
+          # GitHub's own cache, so a PR that changes one source file reuses
+          # the dependency layers instead of installing from scratch.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Say what happened
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ] && [ -n "${{ vars.AWS_ROLE_ARN }}" ]; then
+            echo "Pushed ${{ vars.ECR_REPOSITORY }}:${{ github.sha }} and :latest"
+            echo "Nothing is deployed by this. The service runs api_desired_count tasks,"
+            echo "which is 0 until somebody decides otherwise."
+          else
+            echo "Built and discarded. Pushing needs the AWS_ROLE_ARN repository variable,"
+            echo "which is the output github_actions_role_arn from infra/dev."
+          fi

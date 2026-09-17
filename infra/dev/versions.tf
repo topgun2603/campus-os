@@ -10,6 +10,12 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.6"
     }
+    # Generates the Ed25519 keypair the API signs access tokens with. See
+    # auth-keys.tf for why that is not a password in Secrets Manager.
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.0"
+    }
   }
 
   /*

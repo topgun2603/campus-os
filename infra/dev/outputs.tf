@@ -30,6 +30,35 @@ output "ecr_repository" {
   value       = aws_ecr_repository.api.repository_url
 }
 
+/*
+ * The two values CI needs, and they are repository variables rather than
+ * secrets on purpose.
+ *
+ * Neither is confidential. A role ARN is useless without a trust policy that
+ * accepts you, and that policy names this one repository's default branch.
+ * Storing them as secrets would only hide them from the workflow log, where
+ * seeing which role a run assumed is the first thing you want during a
+ * permissions problem.
+ *
+ *   gh variable set AWS_ROLE_ARN    --body "$(terraform output -raw github_actions_role_arn)"
+ *   gh variable set ECR_REPOSITORY  --body "$(terraform output -raw ecr_repository)"
+ */
+output "github_actions_role_arn" {
+  description = "Set as the AWS_ROLE_ARN repository variable. Until it is, CI builds the image and discards it."
+  value       = aws_iam_role.github_actions.arn
+}
+
+output "migrate_command" {
+  description = "Run the migrations from inside the VPC. The database admits nothing else."
+  value = join(" ", [
+    "aws ecs run-task --cluster ${aws_ecs_cluster.main.name}",
+    "--task-definition ${aws_ecs_task_definition.migrate.family}",
+    "--launch-type FARGATE --network-configuration",
+    "'awsvpcConfiguration={subnets=[${join(",", [for s in aws_subnet.public : s.id])}],",
+    "securityGroups=[${aws_security_group.api.id}],assignPublicIp=ENABLED}'",
+  ])
+}
+
 output "running_tasks" {
   description = "API tasks running. 0 costs nothing; raise api_desired_count when you want it up."
   value       = var.api_desired_count
