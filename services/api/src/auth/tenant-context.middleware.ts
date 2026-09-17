@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { runInTenantContext } from '../database/tenant-context';
+import { currentRequestId } from '../observability/request-context';
 import { AuthService } from './auth.service';
 
 /**
@@ -44,7 +45,17 @@ export class TenantContextMiddleware implements NestMiddleware {
             // token was issued rather than what a later query would find.
             actorRole: claims.roles?.length ? claims.roles.join(',') : undefined,
             ip: request.ip ?? undefined,
-            requestId: request.header('x-request-id') ?? undefined,
+            /*
+             * From the request-id middleware, not from the header.
+             *
+             * It used to read x-request-id directly, which meant the column
+             * was populated only when a caller happened to send one - so in
+             * practice never, and audit_event.request_id sat null while its
+             * comment promised it correlated with logs and traces. The
+             * middleware always has an id: the trace id, the caller's if they
+             * sent an acceptable one, or a fresh uuid.
+             */
+            requestId: currentRequestId(),
           },
           () => {
             // Stashed so handlers can read session and branch scope without

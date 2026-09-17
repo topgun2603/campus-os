@@ -211,6 +211,42 @@ nothing else — and partitioned by month. `audit_event_ensure_partition(date)`
 creates them ahead of time; anything landing in `audit_event_default` means that
 maintenance stopped running, which is worth an alert.
 
+## Finding out what happened
+
+Every request gets an id before anything else runs, and that id is the
+OpenTelemetry trace id. It comes back on the response as `x-request-id`, it is
+on every log line the request produced, and it is in `audit_event.request_id`
+for every row it wrote. So a parent saying "my fee payment vanished" is one
+value in three places rather than three separate searches:
+
+```sql
+SELECT * FROM audit_event WHERE request_id = '087dcb44ab5cffaaed89ca9dc99c8f1e';
+```
+
+```
+filter requestId = "087dcb44ab5cffaaed89ca9dc99c8f1e"     -- CloudWatch Logs Insights
+```
+
+A caller may bring its own id and it is echoed back, which is what lets the
+console attach one before the request leaves the browser. Anything that is not
+128 characters of `[A-Za-z0-9._:-]` is replaced rather than trusted: the value
+is written into a response header and into log lines, and a newline in it
+forges a second log line.
+
+Logs are JSON on stdout — one object per event, `LOG_FORMAT=pretty` in
+development. The ECS task's awslogs driver is the whole of log shipping; there
+is no agent. A line carries `requestId`, `traceId`, `tenantId` and `userId` and
+never a name, a phone number, a request body or a query string. `?q=` on the
+student list is somebody typing a child's name, so the access log records the
+path without it.
+
+Traces and error reporting are both real but export nowhere until told where:
+set `OTEL_EXPORTER_OTLP_ENDPOINT` for a collector and `SENTRY_DSN` for Sentry,
+and the API says which of them are on in its startup line. Neither is needed to
+develop — the trace id exists either way, which is the half that correlates.
+What Sentry would receive is deliberately narrow, and `scrub()` in
+`services/api/src/observability/sentry.ts` is where that is decided and tested.
+
 ## Getting oriented
 
 ```bash

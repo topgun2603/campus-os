@@ -59,8 +59,14 @@ resource "aws_ecs_cluster" "main" {
  *
  * Free to 5 GB, and the default is to keep logs forever - which is the quiet
  * way a CloudWatch bill grows in an account nobody is watching. Seven days is
- * what a development account needs; real log retention arrives with the
- * observability work.
+ * what a development account needs; the retention a real deployment needs is
+ * S1-INF-06's, along with everything else that changes when a school's data
+ * lands here.
+ *
+ * This group is the whole of log shipping. The API writes one JSON object per
+ * event to stdout, the awslogs driver below puts it here, and CloudWatch Logs
+ * Insights parses the fields natively - so `filter requestId = "..."` works
+ * with no agent, no sidecar and nothing else to pay for or keep running.
  */
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/ecs/${local.name}/api"

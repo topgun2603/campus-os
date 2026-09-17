@@ -1,7 +1,15 @@
+/*
+ * This import is first and must stay first. It starts the OpenTelemetry SDK,
+ * which patches http, express and pg as they load - so anything imported
+ * ahead of it is a module the tracer never sees. See observability/instrument.ts.
+ */
+import './observability/instrument';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { SwaggerModule } from '@nestjs/swagger';
 import { createApp } from './app.factory';
+import { createLogger } from './observability/logger';
+import { sentryEnabled } from './observability/sentry';
 import { buildOpenApiDocument } from './openapi';
 
 /*
@@ -30,6 +38,19 @@ const REQUIRED_ENV = ['DATABASE_URL'] as const;
 const REQUIRED_IN_PRODUCTION = ['AUTH_JWT_PRIVATE_KEY', 'AUTH_JWT_PUBLIC_KEY'] as const;
 
 async function bootstrap(): Promise<void> {
+  /*
+   * One logger, installed before the first line is written.
+   *
+   * The environment check below logs and exits, and that line is as worth
+   * shipping as any other - a container that refuses to start is precisely
+   * what someone will be reading CloudWatch to understand. Nest's static
+   * Logger routes through whatever was last given to overrideLogger, so this
+   * covers the lines written before the application exists; the same instance
+   * is handed to createApp so there is only ever one.
+   */
+  const logger = createLogger();
+  Logger.overrideLogger(logger);
+
   const required: readonly string[] =
     process.env['NODE_ENV'] === 'production'
       ? [...REQUIRED_ENV, ...REQUIRED_IN_PRODUCTION]
@@ -42,7 +63,7 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   }
 
-  const app = await createApp();
+  const app = await createApp(logger);
 
   // The interactive docs page is a development affordance. In production the
   // contract is the committed contracts/openapi.json, and exposing a live
@@ -52,7 +73,22 @@ async function bootstrap(): Promise<void> {
   }
 
   await app.listen(PORT, '0.0.0.0');
-  new Logger('bootstrap').log(`AI School API listening on :${PORT}`);
+
+  /*
+   * Say what observability is actually doing.
+   *
+   * Both halves of it are conditional on an environment variable, so "is
+   * tracing on?" has a real answer that differs between deployments. Printing
+   * it at startup is the difference between knowing and assuming - and
+   * assuming is how a team discovers, during an incident, that the collector
+   * endpoint was never set.
+   */
+  const traces = process.env['OTEL_EXPORTER_OTLP_ENDPOINT'];
+  new Logger('bootstrap').log(
+    `AI School API listening on :${PORT} ` +
+      `(traces: ${traces ? `exporting to ${traces}` : 'local only, no exporter'}; ` +
+      `errors: ${sentryEnabled() ? 'Sentry' : 'logs only, no SENTRY_DSN'})`,
+  );
 }
 
 void bootstrap();
