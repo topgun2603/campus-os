@@ -1,0 +1,259 @@
+/*
+ * Certificates.
+ *
+ * The form and the document side by side, the register underneath at full
+ * width. The register is the part a school trusts the screen for - a
+ * number that never skips and never repeats - so it gets the room.
+ */
+
+.cert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-section);
+}
+
+.cert-head h1 {
+  margin: 0;
+}
+
+.cert-lead {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+  max-width: 62ch;
+}
+
+.cert-body {
+  display: grid;
+  grid-template-columns: minmax(300px, 2fr) minmax(280px, 3fr);
+  gap: var(--ais-space-base);
+  align-items: start;
+}
+
+.cert-form,
+.cert-doc,
+.cert-register {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+}
+
+.cert-panel-title {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.cert-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cert-field span {
+  color: var(--ais-color-text-muted);
+}
+
+.cert-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  font: inherit;
+  resize: vertical;
+}
+
+.cert-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+/* Said before the press. A transfer certificate is not an ordinary piece
+   of paper, and the warning is a sentence rather than a colour. */
+.cert-leaving {
+  margin: 0;
+  color: var(--ais-color-semantic-warning);
+}
+
+.cert-noseries {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.cert-found {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.cert-pick {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ais-space-tight);
+  border: 1px solid transparent;
+  border-radius: var(--ais-radius-chip);
+  background: none;
+  color: var(--ais-color-text-primary);
+  padding: 6px var(--ais-space-tight);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.cert-pick:hover {
+  background: var(--ais-color-surface-paper);
+}
+
+.cert-pick:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.cert-pick--on {
+  border-color: var(--ais-color-accent-indigo);
+  background: var(--ais-color-surface-paper);
+}
+
+/* An admission number is a code, and the design system reserves mono for
+   codes - which is also what a certificate number is. */
+.cert-admission,
+.cert-number,
+.cert-doc-number {
+  font-family: var(--ais-font-mono);
+}
+
+.cert-admission {
+  color: var(--ais-color-text-faint);
+}
+
+.cert-number,
+.cert-doc-number {
+  color: var(--ais-color-text-primary);
+}
+
+.cert-refused {
+  margin: 0;
+  color: var(--ais-color-semantic-danger);
+}
+
+/* ---------------------------------------------------------- the document */
+
+.cert-doc--empty {
+  border-style: dashed;
+  color: var(--ais-color-text-muted);
+}
+
+.cert-doc--empty p {
+  margin: 0;
+}
+
+.cert-doc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-tight);
+}
+
+/* White whatever the console's theme is: it is a piece of paper, and the
+   document inside sets its own colours. A dark surround round a white page
+   is what a print preview looks like. */
+.cert-frame {
+  width: 100%;
+  min-height: 420px;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: #ffffff;
+}
+
+/* ---------------------------------------------------------- the register */
+
+.cert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cert-item {
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+}
+
+.cert-item:last-child {
+  border-bottom: none;
+}
+
+.cert-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ais-space-base);
+  align-items: start;
+  padding: var(--ais-space-base) 0;
+}
+
+/* Greyed, not hidden. A cancelled certificate keeps its number and stays
+   in the register, so the paper somebody is holding still matches a row. */
+.cert-row[data-cancelled] .cert-what {
+  opacity: 0.66;
+}
+
+.cert-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cert-what > span:nth-child(2) {
+  color: var(--ais-color-text-faint);
+}
+
+.cert-cancelled-why {
+  color: var(--ais-color-semantic-danger);
+}
+
+.cert-act {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cert-cancel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  min-width: 260px;
+}
+
+.cert-buttons {
+  display: flex;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .cert-body {
+    grid-template-columns: 1fr;
+  }
+
+  .cert-row {
+    grid-template-columns: 1fr;
+  }
+
+  .cert-act,
+  .cert-buttons {
+    justify-content: flex-start;
+  }
+}

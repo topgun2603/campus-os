@@ -50,6 +50,21 @@ const PATHS = {
     </>
   ),
 
+  /* A sheet with a seal on it.
+   *
+   * Invoices is a receipt and Exams is an answer sheet, so a plain
+   * document would be the third indistinguishable rectangle in the rail.
+   * The seal and its ribbon are the part that says this is a document a
+   * school signs and numbers rather than one it prints. */
+  certificates: (
+    <>
+      <path d="M19.4 12.4V5.2a1.6 1.6 0 0 0-1.6-1.6H6.2a1.6 1.6 0 0 0-1.6 1.6v13.6a1.6 1.6 0 0 0 1.6 1.6h5" />
+      <path d="M8.2 7.8h7.6M8.2 11.4h4.4" />
+      <circle cx="16.8" cy="16.4" r="2.8" />
+      <path d="M15.2 18.7 14.6 21.4l2.2-1.2 2.2 1.2-.6-2.7" />
+    </>
+  ),
+
   /* A lanyard badge.
    *
    * Students is a mortarboard, so staff cannot be a person - the two would

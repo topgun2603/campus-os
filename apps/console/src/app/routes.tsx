@@ -9,12 +9,14 @@ import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
 import { apiAdmissionsSource } from '../admissions/admissions.source.js';
 import { StaffScreen } from '../staff/StaffScreen.js';
 import { apiStaffSource } from '../staff/staff.source.js';
+import { CertificatesScreen } from '../certificates/CertificatesScreen.js';
+import { apiCertificateSource } from '../certificates/certificates.source.js';
 import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { apiStudentSource } from '../students/students.source.js';
-import { api } from '../auth/session.js';
+import { api, baseUrl, ensureSession } from '../auth/session.js';
 import { InkPanel, NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -238,6 +240,26 @@ const staffRoute = createRoute({
   ),
 });
 
+/*
+ * The document is fetched by hand because it is HTML, so the source needs
+ * the base URL and the session's own token reader - `ensureSession`, not a
+ * second idea of what signed in means.
+ */
+const certificates = apiCertificateSource(api, baseUrl(), async () => {
+  const session = await ensureSession();
+  return session?.accessToken ?? null;
+});
+
+const certificatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/certificates',
+  component: () => (
+    <Gated path="/certificates">
+      <CertificatesScreen source={certificates} students={source} />
+    </Gated>
+  ),
+});
+
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -307,6 +329,7 @@ export const routeTree = rootRoute.addChildren([
   dashboardRoute,
   admissionsRoute,
   staffRoute,
+  certificatesRoute,
   invoicesRoute,
   attendanceRoute,
   auditRoute,

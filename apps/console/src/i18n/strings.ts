@@ -135,6 +135,45 @@ export interface Strings {
     withheld: (fields: string) => string;
     failed: string;
   };
+  certificates: {
+    title: string;
+    lead: string;
+    issueTitle: string;
+    type: string;
+    chooseType: string;
+    meansLeaving: string;
+    noTypes: string;
+    noSeries: (type: string) => string;
+    year: string;
+    chooseYear: string;
+    student: string;
+    findStudent: string;
+    particulars: string;
+    particularsHint: string;
+    willBeNumbered: (number: string) => string;
+    issue: string;
+    issuing: string;
+    noSeriesForYear: string;
+    noSuchStudent: string;
+    cannotIssue: string;
+    issueFailed: string;
+    documentLabel: string;
+    nothingToShow: string;
+    documentFailed: string;
+    cancelled: string;
+    registerTitle: string;
+    noneIssued: string;
+    refresh: string;
+    registerFailed: string;
+    cancelledFor: (reason: string) => string;
+    view: string;
+    cancelIt: string;
+    whyCancel: string;
+    confirmCancel: string;
+    cancel: string;
+    alreadyCancelled: string;
+    cancelFailed: string;
+  };
   hr: {
     title: string;
     tabRegister: string;
@@ -519,6 +558,47 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+  },
+  certificates: {
+    title: 'Certificates',
+    lead: 'Numbers run consecutively and are never reused. A mistake is cancelled, never deleted.',
+    issueTitle: 'Issue one',
+    type: 'Kind',
+    chooseType: 'Choose a certificate',
+    meansLeaving: 'Issuing this records that the child is leaving the school.',
+    noTypes: 'This school has no certificate types set up yet, so nothing can be issued.',
+    noSeries: (type) =>
+      `No numbering series has been opened for ${type}. Your office sets one up per year, with its prefix and width.`,
+    year: 'Academic year',
+    chooseYear: 'Choose a year',
+    student: 'Student',
+    findStudent: 'Search by name or admission number',
+    particulars: 'What it says',
+    particularsHint: 'Class: Grade 8 A\nPurpose: Passport application',
+    willBeNumbered: (number) => `This one will be numbered ${number}.`,
+    issue: 'Issue the certificate',
+    issuing: 'Issuing…',
+    noSeriesForYear:
+      'There is no numbering series for that year at this campus. The prefix and the width are your school’s to choose.',
+    noSuchStudent: 'That student could not be found.',
+    cannotIssue: 'You may read the register but not issue from it.',
+    issueFailed: 'That did not reach the server.',
+    documentLabel: 'The document',
+    nothingToShow: 'Issue one, or open a certificate from the register, to read it here.',
+    documentFailed: 'The document could not be loaded.',
+    cancelled: 'Cancelled',
+    registerTitle: 'The register',
+    noneIssued: 'Nothing has been issued yet.',
+    refresh: 'Check again',
+    registerFailed: 'The register could not be loaded.',
+    cancelledFor: (reason) => `Cancelled — ${reason}`,
+    view: 'Read it',
+    cancelIt: 'Cancel it',
+    whyCancel: 'Why it is being cancelled',
+    confirmCancel: 'Confirm cancellation',
+    cancel: 'Never mind',
+    alreadyCancelled: 'That certificate is already cancelled.',
+    cancelFailed: 'That did not reach the server.',
   },
   hr: {
     title: 'Staff and payroll',
@@ -953,6 +1033,47 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  certificates: {
+    title: 'प्रमाणपत्र',
+    lead: 'संख्याएँ क्रम से चलती हैं और दोबारा नहीं दी जातीं। गलती रद्द होती है, मिटाई नहीं जाती।',
+    issueTitle: 'नया जारी करें',
+    type: 'किस तरह का',
+    chooseType: 'प्रमाणपत्र चुनें',
+    meansLeaving: 'यह जारी करने का अर्थ है कि बच्चा स्कूल छोड़ रहा है।',
+    noTypes: 'इस स्कूल में प्रमाणपत्र के प्रकार तय नहीं हैं, इसलिए कुछ जारी नहीं हो सकता।',
+    noSeries: (type) =>
+      `${type} के लिए कोई क्रमांक शृंखला नहीं खुली है। आपका कार्यालय हर वर्ष उपसर्ग और अंकों की चौड़ाई के साथ एक खोलता है।`,
+    year: 'शैक्षणिक वर्ष',
+    chooseYear: 'वर्ष चुनें',
+    student: 'छात्र',
+    findStudent: 'नाम या प्रवेश संख्या से खोजें',
+    particulars: 'इसमें क्या लिखा हो',
+    particularsHint: 'कक्षा: 8 A\nप्रयोजन: पासपोर्ट आवेदन',
+    willBeNumbered: (number) => `इसकी संख्या ${number} होगी।`,
+    issue: 'प्रमाणपत्र जारी करें',
+    issuing: 'जारी हो रहा है…',
+    noSeriesForYear:
+      'इस परिसर में उस वर्ष की कोई क्रमांक शृंखला नहीं है। उपसर्ग और चौड़ाई आपके स्कूल की पसंद है।',
+    noSuchStudent: 'वह छात्र नहीं मिला।',
+    cannotIssue: 'आप रजिस्टर देख सकते हैं, जारी नहीं कर सकते।',
+    issueFailed: 'यह सर्वर तक नहीं पहुँचा।',
+    documentLabel: 'दस्तावेज़',
+    nothingToShow: 'कोई जारी करें, या रजिस्टर से कोई प्रमाणपत्र खोलें, तो वह यहाँ दिखेगा।',
+    documentFailed: 'दस्तावेज़ लोड नहीं हो सका।',
+    cancelled: 'रद्द',
+    registerTitle: 'रजिस्टर',
+    noneIssued: 'अभी तक कुछ जारी नहीं हुआ।',
+    refresh: 'फिर देखें',
+    registerFailed: 'रजिस्टर लोड नहीं हो सका।',
+    cancelledFor: (reason) => `रद्द — ${reason}`,
+    view: 'पढ़ें',
+    cancelIt: 'रद्द करें',
+    whyCancel: 'किस कारण रद्द किया जा रहा है',
+    confirmCancel: 'रद्द करना पक्का करें',
+    cancel: 'रहने दें',
+    alreadyCancelled: 'यह प्रमाणपत्र पहले ही रद्द है।',
+    cancelFailed: 'यह सर्वर तक नहीं पहुँचा।',
   },
   hr: {
     title: 'स्टाफ़ और वेतन',

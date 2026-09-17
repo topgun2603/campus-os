@@ -85,6 +85,21 @@ export const NAV: readonly NavGroup[] = [
         icon: 'staff',
         canAwait: true,
       },
+      /*
+       * student_records, like admissions: a certificate states facts about
+       * a child from the child's record, so whoever may read the record is
+       * who may say what it contains. That is the module the API gates it
+       * on, and the rail agrees with the API rather than guessing.
+       *
+       * No badge. A certificate is issued on request and nothing sits in a
+       * queue waiting for a person, which is what the badge rule is for.
+       */
+      {
+        label: 'Certificates',
+        to: '/certificates',
+        module: 'student_records',
+        icon: 'certificates',
+      },
     ],
   },
   {
