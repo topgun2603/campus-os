@@ -1,0 +1,145 @@
+import type { ReactElement } from 'react';
+
+/**
+ * The rail's glyphs, drawn here rather than installed.
+ *
+ * Nine icons is not a reason to take on an icon set - a dependency, a licence,
+ * a download and a naming scheme somebody has to learn - and a set chosen for
+ * breadth gives you a generic "document" where this product means "an answer
+ * sheet". Drawn by hand they can be specific: Exams is a sheet with answer
+ * bubbles, Invoices is a receipt with a torn foot, and the two are
+ * distinguishable at 20px, which a pair of generic documents would not be.
+ *
+ * All of them are one grid and one stroke: a 24 viewBox, no fill, stroke from
+ * currentColor so the rail's own colour rules apply, and round caps. The
+ * stroke width is set in CSS rather than here, so a collapsed rail can draw
+ * them very slightly heavier without nine separate edits.
+ */
+
+/** Every glyph is the inside of an <svg>; the wrapper is the same for all of them. */
+const PATHS = {
+  /* Unequal tiles. A four-square grid reads as "apps"; a dashboard is panels
+     of different heights, which is what the screen actually is. */
+  dashboard: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.8" />
+      <rect x="13.5" y="3.5" width="7" height="4.5" rx="1.8" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" />
+      <rect x="13.5" y="11" width="7" height="9.5" rx="1.8" />
+    </>
+  ),
+
+  /* A mortarboard rather than the usual pair of shoulders. Two people is
+     "users" in every admin tool ever built; this list is specifically of
+     children at a school. */
+  students: (
+    <>
+      <path d="M12 4 21 8.2 12 12.4 3 8.2 12 4Z" />
+      <path d="M6.8 10v4.6c0 1.6 2.3 2.9 5.2 2.9s5.2-1.3 5.2-2.9V10" />
+      <path d="M20.4 8.7v4.6" />
+    </>
+  ),
+
+  /* A calendar with a mark in it. Attendance is a date and a decision, and
+     the tick is the decision. */
+  attendance: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.4" />
+      <path d="M8 3.2v3.6M16 3.2v3.6M3.5 10h17" />
+      <path d="m8.8 14.6 2.2 2.2 4.2-4.2" />
+    </>
+  ),
+
+  /* An answer sheet: bubbles down the left, questions to the right. */
+  exams: (
+    <>
+      <rect x="4.5" y="3" width="15" height="18" rx="2.2" />
+      <circle cx="8.6" cy="8.4" r="1.1" />
+      <circle cx="8.6" cy="13" r="1.1" />
+      <circle cx="8.6" cy="17.6" r="1.1" />
+      <path d="M12 8.4h4.4M12 13h4.4M12 17.6h4.4" />
+    </>
+  ),
+
+  /* An open book. Closed, it is indistinguishable from Invoices at this size. */
+  learning: (
+    <>
+      <path d="M12 6.4C10.4 5.2 8.3 4.6 5.6 4.6c-.9 0-1.6.7-1.6 1.6v10.3c0 .9.7 1.6 1.6 1.6 2.7 0 4.8.6 6.4 1.8 1.6-1.2 3.7-1.8 6.4-1.8.9 0 1.6-.7 1.6-1.6V6.2c0-.9-.7-1.6-1.6-1.6-2.7 0-4.8.6-6.4 1.8Z" />
+      <path d="M12 6.4v13.5" />
+    </>
+  ),
+
+  /* A price tag: what a thing costs, before anybody has been billed for it.
+     Invoices is the bill; this is the schedule the bill is calculated from. */
+  fees: (
+    <>
+      <path d="M4 11.2V5.4C4 4.6 4.6 4 5.4 4h5.8c.4 0 .7.1 1 .4l7 7a1.4 1.4 0 0 1 0 2l-5.8 5.8a1.4 1.4 0 0 1-2 0l-7-7a1.4 1.4 0 0 1-.4-1Z" />
+      <circle cx="8.3" cy="8.3" r="1.3" />
+    </>
+  ),
+
+  /* A receipt, torn off at the bottom. The zigzag is the whole reason this is
+     not the same glyph as Exams. */
+  invoices: (
+    <>
+      <path d="M5.5 3.4h13v15.6l-2.17 1.6-2.16-1.6-2.17 1.6-2.16-1.6-2.17 1.6-2.17-1.6Z" />
+      <path d="M9 8.6h6M9 12.4h6" />
+    </>
+  ),
+
+  /* A bus. Wheels below the body rather than inside it, so it is a bus at
+     20px and not a window. */
+  transport: (
+    <>
+      <path d="M4 16.6V6.4A2.4 2.4 0 0 1 6.4 4h11.2A2.4 2.4 0 0 1 20 6.4v10.2" />
+      <path d="M4 10.8h16M4 16.6h16" />
+      <circle cx="8" cy="18.8" r="1.6" />
+      <circle cx="16" cy="18.8" r="1.6" />
+    </>
+  ),
+
+  /* A shield with a mark. Roles and audit are both about what was allowed and
+     by whom, which is a shield rather than a padlock - a padlock says
+     "locked", and most of what this screen does is grant. */
+  governance: (
+    <>
+      <path d="M12 3.2 4.8 6v5.6c0 4.3 2.9 8.3 7.2 9.2 4.3-.9 7.2-4.9 7.2-9.2V6Z" />
+      <path d="m9.2 12.2 2 2 3.6-3.6" />
+    </>
+  ),
+} as const;
+
+/**
+ * The name of a glyph.
+ *
+ * Derived from the table rather than declared separately, so the two cannot
+ * disagree: adding a glyph widens the type, and naming one that does not exist
+ * is a compile error at the nav item that named it.
+ */
+export type IconName = keyof typeof PATHS;
+
+export const ICON_NAMES = Object.keys(PATHS) as readonly IconName[];
+
+/**
+ * aria-hidden, always.
+ *
+ * Every icon here sits beside - or, collapsed, behind - a text label that is
+ * the accessible name. An icon that announced itself as well would have a
+ * screen reader read "Students students".
+ */
+export function Icon({ name }: { name: IconName }): ReactElement {
+  return (
+    <svg
+      className="rail-glyph"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

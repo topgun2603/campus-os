@@ -1,12 +1,30 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { NAV } from './nav.js';
+import type { NavItem } from './nav.js';
+import { Icon } from './icons.js';
+import { useRail } from './rail-state.js';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
 import { Select } from '../components/Select.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
 import { LOCALES, LOCALE_NAMES } from '../i18n/strings.js';
 import type { Locale } from '../i18n/strings.js';
+
+/**
+ * One spring, used by everything in the rail.
+ *
+ * The travelling marker, the width, the chevron and the badge all move at the
+ * same rate, so the rail reads as one object changing shape rather than four
+ * things animating near each other. A little under-damped, because the rail
+ * is the part of the console a person touches most and a dead-flat ease is
+ * the thing that makes software feel like a form.
+ */
+const SPRING = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 } as const;
+
+/** Labels do not spring. Text that overshoots is text that is hard to read. */
+const FADE = { duration: 0.16, ease: [0.2, 0, 0, 1] } as const;
 
 /**
  * The frame every console screen sits in.
@@ -51,6 +69,7 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const { school } = useTenant();
   const modules = useModules();
   const t = useStrings();
+  const { collapsed, toggle } = useRail();
 
   /*
    * A rail that offers Fees to somebody who will be refused is a rail that
@@ -70,48 +89,227 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <nav className="rail" aria-label={t.shell.sections}>
+    <motion.nav
+      className={collapsed ? 'rail rail--collapsed' : 'rail'}
+      aria-label={t.shell.sections}
+      /*
+       * The width is animated on the rail itself and the grid column that
+       * holds it is `auto`, so the layout follows one animated value. Driving
+       * the column and the rail separately is how the two end up a frame
+       * apart and the content edge visibly lags the rail edge.
+       */
+      initial={false}
+      animate={{ width: collapsed ? 'var(--ais-layout-nav-rail-collapsed)' : 'var(--ais-layout-nav-rail)' }}
+      transition={SPRING}
+    >
       <div className="rail-brand">
+        {/*
+          The mark is the one thing that never leaves. Collapsed, it is the
+          only evidence of which school this is, so it stays put rather than
+          animating out and back - a logo that moves on every toggle is a logo
+          that draws the eye away from what was actually clicked.
+        */}
         <span className="rail-brand-mark" aria-hidden="true" />
-        <span className="rail-brand-name">{school.name}</span>
+
+        <AnimatePresence initial={false}>
+          {collapsed ? null : (
+            <motion.span
+              className="rail-brand-name"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE}
+            >
+              {school.name}
+            </motion.span>
+          )}
+        </AnimatePresence>
       </div>
 
-      {groups.map((group) => (
-        <div className="rail-group" key={group.pillar}>
-          {/* The pillar's English name is its key. A translation missing from
-              the table falls back to it rather than to a blank heading. */}
-          <div className="rail-pillar ais-type-section-label">
-            {t.nav.pillars[group.pillar] ?? group.pillar}
-          </div>
-          {group.items.map((item) => {
-            const count = awaiting[item.label] ?? 0;
-            return (
-              <Link
+      <button
+        type="button"
+        className="rail-toggle"
+        onClick={toggle}
+        // The button controls the rail's shape, not a disclosure of hidden
+        // content, but aria-expanded is still what a screen reader user needs
+        // to know before deciding whether to press it.
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? t.shell.expandRail : t.shell.collapseRail}
+        title={collapsed ? t.shell.expandRail : t.shell.collapseRail}
+      >
+        <motion.svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+          animate={{ rotate: collapsed ? 180 : 0 }}
+          transition={SPRING}
+        >
+          <path d="m14.5 6-6 6 6 6" />
+        </motion.svg>
+      </button>
+
+      {/*
+        One LayoutGroup around every group, because the marker travels between
+        items in different groups - Students to Invoices crosses two pillars.
+        Scoped to the rail rather than left global so a layoutId reused
+        elsewhere in the console later cannot pull this marker across the page.
+      */}
+      <LayoutGroup id="rail">
+        {groups.map((group) => (
+          <div className="rail-group" key={group.pillar}>
+            {/*
+              The pillar's English name is its key. A translation missing from
+              the table falls back to it rather than to a blank heading.
+
+              Collapsed it is removed rather than hidden: a 68px rail cannot
+              show "GOVERNANCE", and a heading clipped to "GOV" is worse than
+              the gap between groups doing the same job on its own.
+            */}
+            <AnimatePresence initial={false}>
+              {collapsed ? null : (
+                <motion.div
+                  className="rail-pillar ais-type-section-label"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={FADE}
+                >
+                  {t.nav.pillars[group.pillar] ?? group.pillar}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {group.items.map((item) => (
+              <RailItem
                 key={item.to}
-                to={item.to}
-                className="rail-item"
-                // The router decides what is current, not window.location read
-                // once at render: under client navigation the pathname never
-                // changed and the highlight stayed on whichever section the
-                // browser had last loaded from the server.
-                activeProps={{ className: 'rail-item--current', 'aria-current': 'page' }}
-                // Dashboard is "/" and every other path starts with it, so
-                // without this the whole rail is permanently current.
-                activeOptions={{ exact: item.to === '/' }}
+                item={item}
+                collapsed={collapsed}
+                count={awaiting[item.label] ?? 0}
+              />
+            ))}
+          </div>
+        ))}
+      </LayoutGroup>
+    </motion.nav>
+  );
+}
+
+function RailItem({
+  item,
+  collapsed,
+  count,
+}: {
+  item: NavItem;
+  collapsed: boolean;
+  count: number;
+}) {
+  const t = useStrings();
+  const label = t.nav.items[item.label] ?? item.label;
+  const badge = item.canAwait && count > 0;
+
+  return (
+    <Link
+      to={item.to}
+      className="rail-item"
+      // The router decides what is current, not window.location read
+      // once at render: under client navigation the pathname never
+      // changed and the highlight stayed on whichever section the
+      // browser had last loaded from the server.
+      activeProps={{ className: 'rail-item--current', 'aria-current': 'page' }}
+      // Dashboard is "/" and every other path starts with it, so
+      // without this the whole rail is permanently current.
+      activeOptions={{ exact: item.to === '/' }}
+      /*
+       * Collapsed, the label is not in the document, so the link would
+       * announce as its href. The title is the same string and is what
+       * produces the hover tooltip a 68px rail needs to be usable at all.
+       */
+      {...(collapsed ? { 'aria-label': label, title: label } : {})}
+    >
+      {({ isActive }) => (
+        <motion.span
+          className="rail-item-inner"
+          initial={false}
+          whileHover="lift"
+          whileTap="press"
+          transition={SPRING}
+          /*
+           * Explicitly not focusable.
+           *
+           * Framer adds tabIndex="0" to anything carrying whileTap, so that a
+           * div used as a button can be reached by keyboard. Here the element
+           * is already inside an anchor, so the default gave every nav item
+           * two tab stops - the link, and a span that does nothing when
+           * activated. Found by reading the rendered markup, which is not
+           * something any assertion in the suite would have caught.
+           */
+          tabIndex={-1}
+        >
+          {/*
+            The travelling marker.
+
+            One element shared by every item through layoutId, so navigating
+            from Students to Invoices moves the highlight down the rail
+            instead of switching it off in one place and on in another. It is
+            the single detail that makes the rail feel like an object rather
+            than a list of states, and it costs one span.
+          */}
+          {isActive ? (
+            <motion.span
+              layoutId="rail-current"
+              className="rail-item-marker"
+              transition={SPRING}
+              aria-hidden="true"
+            />
+          ) : null}
+
+          <motion.span
+            className="rail-item-icon"
+            variants={{ lift: { scale: 1.14, rotate: -5 }, press: { scale: 0.9 } }}
+          >
+            <Icon name={item.icon} />
+          </motion.span>
+
+          <AnimatePresence initial={false}>
+            {collapsed ? null : (
+              <motion.span
+                className="rail-item-label"
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -6 }}
+                transition={FADE}
               >
-                <span>{t.nav.items[item.label] ?? item.label}</span>
-                {/* Only things needing a human, and only when there are any. */}
-                {item.canAwait && count > 0 ? (
-                  <span className="rail-badge" aria-label={t.shell.awaiting(count)}>
-                    {count}
-                  </span>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
+                {label}
+              </motion.span>
+            )}
+          </AnimatePresence>
+
+          {/* Only things needing a human, and only when there are any. */}
+          {badge ? (
+            <motion.span
+              className="rail-badge"
+              aria-label={t.shell.awaiting(count)}
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={SPRING}
+            >
+              {/*
+                Collapsed there is no room for "12" beside an icon, so the
+                badge becomes a dot pinned to the corner. The count is still
+                the accessible name above, because "12 awaiting you" is the
+                information and the dot is only the prompt to look.
+              */}
+              {collapsed ? '' : count}
+            </motion.span>
+          ) : null}
+        </motion.span>
+      )}
+    </Link>
   );
 }
 

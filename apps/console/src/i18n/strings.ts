@@ -75,6 +75,9 @@ export interface Strings {
     noRole: string;
     awaiting: (count: number) => string;
     sections: string;
+    /** The rail's toggle, named for what pressing it does rather than for its state. */
+    collapseRail: string;
+    expandRail: string;
   };
   nav: {
     pillars: Record<string, string>;
@@ -244,6 +247,8 @@ const en: Strings = {
     noRole: 'No role',
     awaiting: (count) => `${count} awaiting you`,
     sections: 'Sections',
+    collapseRail: 'Collapse sections',
+    expandRail: 'Expand sections',
   },
   nav: {
     pillars: {
@@ -450,6 +455,8 @@ const hi: Strings = {
     noRole: 'कोई भूमिका नहीं',
     awaiting: (count) => `${count} आपकी प्रतीक्षा में`,
     sections: 'खंड',
+    collapseRail: 'खंड छोटे करें',
+    expandRail: 'खंड बड़े करें',
   },
   nav: {
     pillars: {

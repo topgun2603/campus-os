@@ -22,9 +22,16 @@ body {
 
 .shell {
   display: grid;
-  /* 238px fixed, per the design system. minmax(0, 1fr) rather than 1fr so a
-     wide table inside can scroll instead of pushing the rail off screen. */
-  grid-template-columns: var(--ais-layout-nav-rail) minmax(0, 1fr);
+  /*
+     `auto` rather than the 238px token, since S1-WEB-17.
+
+     The rail animates its own width between the expanded and collapsed
+     tokens, and an auto column is sized by whatever the rail currently is -
+     so there is one animated value and the content edge cannot lag the rail
+     edge by a frame. minmax(0, 1fr) rather than 1fr so a wide table inside
+     can scroll instead of pushing the rail off screen.
+  */
+  grid-template-columns: auto minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -80,6 +87,21 @@ body {
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  /* The width is animated by Framer between the two layout tokens. This is
+     the value before any script runs and the value a reduced-motion reader
+     stays at, so it is the expanded one. */
+  width: var(--ais-layout-nav-rail);
+  /* Nothing here may be squeezed by the grid: the rail is the fixed side. */
+  flex: none;
+  /* Labels are removed from the document rather than clipped, but during the
+     16ms they are leaving they must not push the rail wider than it is. */
+  overflow-x: hidden;
+}
+
+.rail--collapsed {
+  /* Narrower padding, so a 44px target still fits inside 68px. */
+  padding-left: var(--ais-space-tight);
+  padding-right: var(--ais-space-tight);
 }
 
 .rail-brand {
@@ -91,6 +113,12 @@ body {
      is the only rule in the rail - a second one would start to look like a
      list of boxes rather than a list of places. */
   border-bottom: 1px solid var(--ais-color-border-on-ink);
+}
+
+.rail--collapsed .rail-brand {
+  padding-left: 0;
+  padding-right: 0;
+  justify-content: center;
 }
 
 .rail-brand-mark {
@@ -110,6 +138,48 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * The toggle sits between the brand and the sections, aligned to the rail's
+ * trailing edge - the edge that moves. A control that changes a boundary
+ * belongs on that boundary, so pressing it and watching the edge travel is
+ * one gesture rather than two unrelated events.
+ */
+.rail-toggle {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-top: calc(var(--ais-space-section) * -1);
+  padding: 0;
+  border: 1px solid var(--ais-color-border-on-ink);
+  border-radius: var(--ais-radius-chip);
+  background: transparent;
+  color: var(--ais-color-text-on-ink-muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.rail--collapsed .rail-toggle {
+  align-self: center;
+}
+
+.rail-toggle:hover {
+  background: var(--ais-color-border-on-ink);
+  color: var(--ais-color-text-on-ink);
+}
+
+.rail-toggle:focus-visible {
+  outline: 2px solid var(--ais-color-accent-lime);
+  outline-offset: 2px;
+}
+
+.rail-toggle svg {
+  width: 16px;
+  height: 16px;
 }
 
 .rail-group {
@@ -138,14 +208,10 @@ body {
 }
 
 .rail-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ais-space-tight);
+  display: block;
   /* 44px, the touch target from the tokens - the console is used on tablets in
      corridors, not only on desks. */
   min-height: var(--ais-layout-touch-target);
-  padding: 0 var(--ais-space-tight);
   border-radius: var(--ais-radius-chip);
   /* Brighter than the pillar above it. The items are the thing being chosen
      between; the pillar only says which kind of thing they are. */
@@ -155,20 +221,107 @@ body {
   font-weight: var(--ais-weight-medium);
 }
 
-.rail-item:hover {
+/*
+ * The row itself is the inner span, not the anchor.
+ *
+ * Framer needs an element it owns to carry whileHover and whileTap, and the
+ * anchor belongs to the router. A span filling the anchor gets the same
+ * pointer events, so hovering anywhere on the row is still hovering the row.
+ */
+.rail-item-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-tight);
+  border-radius: inherit;
+}
+
+.rail--collapsed .rail-item-inner {
+  justify-content: center;
+  padding: 0;
+}
+
+.rail-item:hover .rail-item-inner {
   background: var(--ais-color-border-on-ink);
+}
+
+.rail-item:hover {
   color: var(--ais-color-text-on-ink);
 }
 
-.rail-item--current {
+/*
+ * The current section, drawn as one element that travels.
+ *
+ * The background lives on a marker shared by every item through layoutId
+ * rather than on whichever item happens to be current, so moving between
+ * sections slides the highlight instead of switching it off here and on
+ * there. It sits behind the row's contents, which is what the z-index below
+ * is for and the only reason this needs a stacking order at all.
+ */
+.rail-item-marker {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--ais-color-accent-indigo);
+  z-index: 0;
+}
+
+.rail-item-inner > *:not(.rail-item-marker) {
+  position: relative;
+  z-index: 1;
+}
+
+.rail-item--current {
   color: var(--ais-color-text-on-ink);
   font-weight: var(--ais-weight-semibold);
+}
+
+/* The marker already says which one is current. A hover tint on top of it
+   makes the current item look pressed rather than chosen. */
+.rail-item--current:hover .rail-item-inner {
+  background: transparent;
 }
 
 .rail-item:focus-visible {
   outline: 2px solid var(--ais-color-accent-lime);
   outline-offset: 2px;
+}
+
+.rail-item-icon {
+  display: flex;
+  flex: none;
+  /* The transform origin matters: the hover tilt is meant to look like the
+     glyph nodding, not like it orbiting the corner of its box. */
+  transform-origin: center;
+}
+
+.rail-glyph {
+  width: 19px;
+  height: 19px;
+  /* Slightly lighter than the label's weight so an icon does not shout over
+     the word next to it, and the same across all nine so the rail does not
+     look like it was assembled from two sets. */
+  stroke-width: 1.6;
+}
+
+/* Collapsed, the glyph is the whole control rather than a companion to a
+   word, so it carries a little more weight and size. */
+.rail--collapsed .rail-glyph {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.75;
+}
+
+.rail-item-label {
+  /* Takes the leftover width so the badge is pushed to the trailing edge,
+     which is what justify-content: space-between used to do before the row
+     had three children instead of two. */
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rail-badge {
@@ -180,6 +333,24 @@ body {
   font-weight: var(--ais-weight-semibold);
   padding: 1px 7px;
   flex: none;
+}
+
+/*
+ * Collapsed, the number has nowhere to go, so the badge becomes a dot in the
+ * corner of the icon. It is still the same element with the same accessible
+ * name - "12 awaiting you" - because the count is the information and the dot
+ * is only the prompt to go and look at it.
+ */
+.rail--collapsed .rail-badge {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  /* Against the ink rail, so the dot reads as sitting on top of the icon
+     rather than as part of it. */
+  box-shadow: 0 0 0 2px var(--ais-color-surface-ink);
 }
 
 /* ------------------------------------------------------------------ header */

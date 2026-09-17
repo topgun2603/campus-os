@@ -1,3 +1,5 @@
+import type { IconName } from './icons.js';
+
 /**
  * The nav rail, grouped by pillar.
  *
@@ -16,6 +18,16 @@ export interface NavItem {
   readonly to: string;
   /** The permission module this section reads. */
   readonly module: string;
+  /**
+   * Required, and required on purpose.
+   *
+   * Collapsed, the icon is the only thing left of a section, so a section
+   * without one is an empty square a person has to click to identify. Putting
+   * it here rather than in a lookup keyed by label means adding a section
+   * without an icon does not compile, instead of shipping and being noticed
+   * later by whoever was collapsing the rail that day.
+   */
+  readonly icon: IconName;
   /** Whether this section can carry a badge of things awaiting a human. */
   readonly canAwait?: boolean;
 }
@@ -28,33 +40,39 @@ export interface NavGroup {
 export const NAV: readonly NavGroup[] = [
   {
     pillar: 'Today',
-    items: [{ label: 'Dashboard', to: '/', module: 'student_records' }],
+    items: [{ label: 'Dashboard', to: '/', module: 'student_records', icon: 'dashboard' }],
   },
   {
     pillar: 'People',
-    items: [{ label: 'Students', to: '/students', module: 'student_records' }],
+    items: [{ label: 'Students', to: '/students', module: 'student_records', icon: 'students' }],
   },
   {
     pillar: 'Academics',
     items: [
-      { label: 'Attendance', to: '/attendance', module: 'attendance' },
-      { label: 'Exams', to: '/exams', module: 'exams_grading', canAwait: true },
-      { label: 'Learning', to: '/lms', module: 'smart_lms' },
+      { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance' },
+      { label: 'Exams', to: '/exams', module: 'exams_grading', icon: 'exams', canAwait: true },
+      { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning' },
     ],
   },
   {
     pillar: 'Money',
     items: [
-      { label: 'Fee structure', to: '/fees', module: 'fee_structure' },
-      { label: 'Invoices', to: '/invoices', module: 'invoicing_payments', canAwait: true },
+      { label: 'Fee structure', to: '/fees', module: 'fee_structure', icon: 'fees' },
+      {
+        label: 'Invoices',
+        to: '/invoices',
+        module: 'invoicing_payments',
+        icon: 'invoices',
+        canAwait: true,
+      },
     ],
   },
   {
     pillar: 'Operations',
-    items: [{ label: 'Transport', to: '/transport', module: 'transport' }],
+    items: [{ label: 'Transport', to: '/transport', module: 'transport', icon: 'transport' }],
   },
   {
     pillar: 'Governance',
-    items: [{ label: 'Roles & audit', to: '/governance', module: 'roles_audit' }],
+    items: [{ label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' }],
   },
 ];
