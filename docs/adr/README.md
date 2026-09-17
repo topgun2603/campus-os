@@ -16,6 +16,17 @@ reads as an assumption, and assumptions get quietly overturned.
 Numbering is sequential and permanent. Superseding an ADR means writing a new
 one that says so — never editing the old one.
 
+This table listed only `0001` until `ADR-0008` was written, while five others
+had been added beside it. An index that is missing most of what it indexes is
+worse than none, because it is read as complete.
+
 | # | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-api-framework.md) | NestJS over Django for the API | Accepted |
+| [0002](0002-openapi-contract-is-the-artifact.md) | The committed OpenAPI contract is the artifact, not the code | Accepted |
+| [0003](0003-plain-sql-migrations.md) | Plain SQL migrations, applied by a runner we own | Accepted |
+| [0004](0004-authentication.md) | Two ways in, asymmetric tokens, and one hole in row level security | Accepted |
+| [0005](0005-authorization.md) | Permissions in OpenFGA, role assignment in Postgres | Superseded by [0006](0006-permissions-in-postgres.md) |
+| [0006](0006-permissions-in-postgres.md) | Permissions are columns on `role_grant` | Accepted |
+| [0007](0007-payment-aggregator.md) | Razorpay Route for collection and split settlement | Accepted |
+| [0008](0008-sms-provider.md) | SMS through AWS, and the DLT paperwork that is not code | Accepted |

@@ -16,12 +16,13 @@ node scripts/backlog.mjs status
 | ID | Blocks | Question | Status | Owner |
 | --- | --- | --- | --- | --- |
 | DEC-01 | Slice 1 | NestJS or Django for the API? | **NestJS - see docs/adr/0001-api-framework.md** | Gowtham |
-| DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | open - assumed Razorpay Route | TBD |
+| DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | **Razorpay Route - see docs/adr/0007-payment-aggregator.md. The split limits half is now DEC-08.** | Gowtham |
 | DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | open - assumed PowerSync | TBD |
 | DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | open - assumed Shorebird from launch | TBD |
 | DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
+| DEC-08 | Slice 2 | How many legs does a payment split into, and what constrains each? | open - assumed School, vendor and platform, with the platform leg a percentage | Gowtham |
 
 ## Slice 1 - Tenant spine
 
@@ -99,9 +100,9 @@ Weeks 4-9 - 30 items, 98 engineer-days
 | `S2-DAT-04` | DAT | 3 | Staff, payroll_run, leave_request schema | S1-DAT-01 |
 | `S2-DAT-05` | DAT | 2 | Certificate schema with per-branch numbering series | S1-DAT-02 |
 | `S2-DAT-06` | DAT | 2 | Approval requests, and the level that decides them | S1-DAT-01 |
-| `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02, DEC-02 |
+| `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
-| `S2-PAY-03` | PAY | 4 | Split settlement: school, vendor and platform legs | S2-PAY-01, DEC-02 |
+| `S2-PAY-03` | PAY | 4 | Split settlement: school, vendor and platform legs | S2-PAY-01, DEC-08 |
 | `S2-PAY-04` | PAY | 3 | GST-compliant invoice numbering, exempt and taxable series | S2-DAT-02 |
 | `S2-API-01` | API | 4 | Finance endpoints: collection summary, outstanding, settlements | S2-DAT-02 |
 | `S2-API-02` | API | 4 | Admissions endpoints and rate-limited public enquiry intake | S2-DAT-03 |

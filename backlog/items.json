@@ -62,7 +62,9 @@
       "blocks_slice": 2,
       "question": "Which aggregator, and what are the split limits?",
       "assumed": "Razorpay Route",
-      "owner": "TBD"
+      "owner": "Gowtham",
+      "resolved": true,
+      "chose": "Razorpay Route - see docs/adr/0007-payment-aggregator.md. The split limits half is now DEC-08."
     },
     {
       "id": "DEC-03",
@@ -101,6 +103,13 @@
       "owner": "Gowtham",
       "resolved": true,
       "chose": "Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md"
+    },
+    {
+      "id": "DEC-08",
+      "blocks_slice": 2,
+      "question": "How many legs does a payment split into, and what constrains each?",
+      "assumed": "School, vendor and platform, with the platform leg a percentage",
+      "owner": "Gowtham"
     }
   ],
   "items": [
@@ -759,7 +768,7 @@
       "deps": [
         "S2-DAT-02"
       ],
-      "blocked_by_decision": "DEC-02"
+      "notes": "Unblocked by ADR-0007. An order, a webhook and a reconciliation are the same whatever the split, so this does not wait on DEC-08. The webhook is the source of truth rather than the browser: a parent closing their phone mid-payment must not lose a payment, so capture is confirmed by a signature-verified webhook made idempotent on the event id."
     },
     {
       "id": "S2-PAY-02",
@@ -781,7 +790,8 @@
       "deps": [
         "S2-PAY-01"
       ],
-      "blocked_by_decision": "DEC-02"
+      "blocked_by_decision": "DEC-08",
+      "notes": "The aggregator is settled (ADR-0007); the shape of the split is not. This is the item that cannot be built on an assumption, because the number of legs and what constrains each is the schema."
     },
     {
       "id": "S2-PAY-04",
@@ -904,7 +914,7 @@
       "days": 3,
       "title": "DLT template registration and SMS provider integration",
       "deps": [],
-      "notes": "Two-week paperwork lead time. Start during slice 1."
+      "notes": "AWS End User Messaging, per ADR-0008. The DLT registration is paperwork with a telecom operator and blocks sending rather than building: the template registry and the sender can be built against a fake, and no message is delivered until an entity, a header and each template are registered and their ids brought into AWS."
     },
     {
       "id": "S2-WEB-01",
