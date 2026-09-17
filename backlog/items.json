@@ -995,6 +995,17 @@
       "notes": "The nav rail has had a Fee structure section since S1-WEB-01 and the router pointed it at S2-WEB-01, which is the finance screen - collection, who owes what, and where the money is. Those are two different questions and two different permission modules: invoicing_payments is what has been billed and paid, fee_structure is what the school decided to charge in the first place. Nobody would have noticed until somebody clicked Fee structure and read that it arrives with an item that had already shipped. What this screen needs is the fee head list, the plans built from them, and which class or category each plan applies to - the thing an invoice run reads. The API for it is partly there: S2-API-01 returns nothing about fee heads, so this item includes whatever endpoint the screen turns out to need, or a further API item if that grows past a day."
     },
     {
+      "id": "S2-WEB-08",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "The shared screen states, and the placeholders in every search box",
+      "deps": [
+        "S1-WEB-03"
+      ],
+      "notes": "Reported from a screenshot of the approvals queue, and both faults are in components every screen uses rather than in any one screen - which is why they were not noticed while building six of them. The state frame was a card: its own hairline, its own surface-card ground and max-width 560px. Every panel that renders a state is already a card with that same hairline and ground, so an empty queue drew a 560px box inside a panel twice its width, left-aligned, with the rest of the panel empty beside it. The fix is that the box should not exist; what the max-width was reaching for belongs on the text. The empty mark was a + on a green square, which is what every piece of software uses for add one, so a status looked like a button offering to create an approval. And every input sets font: inherit beside ais-type-body, so placeholders were drawn at the size and weight of typed text, making a hint read like a filled field. One rule for all four search boxes rather than four. Carries the --ais-color-state-offline-ink typo in register.css with it, reported twice and never filed: the state tokens are not under the colour namespace, so that name resolves to nothing and the count of registers waiting on a device was never coloured."
+    },
+    {
       "id": "S2-PUB-01",
       "slice": 2,
       "area": "PUB",
