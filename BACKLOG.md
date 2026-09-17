@@ -87,7 +87,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 28 items, 96 engineer-days
+Weeks 4-9 - 29 items, 97 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -109,6 +109,7 @@ Weeks 4-9 - 28 items, 96 engineer-days
 | `S2-API-04` | API | 4 | Certificates endpoint and Playwright PDF render service | S2-DAT-05 |
 | `S2-API-05` | API | 2 | POST /approvals/:id/decide with reason, writing audit_event | S1-API-07 |
 | `S2-API-06` | API | 1 | allowedNext should say which moves need a reason, and what to call them | S2-API-02 |
+| `S2-API-07` | API | 1 | The lookup endpoints the console needs to fill its own forms | S2-API-03, S2-API-04 |
 | `S2-OPS-01` | OPS | 4 | Temporal workflow: monthly payroll run | S2-API-03 |
 | `S2-OPS-02` | OPS | 4 | Temporal workflow: settlement cycle with reconciliation | S2-PAY-03 |
 | `S2-OPS-03` | OPS | 3 | DLT template registration and SMS provider integration | - |

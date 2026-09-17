@@ -855,6 +855,18 @@
       "notes": "Found while building S2-WEB-02 against it. ApplicantDetail.allowedNext is an array of stage keys, but admission_transition carries needs_reason per edge and the response drops it - so a screen offering the moves cannot tell that rejecting needs a reason and advancing to assessment does not. Its three options are all bad: hardcode the pair of stages, which duplicates a database table in TypeScript and goes stale the day a school edits the graph; demand a reason for every move, which is wrong for most of them; or send without one and let the 422 tell the user off after they pressed the button. The fix is small: allowedNext becomes objects carrying stage, label and needsReason, read from the same row the trigger reads. The label goes with it because the console otherwise has to map stage keys to words in a second place - the pipeline endpoint already returns one per stage and the detail endpoint should not disagree with it. Nothing consumes allowedNext yet, so the shape change costs nothing."
     },
     {
+      "id": "S2-API-07",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "The lookup endpoints the console needs to fill its own forms",
+      "deps": [
+        "S2-API-03",
+        "S2-API-04"
+      ],
+      "notes": "Found three times over while building the slice 2 screens, which is why it is one item rather than three. AddPayslip takes componentId, RequestLeave takes leaveTypeId and IssueCertificate takes typeId, and nothing anywhere returns the list any of them comes from. A console can therefore open a payroll run and never put anybody on it, offer a leave form with no leave types, and issue no certificate at all - every one of those forms needs a uuid it has no way to learn. Three small reads, all gated on the module that owns them: GET /v1/staff/salary-components, GET /v1/staff/leave-types and GET /v1/certificates/types with the series each has for a period, so the screen can say which years a school has opened rather than discovering it from a 422. The pattern behind all three is worth naming: the slice 2 API items were specified from the endpoint list in the handoff, which describes what the screens do and not what their forms are made of. Later API items should be read once against the screen that will consume them."
+    },
+    {
       "id": "S2-OPS-01",
       "slice": 2,
       "area": "OPS",
