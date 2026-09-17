@@ -3,6 +3,8 @@ import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
+import { FinanceScreen } from '../finance/FinanceScreen.js';
+import { apiFinanceSource } from '../finance/finance.source.js';
 import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
@@ -38,10 +40,10 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
    * charge. Nothing had an item at all, so META-21 filed S2-WEB-07.
    *
    * Invoices claimed S2-WEB-02, which is the admissions pipeline. The
-   * finance screen is the one that belongs here.
+   * finance screen is the one that belongs there, and it is built - see
+   * invoicesRoute below.
    */
   '/fees': { title: 'Fee structure', item: 'S2-WEB-07' },
-  '/invoices': { title: 'Invoices', item: 'S2-WEB-01' },
   '/transport': { title: 'Transport', item: 'S4-WEB-03' },
 };
 
@@ -188,6 +190,26 @@ function StudentProfile() {
   );
 }
 
+/**
+ * Money.
+ *
+ * Under /invoices and not /fees, because the two are different questions
+ * behind different permission modules: this reads invoicing_payments -
+ * what has been billed, paid and settled - and fee structure is what the
+ * school decided to charge in the first place.
+ */
+const finance = apiFinanceSource(api);
+
+const invoicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invoices',
+  component: () => (
+    <Gated path="/invoices">
+      <FinanceScreen source={finance} />
+    </Gated>
+  ),
+});
+
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -255,6 +277,7 @@ const placeholderRoutes = Object.entries(NOT_BUILT).map(([path, { title, item }]
 export const routeTree = rootRoute.addChildren([
   ...placeholderRoutes,
   dashboardRoute,
+  invoicesRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,

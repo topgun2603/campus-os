@@ -1,0 +1,220 @@
+/*
+ * Invoices and payments.
+ *
+ * Three panels: the donut and the settlement figures side by side, the
+ * outstanding list underneath at full width. The list is the working
+ * surface - somebody sits in it all day - so it gets the room, and the two
+ * summaries are the glance above it.
+ */
+
+.finance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-section);
+}
+
+.finance-head h1 {
+  margin: 0;
+}
+
+.finance-scope {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+}
+
+.finance-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--ais-space-base);
+}
+
+.finance-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+}
+
+.finance-panel-title {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+/* ----------------------------------------------------------- the donut */
+
+.donut,
+.donut-skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-loose);
+  flex-wrap: wrap;
+}
+
+.donut-svg {
+  width: 148px;
+  height: 148px;
+  flex: none;
+}
+
+.donut-track {
+  stroke: var(--ais-color-border-hairline);
+}
+
+.donut-fill {
+  stroke: var(--ais-color-accent-indigo);
+}
+
+/* Set in the SVG rather than beside it: the percentage belongs in the hole,
+   and a number floating next to a ring is a caption, not a reading.
+
+   Size and weight come from .ais-type-metric on the element, which is what
+   that class is for - a type style is four values that travel together and
+   picking two of them here would be the bug the token layer exists to
+   prevent. Only the fill and the figures are set here. */
+.donut-figure {
+  fill: var(--ais-color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+.donut-figure-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  /* The swatch is the link between the figure and the arc. Only the two the
+     ring is actually divided into get one; billed is the whole ring. */
+  border-left: 3px solid transparent;
+  padding-left: var(--ais-space-tight);
+}
+
+.donut-figure-row[data-tone='collected'] {
+  border-left-color: var(--ais-color-accent-indigo);
+}
+
+.donut-figure-row[data-tone='outstanding'] {
+  border-left-color: var(--ais-color-border-strong);
+}
+
+.donut-figure-row dt {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.donut-figure-row dd {
+  margin: 0;
+  color: var(--ais-color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-note {
+  color: var(--ais-color-text-faint);
+  padding-left: calc(var(--ais-space-tight) + 3px);
+}
+
+/* ------------------------------------------------------ the settlements */
+
+.settle,
+.settle-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.settle-headline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settle-headline > span:first-child,
+.settle-headline > span:last-child {
+  color: var(--ais-color-text-muted);
+}
+
+.settle-amount {
+  color: var(--ais-color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.settle-states {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+}
+
+.settle-state {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--ais-space-tight);
+}
+
+.settle-state-amount {
+  color: var(--ais-color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.settle-state span:last-child {
+  color: var(--ais-color-text-faint);
+}
+
+.settle-none {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.settle-provider {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+/* ------------------------------------------------------- who still owes */
+
+.finance-owing-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  flex-wrap: wrap;
+}
+
+.finance-owing-total {
+  color: var(--ais-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.owing-who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.owing-class {
+  color: var(--ais-color-text-faint);
+}
+
+.owing-amount,
+.owing-invoices {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Not a badge. A bill that is out and not yet late is the ordinary case,
+   and a badge on every ordinary row hides the one that is sixty days over. */
+.owing-ontime {
+  color: var(--ais-color-text-faint);
+}

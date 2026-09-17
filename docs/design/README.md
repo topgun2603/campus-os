@@ -30,6 +30,7 @@ not a history of what once was.
 | 9 | The student list offers the chips "All classes", "At risk", "Class 9-B", "Fees due" | Section chips, real since `S1-API-12`. "At risk" still needs the model; "Fees due" needs invoices in slice 2 | `S4-AI-03`, slice 2 |
 | 10 | The dashboard draws four KPIs: attendance, **fees collected, staff on leave, at-risk students** | Attendance, the roll and the unmarked count. The other three are returned in `unavailable` with the item that will build them, rather than drawn as zeros | `S2-API-02`, `S2-DAT-04`, `S4-AI-03` |
 | 11 | Sign in offers SSO buttons and a language switch | The buttons are present and disabled, naming the item. The language switch is real and the whole console follows it | `S2-API-06` |
+| 12 | The finance screen shows a **default risk** score per family | Days overdue, which is a fact the ledger knows, banded at sixty days — the point a school stops sending reminders and starts telephoning. There is no model, and a column called "risk" holding a number somebody invented is worse than no column, because it looks like it came from somewhere | `S4-AI-03` |
 
 ### What "field-level ACL columns" means
 

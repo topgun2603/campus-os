@@ -135,6 +135,43 @@ export interface Strings {
     withheld: (fields: string) => string;
     failed: string;
   };
+  finance: {
+    title: string;
+    scope: (campus: string, year: string) => string;
+    everyCampus: string;
+    collectionTitle: string;
+    billed: string;
+    collected: string;
+    outstanding: string;
+    donutLabel: (percent: number, collected: string, billed: string) => string;
+    invoiceCount: (n: number, year: string) => string;
+    nothingBilled: string;
+    failedCollection: string;
+    settlementsTitle: string;
+    inEscrow: string;
+    settledSoFar: (amount: string) => string;
+    paymentCount: (n: number) => string;
+    latest: (date: string) => string;
+    noPayments: string;
+    through: (provider: string) => string;
+    noProviderYet: string;
+    failedSettlements: string;
+    /** The escrow states, in words. Keyed by the API's own value. */
+    escrow: Record<string, string>;
+    owingTitle: string;
+    owedBy: (amount: string, students: number) => string;
+    colStudent: string;
+    colOwed: string;
+    colOverdue: string;
+    colInvoices: string;
+    unplaced: string;
+    notYetDue: string;
+    daysLate: (days: number) => string;
+    nobodyOwes: string;
+    pastTheEnd: string;
+    refresh: string;
+    failedOwing: string;
+  };
   approvals: {
     title: string;
     counted: (n: number) => string;
@@ -365,6 +402,50 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+  },
+  finance: {
+    title: 'Invoices and payments',
+    scope: (campus, year) => `${campus} · ${year}`,
+    everyCampus: 'Every campus you reach',
+    collectionTitle: 'Collection',
+    billed: 'Billed',
+    collected: 'Collected',
+    outstanding: 'Outstanding',
+    donutLabel: (percent, collected, billed) =>
+      `${percent.toFixed(1)}% collected — ${collected} of ${billed}`,
+    invoiceCount: (n, year) =>
+      n === 1 ? `1 invoice in ${year}` : `${n.toLocaleString('en-IN')} invoices in ${year}`,
+    nothingBilled: 'Nothing has been billed for this year yet.',
+    failedCollection: 'The collection figures could not be loaded.',
+    settlementsTitle: 'Settlements',
+    inEscrow: 'Collected, not yet in the school’s account',
+    settledSoFar: (amount) => `${amount} has settled`,
+    paymentCount: (n) => (n === 1 ? '1 payment' : `${n.toLocaleString('en-IN')} payments`),
+    latest: (date) => `latest ${date}`,
+    noPayments: 'No payments have come through yet.',
+    through: (provider) => `Through ${provider}.`,
+    noProviderYet: 'No payment aggregator is chosen yet — DEC-02.',
+    failedSettlements: 'The settlement figures could not be loaded.',
+    escrow: {
+      held: 'Held',
+      settling: 'Settling',
+      settled: 'Settled',
+      failed: 'Failed',
+    },
+    owingTitle: 'Who still owes',
+    owedBy: (amount, students) =>
+      students === 1 ? `${amount} from 1 student` : `${amount} from ${students} students`,
+    colStudent: 'Student',
+    colOwed: 'Owed',
+    colOverdue: 'Overdue',
+    colInvoices: 'Invoices',
+    unplaced: 'Not placed yet',
+    notYetDue: 'Not yet due',
+    daysLate: (days) => (days === 1 ? '1 day late' : `${days} days late`),
+    nobodyOwes: 'Nobody owes anything for this year.',
+    pastTheEnd: 'There is nothing on this page.',
+    refresh: 'Check again',
+    failedOwing: 'The outstanding list could not be loaded.',
   },
   approvals: {
     title: 'Waiting on you',
@@ -621,6 +702,50 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  finance: {
+    title: 'बिल और भुगतान',
+    scope: (campus, year) => `${campus} · ${year}`,
+    everyCampus: 'आपके सभी परिसर',
+    collectionTitle: 'वसूली',
+    billed: 'बिल किया',
+    collected: 'वसूल हुआ',
+    outstanding: 'बकाया',
+    donutLabel: (percent, collected, billed) =>
+      `${percent.toFixed(1)}% वसूल — ${billed} में से ${collected}`,
+    invoiceCount: (n, year) =>
+      n === 1 ? `${year} में 1 बिल` : `${year} में ${n.toLocaleString('en-IN')} बिल`,
+    nothingBilled: 'इस वर्ष का अभी कोई बिल नहीं बना।',
+    failedCollection: 'वसूली के आँकड़े लोड नहीं हो सके।',
+    settlementsTitle: 'निपटान',
+    inEscrow: 'वसूल हुआ, स्कूल के खाते में अभी नहीं',
+    settledSoFar: (amount) => `${amount} निपट चुका है`,
+    paymentCount: (n) => (n === 1 ? '1 भुगतान' : `${n.toLocaleString('en-IN')} भुगतान`),
+    latest: (date) => `अंतिम ${date}`,
+    noPayments: 'अभी कोई भुगतान नहीं आया।',
+    through: (provider) => `${provider} के ज़रिए।`,
+    noProviderYet: 'भुगतान एग्रीगेटर अभी तय नहीं — DEC-02।',
+    failedSettlements: 'निपटान के आँकड़े लोड नहीं हो सके।',
+    escrow: {
+      held: 'रोका हुआ',
+      settling: 'निपट रहा',
+      settled: 'निपट गया',
+      failed: 'विफल',
+    },
+    owingTitle: 'किन पर बकाया है',
+    owedBy: (amount, students) =>
+      students === 1 ? `1 छात्र से ${amount}` : `${students} छात्रों से ${amount}`,
+    colStudent: 'छात्र',
+    colOwed: 'बकाया',
+    colOverdue: 'देरी',
+    colInvoices: 'बिल',
+    unplaced: 'अभी कक्षा नहीं',
+    notYetDue: 'अभी देय नहीं',
+    daysLate: (days) => (days === 1 ? '1 दिन देर' : `${days} दिन देर`),
+    nobodyOwes: 'इस वर्ष किसी पर कुछ बकाया नहीं।',
+    pastTheEnd: 'इस पृष्ठ पर कुछ नहीं है।',
+    refresh: 'फिर देखें',
+    failedOwing: 'बकाया सूची लोड नहीं हो सकी।',
   },
   approvals: {
     title: 'आपके निर्णय की प्रतीक्षा',
