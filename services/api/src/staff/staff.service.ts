@@ -1,0 +1,582 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { ScopeService } from '../authz/scope.service';
+import type {
+  AddPayslip,
+  CreatePayrollRun,
+  CreateStaff,
+  LeaveDecision,
+  LeaveQuery,
+  LeaveRequest,
+  PayrollDecision,
+  PayrollRun,
+  PayrollRunDetail,
+  Payslip,
+  RequestLeave,
+  StaffPage,
+  StaffQuery,
+} from './staff.dto';
+
+/**
+ * Staff, payroll and leave.
+ *
+ * The same division of labour as admissions: the invariants live in the
+ * database and this service translates its refusals into answers a screen
+ * can act on. There are three worth naming, and none of them is
+ * re-implemented here.
+ *
+ * A paid payroll run is sealed by a trigger. Two approved leaves for one
+ * person cannot overlap, enforced by an exclusion constraint - which is the
+ * one that matters, because checking it with a SELECT first is a race two
+ * approvers can both win. And a payslip's totals are the sum of its lines,
+ * kept by the same trigger that keeps a run's totals from its payslips.
+ */
+
+const DEFAULT_PAGE_SIZE = 25;
+
+@Injectable()
+export class StaffService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly scope: ScopeService,
+  ) {}
+
+  async list(tenantId: string, userId: string, query: StaffQuery): Promise<StaffPage> {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
+    const reach = await this.scope.branchReach(tenantId, userId);
+
+    const params: unknown[] = [];
+    const clauses: string[] = [];
+
+    if (!reach.everyone) {
+      if (!reach.branchIds.length) {
+        return { items: [], page, pageSize, total: 0 };
+      }
+      params.push(reach.branchIds);
+      clauses.push(`s.branch_id = ANY($${params.length}::uuid[])`);
+    }
+    if (query.branchId) {
+      params.push(query.branchId);
+      clauses.push(`s.branch_id = $${params.length}`);
+    }
+    if (query.status) {
+      params.push(query.status);
+      clauses.push(`s.status = $${params.length}`);
+    }
+    if (query.q) {
+      params.push(`%${query.q}%`);
+      clauses.push(`(s.full_name ILIKE $${params.length} OR s.employee_no ILIKE $${params.length})`);
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        employee_no: string;
+        full_name: string;
+        category: string | null;
+        designation: string | null;
+        status: string;
+        joined_on: string;
+        left_on: string | null;
+        has_login: boolean;
+        total: string;
+      }>(
+        `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
+                s.joined_on::text, s.left_on::text,
+                (s.user_id IS NOT NULL) AS has_login,
+                count(*) OVER () AS total
+           FROM staff s
+           ${where}
+          ORDER BY s.full_name, s.id
+          LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+        params,
+      );
+
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          employeeNo: r.employee_no,
+          fullName: r.full_name,
+          category: r.category,
+          designation: r.designation,
+          status: r.status,
+          joinedOn: r.joined_on,
+          leftOn: r.left_on,
+          hasLogin: r.has_login,
+        })),
+        page,
+        pageSize,
+        total: rows.length ? Number(rows[0]?.total ?? 0) : 0,
+      };
+    });
+  }
+
+  async create(body: CreateStaff): Promise<{ id: string }> {
+    return this.db.mutate(async (client, audit) => {
+      try {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO staff
+             (tenant_id, branch_id, employee_no, full_name, joined_on, category, designation, user_id)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7)
+           RETURNING id`,
+          [
+            body.branchId,
+            body.employeeNo,
+            body.fullName,
+            body.joinedOn,
+            body.category ?? null,
+            body.designation ?? null,
+            body.userId ?? null,
+          ],
+        );
+        const created = rows[0];
+        if (!created) throw new ConflictException('The staff record could not be created.');
+
+        audit({
+          action: 'staff.added',
+          entityType: 'staff',
+          entityId: created.id,
+          after: { employeeNo: body.employeeNo, fullName: body.fullName },
+        });
+        return { id: created.id };
+      } catch (error) {
+        throw translateStaff(error);
+      }
+    });
+  }
+
+  // ------------------------------------------------------------- payroll
+
+  async runs(tenantId: string, branchId?: string): Promise<PayrollRun[]> {
+    const params: unknown[] = [];
+    let where = '';
+    if (branchId) {
+      params.push(branchId);
+      where = `WHERE r.branch_id = $${params.length}`;
+    }
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<RunRow & { payslips: string }>(
+        `SELECT r.id, r.period::text, r.status, r.gross_paise, r.deduction_paise, r.net_paise,
+                r.approved_by_label, r.paid_at,
+                (SELECT count(*) FROM payslip p WHERE p.run_id = r.id)::text AS payslips
+           FROM payroll_run r
+           ${where}
+          ORDER BY r.period DESC`,
+        params,
+      );
+      return rows.map(toRun);
+    });
+  }
+
+  async run(tenantId: string, id: string): Promise<PayrollRunDetail> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<RunRow & { payslips: string }>(
+        `SELECT r.id, r.period::text, r.status, r.gross_paise, r.deduction_paise, r.net_paise,
+                r.approved_by_label, r.paid_at,
+                (SELECT count(*) FROM payslip p WHERE p.run_id = r.id)::text AS payslips
+           FROM payroll_run r WHERE r.id = $1`,
+        [id],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such payroll run.');
+
+      const slips = await client.query<{
+        id: string;
+        staff_id: string;
+        full_name: string;
+        gross_paise: string;
+        deduction_paise: string;
+        net_paise: string;
+        lop_days: string;
+      }>(
+        `SELECT p.id, p.staff_id, s.full_name, p.gross_paise, p.deduction_paise, p.net_paise,
+                p.lop_days
+           FROM payslip p JOIN staff s ON s.id = p.staff_id
+          WHERE p.run_id = $1
+          ORDER BY s.full_name`,
+        [id],
+      );
+
+      const lines = await client.query<{
+        payslip_id: string;
+        key: string;
+        name: string;
+        kind: string;
+        statutory: boolean;
+        amount_paise: string;
+      }>(
+        `SELECT l.payslip_id, c.key, c.name, c.kind, c.statutory, l.amount_paise
+           FROM payslip_line l
+           JOIN salary_component c ON c.id = l.component_id
+           JOIN payslip p ON p.id = l.payslip_id
+          WHERE p.run_id = $1
+          ORDER BY c.ordinal, c.name`,
+        [id],
+      );
+
+      return {
+        ...toRun(row),
+        slips: slips.rows.map<Payslip>((s) => ({
+          id: s.id,
+          staffId: s.staff_id,
+          staffName: s.full_name,
+          grossPaise: Number(s.gross_paise),
+          deductionPaise: Number(s.deduction_paise),
+          netPaise: Number(s.net_paise),
+          lopDays: Number(s.lop_days),
+          lines: lines.rows
+            .filter((l) => l.payslip_id === s.id)
+            .map((l) => ({
+              component: l.key,
+              label: l.name,
+              kind: l.kind,
+              amountPaise: Number(l.amount_paise),
+              statutory: l.statutory,
+            })),
+        })),
+      };
+    });
+  }
+
+  async openRun(body: CreatePayrollRun): Promise<{ id: string }> {
+    return this.db.mutate(async (client, audit) => {
+      try {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO payroll_run (tenant_id, branch_id, period)
+           VALUES (app_current_tenant_id(), $1, date_trunc('month', $2::date)::date)
+           RETURNING id`,
+          [body.branchId, body.period],
+        );
+        const created = rows[0];
+        if (!created) throw new ConflictException('The run could not be opened.');
+
+        audit({
+          action: 'payroll.run_opened',
+          entityType: 'payroll_run',
+          entityId: created.id,
+          after: { period: body.period },
+        });
+        return { id: created.id };
+      } catch (error) {
+        throw translatePayroll(error);
+      }
+    });
+  }
+
+  async addPayslip(tenantId: string, runId: string, body: AddPayslip): Promise<PayrollRunDetail> {
+    await this.db.mutate(async (client, audit) => {
+      try {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO payslip (tenant_id, run_id, staff_id, lop_days)
+           VALUES (app_current_tenant_id(), $1, $2, $3) RETURNING id`,
+          [runId, body.staffId, body.lopDays ?? 0],
+        );
+        const slip = rows[0];
+        if (!slip) throw new ConflictException('The payslip could not be created.');
+
+        for (const line of body.lines) {
+          await client.query(
+            `INSERT INTO payslip_line (tenant_id, payslip_id, component_id, amount_paise)
+             VALUES (app_current_tenant_id(), $1, $2, $3)`,
+            [slip.id, line.componentId, line.amountPaise],
+          );
+        }
+
+        audit({
+          action: 'payroll.payslip_added',
+          entityType: 'payslip',
+          entityId: slip.id,
+          after: { staffId: body.staffId, lines: body.lines.length },
+        });
+      } catch (error) {
+        throw translatePayroll(error);
+      }
+    });
+
+    return this.run(tenantId, runId);
+  }
+
+  /**
+   * Approve, pay, or cancel.
+   *
+   * The trigger seals a paid run, so this does not check the status first -
+   * it tries, and turns the refusal into a 409. Checking first would be a
+   * read and a write with a gap between them, which is the same race the
+   * leave overlap constraint exists to close.
+   */
+  async decideRun(
+    tenantId: string,
+    id: string,
+    actorLabel: string | undefined,
+    decision: PayrollDecision,
+  ): Promise<PayrollRunDetail> {
+    await this.db.mutate(async (client, audit) => {
+      const before = await client.query<{ status: string }>(
+        'SELECT status FROM payroll_run WHERE id = $1',
+        [id],
+      );
+      const from = before.rows[0]?.status;
+      if (!from) throw new NotFoundException('No such payroll run.');
+
+      try {
+        await client.query(
+          `UPDATE payroll_run
+              SET status = $2,
+                  approved_by_label = CASE WHEN $2 IN ('approved','paid')
+                                           THEN coalesce(approved_by_label, $3) END,
+                  approved_at = CASE WHEN $2 IN ('approved','paid')
+                                     THEN coalesce(approved_at, now()) END,
+                  paid_at = CASE WHEN $2 = 'paid' THEN now() END
+            WHERE id = $1`,
+          [id, decision.status, actorLabel ?? null],
+        );
+      } catch (error) {
+        throw translatePayroll(error);
+      }
+
+      audit({
+        action: `payroll.${decision.status}`,
+        entityType: 'payroll_run',
+        entityId: id,
+        before: { status: from },
+        after: { status: decision.status },
+      });
+    });
+
+    return this.run(tenantId, id);
+  }
+
+  // --------------------------------------------------------------- leave
+
+  async leave(tenantId: string, query: LeaveQuery): Promise<LeaveRequest[]> {
+    const params: unknown[] = [];
+    const clauses: string[] = [];
+    if (query.status) {
+      params.push(query.status);
+      clauses.push(`l.status = $${params.length}`);
+    }
+    if (query.staffId) {
+      params.push(query.staffId);
+      clauses.push(`l.staff_id = $${params.length}`);
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<LeaveRow>(
+        `SELECT l.id, l.staff_id, s.full_name, t.name AS leave_type,
+                l.starts_on::text, l.ends_on::text, l.days, l.status, l.reason, l.decision_note
+           FROM leave_request l
+           JOIN staff s ON s.id = l.staff_id
+           JOIN leave_type t ON t.id = l.leave_type_id
+           ${where}
+          ORDER BY l.starts_on DESC, l.id`,
+        params,
+      );
+      return rows.map(toLeave);
+    });
+  }
+
+  async requestLeave(body: RequestLeave): Promise<{ id: string }> {
+    /*
+     * The day count is computed here rather than taken from the caller.
+     *
+     * Inclusive of both ends, the way a person says it: the fourteenth to
+     * the sixteenth is three days. A client that sent its own number could
+     * send two, and the payroll deduction would be wrong in a way nobody
+     * notices until a payslip.
+     */
+    const days = inclusiveDays(body.startsOn, body.endsOn);
+    if (days <= 0) {
+      throw new UnprocessableEntityException('Leave cannot end before it starts.');
+    }
+
+    return this.db.mutate(async (client, audit) => {
+      try {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO leave_request
+             (tenant_id, staff_id, leave_type_id, starts_on, ends_on, days, reason)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+           RETURNING id`,
+          [body.staffId, body.leaveTypeId, body.startsOn, body.endsOn, days, body.reason ?? null],
+        );
+        const created = rows[0];
+        if (!created) throw new ConflictException('The request could not be recorded.');
+
+        audit({
+          action: 'leave.requested',
+          entityType: 'leave_request',
+          entityId: created.id,
+          after: { staffId: body.staffId, startsOn: body.startsOn, endsOn: body.endsOn, days },
+        });
+        return { id: created.id };
+      } catch (error) {
+        throw translateLeave(error);
+      }
+    });
+  }
+
+  /**
+   * Approve or reject, and let the database refuse an overlap.
+   *
+   * This is the endpoint the exclusion constraint exists for. Two approvers
+   * pressing the button at the same moment both see no conflict if the
+   * check is a SELECT; the constraint is the only thing that holds, and a
+   * 409 is what the loser should see.
+   */
+  async decideLeave(
+    tenantId: string,
+    id: string,
+    actorLabel: string | undefined,
+    decision: LeaveDecision,
+  ): Promise<LeaveRequest> {
+    await this.db.mutate(async (client, audit) => {
+      const before = await client.query<{ status: string }>(
+        'SELECT status FROM leave_request WHERE id = $1',
+        [id],
+      );
+      const from = before.rows[0]?.status;
+      if (!from) throw new NotFoundException('No such leave request.');
+
+      try {
+        await client.query(
+          `UPDATE leave_request
+              SET status = $2, decided_at = now(), decided_by_label = $3, decision_note = $4
+            WHERE id = $1`,
+          [id, decision.status, actorLabel ?? null, decision.note ?? null],
+        );
+      } catch (error) {
+        throw translateLeave(error);
+      }
+
+      audit({
+        action: `leave.${decision.status}`,
+        entityType: 'leave_request',
+        entityId: id,
+        before: { status: from },
+        after: { status: decision.status, note: decision.note ?? null },
+      });
+    });
+
+    const [row] = await this.leave(tenantId, { staffId: undefined, status: undefined }).then((all) =>
+      all.filter((l) => l.id === id),
+    );
+    if (!row) throw new NotFoundException('No such leave request.');
+    return row;
+  }
+}
+
+interface RunRow {
+  id: string;
+  period: string;
+  status: string;
+  gross_paise: string;
+  deduction_paise: string;
+  net_paise: string;
+  approved_by_label: string | null;
+  paid_at: Date | null;
+}
+
+interface LeaveRow {
+  id: string;
+  staff_id: string;
+  full_name: string;
+  leave_type: string;
+  starts_on: string;
+  ends_on: string;
+  days: string;
+  status: string;
+  reason: string | null;
+  decision_note: string | null;
+}
+
+function toRun(row: RunRow & { payslips: string }): PayrollRun {
+  return {
+    id: row.id,
+    period: row.period,
+    status: row.status,
+    grossPaise: Number(row.gross_paise),
+    deductionPaise: Number(row.deduction_paise),
+    netPaise: Number(row.net_paise),
+    payslips: Number(row.payslips),
+    approvedByLabel: row.approved_by_label,
+    paidAt: row.paid_at ? row.paid_at.toISOString() : null,
+    // Reported rather than left for the screen to infer from the status,
+    // because the rule is the trigger's and this is where it is known.
+    editable: row.status !== 'paid',
+  };
+}
+
+function toLeave(row: LeaveRow): LeaveRequest {
+  return {
+    id: row.id,
+    staffId: row.staff_id,
+    staffName: row.full_name,
+    leaveType: row.leave_type,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    days: Number(row.days),
+    status: row.status,
+    reason: row.reason,
+    decisionNote: row.decision_note,
+  };
+}
+
+/** Both ends counted: the fourteenth to the sixteenth is three days. */
+export function inclusiveDays(startsOn: string, endsOn: string): number {
+  const start = Date.parse(`${startsOn}T00:00:00Z`);
+  const end = Date.parse(`${endsOn}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(end)) return 0;
+  return Math.floor((end - start) / 86_400_000) + 1;
+}
+
+function translateStaff(error: unknown): unknown {
+  const message = (error as { message?: string }).message ?? '';
+  if (message.includes('staff_employee_no_key')) {
+    return new ConflictException('That employee number is already on the register.');
+  }
+  if (message.includes('staff_user_unique')) {
+    return new ConflictException('That login already belongs to another staff record.');
+  }
+  if (message.includes('staff_left_has_a_date') || message.includes('staff_dates_ordered')) {
+    return new UnprocessableEntityException('A leaving date and a status of left go together.');
+  }
+  return error;
+}
+
+function translatePayroll(error: unknown): unknown {
+  const message = (error as { message?: string }).message ?? '';
+  if (message.includes('cannot be edited') || message.includes('cannot go back')) {
+    return new ConflictException(
+      'A paid payroll run cannot be changed. Correct it with an adjustment in the next run.',
+    );
+  }
+  if (message.includes('payroll_run_period_key')) {
+    return new ConflictException('That month already has a payroll run for this campus.');
+  }
+  if (message.includes('payslip_once_per_run')) {
+    return new ConflictException('That person already has a payslip in this run.');
+  }
+  return error;
+}
+
+function translateLeave(error: unknown): unknown {
+  const message = (error as { message?: string }).message ?? '';
+  if (message.includes('leave_request_no_overlap')) {
+    return new ConflictException(
+      'That person already has approved leave covering some of those days.',
+    );
+  }
+  if (message.includes('leave_request_dates_ordered')) {
+    return new UnprocessableEntityException('Leave cannot end before it starts.');
+  }
+  return error;
+}

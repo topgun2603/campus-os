@@ -18,6 +18,7 @@
     "exams_grading": "Exam scheduling, marks entry and results",
     "fee_structure": "Fee heads, instalments and concessions",
     "invoicing_payments": "Invoices, receipts and settlement",
+    "staff_hr_payroll": "Staff register, payroll runs and leave",
     "ai_student_insights": "Risk and performance proposals, none of which commit",
     "smart_lms": "Content, assignments and progress",
     "transport": "Routes, stops, vehicles and tracking",
@@ -41,7 +42,8 @@
       "attendance": "R",
       "exams_grading": "A",
       "ai_student_insights": "R",
-      "smart_lms": "A"
+      "smart_lms": "A",
+      "staff_hr_payroll": "R"
     },
     "accounts": {
       "$name": "Accounts",
@@ -49,7 +51,8 @@
       "student_records": "R",
       "fee_structure": "W",
       "invoicing_payments": "W",
-      "transport": "R"
+      "transport": "R",
+      "staff_hr_payroll": "W"
     },
     "transport": {
       "$name": "Transport",
@@ -69,7 +72,8 @@
       "ai_student_insights": "W",
       "smart_lms": "A",
       "transport": "W",
-      "roles_audit": "W"
+      "roles_audit": "W",
+      "staff_hr_payroll": "A"
     },
     "parent": {
       "$name": "Parent",

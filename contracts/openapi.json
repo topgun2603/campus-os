@@ -1,6 +1,32 @@
 {
   "components": {
     "schemas": {
+      "AddPayslip": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SalaryComponentRef"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "lopDays": {
+            "description": "Days not worked.",
+            "example": 0,
+            "minimum": 0,
+            "type": "number"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "lines"
+        ],
+        "type": "object"
+      },
       "Applicant": {
         "properties": {
           "createdAt": {
@@ -659,6 +685,70 @@
         ],
         "type": "object"
       },
+      "CreatePayrollRun": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "period": {
+            "description": "Any date in the month; it is truncated to the first.",
+            "example": "2026-04-01",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "period"
+        ],
+        "type": "object"
+      },
+      "CreateStaff": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "example": "teaching",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "designation": {
+            "example": "Senior Teacher",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "employeeNo": {
+            "example": "EMP-0041",
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "joinedOn": {
+            "example": "2020-06-01",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The login, where there is one. Most support staff have none.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "employeeNo",
+          "fullName",
+          "joinedOn"
+        ],
+        "type": "object"
+      },
       "DashSummary": {
         "properties": {
           "asOf": {
@@ -861,6 +951,81 @@
           "label",
           "value",
           "note"
+        ],
+        "type": "object"
+      },
+      "LeaveDecision": {
+        "properties": {
+          "note": {
+            "example": "Two other teachers are already away that week",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "LeaveRequest": {
+        "properties": {
+          "days": {
+            "example": 3,
+            "type": "number"
+          },
+          "decisionNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-05-06",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "leaveType": {
+            "example": "Casual leave",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "staffName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-05-04",
+            "type": "string"
+          },
+          "status": {
+            "example": "pending",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "staffId",
+          "staffName",
+          "leaveType",
+          "startsOn",
+          "endsOn",
+          "days",
+          "status"
         ],
         "type": "object"
       },
@@ -1121,6 +1286,238 @@
         ],
         "type": "object"
       },
+      "PayrollDecision": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "paid",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "PayrollRun": {
+        "properties": {
+          "approvedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "deductionPaise": {
+            "example": 1440000,
+            "type": "number"
+          },
+          "editable": {
+            "description": "Whether this run can still be changed. A paid run cannot: salary that has left the account is a fact, and the correction is an adjustment in the next run.",
+            "example": false,
+            "type": "boolean"
+          },
+          "grossPaise": {
+            "example": 12000000,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "netPaise": {
+            "example": 10560000,
+            "type": "number"
+          },
+          "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "payslips": {
+            "example": 3,
+            "type": "number"
+          },
+          "period": {
+            "description": "The first of the month it pays.",
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "approved",
+              "paid",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "period",
+          "status",
+          "grossPaise",
+          "deductionPaise",
+          "netPaise",
+          "payslips",
+          "editable"
+        ],
+        "type": "object"
+      },
+      "PayrollRunDetail": {
+        "properties": {
+          "approvedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "deductionPaise": {
+            "example": 1440000,
+            "type": "number"
+          },
+          "editable": {
+            "description": "Whether this run can still be changed. A paid run cannot: salary that has left the account is a fact, and the correction is an adjustment in the next run.",
+            "example": false,
+            "type": "boolean"
+          },
+          "grossPaise": {
+            "example": 12000000,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "netPaise": {
+            "example": 10560000,
+            "type": "number"
+          },
+          "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "payslips": {
+            "example": 3,
+            "type": "number"
+          },
+          "period": {
+            "description": "The first of the month it pays.",
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "slips": {
+            "items": {
+              "$ref": "#/components/schemas/Payslip"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "approved",
+              "paid",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "period",
+          "status",
+          "grossPaise",
+          "deductionPaise",
+          "netPaise",
+          "payslips",
+          "editable",
+          "slips"
+        ],
+        "type": "object"
+      },
+      "Payslip": {
+        "properties": {
+          "deductionPaise": {
+            "example": 480000,
+            "type": "number"
+          },
+          "grossPaise": {
+            "example": 4000000,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayslipLine"
+            },
+            "type": "array"
+          },
+          "lopDays": {
+            "example": 0,
+            "type": "number"
+          },
+          "netPaise": {
+            "example": 3520000,
+            "type": "number"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "staffName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "staffId",
+          "staffName",
+          "grossPaise",
+          "deductionPaise",
+          "netPaise",
+          "lopDays",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "PayslipLine": {
+        "properties": {
+          "amountPaise": {
+            "description": "Always positive. Whether it adds or subtracts is the component’s kind - a signed amount means every reader has to remember which way round Provident Fund goes, and one of them gets it backwards in a year-end return.",
+            "example": 4000000,
+            "type": "number"
+          },
+          "component": {
+            "example": "basic",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "earning",
+              "deduction"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "example": "Basic",
+            "type": "string"
+          },
+          "statutory": {
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "component",
+          "label",
+          "kind",
+          "amountPaise",
+          "statutory"
+        ],
+        "type": "object"
+      },
       "Pipeline": {
         "properties": {
           "stages": {
@@ -1180,6 +1577,39 @@
         },
         "required": [
           "refreshToken"
+        ],
+        "type": "object"
+      },
+      "RequestLeave": {
+        "properties": {
+          "endsOn": {
+            "description": "Inclusive, the way a person says it.",
+            "example": "2026-05-06",
+            "type": "string"
+          },
+          "leaveTypeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "example": "Family wedding",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-05-04",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "leaveTypeId",
+          "startsOn",
+          "endsOn"
         ],
         "type": "object"
       },
@@ -1301,6 +1731,25 @@
         ],
         "type": "object"
       },
+      "SalaryComponentRef": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise, always positive.",
+            "example": 4000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "componentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "componentId",
+          "amountPaise"
+        ],
+        "type": "object"
+      },
       "SectionSummary": {
         "properties": {
           "id": {
@@ -1395,6 +1844,87 @@
           "inEscrow",
           "settled",
           "provider"
+        ],
+        "type": "object"
+      },
+      "StaffMember": {
+        "properties": {
+          "category": {
+            "example": "teaching",
+            "nullable": true,
+            "type": "string"
+          },
+          "designation": {
+            "example": "Senior Teacher",
+            "nullable": true,
+            "type": "string"
+          },
+          "employeeNo": {
+            "example": "EMP-0041",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Meera Iyer",
+            "type": "string"
+          },
+          "hasLogin": {
+            "description": "Whether this person has a login. Most support staff do not, and the register says so rather than implying an account that was never created.",
+            "example": false,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "joinedOn": {
+            "example": "2020-06-01",
+            "type": "string"
+          },
+          "leftOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "example": "active",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employeeNo",
+          "fullName",
+          "status",
+          "joinedOn",
+          "hasLogin"
+        ],
+        "type": "object"
+      },
+      "StaffPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffMember"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 25,
+            "type": "number"
+          },
+          "total": {
+            "example": 63,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
         ],
         "type": "object"
       },
@@ -2851,6 +3381,512 @@
         "summary": "Replace a role’s permissions",
         "tags": [
           "roles"
+        ]
+      }
+    },
+    "/v1/staff": {
+      "get": {
+        "description": "Narrowed to the campuses the caller reaches. hasLogin says whether the person has an account: most support staff do not, and the register says so rather than implying one that was never created.",
+        "operationId": "listStaff",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "on_leave",
+                "suspended",
+                "left"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name or employee number.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The staff register",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "A login is optional. A cook and a driver are on the payroll and never sign in.",
+        "operationId": "addStaff",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "409": {
+            "description": "That employee number or login is already in use."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add somebody to the register",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/leave": {
+      "get": {
+        "operationId": "listLeave",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "staffId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveRequest"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Leave requests, newest first",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "The day count is computed here, inclusive of both ends, because the fourteenth to the sixteenth is three days and a client that sent its own number could send two - which reaches payroll as the wrong deduction.",
+        "operationId": "requestLeave",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestLeave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "422": {
+            "description": "Leave cannot end before it starts."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask for leave",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/leave/{id}/decision": {
+      "post": {
+        "description": "Two approved leaves for one person cannot overlap, and that is an exclusion constraint rather than a check in this handler - two approvers pressing the button at the same moment both see no conflict if it is a SELECT. The loser gets a 409.",
+        "operationId": "decideLeave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to staff, HR and payroll."
+          },
+          "409": {
+            "description": "Approved leave already covers some of those days."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve or reject leave",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/payroll": {
+      "get": {
+        "operationId": "listPayrollRuns",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "on_leave",
+                "suspended",
+                "left"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name or employee number.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayrollRun"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Payroll runs, newest month first",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "One run per campus per month; a second is a 409 rather than a duplicate.",
+        "operationId": "openPayrollRun",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePayrollRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "409": {
+            "description": "That month already has a run for this campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a run for a month",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/payroll/{id}": {
+      "get": {
+        "description": "Totals come from the database, which keeps a payslip as the sum of its lines and a run as the sum of its payslips. Nothing here adds anything up.",
+        "operationId": "getPayrollRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One run, with its payslips and their lines",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/payroll/{id}/payslips": {
+      "post": {
+        "description": "Amounts are always positive; whether a component adds or subtracts is the component’s own kind.",
+        "operationId": "addPayslip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPayslip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That person is already on this run, or the run is paid."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put somebody on a run",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/payroll/{id}/status": {
+      "post": {
+        "description": "A paid run is sealed by the database and cannot be edited, un-paid or deleted. This does not check the status first and then write - that is a read and a write with a gap between them. It tries, and turns the refusal into a 409.",
+        "operationId": "decidePayrollRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "A paid run cannot be changed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve, pay or cancel a run",
+        "tags": [
+          "staff"
         ]
       }
     },
