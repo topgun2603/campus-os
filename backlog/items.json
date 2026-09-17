@@ -632,6 +632,18 @@
       "notes": "S1-WEB-14 fixed the rail reading as one flat list of eleven similar things: pillars are upper-case mono and dimmer than the sections under them. What it left is a rail that is still 238 fixed pixels of text with no icons and nothing that moves - a quarter of a tablet screen given to navigation on a device used standing up in a corridor. Scope: an icon per section, so a collapsed rail is still navigable and an expanded one is scannable without reading; collapse to an icon-only rail with the choice remembered per browser; and motion through Framer Motion, which is this product’s animation vocabulary - the current-section marker travelling between items on navigation rather than blinking, labels leaving and arriving with the width, badges arriving with a spring. The icon belongs on NavItem as a required field rather than in a lookup keyed by label, so a section added without one is a type error rather than a gap somebody notices in the rail. Icons are hand-authored inline SVG: an icon set is a dependency, a licence and a download for nine glyphs. Motion sits under the MotionConfig reducedMotion=\"user\" already in main.tsx, so every part of this stills itself for anybody who asked the operating system to stop animations. That is the reason the design non-negotiable says animation is Framer Motion and not hand-rolled CSS transitions: one vocabulary, one place to honour the preference."
     },
     {
+      "id": "S1-WEB-18",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "Light and dark themes, where dark is not black",
+      "deps": [
+        "S1-WEB-02",
+        "S1-WEB-17"
+      ],
+      "notes": "tokens.json currently describes one theme. Every colour in the console comes from it, which is what makes a second theme a token problem rather than a stylesheet problem - and also what makes it three days rather than one, because each of roughly forty colour tokens needs a considered counterpart, not an inversion. A tint designed to sit behind dark text does not become a dark tint by being subtracted from white. Dark must not read as black. The current surface.ink is #0F1218, a neutral near-black with no hue in it, which is what makes the rail look like a generic admin sidebar. The dark theme is built on deep indigo-navy in the same family as the indigo accent, and the ink surface sits slightly raised above the canvas rather than below it - in a dark interface a navigation rail lighter than the page is what reads as nearer, and the design system needs surface.ink to keep marking \"not an ordinary record\" in both themes. Three choices, not two: light, dark, and follow the system. Without the third, somebody who changes their operating system at dusk is stuck with whatever they picked once. The choice is remembered, and an inline script in index.html sets it before first paint - a theme applied by React is a theme the reader watches arrive. Also in scope: the CSS color-scheme property so scrollbars and form controls follow, and accent.indigo lightening in dark mode, because #4F46E5 on a dark ground fails contrast for the one colour every link and every active nav item uses."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
