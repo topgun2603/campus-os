@@ -1,0 +1,212 @@
+/*
+ * The approval queue, on the dashboard.
+ *
+ * It is a list of decisions rather than a table of records, and it is laid
+ * out that way: one row per thing, the summary reading as a sentence, and
+ * the whole interaction on the right-hand end so the eye can run down the
+ * list without crossing it.
+ *
+ * Every value here comes from the token layer. The one exception is the
+ * grid template, which is a layout and not a design value.
+ */
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+}
+
+.queue-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+}
+
+.queue-title {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.queue-count {
+  color: var(--ais-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A hairline between rows and none under the last: the panel's own edge is
+   already there, and a second line under it reads as an empty row. */
+.queue-item {
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  overflow: hidden;
+}
+
+.queue-item:last-child {
+  border-bottom: none;
+}
+
+.queue-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: start;
+  gap: var(--ais-space-base);
+  padding: var(--ais-space-base) 0;
+}
+
+.queue-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.queue-summary {
+  color: var(--ais-color-text-primary);
+}
+
+.queue-meta {
+  color: var(--ais-color-text-faint);
+}
+
+/* The requester's own words. Indented under the summary, because it is
+   evidence for the line above rather than a second heading. */
+.queue-why {
+  margin: 6px 0 0;
+  color: var(--ais-color-text-secondary);
+  max-width: 62ch;
+}
+
+/* The figure that decides most of these. Tabular, so a column of amounts
+   lines up at the decimal the way a ledger does. */
+.queue-amount {
+  color: var(--ais-color-text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.queue-act {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.queue-buttons {
+  display: flex;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/*
+ * The reason, opened in place.
+ *
+ * It takes the full width of the row rather than sitting in the right-hand
+ * column: a two-line explanation squeezed into a button-width box is a box
+ * nobody writes in, and the reason is the only record of why the decision
+ * went the way it did.
+ */
+.queue-row[data-state='asking'] {
+  grid-template-columns: 1fr;
+}
+
+.queue-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  width: 100%;
+}
+
+.queue-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.queue-reason-label {
+  color: var(--ais-color-text-muted);
+}
+
+.queue-reason-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  font: inherit;
+}
+
+.queue-reason-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.queue-final {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.queue-sending,
+.queue-taken {
+  color: var(--ais-color-text-muted);
+  align-self: center;
+}
+
+.queue-failed {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+  color: var(--ais-color-semantic-danger);
+}
+
+/* A row somebody else decided is not an error and is not a live row either:
+   it is greyed, keeps its text, and stops offering buttons. */
+.queue-row[data-state='taken'] .queue-what {
+  opacity: 0.6;
+}
+
+.queue-more {
+  margin: var(--ais-space-tight) 0 0;
+  color: var(--ais-color-text-faint);
+}
+
+.queue-item--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--ais-space-base) 0;
+}
+
+/*
+ * One column on a phone.
+ *
+ * The amount moves under the summary rather than staying in a column of its
+ * own, because three columns inside 360px leaves the summary four words
+ * wide - and the summary is the thing being decided.
+ */
+@media (max-width: 640px) {
+  .queue-row {
+    grid-template-columns: 1fr;
+  }
+
+  .queue-act {
+    justify-content: flex-start;
+  }
+
+  .queue-buttons {
+    justify-content: flex-start;
+  }
+}

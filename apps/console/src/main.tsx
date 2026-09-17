@@ -20,6 +20,7 @@ import './gallery.css';
 import './students/students.css';
 import './app/routes.css';
 import './dash/dash.css';
+import './approvals/queue.css';
 import './attendance/register.css';
 import './audit/audit.css';
 import './roles/matrix.css';

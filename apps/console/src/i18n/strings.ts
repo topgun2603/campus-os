@@ -135,6 +135,34 @@ export interface Strings {
     withheld: (fields: string) => string;
     failed: string;
   };
+  approvals: {
+    title: string;
+    counted: (n: number) => string;
+    andMore: (n: number) => string;
+    askedBy: (who: string) => string;
+    approve: string;
+    reject: string;
+    whyApprove: string;
+    whyReject: string;
+    reasonPlaceholder: string;
+    confirmApprove: string;
+    confirmReject: string;
+    cancel: string;
+    oncePressed: string;
+    approving: string;
+    rejecting: string;
+    approved: string;
+    rejected: string;
+    alreadyDecided: (who: string) => string;
+    somebody: string;
+    didNotSend: string;
+    tryAgain: string;
+    allClear: string;
+    refresh: string;
+    failed: string;
+    /** The permission modules, in the school's words. Keyed by module key. */
+    modules: Record<string, string>;
+  };
   dash: {
     asAt: (date: string) => string;
     today: string;
@@ -337,6 +365,44 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+  },
+  approvals: {
+    title: 'Waiting on you',
+    counted: (n) => (n === 1 ? '1 decision' : `${n} decisions`),
+    andMore: (n) => (n === 1 ? 'And one more.' : `And ${n} more.`),
+    askedBy: (who) => `asked by ${who}`,
+    approve: 'Approve',
+    reject: 'Reject',
+    whyApprove: 'Why you are approving this',
+    whyReject: 'Why you are rejecting this',
+    reasonPlaceholder: 'Minuted at the committee on 12 September…',
+    confirmApprove: 'Confirm approval',
+    confirmReject: 'Confirm rejection',
+    cancel: 'Cancel',
+    oncePressed: 'A decision is recorded once and cannot be edited afterwards.',
+    approving: 'Approving…',
+    rejecting: 'Rejecting…',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    alreadyDecided: (who) => `${who} decided this a moment ago.`,
+    somebody: 'Somebody else',
+    didNotSend: 'That did not reach the server.',
+    tryAgain: 'Try again',
+    allClear: 'Nothing is waiting on you.',
+    refresh: 'Check again',
+    failed: 'The approval queue could not be loaded.',
+    modules: {
+      student_records: 'Student records',
+      attendance: 'Attendance',
+      exams_grading: 'Exams and grading',
+      fee_structure: 'Fee structure',
+      invoicing_payments: 'Invoices and payments',
+      staff_hr_payroll: 'Staff and payroll',
+      ai_student_insights: 'Student insights',
+      smart_lms: 'Learning',
+      transport: 'Transport',
+      roles_audit: 'Roles and audit',
+    },
   },
   dash: {
     asAt: (date) => `As at ${date}`,
@@ -555,6 +621,44 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  approvals: {
+    title: 'आपके निर्णय की प्रतीक्षा',
+    counted: (n) => (n === 1 ? '1 निर्णय' : `${n} निर्णय`),
+    andMore: (n) => (n === 1 ? 'और एक।' : `और ${n}।`),
+    askedBy: (who) => `${who} ने माँगा`,
+    approve: 'स्वीकृत करें',
+    reject: 'अस्वीकार करें',
+    whyApprove: 'आप इसे क्यों स्वीकृत कर रहे हैं',
+    whyReject: 'आप इसे क्यों अस्वीकार कर रहे हैं',
+    reasonPlaceholder: '12 सितंबर की समिति में दर्ज…',
+    confirmApprove: 'स्वीकृति पक्की करें',
+    confirmReject: 'अस्वीकृति पक्की करें',
+    cancel: 'रहने दें',
+    oncePressed: 'निर्णय एक ही बार दर्ज होता है और बाद में बदला नहीं जा सकता।',
+    approving: 'स्वीकृत कर रहे हैं…',
+    rejecting: 'अस्वीकार कर रहे हैं…',
+    approved: 'स्वीकृत',
+    rejected: 'अस्वीकृत',
+    alreadyDecided: (who) => `${who} ने अभी-अभी इसका निर्णय कर दिया।`,
+    somebody: 'किसी और',
+    didNotSend: 'यह सर्वर तक नहीं पहुँचा।',
+    tryAgain: 'फिर भेजें',
+    allClear: 'आपके लिए कुछ भी लंबित नहीं है।',
+    refresh: 'फिर देखें',
+    failed: 'निर्णय सूची लोड नहीं हो सकी।',
+    modules: {
+      student_records: 'छात्र रिकॉर्ड',
+      attendance: 'उपस्थिति',
+      exams_grading: 'परीक्षा और अंकन',
+      fee_structure: 'शुल्क संरचना',
+      invoicing_payments: 'बिल और भुगतान',
+      staff_hr_payroll: 'स्टाफ़ और वेतन',
+      ai_student_insights: 'छात्र अंतर्दृष्टि',
+      smart_lms: 'पढ़ाई',
+      transport: 'परिवहन',
+      roles_audit: 'भूमिकाएँ और ऑडिट',
+    },
   },
   dash: {
     asAt: (date) => `${date} तक`,

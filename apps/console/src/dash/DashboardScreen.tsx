@@ -10,6 +10,9 @@ import {
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
+import { ApprovalsQueue } from '../approvals/ApprovalsQueue.js';
+import { apiApprovalSource } from '../approvals/approvals.source.js';
+import type { ApprovalSource } from '../approvals/approvals.source.js';
 import type { components } from '@ai-school/api-client';
 
 export type DashSummary = components['schemas']['DashSummary'];
@@ -30,7 +33,14 @@ type Missing = components['schemas']['UnavailablePanel'];
  * for the same reason: a dashboard with three fewer cards looks finished, and
  * one with three zeros is read as three facts.
  */
-export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<DashSummary> }) {
+export function DashboardScreen({
+  load = fetchSummary,
+  approvals = defaultApprovals,
+}: {
+  load?: () => Promise<DashSummary>;
+  /** The approval queue's own source. Separate, because it fails separately. */
+  approvals?: ApprovalSource;
+}) {
   const { user, school } = useTenant();
   const t = useStrings();
   const [data, setData] = useState<DashSummary | null>(null);
@@ -77,6 +87,20 @@ export function DashboardScreen({ load = fetchSummary }: { load?: () => Promise<
           {data ? t.dash.asAt(data.asOf) : t.dash.today}
         </p>
       </header>
+
+      {/*
+        Outside the Screen, deliberately.
+
+        A failed summary replaces the body with an error state, and that
+        must not take the decisions with it: the KPIs failing to load is no
+        reason to hide a fee waiver that has been waiting since Friday. The
+        queue loads, fails and empties on its own.
+
+        First on the page, above the numbers, because it is the only thing
+        here that somebody has to do something about. Attendance at 94.2%
+        can wait until after the waiver that has been sitting since Friday.
+      */}
+      <ApprovalsQueue source={approvals} />
 
       <Screen
         status={status}
@@ -193,6 +217,8 @@ export class DashError extends Error {
     this.name = 'DashError';
   }
 }
+
+const defaultApprovals = apiApprovalSource(api);
 
 async function fetchSummary(): Promise<DashSummary> {
   const { data, error, response } = await api.GET('/v1/dash/summary', {});
