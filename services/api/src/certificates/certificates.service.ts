@@ -10,7 +10,9 @@ import type { RenderedDocument } from './certificate-renderer';
 import type {
   CancelCertificate,
   CertificateQuery,
+  CertificateSeriesOption,
   CertificateSummary,
+  CertificateTypeOption,
   IssueCertificate,
 } from './certificates.dto';
 
@@ -56,6 +58,64 @@ export class CertificatesService {
         params,
       );
       return rows.map(toSummary);
+    });
+  }
+
+  /**
+   * The types a school issues, and the years each has a series open for.
+   *
+   * Both halves are needed by the form. Without the types it cannot ask
+   * for a typeId at all; without the periods it offers a year the school
+   * never opened and finds out from a 422 after the clerk pressed issue.
+   *
+   * The preview is assembled with the same `format` as
+   * `certificate_next_number`, which is a duplication and is deliberate -
+   * calling the function would allocate the number and burn it. The
+   * duplication is pinned by a test that issues one and compares it to
+   * what this promised.
+   */
+  async types(tenantId: string): Promise<CertificateTypeOption[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        key: string;
+        name: string;
+        code: string;
+        on_leaving: boolean;
+        series: CertificateSeriesOption[] | null;
+      }>(
+        `SELECT t.id, t.key, t.name, t.code, t.on_leaving,
+                (
+                  SELECT json_agg(
+                           json_build_object(
+                             'branchId', s.branch_id,
+                             'period',   s.period,
+                             'prefix',   s.prefix,
+                             'nextNumber', format(
+                               '%s/%s/%s/%s',
+                               s.prefix, t.code, s.period,
+                               lpad(s.next_number::text, s.width, '0')
+                             )
+                           )
+                           ORDER BY s.period DESC
+                         )
+                    FROM certificate_series s
+                   WHERE s.type_id = t.id
+                ) AS series
+           FROM certificate_type t
+          ORDER BY t.ordinal, t.name`,
+      );
+
+      return rows.map((r) => ({
+        id: r.id,
+        key: r.key,
+        name: r.name,
+        code: r.code,
+        onLeaving: r.on_leaving,
+        // json_agg returns null rather than an empty array when nothing
+        // matched, and a screen that maps over null is a blank panel.
+        series: r.series ?? [],
+      }));
     });
   }
 

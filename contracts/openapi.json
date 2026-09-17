@@ -670,6 +670,34 @@
         ],
         "type": "object"
       },
+      "CertificateSeriesOption": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nextNumber": {
+            "description": "What the next one will be numbered, at the width this series uses.",
+            "example": "GPS/TC/2026-27/0043",
+            "type": "string"
+          },
+          "period": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "prefix": {
+            "example": "GPS",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "period",
+          "prefix",
+          "nextNumber"
+        ],
+        "type": "object"
+      },
       "CertificateSummary": {
         "properties": {
           "cancelled": {
@@ -719,6 +747,48 @@
           "studentName",
           "issuedOn",
           "cancelled"
+        ],
+        "type": "object"
+      },
+      "CertificateTypeOption": {
+        "properties": {
+          "code": {
+            "description": "The letters in the printed number. What a receiving school reads.",
+            "example": "TC",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "example": "transfer",
+            "type": "string"
+          },
+          "name": {
+            "example": "Transfer Certificate",
+            "type": "string"
+          },
+          "onLeaving": {
+            "description": "Whether issuing one means the child is leaving. The screen says so before the press, because a transfer certificate is not an ordinary piece of paper.",
+            "example": true,
+            "type": "boolean"
+          },
+          "series": {
+            "description": "The periods this type has a numbering series open for. Empty means a school has not opened one, and the screen says that rather than offering a year that 422s.",
+            "items": {
+              "$ref": "#/components/schemas/CertificateSeriesOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "code",
+          "onLeaving",
+          "series"
         ],
         "type": "object"
       },
@@ -1283,6 +1353,40 @@
           "endsOn",
           "days",
           "status"
+        ],
+        "type": "object"
+      },
+      "LeaveType": {
+        "properties": {
+          "annualDays": {
+            "description": "Days granted a year. Null is uncapped, which sick leave often is.",
+            "example": 12,
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "example": "casual",
+            "type": "string"
+          },
+          "name": {
+            "example": "Casual leave",
+            "type": "string"
+          },
+          "unpaid": {
+            "description": "Whether a day of it counts as loss of pay. The screen says so beside the name, because somebody applying for leave without pay should read that before they apply and not on the payslip.",
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "unpaid"
         ],
         "type": "object"
       },
@@ -2050,6 +2154,42 @@
         "required": [
           "module",
           "level"
+        ],
+        "type": "object"
+      },
+      "SalaryComponent": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "example": "basic",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "earning",
+              "deduction"
+            ],
+            "example": "earning",
+            "type": "string"
+          },
+          "name": {
+            "example": "Basic",
+            "type": "string"
+          },
+          "statutory": {
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "kind",
+          "statutory"
         ],
         "type": "object"
       },
@@ -3610,6 +3750,37 @@
         ]
       }
     },
+    "/v1/certificates/types": {
+      "get": {
+        "description": "A form asking for a typeId has to be able to offer the list. Each type carries the periods it has a numbering series open for and what the next number will look like, so the screen can show the shape of the document before anybody commits to it, and can say plainly when a year has no series rather than offering it and answering 422.",
+        "operationId": "listCertificateTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertificateTypeOption"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a school issues, and which years it has numbers for",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
     "/v1/certificates/{id}/cancel": {
       "post": {
         "description": "The only way to undo an issue: the application has no DELETE on this table at all. Numbers are never skipped and never reused, which is what makes the register answerable.",
@@ -4374,6 +4545,37 @@
         ]
       }
     },
+    "/v1/staff/leave-types": {
+      "get": {
+        "description": "unpaid says whether a day of it is loss of pay, so somebody applying reads that before they apply rather than on the payslip.",
+        "operationId": "listLeaveTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeaveType"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The kinds of leave a school grants",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/v1/staff/leave/{id}/decision": {
       "post": {
         "description": "Two approved leaves for one person cannot overlap, and that is an exclusion constraint rather than a check in this handler - two approvers pressing the button at the same moment both see no conflict if it is a SELECT. The loser gets a 409.",
@@ -4675,6 +4877,37 @@
           }
         ],
         "summary": "Approve, pay or cancel a run",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/salary-components": {
+      "get": {
+        "description": "In the school’s own display order, earnings before deductions, because that is the order a payslip reads in. statutory separates Provident Fund and professional tax from voluntary deductions.",
+        "operationId": "listSalaryComponents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryComponent"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a payslip line may be made of",
         "tags": [
           "staff"
         ]

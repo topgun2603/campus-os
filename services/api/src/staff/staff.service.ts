@@ -13,6 +13,8 @@ import type {
   LeaveDecision,
   LeaveQuery,
   LeaveRequest,
+  LeaveType,
+  SalaryComponent,
   PayrollDecision,
   PayrollRun,
   PayrollRunDetail,
@@ -116,6 +118,53 @@ export class StaffService {
         pageSize,
         total: rows.length ? Number(rows[0]?.total ?? 0) : 0,
       };
+    });
+  }
+
+  /**
+   * What a payslip line may be made of.
+   *
+   * In the school's own display order - a payslip reads Basic, HRA,
+   * allowances, then deductions, and alphabetical would put Basic after
+   * an allowance nobody thinks of first.
+   */
+  async salaryComponents(tenantId: string): Promise<SalaryComponent[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        key: string;
+        name: string;
+        kind: string;
+        statutory: boolean;
+      }>(
+        `SELECT id, key, name, kind, statutory
+           FROM salary_component
+          ORDER BY kind DESC, ordinal, name`,
+      );
+      return rows;
+    });
+  }
+
+  /** The kinds of leave a school grants. */
+  async leaveTypes(tenantId: string): Promise<LeaveType[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        key: string;
+        name: string;
+        unpaid: boolean;
+        annual_days: string | null;
+      }>('SELECT id, key, name, unpaid, annual_days FROM leave_type ORDER BY unpaid, name');
+
+      return rows.map((r) => ({
+        id: r.id,
+        key: r.key,
+        name: r.name,
+        unpaid: r.unpaid,
+        // numeric comes back as a string, and a form comparing "12" to 12
+        // is a bug waiting for somebody to type a number.
+        annualDays: r.annual_days === null ? null : Number(r.annual_days),
+      }));
     });
   }
 

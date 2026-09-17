@@ -24,6 +24,60 @@ import {
  * salary.
  */
 
+/**
+ * What a payslip line may be made of.
+ *
+ * A form that asks for a componentId has to be able to offer the list, and
+ * nothing returned it - so the console could open a payroll run and never
+ * put anybody on it. `statutory` travels because the screen groups
+ * Provident Fund and professional tax apart from voluntary deductions, and
+ * that flag is on the row rather than in a list of keys in TypeScript.
+ */
+export class SalaryComponent {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'basic' })
+  key!: string;
+
+  @ApiProperty({ example: 'Basic' })
+  name!: string;
+
+  @ApiProperty({ enum: ['earning', 'deduction'], example: 'earning' })
+  kind!: string;
+
+  @ApiProperty({ example: false })
+  statutory!: boolean;
+}
+
+/** The kinds of leave a school grants, for the form that asks for one. */
+export class LeaveType {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'casual' })
+  key!: string;
+
+  @ApiProperty({ example: 'Casual leave' })
+  name!: string;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'Whether a day of it counts as loss of pay. The screen says so beside the name, ' +
+      'because somebody applying for leave without pay should read that before they ' +
+      'apply and not on the payslip.',
+  })
+  unpaid!: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 12,
+    description: 'Days granted a year. Null is uncapped, which sick leave often is.',
+  })
+  annualDays!: number | null;
+}
+
 export class StaffQuery {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

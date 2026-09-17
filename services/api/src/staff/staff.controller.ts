@@ -30,6 +30,8 @@ import {
   LeaveDecision,
   LeaveQuery,
   LeaveRequest,
+  LeaveType,
+  SalaryComponent,
   PayrollDecision,
   PayrollRun,
   PayrollRunDetail,
@@ -84,6 +86,48 @@ export class StaffController {
   @ApiConflictResponse({ description: 'That employee number or login is already in use.' })
   add(@Body() body: CreateStaff): Promise<{ id: string }> {
     return this.staff.create(body);
+  }
+
+  /*
+   * The two lookups the forms are made of.
+   *
+   * Read, not write: choosing what a payslip line may be is a decision a
+   * school makes elsewhere, and a clerk filling a run only has to see the
+   * list. Both are gated on the same module as the things they fill in -
+   * offering the shape of a school's salary structure to somebody who may
+   * not see a payslip would leak most of what a payslip says.
+   */
+  @Get('salary-components')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listSalaryComponents',
+    summary: 'What a payslip line may be made of',
+    description:
+      'In the school’s own display order, earnings before deductions, because that is ' +
+      'the order a payslip reads in. statutory separates Provident Fund and professional ' +
+      'tax from voluntary deductions.',
+  })
+  @ApiOkResponse({ type: [SalaryComponent] })
+  components(@Req() request: Request): Promise<SalaryComponent[]> {
+    const { tenantId } = who(request);
+    return this.staff.salaryComponents(tenantId);
+  }
+
+  @Get('leave-types')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listLeaveTypes',
+    summary: 'The kinds of leave a school grants',
+    description:
+      'unpaid says whether a day of it is loss of pay, so somebody applying reads that ' +
+      'before they apply rather than on the payslip.',
+  })
+  @ApiOkResponse({ type: [LeaveType] })
+  leaveTypes(@Req() request: Request): Promise<LeaveType[]> {
+    const { tenantId } = who(request);
+    return this.staff.leaveTypes(tenantId);
   }
 
   // ------------------------------------------------------------- payroll

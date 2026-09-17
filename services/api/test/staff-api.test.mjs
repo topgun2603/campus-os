@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -183,6 +183,60 @@ async function buildSchool() {
   );
   id.casual = lt.rows === undefined ? lt[0].id : lt[0].id;
 }
+
+// ------------------------------------------------------------ the lookups
+
+test('a payslip form can learn what a line may be made of', async () => {
+  /*
+   * AddPayslip takes a componentId and nothing returned the list, so a
+   * console could open a payroll run and never put anybody on it. The
+   * order is the school's own: a payslip reads earnings then deductions,
+   * and alphabetical would put Basic after an allowance.
+   */
+  const { status, body } = await get('staff/salary-components', 'bursar');
+  assert.equal(status, 200);
+
+  assert.deepEqual(
+    body.map((c) => c.key),
+    ['basic', 'pf'],
+  );
+  assert.equal(body[0].kind, 'earning');
+  assert.equal(body[1].kind, 'deduction');
+  // Statutory is a flag on the row, not a list of keys in TypeScript: the
+  // set differs by state and by headcount.
+  assert.equal(body[1].statutory, true);
+  assert.equal(body[0].statutory, false);
+});
+
+test('and a leave form can learn what kinds of leave exist', async () => {
+  const { status, body } = await get('staff/leave-types', 'bursar');
+  assert.equal(status, 200);
+  assert.equal(body[0].name, 'Casual leave');
+  assert.equal(body[0].unpaid, false);
+  // Uncapped is null, not zero. Zero days of sick leave is a different
+  // school from one that does not count them.
+  assert.equal(body[0].annualDays, null);
+});
+
+test('an uncapped allowance and a capped one are told apart by type, not by string', async () => {
+  // numeric arrives from pg as a string, and a form comparing "12" to 12
+  // is a bug waiting for somebody to type a number.
+  await owner.query(
+    `INSERT INTO leave_type (tenant_id, key, name, annual_days) VALUES ($1, 'earned', 'Earned leave', 12)`,
+    [id.tenant],
+  );
+  const { body } = await get('staff/leave-types', 'bursar');
+  const earned = body.find((t) => t.key === 'earned');
+  assert.equal(earned.annualDays, 12);
+  assert.equal(typeof earned.annualDays, 'number');
+});
+
+test('both lookups need the module they fill in', async () => {
+  // The shape of a school's salary structure is most of what a payslip
+  // says, so it is not offered to somebody who may not read one.
+  assert.equal((await get('staff/salary-components', null)).status, 401);
+  assert.equal((await get('staff/leave-types', null)).status, 401);
+});
 
 // ------------------------------------------------------------ the register
 

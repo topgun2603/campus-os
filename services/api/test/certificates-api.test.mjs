@@ -194,6 +194,43 @@ const issue = (over = {}) =>
     ...over,
   });
 
+// ------------------------------------------------------------ the lookup
+
+test('a form can learn what a school issues', async () => {
+  /*
+   * IssueCertificate takes a typeId and nothing returned the list, so a
+   * console had a form asking for a uuid it had no way to learn - which
+   * meant it could issue nothing at all.
+   */
+  const { status, body } = await get('certificates/types', 'reader');
+  assert.equal(status, 200);
+
+  const keys = body.map((t) => t.key).sort();
+  assert.deepEqual(keys, ['bonafide', 'transfer']);
+
+  const transfer = body.find((t) => t.key === 'transfer');
+  assert.equal(transfer.code, 'TC');
+  // Said before the press: a transfer certificate is not an ordinary
+  // piece of paper, and issuing one means the child is leaving.
+  assert.equal(transfer.onLeaving, true);
+});
+
+test('a type with no series says so rather than being offered a year that 422s', async () => {
+  const { body } = await get('certificates/types', 'reader');
+  const bonafide = body.find((t) => t.key === 'bonafide');
+  // json_agg returns null when nothing matched, and a screen mapping over
+  // null is a blank panel rather than a sentence.
+  assert.deepEqual(bonafide.series, []);
+});
+
+test('the series a school has opened is named, with its prefix', async () => {
+  const { body } = await get('certificates/types', 'reader');
+  const [series] = body.find((t) => t.key === 'transfer').series;
+  assert.equal(series.period, '2026-27');
+  assert.equal(series.prefix, 'GPS');
+  assert.equal(series.branchId, id.branch);
+});
+
 // ------------------------------------------------------------ the number
 
 test('the first certificate takes number one from its series', async () => {
@@ -222,6 +259,21 @@ test('a failed issue does not burn a number', async () => {
 
   const after = await issue();
   assert.equal(after.body.serial, before.body.serial + 1);
+});
+
+test('the promised next number is the number actually issued', async () => {
+  /*
+   * The preview assembles the number with the same format() as
+   * certificate_next_number, because calling the function would allocate
+   * a number and burn it. That duplication is what this test exists to
+   * pin: if either shape drifts, a school reads one number on screen and
+   * a different one off the paper.
+   */
+  const { body } = await get('certificates/types', 'reader');
+  const promised = body.find((t) => t.key === 'transfer').series[0].nextNumber;
+
+  const issued = await issue();
+  assert.equal(issued.body.number, promised);
 });
 
 test('a type with no series for that year is explained, not invented', async () => {

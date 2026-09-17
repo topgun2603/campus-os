@@ -30,6 +30,7 @@ import {
   CancelCertificate,
   CertificateQuery,
   CertificateSummary,
+  CertificateTypeOption,
   IssueCertificate,
   RenderQuery,
 } from './certificates.dto';
@@ -62,6 +63,31 @@ export class CertificatesController {
   list(@Query() query: CertificateQuery, @Req() request: Request): Promise<CertificateSummary[]> {
     const { tenantId } = who(request);
     return this.certificates.list(tenantId, query);
+  }
+
+  /*
+   * Declared before ':id/document' matters less here than it looks - Nest
+   * matches static segments first - but it is written above the parameterised
+   * routes anyway, because a reader checking whether 'types' could be
+   * swallowed by ':id' should not have to know that.
+   */
+  @Get('types')
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listCertificateTypes',
+    summary: 'What a school issues, and which years it has numbers for',
+    description:
+      'A form asking for a typeId has to be able to offer the list. Each type carries ' +
+      'the periods it has a numbering series open for and what the next number will ' +
+      'look like, so the screen can show the shape of the document before anybody ' +
+      'commits to it, and can say plainly when a year has no series rather than ' +
+      'offering it and answering 422.',
+  })
+  @ApiOkResponse({ type: [CertificateTypeOption] })
+  types(@Req() request: Request): Promise<CertificateTypeOption[]> {
+    const { tenantId } = who(request);
+    return this.certificates.types(tenantId);
   }
 
   @Post()
