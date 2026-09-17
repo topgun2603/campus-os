@@ -677,6 +677,18 @@
       "notes": "The header currently spells the signed-in person out in full - name, roles, school slug - and puts a bare Sign out button next to them, next to the theme switch, next to the language picker. Four controls competing along one edge, and the widest of them is the one nobody needs to read twice. It becomes an avatar of the person’s initials opening a menu on Radix DropdownMenu, which is already the primitive behind Select. The menu carries what the header was spelling out - who you are, what you are acting as, which school - and Sign out at the bottom. One thing does not move. The design system’s reason for Sign out being visible is a shared staffroom machine where the next teacher sits down in ten seconds, so the menu has to open on one press with sign out visible without scrolling, and the avatar has to be an obvious control rather than a decoration. A menu that hides the way out is worse than the crowded header it replaced."
     },
     {
+      "id": "S1-WEB-21",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Students: a grid beside the table, and class and section as separate filters",
+      "deps": [
+        "S1-WEB-15",
+        "S1-WEB-16"
+      ],
+      "notes": "The roster already searches, pages and sorts against the server, all of it from S1-WEB-15 and S1-WEB-16. Two things are missing and one of them is not what it looks like. A grid view. A table is the right default for nineteen hundred students - it is scannable, sortable and dense - but a card carries a face and a class teacher checking who is in 6-B is doing recognition rather than lookup. The choice is remembered per browser, the way the rail’s collapse is, because it is a working preference and not a navigation. Class and section as two pickers rather than one. Today there is a single list of every section in the school, labelled \"Grade 6 A\" - which is fourteen entries at this school and ninety at a large one, and offers no way to ask for a whole year group. Two pickers where the class narrows the sections is the same screen at any size. Worth recording because it inverted the expected shape of the work: the API already accepts both ?class= and ?section=, both are in the published contract, and the generated client has had them all along. The console only ever sent section. This is entirely console-side and needs no contract change - which was worth thirty seconds of checking before assuming an API item had to come first. The withheld-fields note, the five screen states and the count line all keep working in both views. A grid that quietly drops the \"some fields are hidden from you\" line would be the more dangerous half of this."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
