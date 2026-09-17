@@ -867,6 +867,17 @@
       "notes": "Found three times over while building the slice 2 screens, which is why it is one item rather than three. AddPayslip takes componentId, RequestLeave takes leaveTypeId and IssueCertificate takes typeId, and nothing anywhere returns the list any of them comes from. A console can therefore open a payroll run and never put anybody on it, offer a leave form with no leave types, and issue no certificate at all - every one of those forms needs a uuid it has no way to learn. Three small reads, all gated on the module that owns them: GET /v1/staff/salary-components, GET /v1/staff/leave-types and GET /v1/certificates/types with the series each has for a period, so the screen can say which years a school has opened rather than discovering it from a 422. The pattern behind all three is worth naming: the slice 2 API items were specified from the endpoint list in the handoff, which describes what the screens do and not what their forms are made of. Later API items should be read once against the screen that will consume them."
     },
     {
+      "id": "S2-API-08",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "The API records the load balancer address, not the caller’s",
+      "deps": [
+        "S1-API-07"
+      ],
+      "notes": "Express req.ip is the socket peer unless trust proxy is set, and main.ts never sets it. Behind the ALB the dev infrastructure already runs, that peer is the load balancer - so audit_event.ip records the load balancer on every row, for every school, and has done since the first deploy. Everything auditable is a non-negotiable and the ip column is part of what makes a trail answer a question months later; a column that always holds the same private address answers nothing. The same missing line collapses the public admissions enquiry throttle: it is five per hour per address, and behind a proxy every family shares one address, so the sixth enquiry across the whole platform in an hour is refused. That is why S2-PUB-02 cannot be correct until this lands - its form has to reach the API from a server rather than a browser, because the API has no CORS, and a proxied request is exactly the case this breaks. The fix is not simply switching trust proxy on: trusting X-Forwarded-For blindly lets any client claim any address, which would make both the audit trail and the throttle worse than they are now, because they would then be confidently wrong. It is a count of hops that are actually ours, configured per deployment, defaulting to trusting nothing so that no environment silently starts believing a header."
+    },
+    {
       "id": "S2-OPS-01",
       "slice": 2,
       "area": "OPS",
