@@ -644,6 +644,28 @@
       "notes": "tokens.json currently describes one theme. Every colour in the console comes from it, which is what makes a second theme a token problem rather than a stylesheet problem - and also what makes it three days rather than one, because each of roughly forty colour tokens needs a considered counterpart, not an inversion. A tint designed to sit behind dark text does not become a dark tint by being subtracted from white. Dark must not read as black. The current surface.ink is #0F1218, a neutral near-black with no hue in it, which is what makes the rail look like a generic admin sidebar. The dark theme is built on deep indigo-navy in the same family as the indigo accent, and the ink surface sits slightly raised above the canvas rather than below it - in a dark interface a navigation rail lighter than the page is what reads as nearer, and the design system needs surface.ink to keep marking \"not an ordinary record\" in both themes. Three choices, not two: light, dark, and follow the system. Without the third, somebody who changes their operating system at dusk is stuck with whatever they picked once. The choice is remembered, and an inline script in index.html sets it before first paint - a theme applied by React is a theme the reader watches arrive. Also in scope: the CSS color-scheme property so scrollbars and form controls follow, and accent.indigo lightening in dark mode, because #4F46E5 on a dark ground fails contrast for the one colour every link and every active nav item uses."
     },
     {
+      "id": "S1-WEB-19",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "The rail toggle sits beside the school, not on the line under it",
+      "deps": [
+        "S1-WEB-17"
+      ],
+      "notes": "Introduced by S1-WEB-17 and found by looking at it. The collapse button is a sibling of the brand row pulled up by a negative margin the width of the rail’s own flex gap, which lands it exactly on the hairline beneath the school name - the one rule in the whole rail, and now with a button sitting on top of it. The fix is placement rather than arithmetic: expanded, the toggle belongs in the brand row itself, at the trailing edge - the edge that moves when it is pressed. Collapsed there is no room beside a 22px mark inside 68px, so it drops to its own centred row underneath. No negative margins either way, which is what made this possible in the first place. Worth its own item rather than a quiet patch because it is the second thing in this rail that no test could have caught and only opening the page found - the first being the extra tab stop Framer adds for whileTap."
+    },
+    {
+      "id": "S1-WEB-20",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "The person in the header is a profile menu, and sign out lives inside it",
+      "deps": [
+        "S1-WEB-16"
+      ],
+      "notes": "The header currently spells the signed-in person out in full - name, roles, school slug - and puts a bare Sign out button next to them, next to the theme switch, next to the language picker. Four controls competing along one edge, and the widest of them is the one nobody needs to read twice. It becomes an avatar of the person’s initials opening a menu on Radix DropdownMenu, which is already the primitive behind Select. The menu carries what the header was spelling out - who you are, what you are acting as, which school - and Sign out at the bottom. One thing does not move. The design system’s reason for Sign out being visible is a shared staffroom machine where the next teacher sits down in ten seconds, so the menu has to open on one press with sign out visible without scrolling, and the avatar has to be an obvious control rather than a decoration. A menu that hides the way out is worse than the crowded header it replaced."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",

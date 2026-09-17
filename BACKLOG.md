@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 49 items, 126 engineer-days
+Weeks 0-4 - 51 items, 128 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -80,6 +80,8 @@ Weeks 0-4 - 49 items, 126 engineer-days
 | `S1-WEB-16` | WEB | 2 | Real dropdowns on Radix primitives, and a header that is not three things spaced apart | S1-WEB-02 |
 | `S1-WEB-17` | WEB | 2 | A nav rail that collapses, carries icons, and moves | S1-WEB-14, S1-WEB-10 |
 | `S1-WEB-18` | WEB | 3 | Light and dark themes, where dark is not black | S1-WEB-02, S1-WEB-17 |
+| `S1-WEB-19` | WEB | 1 | The rail toggle sits beside the school, not on the line under it | S1-WEB-17 |
+| `S1-WEB-20` | WEB | 1 | The person in the header is a profile menu, and sign out lives inside it | S1-WEB-16 |
 
 ## Slice 2 - Money & records
 
