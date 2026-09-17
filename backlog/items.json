@@ -119,11 +119,7 @@
       "days": 4,
       "title": "Terraform baseline in ap-south-1: VPC, ECS, RDS, S3, Secrets Manager",
       "deps": [],
-      "parked": {
-        "since": "2026-09-06",
-        "reason": "No AWS account yet. Nothing here can be verified without one, and unverifiable infrastructure code is worse than none.",
-        "unpark_when": "An AWS account exists and credentials are available to run `terraform plan`."
-      }
+      "notes": "Unparked 2026-09-17: the account exists and is pay-as-you-go. Built dev-shaped on purpose, and the reason is money rather than taste. The standard shape of this - private subnets behind a NAT Gateway, an Application Load Balancer, RDS across two zones - is about $95 a month in ap-south-1 before a single request, and roughly $60 of that is the NAT Gateway and the load balancer, neither of which is in the free tier. A development account with no school on it does not need either. So: public subnets with tight security groups, one Fargate task, RDS db.t4g.micro on the twelve-month free tier, an S3 gateway endpoint (free), and a budget alarm first. A dev account and a production account should not be the same account anyway, which is what makes this an honest split rather than a corner cut. terraform plan is free and is what CI runs; apply is a decision the owner makes out loud."
     },
     {
       "id": "S1-INF-03",
@@ -155,6 +151,17 @@
         "S1-INF-01"
       ],
       "notes": "One compose file plus the same Postgres as a CI service container, so migrations and RLS policies are proven against a real database on every PR. Postgres 16 specifically: RLS behaviour and the pgvector version both matter later. Free - Docker Desktop is licensed for this use and no cloud account is involved."
+    },
+    {
+      "id": "S1-INF-06",
+      "slice": 1,
+      "area": "INF",
+      "days": 3,
+      "title": "Production shape: private subnets, NAT, load balancer, RDS across two zones",
+      "deps": [
+        "S1-INF-02"
+      ],
+      "notes": "The half S1-INF-02 deliberately left out, and it is left out for cost rather than for difficulty: about $95 a month in ap-south-1, most of it the NAT Gateway and the load balancer. It is needed the first time a real school has data in this system and not an hour before. Keep it a separate account from development, so that a mistake in one cannot bill or break the other."
     },
     {
       "id": "S1-DAT-01",
