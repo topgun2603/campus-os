@@ -193,3 +193,68 @@ test('a wide table scrolls inside itself', async () => {
   // thing the shell grid exists to prevent.
   assert.match(render({}), /class="table-scroll"/);
 });
+
+// ----------------------------------------------------------- the grid view
+
+/*
+ * The same table instance, drawn as cards.
+ *
+ * TanStack Table is headless: it owns the row model, the page and the sort,
+ * and has no opinion about the markup. These tests are about that claim
+ * holding - that the grid is the same list, paged and sorted the same way,
+ * rather than a second list that happens to look similar.
+ */
+const card = (row) => h('article', { className: 'test-card' }, row.name);
+
+test('the grid draws the same rows the table would', () => {
+  const html = render({ view: 'grid', card });
+
+  assert.equal(html.split('class="test-card"').length - 1, 10);
+  // Not a table at all.
+  assert.ok(!html.includes('<table'));
+  // A list, because the cards are one column of records that happens to
+  // wrap. Calling it a grid would promise two-dimensional navigation.
+  assert.match(html, /role="list"[^>]*aria-label="Students"|aria-label="Students"[^>]*role="list"/);
+});
+
+test('the grid pages with the same pager the table uses', () => {
+  // The reason the grid is a view of this component rather than its own: two
+  // pagers is two things that know how this list pages, and they disagree the
+  // first time either changes.
+  const html = render({
+    view: 'grid',
+    card,
+    pager: { kind: 'pages', page: 2, pageSize: 10, total: 156, onPage: () => {} },
+  });
+  assert.match(html, /11–20 of 156/);
+  assert.match(html, /class="table-pager"/);
+});
+
+test('the grid can be sorted, because it has no headers to click', () => {
+  // A grid that could not be ordered would be a worse list rather than a
+  // different one.
+  const html = render({
+    view: 'grid',
+    card,
+    sort: { by: 'name', descending: false, sortable: ['name'], onSort: () => {} },
+  });
+
+  assert.match(html, /class="cards-sort"/);
+  // The column's own header, not its id: "Name" is the word on the table, and
+  // "name" is only what the API orders by.
+  assert.match(html, /<option value="name"[^>]*>Name<\/option>/);
+  // And a column the server cannot order by is not offered here either - the
+  // same rule the headers follow.
+  assert.ok(!html.includes('value="form"'));
+});
+
+test('a card with somewhere to go is a button, not a div that listens', () => {
+  const html = render({ view: 'grid', card, onRow: () => {} });
+  assert.match(html, /<button[^>]*class="cards-button"/);
+});
+
+test('a grid with no card renderer fails loudly rather than drawing nothing', () => {
+  // Same reasoning as Screen's missing skeleton: an empty box reads as a
+  // broken screen, and the mistake is in the call rather than in the data.
+  assert.throws(() => render({ view: 'grid' }), /needs a `card` renderer/);
+});

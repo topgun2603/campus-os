@@ -4,7 +4,14 @@ export { ModuleTile, markFor } from './ModuleTile.js';
 export { KpiCard } from './KpiCard.js';
 export { DataRow } from './DataRow.js';
 export { InkPanel } from './InkPanel.js';
-export { Skeleton, SkeletonRow, SkeletonKpi, LoadingLabel } from './Skeleton.js';
+export {
+  Skeleton,
+  SkeletonRow,
+  SkeletonKpi,
+  SkeletonTable,
+  SkeletonCards,
+  LoadingLabel,
+} from './Skeleton.js';
 export {
   EmptyState,
   ErrorState,
@@ -13,7 +20,7 @@ export {
   TraceId,
 } from './ScreenState.js';
 export { Screen } from './Screen.js';
-export { DataTable } from './DataTable.js';
+export { DataTable, Pagination } from './DataTable.js';
 export { Select } from './Select.js';
 
 export type { ButtonProps, ButtonVariant } from './Button.js';

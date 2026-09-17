@@ -113,6 +113,12 @@ export interface Strings {
     search: string;
     classFilter: string;
     allClasses: string;
+    sectionFilter: string;
+    allSections: string;
+    /** Table or cards. Named for what is shown, not for the widget. */
+    view: string;
+    viewTable: string;
+    viewGrid: string;
     colStudent: string;
     colClass: string;
     colStatus: string;
@@ -310,6 +316,11 @@ const en: Strings = {
     search: 'Search name or admission number',
     classFilter: 'Class',
     allClasses: 'All classes',
+    sectionFilter: 'Section',
+    allSections: 'All sections',
+    view: 'View',
+    viewTable: 'Table',
+    viewGrid: 'Cards',
     colStudent: 'Student',
     colClass: 'Class',
     colStatus: 'Status',
@@ -523,6 +534,11 @@ const hi: Strings = {
     search: 'नाम या प्रवेश संख्या खोजें',
     classFilter: 'कक्षा',
     allClasses: 'सभी कक्षाएँ',
+    sectionFilter: 'अनुभाग',
+    allSections: 'सभी अनुभाग',
+    view: 'दृश्य',
+    viewTable: 'तालिका',
+    viewGrid: 'कार्ड',
     colStudent: 'विद्यार्थी',
     colClass: 'कक्षा',
     colStatus: 'स्थिति',

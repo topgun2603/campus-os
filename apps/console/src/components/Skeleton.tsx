@@ -43,6 +43,80 @@ export function SkeletonRow() {
   );
 }
 
+/**
+ * The loading state of a table, which is not a stack of data rows.
+ *
+ * A list of SkeletonRow was standing in for the student table, and it read as
+ * six rounded boxes each with its own bottom border - a shape the table does
+ * not have. It also made every column vanish and reappear: the headers were
+ * absent while loading and arrived with the data, so the whole page stepped
+ * down as it landed, which is the exact thing the rule about mirroring exists
+ * to prevent.
+ *
+ * The headers are real and final, so they do not move at all. Only the cells
+ * are grey.
+ */
+export function SkeletonTable({
+  columns,
+  rows = 6,
+}: {
+  /** The same headers the table will draw, so the header row never shifts. */
+  columns: readonly string[];
+  rows?: number;
+}) {
+  return (
+    <div className="table-wrap">
+      <div className="table-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              {columns.map((header) => (
+                <th key={header} className="ais-type-section-label" scope="col">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody aria-hidden="true">
+            {Array.from({ length: rows }, (_, row) => (
+              <tr key={row} className="table-row">
+                {columns.map((header, column) => (
+                  <td key={header}>
+                    {/* Uneven widths, because a column of identical bars
+                        reads as a loading graphic rather than as text that
+                        is about to arrive. */}
+                    <Skeleton width={column === 0 ? '58%' : '34%'} height={12} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** The loading state of the same list drawn as cards. */
+export function SkeletonCards({ count = 8 }: { count?: number }) {
+  return (
+    <ul className="cards" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className="cards-item">
+          <article className="student-card">
+            <span className="student-card-mark student-card-mark--skeleton" />
+            <span className="student-card-who">
+              <Skeleton width="72%" height={13} />
+              <Skeleton width="44%" height={11} />
+            </span>
+            <Skeleton width="38%" height={11} />
+          </article>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The loading state of a KPI. Label, metric, note - in their final places. */
 export function SkeletonKpi() {
   return (

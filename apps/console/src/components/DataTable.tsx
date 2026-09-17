@@ -6,6 +6,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import type { ColumnDef, RowData } from '@tanstack/react-table';
+import type { ReactNode } from 'react';
 import { Button } from './Button.js';
 
 /*
@@ -83,6 +84,17 @@ export interface Sort {
   sortable: readonly string[];
 }
 
+/**
+ * How the same rows are drawn.
+ *
+ * Not a different component. TanStack Table is headless - it owns the row
+ * model, the pagination state and the sorting state, and has no opinion about
+ * whether that ends up as `<tr>`s or as cards. Building a grid beside this one
+ * would mean a second thing that knows how this list pages, and the two would
+ * disagree the first time either changed.
+ */
+export type DataView = 'table' | 'grid';
+
 export interface DataTableProps<T extends RowData> {
   columns: Column<T>[];
   data: T[];
@@ -92,6 +104,16 @@ export interface DataTableProps<T extends RowData> {
   label: string;
   pager?: Pager;
   sort?: Sort;
+  /** Defaults to the table. */
+  view?: DataView;
+  /**
+   * Draws one row as a card. Required when `view` is 'grid'.
+   *
+   * The columns are still declared and still used for sorting, because a grid
+   * that could not be ordered would be a worse list rather than a different
+   * one.
+   */
+  card?: (row: T) => ReactNode;
 }
 
 export function DataTable<T extends RowData>({
@@ -101,6 +123,8 @@ export function DataTable<T extends RowData>({
   label,
   pager,
   sort,
+  view = 'table',
+  card,
 }: DataTableProps<T>) {
   /*
    * Always given, never spread conditionally.
@@ -133,6 +157,42 @@ export function DataTable<T extends RowData>({
       sorting: sort?.by ? [{ id: sort.by, desc: sort.descending }] : [],
     },
   });
+
+  if (view === 'grid') {
+    // Same reasoning as Screen's missing skeleton: a grid with no card
+    // renderer draws an empty box, which reads as a broken screen rather than
+    // as a mistake in the call.
+    if (!card) {
+      throw new Error('A grid view needs a `card` renderer. Without one it draws nothing.');
+    }
+
+    return (
+      <div className="table-wrap">
+        {sort ? <SortControl sort={sort} columns={table.getAllColumns()} /> : null}
+
+        {/*
+          A list, not a grid role. The cards are one column of records that
+          happens to wrap; telling a screen reader it is a grid would promise
+          two-dimensional navigation that does not work here.
+        */}
+        <ul className="cards" role="list" aria-label={label}>
+          {table.getRowModel().rows.map((row) => (
+            <li key={row.id} className="cards-item">
+              {onRow ? (
+                <button type="button" className="cards-button" onClick={() => onRow(row.original)}>
+                  {card(row.original)}
+                </button>
+              ) : (
+                card(row.original)
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {pager ? <Pagination pager={pager} shown={data.length} /> : null}
+      </div>
+    );
+  }
 
   return (
     <div className="table-wrap">
@@ -225,7 +285,82 @@ export function DataTable<T extends RowData>({
   );
 }
 
-function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
+/**
+ * Sorting for a view with no column headers to click.
+ *
+ * A grid loses the one control a table gets for free, and dropping sorting
+ * along with the headers would make the grid a worse list rather than a
+ * different one. It drives the same Sort the headers do, so switching views
+ * keeps the order.
+ *
+ * The label comes from the column's own header when that is a string. A
+ * header can be any renderer, and rendering one into a `<select>` is not
+ * possible - so the id is the fallback, which is at least the word the API
+ * orders by.
+ */
+function SortControl({
+  sort,
+  columns,
+}: {
+  sort: Sort;
+  columns: { id: string; columnDef: { header?: unknown } }[];
+}) {
+  const offered = columns.filter((c) => sort.sortable.includes(c.id));
+  if (offered.length === 0) return null;
+
+  const labelOf = (column: (typeof offered)[number]): string =>
+    typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id;
+
+  const current = sort.by ?? '';
+
+  return (
+    <div className="cards-sort">
+      <label className="cards-sort-field">
+        <span className="ais-type-section-label">Sort by</span>
+        <select
+          className="cards-sort-select ais-type-body"
+          value={current}
+          onChange={(event) => {
+            const id = event.target.value;
+            // Empty is the server's own order, which is what the table shows
+            // before any header is clicked.
+            if (id) sort.onSort(id, sort.descending);
+          }}
+        >
+          {/* Only offered while it is the state you are in: once a column is
+              chosen there is no "unsort" on the API, and an option that does
+              nothing is the filter chip problem again. */}
+          {current === '' ? <option value="">Default</option> : null}
+          {offered.map((column) => (
+            <option key={column.id} value={column.id}>
+              {labelOf(column)}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <button
+        type="button"
+        className="cards-sort-dir"
+        onClick={() => sort.onSort(sort.by ?? (offered[0]?.id ?? ''), !sort.descending)}
+        aria-label={sort.descending ? 'Sort ascending' : 'Sort descending'}
+        title={sort.descending ? 'Sort ascending' : 'Sort descending'}
+      >
+        <span aria-hidden="true">{sort.descending ? '↓' : '↑'}</span>
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Exported, so a list that is not a table still pages the same way.
+ *
+ * The comment at the top of this file is about the student list and the audit
+ * trail each having grown their own pager. The students grid in S1-WEB-21 is
+ * the third list and is not a table at all, so it takes this rather than
+ * becoming the fourth.
+ */
+export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
   if (pager.kind === 'more') {
     // Nothing at all when there is no more. A disabled "show older" at the
     // bottom of a trail is a control that exists to be greyed out.

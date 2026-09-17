@@ -20,7 +20,15 @@ export type StudentSummary = components['schemas']['StudentSummary'];
 
 export interface StudentQuery {
   q?: string | undefined;
-  /** A section id. The chips send this; the server does the filtering. */
+  /**
+   * A class id - a whole year group, every section of it.
+   *
+   * The API has accepted this since the contract was first emitted and the
+   * console never sent it, which is why the roster could only ever be
+   * narrowed one room at a time.
+   */
+  classId?: string | undefined;
+  /** A section id. Narrower than a class; the server accepts both together. */
   sectionId?: string | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
@@ -29,14 +37,28 @@ export interface StudentQuery {
   desc?: boolean | undefined;
 }
 
-/** One choice in the class picker. `id` is what `?section=` receives. */
+/** One section within a class. `id` is what `?section=` receives. */
+export interface SectionOption {
+  id: string;
+  label: string;
+}
+
+/**
+ * One class, with the sections under it. `id` is what `?class=` receives.
+ *
+ * A tree rather than the flat list of sections this used to return, because
+ * the screen now has two pickers and the second one is the first one's
+ * children. Flattening here and regrouping in the component would put the
+ * same knowledge in two places.
+ */
 export interface ClassOption {
   id: string;
   label: string;
+  sections: SectionOption[];
   /**
-   * Set only when another section shares this label.
+   * Set only when another class shares this label.
    *
-   * Two campuses each have a Grade 6 A; the campus is what tells them apart,
+   * Two campuses each have a Grade 6; the campus is what tells them apart,
    * and a school with one campus should not read its own name on every line.
    */
   branchId?: string | undefined;
@@ -56,13 +78,16 @@ export interface StudentSource {
 
 export function apiStudentSource(client: ApiClient): StudentSource {
   return {
-    async list({ q, sectionId, page, pageSize, sort, desc }) {
+    async list({ q, classId, sectionId, page, pageSize, sort, desc }) {
       const { data, error, response } = await client.GET('/v1/students', {
         params: {
           query: {
             ...(q ? { q } : {}),
-            // A section, not a class: a chip is one register, and "Grade 2"
-            // with two sections in it is two different rooms.
+            // Both, and the server narrows by whichever are present. A class
+            // is a year group; a section is one register. Asking for "Grade
+            // 2" and asking for "Grade 2 B" are different questions and the
+            // screen can now put either.
+            ...(classId ? { class: classId } : {}),
             ...(sectionId ? { section: sectionId } : {}),
             ...(page ? { page } : {}),
             ...(pageSize ? { pageSize } : {}),
@@ -86,33 +111,32 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       // the list underneath is the screen, and it still works unfiltered.
       if (error || !data) return [];
 
-      const options = data.items.flatMap((klass) =>
-        klass.sections.map((section) => ({
-          id: section.id,
-          // The section's own label, from the school's words. No count in it:
-          // "Grade 2 A (12)" is wrong the moment somebody is admitted.
-          label: section.label,
-          branchId: klass.branchId,
-        })),
-      );
-
       /*
-       * Two campuses each have a Grade 6 A.
+       * Two campuses each have a Grade 6.
        *
-       * Seen on screen: the picker listed "Grade 6 A" twice, and 7 A and 8 A
-       * as well, with nothing to tell them apart - so choosing one was a coin
-       * toss. The campus is only added where it is needed, because a school
-       * with one campus should not read its own name on every line.
+       * Seen on screen when this was a flat list of sections: the picker
+       * offered "Grade 6 A" twice, and 7 A and 8 A as well, with nothing to
+       * tell them apart, so choosing one was a coin toss. Grouped by class
+       * the ambiguity moves up a level but does not go away - it is the class
+       * that is duplicated - so the campus is added there, and still only
+       * where it is needed. A school with one campus should not read its own
+       * name on every line.
        */
       const seen = new Map<string, number>();
-      for (const option of options) {
-        seen.set(option.label, (seen.get(option.label) ?? 0) + 1);
+      for (const klass of data.items) {
+        seen.set(klass.name, (seen.get(klass.name) ?? 0) + 1);
       }
 
-      return options.map((option) => ({
-        id: option.id,
-        label: option.label,
-        ...((seen.get(option.label) ?? 0) > 1 ? { branchId: option.branchId } : {}),
+      return data.items.map((klass) => ({
+        id: klass.id,
+        // The school's own words. No count in the label: "Grade 2 (34)" is
+        // wrong the moment somebody is admitted.
+        label: klass.name,
+        sections: klass.sections.map((section) => ({
+          id: section.id,
+          label: section.label,
+        })),
+        ...((seen.get(klass.name) ?? 0) > 1 ? { branchId: klass.branchId } : {}),
       }));
     },
   };

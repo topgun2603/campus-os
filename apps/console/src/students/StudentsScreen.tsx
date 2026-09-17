@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DataTable, Pill, Screen, Select, SkeletonRow } from '../components/index.js';
+import { motion } from 'framer-motion';
+import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -47,7 +48,9 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   );
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
+  const [classId, setClassId] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
+  const [view, setView] = useState<StudentsView>(readView);
   // The server's own order until somebody asks for another: year group, then
   // section, then name, which is how a school lists itself.
   const [sort, setSort] = useState<{ by: string | null; descending: boolean }>({
@@ -93,6 +96,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     source
       .list({
         q: q || undefined,
+        classId: classId ?? undefined,
         sectionId: sectionId ?? undefined,
         page,
         pageSize: PAGE_SIZE,
@@ -107,20 +111,49 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         setLoaded(null);
         setFailure({ status: error instanceof StudentsError ? error.status : 0 });
       });
-  }, [source, q, sectionId, page, sort]);
+  }, [source, q, classId, sectionId, page, sort]);
 
   useEffect(load, [load]);
 
-  const status = toStatus({ t, loaded, failure, q, sectionId, roles: user.roles, onRetry: load, onClear: () => {
-    setText('');
-    setQ('');
-    setSectionId(null);
-    setPage(1);
-  } });
+  const status = toStatus({
+    t,
+    loaded,
+    failure,
+    q,
+    // Either filter makes an empty result "none match" rather than "no
+    // students", and the two sentences send the reader to different places.
+    filtered: classId !== null || sectionId !== null,
+    roles: user.roles,
+    onRetry: load,
+    onClear: () => {
+      setText('');
+      setQ('');
+      setClassId(null);
+      setSectionId(null);
+      setPage(1);
+    },
+  });
 
   const items = loaded?.page.items ?? [];
   const total = loaded?.page.total ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  /** The sections of the chosen class, and none at all until one is chosen. */
+  const sections = useMemo(
+    () => classes.find((c) => c.id === classId)?.sections ?? [],
+    [classes, classId],
+  );
+
+  // One pager object for both views, so the table and the grid cannot drift
+  // into paging differently.
+  const pager = useMemo(
+    () => ({ kind: 'pages' as const, page, pageSize: PAGE_SIZE, total, onPage: setPage }),
+    [page, total],
+  );
+
+  useEffect(() => {
+    writeView(view);
+  }, [view]);
 
   /*
    * The columns the contract can actually fill.
@@ -149,7 +182,11 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       {
         id: 'class',
         header: t.students.colClass,
-        cell: ({ row }) => placeOf(row.original, t),
+        // "9-A" is a code, not prose, and the design system reserves mono for
+        // exactly that: "ids, codes, timestamps and section labels". As body
+        // text it sat at the same weight as the child's name beside it and
+        // read as a second sentence rather than as a label.
+        cell: ({ row }) => <PlaceTag student={row.original} t={t} />,
       },
       {
         id: 'status',
@@ -181,57 +218,107 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         </label>
       </header>
 
-      {classes.length > 0 ? (
-        <div className="students-filters">
-          {/*
-            A dropdown, not a row of chips. Fourteen sections is a wall of
-            pills that wraps onto three lines and pushes the roster off the
-            screen, and it grows with the school - a picker is the same size at
-            four sections and at ninety.
-          */}
-          <Select
-            label={t.students.classFilter}
-            value={sectionId ?? ''}
-            onChange={(next) => {
-              setSectionId(next || null);
-              setPage(1);
-            }}
-            clearable
-            placeholder={t.students.allClasses}
-            options={classes.map((c) => ({
-              value: c.id,
-              label: c.label,
-              // Only where another section shares the label. See the source.
-              ...(c.branchId ? { hint: branchName(c.branchId) } : {}),
-            }))}
-          />
-        </div>
-      ) : null}
+      <div className="students-filters">
+        {classes.length > 0 ? (
+          <>
+            {/*
+              Dropdowns, not a row of chips. Fourteen sections is a wall of
+              pills that wraps onto three lines and pushes the roster off the
+              screen, and it grows with the school - a picker is the same size
+              at four sections and at ninety.
+
+              Two of them, because "who is in Grade 6" and "who is in 6-B" are
+              different questions and a single list of sections can only ask
+              the second.
+            */}
+            <Select
+              label={t.students.classFilter}
+              value={classId ?? ''}
+              onChange={(next) => {
+                setClassId(next || null);
+                // The section belonged to the old class. Keeping it would ask
+                // for a room that is not in the year group now selected, and
+                // the server would correctly answer with nothing.
+                setSectionId(null);
+                setPage(1);
+              }}
+              clearable
+              placeholder={t.students.allClasses}
+              options={classes.map((c) => ({
+                value: c.id,
+                label: c.label,
+                // Only where another class shares the label. See the source.
+                ...(c.branchId ? { hint: branchName(c.branchId) } : {}),
+              }))}
+            />
+
+            {/*
+              Offered only once a class is chosen. Every section in the school
+              in one list is the thing this replaced, and a picker that is
+              disabled with no explanation is worse than one that is not there
+              - the class picker beside it is the instruction.
+            */}
+            {sections.length > 0 ? (
+              <Select
+                label={t.students.sectionFilter}
+                value={sectionId ?? ''}
+                onChange={(next) => {
+                  setSectionId(next || null);
+                  setPage(1);
+                }}
+                clearable
+                placeholder={t.students.allSections}
+                options={sections.map((s) => ({ value: s.id, label: s.label }))}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {/*
+          The view switch sits at the far end of the filter row, because it
+          changes how the answer is drawn rather than what was asked.
+        */}
+        <ViewSwitch view={view} onView={setView} />
+      </div>
 
       <Screen
         status={status}
+        /*
+          The skeleton mirrors whichever view is about to appear.
+
+          It was six data rows regardless - rounded boxes with bottom borders,
+          a shape the table does not have - and the column headers were absent
+          while loading and arrived with the data, so the page stepped down as
+          it landed. That is precisely what the design system's mirroring rule
+          exists to prevent.
+        */
         skeleton={
-          <div className="students-list">
-            {Array.from({ length: 6 }, (_, i) => (
-              <SkeletonRow key={i} />
-            ))}
-          </div>
+          view === 'table' ? (
+            <SkeletonTable columns={columns.map((c) => String(c.header))} rows={PAGE_SIZE} />
+          ) : (
+            <SkeletonCards count={PAGE_SIZE} />
+          )
         }
       >
+        {/*
+          One component for both views.
+
+          TanStack Table is headless: it owns the row model, the page and the
+          sort, and has no opinion about whether that comes out as rows or as
+          cards. A separate grid component would be a second thing that knows
+          how this list pages, and the two would disagree the first time
+          either changed.
+        */}
         <DataTable
           label={t.students.title}
           columns={columns}
           data={items}
+          view={view}
+          card={(s) => <StudentCard student={s} t={t} />}
           onRow={(s) => {
             window.location.href = profileHref(s);
           }}
-          pager={{
-            kind: 'pages',
-            page,
-            pageSize: PAGE_SIZE,
-            total,
-            onPage: setPage,
-          }}
+          pager={pager}
           sort={{
             by: sort.by,
             descending: sort.descending,
@@ -259,6 +346,112 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 }
 
 /**
+ * Table or cards, remembered per browser.
+ *
+ * A working preference rather than a navigation, so it is not in the URL: a
+ * link to the roster should open the roster, not impose the way the person
+ * who sent it likes to read it.
+ */
+export type StudentsView = 'table' | 'grid';
+
+const VIEW_KEY = 'ais.students.view';
+
+export function readView(): StudentsView {
+  try {
+    return globalThis.localStorage?.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'table';
+  } catch {
+    // Private windows throw on access, and a string render has no storage.
+    return 'table';
+  }
+}
+
+function writeView(view: StudentsView): void {
+  try {
+    globalThis.localStorage?.setItem(VIEW_KEY, view);
+  } catch {
+    // Forgetting is a small loss; throwing on a click is not.
+  }
+}
+
+function ViewSwitch({
+  view,
+  onView,
+}: {
+  view: StudentsView;
+  onView: (next: StudentsView) => void;
+}) {
+  const t = useStrings();
+  const options: { value: StudentsView; label: string }[] = [
+    { value: 'table', label: t.students.viewTable },
+    { value: 'grid', label: t.students.viewGrid },
+  ];
+
+  return (
+    // The same shape as the theme switch in the header: two positions of one
+    // setting, so a radiogroup rather than two buttons.
+    <div className="students-view" role="radiogroup" aria-label={t.students.view}>
+      {options.map((option) => {
+        const on = view === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={on ? 'students-view-option students-view-option--on' : 'students-view-option'}
+            onClick={() => onView(option.value)}
+          >
+            {on ? (
+              <motion.span
+                layoutId="students-view-thumb"
+                className="students-view-thumb"
+                transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
+                aria-hidden="true"
+              />
+            ) : null}
+            <span className="students-view-label">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * One student, as a card.
+ *
+ * The same three facts the table shows, because the grid is a different way
+ * of reading the roster and not a different roster. What the card adds is the
+ * initials, which is the thing a card is for: a class teacher checking who is
+ * in 6-B is recognising people, not looking them up.
+ */
+export function StudentCard({ student, t }: { student: StudentSummary; t: Strings }) {
+  return (
+    <article className="student-card">
+      <span className="student-card-mark" aria-hidden="true">
+        {initialsOf(student.fullName)}
+      </span>
+      <span className="student-card-who">
+        <span className="ais-type-row-title">{student.fullName}</span>
+        <span className="students-admission ais-type-meta">{student.admissionNo}</span>
+      </span>
+      <span className="student-card-place">
+        <PlaceTag student={student} t={t} />
+      </span>
+      <StatusPill status={student.status} />
+    </article>
+  );
+}
+
+/** "Aarav Sharma" -> "AS". Shared shape with the header's avatar. */
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts.at(0)?.charAt(0) ?? '';
+  const last = parts.length > 1 ? (parts.at(-1)?.charAt(0) ?? '') : '';
+  return `${first}${last}`.toUpperCase() || '?';
+}
+
+/**
  * Which of the five states this screen is in.
  *
  * Kept apart from the component and exported, because it is the part with the
@@ -270,7 +463,7 @@ export function toStatus({
   loaded,
   failure,
   q,
-  sectionId,
+  filtered,
   roles,
   onRetry,
   onClear,
@@ -279,7 +472,8 @@ export function toStatus({
   loaded: Loaded | null;
   failure: { status: number } | null;
   q: string;
-  sectionId: string | null;
+  /** Whether a class or a section is narrowing the list. */
+  filtered: boolean;
   roles: readonly string[];
   onRetry: () => void;
   onClear: () => void;
@@ -308,8 +502,7 @@ export function toStatus({
   if (!loaded) return { kind: 'loading' };
 
   if (loaded.page.items.length === 0) {
-    const filtered = q !== '' || sectionId !== null;
-    return filtered
+    return q !== '' || filtered
       ? {
           // Not "no students". There are students; none of them match, and the
           // reader needs to know which of those two it is.
@@ -341,6 +534,21 @@ export function countLine(
   const from = (page - 1) * PAGE_SIZE + 1;
   const to = from + items.length - 1;
   return lastPage > 1 ? t.students.counted(from, to, total) : t.students.countedAll(total);
+}
+
+/**
+ * The class, set as the code it is.
+ *
+ * "Unplaced" is a sentence rather than a code, so it is not given the mono
+ * treatment - a grey tag reading "Not placed yet" in a monospaced face looks
+ * like a system value, when it is a fact about a child that somebody has to
+ * act on.
+ */
+export function PlaceTag({ student, t }: { student: StudentSummary; t: Strings }) {
+  if (!student.className) {
+    return <span className="students-unplaced ais-type-meta">{t.students.notPlaced}</span>;
+  }
+  return <span className="students-place">{placeOf(student, t)}</span>;
 }
 
 /**

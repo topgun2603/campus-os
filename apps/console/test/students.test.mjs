@@ -33,7 +33,10 @@ const state = (over = {}) =>
     loaded: null,
     failure: null,
     q: '',
-    sectionId: null,
+    // One flag rather than a section id, since S1-WEB-21: a class filter and
+    // a section filter both mean "none match" rather than "no students", and
+    // the state does not care which of the two narrowed the list.
+    filtered: false,
     roles: ['class_teacher'],
     onRetry: () => {},
     onClear: () => {},
@@ -88,7 +91,7 @@ test('an empty roll and an empty search are different sentences', () => {
 });
 
 test('an empty class is not an empty school', () => {
-  const byClass = state({ loaded: page([]), sectionId: 'class-9b' });
+  const byClass = state({ loaded: page([]), filtered: true });
   assert.match(byClass.what, /No student in that class/);
 });
 
@@ -199,10 +202,11 @@ test('a failed request carries its status through, so the screen can tell which 
     );
 });
 
-test('the chips are the sections the API says this person reaches', () => {
-  // Every chip opens onto at least one student, because GET /v1/classes
-  // narrows the same way the list does. The screen does not have to decide
-  // which chips are worth offering.
+test('the pickers get a class with its sections under it', () => {
+  // A tree rather than the flat list of sections this used to return, because
+  // the screen now has two pickers and the second one is the first one's
+  // children. Every option opens onto at least one student, because
+  // GET /v1/classes narrows the same way the list does.
   const client = {
     GET: () =>
       Promise.resolve({
@@ -229,10 +233,64 @@ test('the chips are the sections the API says this person reaches', () => {
     .classes()
     .then((list) =>
       assert.deepEqual(list, [
-        { id: 'sec-a', label: 'Grade 2 A' },
-        { id: 'sec-b', label: 'Grade 2 B' },
+        {
+          id: 'c1',
+          label: 'Grade 2',
+          sections: [
+            { id: 'sec-a', label: 'Grade 2 A' },
+            { id: 'sec-b', label: 'Grade 2 B' },
+          ],
+        },
       ]),
     );
+});
+
+test('a whole year group is askable, which it was not before', () => {
+  /*
+   * The roster could only ever be narrowed one room at a time, because the
+   * console sent ?section= and nothing else. The API has accepted ?class=
+   * since the contract was first emitted - this is the test that the console
+   * finally sends it.
+   */
+  let sent;
+  const client = {
+    GET: (_path, options) => {
+      sent = options.params.query;
+      return Promise.resolve({
+        data: { items: [], page: 1, pageSize: 10, total: 0, withheldFields: [] },
+        error: undefined,
+        response: { status: 200 },
+      });
+    },
+  };
+
+  return apiStudentSource(client)
+    .list({ classId: 'c1' })
+    .then(() => {
+      assert.equal(sent.class, 'c1');
+      assert.equal(sent.section, undefined);
+    });
+});
+
+test('a class and a section together are both sent, and the server narrows by both', () => {
+  let sent;
+  const client = {
+    GET: (_path, options) => {
+      sent = options.params.query;
+      return Promise.resolve({
+        data: { items: [], page: 1, pageSize: 10, total: 0, withheldFields: [] },
+        error: undefined,
+        response: { status: 200 },
+      });
+    },
+  };
+
+  return apiStudentSource(client)
+    .list({ classId: 'c1', sectionId: 'sec-b' })
+    .then(() => {
+      assert.equal(sent.class, 'c1');
+      assert.equal(sent.section, 'sec-b');
+    });
 });
 
 test('a chip row that fails to load leaves the list working', () => {
