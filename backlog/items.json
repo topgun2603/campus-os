@@ -939,6 +939,18 @@
       "notes": "Consequence of ADR-0001. Django admin would have provided this free; NestJS does not. Platform-admin role only, never exposed to schools."
     },
     {
+      "id": "S2-WEB-07",
+      "slice": 2,
+      "area": "WEB",
+      "days": 3,
+      "title": "Fee structure screen: heads, plans and what a class is charged",
+      "deps": [
+        "S2-API-01",
+        "S1-WEB-03"
+      ],
+      "notes": "The nav rail has had a Fee structure section since S1-WEB-01 and the router pointed it at S2-WEB-01, which is the finance screen - collection, who owes what, and where the money is. Those are two different questions and two different permission modules: invoicing_payments is what has been billed and paid, fee_structure is what the school decided to charge in the first place. Nobody would have noticed until somebody clicked Fee structure and read that it arrives with an item that had already shipped. What this screen needs is the fee head list, the plans built from them, and which class or category each plan applies to - the thing an invoice run reads. The API for it is partly there: S2-API-01 returns nothing about fee heads, so this item includes whatever endpoint the screen turns out to need, or a further API item if that grows past a day."
+    },
+    {
       "id": "S2-PUB-01",
       "slice": 2,
       "area": "PUB",

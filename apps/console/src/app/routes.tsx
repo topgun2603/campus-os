@@ -28,8 +28,20 @@ import { useTenant } from '../shell/tenant-context.js';
 const NOT_BUILT: Record<string, { title: string; item: string }> = {
   '/exams': { title: 'Exams', item: 'S3-WEB-02' },
   '/lms': { title: 'Learning', item: 'S3-WEB-04' },
-  '/fees': { title: 'Fee structure', item: 'S2-WEB-01' },
-  '/invoices': { title: 'Invoices', item: 'S2-WEB-02' },
+  /*
+   * Both of these pointed at the wrong item.
+   *
+   * Fee structure claimed S2-WEB-01, which is the finance screen -
+   * collection, who owes what, where the money is. Those are a different
+   * question and a different permission module: invoicing_payments is what
+   * has been billed and paid, fee_structure is what the school decided to
+   * charge. Nothing had an item at all, so META-21 filed S2-WEB-07.
+   *
+   * Invoices claimed S2-WEB-02, which is the admissions pipeline. The
+   * finance screen is the one that belongs here.
+   */
+  '/fees': { title: 'Fee structure', item: 'S2-WEB-07' },
+  '/invoices': { title: 'Invoices', item: 'S2-WEB-01' },
   '/transport': { title: 'Transport', item: 'S4-WEB-03' },
 };
 
