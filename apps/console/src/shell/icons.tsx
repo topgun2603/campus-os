@@ -50,6 +50,22 @@ const PATHS = {
     </>
   ),
 
+  /* A lanyard badge.
+   *
+   * Students is a mortarboard, so staff cannot be a person - the two would
+   * be a hat and a head at 20px. A badge on a cord is what distinguishes
+   * somebody who works at the school from somebody who attends it, and it
+   * is the same object a school actually issues them. */
+  staff: (
+    <>
+      <path d="M9.4 3.4h5.2" />
+      <path d="M12 3.4v3" />
+      <rect x="4.6" y="6.4" width="14.8" height="14.2" rx="2.4" />
+      <circle cx="12" cy="11.6" r="2.1" />
+      <path d="M8.4 17.8c.5-1.7 1.9-2.6 3.6-2.6s3.1.9 3.6 2.6" />
+    </>
+  ),
+
   /* A doorway with somebody arriving through it.
    *
    * Not a form and not a person. A form is Exams or Invoices at 20px, and a

@@ -7,6 +7,8 @@ import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
 import { apiAdmissionsSource } from '../admissions/admissions.source.js';
+import { StaffScreen } from '../staff/StaffScreen.js';
+import { apiStaffSource } from '../staff/staff.source.js';
 import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
@@ -224,6 +226,18 @@ const admissionsRoute = createRoute({
   ),
 });
 
+const hr = apiStaffSource(api);
+
+const staffRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/staff',
+  component: () => (
+    <Gated path="/staff">
+      <StaffScreen source={hr} />
+    </Gated>
+  ),
+});
+
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -292,6 +306,7 @@ export const routeTree = rootRoute.addChildren([
   ...placeholderRoutes,
   dashboardRoute,
   admissionsRoute,
+  staffRoute,
   invoicesRoute,
   attendanceRoute,
   auditRoute,

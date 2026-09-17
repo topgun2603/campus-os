@@ -1,0 +1,412 @@
+/*
+ * Staff, payroll and leave.
+ *
+ * Three tabs of one screen, because they are three things one person does
+ * behind one permission. The register is a table, the payroll is a list
+ * that opens in place, and leave is a queue that resolves in place - the
+ * same shape as the approvals queue, for the same reason.
+ */
+
+.hr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.hr-head h1 {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------- the tabs */
+
+.hr-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-paper);
+  border: 1px solid var(--ais-color-border-hairline);
+  align-self: flex-start;
+}
+
+.hr-tab {
+  position: relative;
+  border: none;
+  background: none;
+  color: var(--ais-color-text-muted);
+  padding: var(--ais-space-tight) var(--ais-space-loose);
+  border-radius: var(--ais-radius-pill);
+  cursor: pointer;
+  font: inherit;
+}
+
+.hr-tab:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+/* One marker that travels, not three backgrounds that switch. */
+.hr-tab-marker {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.hr-tab-label {
+  position: relative;
+}
+
+.hr-tab--on {
+  color: var(--ais-color-text-primary);
+}
+
+/* --------------------------------------------------------- the panels */
+
+.hr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.hr-filters {
+  display: flex;
+  gap: var(--ais-space-tight);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.hr-search-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  min-width: 240px;
+  font: inherit;
+}
+
+.hr-search-input:focus-visible,
+.hr-open-input:focus-visible,
+.hr-line-input:focus-visible,
+.hr-leave-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.hr-who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* An employee number is a code, and the design system reserves mono for
+   codes. */
+.hr-empno {
+  font-family: var(--ais-font-mono);
+  color: var(--ais-color-text-faint);
+}
+
+.hr-date {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------- the payroll */
+
+.hr-open {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+}
+
+.hr-open-month {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hr-open-month span {
+  color: var(--ais-color-text-muted);
+}
+
+.hr-open-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  font: inherit;
+}
+
+.hr-needs-branch {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.hr-runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+}
+
+.hr-run {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: var(--ais-space-base);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-base);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.hr-run:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+.hr-run--on {
+  border-color: var(--ais-color-border-strong);
+  /* The open one keeps its own bottom edge square against the body below
+     it, so the two read as one object rather than two stacked. */
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.hr-run-net {
+  font-variant-numeric: tabular-nums;
+}
+
+.hr-run-count {
+  color: var(--ais-color-text-faint);
+}
+
+.hr-run-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  align-items: flex-start;
+  border: 1px solid var(--ais-color-border-strong);
+  border-top: none;
+  border-radius: 0 0 var(--ais-radius-inner) var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+}
+
+.hr-slips {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.hr-slips th,
+.hr-slips td {
+  text-align: left;
+  padding: var(--ais-space-tight) var(--ais-space-base) var(--ais-space-tight) 0;
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+}
+
+.hr-slips thead th {
+  color: var(--ais-color-text-faint);
+  font-weight: 500;
+}
+
+.hr-slips tbody th {
+  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hr-slips td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hr-net {
+  color: var(--ais-color-text-primary);
+}
+
+.hr-lop {
+  color: var(--ais-color-semantic-warning);
+}
+
+.hr-run-totals,
+.hr-sealed {
+  color: var(--ais-color-text-muted);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hr-run-actions {
+  display: flex;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+}
+
+.hr-empty-run {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.hr-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  width: 100%;
+  border-top: 1px solid var(--ais-color-border-hairline);
+  padding-top: var(--ais-space-base);
+}
+
+.hr-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--ais-space-tight);
+}
+
+.hr-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hr-line span {
+  color: var(--ais-color-text-muted);
+}
+
+.hr-line-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------- the leave */
+
+.hr-leaves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hr-leave {
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+}
+
+.hr-leave:last-child {
+  border-bottom: none;
+}
+
+.hr-leave-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ais-space-base);
+  align-items: start;
+  padding: var(--ais-space-base) 0;
+}
+
+.hr-leave-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hr-leave-what > span:nth-child(2) {
+  color: var(--ais-color-text-faint);
+}
+
+.hr-leave-why {
+  margin: 6px 0 0;
+  color: var(--ais-color-text-secondary);
+  max-width: 62ch;
+}
+
+.hr-leave-note {
+  margin: 2px 0 0;
+  color: var(--ais-color-text-muted);
+}
+
+.hr-leave-act {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.hr-leave-row[data-state='asking'] {
+  grid-template-columns: 1fr;
+}
+
+.hr-leave-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  width: 100%;
+}
+
+.hr-leave-note-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hr-leave-note-field span {
+  color: var(--ais-color-text-muted);
+}
+
+.hr-leave-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  font: inherit;
+}
+
+.hr-leave-buttons {
+  display: flex;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+}
+
+/* A refusal sits above the buttons rather than replacing them: the request
+   is still pending, and rejecting it is still open. */
+.hr-leave-decide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hr-refused {
+  margin: 0;
+  color: var(--ais-color-semantic-danger);
+}
+
+@media (max-width: 640px) {
+  .hr-run,
+  .hr-leave-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hr-leave-act {
+    justify-content: flex-start;
+  }
+}

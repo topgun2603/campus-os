@@ -23,6 +23,7 @@ import './dash/dash.css';
 import './approvals/queue.css';
 import './finance/finance.css';
 import './admissions/admissions.css';
+import './staff/hr.css';
 import './attendance/register.css';
 import './audit/audit.css';
 import './roles/matrix.css';

@@ -1,0 +1,343 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement as h } from 'react';
+
+/**
+ * Staff, payroll and leave.
+ *
+ * Two of the database's refusals are what this screen is careful about,
+ * and both are tested here as the screen's behaviour rather than as the
+ * database's: a paid run is sealed by a trigger, and two approved leaves
+ * for one person cannot overlap. The second is an exclusion constraint,
+ * which means two heads of department can both see no conflict and both
+ * press approve - so the loser has to be told what actually happened.
+ */
+const { PayslipTable, LeaveRow, RunStatus, monthOf, registerStatus, panelStatus } = await import(
+  '../dist-test/staff/StaffScreen.js'
+);
+const { apiStaffSource, StaffError } = await import('../dist-test/staff/staff.source.js');
+const { rupees } = await import('../dist-test/money.js');
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+const { NAV } = await import('../dist-test/shell/nav.js');
+
+const t = stringsFor('en');
+
+const slip = (over = {}) => ({
+  id: 's1',
+  staffId: 'p1',
+  staffName: 'Meera Iyer',
+  grossPaise: 4000000,
+  deductionPaise: 480000,
+  netPaise: 3520000,
+  lopDays: 0,
+  lines: [],
+  ...over,
+});
+
+const request = (over = {}) => ({
+  id: 'l1',
+  staffId: 'p1',
+  staffName: 'Meera Iyer',
+  leaveType: 'Casual leave',
+  startsOn: '2026-05-04',
+  endsOn: '2026-05-06',
+  days: 3,
+  status: 'pending',
+  reason: 'Family wedding in Madurai.',
+  decisionNote: null,
+  ...over,
+});
+
+const noop = () => undefined;
+const leaveRow = (state, over) =>
+  renderToStaticMarkup(
+    h(LeaveRow, {
+      request: request(over),
+      state,
+      t,
+      onAsk: noop,
+      onNote: noop,
+      onCancel: noop,
+      onConfirm: noop,
+    }),
+  );
+
+// ------------------------------------------------------------- the money
+
+test('paise become rupees the Indian way, at the lakh and not the thousand', () => {
+  /*
+   * Pinned to the examples in the finance contract. The finance endpoints
+   * return a display string and the staff ones return bare paise, so this
+   * helper exists in the console until they agree - and this test is what
+   * stops the two drifting apart quietly.
+   */
+  assert.equal(rupees(1284500), '₹12,845');
+  // The two examples the finance service's own comment gives: 1234500
+  // paise groups as thousands, 123456700 breaks at the lakh instead.
+  assert.equal(rupees(1234500), '₹12,345');
+  assert.equal(rupees(123456700), '₹12,34,567');
+  assert.equal(rupees(0), '₹0');
+});
+
+// ----------------------------------------------------------- the payroll
+
+test('a run is named by the month it pays, not by a date', () => {
+  assert.equal(monthOf('2026-04-01'), 'April 2026');
+  assert.equal(monthOf('2026-12-01'), 'December 2026');
+  // Whatever arrives that is not a date is shown rather than swallowed as
+  // "Invalid Date", which is the worst possible label for a payroll run.
+  assert.equal(monthOf('nonsense'), 'nonsense');
+});
+
+test('only a paid run is final, and a status nobody wrote a word for still reads', () => {
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'paid', t })), /pill--paid/);
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'cancelled', t })), /pill--skipped/);
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'draft', t })), /Draft/);
+  // A status from a newer server renders its key rather than nothing.
+  assert.match(renderToStaticMarkup(h(RunStatus, { status: 'reopened', t })), /reopened/);
+});
+
+test('every figure on a payslip comes from the server', () => {
+  /*
+   * The database keeps a payslip as the sum of its lines and a run as the
+   * sum of its payslips. A console that totalled the lines itself would
+   * eventually disagree with the payslip somebody was handed.
+   */
+  const html = renderToStaticMarkup(h(PayslipTable, { slips: [slip()], t }));
+  assert.match(html, /₹40,000/);
+  assert.match(html, /₹4,800/);
+  assert.match(html, /₹35,200/);
+});
+
+test('loss of pay is said on the row, because it is why the net looks wrong', () => {
+  const html = renderToStaticMarkup(h(PayslipTable, { slips: [slip({ lopDays: 1.5 })], t }));
+  assert.match(html, /1\.5 days loss of pay/);
+  // And a full month says nothing at all: it is the ordinary case.
+  assert.ok(!renderToStaticMarkup(h(PayslipTable, { slips: [slip()], t })).includes('loss of pay'));
+});
+
+test('a run with nobody on it says so rather than drawing an empty table', () => {
+  const html = renderToStaticMarkup(h(PayslipTable, { slips: [], t }));
+  assert.match(html, /Nobody is on this run yet/);
+  assert.ok(!html.includes('<table'));
+});
+
+test('the payslip table is a table, with headers a screen reader can use', () => {
+  const html = renderToStaticMarkup(h(PayslipTable, { slips: [slip()], t }));
+  assert.match(html, /<caption class="sr-only">/);
+  assert.match(html, /scope="col"/);
+  // The person is the row's header, not a cell: the figures are about them.
+  assert.match(html, /scope="row"/);
+});
+
+// -------------------------------------------------------------- the leave
+
+test('a waiting request offers both decisions', () => {
+  const html = leaveRow({ kind: 'idle' });
+  assert.match(html, /Approve/);
+  assert.match(html, /Reject/);
+  assert.match(html, /btn--destructive/);
+});
+
+test('the dates and the day count come from the server', () => {
+  // The fourteenth to the sixteenth is three days. A console that counted
+  // it itself could send two, which reaches payroll as the wrong deduction.
+  const html = leaveRow({ kind: 'idle' });
+  assert.match(html, /2026-05-04 to 2026-05-06 · 3 days/);
+  assert.match(html, /Casual leave/);
+});
+
+test('one day of leave is not "1 days"', () => {
+  const html = leaveRow({ kind: 'idle' }, { endsOn: '2026-05-04', days: 1 });
+  assert.match(html, /2026-05-04 · 1 day/);
+});
+
+test('a decided request shows its outcome and its note, and offers nothing', () => {
+  const html = leaveRow({ kind: 'idle' }, { status: 'approved', decisionNote: 'Cover arranged.' });
+  assert.match(html, /pill--paid/);
+  assert.match(html, /Cover arranged/);
+  assert.ok(!html.includes('<button'));
+});
+
+test('overlapping leave is explained, not reported as a failure', () => {
+  /*
+   * The exclusion constraint. Two heads of department both see no conflict
+   * because checking with a SELECT first is a race; the database settles
+   * it, and the loser needs to know their approval did not happen and why.
+   */
+  const html = leaveRow({ kind: 'clash' });
+  assert.match(html, /Approved leave already covers some of those days/);
+});
+
+test('and losing that race is not a dead end', () => {
+  // The request is still pending and rejecting it is still open. A row
+  // that only said "no" would need a page reload to escape.
+  const html = leaveRow({ kind: 'clash' });
+  assert.match(html, /Approve/);
+  assert.match(html, /Reject/);
+});
+
+test('while it is in flight the row offers no second press', () => {
+  const html = leaveRow({ kind: 'sending' });
+  assert.match(html, /Recording…/);
+  assert.ok(!html.includes('<button'));
+  assert.match(html, /role="status"/);
+});
+
+test('the note is offered and never demanded', () => {
+  // Unlike an approval decision, which cannot be taken twice, leave is a
+  // yes or a no about three named days. A required note here would be a
+  // box people type a full stop into.
+  const html = leaveRow({ kind: 'asking', verdict: 'approved', note: '' });
+  assert.match(html, /A note, if you want one/);
+  assert.ok(!html.includes('disabled=""'));
+});
+
+// -------------------------------------------------------------- the states
+
+test('a refusal is not a failure, on any of the three tabs', () => {
+  const s = registerStatus({
+    t,
+    listed: null,
+    failure: 403,
+    filtered: false,
+    roles: ['hod'],
+    onRetry: noop,
+    onClear: noop,
+  });
+  assert.equal(s.kind, 'noPermission');
+  assert.deepEqual(s.roles, ['hod']);
+});
+
+test('nobody on the register and nobody matching are different sentences', () => {
+  const page = { items: [], page: 1, pageSize: 10, total: 0 };
+  const base = { t, listed: page, failure: null, roles: ['hod'], onRetry: noop, onClear: noop };
+  assert.match(registerStatus({ ...base, filtered: false }).what, /Nobody is on the register/);
+  assert.match(registerStatus({ ...base, filtered: true }).what, /Nobody matches/);
+});
+
+test('no leave waiting is good news and reads like it', () => {
+  const s = panelStatus({
+    t,
+    data: [],
+    failure: null,
+    roles: ['hod'],
+    onRetry: noop,
+    what: t.hr.leaveFailed,
+    empty: { what: t.hr.noLeavePending, action: t.hr.refresh },
+  });
+  assert.equal(s.kind, 'empty');
+  assert.match(s.what, /No leave is waiting on you/);
+});
+
+test('a list panel that failed says nothing was written', () => {
+  const s = panelStatus({
+    t,
+    data: null,
+    failure: 500,
+    roles: ['hod'],
+    onRetry: noop,
+    what: t.hr.runsFailed,
+    empty: { what: 'x', action: 'y' },
+  });
+  assert.equal(s.kind, 'error');
+  assert.equal(s.wrote, 'nothing');
+});
+
+// -------------------------------------------------------------- the source
+
+test('a run is opened for a month, and the day is the API’s to truncate', async () => {
+  let sent = null;
+  const client = {
+    POST: (path, options) => {
+      sent = { path, body: options.body };
+      return Promise.resolve({ data: undefined, response: { ok: true, status: 201 } });
+    },
+  };
+  await apiStaffSource(client).openRun('branch-main', '2026-04-01');
+  assert.equal(sent.path, '/v1/staff/payroll');
+  assert.deepEqual(sent.body, { branchId: 'branch-main', period: '2026-04-01' });
+});
+
+test('a payslip carries positive amounts and the component decides the sign', async () => {
+  /*
+   * Whether a component adds or subtracts is its own kind, not a minus
+   * sign somebody types - a typed minus in front of a deduction would
+   * subtract it twice.
+   */
+  let sent = null;
+  const client = {
+    POST: (path, options) => {
+      sent = { path, params: options.params, body: options.body };
+      return Promise.resolve({ data: {}, response: { ok: true, status: 201 } });
+    },
+  };
+  await apiStaffSource(client).addPayslip(
+    'run-1',
+    'p1',
+    [
+      { componentId: 'c-basic', amountPaise: 4000000 },
+      { componentId: 'c-pf', amountPaise: 480000 },
+    ],
+    1.5,
+  );
+
+  assert.equal(sent.params.path.id, 'run-1');
+  assert.equal(sent.body.staffId, 'p1');
+  assert.ok(sent.body.lines.every((l) => l.amountPaise > 0));
+  assert.equal(sent.body.lopDays, 1.5);
+});
+
+test('a run with no loss of pay does not send lopDays at all', async () => {
+  let body = null;
+  const client = {
+    POST: (_p, options) => {
+      body = options.body;
+      return Promise.resolve({ data: {}, response: { ok: true, status: 201 } });
+    },
+  };
+  await apiStaffSource(client).addPayslip('run-1', 'p1', [
+    { componentId: 'c', amountPaise: 100 },
+  ]);
+  // Not `lopDays: undefined`, which serialises to a key the server strips.
+  assert.deepEqual(Object.keys(body).sort(), ['lines', 'staffId']);
+});
+
+test('the status is carried through, because 409 means something specific here', async () => {
+  const client = {
+    POST: () => Promise.resolve({ data: undefined, response: { ok: false, status: 409 } }),
+  };
+  await assert.rejects(apiStaffSource(client).decideLeave('l1', 'approved'), (error) => {
+    assert.ok(error instanceof StaffError);
+    assert.equal(error.status, 409);
+    return true;
+  });
+});
+
+// ---------------------------------------------------------------- the rail
+
+test('staff and payroll are one section, because they are one permission', () => {
+  /*
+   * Under People rather than Money, although payroll is money going out.
+   * staff_hr_payroll is one permission covering the register, the runs and
+   * leave; splitting the payroll half into Money would make one section
+   * that half a person's permission reaches.
+   */
+  const item = NAV.flatMap((g) => g.items).find((i) => i.to === '/staff');
+  assert.ok(item, 'staff is not in the rail');
+  assert.equal(item.module, 'staff_hr_payroll');
+  assert.equal(item.icon, 'staff');
+  assert.equal(item.canAwait, true);
+
+  const people = NAV.find((g) => g.pillar === 'People');
+  assert.ok(people.items.some((i) => i.to === '/staff'));
+});
+
+test('Hindi has every key English has', () => {
+  const hi = stringsFor('hi');
+  assert.notEqual(hi.hr.title, t.hr.title);
+  assert.equal(Object.keys(hi.hr.runStatus).length, Object.keys(t.hr.runStatus).length);
+  assert.equal(Object.keys(hi.hr.staffStatus).length, Object.keys(t.hr.staffStatus).length);
+  assert.match(hi.hr.lop(2), /2/);
+});

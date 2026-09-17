@@ -135,6 +135,80 @@ export interface Strings {
     withheld: (fields: string) => string;
     failed: string;
   };
+  hr: {
+    title: string;
+    tabRegister: string;
+    tabPayroll: string;
+    tabLeave: string;
+    search: string;
+    statusFilter: string;
+    everybody: string;
+    /** The staff statuses, in words. Keyed by the API's own value. */
+    staffStatus: Record<string, string>;
+    colPerson: string;
+    colRole: string;
+    colJoined: string;
+    colLogin: string;
+    colStatus: string;
+    notRecorded: string;
+    hasLogin: string;
+    noLogin: string;
+    nobodyMatches: string;
+    nobodyOnRegister: string;
+    clear: string;
+    refresh: string;
+    registerFailed: string;
+    pickACampus: string;
+    openFor: (campus: string) => string;
+    openRun: string;
+    opening: string;
+    runExists: string;
+    noRuns: string;
+    runsFailed: string;
+    payslipCount: (n: number) => string;
+    /** The run statuses, in words. Keyed by the API's own value. */
+    runStatus: Record<string, string>;
+    nobodyOnRun: string;
+    payslipsCaption: string;
+    colGross: string;
+    colDeductions: string;
+    colNet: string;
+    lop: (days: number) => string;
+    totals: (gross: string, deductions: string, net: string) => string;
+    approveRun: string;
+    markPaid: string;
+    cancelRun: string;
+    runSealed: string;
+    sealedExplained: string;
+    decisionFailed: string;
+    addSomebody: string;
+    whoToAdd: string;
+    chooseSomebody: string;
+    noComponents: string;
+    deduction: string;
+    statutory: string;
+    lopDays: string;
+    addToRun: string;
+    alreadyOnRun: string;
+    everyRequest: string;
+    leavePending: string;
+    leaveApproved: string;
+    leaveRejected: string;
+    noLeavePending: string;
+    noLeaveAtAll: string;
+    leaveFailed: string;
+    leaveDates: (from: string, to: string, days: number) => string;
+    /** The leave statuses, in words. Keyed by the API's own value. */
+    leaveStatus: Record<string, string>;
+    approve: string;
+    reject: string;
+    noteOptional: string;
+    confirmApprove: string;
+    confirmReject: string;
+    cancel: string;
+    deciding: string;
+    leaveClash: string;
+  };
   admissions: {
     title: string;
     inFunnel: (n: number) => string;
@@ -445,6 +519,92 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+  },
+  hr: {
+    title: 'Staff and payroll',
+    tabRegister: 'Register',
+    tabPayroll: 'Payroll',
+    tabLeave: 'Leave',
+    search: 'Name or employee number',
+    statusFilter: 'Status',
+    everybody: 'Everybody',
+    staffStatus: {
+      active: 'Active',
+      on_leave: 'On leave',
+      suspended: 'Suspended',
+      left: 'Left',
+    },
+    colPerson: 'Person',
+    colRole: 'Role',
+    colJoined: 'Joined',
+    colLogin: 'Login',
+    colStatus: 'Status',
+    notRecorded: 'Not recorded',
+    hasLogin: 'Has one',
+    noLogin: 'None',
+    nobodyMatches: 'Nobody matches that.',
+    nobodyOnRegister: 'Nobody is on the register yet.',
+    clear: 'Clear the filters',
+    refresh: 'Check again',
+    registerFailed: 'The register could not be loaded.',
+    pickACampus: 'Choose a campus in the header to open a payroll run for it.',
+    openFor: (campus) => `Open a run for ${campus}`,
+    openRun: 'Open the run',
+    opening: 'Opening…',
+    runExists: 'That month already has a run for this campus.',
+    noRuns: 'No payroll has been run yet.',
+    runsFailed: 'The payroll runs could not be loaded.',
+    payslipCount: (n) => (n === 1 ? '1 payslip' : `${n} payslips`),
+    runStatus: {
+      draft: 'Draft',
+      approved: 'Approved',
+      paid: 'Paid',
+      cancelled: 'Cancelled',
+    },
+    nobodyOnRun: 'Nobody is on this run yet.',
+    payslipsCaption: 'Payslips on this run',
+    colGross: 'Gross',
+    colDeductions: 'Deductions',
+    colNet: 'Net',
+    lop: (days) => (days === 1 ? '1 day loss of pay' : `${days} days loss of pay`),
+    totals: (gross, deductions, net) => `${gross} gross · ${deductions} deducted · ${net} net`,
+    approveRun: 'Approve the run',
+    markPaid: 'Mark it paid',
+    cancelRun: 'Cancel the run',
+    runSealed: 'This run was paid while you were looking at it, and a paid run cannot be changed.',
+    sealedExplained: 'A paid run is sealed and cannot be edited, un-paid or deleted.',
+    decisionFailed: 'That did not reach the server.',
+    addSomebody: 'Add somebody to this run',
+    whoToAdd: 'Who',
+    chooseSomebody: 'Choose a member of staff',
+    noComponents: 'This school has no salary components set up, so nobody can be paid yet.',
+    deduction: 'deduction',
+    statutory: 'statutory',
+    lopDays: 'Days of loss of pay',
+    addToRun: 'Add to the run',
+    alreadyOnRun: 'That person is already on this run.',
+    everyRequest: 'Every request',
+    leavePending: 'Waiting',
+    leaveApproved: 'Approved',
+    leaveRejected: 'Rejected',
+    noLeavePending: 'No leave is waiting on you.',
+    noLeaveAtAll: 'Nobody has asked for leave.',
+    leaveFailed: 'The leave requests could not be loaded.',
+    leaveDates: (from, to, days) =>
+      days === 1 ? `${from} · 1 day` : `${from} to ${to} · ${days} days`,
+    leaveStatus: {
+      pending: 'Waiting',
+      approved: 'Approved',
+      rejected: 'Rejected',
+    },
+    approve: 'Approve',
+    reject: 'Reject',
+    noteOptional: 'A note, if you want one on the record',
+    confirmApprove: 'Confirm approval',
+    confirmReject: 'Confirm rejection',
+    cancel: 'Cancel',
+    deciding: 'Recording…',
+    leaveClash: 'Approved leave already covers some of those days for this person.',
   },
   admissions: {
     title: 'Admissions',
@@ -793,6 +953,92 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  hr: {
+    title: 'स्टाफ़ और वेतन',
+    tabRegister: 'रजिस्टर',
+    tabPayroll: 'वेतन',
+    tabLeave: 'छुट्टी',
+    search: 'नाम या कर्मचारी संख्या',
+    statusFilter: 'स्थिति',
+    everybody: 'सभी',
+    staffStatus: {
+      active: 'कार्यरत',
+      on_leave: 'छुट्टी पर',
+      suspended: 'निलंबित',
+      left: 'छोड़ चुके',
+    },
+    colPerson: 'व्यक्ति',
+    colRole: 'पद',
+    colJoined: 'कब जुड़े',
+    colLogin: 'लॉगिन',
+    colStatus: 'स्थिति',
+    notRecorded: 'दर्ज नहीं',
+    hasLogin: 'है',
+    noLogin: 'नहीं',
+    nobodyMatches: 'इससे कोई मेल नहीं खाता।',
+    nobodyOnRegister: 'रजिस्टर में अभी कोई नहीं है।',
+    clear: 'छँटनी हटाएँ',
+    refresh: 'फिर देखें',
+    registerFailed: 'रजिस्टर लोड नहीं हो सका।',
+    pickACampus: 'वेतन चलाने के लिए ऊपर से एक परिसर चुनें।',
+    openFor: (campus) => `${campus} के लिए नया वेतन-चक्र`,
+    openRun: 'चक्र खोलें',
+    opening: 'खोला जा रहा है…',
+    runExists: 'इस परिसर के लिए उस महीने का चक्र पहले से है।',
+    noRuns: 'अभी तक वेतन नहीं चला।',
+    runsFailed: 'वेतन-चक्र लोड नहीं हो सके।',
+    payslipCount: (n) => (n === 1 ? '1 पर्ची' : `${n} पर्चियाँ`),
+    runStatus: {
+      draft: 'मसौदा',
+      approved: 'स्वीकृत',
+      paid: 'भुगतान हो गया',
+      cancelled: 'रद्द',
+    },
+    nobodyOnRun: 'इस चक्र में अभी कोई नहीं है।',
+    payslipsCaption: 'इस चक्र की पर्चियाँ',
+    colGross: 'सकल',
+    colDeductions: 'कटौती',
+    colNet: 'शुद्ध',
+    lop: (days) => (days === 1 ? '1 दिन बिना वेतन' : `${days} दिन बिना वेतन`),
+    totals: (gross, deductions, net) => `${gross} सकल · ${deductions} कटौती · ${net} शुद्ध`,
+    approveRun: 'चक्र स्वीकृत करें',
+    markPaid: 'भुगतान दर्ज करें',
+    cancelRun: 'चक्र रद्द करें',
+    runSealed: 'आपके देखते-देखते इस चक्र का भुगतान हो गया, और भुगतान हो चुका चक्र बदला नहीं जा सकता।',
+    sealedExplained: 'भुगतान हो चुका चक्र सील है — न बदला जा सकता है, न पलटा, न मिटाया।',
+    decisionFailed: 'यह सर्वर तक नहीं पहुँचा।',
+    addSomebody: 'इस चक्र में किसी को जोड़ें',
+    whoToAdd: 'कौन',
+    chooseSomebody: 'कोई कर्मचारी चुनें',
+    noComponents: 'इस स्कूल में वेतन के घटक तय नहीं हैं, इसलिए किसी को भुगतान नहीं हो सकता।',
+    deduction: 'कटौती',
+    statutory: 'वैधानिक',
+    lopDays: 'बिना वेतन के दिन',
+    addToRun: 'चक्र में जोड़ें',
+    alreadyOnRun: 'यह व्यक्ति पहले से इस चक्र में है।',
+    everyRequest: 'सभी अनुरोध',
+    leavePending: 'प्रतीक्षा में',
+    leaveApproved: 'स्वीकृत',
+    leaveRejected: 'अस्वीकृत',
+    noLeavePending: 'आपके पास कोई छुट्टी लंबित नहीं है।',
+    noLeaveAtAll: 'किसी ने छुट्टी नहीं माँगी।',
+    leaveFailed: 'छुट्टी के अनुरोध लोड नहीं हो सके।',
+    leaveDates: (from, to, days) =>
+      days === 1 ? `${from} · 1 दिन` : `${from} से ${to} · ${days} दिन`,
+    leaveStatus: {
+      pending: 'प्रतीक्षा में',
+      approved: 'स्वीकृत',
+      rejected: 'अस्वीकृत',
+    },
+    approve: 'स्वीकृत करें',
+    reject: 'अस्वीकार करें',
+    noteOptional: 'चाहें तो रिकॉर्ड के लिए एक टिप्पणी',
+    confirmApprove: 'स्वीकृति पक्की करें',
+    confirmReject: 'अस्वीकृति पक्की करें',
+    cancel: 'रहने दें',
+    deciding: 'दर्ज हो रहा है…',
+    leaveClash: 'इस व्यक्ति की स्वीकृत छुट्टी उनमें से कुछ दिनों को पहले ही कवर करती है।',
   },
   admissions: {
     title: 'प्रवेश',

@@ -65,6 +65,26 @@ export const NAV: readonly NavGroup[] = [
         icon: 'admissions',
         canAwait: true,
       },
+      /*
+       * Under People rather than under Money, although payroll is money
+       * going out.
+       *
+       * The module decides it: staff_hr_payroll is one permission covering
+       * the register, the runs and leave, and a school grants it to an HR
+       * person rather than splitting it across two pillars. Putting the
+       * payroll half under Money would mean one section that half a
+       * person's permission reaches.
+       *
+       * Leave waiting on a head of department is a decision waiting on a
+       * human, so it can carry a badge.
+       */
+      {
+        label: 'Staff & payroll',
+        to: '/staff',
+        module: 'staff_hr_payroll',
+        icon: 'staff',
+        canAwait: true,
+      },
     ],
   },
   {
