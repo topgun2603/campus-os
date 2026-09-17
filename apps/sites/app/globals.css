@@ -148,6 +148,101 @@ code {
   margin-bottom: 0;
 }
 
+/* -------------------------------------------------------------- the form */
+
+.enquiry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-loose);
+  align-items: flex-start;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.field label {
+  color: var(--ais-color-text-secondary);
+  font-weight: 500;
+}
+
+.field-optional,
+.field-hint {
+  color: var(--ais-color-text-faint);
+  font-weight: 400;
+  font-size: var(--ais-type-meta-size);
+}
+
+.field input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  /* Comfortably tappable on a phone, which is where nearly all of these
+     are filled in. */
+  padding: 12px var(--ais-space-base);
+  font: inherit;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+/* The border is the quiet half of the signal and the sentence below is
+   the loud one. A red edge alone says nothing to a screen reader, and
+   nothing at all to somebody who cannot distinguish it. */
+.field[data-problem] input {
+  border-color: var(--ais-color-semantic-danger);
+}
+
+.field-problem {
+  color: var(--ais-color-semantic-danger);
+  font-size: var(--ais-type-meta-size);
+}
+
+.enquiry-trouble {
+  margin: 0;
+  color: var(--ais-color-semantic-danger);
+}
+
+.enquiry-note {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+  font-size: var(--ais-type-meta-size);
+}
+
+.enquiry button[disabled] {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* The reference is the thing to keep, so it gets the weight. */
+.enquiry-done {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  padding: var(--ais-space-loose);
+}
+
+.enquiry-done h2 {
+  margin: 0 0 var(--ais-space-tight);
+  font-size: var(--ais-type-card-title-size);
+}
+
+.enquiry-done p {
+  margin: 0;
+}
+
+.enquiry-done strong {
+  font-family: var(--ais-font-mono);
+}
+
 /* ---------------------------------------------------------------- apex */
 
 .apex {
