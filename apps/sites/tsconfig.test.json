@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // The same `node --test` as everything else in this repository, so the
+    // testable parts need real JavaScript on disk.
+    //
+    // Only `src` is compiled. The pages and the middleware import from
+    // `next/*`, which needs a Next runtime to mean anything - what is
+    // worth testing without one is the part with the decisions in it,
+    // which is why `schoolFromHost` lives in src and not in middleware.ts.
+    "noEmit": false,
+    "outDir": "./dist-test",
+    "module": "NodeNext",
+    "moduleResolution": "nodenext",
+    "jsx": "react-jsx",
+    "incremental": false,
+    "plugins": [],
+    "types": ["node"]
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", ".next"]
+}

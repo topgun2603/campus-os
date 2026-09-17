@@ -1,0 +1,169 @@
+/*
+ * The public sites.
+ *
+ * The same tokens the console is built from, because a school's page and
+ * the console a school's office uses should not look like two products -
+ * and because the token package is, in its own words, "the only place a
+ * design value is written down".
+ *
+ * What is different is the shape. This is a page a parent reads on a
+ * phone, once, having arrived from Google: one column, generous type, and
+ * nothing that needs a second click to understand.
+ */
+@import '@ai-school/tokens/tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* An explicit ground. A transparent body borrows whatever the browser
+     or an embedding page paints, which in dark mode is black text on
+     black. */
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+  font-family: var(--ais-font-sans);
+  font-size: var(--ais-type-body-size);
+  line-height: var(--ais-type-body-leading);
+}
+
+a {
+  color: var(--ais-color-accent-indigo);
+}
+
+code {
+  font-family: var(--ais-font-mono);
+  font-size: 0.92em;
+}
+
+/* --------------------------------------------------------------- shell */
+
+.site {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  flex-wrap: wrap;
+  padding: var(--ais-space-loose) var(--ais-space-section);
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  background: var(--ais-color-surface-card);
+}
+
+.site-name {
+  font-size: var(--ais-type-card-title-size);
+  font-weight: var(--ais-type-card-title-weight);
+  color: var(--ais-color-text-primary);
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  gap: var(--ais-space-base);
+}
+
+.site-main {
+  flex: 1;
+  width: 100%;
+  /* Running text near 65 characters, which is where it stops being a wall.
+     The gutter is on the container so nothing touches a phone's edge. */
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: var(--ais-space-section) var(--ais-space-loose);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-section);
+}
+
+.site-foot {
+  padding: var(--ais-space-loose) var(--ais-space-section);
+  border-top: 1px solid var(--ais-color-border-hairline);
+  color: var(--ais-color-text-faint);
+  font-size: var(--ais-type-meta-size);
+}
+
+.site-foot p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hero h1 {
+  margin: 0 0 var(--ais-space-tight);
+  font-size: var(--ais-type-page-title-size);
+  font-weight: var(--ais-type-page-title-weight);
+  line-height: var(--ais-type-page-title-leading);
+  text-wrap: balance;
+}
+
+.hero-lead {
+  margin: 0 0 var(--ais-space-loose);
+  color: var(--ais-color-text-secondary);
+}
+
+.cta {
+  display: inline-block;
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-accent-indigo);
+  color: var(--ais-color-text-on-accent);
+  padding: var(--ais-space-tight) var(--ais-space-section);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.cta:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------- what is not built yet */
+
+/* Dashed, like the console's missing panels and for the same reason: it
+   should read as a gap somebody knows about rather than as content. */
+.unbuilt,
+.apex-note {
+  border: 1px dashed var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-card);
+  padding: var(--ais-space-loose);
+  color: var(--ais-color-text-muted);
+}
+
+.unbuilt h2 {
+  margin: 0 0 var(--ais-space-tight);
+  font-size: var(--ais-type-card-title-size);
+  color: var(--ais-color-text-secondary);
+}
+
+.unbuilt p {
+  margin: 0 0 var(--ais-space-tight);
+}
+
+.unbuilt p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------- apex */
+
+.apex {
+  max-width: 62ch;
+  margin: 0 auto;
+  padding: var(--ais-space-section) var(--ais-space-loose);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.apex h1 {
+  margin: 0;
+  font-size: var(--ais-type-page-title-size);
+}
+
+.apex p {
+  margin: 0;
+}
