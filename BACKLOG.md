@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 47 items, 121 engineer-days
+Weeks 0-4 - 48 items, 123 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -78,6 +78,7 @@ Weeks 0-4 - 47 items, 121 engineer-days
 | `S1-WEB-14` | WEB | 1 | The nav rail reads as pillars and sections, and section labels are upper case | S1-WEB-01 |
 | `S1-WEB-15` | WEB | 2 | Lists and pagination move to TanStack Table | S1-WEB-06, S1-WEB-08 |
 | `S1-WEB-16` | WEB | 2 | Real dropdowns on Radix primitives, and a header that is not three things spaced apart | S1-WEB-02 |
+| `S1-WEB-17` | WEB | 2 | A nav rail that collapses, carries icons, and moves | S1-WEB-14, S1-WEB-10 |
 
 ## Slice 2 - Money & records
 

@@ -620,6 +620,18 @@
       "notes": "Reported on looking at it. Every dropdown in the console is a native select, which is the browser’s design rather than ours and cannot be styled past its border. The owner asked for shadcn: shadcn is Radix plus Tailwind plus copied files, and the Tailwind half would put a second set of design values beside packages/tokens, which CLAUDE.md calls the only place a design value is written down. So the Radix half is taken - the same primitives shadcn is built on, giving keyboard navigation, focus management and portal positioning - and styled from our tokens. The header is a separate fault: three children under space-between, so the person’s name floated in the middle of the bar with a hole either side."
     },
     {
+      "id": "S1-WEB-17",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "A nav rail that collapses, carries icons, and moves",
+      "deps": [
+        "S1-WEB-14",
+        "S1-WEB-10"
+      ],
+      "notes": "S1-WEB-14 fixed the rail reading as one flat list of eleven similar things: pillars are upper-case mono and dimmer than the sections under them. What it left is a rail that is still 238 fixed pixels of text with no icons and nothing that moves - a quarter of a tablet screen given to navigation on a device used standing up in a corridor. Scope: an icon per section, so a collapsed rail is still navigable and an expanded one is scannable without reading; collapse to an icon-only rail with the choice remembered per browser; and motion through Framer Motion, which is this product’s animation vocabulary - the current-section marker travelling between items on navigation rather than blinking, labels leaving and arriving with the width, badges arriving with a spring. The icon belongs on NavItem as a required field rather than in a lookup keyed by label, so a section added without one is a type error rather than a gap somebody notices in the rail. Icons are hand-authored inline SVG: an icon set is a dependency, a licence and a download for nine glyphs. Motion sits under the MotionConfig reducedMotion=\"user\" already in main.tsx, so every part of this stills itself for anybody who asked the operating system to stop animations. That is the reason the design non-negotiable says animation is Framer Motion and not hand-rolled CSS transitions: one vocabulary, one place to honour the preference."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
