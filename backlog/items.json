@@ -187,6 +187,17 @@
       "notes": "S1-INF-02 built an ECR repository, a task definition and a service, and the task definition points at \"<repo>/api:latest\" - a tag that has never existed, because there is no Dockerfile in this repository at all. The service sits at desired_count 0, so nothing has ever tried to pull it and nothing has ever failed; the gap is invisible from the console and from the Terraform plan, which is why it survived two infrastructure items. Scope: a multi-stage ARM64 image (the task definition already asks for Graviton), a CI job that builds and pushes on merge to main with the commit sha as the tag, migrations run against the dev RDS instance, and one task started by hand to prove the chain end to end - image, ECS, Secrets Manager, RDS, and the JSON logs from S1-INF-04 arriving in CloudWatch with a request id you can search on. Then stopped again. Cost: about $9 a month per running task and nothing while desired_count stays 0. The task is started to verify and stopped afterwards, so this item spends pennies rather than dollars. Not in scope: a load balancer, a domain or a deployment that stays up. Those are S1-INF-06, along with everything else that changes when a real school has data here."
     },
     {
+      "id": "S1-INF-09",
+      "slice": 1,
+      "area": "INF",
+      "days": 1,
+      "title": "TLS to RDS, and the task that actually ran",
+      "deps": [
+        "S1-INF-08"
+      ],
+      "notes": "S1-INF-08 said it would start one task by hand to prove the chain end to end. It was merged before that happened, and when it did happen the chain did not work. This item is the difference, and it exists rather than being a quiet amendment because the registry now says S1-INF-08 shipped and the honest record is that its own acceptance was not met. The migration task reached Postgres and was refused: no pg_hba.conf entry for host ..., no encryption. RDS requires TLS and the connection string in Secrets Manager has no sslmode, so both the API and the migrator were offering a plaintext connection. Invisible locally because the Postgres in compose.yaml accepts plaintext happily - a difference between development and production that only the first real connection could find. The fix is sslmode=verify-full in the URL, which both consumers read, and it is written out rather than sslmode=require for a reason worth recording: pg 8.23 currently treats require as an alias for verify-full and prints a warning saying that in pg 9 it will adopt libpq semantics and stop verifying anything. A connection string that silently downgrades from authenticated to merely encrypted on a dependency bump is exactly the kind of change nobody reviews. No CA bundle is shipped: RDS certificates chain to Amazon Root CA 1, which Node already trusts, so there is nothing to rotate. Also here: the migrate_command output interpolates a space into the awsvpcConfiguration shorthand and the AWS CLI will not parse it, and CI could not assume the OIDC role on its first attempt a minute after the role was created - to be re-tested and fixed if it is not simply IAM propagation. Done means a migration task and an API task have both run against the real account, and the CloudWatch log line proving it is in the pull request."
+    },
+    {
       "id": "S1-DAT-01",
       "slice": 1,
       "area": "DAT",
