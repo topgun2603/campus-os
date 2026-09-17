@@ -143,3 +143,45 @@ export function Icon({ name }: { name: IconName }): ReactElement {
     </svg>
   );
 }
+
+/**
+ * The three theme positions.
+ *
+ * A monitor for "follow the system", because the thing being followed is the
+ * machine and a half-filled circle - the usual choice - says "in between",
+ * which is not what it means.
+ */
+const THEME_PATHS = {
+  system: (
+    <>
+      <rect x="2.8" y="4" width="18.4" height="12.4" rx="2.2" />
+      <path d="M8.5 20h7M12 16.4V20" />
+    </>
+  ),
+  light: (
+    <>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.6v2.4M12 19v2.4M4.35 4.35l1.7 1.7M17.95 17.95l1.7 1.7M2.6 12H5M19 12h2.4M4.35 19.65l1.7-1.7M17.95 6.05l1.7-1.7" />
+    </>
+  ),
+  dark: <path d="M20.2 13.6A8.4 8.4 0 0 1 10.4 3.8a8.4 8.4 0 1 0 9.8 9.8Z" />,
+} as const;
+
+export type ThemeIconName = keyof typeof THEME_PATHS;
+
+export function ThemeIcon({ name }: { name: ThemeIconName }): ReactElement {
+  return (
+    <svg
+      className="theme-glyph"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {THEME_PATHS[name]}
+    </svg>
+  );
+}

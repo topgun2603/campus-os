@@ -3,8 +3,10 @@ import { Link } from '@tanstack/react-router';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { NAV } from './nav.js';
 import type { NavItem } from './nav.js';
-import { Icon } from './icons.js';
+import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
+import { THEMES, useTheme } from './theme.js';
+import type { Theme } from './theme.js';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
 import { Select } from '../components/Select.js';
@@ -313,6 +315,69 @@ function RailItem({
   );
 }
 
+/**
+ * Three positions, not a switch.
+ *
+ * A two-state toggle looks tidier right up until somebody's laptop goes dark
+ * at sunset and the console does not, because they pressed the button once
+ * and there is no longer a way back to "whatever the machine is doing".
+ * "System" has to be a position, and it is the one that is selected before
+ * anybody has chosen.
+ *
+ * Nothing is drawn without a provider. Unlike the tenant, a missing theme is
+ * not a correctness problem - the stylesheet already renders one - so the
+ * control simply is not offered rather than the screen failing.
+ */
+function ThemeSwitch() {
+  const t = useStrings();
+  const theme = useTheme();
+  if (!theme) return null;
+
+  const named: Record<Theme, string> = {
+    system: t.shell.themeSystem,
+    light: t.shell.themeLight,
+    dark: t.shell.themeDark,
+  };
+
+  return (
+    // radiogroup rather than three buttons: these are three values of one
+    // setting, and a screen reader should say "Theme, Dark, 3 of 3" rather
+    // than read three unrelated controls.
+    <div className="theme-switch" role="radiogroup" aria-label={t.shell.theme}>
+      {THEMES.map((option) => {
+        const chosen = theme.theme === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            className={chosen ? 'theme-switch-option theme-switch-option--on' : 'theme-switch-option'}
+            onClick={() => theme.setTheme(option)}
+            // The glyph is hidden, so this is the whole accessible name. The
+            // title is the same string, because a row of three small icons
+            // is not self-explanatory to anybody.
+            aria-label={named[option]}
+            title={named[option]}
+          >
+            {chosen ? (
+              <motion.span
+                layoutId="theme-thumb"
+                className="theme-switch-thumb"
+                transition={SPRING}
+                aria-hidden="true"
+              />
+            ) : null}
+            <span className="theme-switch-glyph">
+              <ThemeIcon name={option} />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Header() {
   const { school, branches, branch, setBranch, terms, term, setTerm, user } = useTenant();
   const modules = useModules();
@@ -383,6 +448,8 @@ function Header() {
           the sign-in screen they saw once. Somebody handed a laptop mid-morning
           should not have to sign out to read it.
         */}
+        <ThemeSwitch />
+
         {language ? (
           <Select
             label={t.shell.language}

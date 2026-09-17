@@ -5,6 +5,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
+import { ThemeProvider } from './shell/theme.js';
 import { SignInScreen } from './auth/SignInScreen.js';
 import { couldResume, ensureSession, signOut } from './auth/session.js';
 import { loadContext } from './auth/context.js';
@@ -169,7 +170,15 @@ createRoot(root).render(
       remember, and none of them can forget.
     */}
     <MotionConfig reducedMotion="user">
-      <App />
+      {/*
+        Above App rather than inside it, so the switch survives signing out:
+        the theme belongs to the person at the machine, not to the session.
+        index.html has already put the attribute on <html> before this runs -
+        this provider owns changing it, not applying it the first time.
+      */}
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
     </MotionConfig>
   </StrictMode>,
 );

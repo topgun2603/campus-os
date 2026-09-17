@@ -78,6 +78,10 @@ export interface Strings {
     /** The rail's toggle, named for what pressing it does rather than for its state. */
     collapseRail: string;
     expandRail: string;
+    theme: string;
+    themeSystem: string;
+    themeLight: string;
+    themeDark: string;
   };
   nav: {
     pillars: Record<string, string>;
@@ -249,6 +253,12 @@ const en: Strings = {
     sections: 'Sections',
     collapseRail: 'Collapse sections',
     expandRail: 'Expand sections',
+    theme: 'Theme',
+    // "System" rather than "Auto": it names what it follows, so somebody who
+    // does not want it knows what to change instead.
+    themeSystem: 'System',
+    themeLight: 'Light',
+    themeDark: 'Dark',
   },
   nav: {
     pillars: {
@@ -457,6 +467,10 @@ const hi: Strings = {
     sections: 'खंड',
     collapseRail: 'खंड छोटे करें',
     expandRail: 'खंड बड़े करें',
+    theme: 'थीम',
+    themeSystem: 'सिस्टम',
+    themeLight: 'उजला',
+    themeDark: 'गहरा',
   },
   nav: {
     pillars: {

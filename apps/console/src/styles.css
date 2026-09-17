@@ -273,8 +273,17 @@ body {
   z-index: 1;
 }
 
+/*
+ * Text on the marker, not text on the rail.
+ *
+ * The marker is filled with accent.indigo, and that colour is not the same in
+ * both themes: it has to lighten in dark so it stays legible as link text on
+ * a dark ground, and once it has, white on top of it falls to 2.9:1. So the
+ * text flips instead - white in light, near-navy in dark - which is the whole
+ * reason text.onAccent exists as a token separate from text.onInk.
+ */
 .rail-item--current {
-  color: var(--ais-color-text-on-ink);
+  color: var(--ais-color-text-on-accent);
   font-weight: var(--ais-weight-semibold);
 }
 
@@ -351,6 +360,75 @@ body {
   /* Against the ink rail, so the dot reads as sitting on top of the icon
      rather than as part of it. */
   box-shadow: 0 0 0 2px var(--ais-color-surface-ink);
+}
+
+/* ----------------------------------------------------------- theme switch */
+
+/*
+ * The same trick as the nav rail's current section: one thumb, shared through
+ * layoutId, so choosing a theme slides the marker across rather than
+ * switching it off under one icon and on under another. Two places in the
+ * console now move the same way, which is what makes it read as a vocabulary
+ * rather than as a flourish.
+ */
+.theme-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-paper);
+  flex: none;
+}
+
+.theme-switch-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ais-radius-pill);
+  background: transparent;
+  color: var(--ais-color-text-muted);
+  cursor: pointer;
+}
+
+.theme-switch-option:hover {
+  color: var(--ais-color-text-secondary);
+}
+
+.theme-switch-option:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.theme-switch-option--on {
+  color: var(--ais-color-text-primary);
+}
+
+.theme-switch-thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-card);
+  z-index: 0;
+}
+
+.theme-switch-glyph {
+  position: relative;
+  z-index: 1;
+  display: flex;
+}
+
+.theme-glyph {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.7;
 }
 
 /* ------------------------------------------------------------------ header */

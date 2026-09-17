@@ -10,6 +10,27 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <!--
+      The theme, before the first paint.
+
+      This has to run here, blocking, rather than in React. The stylesheet
+      already renders a light page; if the attribute that selects dark arrives
+      after React mounts, a reader who chose dark watches a white screen for a
+      few hundred milliseconds every single load. Nothing else in this file is
+      worth a blocking script and this is.
+
+      It reads the same key as src/shell/theme.tsx, and does nothing at all
+      for "system" - the absence of the attribute is what the
+      prefers-color-scheme block matches.
+    -->
+    <script>
+      try {
+        var t = localStorage.getItem('ais.theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {
+        /* Private windows throw on access. A default theme is a fine outcome. */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
