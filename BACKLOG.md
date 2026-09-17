@@ -87,7 +87,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 25 items, 90 engineer-days
+Weeks 4-9 - 26 items, 92 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -98,6 +98,7 @@ Weeks 4-9 - 25 items, 90 engineer-days
 | `S2-DAT-03` | DAT | 3 | Admission application schema and stage machine | S1-DAT-02 |
 | `S2-DAT-04` | DAT | 3 | Staff, payroll_run, leave_request schema | S1-DAT-01 |
 | `S2-DAT-05` | DAT | 2 | Certificate schema with per-branch numbering series | S1-DAT-02 |
+| `S2-DAT-06` | DAT | 2 | Approval requests, and the level that decides them | S1-DAT-01 |
 | `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02, DEC-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
 | `S2-PAY-03` | PAY | 4 | Split settlement: school, vendor and platform legs | S2-PAY-01, DEC-02 |

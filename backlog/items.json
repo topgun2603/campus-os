@@ -740,6 +740,17 @@
       ]
     },
     {
+      "id": "S2-DAT-06",
+      "slice": 2,
+      "area": "DAT",
+      "days": 2,
+      "title": "Approval requests, and the level that decides them",
+      "deps": [
+        "S1-DAT-01"
+      ],
+      "notes": "S2-API-05 promises POST /approvals/:id/decide and declares only S1-API-07 as a dependency. There is no approval table anywhere in the schema, so that item is not the two days it claims - it is two days of endpoint on top of a schema nobody has written. Found by checking before starting rather than halfway through, which is the only reason it is a filed item instead of a surprise. The table is deliberately not a workflow engine. One request, one decision, and the thing being decided is named by module and entity rather than by a foreign key to any particular table - a fee concession, a payroll run and an AI proposal are all things a human approves and none of them should require a schema change here. The module is what ties it to permissions: the matrix already has three levels and A is the one that means approve. A request against invoicing_payments can be decided by somebody holding A on invoicing_payments and by nobody else, which is what makes approval a permission rather than a role name in an if statement. A decided request cannot be decided again, and the decision carries a reason. Approval chains - two signatures over an amount - are S4 work and are not modelled here; what is modelled is one decision, recorded properly."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
