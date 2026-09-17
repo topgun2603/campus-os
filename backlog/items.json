@@ -175,6 +175,18 @@
       "notes": "Found on the first real apply, and it is a separate item rather than a fix to S1-INF-02 because that one has landed and the registry is a record of what shipped - the CI check refused the rework, correctly. CreateDBInstance answered InsufficientDBInstanceCapacity for db.t4g.micro, which reads as \"we are full, try later\", so two applies went chasing availability zones and storage types. describe-orderable-db-instance-options says db.t4g.micro is not orderable for PostgreSQL 16 in ap-south-1 at all: only t3.micro, t3.small and t4g.small are. It was never capacity. AWS reports \"this class does not exist for this engine here\" as a capacity error, and the lesson worth keeping is to ask what is on the menu before believing a message that sounds retryable."
     },
     {
+      "id": "S1-INF-08",
+      "slice": 1,
+      "area": "INF",
+      "days": 2,
+      "title": "A container image that exists: Dockerfile, ECR push, one task that runs",
+      "deps": [
+        "S1-INF-02",
+        "S1-INF-04"
+      ],
+      "notes": "S1-INF-02 built an ECR repository, a task definition and a service, and the task definition points at \"<repo>/api:latest\" - a tag that has never existed, because there is no Dockerfile in this repository at all. The service sits at desired_count 0, so nothing has ever tried to pull it and nothing has ever failed; the gap is invisible from the console and from the Terraform plan, which is why it survived two infrastructure items. Scope: a multi-stage ARM64 image (the task definition already asks for Graviton), a CI job that builds and pushes on merge to main with the commit sha as the tag, migrations run against the dev RDS instance, and one task started by hand to prove the chain end to end - image, ECS, Secrets Manager, RDS, and the JSON logs from S1-INF-04 arriving in CloudWatch with a request id you can search on. Then stopped again. Cost: about $9 a month per running task and nothing while desired_count stays 0. The task is started to verify and stopped afterwards, so this item spends pennies rather than dollars. Not in scope: a load balancer, a domain or a deployment that stays up. Those are S1-INF-06, along with everything else that changes when a real school has data here."
+    },
+    {
       "id": "S1-DAT-01",
       "slice": 1,
       "area": "DAT",
