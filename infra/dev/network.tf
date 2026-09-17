@@ -22,14 +22,20 @@ locals {
   name = "${var.project}-${var.environment}"
 
   /*
-   * Two zones, though only one is used at a time.
+   * Every zone in the region, though only one is used at a time.
    *
    * RDS requires a subnet group spanning at least two availability zones even
-   * for a single-AZ instance - it will not create one otherwise. So the second
-   * subnet exists to satisfy that, costs nothing, and means moving to Multi-AZ
-   * later is a flag rather than a migration.
+   * for a single-AZ instance - it will not create one otherwise. Two was
+   * enough to satisfy that rule and was not enough in practice: the first
+   * apply failed with InsufficientDBInstanceCapacity, because a burstable
+   * instance class is exactly the kind AWS runs out of, and with two zones
+   * offered there were only two places it could look.
+   *
+   * Subnets cost nothing, so there is no reason to be frugal with them. All
+   * three also means moving to Multi-AZ later is a flag rather than a
+   * migration.
    */
-  azs = slice(data.aws_availability_zones.available.names, 0, 2)
+  azs = data.aws_availability_zones.available.names
 }
 
 resource "aws_vpc" "main" {

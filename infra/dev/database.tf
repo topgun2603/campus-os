@@ -83,7 +83,18 @@ resource "aws_db_instance" "main" {
   password = random_password.db.result
 
   allocated_storage = var.db_allocated_gb
-  storage_type      = "gp3"
+
+  /*
+   * gp2, not gp3.
+   *
+   * gp3 is newer and slightly cheaper per gigabyte, which is why it was the
+   * first choice. Two things make it the wrong one here. AWS documents the
+   * free tier as twenty gigabytes of gp2 specifically, so gp3 was a small
+   * optimisation that risked the much larger saving. And capacity for gp3 on
+   * a burstable instance class is thinner: the first apply failed with
+   * InsufficientDBInstanceCapacity naming gp3 and db.t4g.micro together.
+   */
+  storage_type      = "gp2"
   storage_encrypted = true
 
   db_subnet_group_name   = aws_db_subnet_group.main.name

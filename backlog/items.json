@@ -164,6 +164,17 @@
       "notes": "The half S1-INF-02 deliberately left out, and it is left out for cost rather than for difficulty: about $95 a month in ap-south-1, most of it the NAT Gateway and the load balancer. It is needed the first time a real school has data in this system and not an hour before. Keep it a separate account from development, so that a mistake in one cannot bill or break the other."
     },
     {
+      "id": "S1-INF-07",
+      "slice": 1,
+      "area": "INF",
+      "days": 1,
+      "title": "The database instance class ap-south-1 actually offers",
+      "deps": [
+        "S1-INF-02"
+      ],
+      "notes": "Found on the first real apply, and it is a separate item rather than a fix to S1-INF-02 because that one has landed and the registry is a record of what shipped - the CI check refused the rework, correctly. CreateDBInstance answered InsufficientDBInstanceCapacity for db.t4g.micro, which reads as \"we are full, try later\", so two applies went chasing availability zones and storage types. describe-orderable-db-instance-options says db.t4g.micro is not orderable for PostgreSQL 16 in ap-south-1 at all: only t3.micro, t3.small and t4g.small are. It was never capacity. AWS reports \"this class does not exist for this engine here\" as a capacity error, and the lesson worth keeping is to ask what is on the menu before believing a message that sounds retryable."
+    },
+    {
       "id": "S1-DAT-01",
       "slice": 1,
       "area": "DAT",

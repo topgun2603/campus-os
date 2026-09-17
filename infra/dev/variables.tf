@@ -64,10 +64,25 @@ variable "api_desired_count" {
   }
 }
 
+/*
+ * db.t3.micro, and not the Graviton one, which is worth explaining because it
+ * looks like a worse choice.
+ *
+ * db.t4g.micro is cheaper and was the first pick. It is also not orderable for
+ * PostgreSQL 16 in ap-south-1 - `aws rds describe-orderable-db-instance-options`
+ * lists only t3.micro, t3.small and t4g.small. What makes that expensive to
+ * discover is the error: AWS answers CreateDBInstance with
+ * InsufficientDBInstanceCapacity, which reads as "try again later" and sent
+ * two applies chasing availability zones and storage types before anybody
+ * thought to ask what was on the menu.
+ *
+ * t3.micro is x86 rather than Graviton, is free-tier eligible on the same
+ * terms - 750 hours a month for twelve months - and exists.
+ */
 variable "db_instance_class" {
-  description = "db.t4g.micro is inside the twelve-month free tier: 750 hours a month."
+  description = "db.t3.micro: free tier, and the smallest class ap-south-1 actually offers for Postgres 16."
   type        = string
-  default     = "db.t4g.micro"
+  default     = "db.t3.micro"
 }
 
 variable "db_allocated_gb" {

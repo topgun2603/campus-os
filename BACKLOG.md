@@ -25,7 +25,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 45 items, 118 engineer-days
+Weeks 0-4 - 46 items, 119 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -37,6 +37,7 @@ Weeks 0-4 - 45 items, 118 engineer-days
 | `S1-INF-04` | INF | 2 | Observability baseline: OpenTelemetry traces, Sentry, log shipping | S1-INF-02 |
 | `S1-INF-05` | INF | 1 | Local development stack: Postgres 16 and Redis via docker compose | S1-INF-01 |
 | `S1-INF-06` | INF | 3 | Production shape: private subnets, NAT, load balancer, RDS across two zones | S1-INF-02 |
+| `S1-INF-07` | INF | 1 | The database instance class ap-south-1 actually offers | S1-INF-02 |
 | `S1-DAT-01` | DAT | 3 | Core schema: tenant, branch, user, role, role_grant | S1-DAT-07 |
 | `S1-DAT-02` | DAT | 3 | Student, class, section, guardian schema with field-level ACL columns | S1-DAT-01 |
 | `S1-DAT-03` | DAT | 4 | Row-Level Security policies and per-request tenant context | S1-DAT-01 |
