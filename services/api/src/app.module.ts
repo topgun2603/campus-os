@@ -7,6 +7,7 @@ import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
 import { ExportModule } from './export/export.module';
+import { FinanceModule } from './finance/finance.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { RolesModule } from './roles/roles.module';
@@ -35,6 +36,7 @@ import { StudentsModule } from './students/students.module';
     ClassesModule,
     DashModule,
     ExportModule,
+    FinanceModule,
     HealthModule,
     MeModule,
     RolesModule,

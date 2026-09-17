@@ -396,6 +396,42 @@
         ],
         "type": "object"
       },
+      "CollectionSummary": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "billed": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "collected": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "collectedPercent": {
+            "description": "Collected as a percentage of billed, to one decimal. Zero when nothing is billed - not null and not 100, because a school that has invoiced nothing has collected nothing and the donut has to draw something honest.",
+            "example": 72.4,
+            "type": "number"
+          },
+          "invoices": {
+            "description": "Invoices counted in these totals. Void ones are not among them.",
+            "example": 148,
+            "type": "number"
+          },
+          "outstanding": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "billed",
+          "collected",
+          "outstanding",
+          "collectedPercent",
+          "invoices",
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "ContextBranch": {
         "properties": {
           "code": {
@@ -729,6 +765,25 @@
         ],
         "type": "object"
       },
+      "Money": {
+        "properties": {
+          "display": {
+            "description": "The same amount, formatted for a screen.",
+            "example": "₹12,845",
+            "type": "string"
+          },
+          "paise": {
+            "description": "Paise, as an integer. Never a rupee float: the API and the database agree on the unit so that no consumer has to divide by a hundred and guess at rounding.",
+            "example": 1284500,
+            "type": "number"
+          }
+        },
+        "required": [
+          "paise",
+          "display"
+        ],
+        "type": "object"
+      },
       "OtpRequestedDto": {
         "properties": {
           "accepted": {
@@ -744,6 +799,84 @@
         "required": [
           "accepted",
           "expiresInSeconds"
+        ],
+        "type": "object"
+      },
+      "OutstandingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OutstandingRow"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "minimum": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 20,
+            "type": "number"
+          },
+          "total": {
+            "description": "Every student who owes something, not only those on this page.",
+            "example": 96,
+            "type": "number"
+          },
+          "totalOutstanding": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "description": "What the whole result owes, not this page."
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "totalOutstanding"
+        ],
+        "type": "object"
+      },
+      "OutstandingRow": {
+        "properties": {
+          "className": {
+            "example": "9-A",
+            "nullable": true,
+            "type": "string"
+          },
+          "invoices": {
+            "description": "How many invoices are unpaid or part paid.",
+            "example": 2,
+            "type": "number"
+          },
+          "outstanding": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "overdueDays": {
+            "description": "Days past the oldest unpaid due date. Zero means nothing is overdue yet, which is different from owing nothing - those rows are not returned at all.",
+            "example": 34,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Aarav Sharma",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "outstanding",
+          "overdueDays",
+          "invoices"
         ],
         "type": "object"
       },
@@ -931,6 +1064,74 @@
           "name",
           "label",
           "studentCount"
+        ],
+        "type": "object"
+      },
+      "SettlementRow": {
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "escrowState": {
+            "description": "Where the money is, in the escrow sense. Not whether the parent has paid.",
+            "enum": [
+              "held",
+              "settling",
+              "settled",
+              "failed"
+            ],
+            "example": "settled",
+            "type": "string"
+          },
+          "latestSettledOn": {
+            "description": "The most recent settlement date in this group, if any of them have one.",
+            "example": "2026-04-18",
+            "nullable": true,
+            "type": "string"
+          },
+          "payments": {
+            "example": 37,
+            "type": "number"
+          }
+        },
+        "required": [
+          "escrowState",
+          "amount",
+          "payments"
+        ],
+        "type": "object"
+      },
+      "SettlementSummary": {
+        "properties": {
+          "byState": {
+            "items": {
+              "$ref": "#/components/schemas/SettlementRow"
+            },
+            "type": "array"
+          },
+          "inEscrow": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "description": "Collected from parents but not yet in the school’s account. The number a bursar reconciles against a bank statement."
+          },
+          "provider": {
+            "description": "Which aggregator these payments went through, when they all went through one. Null when there are none yet, or when more than one provider appears - DEC-02 is still open and nothing here assumes its answer.",
+            "example": "Razorpay Route",
+            "nullable": true,
+            "type": "string"
+          },
+          "settled": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "byState",
+          "inEscrow",
+          "settled",
+          "provider"
         ],
         "type": "object"
       },
@@ -1715,6 +1916,198 @@
         "summary": "Everything this school has, as a download",
         "tags": [
           "export"
+        ]
+      }
+    },
+    "/v1/finance/collection": {
+      "get": {
+        "description": "Computed by the database over every matching invoice, not over a page of them. Void invoices are excluded: a voided invoice is one the school decided should not have existed, and leaving it in makes the collection rate look worse than it is and the arrears a debt nobody owes.",
+        "operationId": "getCollectionSummary",
+        "parameters": [
+          {
+            "description": "One campus. Omitted means every campus this person acts in.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The academic year the invoices belong to. Defaults to the current one.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to invoicing and payments."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Billed, collected and outstanding for an academic year",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/v1/finance/outstanding": {
+      "get": {
+        "description": "Grouped by student rather than by invoice, because the call an accounts clerk makes is to a family and not to a document. Paged and sorted by the server: ordering one page of twenty out of ninety-six would look like a sort and not be one. The totals describe the whole result, not the page.",
+        "operationId": "getOutstanding",
+        "parameters": [
+          {
+            "description": "One campus. Omitted means every campus this person acts in.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The academic year the invoices belong to. Defaults to the current one.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Biggest debt first by default, because that is the call an accounts clerk makes next. Sorting is the server’s: ordering one page of twenty out of ninety-six would look like a sort and not be one.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "amount",
+              "enum": [
+                "amount",
+                "overdue",
+                "name"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutstandingPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to invoicing and payments."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Who owes what, biggest debt first",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/v1/finance/settlements": {
+      "get": {
+        "description": "Funds never rest with the platform - the aggregator splits at settlement - so collected from a parent and arrived in the school account are different facts. The gap between them is what a bursar reconciles against a bank statement. The provider is reported only when the data has exactly one; DEC-02 is still open and nothing here assumes its answer.",
+        "operationId": "getSettlements",
+        "parameters": [
+          {
+            "description": "One campus. Omitted means every campus this person acts in.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The academic year the invoices belong to. Defaults to the current one.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to invoicing and payments."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where the money is, in the escrow sense",
+        "tags": [
+          "finance"
         ]
       }
     },
