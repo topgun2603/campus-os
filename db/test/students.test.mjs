@@ -78,10 +78,21 @@ async function school() {
   return { tenantId, branchId, classId, sectionId, studentId: st.rows[0].id };
 }
 
+/*
+ * A counter, not a clock.
+ *
+ * The phone was the millisecond plus one random digit, which collides
+ * whenever two guardians are created inside the same millisecond - a one in
+ * ten chance per adjacent pair, taken on every run, and a runner is fast
+ * enough to take it often. A counter cannot collide, and the number no
+ * longer has to look like a timestamp for anything.
+ */
+let phones = 0;
 const guardian = async (tenantId, label) => {
+  phones += 1;
   const { rows } = await db.query(
     'INSERT INTO app_user (tenant_id, full_name, phone) VALUES ($1, $2, $3) RETURNING id',
-    [tenantId, label, `+9198${String(Date.now()).slice(-8)}${Math.floor(Math.random() * 10)}`],
+    [tenantId, label, `+9198${String(phones).padStart(8, '0')}`],
   );
   return rows[0].id;
 };
