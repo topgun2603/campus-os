@@ -844,6 +844,17 @@
       ]
     },
     {
+      "id": "S2-API-06",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "allowedNext should say which moves need a reason, and what to call them",
+      "deps": [
+        "S2-API-02"
+      ],
+      "notes": "Found while building S2-WEB-02 against it. ApplicantDetail.allowedNext is an array of stage keys, but admission_transition carries needs_reason per edge and the response drops it - so a screen offering the moves cannot tell that rejecting needs a reason and advancing to assessment does not. Its three options are all bad: hardcode the pair of stages, which duplicates a database table in TypeScript and goes stale the day a school edits the graph; demand a reason for every move, which is wrong for most of them; or send without one and let the 422 tell the user off after they pressed the button. The fix is small: allowedNext becomes objects carrying stage, label and needsReason, read from the same row the trigger reads. The label goes with it because the console otherwise has to map stage keys to words in a second place - the pipeline endpoint already returns one per stage and the detail endpoint should not disagree with it. Nothing consumes allowedNext yet, so the shape change costs nothing."
+    },
+    {
       "id": "S2-OPS-01",
       "slice": 2,
       "area": "OPS",
