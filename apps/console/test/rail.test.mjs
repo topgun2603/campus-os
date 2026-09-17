@@ -163,6 +163,27 @@ test('the rail starts expanded, with a control that says what it does', async ()
   assert.match(html, /aria-label="Collapse sections"/);
 });
 
+test('the toggle is in the brand row, not floating over its hairline', async () => {
+  /*
+   * Reported on looking at it. The button was a sibling of the brand row
+   * pulled up by margin-top: calc(var(--ais-space-section) * -1) - a negative
+   * margin of exactly one rail gap - which landed it on the hairline under
+   * the school name, the only rule in the whole rail.
+   *
+   * Structure is the fix, so structure is what is asserted: the button is a
+   * child of .rail-brand, and there is no negative margin left in the rail
+   * to put anything anywhere it was not laid out.
+   */
+  const rail = railOf(await render());
+  const brand = rail.slice(rail.indexOf('class="rail-brand"'));
+  const endOfBrand = brand.indexOf('</div>');
+
+  assert.ok(
+    brand.slice(0, endOfBrand).includes('class="rail-toggle"'),
+    'the toggle is outside the brand row again, where it has to be positioned by hand',
+  );
+});
+
 test('a narrow window collapses the rail before anybody asks', async () => {
   narrow = true;
   const html = await render();

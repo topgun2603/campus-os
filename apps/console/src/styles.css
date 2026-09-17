@@ -115,10 +115,19 @@ body {
   border-bottom: 1px solid var(--ais-color-border-on-ink);
 }
 
+/*
+ * Collapsed, the row becomes a column.
+ *
+ * 68px has no room for a 22px mark and a 28px button side by side, so the
+ * toggle drops underneath the mark - still the same element in the same
+ * place in the document, so nothing has to be moved or duplicated to make
+ * this happen.
+ */
 .rail--collapsed .rail-brand {
+  flex-direction: column;
   padding-left: 0;
   padding-right: 0;
-  justify-content: center;
+  align-items: center;
 }
 
 .rail-brand-mark {
@@ -133,27 +142,36 @@ body {
   font-weight: var(--ais-weight-semibold);
   font-size: 14px;
   line-height: 1.3;
+  /* Takes the space between the mark and the toggle, so the toggle is on the
+     trailing edge without anything being positioned absolutely. */
+  flex: 1;
   /* A school called "Sri Sathya Sai Vidya Vihar Senior Secondary" must not
-     push the rail wider than 238px. */
+     push the rail wider than 238px. min-width:0 is what actually allows the
+     ellipsis: a flex item's default minimum is its content, so without it
+     the name refuses to shrink and pushes the toggle out of the rail. */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /*
- * The toggle sits between the brand and the sections, aligned to the rail's
- * trailing edge - the edge that moves. A control that changes a boundary
- * belongs on that boundary, so pressing it and watching the edge travel is
- * one gesture rather than two unrelated events.
+ * The toggle lives in the brand row, at the rail's trailing edge - the edge
+ * that moves. A control that changes a boundary belongs on that boundary, so
+ * pressing it and watching the edge travel is one gesture rather than two
+ * unrelated events.
+ *
+ * It was a sibling of the brand row pulled up by `margin-top` of exactly one
+ * rail gap, which put it on the hairline under the school name. Nothing here
+ * is positioned by subtraction now: the button is a child of the row it
+ * belongs to, and the row's own padding keeps it clear of its border.
  */
 .rail-toggle {
-  align-self: flex-end;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  margin-top: calc(var(--ais-space-section) * -1);
   padding: 0;
   border: 1px solid var(--ais-color-border-on-ink);
   border-radius: var(--ais-radius-chip);
@@ -161,10 +179,6 @@ body {
   color: var(--ais-color-text-on-ink-muted);
   cursor: pointer;
   flex: none;
-}
-
-.rail--collapsed .rail-toggle {
-  align-self: center;
 }
 
 .rail-toggle:hover {

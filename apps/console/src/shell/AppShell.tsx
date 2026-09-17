@@ -126,34 +126,48 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
             </motion.span>
           )}
         </AnimatePresence>
-      </div>
 
-      <button
-        type="button"
-        className="rail-toggle"
-        onClick={toggle}
-        // The button controls the rail's shape, not a disclosure of hidden
-        // content, but aria-expanded is still what a screen reader user needs
-        // to know before deciding whether to press it.
-        aria-expanded={!collapsed}
-        aria-label={collapsed ? t.shell.expandRail : t.shell.collapseRail}
-        title={collapsed ? t.shell.expandRail : t.shell.collapseRail}
-      >
-        <motion.svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-          animate={{ rotate: collapsed ? 180 : 0 }}
-          transition={SPRING}
+        {/*
+          Inside the brand row, at the trailing edge - the edge that moves
+          when it is pressed.
+
+          It used to be a sibling of this row pulled up by a negative margin
+          the width of the rail's flex gap, which put it exactly on the
+          hairline underneath: the only rule in the whole rail, with a button
+          sitting on it. Nothing here is positioned by subtraction now, so
+          there is nothing to land in the wrong place.
+
+          Collapsed, 68px has no room beside a 22px mark, so CSS turns this
+          row into a column and the button drops underneath - still in the
+          same element, still with no negative margin.
+        */}
+        <button
+          type="button"
+          className="rail-toggle"
+          onClick={toggle}
+          // The button controls the rail's shape, not a disclosure of hidden
+          // content, but aria-expanded is still what a screen reader user
+          // needs to know before deciding whether to press it.
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? t.shell.expandRail : t.shell.collapseRail}
+          title={collapsed ? t.shell.expandRail : t.shell.collapseRail}
         >
-          <path d="m14.5 6-6 6 6 6" />
-        </motion.svg>
-      </button>
+          <motion.svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+            animate={{ rotate: collapsed ? 180 : 0 }}
+            transition={SPRING}
+          >
+            <path d="m14.5 6-6 6 6 6" />
+          </motion.svg>
+        </button>
+      </div>
 
       {/*
         One LayoutGroup around every group, because the marker travels between
