@@ -7,6 +7,7 @@ import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
 import { THEMES, useTheme } from './theme.js';
 import type { Theme } from './theme.js';
+import { ProfileMenu } from './ProfileMenu.js';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
 import { Select } from '../components/Select.js';
@@ -393,8 +394,10 @@ function ThemeSwitch() {
 }
 
 function Header() {
-  const { school, branches, branch, setBranch, terms, term, setTerm, user } = useTenant();
-  const modules = useModules();
+  // The school, the person and the session left with S1-WEB-20 - ProfileMenu
+  // reads them itself now. What is left here is what qualifies the screen
+  // below: which campus, which term, which language.
+  const { branches, branch, setBranch, terms, term, setTerm } = useTenant();
   const t = useStrings();
   const language = useLanguage();
 
@@ -433,35 +436,20 @@ function Header() {
       </div>
 
       {/*
-        The person and the way out, together on the right.
-        
-        These were two children of a space-between header alongside the campus
-        and term pickers, so the name floated in the middle of the bar with a
-        hole on either side. They are one group now: who you are, and how you
-        stop being them.
+        Three controls on the right, where there were five things.
+
+        The person used to be spelled out here in full - name, roles and
+        school slug - beside a bare Sign out button. That is the widest thing
+        in the header and the one nobody needs to read twice, so it is an
+        avatar now and the detail moved into the menu behind it. Sign out went
+        with it, which S1-WEB-20 only allowed on the condition that it is one
+        press away and visible without scrolling: the reason it was ever in
+        the open is a shared staffroom machine.
+
+        The language switch stays in the open. Somebody handed a laptop
+        mid-morning should not have to find a menu to read the screen.
       */}
       <div className="header-who">
-        <div className="header-user">
-          <span className="header-user-name">{user.name}</span>
-          <span className="header-user-role ais-type-section-label">
-            {user.roles.length ? user.roles.join(' · ') : t.shell.noRole}
-          </span>
-          <span className="header-user-school" title={school.slug}>
-            {school.slug}
-          </span>
-        </div>
-
-        {/*
-          Sign out belongs beside the name of the person signing out. On a
-          shared staffroom machine it is the most important control on the
-          page, and one buried in a menu is one nobody finds in the ten seconds
-          before the next teacher sits down.
-        */}
-        {/*
-          The language switch belongs where a person already is, not only on
-          the sign-in screen they saw once. Somebody handed a laptop mid-morning
-          should not have to sign out to read it.
-        */}
         <ThemeSwitch />
 
         {language ? (
@@ -473,11 +461,7 @@ function Header() {
           />
         ) : null}
 
-        {modules ? (
-          <button type="button" className="header-signout ais-type-meta" onClick={modules.signOut}>
-            {t.shell.signOut}
-          </button>
-        ) : null}
+        <ProfileMenu />
       </div>
     </header>
   );

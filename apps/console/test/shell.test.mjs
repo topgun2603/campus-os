@@ -148,16 +148,28 @@ test('the header shows the term, and says so when there are none', async () => {
   assert.match(noTerms, /data-disabled/);
 });
 
-test('the header names the person and what they are acting as', async () => {
+test('the header names the person, now on the control rather than in the bar', async () => {
+  /*
+   * This used to assert the name, the role and the slug as three lines of
+   * text in the header. S1-WEB-20 moved all three into a menu behind an
+   * avatar, because they were the widest thing in the bar and the thing
+   * nobody needs to read twice.
+   *
+   * What survives here is the part a string render can still see: the
+   * trigger, and the name on it. The menu's contents are portalled and are
+   * not in this document at all - the same gap the Select's option list has,
+   * for the same reason, and see profile.test.mjs for what is asserted about
+   * it instead.
+   */
   const html = await render();
-  assert.match(html, /Lakshmi Raghavan/);
-  assert.match(html, /principal/);
-  assert.match(html, /greenwood-public/);
-});
+  assert.match(html, /class="profile-trigger"/);
+  assert.match(html, /aria-label="Lakshmi Raghavan — account and sign out"/);
+  // The initials are what is actually drawn.
+  assert.match(html, /class="profile-avatar"[^>]*>LR</);
 
-test('somebody with no roles is said to have none rather than shown a blank', async () => {
-  const html = await render({}, { user: { id: 'u', name: 'New Starter', roles: [] } });
-  assert.match(html, /No role/);
+  // And the bar no longer spells any of it out.
+  assert.ok(!html.includes('header-user-name'));
+  assert.ok(!html.includes('header-user-school'));
 });
 
 // ----------------------------------------------------------------- context

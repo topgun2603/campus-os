@@ -82,6 +82,8 @@ export interface Strings {
     themeSystem: string;
     themeLight: string;
     themeDark: string;
+    /** The accessible name of the avatar. Carries the person, because on a shared machine that is the question. */
+    account: (name: string) => string;
   };
   nav: {
     pillars: Record<string, string>;
@@ -259,6 +261,7 @@ const en: Strings = {
     themeSystem: 'System',
     themeLight: 'Light',
     themeDark: 'Dark',
+    account: (name) => `${name} — account and sign out`,
   },
   nav: {
     pillars: {
@@ -471,6 +474,7 @@ const hi: Strings = {
     themeSystem: 'सिस्टम',
     themeLight: 'उजला',
     themeDark: 'गहरा',
+    account: (name) => `${name} — खाता और साइन आउट`,
   },
   nav: {
     pillars: {

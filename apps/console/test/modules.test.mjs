@@ -146,16 +146,27 @@ test('the gallery is not gated, because it is not a section of the product', asy
 
 // ------------------------------------------------------------- signing out
 
-test('sign out is beside the name of the person signing out', async () => {
-  // On a shared staffroom machine it is the most important control on the
-  // page, and one buried in a menu is one nobody finds in the ten seconds
-  // before the next teacher sits down.
+test('a session puts the way out one press away', async () => {
+  /*
+   * Sign out used to be a bare button in the header, for a stated reason: a
+   * shared staffroom machine where the next teacher sits down in ten
+   * seconds. S1-WEB-20 moved it into the profile menu on the condition that
+   * the reason still holds - one press, and visible without scrolling.
+   *
+   * The press is what can be checked from here. The trigger is in the
+   * document; the menu behind it is portalled, so its contents are not, and
+   * profile.test.mjs covers what can be said about them instead.
+   */
   const html = await render(modulesFor(['student_records']));
-  assert.match(html, /header-signout/);
-  assert.match(html, /Sign out/);
+  assert.match(html, /class="profile-trigger"/);
+  // The name of the control says where sign out went, so somebody hunting
+  // for it is told by the accessible name rather than having to open things.
+  assert.match(html, /aria-label="[^"]*sign out"/);
 });
 
-test('a shell with no session offers no sign out', async () => {
+test('a shell with no session offers no way out, because there is nothing to leave', async () => {
   const html = await render(null);
-  assert.ok(!html.includes('header-signout'));
+  // The avatar still renders - it is who you are, not whether you have a
+  // session - but nothing in the menu signs anybody out.
+  assert.ok(!html.includes('Sign out'));
 });

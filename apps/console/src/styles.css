@@ -487,45 +487,121 @@ body {
   min-width: 0;
 }
 
-.header-user {
+/* ---------------------------------------------------------- profile menu */
+
+/*
+ * The avatar is a button, and has to look like one.
+ *
+ * A circle of initials is the most easily mistaken thing in a header - every
+ * product has one and half of them do nothing. The ring, the hover and the
+ * focus outline are what say this is pressable, and the menu behind it now
+ * holds the only way to sign out, so being mistaken for decoration is not a
+ * cosmetic problem.
+ */
+.profile-trigger {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  min-width: 0;
-}
-
-.header-user-name {
-  font-size: 13.5px;
-  font-weight: var(--ais-weight-semibold);
-}
-
-.header-user-role,
-.header-user-school {
-  color: var(--ais-color-text-faint);
-}
-
-.header-user-school {
-  font-family: var(--ais-font-mono);
-  font-size: 10.5px;
-}
-
-/* Beside the name of the person signing out, not in a menu: on a shared
-   staffroom machine it is the most important control on the page. */
-.header-signout {
+  align-items: center;
+  justify-content: center;
+  /* 32px, matching the theme switch and the language picker beside it, so
+     the three read as one row of controls rather than three sizes. */
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 1px solid var(--ais-color-border-strong);
   border-radius: var(--ais-radius-pill);
   background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-secondary);
-  font-family: var(--ais-font-sans);
-  font-weight: var(--ais-weight-semibold);
-  min-height: 32px;
-  padding: 0 var(--ais-space-base);
   cursor: pointer;
   flex: none;
 }
 
-.header-signout:focus-visible {
+.profile-trigger:hover {
+  border-color: var(--ais-color-accent-indigo);
+}
+
+.profile-trigger:focus-visible {
   outline: 2px solid var(--ais-color-accent-indigo);
   outline-offset: 2px;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+  font-family: var(--ais-font-mono);
+  font-size: 11px;
+  font-weight: var(--ais-weight-semibold);
+  /* Two capitals in mono are wider than they look at this size. */
+  letter-spacing: -0.02em;
+}
+
+.profile-menu {
+  min-width: 220px;
+  padding: var(--ais-space-tight);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-raised);
+  z-index: 40;
+}
+
+/* Who, not a menu item. Making it selectable would put a focus stop on a
+   paragraph and have a screen reader offer it as an action. */
+.profile-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ais-space-tight);
+}
+
+.profile-who-name {
+  font-size: 13.5px;
+  font-weight: var(--ais-weight-semibold);
+  color: var(--ais-color-text-primary);
+}
+
+.profile-who-role {
+  color: var(--ais-color-text-muted);
+}
+
+.profile-who-school {
+  font-family: var(--ais-font-mono);
+  font-size: 10.5px;
+  color: var(--ais-color-text-faint);
+}
+
+.profile-rule {
+  height: 1px;
+  margin: var(--ais-space-tight) 0;
+  background: var(--ais-color-border-hairline);
+}
+
+/*
+ * Sign out. It left the header for this menu on one condition, which this
+ * rule is half of: a full-width target at the touch-target height, directly
+ * under the separator, so it is visible the instant the menu opens and can
+ * be hit without aiming. The other half is that the menu is one press away.
+ */
+.profile-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-tight);
+  border-radius: var(--ais-radius-chip);
+  color: var(--ais-color-text-secondary);
+  font-size: 13px;
+  font-weight: var(--ais-weight-semibold);
+  cursor: pointer;
+  /* Radix manages focus itself and draws the highlight below; a second ring
+     on top of it reads as two things being selected. */
+  outline: none;
+}
+
+.profile-item[data-highlighted] {
+  background: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
 }

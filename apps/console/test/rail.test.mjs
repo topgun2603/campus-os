@@ -137,7 +137,11 @@ test('the marker is decoration; aria-current is what says where you are', async 
 });
 
 test('a nav item is one tab stop, not two', async () => {
-  const html = await render();
+  // The rail, not the page: the header's profile trigger is a real <button>
+  // and carries tabindex="0" harmlessly, since a button is focusable anyway.
+  // Scoped after this assertion caught that instead of what it is about -
+  // the same over-reach as the svg check above, twice in one file.
+  const html = railOf(await render());
 
   /*
    * Framer adds tabIndex="0" to anything carrying whileTap so that a div used
