@@ -1,11 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import type { INestApplication, LoggerService } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ErrorReportingFilter } from './observability/error.filter';
 import { createLogger } from './observability/logger';
 import { requestIdMiddleware } from './observability/request-id.middleware';
+import { hopsAreValid, TRUST_PROXY_HOPS } from './observability/trust-proxy';
 
 /**
  * Builds the application without listening.
@@ -15,7 +17,40 @@ import { requestIdMiddleware } from './observability/request-id.middleware';
  * rather than a lookalike that could drift from what ships.
  */
 export async function createApp(logger: LoggerService = createLogger()): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, { logger });
+  /*
+   * Typed as the Express application it actually is.
+   *
+   * `INestApplication` has no `set`, because Nest does not assume an
+   * Express adapter. This one is Express - helmet is mounted below and
+   * `req.ip` is Express's - so the type says so rather than the code
+   * reaching through `getHttpAdapter().getInstance()` and losing every
+   * check on the way.
+   */
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger });
+
+  /*
+   * How far to believe X-Forwarded-For.
+   *
+   * Before anything reads `req.ip`, which is the audit trail's `ip`
+   * column and the enquiry throttle's key. Without this, `req.ip` is the
+   * socket peer - which behind the ALB is the load balancer, so every
+   * audit row in every deployment recorded the same private address and
+   * the five-per-hour enquiry limit applied to the whole platform at
+   * once rather than to one family.
+   *
+   * A count rather than `true`. Express's `true` trusts the leftmost
+   * entry in a header the client writes, so any caller could claim any
+   * address - and the trail would then record whatever an attacker
+   * typed, which is worse than recording a load balancer because it
+   * looks right.
+   */
+  if (!hopsAreValid(process.env)) {
+    new Logger('bootstrap').warn(
+      `TRUST_PROXY_HOPS=${process.env['TRUST_PROXY_HOPS']} is not a hop count between 0 and 8. ` +
+        'Trusting no proxy, so req.ip is the socket peer.',
+    );
+  }
+  app.set('trust proxy', TRUST_PROXY_HOPS);
 
   /*
    * The request id goes on before anything else, including helmet.

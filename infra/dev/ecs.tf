@@ -206,6 +206,28 @@ resource "aws_ecs_task_definition" "api" {
       { name = "PORT", value = "3000" },
       { name = "AWS_REGION", value = var.region },
       { name = "UPLOADS_BUCKET", value = aws_s3_bucket.uploads.bucket },
+
+      /*
+       * One hop: the load balancer, and nothing in front of it.
+       *
+       * The API works out a caller's address by walking X-Forwarded-For
+       * from the right and skipping exactly this many entries. Without
+       * it the address it sees is the socket peer, which here is the
+       * ALB - so every audit_event row recorded the load balancer, and
+       * the enquiry throttle's "five per hour per address" applied to
+       * the whole deployment at once.
+       *
+       * This number is the count of proxies that are ours, and it must
+       * go up only when one is actually added. Too high and a caller
+       * can put any address it likes into the audit trail by sending a
+       * header, which is worse than the bug it fixes: a trail that
+       * records an attacker's choice looks right, and one that records
+       * a load balancer obviously does not.
+       *
+       * If CloudFront is ever put in front of this ALB, it becomes 2 in
+       * the same commit that adds it.
+       */
+      { name = "TRUST_PROXY_HOPS", value = "1" },
     ]
 
     /*
