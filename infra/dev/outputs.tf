@@ -48,15 +48,49 @@ output "github_actions_role_arn" {
   value       = aws_iam_role.github_actions.arn
 }
 
+/*
+ * The network configuration, built once and used by both commands below.
+ *
+ * Assembled as a single string rather than with join(" ", [...]) across the
+ * shorthand, which is how the first version of this shipped a space after
+ * "subnets=[...]," - and the AWS CLI rejects the whole argument rather than
+ * ignoring the space.
+ */
+locals {
+  run_task_network = format(
+    "awsvpcConfiguration={subnets=[%s],securityGroups=[%s],assignPublicIp=ENABLED}",
+    join(",", [for s in aws_subnet.public : s.id]),
+    aws_security_group.api.id,
+  )
+}
+
 output "migrate_command" {
   description = "Run the migrations from inside the VPC. The database admits nothing else."
-  value = join(" ", [
-    "aws ecs run-task --cluster ${aws_ecs_cluster.main.name}",
-    "--task-definition ${aws_ecs_task_definition.migrate.family}",
-    "--launch-type FARGATE --network-configuration",
-    "'awsvpcConfiguration={subnets=[${join(",", [for s in aws_subnet.public : s.id])}],",
-    "securityGroups=[${aws_security_group.api.id}],assignPublicIp=ENABLED}'",
-  ])
+  value = format(
+    "aws ecs run-task --cluster %s --task-definition %s --launch-type FARGATE --network-configuration '%s'",
+    aws_ecs_cluster.main.name,
+    aws_ecs_task_definition.migrate.family,
+    local.run_task_network,
+  )
+}
+
+/*
+ * One API task, by hand, without touching api_desired_count.
+ *
+ * run-task starts a task that nothing restarts when it stops, which is what
+ * you want for looking at something. Raising desired_count on the service
+ * instead means the scheduler keeps it alive until you remember to put it
+ * back, and forgetting is how a development account quietly bills $9 a month
+ * forever.
+ */
+output "run_api_once_command" {
+  description = "Start a single API task to watch it run. Stop it with: aws ecs stop-task --cluster ... --task <arn>"
+  value = format(
+    "aws ecs run-task --cluster %s --task-definition %s --launch-type FARGATE --network-configuration '%s'",
+    aws_ecs_cluster.main.name,
+    aws_ecs_task_definition.api.family,
+    local.run_task_network,
+  )
 }
 
 output "running_tasks" {

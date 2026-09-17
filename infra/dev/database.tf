@@ -30,6 +30,35 @@ resource "random_password" "db" {
   override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
+/*
+ * The application's own password, which is not the master's.
+ *
+ * This existed locally from the first day - docker/postgres/init/01-roles.sql
+ * creates ai_school_app, and the README says plainly that the API connects as
+ * it "which is subject to row level security", because "connecting as
+ * postgres would silently bypass every tenant policy".
+ *
+ * On AWS it did not exist at all. The task definition injected the master URL
+ * as DATABASE_URL, so a running API would have connected as ai_school_root -
+ * the owner of every table, and a member of rds_superuser. Postgres exempts
+ * both from row level security. The API would have passed every
+ * tenant-isolation test in this repository while enforcing nothing, and the
+ * leak would have shown up the day a second school existed.
+ *
+ * Nothing had noticed because api_desired_count is 0 and no task has ever
+ * started. It is the most serious thing building the image found, and it is
+ * the reason the first non-negotiable says RLS is the floor rather than a
+ * layer.
+ *
+ * No special characters: this one goes into a URL that both Terraform and a
+ * Node connection string parser have to agree about, and the master password
+ * above already demonstrates how much escaping that invites.
+ */
+resource "random_password" "app" {
+  length  = 40
+  special = false
+}
+
 resource "aws_secretsmanager_secret" "db" {
   name        = "${local.name}/database"
   description = "Postgres master credentials and connection string for ${local.name}."
@@ -61,15 +90,82 @@ resource "aws_secretsmanager_secret_version" "db" {
     host     = aws_db_instance.main.address
     port     = aws_db_instance.main.port
     database = aws_db_instance.main.db_name
+    /*
+     * sslmode=verify-full, and it is written out rather than left implicit.
+     *
+     * Without it the first real connection is refused - "no pg_hba.conf entry
+     * for host ..., no encryption" - because RDS requires TLS and node-postgres
+     * offers a plaintext connection unless the URL says otherwise. Nothing
+     * locally can find that: the Postgres in compose.yaml accepts plaintext.
+     *
+     * Not `require`, which also works today. pg 8.23 treats require as an
+     * alias for verify-full and warns that in pg 9 it will adopt libpq
+     * semantics, where require means "encrypt but do not check who you are
+     * talking to". A connection string that silently downgrades from
+     * authenticated to merely encrypted on a dependency bump is exactly the
+     * change nobody reviews, so the strong mode is named rather than relied
+     * upon.
+     *
+     * sslrootcert points at the bundle the Dockerfile fetches.
+     *
+     * It was left out at first on the reasoning that RDS certificates chain
+     * to Amazon Root CA 1, which Node already trusts. That is wrong for the
+     * default CA: rds-ca-rsa2048-g1 chains to "Amazon RDS Root 2019 CA", a
+     * private root in nobody's trust store, and the connection fails with
+     * "self-signed certificate in certificate chain" - TLS established, chain
+     * unverifiable. The global bundle covers every region and both key
+     * algorithms.
+     */
     url = format(
-      "postgresql://%s:%s@%s:%d/%s",
+      "postgresql://%s:%s@%s:%d/%s?%s",
       aws_db_instance.main.username,
       urlencode(random_password.db.result),
       aws_db_instance.main.address,
       aws_db_instance.main.port,
       aws_db_instance.main.db_name,
+      local.db_ssl,
+    )
+
+    /*
+     * What the API connects as, and the reason there are two of these.
+     *
+     * `url` above is the master: the owner of every table and a member of
+     * rds_superuser, which Postgres exempts from row level security. It is
+     * for migrations, which need DDL, and for nothing else.
+     *
+     * `app_url` is ai_school_app, which owns nothing and is subject to every
+     * policy. The API gets this one. Handing it `url` - which is what the
+     * task definition did until S1-INF-08 was verified - would mean an API
+     * that passes every tenant-isolation test in this repository while
+     * enforcing none of them.
+     *
+     * The password here is the one `ai-school-migrate bootstrap` sets on the
+     * role, from app_password below, so the two cannot disagree.
+     */
+    app_username = "ai_school_app"
+    app_password = random_password.app.result
+    app_url = format(
+      "postgresql://%s:%s@%s:%d/%s?%s",
+      "ai_school_app",
+      urlencode(random_password.app.result),
+      aws_db_instance.main.address,
+      aws_db_instance.main.port,
+      aws_db_instance.main.db_name,
+      local.db_ssl,
     )
   })
+}
+
+/*
+ * The TLS half of both URLs, written once.
+ *
+ * Two connection strings that differ in their sslmode is a way to have the
+ * migrator verify the server and the API not, which is the kind of asymmetry
+ * nobody would choose and somebody would eventually introduce by editing one
+ * line.
+ */
+locals {
+  db_ssl = "sslmode=verify-full&sslrootcert=/app/rds-ca.pem"
 }
 
 resource "aws_db_instance" "main" {

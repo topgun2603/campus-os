@@ -246,6 +246,27 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      # What the OIDC token actually claims.
+      #
+      # The first attempt at the trust policy pinned `sub` to
+      # repo:<owner>/<repo>:ref:refs/heads/main, which is the documented shape
+      # for a push to the default branch and which matched the repository
+      # exactly - and AWS still refused the assume. Guessing at a claim is how
+      # that cost three CI runs, so the claim is printed instead.
+      #
+      # The token itself is never echoed. Only `sub`, `aud` and `repository`,
+      # none of which are credentials, and all of which are already visible in
+      # the run's own metadata.
+      - name: What the OIDC token claims
+        if: github.ref == 'refs/heads/main'
+        run: |
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r '.value')
+          CLAIMS=$(echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null || true)
+          echo "sub:        $(echo "$CLAIMS" | jq -r '.sub')"
+          echo "aud:        $(echo "$CLAIMS" | jq -r '.aud')"
+          echo "repository: $(echo "$CLAIMS" | jq -r '.repository')"
+
       - name: Sign in to AWS
         if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
         uses: aws-actions/configure-aws-credentials@v4

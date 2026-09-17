@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
 import { migrate, status, MigrationError } from './index.js';
+import { bootstrap } from './bootstrap.js';
 
 /**
  * Migrations connect as the owner, which the running application deliberately
@@ -40,7 +41,41 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (command !== 'up') fail(`Unknown command "${command}". Use "up" or "status".`);
+  /*
+   * Creates the role the API connects as, then applies the migrations.
+   *
+   * One command rather than two, because the order is not optional and the
+   * migrations grant table privileges to a role that has to exist first. On a
+   * laptop this is already done - docker/postgres/init/01-roles.sql runs when
+   * the data directory is created - so `up` on its own stays the everyday
+   * command and this is what a managed database needs.
+   */
+  if (command === 'bootstrap') {
+    const appPassword = process.env['APP_DATABASE_PASSWORD'];
+    if (!appPassword) {
+      fail(
+        'APP_DATABASE_PASSWORD is not set. It is the password ai_school_app will ' +
+          'authenticate with, and the API reads the matching URL from the same secret.',
+      );
+    }
+
+    const { created } = await bootstrap({ databaseUrl: url, appPassword });
+    process.stdout.write(
+      `\n  ai_school_app ${created ? 'created' : 'already existed, password and grants reapplied'}\n`,
+    );
+
+    const result = await migrate({ databaseUrl: url, dir });
+    process.stdout.write('\n');
+    for (const m of result.applied) process.stdout.write(`  applied  ${m.version}  ${m.name}\n`);
+    process.stdout.write(
+      `\n  ${result.applied.length} applied, ${result.alreadyApplied} already there.\n\n`,
+    );
+    return;
+  }
+
+  if (command !== 'up') {
+    fail(`Unknown command "${command}". Use "up", "status" or "bootstrap".`);
+  }
 
   const result = await migrate({ databaseUrl: url, dir });
   if (!result.applied.length) {

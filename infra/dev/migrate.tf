@@ -62,18 +62,43 @@ resource "aws_ecs_task_definition" "migrate" {
     image     = "${aws_ecr_repository.api.repository_url}:latest"
     essential = true
 
-    # The other entry point in the same image. Dockerfile explains why they
-    # are not two images.
-    command = ["node", "migrate/dist/cli.js", "up"]
+    /*
+     * bootstrap, not up.
+     *
+     * It creates ai_school_app with the password the API's own URL carries,
+     * grants it what the migrations are about to need, and then applies the
+     * migrations - in that order, which is not optional, because the
+     * migrations grant table privileges to a role that has to exist first.
+     *
+     * On a laptop the role is already there: Postgres runs
+     * docker/postgres/init/01-roles.sql once when the data directory is
+     * created. RDS has no equivalent and arrives with only a master user,
+     * which is why `up` alone failed here with `role "ai_school_app" does
+     * not exist` and why this command exists at all.
+     *
+     * Idempotent, so running it again on a database that already has the
+     * role reapplies the password and the grants and moves on.
+     */
+    command = ["node", "migrate/dist/cli.js", "bootstrap"]
 
     environment = [
       { name = "NODE_ENV", value = "production" },
     ]
 
-    secrets = [{
-      name      = "DATABASE_MIGRATION_URL"
-      valueFrom = "${aws_secretsmanager_secret.db.arn}:url::"
-    }]
+    secrets = [
+      {
+        # The master credential. This is the one connection that may be the
+        # owner, because DDL needs it.
+        name      = "DATABASE_MIGRATION_URL"
+        valueFrom = "${aws_secretsmanager_secret.db.arn}:url::"
+      },
+      {
+        # What the role will authenticate with. The same value is inside the
+        # app_url the API is given, so the two cannot disagree.
+        name      = "APP_DATABASE_PASSWORD"
+        valueFrom = "${aws_secretsmanager_secret.db.arn}:app_password::"
+      },
+    ]
 
     logConfiguration = {
       logDriver = "awslogs"

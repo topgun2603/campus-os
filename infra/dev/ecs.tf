@@ -224,8 +224,22 @@ resource "aws_ecs_task_definition" "api" {
      */
     secrets = [
       {
+        /*
+         * app_url, not url.
+         *
+         * url is the master credential: the owner of every table and a
+         * member of rds_superuser, both of which Postgres exempts from row
+         * level security. This task definition injected it until S1-INF-08
+         * was actually verified, which would have given the API a connection
+         * that passes every tenant-isolation test in this repository while
+         * enforcing none of them - and the leak would only appear once a
+         * second school existed.
+         *
+         * See database.tf. The role is created by the migrate task's
+         * bootstrap command with the matching password.
+         */
         name      = "DATABASE_URL"
-        valueFrom = "${aws_secretsmanager_secret.db.arn}:url::"
+        valueFrom = "${aws_secretsmanager_secret.db.arn}:app_url::"
       },
       {
         name      = "AUTH_JWT_PRIVATE_KEY"

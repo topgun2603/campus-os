@@ -66,6 +66,24 @@ RUN pnpm --filter @ai-school/migrate build \
 RUN pnpm --filter @ai-school/api --prod deploy /out/api \
  && pnpm --filter @ai-school/migrate --prod deploy /out/migrate
 
+# The RDS certificate authority.
+#
+# Fetched here rather than assumed, because the assumption was wrong. RDS
+# instances issued under the default rds-ca-rsa2048-g1 chain to "Amazon RDS
+# Root 2019 CA", which is a private root and is NOT in Node's bundled trust
+# store. Connecting with sslmode=verify-full and nothing else fails with
+# "self-signed certificate in certificate chain" - TLS is happening, the chain
+# just cannot be verified.
+#
+# The global bundle covers every region and both key algorithms, so this
+# survives a region change and a rotation to the ECC roots.
+#
+# Downloaded at build time, so a build depends on this URL being reachable.
+# The alternative is committing a certificate bundle and remembering to
+# refresh it, and an expired bundle nobody noticed is a worse failure than a
+# build that cannot reach AWS.
+ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /out/rds-ca.pem
+
 # ------------------------------------------------------------------ runtime
 FROM base AS runtime
 
@@ -85,6 +103,9 @@ COPY --from=build --chown=node:node /out/migrate ./migrate
 # directory, which is /app, so this path is the default and needs no
 # environment variable.
 COPY --from=build --chown=node:node /repo/db/migrations ./db/migrations
+
+# The path DATABASE_URL's sslrootcert points at. See database.tf.
+COPY --from=build --chown=node:node /out/rds-ca.pem ./rds-ca.pem
 
 # Not root. A container that does not need to write anywhere has no business
 # being able to.
