@@ -1,0 +1,335 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
+
+/**
+ * Issuing certificates over HTTP.
+ *
+ * The register's invariants are S2-DAT-05's and are tested there. What is
+ * worth testing here is that the endpoint allocates the number inside the
+ * transaction that writes the row - so a failed issue returns it - and that
+ * the document is escaped, because particulars is jsonb a school fills in
+ * and it ends up in markup.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+
+const dbName = `ai_school_cert_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const ownerUrl = new URL(ADMIN);
+ownerUrl.pathname = `/${dbName}`;
+const appUrl = new URL(ownerUrl.toString());
+appUrl.username = 'ai_school_app';
+appUrl.password = 'ai_school_dev';
+
+const PASSWORD = 'a perfectly ordinary passphrase';
+
+let owner;
+let app;
+let base;
+const token = {};
+const id = {};
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+  await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+
+  owner = new pg.Client({ connectionString: ownerUrl.toString() });
+  await owner.connect();
+
+  process.env.DATABASE_URL = appUrl.toString();
+  process.env.NODE_ENV = 'test';
+
+  await buildSchool();
+
+  const { createApp } = await import('../dist/app.factory.js');
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  base = await app.getUrl();
+
+  for (const who of ['clerk', 'reader']) {
+    token[who] = await signIn(`${who.toLowerCase()}@cert.example`);
+  }
+});
+
+test.after(async () => {
+  await app?.close();
+  await owner?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+async function signIn(email) {
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: 'cert-school', email, password: PASSWORD }),
+  });
+  const body = await response.text();
+  assert.equal(response.status, 200, body);
+  return JSON.parse(body).accessToken;
+}
+
+const call = async (method, path, who, payload) => {
+  const response = await fetch(`${base}/v1/${path}`, {
+    method,
+    headers: {
+      ...(who ? { authorization: `Bearer ${token[who]}` } : {}),
+      ...(payload ? { 'content-type': 'application/json' } : {}),
+    },
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  });
+  const text = await response.text();
+  const type = response.headers.get('content-type') ?? '';
+  return {
+    status: response.status,
+    type,
+    text,
+    body: type.includes('json') && text ? JSON.parse(text) : null,
+    disposition: response.headers.get('content-disposition'),
+  };
+};
+const get = (p, w) => call('GET', p, w);
+const post = (p, w, b) => call('POST', p, w, b);
+
+async function buildSchool() {
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('cert-school', 'Greenwood Public School') RETURNING id",
+  );
+  id.tenant = t.rows[0].id;
+
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Anna Nagar Campus') RETURNING id",
+    [id.tenant],
+  );
+  id.branch = b.rows[0].id;
+
+  const s = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status)
+     VALUES ($1, $2, 'ADM-77', 'Aarav & Sons Sharma', 'enrolled') RETURNING id`,
+    [id.tenant, id.branch],
+  );
+  id.student = s.rows[0].id;
+
+  const ty = await owner.query(
+    `INSERT INTO certificate_type (tenant_id, key, name, code, on_leaving)
+     VALUES ($1, 'transfer', 'Transfer Certificate', 'TC', true) RETURNING id`,
+    [id.tenant],
+  );
+  id.type = ty.rows[0].id;
+
+  const untyped = await owner.query(
+    `INSERT INTO certificate_type (tenant_id, key, name, code)
+     VALUES ($1, 'bonafide', 'Bonafide Certificate', 'BC') RETURNING id`,
+    [id.tenant],
+  );
+  id.bonafide = untyped.rows[0].id;
+
+  // A series for the transfer certificate only: the bonafide one has none,
+  // which is the case the endpoint has to explain rather than invent.
+  await owner.query(
+    `INSERT INTO certificate_series (tenant_id, branch_id, type_id, period, prefix)
+     VALUES ($1, $2, $3, '2026-27', 'GPS')`,
+    [id.tenant, id.branch, id.type],
+  );
+
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), {
+    send: () => Promise.resolve(),
+  });
+
+  const user = async (key) => {
+    const { rows } = await owner.query(
+      'INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, $4) RETURNING id',
+      [id.tenant, key, `${key.toLowerCase()}@cert.example`, 'active'],
+    );
+    await auth.setPassword(id.tenant, rows[0].id, PASSWORD);
+    return rows[0].id;
+  };
+  const people = { clerk: await user('clerk'), reader: await user('reader') };
+
+  const role = async (key) => {
+    const { rows } = await owner.query(
+      'INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id',
+      [id.tenant, key],
+    );
+    return rows[0].id;
+  };
+  const roles = { clerk: await role('clerk'), reader: await role('reader') };
+
+  const cell = (roleId, level) =>
+    owner.query(
+      'INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, $3, $4, NULL)',
+      [id.tenant, roleId, 'student_records', level],
+    );
+  await cell(roles.clerk, 'W');
+  await cell(roles.reader, 'R');
+
+  const grant = (userId, roleId) =>
+    owner.query(
+      'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)',
+      [id.tenant, userId, roleId],
+    );
+  await grant(people.clerk, roles.clerk);
+  await grant(people.reader, roles.reader);
+}
+
+const issue = (over = {}) =>
+  post('certificates', 'clerk', {
+    studentId: id.student,
+    typeId: id.type,
+    period: '2026-27',
+    ...over,
+  });
+
+// ------------------------------------------------------------ the number
+
+test('the first certificate takes number one from its series', async () => {
+  const { status, body } = await issue({ particulars: { class: 'Grade 8 A' } });
+  assert.equal(status, 201);
+  assert.equal(body.serial, 1);
+  assert.equal(body.number, 'GPS/TC/2026-27/0001');
+  id.first = body.id;
+});
+
+test('numbers run consecutively across issues', async () => {
+  const second = await issue();
+  assert.equal(second.body.serial, 2);
+});
+
+test('a failed issue does not burn a number', async () => {
+  /*
+   * The number is allocated inside the same transaction that writes the
+   * row, so a failure returns it. Here the failure is a student that does
+   * not exist, which is refused before the allocation - and then the next
+   * real issue takes the number that was next all along.
+   */
+  const before = await issue();
+  const failed = await issue({ studentId: randomUUID() });
+  assert.equal(failed.status, 404);
+
+  const after = await issue();
+  assert.equal(after.body.serial, before.body.serial + 1);
+});
+
+test('a type with no series for that year is explained, not invented', async () => {
+  // The prefix and the width are decisions a school makes. An API that
+  // guessed them would put a made-up format on a legal-ish document.
+  const { status, body } = await issue({ typeId: id.bonafide });
+  assert.equal(status, 422);
+  assert.match(body.message, /No certificate series/);
+});
+
+// ---------------------------------------------------------- cancellation
+
+test('cancelling keeps the number and records why', async () => {
+  const { status, body } = await post(`certificates/${id.first}/cancel`, 'clerk', {
+    reason: 'Issued to the wrong child',
+  });
+  assert.equal(status, 201);
+  assert.equal(body.cancelled, true);
+  assert.equal(body.cancelledReason, 'Issued to the wrong child');
+  // Still numbered GPS/TC/2026-27/0001: never skipped and never reused.
+  assert.equal(body.number, 'GPS/TC/2026-27/0001');
+});
+
+test('cancelling twice is a 409', async () => {
+  const { status } = await post(`certificates/${id.first}/cancel`, 'clerk', { reason: 'again' });
+  assert.equal(status, 409);
+});
+
+test('a cancelled certificate is still listed, with its reason', async () => {
+  const { body } = await get('certificates', 'reader');
+  const row = body.find((c) => c.id === id.first);
+  assert.ok(row, 'a cancelled certificate vanished from the register');
+  assert.equal(row.cancelled, true);
+});
+
+// ------------------------------------------------------------ the paper
+
+test('the document renders as HTML and carries the number', async () => {
+  const { status, type, text, disposition } = await get(
+    `certificates/${id.first}/document`,
+    'reader',
+  );
+  assert.equal(status, 200);
+  assert.match(type, /text\/html/);
+  assert.match(text, /GPS\/TC\/2026-27\/0001/);
+  assert.match(text, /Greenwood Public School/);
+  assert.match(text, /Transfer Certificate/);
+  // Inline: a clerk checking a certificate wants to look at it.
+  assert.match(disposition, /^inline;/);
+});
+
+test('a cancelled certificate still renders, and says so', async () => {
+  // It has to: somebody is holding the paper and needs to match it to a
+  // record. Refusing would leave them with a document and no way to check.
+  const { text } = await get(`certificates/${id.first}/document`, 'reader');
+  assert.match(text, /CANCELLED/);
+});
+
+test('particulars are escaped, because a school types them', async () => {
+  /*
+   * particulars is jsonb and goes into markup. A child's name with an
+   * ampersand is ordinary; a value pasted from a web page is how a script
+   * tag gets there.
+   */
+  const issued = await issue({
+    particulars: { purpose: '<script>alert(1)</script>', note: 'Fees & dues cleared' },
+  });
+  const { text } = await get(`certificates/${issued.body.id}/document`, 'reader');
+
+  assert.ok(!text.includes('<script>alert(1)</script>'), 'a script tag reached the document');
+  assert.match(text, /&lt;script&gt;/);
+  // And the student's own name, which genuinely contains an ampersand.
+  assert.match(text, /Aarav &amp; Sons Sharma/);
+});
+
+test('the particulars keys are set as words, not as identifiers', async () => {
+  const issued = await issue({ particulars: { dateOfLeaving: '2026-03-31' } });
+  const { text } = await get(`certificates/${issued.body.id}/document`, 'reader');
+  assert.match(text, /Date of leaving/);
+});
+
+test('asking for a PDF says why it cannot, rather than pretending', async () => {
+  /*
+   * This image ships no browser: Chromium is about 400MB on top of a 449MB
+   * image and a second process competing for the task's 512MB. The answer
+   * is a 501 with a sentence, not an HTML file with a .pdf name on it.
+   */
+  const issued = await issue();
+  const { status, body } = await get(`certificates/${issued.body.id}/document?format=pdf`, 'reader');
+
+  assert.equal(status, 501);
+  assert.match(body.message, /render service/);
+});
+
+// ------------------------------------------------------------ permission
+
+test('issuing needs write; reading the register needs only read', async () => {
+  const refused = await post('certificates', 'reader', {
+    studentId: id.student,
+    typeId: id.type,
+    period: '2026-27',
+  });
+  assert.equal(refused.status, 403);
+
+  assert.equal((await get('certificates', 'reader')).status, 200);
+});
+
+test('no token reaches none of it', async () => {
+  assert.equal((await get('certificates', null)).status, 401);
+  assert.equal((await get(`certificates/${id.first}/document`, null)).status, 401);
+});

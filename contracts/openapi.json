@@ -504,6 +504,71 @@
         ],
         "type": "object"
       },
+      "CancelCertificate": {
+        "properties": {
+          "reason": {
+            "example": "Issued to the wrong child",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "CertificateSummary": {
+        "properties": {
+          "cancelled": {
+            "description": "A cancelled certificate keeps its number and is never deleted, so the paper somebody is holding still matches a row.",
+            "example": false,
+            "type": "boolean"
+          },
+          "cancelledReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedOn": {
+            "example": "2026-04-18",
+            "type": "string"
+          },
+          "number": {
+            "example": "GPS/TC/2026-27/0042",
+            "type": "string"
+          },
+          "serial": {
+            "example": 42,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Aarav Sharma",
+            "type": "string"
+          },
+          "typeName": {
+            "example": "Transfer certificate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "serial",
+          "typeName",
+          "studentId",
+          "studentName",
+          "issuedOn",
+          "cancelled"
+        ],
+        "type": "object"
+      },
       "ClassList": {
         "properties": {
           "items": {
@@ -908,6 +973,45 @@
           "status",
           "version",
           "uptimeSeconds"
+        ],
+        "type": "object"
+      },
+      "IssueCertificate": {
+        "properties": {
+          "particulars": {
+            "additionalProperties": true,
+            "description": "What the certificate says, snapshotted. A bonafide certificate states the class the child was in on the day it was issued; reading that from the student row later would reprint a different document, because the child has been promoted.",
+            "example": {
+              "class": "Grade 8 A",
+              "purpose": "Passport application"
+            },
+            "type": "object"
+          },
+          "period": {
+            "description": "The academic year whose series numbers this one.",
+            "example": "2026-27",
+            "maxLength": 16,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supersedesId": {
+            "description": "The certificate this one replaces, when a school reissues.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "typeId": {
+            "description": "The certificate type, and so the series.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "typeId",
+          "period"
         ],
         "type": "object"
       },
@@ -2917,6 +3021,195 @@
         "summary": "Exchange a refresh token for a new pair",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/certificates": {
+      "get": {
+        "description": "Cancelled certificates are listed too, with their reason. They keep their numbers and are never deleted, so the paper somebody is holding still matches a row.",
+        "operationId": "listCertificates",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "typeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertificateSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The register, newest first",
+        "tags": [
+          "certificates"
+        ]
+      },
+      "post": {
+        "description": "The number is allocated inside the same transaction that writes the certificate, so a failure returns it rather than burning it - which is the whole reason the series is a counter row and not a sequence. A school with no series for the year is told so rather than having one invented: the prefix and the width are its decisions.",
+        "operationId": "issueCertificate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCertificate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "No series for that year at that campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Issue one, taking the next number in its series",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/v1/certificates/{id}/cancel": {
+      "post": {
+        "description": "The only way to undo an issue: the application has no DELETE on this table at all. Numbers are never skipped and never reused, which is what makes the register answerable.",
+        "operationId": "cancelCertificate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelCertificate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already cancelled."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Cancel one, keeping its number",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/v1/certificates/{id}/document": {
+      "get": {
+        "description": "HTML by default and it is the real document - the same markup a browser would print. PDF needs Chromium, which this image does not ship: a browser is about 400MB on top of a 449MB image and a second process competing for the task’s 512MB. Asking for PDF without it answers 501 with a sentence rather than pretending.",
+        "operationId": "renderCertificate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "PDF needs a browser, which this image does not ship - it answers 501 with a sentence rather than pretending. The HTML is the same document and prints.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "enum": [
+                "html",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to student records."
+          },
+          "501": {
+            "description": "PDF rendering is not available in this deployment."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The document, as HTML or PDF",
+        "tags": [
+          "certificates"
         ]
       }
     },

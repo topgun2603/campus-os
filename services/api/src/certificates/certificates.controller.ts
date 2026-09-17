@@ -1,0 +1,150 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotImplementedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { currentContext } from '../database/tenant-context';
+import { RequirePermission } from '../authz/permission.decorator';
+import type { AccessTokenClaims } from '../auth/tokens.service';
+import { CertificatesService } from './certificates.service';
+import {
+  CancelCertificate,
+  CertificateQuery,
+  CertificateSummary,
+  IssueCertificate,
+  RenderQuery,
+} from './certificates.dto';
+
+/**
+ * Certificates.
+ *
+ * Gated on student_records: a certificate states facts about a child from
+ * the child's record, and whoever may read the record is who may say what
+ * it contains. Issuing is W, because issuing one consumes a number from a
+ * register that can never skip and never reuse.
+ */
+@ApiTags('certificates')
+@Controller({ path: 'certificates', version: '1' })
+export class CertificatesController {
+  constructor(private readonly certificates: CertificatesService) {}
+
+  @Get()
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listCertificates',
+    summary: 'The register, newest first',
+    description:
+      'Cancelled certificates are listed too, with their reason. They keep their ' +
+      'numbers and are never deleted, so the paper somebody is holding still matches a ' +
+      'row.',
+  })
+  @ApiOkResponse({ type: [CertificateSummary] })
+  list(@Query() query: CertificateQuery, @Req() request: Request): Promise<CertificateSummary[]> {
+    const { tenantId } = who(request);
+    return this.certificates.list(tenantId, query);
+  }
+
+  @Post()
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'issueCertificate',
+    summary: 'Issue one, taking the next number in its series',
+    description:
+      'The number is allocated inside the same transaction that writes the ' +
+      'certificate, so a failure returns it rather than burning it - which is the whole ' +
+      'reason the series is a counter row and not a sequence. A school with no series ' +
+      'for the year is told so rather than having one invented: the prefix and the ' +
+      'width are its decisions.',
+  })
+  @ApiOkResponse({ type: CertificateSummary })
+  @ApiUnprocessableEntityResponse({ description: 'No series for that year at that campus.' })
+  issue(@Body() body: IssueCertificate, @Req() request: Request): Promise<CertificateSummary> {
+    const { name } = who(request);
+    return this.certificates.issue(body, name);
+  }
+
+  @Post(':id/cancel')
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'cancelCertificate',
+    summary: 'Cancel one, keeping its number',
+    description:
+      'The only way to undo an issue: the application has no DELETE on this table at ' +
+      'all. Numbers are never skipped and never reused, which is what makes the ' +
+      'register answerable.',
+  })
+  @ApiOkResponse({ type: CertificateSummary })
+  @ApiConflictResponse({ description: 'Already cancelled.' })
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CancelCertificate,
+  ): Promise<CertificateSummary> {
+    return this.certificates.cancel(id, body);
+  }
+
+  @Get(':id/document')
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/html', 'application/pdf')
+  @ApiOperation({
+    operationId: 'renderCertificate',
+    summary: 'The document, as HTML or PDF',
+    description:
+      'HTML by default and it is the real document - the same markup a browser would ' +
+      'print. PDF needs Chromium, which this image does not ship: a browser is about ' +
+      '400MB on top of a 449MB image and a second process competing for the task’s ' +
+      '512MB. Asking for PDF without it answers 501 with a sentence rather than ' +
+      'pretending.',
+  })
+  @ApiNotImplementedResponse({ description: 'PDF rendering is not available in this deployment.' })
+  @ApiForbiddenResponse({ description: 'No read access to student records.' })
+  async document(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: RenderQuery,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { tenantId } = who(request);
+    const doc = await this.certificates.render(tenantId, id, query.format ?? 'html');
+
+    response.setHeader('content-type', doc.contentType);
+    /*
+     * inline, not attachment.
+     *
+     * A clerk checking a certificate wants to look at it; a download that
+     * lands in a folder and has to be opened is a worse version of the same
+     * thing. The filename is still there for when they do save it.
+     */
+    response.setHeader('content-disposition', `inline; filename="${doc.filename}"`);
+    response.send(doc.body);
+  }
+}
+
+function who(request: Request): { tenantId: string; userId: string; name: string | undefined } {
+  const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+  const context = currentContext();
+  if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+  return { tenantId: context.tenantId, userId: claims.sub, name: context.actorLabel };
+}
