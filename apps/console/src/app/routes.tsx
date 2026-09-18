@@ -19,7 +19,7 @@ import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api, baseUrl, ensureSession } from '../auth/session.js';
-import { InkPanel, NoPermissionState } from '../components/index.js';
+import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
 
@@ -102,21 +102,20 @@ export const rootRoute = createRootRoute({
   notFoundComponent: () => <NotFound />,
 });
 
+/**
+ * No context column here, deliberately.
+ *
+ * The column is real - `layout.contextColumn` reserves 280-330px of it for
+ * live, AI or approval content, and AppShell takes it as an optional prop. What
+ * was wrong was the root supplying one for every screen: a records table has no
+ * telemetry, no AI output and no approvals, and was giving up a third of a
+ * column to say so. A screen that has something to put there passes its own.
+ */
 function Shell() {
   return (
-    <AppShell awaiting={{ Exams: 3, Invoices: 12 }} context={<ContextColumn />}>
+    <AppShell awaiting={{ Exams: 3, Invoices: 12 }}>
       <Outlet />
     </AppShell>
-  );
-}
-
-function ContextColumn() {
-  return (
-    <InkPanel kind="platform" title="Console" action="Gallery →">
-      <p className="ais-type-body" style={{ margin: 0 }}>
-        Two screens exist so far. The rest of the rail says which item builds it.
-      </p>
-    </InkPanel>
   );
 }
 

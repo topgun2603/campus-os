@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 53 items, 131 engineer-days
+Weeks 0-4 - 54 items, 132 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -85,6 +85,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 | `S1-WEB-19` | WEB | 1 | The rail toggle sits beside the school, not on the line under it | S1-WEB-17 |
 | `S1-WEB-20` | WEB | 1 | The person in the header is a profile menu, and sign out lives inside it | S1-WEB-16 |
 | `S1-WEB-21` | WEB | 2 | Students: a grid beside the table, and class and section as separate filters | S1-WEB-15, S1-WEB-16 |
+| `S1-WEB-22` | WEB | 1 | Drop the placeholder context column from the root route | S1-WEB-01 |
 
 ## Slice 2 - Money & records
 
