@@ -39,32 +39,124 @@
   padding: 0 var(--ais-space-tight);
 }
 
+/* The whole register, always, however the list below is narrowed. */
 .register-counts {
   display: flex;
+  align-items: center;
   gap: var(--ais-space-tight);
   flex-wrap: wrap;
 }
 
-.register-list {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  overflow: hidden;
+/* Appears only while something is narrowing the list, so the way back is
+   beside the counts it is contradicting. */
+.register-clear {
+  border: 0;
+  background: none;
+  color: var(--ais-color-accent-indigo);
+  font: inherit;
+  font-size: var(--ais-type-meta-size);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: var(--ais-radius-chip);
 }
 
-.register-row {
+.register-clear:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.register-filters {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ais-space-base);
-  min-height: var(--ais-layout-touch-target);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  gap: var(--ais-space-tight);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.register-search-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-pill);
   background: var(--ais-color-surface-card);
-  border-bottom: 1px solid var(--ais-color-border-hairline);
+  color: var(--ais-color-text-primary);
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  min-width: 240px;
+  font: inherit;
+}
+
+.register-search-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.register-none {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+/* The mark column takes its natural width; the name takes the rest. */
+.register .table td:last-child,
+.register .table th:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* A long name wraps rather than widening the column. */
+.register-name > span {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * On a phone the row stacks: the name, then the three buttons under it.
+ *
+ * At 420px "Anaya Mukhopadhyay" pushed "Late" off the side, and the
+ * table's horizontal scroll meant a teacher had to swipe sideways to
+ * mark a child late and swipe back to read the next name. On a screen
+ * used one-handed at a doorway that is the whole task made worse.
+ *
+ * Two narrower fixes were tried and are recorded so they are not tried
+ * again. `max-width: 0` on the name cell is the usual trick for a
+ * shrinkable column and is ignored under automatic table layout.
+ * Letting the buttons wrap inside a `width: 1%` cell collapses the
+ * column to its narrowest and stacks them one per line, still clipped.
+ *
+ * So the cells become blocks, which is the layout the register had
+ * before it was a table, and the one that fits a thumb. The header row
+ * goes with them - a two-column header is meaningless once the columns
+ * are stacked - which does cost sorting at this width. The trade is
+ * deliberate: sorting is a review tool for a desk, and reaching every
+ * child's three buttons is the job this screen exists for.
+ */
+@media (max-width: 620px) {
+  .register .table thead {
+    display: none;
+  }
+
+  .register .table,
+  .register .table tbody,
+  .register .table tr {
+    display: block;
+    width: 100%;
+  }
+
+  .register .table tr {
+    border-bottom: 1px solid var(--ais-color-border-hairline);
+    padding: var(--ais-space-tight) 0;
+  }
+
+  .register .table td,
+  .register .table td:first-child,
+  .register .table td:last-child {
+    display: block;
+    width: auto;
+    max-width: none;
+    white-space: normal;
+    border-bottom: 0;
+    padding: 2px var(--ais-space-base);
+  }
+
+  .register-toggle {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
 }
 
 .register-name {

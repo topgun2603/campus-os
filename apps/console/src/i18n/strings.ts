@@ -382,6 +382,16 @@ export interface Strings {
     statePresent: string;
     stateAbsent: string;
     stateLate: string;
+    colStudent: string;
+    colMark: string;
+    search: string;
+    showing: string;
+    everybody: string;
+    /** The three marks as words, keyed by the state. */
+    stateName: Record<string, string>;
+    showEveryone: string;
+    noneMatch: string;
+    sendingAll: (n: number) => string;
   };
   audit: {
     title: string;
@@ -845,6 +855,20 @@ const en: Strings = {
     statePresent: 'Present',
     stateAbsent: 'Absent',
     stateLate: 'Late',
+    colStudent: 'Student',
+    colMark: 'Mark',
+    search: 'Name or admission number',
+    showing: 'Showing',
+    everybody: 'Everybody',
+    stateName: {
+      present: 'Only present',
+      absent: 'Only absent',
+      late: 'Only late',
+    },
+    showEveryone: 'Show everybody',
+    noneMatch: 'Nobody in this class matches that.',
+    sendingAll: (n) =>
+      n === 1 ? 'Submits 1 child, not just this page.' : `Submits all ${n} children, not just this page.`,
   },
   audit: {
     title: 'Roles & audit',
@@ -1317,6 +1341,20 @@ const hi: Strings = {
     statePresent: 'उपस्थित',
     stateAbsent: 'अनुपस्थित',
     stateLate: 'देर से',
+    colStudent: 'छात्र',
+    colMark: 'दर्ज करें',
+    search: 'नाम या प्रवेश संख्या',
+    showing: 'दिखाएँ',
+    everybody: 'सभी',
+    stateName: {
+      present: 'केवल उपस्थित',
+      absent: 'केवल अनुपस्थित',
+      late: 'केवल देर से',
+    },
+    showEveryone: 'सभी दिखाएँ',
+    noneMatch: 'इस कक्षा में इससे कोई मेल नहीं खाता।',
+    sendingAll: (n) =>
+      n === 1 ? '1 बच्चा भेजा जाएगा, केवल यह पृष्ठ नहीं।' : `सभी ${n} बच्चे भेजे जाएँगे, केवल यह पृष्ठ नहीं।`,
   },
   audit: {
     title: 'भूमिकाएँ और लेखा',

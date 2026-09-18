@@ -562,6 +562,31 @@ textarea::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+/* How many rows at a time. Pushed to the far end: it is a setting, and
+   the two steppers and the range beside them are the navigation. */
+.table-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--ais-color-text-muted);
+}
+
+.table-size-select {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-secondary);
+  font-family: var(--ais-font-sans);
+  padding: 4px var(--ais-space-tight);
+  cursor: pointer;
+}
+
+.table-size-select:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
 /* ---------------------------------------------------------------- selects */
 
 /*

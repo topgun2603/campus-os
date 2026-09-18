@@ -26,7 +26,7 @@ globalThis.window = {
 };
 
 const queue = await import('../dist-test/attendance/queue.js');
-const { AttendanceScreen, RegisterRow } = await import(
+const { AttendanceScreen, Toggle } = await import(
   '../dist-test/attendance/AttendanceScreen.js'
 );
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -133,14 +133,15 @@ const render = (props = {}) =>
     ),
   );
 
+const STUDENT = {
+  id: 's1',
+  admissionNo: 'ADM-0001',
+  fullName: 'Asha Menon',
+  status: 'enrolled',
+};
+
 const row = (state) =>
-  renderToStaticMarkup(
-    h(RegisterRow, {
-      student: { id: 's1', admissionNo: 'ADM-0001', fullName: 'Asha Menon', status: 'enrolled' },
-      state,
-      onState: () => {},
-    }),
-  );
+  renderToStaticMarkup(h(Toggle, { student: STUDENT, state, onState: () => {} }));
 
 test('a row shows all three states, not a dropdown', async () => {
   // A select is two taps and a scroll before you can even see the options, and
@@ -160,12 +161,17 @@ test('exactly one state is pressed at a time', async () => {
   assert.match(html, /register-state--on[^>]*aria-pressed="true"|aria-pressed="true"/);
 });
 
-test('the child is named beside their admission number', async () => {
-  // The number is what a teacher checks against the paper register they are
-  // replacing, and two children share a first name in most classes.
+test('the toggle says whose it is, for a reader who cannot see the row', async () => {
+  /*
+   * The name moved into its own column when the register became a
+   * table, so the buttons no longer sit beside it in the markup. A
+   * screen reader going down a column of identical three-button groups
+   * would otherwise hear "present, absent, late" forty times with
+   * nothing to say which child.
+   */
   const html = row('present');
-  assert.match(html, /Asha Menon/);
-  assert.match(html, /ADM-0001/);
+  assert.match(html, /role="group"/);
+  assert.match(html, /aria-label="Asha Menon"/);
 });
 
 test('the register shows the day it is for, before anything loads', async () => {
@@ -176,9 +182,17 @@ test('the register shows the day it is for, before anything loads', async () => 
   assert.match(html, /\d{4}-\d{2}-\d{2}/);
 });
 
-test('the loading state is rows, not a spinner', async () => {
+test('the loading state mirrors the table it is about to become', async () => {
+  /*
+   * "Skeletons mirror the final layout so nothing shifts when data
+   * lands." Now that the register is a table, that means the real
+   * column headers are already drawn and only the cells are grey - the
+   * header row used to arrive with the data and step the page down.
+   */
   const html = render();
-  assert.match(html, /row--skeleton/);
+  assert.match(html, /class="skeleton"/);
+  assert.match(html, /<th[^>]*>Student<\/th>/);
+  assert.match(html, /<th[^>]*>Mark<\/th>/);
   assert.ok(!/spinner/i.test(html));
 });
 

@@ -49,6 +49,17 @@ export type Pager =
       /** Rows matching the current filters, not the size of the table. */
       total: number;
       onPage: (page: number) => void;
+      /**
+       * Offered only where changing it is meaningful.
+       *
+       * A register is read straight through and a roster of nineteen
+       * hundred is not, so how many rows at a time is the reader's
+       * choice on one and noise on the other. Omitted, no control is
+       * drawn and nothing changes for the lists that already page.
+       */
+      onPageSize?: ((size: number) => void) | undefined;
+      /** What to offer. `0` means every row, and is spelled as such. */
+      sizes?: readonly number[] | undefined;
     }
   | {
       kind: 'more';
@@ -374,8 +385,10 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
     );
   }
 
-  const last = Math.max(1, Math.ceil(pager.total / pager.pageSize));
-  const from = (pager.page - 1) * pager.pageSize + 1;
+  // A page size of 0 is "everything", so there is exactly one page of it.
+  const everything = pager.pageSize <= 0;
+  const last = everything ? 1 : Math.max(1, Math.ceil(pager.total / pager.pageSize));
+  const from = everything ? 1 : (pager.page - 1) * pager.pageSize + 1;
   const to = from + shown - 1;
 
   return (
@@ -394,7 +407,11 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
         one somebody checks against the register in their hand.
       */}
       <span className="table-where ais-type-meta">
-        {pager.total === 0 ? 'Nothing to show' : `${from}–${to} of ${pager.total}`}
+        {pager.total === 0
+          ? 'Nothing to show'
+          : everything
+            ? `All ${pager.total}`
+            : `${from}–${to} of ${pager.total}`}
       </span>
       <button
         type="button"
@@ -404,6 +421,49 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
       >
         Next ›
       </button>
+
+      {pager.onPageSize ? (
+        <PageSize
+          value={pager.pageSize}
+          sizes={pager.sizes ?? [10, 25, 50, 0]}
+          onChange={pager.onPageSize}
+        />
+      ) : null}
     </nav>
+  );
+}
+
+/**
+ * How many rows at a time.
+ *
+ * A native select rather than the design system's own, because this sits
+ * inside the pager beside two small steppers and the styled one is a
+ * field with a label - it would be the largest control in a row of the
+ * smallest.
+ */
+function PageSize({
+  value,
+  sizes,
+  onChange,
+}: {
+  value: number;
+  sizes: readonly number[];
+  onChange: (size: number) => void;
+}) {
+  return (
+    <label className="table-size">
+      <span className="ais-type-meta">Show</span>
+      <select
+        className="table-size-select ais-type-meta"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      >
+        {sizes.map((size) => (
+          <option key={size} value={size}>
+            {size === 0 ? 'Everyone' : size}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
