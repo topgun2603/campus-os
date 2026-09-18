@@ -1,0 +1,286 @@
+/*
+ * Fee structure.
+ *
+ * A list of plans beside the grid that prices one. Two columns on a
+ * desk, stacked on a phone - a bursar checks a structure on a laptop
+ * and a head approves one from a car.
+ */
+
+.fees {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-section);
+}
+
+.fees-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+}
+
+.fees-lead {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+  max-width: 62ch;
+}
+
+.fees-body {
+  display: grid;
+  /* The list is a fixed column and the grid takes what is left: the
+     grid grows with a school's instalments, and a list of plan names
+     does not. */
+  grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  gap: var(--ais-space-loose);
+  align-items: start;
+}
+
+.fees-panel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  margin-bottom: var(--ais-space-base);
+}
+
+.fees-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+}
+
+.fees-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  padding: var(--ais-space-base);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.fees-item:hover {
+  border-color: var(--ais-color-border-strong);
+}
+
+/* The chosen plan, marked on the edge rather than by a fill: the grid
+   beside it is already the loud half of the screen. */
+.fees-item--on {
+  border-color: var(--ais-color-accent-indigo);
+  box-shadow: inset 3px 0 0 0 var(--ais-color-accent-indigo);
+}
+
+.fees-item-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fees-item-sub {
+  color: var(--ais-color-text-faint);
+}
+
+.fees-item-right {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-base);
+  flex-shrink: 0;
+}
+
+.fees-item-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.fees-detail {
+  min-width: 0;
+}
+
+.fees-hint {
+  margin: var(--ais-space-base) 0 0;
+  color: var(--ais-color-text-faint);
+}
+
+.fees-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  margin-top: var(--ais-space-base);
+}
+
+.fees-grid-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+  flex-wrap: wrap;
+}
+
+.fees-grid-meta {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.fees-grid-actions {
+  display: flex;
+  gap: var(--ais-space-tight);
+  flex-wrap: wrap;
+}
+
+.fees-refused,
+.fees-frozen {
+  margin: 0;
+  padding: var(--ais-space-base);
+  border-radius: var(--ais-radius-inner);
+}
+
+/*
+ * Neutral, not green.
+ *
+ * The first version borrowed the empty state's pale green and read as
+ * good news. "These amounts are closed" is neither good nor bad - it
+ * is the reason a button is missing, and colouring it as a success
+ * makes somebody look twice for what succeeded.
+ */
+.fees-frozen {
+  background: var(--ais-color-surface-paper);
+  border: 1px solid var(--ais-color-border-hairline);
+  color: var(--ais-color-text-muted);
+}
+
+.fees-refused {
+  background: var(--ais-state-error-bg);
+  color: var(--ais-state-error-ink);
+}
+
+/* The grid is the one thing here that can outgrow its column - twelve
+   instalments is allowed - so it scrolls inside its own box rather
+   than pushing the page sideways. */
+.fees-grid-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-color-surface-card);
+}
+
+.fees-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ais-type-body-size);
+}
+
+/*
+ * The caption is for a screen reader, not for the page.
+ *
+ * A table needs one - "what is this a table of" is the first question
+ * somebody navigating by table gets asked - but the heading directly
+ * above it already says the same thing to anybody who can see it, and
+ * printing it twice is noise.
+ */
+.fees-grid-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fees-grid th,
+.fees-grid td {
+  padding: var(--ais-space-base);
+  border-bottom: 1px solid var(--ais-color-border-hairline);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.fees-grid thead th {
+  color: var(--ais-color-text-muted);
+  font-size: var(--ais-type-meta-size);
+  font-weight: var(--ais-weight-medium);
+  white-space: nowrap;
+}
+
+/*
+ * Not `display: flex`, which was the first thing written here and was
+ * wrong in a way only a screenshot showed.
+ *
+ * A `th` given a flex display stops being a table cell, so the row's
+ * borders stopped at the first column and the head column stretched to
+ * a third of the table. The tag beside the name is inline instead, and
+ * the column takes the width its longest name needs and no more.
+ */
+.fees-grid-head {
+  font-weight: var(--ais-weight-medium);
+  white-space: nowrap;
+  width: 1%;
+}
+
+.fees-tag {
+  margin-left: var(--ais-space-tight);
+  color: var(--ais-color-text-faint);
+  font-weight: var(--ais-weight-regular);
+}
+
+/*
+ * Amounts line up as a column of digits, which is the only way a
+ * person adds them up by eye and catches the one that is wrong.
+ *
+ * Qualified by `.fees-grid` deliberately: as a bare `.fees-num` this
+ * lost to `.fees-grid th, .fees-grid td` above it and every number
+ * sat on the left, which a screenshot showed and no test would have.
+ */
+.fees-grid th.fees-num,
+.fees-grid td.fees-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fees-cell {
+  width: 7rem;
+  padding: var(--ais-space-tight);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+  background: var(--ais-color-surface-paper);
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fees-cell:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.fees-cell-read {
+  color: var(--ais-color-text-muted);
+}
+
+.fees-rowtotal,
+.fees-total {
+  font-weight: var(--ais-weight-medium);
+}
+
+.fees-grid tfoot td,
+.fees-grid tfoot th {
+  border-bottom: none;
+  border-top: 1px solid var(--ais-color-border-strong);
+}
+
+@media (max-width: 900px) {
+  .fees-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

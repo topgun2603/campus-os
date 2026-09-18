@@ -1003,6 +1003,73 @@
         ],
         "type": "object"
       },
+      "CreateFeeHead": {
+        "properties": {
+          "concessionable": {
+            "description": "Whether it may be waived. Omitted means it may.",
+            "type": "boolean"
+          },
+          "key": {
+            "example": "tuition",
+            "pattern": "^[a-z][a-z0-9_]{1,47}$",
+            "type": "string"
+          },
+          "name": {
+            "example": "Tuition",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Display order on a fee slip. Omitted means first.",
+            "maximum": 999,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CreateFeeStructure": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "maxLength": 20,
+            "minLength": 4,
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "Omitted makes it the campus default for the year.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "instalments": {
+            "description": "Between 1 and 12; omitted means one. Indian schools bill termly far more often than monthly.",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "number"
+          },
+          "name": {
+            "example": "Class 6 - standard",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "academicYear",
+          "name"
+        ],
+        "type": "object"
+      },
       "CreatePayrollRun": {
         "properties": {
           "branchId": {
@@ -1240,6 +1307,259 @@
           "fullName",
           "guardianName",
           "guardianPhone"
+        ],
+        "type": "object"
+      },
+      "FeeHead": {
+        "properties": {
+          "concessionable": {
+            "description": "Whether this head may be waived. A government examination fee the school only collects usually may not, because the school does not own that money.",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inUse": {
+            "description": "Whether any structure is charging it. A head nothing uses can be renamed freely.",
+            "example": true,
+            "type": "boolean"
+          },
+          "key": {
+            "description": "The school’s own key, stable across years.",
+            "example": "tuition",
+            "type": "string"
+          },
+          "name": {
+            "example": "Tuition",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Reporting order. A fee slip reads in the school’s order.",
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "concessionable",
+          "ordinal",
+          "inUse"
+        ],
+        "type": "object"
+      },
+      "FeeStructure": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "Null makes it the campus default, which a class can then override.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "className": {
+            "example": "Class 6",
+            "nullable": true,
+            "type": "string"
+          },
+          "editable": {
+            "description": "Whether its amounts can still be changed - true only while it is a draft. Activating is the decision that closes it, because editing the plan under a bill already sent is how a family receives two different demands for one term.",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "instalments": {
+            "description": "How many times a year it is billed.",
+            "example": 3,
+            "type": "number"
+          },
+          "name": {
+            "example": "Class 6 - standard",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "example": "₹48,000",
+            "type": "string"
+          },
+          "totalPaise": {
+            "description": "The year’s total across every instalment.",
+            "example": 4800000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "academicYear",
+          "name",
+          "instalments",
+          "status",
+          "totalPaise",
+          "total",
+          "editable"
+        ],
+        "type": "object"
+      },
+      "FeeStructureDecision": {
+        "properties": {
+          "status": {
+            "description": "Activating is what makes a structure billable. Archiving retires it without touching the invoices it raised.",
+            "enum": [
+              "active",
+              "archived",
+              "draft"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "FeeStructureDetail": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "Null makes it the campus default, which a class can then override.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "className": {
+            "example": "Class 6",
+            "nullable": true,
+            "type": "string"
+          },
+          "editable": {
+            "description": "Whether its amounts can still be changed - true only while it is a draft. Activating is the decision that closes it, because editing the plan under a bill already sent is how a family receives two different demands for one term.",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "instalments": {
+            "description": "How many times a year it is billed.",
+            "example": 3,
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FeeStructureLine"
+            },
+            "type": "array"
+          },
+          "name": {
+            "example": "Class 6 - standard",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "example": "₹48,000",
+            "type": "string"
+          },
+          "totalPaise": {
+            "description": "The year’s total across every instalment.",
+            "example": 4800000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "academicYear",
+          "name",
+          "instalments",
+          "status",
+          "totalPaise",
+          "total",
+          "editable",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "FeeStructureLine": {
+        "properties": {
+          "amount": {
+            "example": "₹16,000",
+            "type": "string"
+          },
+          "amountPaise": {
+            "example": 1600000,
+            "type": "number"
+          },
+          "dueOn": {
+            "example": "2026-06-10",
+            "nullable": true,
+            "type": "string"
+          },
+          "feeHeadId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "head": {
+            "example": "tuition",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "instalmentNo": {
+            "description": "1-based. Which instalment this amount falls in.",
+            "example": 1,
+            "type": "number"
+          },
+          "label": {
+            "example": "Tuition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "feeHeadId",
+          "head",
+          "label",
+          "instalmentNo",
+          "amountPaise",
+          "amount"
         ],
         "type": "object"
       },
@@ -3068,6 +3388,51 @@
         "required": [
           "dltEntityId",
           "header"
+        ],
+        "type": "object"
+      },
+      "SetLine": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise. Zero is allowed; negative is not.",
+            "example": 1600000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "dueOn": {
+            "example": "2026-06-10",
+            "type": "string"
+          },
+          "feeHeadId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "instalmentNo": {
+            "example": 1,
+            "maximum": 12,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "feeHeadId",
+          "instalmentNo",
+          "amountPaise"
+        ],
+        "type": "object"
+      },
+      "SetLines": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SetLine"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines"
         ],
         "type": "object"
       },
@@ -5147,6 +5512,324 @@
         "summary": "Everything this school has, as a download",
         "tags": [
           "export"
+        ]
+      }
+    },
+    "/v1/fees/heads": {
+      "get": {
+        "description": "In the school’s own display order, because a slip reads Tuition, then transport, then the examination fee, and alphabetical would put Admission first every year. `inUse` says whether any structure charges it: renaming a head nothing uses is free, and renaming one half the school is billed under is a decision.",
+        "operationId": "listFeeHeads",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeeHead"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a fee slip may be made of",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "The key is the school’s own and is what a report joins on across years, so it is lower case, stable, and never reused for something else.",
+        "operationId": "addFeeHead",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeeHead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeeHead"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That key is taken."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a head",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/structures": {
+      "get": {
+        "description": "A structure with no class is the campus default, which a class can then override - so the ones with no class name are listed first.",
+        "operationId": "listFeeStructures",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "active",
+                "archived"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeeStructure"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What each class is charged",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "Always as a draft. Nothing can be billed from it until somebody activates it.",
+        "operationId": "createFeeStructure",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeeStructure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeStructureDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That campus already has one of this name for the year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a structure for a class and a year",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/structures/{id}": {
+      "get": {
+        "operationId": "getFeeStructure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeStructureDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such fee structure."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One structure, with every amount on it",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/structures/{id}/lines": {
+      "post": {
+        "description": "The whole grid, not one cell. A fee structure is edited as a table - instalments down, heads across - and sending all of it is what makes \"I removed a row\" expressible. Only a draft may be priced.",
+        "operationId": "setFeeStructureLines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLines"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeStructureDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The structure is active or archived, so it is closed."
+          },
+          "422": {
+            "description": "An instalment number the structure does not have."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set every amount on a structure",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/structures/{id}/status": {
+      "post": {
+        "description": "Approve rather than write: activating is what makes a structure billable to every family in a class, which is the decision a head makes rather than the person who typed the amounts. An empty structure cannot be activated - it would bill nothing and mark everybody paid.",
+        "operationId": "decideFeeStructure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeeStructureDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeStructureDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "Nothing on it to bill, or nothing to archive."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Activate, archive, or reopen a structure",
+        "tags": [
+          "fees"
         ]
       }
     },

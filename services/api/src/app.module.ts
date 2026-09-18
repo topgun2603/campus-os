@@ -10,6 +10,7 @@ import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
 import { ExportModule } from './export/export.module';
+import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
@@ -46,6 +47,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     ClassesModule,
     DashModule,
     ExportModule,
+    FeesModule,
     FinanceModule,
     HealthModule,
     MeModule,

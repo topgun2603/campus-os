@@ -291,6 +291,41 @@ export interface Strings {
     refresh: string;
     listFailed: string;
   };
+  fees: {
+    title: string;
+    lead: string;
+    plansTitle: string;
+    statusFilter: string;
+    anyStatus: string;
+    /** The three statuses in words, keyed by the API's own value. */
+    statusOf: Record<string, string>;
+    campusDefault: string;
+    plan: (name: string, year: string) => string;
+    nothingChosen: string;
+    chooseOne: string;
+    gridTitle: (name: string) => string;
+    gridCaption: (name: string) => string;
+    gridMeta: (instalments: number, year: string) => string;
+    instalment: (n: number) => string;
+    cellLabel: (head: string, instalment: number) => string;
+    colHead: string;
+    colYear: string;
+    colTotal: string;
+    notWaivable: string;
+    save: string;
+    saving: string;
+    activate: string;
+    reopen: string;
+    archive: string;
+    frozen: (status: string) => string;
+    nothingToSave: string;
+    nothingToBill: string;
+    closedForEditing: string;
+    saveFailed: string;
+    noPlans: string;
+    noPlansAction: string;
+    failedPlans: string;
+  };
   finance: {
     title: string;
     scope: (campus: string, year: string) => string;
@@ -743,6 +778,41 @@ const en: Strings = {
     clear: 'Clear the filters',
     refresh: 'Check again',
     listFailed: 'The applications could not be loaded.',
+  },
+  fees: {
+    title: 'Fee structure',
+    lead: 'What each class is charged, and in how many instalments. Not what has been billed.',
+    plansTitle: 'Structures',
+    statusFilter: 'Status',
+    anyStatus: 'Any status',
+    statusOf: { draft: 'Draft', active: 'In force', archived: 'Retired' },
+    campusDefault: 'Campus default',
+    plan: (name, year) => `${name} · ${year}`,
+    nothingChosen: 'No structure chosen',
+    chooseOne: 'Choose a structure to see what it charges.',
+    gridTitle: (name) => name,
+    gridCaption: (name) => `Fee heads and instalments for ${name}`,
+    gridMeta: (instalments, year) =>
+      `${instalments} ${instalments === 1 ? 'instalment' : 'instalments'} · ${year}`,
+    instalment: (n) => `Instalment ${n}`,
+    cellLabel: (head, instalment) => `${head}, instalment ${instalment}, in rupees`,
+    colHead: 'Fee head',
+    colYear: 'Year',
+    colTotal: 'Total',
+    notWaivable: 'not waivable',
+    save: 'Save amounts',
+    saving: 'Saving…',
+    activate: 'Put in force',
+    reopen: 'Reopen as draft',
+    archive: 'Retire',
+    frozen: (status) => `This structure is ${status.toLowerCase()}, so its amounts are closed.`,
+    nothingToSave: 'Enter at least one amount before saving.',
+    nothingToBill: 'There are no amounts on this structure, so putting it in force would bill nothing.',
+    closedForEditing: 'This structure is no longer a draft, so its amounts cannot change.',
+    saveFailed: 'That did not save. Nothing has been changed.',
+    noPlans: 'No fee structures yet',
+    noPlansAction: 'Create one for a class and a year',
+    failedPlans: 'The fee structures could not be loaded.',
   },
   finance: {
     title: 'Invoices and payments',
@@ -1229,6 +1299,40 @@ const hi: Strings = {
     clear: 'छँटनी हटाएँ',
     refresh: 'फिर देखें',
     listFailed: 'आवेदन लोड नहीं हो सके।',
+  },
+  fees: {
+    title: 'शुल्क संरचना',
+    lead: 'हर कक्षा से कितना शुल्क लिया जाता है, और कितनी किस्तों में। यह बिल की गई राशि नहीं है।',
+    plansTitle: 'संरचनाएँ',
+    statusFilter: 'स्थिति',
+    anyStatus: 'कोई भी स्थिति',
+    statusOf: { draft: 'मसौदा', active: 'लागू', archived: 'निवृत्त' },
+    campusDefault: 'परिसर का सामान्य',
+    plan: (name, year) => `${name} · ${year}`,
+    nothingChosen: 'कोई संरचना नहीं चुनी गई',
+    chooseOne: 'शुल्क देखने के लिए कोई संरचना चुनें।',
+    gridTitle: (name) => name,
+    gridCaption: (name) => `${name} के शुल्क मद और किस्तें`,
+    gridMeta: (instalments, year) => `${instalments} किस्तें · ${year}`,
+    instalment: (n) => `किस्त ${n}`,
+    cellLabel: (head, instalment) => `${head}, किस्त ${instalment}, रुपयों में`,
+    colHead: 'शुल्क मद',
+    colYear: 'वर्ष',
+    colTotal: 'कुल',
+    notWaivable: 'माफ़ी योग्य नहीं',
+    save: 'राशियाँ सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    activate: 'लागू करें',
+    reopen: 'मसौदे में वापस लें',
+    archive: 'निवृत्त करें',
+    frozen: (status) => `यह संरचना ${status} है, इसलिए इसकी राशियाँ बंद हैं।`,
+    nothingToSave: 'सहेजने से पहले कम से कम एक राशि भरें।',
+    nothingToBill: 'इस संरचना में कोई राशि नहीं है, इसलिए लागू करने पर कुछ भी बिल नहीं होगा।',
+    closedForEditing: 'यह संरचना अब मसौदा नहीं है, इसलिए राशियाँ नहीं बदली जा सकतीं।',
+    saveFailed: 'सहेजा नहीं जा सका। कुछ भी नहीं बदला।',
+    noPlans: 'अभी कोई शुल्क संरचना नहीं',
+    noPlansAction: 'किसी कक्षा और वर्ष के लिए एक बनाएँ',
+    failedPlans: 'शुल्क संरचनाएँ लोड नहीं हो सकीं।',
   },
   finance: {
     title: 'बिल और भुगतान',
