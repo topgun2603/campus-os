@@ -71,6 +71,11 @@ export interface AcademicSource {
   createClass(body: NewClass): Promise<AcademicYearView>;
   amendClass(id: string, body: ClassEdit): Promise<AcademicYearView>;
   deleteClass(id: string): Promise<AcademicYearView>;
+  /**
+   * Every class of one year and campus, in the order the school dragged them
+   * into. Whole rather than per-class: one gesture, one request, one audit row.
+   */
+  reorderClasses(ids: string[]): Promise<AcademicYearView>;
 
   createSection(classId: string, body: NewSection): Promise<AcademicYearView>;
   amendSection(id: string, body: SectionEdit): Promise<AcademicYearView>;
@@ -124,6 +129,12 @@ export function apiAcademicSource(client: ApiClient): AcademicSource {
     async deleteClass(id) {
       return unwrap(
         await client.DELETE('/v1/academic/classes/{id}', { params: { path: { id } } }),
+      );
+    },
+
+    async reorderClasses(ids) {
+      return unwrap(
+        await client.PUT('/v1/academic/classes/order', { body: { ids } as never }),
       );
     },
 

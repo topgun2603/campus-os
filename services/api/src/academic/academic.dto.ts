@@ -315,6 +315,35 @@ export class AmendSubject {
 }
 
 /**
+ * The classes of one year and campus, in the order the school wants them.
+ *
+ * Sent whole, like ReplaceOptions on the lookup lists, and for the same
+ * reason: the screen reorders by dragging, which moves one row and shifts
+ * every row between where it was and where it landed. Sending that as a PATCH
+ * per class is a dozen requests for one gesture, a dozen audit rows describing
+ * a single decision, and a window in which a browser that closes halfway
+ * leaves an order nobody chose.
+ *
+ * The set has to be complete for its year and campus. A partial list would
+ * renumber some classes and leave others holding ordinals from the old scheme,
+ * which is a list that looks sorted and is not.
+ */
+export class ReorderClasses {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description:
+      'Every class of one academic year at one campus, in the new order. Ordinals are ' +
+      'assigned from this, so the array is the answer rather than a hint.',
+  })
+  @IsArray()
+  @ArrayMaxSize(200)
+  // No version pinned: ids are uuid_generate_v7 and IsUUID('4') refuses them.
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
+}
+
+/**
  * Which classes take a subject, sent whole.
  *
  * The same reasoning as ReplaceOptions on the lookup lists: the screen edits

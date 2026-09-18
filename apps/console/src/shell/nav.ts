@@ -132,6 +132,33 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance' },
       { label: 'Exams', to: '/exams', module: 'exams_grading', icon: 'exams', canAwait: true },
       { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning' },
+      /*
+       * Academic settings: the classes, sections and subjects a school runs.
+       *
+       * Under Academics, last, because it is the structure the three above are
+       * done inside - you need a class before you can mark its attendance. It
+       * sat under Governance for an afternoon on the argument that configuring
+       * the school is administration, which is true of the lookup lists and
+       * wrong here: somebody hunting for "where do I add 11-C" looks under the
+       * word Academics, and a rail is a table of contents rather than an
+       * argument about what counts as administration.
+       *
+       * student_records rather than roles_audit, deliberately, and it does not
+       * match the write. Reading is open to everybody who may read a student -
+       * the shape of the school is not a secret from the people running it, and
+       * the API gates the GET exactly this way. Authoring needs roles_audit at
+       * W, which the screen checks for itself and draws read-only without. A
+       * rail entry gated on the write would hide the screen from a class
+       * teacher who is perfectly entitled to look at it.
+       *
+       * No badge: nothing here waits on a human.
+       */
+      {
+        label: 'Academic settings',
+        to: '/settings/academic',
+        module: 'student_records',
+        icon: 'academic',
+      },
     ],
   },
   {
@@ -164,35 +191,6 @@ export const NAV: readonly NavGroup[] = [
        * configuring itself rather than recording anything.
        */
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
-      /*
-       * Academic settings: the classes, sections and subjects a school runs.
-       *
-       * Its own section rather than a tab inside Settings. The two are not the
-       * same kind of thing and were never going to sit well together - a lookup
-       * option is a label and an ordinal, while a class carries an academic
-       * year and a set of sections beneath it. A tab also makes it unlinkable:
-       * this is the screen somebody will be sent to ("add 11-C before Monday"),
-       * and a path that opens the wrong half is a path nobody can send.
-       *
-       * Under Governance beside Settings, for the reason written above it -
-       * configuring what the school is made of is administration rather than
-       * recording anything. Not under Academics, which is the work done inside
-       * those classes: attendance, exams, learning.
-       *
-       * student_records rather than roles_audit, deliberately, and it does not
-       * match the write. Reading is open to everybody who may read a student -
-       * the shape of the school is not a secret from the people running it, and
-       * the API gates the GET exactly this way. Authoring needs roles_audit at
-       * W, which the screen checks for itself and draws read-only without. A
-       * rail entry gated on the write would hide the screen from a class
-       * teacher who is perfectly entitled to look at it.
-       */
-      {
-        label: 'Academic settings',
-        to: '/settings/academic',
-        module: 'student_records',
-        icon: 'academic',
-      },
     ],
   },
 ];

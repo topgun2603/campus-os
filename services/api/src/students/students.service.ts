@@ -9,8 +9,25 @@ import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+
+/**
+ * Carries an import's verdict back out through a rolled-back transaction.
+ *
+ * Thrown rather than returned, because throwing is what makes `withTenant`
+ * unwind - which is the point. A dry run has to run the real inserts to find
+ * out what the real inserts would say, and then must leave nothing behind.
+ */
+class ImportUnwound extends Error {
+  constructor(readonly result: ImportResult) {
+    super('import unwound');
+    this.name = 'ImportUnwound';
+  }
+}
 import type {
   CreateStudent,
+  ImportProblem,
+  ImportResult,
+  ImportStudentRow,
   ListStudentsQuery,
   StudentPage,
   StudentRecord,
@@ -189,6 +206,261 @@ export class StudentsService {
    * medical note that silently did not save is the kind of thing a school finds
    * out about on the day it matters.
    */
+  /**
+   * A spreadsheet full of students, all of it or none of it.
+   *
+   * Three decisions worth stating, because each is a thing that could sensibly
+   * have gone the other way.
+   *
+   * ONE TRANSACTION. A file that half-imported is worse than one that did not:
+   * nobody can tell which half without reading the roster against the file line
+   * by line, and the natural next move - run it again - doubles whatever did
+   * land. So any problem anywhere rolls the whole thing back, and the caller is
+   * told every problem at once rather than the first one.
+   *
+   * THE DRY RUN IS THE REAL THING. `dryRun` does not take a different path; it
+   * takes this one and throws at the end so the transaction unwinds. A preview
+   * computed separately would be a second implementation of these rules, and
+   * the drift between them shows up as an import that previewed clean and
+   * failed halfway through - at which point the preview has actively lied.
+   *
+   * NAMES, NOT IDS. The file says "Anna Nagar Campus" and "Grade 8" / "B",
+   * because that is what a school's own spreadsheet holds. Resolving those is
+   * this method's job; demanding uuids would mean the school had to do a join
+   * by hand before it could use the product at all.
+   */
+  async importStudents(
+    tenantId: string,
+    userId: string,
+    rows: readonly ImportStudentRow[],
+    dryRun: boolean,
+  ): Promise<ImportResult> {
+    /*
+     * The mask is checked once, for the file rather than per row.
+     *
+     * A field somebody may not write is a field they may not write four
+     * hundred times, and there is no honest way to import "the rest" of a row
+     * - a student record missing the column the mask hid is a record that
+     * looks complete and is not.
+     */
+    const denied = await this.writableFields(tenantId, userId);
+    this.refuseMasked({ fullName: '', admissionNo: '' }, denied);
+
+    /*
+     * Nothing to do, and said without opening a transaction.
+     *
+     * mutate() refuses a transaction that wrote no audit_event - deliberately,
+     * because a silent mutation is the thing this codebase is built to make
+     * impossible. An empty file is not a mutation at all, so it must not reach
+     * that check and be reported as a bug in the server.
+     */
+    if (rows.length === 0) return { committed: false, created: 0, problems: [] };
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const problems: ImportProblem[] = [];
+        const note = (row: ImportStudentRow, message: string) =>
+          problems.push({ line: row.line, admissionNo: row.admissionNo, message });
+
+        const branches = (
+          await client.query<{ id: string; name: string; code: string }>(
+            'SELECT id, name, code FROM branch ORDER BY created_at',
+          )
+        ).rows;
+
+        /*
+         * Sections of the newest year only.
+         *
+         * A spreadsheet says "Grade 8 / B" and means this year's. Matching
+         * across years would make the same two words ambiguous the moment a
+         * school has two years on record, and resolving that ambiguity
+         * silently is how a child lands in last year's register.
+         */
+        const sections = (
+          await client.query<{
+            id: string;
+            section: string;
+            class_name: string;
+            academic_year: string;
+          }>(
+            `SELECT sec.id, sec.name AS section, c.name AS class_name, c.academic_year
+               FROM section sec
+               JOIN class c ON c.id = sec.class_id
+              WHERE c.academic_year = (SELECT max(academic_year) FROM class)`,
+          )
+        ).rows;
+
+        const norm = (value: string | undefined) => (value ?? '').trim().toLocaleLowerCase();
+
+        // Duplicates inside the file itself, which the database cannot see
+        // until the second one hits the unique index - by which point the
+        // message names one line and not the pair.
+        const seen = new Map<string, number>();
+
+        let created = 0;
+
+        for (const row of rows) {
+          const admissionNo = row.admissionNo.trim();
+          const fullName = row.fullName.trim();
+
+          if (!admissionNo || !fullName) {
+            note(row, 'A row needs both an admission number and a name.');
+            continue;
+          }
+
+          const twin = seen.get(admissionNo.toLocaleLowerCase());
+          if (twin !== undefined) {
+            note(row, `The same admission number is on line ${twin} of this file.`);
+            continue;
+          }
+          seen.set(admissionNo.toLocaleLowerCase(), row.line);
+
+          // The campus. Named, or the only one there is.
+          let branchId: string | undefined;
+          if (row.campus?.trim()) {
+            const found = branches.find(
+              (b) => norm(b.name) === norm(row.campus) || norm(b.code) === norm(row.campus),
+            );
+            if (!found) {
+              note(row, `This school has no campus called "${row.campus.trim()}".`);
+              continue;
+            }
+            branchId = found.id;
+          } else if (branches.length === 1) {
+            branchId = branches[0]?.id;
+          } else {
+            note(row, 'This school has more than one campus, so each row has to name one.');
+            continue;
+          }
+
+          /*
+           * The section, if the row asks to be placed at all.
+           *
+           * A row with neither class nor section is not a mistake - a student
+           * can be admitted before anyone decides where they sit, which is
+           * exactly what a nullable section_id is for.
+           */
+          let sectionId: string | null = null;
+          if (row.className?.trim() || row.section?.trim()) {
+            const inClass = sections.filter((s) => norm(s.class_name) === norm(row.className));
+            if (row.className?.trim() && inClass.length === 0) {
+              note(row, `There is no class called "${row.className.trim()}" this year.`);
+              continue;
+            }
+
+            const candidates = row.section?.trim()
+              ? inClass.filter((s) => norm(s.section) === norm(row.section))
+              : inClass;
+
+            if (candidates.length === 0) {
+              note(
+                row,
+                `${row.className?.trim()} has no section "${row.section?.trim()}". It has ${inClass
+                  .map((s) => s.section)
+                  .join(', ')}.`,
+              );
+              continue;
+            }
+            if (candidates.length > 1) {
+              // A class named without a section, where naming one matters.
+              note(
+                row,
+                `Which section of ${row.className?.trim()}? It has ${candidates
+                  .map((s) => s.section)
+                  .join(', ')}.`,
+              );
+              continue;
+            }
+            sectionId = candidates[0]?.id ?? null;
+          }
+
+          /*
+           * ISO dates only, and a refusal rather than a guess.
+           *
+           * "06/07/2014" is the sixth of July to a school in Chennai and the
+           * seventh of June to a spreadsheet exported with an American locale,
+           * and nothing in the file says which. Guessing wrong puts hundreds of
+           * children's birthdays out by months in a way nobody will ever
+           * notice. Refusing costs the school one Find and Replace.
+           */
+          let dateOfBirth: string | null = null;
+          if (row.dateOfBirth?.trim()) {
+            const value = row.dateOfBirth.trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+              note(row, `Write dates as 2014-06-12 (year-month-day). This row has "${value}".`);
+              continue;
+            }
+            dateOfBirth = value;
+          }
+
+          try {
+            // Taken before every attempt, because a failed INSERT poisons the
+            // transaction and the loop has to be able to carry on checking the
+            // rest of the file.
+            await client.query('SAVEPOINT row_start');
+            const { rows: inserted } = await client.query<{ id: string }>(
+              `INSERT INTO student
+                 (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id)
+               VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+               RETURNING id`,
+              [
+                branchId,
+                admissionNo,
+                fullName,
+                dateOfBirth,
+                row.gender?.trim() || null,
+                sectionId,
+              ],
+            );
+
+            const student = inserted[0];
+            if (!student) {
+              note(row, 'That student could not be created.');
+              continue;
+            }
+            created += 1;
+
+            /*
+             * One event per child, not one per upload.
+             *
+             * The trail is asked "who added this child, and when" far more
+             * often than "what happened on Tuesday afternoon", and a single
+             * row saying "412 students imported" cannot answer the first.
+             */
+            audit({
+              action: 'student.created',
+              entityType: 'student',
+              entityId: student.id,
+              after: { admissionNo, fullName, via: 'import' },
+            });
+          } catch (error) {
+            const translated = translateStudent(error);
+            note(
+              row,
+              translated instanceof Error ? translated.message : 'That student could not be created.',
+            );
+            await client.query('ROLLBACK TO SAVEPOINT row_start').catch(() => undefined);
+          }
+        }
+
+        const result: ImportResult = {
+          committed: !dryRun && problems.length === 0,
+          created: problems.length === 0 ? created : 0,
+          problems,
+        };
+
+        // Both of these unwind the transaction. A dry run was never going to
+        // keep anything; a file with a problem in it must not keep the rows
+        // that happened to be fine.
+        if (dryRun || problems.length > 0) throw new ImportUnwound(result);
+        return result;
+      });
+    } catch (error) {
+      if (error instanceof ImportUnwound) return error.result;
+      throw error;
+    }
+  }
+
   private async writableFields(tenantId: string, userId: string): Promise<ReadonlySet<string>> {
     const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
     return new Set(access?.deniedFields ?? Object.keys(MASKABLE));

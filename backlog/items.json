@@ -498,6 +498,17 @@
       "notes": "The console can read classes and cannot make one. GET /v1/classes is the only route this area has, and it is not a listing that a settings screen can use: it inner-joins student and filters by the caller's scope, so it answers \"which classes hold a child I may see\". That is exactly right for the roster's filter chips, and exactly wrong here, because a class created thirty seconds ago holds nobody and would simply not appear on the screen that just created it. So this item is a second read as well as the writes - an academic listing that counts students without requiring them, and that shows a section with an empty roll. The writes are create, rename and retire for class, section and subject. Retire rather than delete wherever the row is referenced: a section holding students and a class holding sections both refuse, because the alternative is a student row pointing at a section_id that is gone, and ON DELETE RESTRICT turning a settings click into a 500. A row nothing references deletes for real, the same distinction the lookup lists already draw. Every mutation writes audit_event in the same transaction, and the write grants are checked against role_grant rather than a role name - a head of department may author subjects at a branch without being able to rename the school's classes."
     },
     {
+      "id": "S1-API-18",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Students from a spreadsheet, checked before anything is written",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "A school does not type nineteen hundred children in one at a time. They arrive as a spreadsheet from whatever the school ran before, and the first import is the moment the product either works or is abandoned - which is why the interesting half of this is not the writing but the refusing. The endpoint takes rows and a dryRun flag, and the console's preview IS a dry run: the same validation, the same tenant scope, the same duplicate checks, run inside a transaction that is rolled back. A preview computed separately in the browser is a second implementation of the rules that drifts from the first, and the drift shows up as an import that previewed clean and failed halfway. Errors come back per row with the row number the file had, because \"admission number already exists\" is useless without knowing which of four hundred rows it means. The whole import is one transaction: a spreadsheet that half-imported is worse than one that did not, since nobody can tell which half without reading the roster against the file. Every created student writes its own audit_event - that is one act per child, not one per upload, because the trail is asked \"who added this child\" far more often than \"what happened on Tuesday\"."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",
@@ -756,6 +767,18 @@
         "S1-API-15"
       ],
       "notes": "Asked for directly: the settings section should have academic settings, where classes, sections and subjects are created. Today Settings edits lookup lists and nothing else, and the shape of that editor does not stretch to this. A lookup option is a label and an ordinal; a class carries an academic year, an ordinal, and a set of sections beneath it, each with a room, a capacity and a class teacher. Nesting sections inside the lookup row editor would produce a list whose rows disagree about what a row is. So Academic is its own area of the screen with its own shape: classes down the left, the selected class's sections beside them, and subjects as a flat list of their own. The year matters more than it looks. A class is a class in a year - the same grade next July is a different set of children - so the editor is always editing one year, names it in the heading, and offers last year's classes to copy forward rather than making somebody retype fourteen rows every June. All five screen states, and the no-permission one is real here: a class teacher reaches this screen and may read it without authoring anything."
+    },
+    {
+      "id": "S1-WEB-27",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "A roster with nobody on it: add one, or bring the spreadsheet",
+      "deps": [
+        "S1-API-18",
+        "S1-WEB-23"
+      ],
+      "notes": "The empty state has claimed an Add student button and an Import from a spreadsheet button since S1-WEB-02, and neither was wired to anything - two buttons that did nothing on the first screen a new school sees. This is the item that makes them real. The import is a dialog: choose a CSV, have its columns matched to fields by their headings, see every row validated by the server before anything is written, and commit. What is worth the item is the preview, which is a server dry run rather than a browser guess, so the count it promises is the count that lands. And the empty state itself is drawn rather than stated - a school signing in for the first time is looking at a screen that is empty because they have not started, which is indistinguishable from empty because it broke, and the difference between those two is whether they ring the office or the helpdesk."
     },
     {
       "id": "S2-DAT-01",

@@ -235,9 +235,40 @@ export interface Strings {
     year: string;
     /** Only drawn where a school has more than one. */
     campus: string;
+    allCampuses: string;
     classes: string;
     sections: string;
+    sectionsLead: string;
     subjects: string;
+    subjectsLead: string;
+    classDetails: string;
+    searchClasses: string;
+    noMatch: (query: string) => string;
+    /** The drag handle. Says how to use it, since an icon cannot. */
+    dragClass: (name: string) => string;
+    dragNeedsCampus: string;
+    studentsWord: string;
+    sortOrder: string;
+    status: string;
+    active: string;
+    onRoll: string;
+    actions: string;
+    deleteWord: string;
+    optional: string;
+    done: string;
+    manageSubjects: string;
+    manageSubjectsLead: string;
+    /** The whole-row switch in the mapping grid. */
+    everyClass: string;
+    selectAll: string;
+    clear: string;
+    ofTotal: (on: number, total: number) => string;
+    tickEveryClass: (subject: string) => string;
+    clearEveryClass: (subject: string) => string;
+    noClassesToTeach: string;
+    subjectCodePlaceholder: string;
+    addClassLead: (year: string) => string;
+    addSectionLead: (klass: string) => string;
     addClass: string;
     className: string;
     classHint: string;
@@ -907,9 +938,10 @@ const en: Strings = {
   },
   academic: {
     title: 'Academic',
-    lead: 'Your classes, their sections and the subjects they take. A class belongs to one academic year — next year’s Grade 8 is a different set of children, not this row edited.',
+    lead: 'Manage your classes, sections and subjects for the selected academic year. A class belongs to one year — next year’s Grade 8 is a different set of children, not this row edited.',
     year: 'Academic year',
     campus: 'Campus',
+    allCampuses: 'All campuses',
     classes: 'Classes',
     sections: 'Sections',
     subjects: 'Subjects',
@@ -939,8 +971,37 @@ const en: Strings = {
       'Add the classes your school runs this year. Sections, subjects and every class filter in the console read from here.',
     noSections: 'No sections in this class yet.',
     noSubjects: 'No subjects yet',
-    noSubjectsLead:
-      'Add the subjects taught this year, then tick which classes take each one.',
+    noSubjectsLead: 'Start by adding subjects to this academic year.',
+    sectionsLead: 'Add and manage sections for this class.',
+    subjectsLead: 'Add the subjects taught this year, then tick which classes take each one.',
+    classDetails: 'Class details',
+    searchClasses: 'Search classes…',
+    noMatch: (query) => `No class matches “${query}”.`,
+    dragClass: (name) =>
+      `Reorder ${name}. Press space to lift, arrows to move, space to drop.`,
+    dragNeedsCampus: 'Choose a campus to drag classes into order — each campus has its own.',
+    studentsWord: 'students',
+    sortOrder: 'Sort order',
+    status: 'Status',
+    active: 'Active',
+    onRoll: 'On roll',
+    actions: 'Actions',
+    deleteWord: 'Delete',
+    optional: 'Optional',
+    done: 'Done',
+    manageSubjects: 'Manage subjects',
+    manageSubjectsLead:
+      'Tick the classes that take each subject, or use All to do a whole row at once. Every change saves on its own, so you can close this whenever you like.',
+    everyClass: 'Every class',
+    selectAll: 'All',
+    clear: 'Clear',
+    ofTotal: (on, total) => `${on} of ${total}`,
+    tickEveryClass: (subject) => `Give ${subject} to every class shown`,
+    clearEveryClass: (subject) => `Take ${subject} off every class shown`,
+    noClassesToTeach: 'Add a class first — a subject has to be taught to somebody.',
+    subjectCodePlaceholder: 'Subject code (e.g. MATH)',
+    addClassLead: (year) => `A new class in ${year}. Sections come next, once it exists.`,
+    addSectionLead: (klass) => `A new section of ${klass}.`,
     retire: 'Retire',
     restore: 'Restore',
     retired: 'Retired',
@@ -1648,9 +1709,10 @@ const hi: Strings = {
   },
   academic: {
     title: 'शैक्षणिक',
-    lead: 'आपकी कक्षाएँ, उनके अनुभाग और उनके विषय। हर कक्षा एक शैक्षणिक वर्ष की होती है — अगले वर्ष की कक्षा 8 दूसरे बच्चों की है, यही पंक्ति बदली हुई नहीं।',
+    lead: 'चुने हुए शैक्षणिक वर्ष की कक्षाएँ, अनुभाग और विषय यहाँ सँभालें। हर कक्षा एक ही वर्ष की होती है — अगले वर्ष की कक्षा 8 दूसरे बच्चों की है, यही पंक्ति बदली हुई नहीं।',
     year: 'शैक्षणिक वर्ष',
     campus: 'परिसर',
+    allCampuses: 'सभी परिसर',
     classes: 'कक्षाएँ',
     sections: 'अनुभाग',
     subjects: 'विषय',
@@ -1680,7 +1742,37 @@ const hi: Strings = {
       'इस वर्ष चलने वाली कक्षाएँ जोड़ें। अनुभाग, विषय और कंसोल के हर कक्षा-फ़िल्टर यहीं से पढ़ते हैं।',
     noSections: 'इस कक्षा में अभी कोई अनुभाग नहीं।',
     noSubjects: 'अभी कोई विषय नहीं',
-    noSubjectsLead: 'इस वर्ष पढ़ाए जाने वाले विषय जोड़ें, फिर चुनें कि कौन-सी कक्षाएँ कौन-सा विषय लेती हैं।',
+    noSubjectsLead: 'इस शैक्षणिक वर्ष में विषय जोड़कर शुरू करें।',
+    sectionsLead: 'इस कक्षा के अनुभाग जोड़ें और सँभालें।',
+    subjectsLead: 'इस वर्ष पढ़ाए जाने वाले विषय जोड़ें, फिर चुनें कि कौन-सी कक्षाएँ कौन-सा विषय लेती हैं।',
+    classDetails: 'कक्षा का विवरण',
+    searchClasses: 'कक्षाएँ खोजें…',
+    noMatch: (query) => `“${query}” से कोई कक्षा नहीं मिली।`,
+    dragClass: (name) =>
+      `${name} का क्रम बदलें। उठाने के लिए स्पेस, हिलाने के लिए तीर, छोड़ने के लिए स्पेस।`,
+    dragNeedsCampus: 'क्रम बदलने के लिए कोई परिसर चुनें — हर परिसर का अपना क्रम होता है।',
+    studentsWord: 'विद्यार्थी',
+    sortOrder: 'क्रम',
+    status: 'स्थिति',
+    active: 'सक्रिय',
+    onRoll: 'नामांकित',
+    actions: 'क्रियाएँ',
+    deleteWord: 'मिटाएँ',
+    optional: 'वैकल्पिक',
+    done: 'हो गया',
+    manageSubjects: 'विषय सँभालें',
+    manageSubjectsLead:
+      'चुनें कि कौन-सी कक्षाएँ कौन-सा विषय लेती हैं, या पूरी पंक्ति एक साथ चुनने के लिए “सभी” दबाएँ। हर बदलाव अपने आप सहेजा जाता है, इसलिए आप इसे कभी भी बंद कर सकते हैं।',
+    everyClass: 'सभी कक्षाएँ',
+    selectAll: 'सभी',
+    clear: 'हटाएँ',
+    ofTotal: (on, total) => `${total} में से ${on}`,
+    tickEveryClass: (subject) => `${subject} दिख रही हर कक्षा को दें`,
+    clearEveryClass: (subject) => `${subject} दिख रही हर कक्षा से हटाएँ`,
+    noClassesToTeach: 'पहले कोई कक्षा जोड़ें — विषय किसी को तो पढ़ाया जाना है।',
+    subjectCodePlaceholder: 'विषय कोड (जैसे MATH)',
+    addClassLead: (year) => `${year} में नई कक्षा। यह बन जाने पर अनुभाग जोड़े जा सकते हैं।`,
+    addSectionLead: (klass) => `${klass} का नया अनुभाग।`,
     retire: 'हटाकर रखें',
     restore: 'वापस लाएँ',
     retired: 'हटाया हुआ',

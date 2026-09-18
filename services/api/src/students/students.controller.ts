@@ -36,6 +36,8 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { StudentsService } from './students.service';
 import {
   CreateStudent,
+  ImportResult,
+  ImportStudents,
   ListStudentsQuery,
   StudentPage,
   StudentRecord,
@@ -135,6 +137,27 @@ export class StudentsController {
   ): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.update(tenantId, userId, id, body);
+  }
+
+  @Post('import')
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'importStudents',
+    summary: 'A spreadsheet of students, all of it or none of it',
+    description:
+      'Rows carry campus, class and section by name, because that is what a school’s own ' +
+      'export holds. With dryRun the same work runs and is rolled back, so a preview is the ' +
+      'real validation rather than a second implementation of it that can drift. Any problem ' +
+      'anywhere rolls the whole file back and every problem is returned at once: a ' +
+      'half-imported spreadsheet cannot be told from a whole one without reading the roster ' +
+      'against the file.',
+  })
+  @ApiOkResponse({ type: ImportResult })
+  @ApiForbiddenResponse({ description: 'No write access, or a field the caller may not write.' })
+  importStudents(@Body() body: ImportStudents, @Req() request: Request): Promise<ImportResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.students.importStudents(tenantId, userId, body.rows, body.dryRun ?? false);
   }
 
   @Post(':id/photo')

@@ -268,6 +268,81 @@ export class AcademicService {
   }
 
   /**
+   * The classes of one year and campus, renumbered into the order given.
+   *
+   * One statement rather than a loop, and one audit event rather than a dozen:
+   * a drag is a single decision, and a trail that records it as twelve
+   * renumberings is a trail nobody can read back. `unnest WITH ORDINALITY` is
+   * what turns the array's own order into the ordinals, so the array IS the
+   * answer and nothing here has to trust a number the client computed.
+   */
+  async reorderClasses(tenantId: string, ids: string[]): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const wanted = [...new Set(ids)];
+      if (wanted.length !== ids.length) {
+        throw new ConflictException('That order names the same class twice.');
+      }
+      const first = wanted[0];
+      if (!first) throw new ConflictException('That order is empty.');
+
+      const anchor = await row<ClassRow>(
+        client,
+        'SELECT id, name, ordinal, academic_year, branch_id, active FROM class WHERE id = $1',
+        [first],
+        'No such class.',
+      );
+
+      /*
+       * Every class of that year and campus, and only those.
+       *
+       * Checked both ways. A list missing one leaves that class holding an
+       * ordinal from the old scheme, so the result looks sorted and is not; a
+       * list containing a class from another year or campus would renumber it
+       * against a sequence it does not belong to. Either is silent, which is
+       * why neither is allowed rather than tolerated.
+       */
+      const { rows: mine } = await client.query<{ id: string; name: string; ordinal: number }>(
+        `SELECT id, name, ordinal FROM class
+          WHERE academic_year = $1 AND branch_id = $2
+          ORDER BY ordinal, name`,
+        [anchor.academic_year, anchor.branch_id],
+      );
+
+      const here = new Set(mine.map((r) => r.id));
+      const complete = wanted.length === here.size && wanted.every((id) => here.has(id));
+      if (!complete) {
+        throw new ConflictException(
+          `That order has to name every class of ${anchor.academic_year} at this campus, and only those.`,
+        );
+      }
+
+      await client.query(
+        `UPDATE class AS c
+            SET ordinal = o.position - 1
+           FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, position)
+          WHERE c.id = o.id`,
+        [wanted],
+      );
+
+      audit({
+        action: 'academic.classes_reordered',
+        entityType: 'class',
+        // The anchor stands for the set: audit_event names one entity, and the
+        // before/after carry the orders that actually changed.
+        entityId: anchor.id,
+        before: { academicYear: anchor.academic_year, order: mine.map((r) => r.name) },
+        after: {
+          order: wanted.map((id) => mine.find((r) => r.id === id)?.name ?? id),
+        },
+      });
+
+      return anchor.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /**
    * Deletes a class nothing hangs off.
    *
    * A class with sections refuses rather than cascading. The section rows carry

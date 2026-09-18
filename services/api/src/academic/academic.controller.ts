@@ -34,6 +34,7 @@ import {
   CreateClass,
   CreateSection,
   CreateSubject,
+  ReorderClasses,
   SetSubjectClasses,
 } from './academic.dto';
 
@@ -107,6 +108,25 @@ export class AcademicController {
   @ApiNotFoundResponse({ description: 'No such class.' })
   amendClass(@Param('id') id: string, @Body() body: AmendClass): Promise<AcademicYearView> {
     return this.academic.amendClass(this.tenant(), id, body);
+  }
+
+  @Put('classes/order')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'reorderClasses',
+    summary: 'Put the classes of one year and campus in order',
+    description:
+      'The whole set in one request, because dragging one class shifts every class between ' +
+      'where it was and where it landed. Ordinals are assigned from the array’s own order. ' +
+      'The set must be complete for that year and campus: a partial list leaves the classes ' +
+      'it omits holding ordinals from the old scheme, which is a list that looks sorted and ' +
+      'is not.',
+  })
+  @ApiOkResponse({ type: AcademicYearView })
+  @ApiConflictResponse({ description: 'The order is incomplete, or names a class twice.' })
+  reorderClasses(@Body() body: ReorderClasses): Promise<AcademicYearView> {
+    return this.academic.reorderClasses(this.tenant(), body.ids);
   }
 
   @Delete('classes/:id')

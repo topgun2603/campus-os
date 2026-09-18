@@ -3242,6 +3242,23 @@
         ],
         "type": "object"
       },
+      "ReorderClasses": {
+        "properties": {
+          "ids": {
+            "description": "Every class of one academic year at one campus, in the new order. Ordinals are assigned from this, so the array is the answer rather than a hint.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
       "ReplaceOptions": {
         "properties": {
           "options": {
@@ -4771,6 +4788,47 @@
           }
         ],
         "summary": "Add a class to a year",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/classes/order": {
+      "put": {
+        "description": "The whole set in one request, because dragging one class shifts every class between where it was and where it landed. Ordinals are assigned from the array’s own order. The set must be complete for that year and campus: a partial list leaves the classes it omits holding ordinals from the old scheme, which is a list that looks sorted and is not.",
+        "operationId": "reorderClasses",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderClasses"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The order is incomplete, or names a class twice."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put the classes of one year and campus in order",
         "tags": [
           "academic"
         ]

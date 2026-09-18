@@ -281,6 +281,91 @@ test('clearing a class teacher is a different request from leaving them alone', 
   await patch('principal', `/sections/${a.id}`, { name: 'A', classTeacherId: a.classTeacherId });
 });
 
+// ------------------------------------------------------------- the ordering
+
+test('a school puts its classes in its own order', async () => {
+  /*
+   * The ordinal exists because "Grade 10" sorts before "Grade 2" as text and
+   * no school lists them that way. Dragging is how a school says what its own
+   * order is, and the array it sends is the answer - nothing here trusts a
+   * number the browser worked out.
+   */
+  const before = await view();
+  const ids = before.body.classes.map((c) => c.id);
+  const names = before.body.classes.map((c) => c.name);
+
+  // Last to first, which is the move that shifts every other row.
+  const moved = [ids[ids.length - 1], ...ids.slice(0, -1)];
+  const { status, body } = await put('principal', '/classes/order', { ids: moved });
+  assert.equal(status, 200, JSON.stringify(body));
+
+  assert.deepEqual(
+    body.classes.map((c) => c.name),
+    [names[names.length - 1], ...names.slice(0, -1)],
+  );
+  // And the ordinals are a clean run, not the old numbers with a gap in them.
+  assert.deepEqual(
+    body.classes.map((c) => c.ordinal),
+    body.classes.map((_, i) => i),
+  );
+
+  await put('principal', '/classes/order', { ids });
+});
+
+test('a partial order is refused, because it would look sorted and not be', async () => {
+  const { body } = await view();
+  const ids = body.classes.map((c) => c.id);
+
+  const short = await put('principal', '/classes/order', { ids: ids.slice(0, ids.length - 1) });
+  assert.equal(short.status, 409);
+  assert.match(short.body.message, /every class/);
+
+  // Unchanged: the refusal happens before anything is written.
+  const after = await view();
+  assert.deepEqual(
+    after.body.classes.map((c) => c.name),
+    body.classes.map((c) => c.name),
+  );
+});
+
+test('an order cannot mix two years', async () => {
+  const { body } = await view();
+  const lastYear = await call('principal', '?academicYear=2025-26');
+  const old = classNamed(lastYear.body, 'Grade 7 (last year)');
+
+  const mixed = await put('principal', '/classes/order', {
+    ids: [...body.classes.map((c) => c.id), old.id],
+  });
+  assert.equal(mixed.status, 409, 'a class renumbered against a sequence it is not in');
+});
+
+test('the same class twice is refused rather than silently deduped', async () => {
+  const { body } = await view();
+  const ids = body.classes.map((c) => c.id);
+  const twice = await put('principal', '/classes/order', { ids: [ids[0], ...ids] });
+  assert.equal(twice.status, 409);
+  assert.match(twice.body.message, /same class twice/);
+});
+
+test('reordering is a write, so a clerk cannot', async () => {
+  const { body } = await view();
+  const refused = await put('clerk', '/classes/order', {
+    ids: body.classes.map((c) => c.id),
+  });
+  assert.equal(refused.status, 403);
+});
+
+test('a drag leaves one audit row, not a dozen', async () => {
+  // The trail has to read back as the decision somebody took. Twelve rows
+  // each saying "ordinal 4 became 5" describe the mechanism and hide the act.
+  const { rows } = await owner.query(
+    `SELECT before, after FROM audit_event WHERE action = 'academic.classes_reordered'`,
+  );
+  assert.ok(rows.length >= 1, 'the reorder above should have written one');
+  assert.ok(Array.isArray(rows[0].before.order), 'the order it was in');
+  assert.ok(Array.isArray(rows[0].after.order), 'and the order it went to');
+});
+
 // -------------------------------------------------------------- the subjects
 
 test('a subject code is stored the way it will be printed', async () => {
