@@ -604,3 +604,129 @@ test('an id that is not a uuid is a 400, not a 500', async () => {
   const { status } = await send('principal', 'GET', '/not-a-uuid');
   assert.equal(status, 400);
 });
+
+// ------------------------------------------------------------ photographs
+
+/**
+ * Uploading is multipart, so it does not go through `send`.
+ *
+ * FormData rather than a hand-built body: getting a boundary wrong produces a
+ * 400 that looks exactly like the endpoint refusing the file, and a test that
+ * cannot tell those apart is a test that passes for the wrong reason.
+ */
+const putPhoto = async (who, id, bytes, type, name = 'face.jpg') => {
+  const form = new FormData();
+  form.append('photo', new Blob([bytes], { type }), name);
+  const response = await fetch(`${base}/v1/students/${id}/photo`, {
+    method: 'POST',
+    headers: who ? { authorization: `Bearer ${token[who]}` } : {},
+    body: form,
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+const getPhoto = async (who, id) => {
+  const response = await fetch(`${base}/v1/students/${id}/photo`, {
+    headers: who ? { authorization: `Bearer ${token[who]}` } : {},
+  });
+  return {
+    status: response.status,
+    type: response.headers.get('content-type'),
+    cache: response.headers.get('cache-control'),
+    etag: response.headers.get('etag'),
+    bytes: Buffer.from(await response.arrayBuffer()),
+  };
+};
+
+/** The eight bytes every PNG starts with. Enough to be a distinguishable body. */
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+test('a photograph goes up and comes back as itself', async () => {
+  const student = (await send('principal', 'GET', '')).body.items[0];
+
+  const up = await putPhoto('principal', student.id, PNG, 'image/png');
+  assert.equal(up.status, 201, JSON.stringify(up.body));
+
+  const down = await getPhoto('principal', student.id);
+  assert.equal(down.status, 200);
+  assert.equal(down.type, 'image/png');
+  assert.deepEqual(down.bytes, PNG, 'the bytes stored are the bytes served');
+
+  /*
+   * Private, and for five minutes.
+   *
+   * It is a child's face. A shared cache holding it is the difference between
+   * a photograph a school controls and one a proxy hands to whoever asks next.
+   */
+  assert.match(down.cache, /private/);
+  assert.ok(down.etag, 'an etag, so a roster of 1,900 faces is not re-fetched on every paint');
+});
+
+test('the list says who has a photograph, so a roster does not fire 1,900 requests', async () => {
+  const { body } = await send('principal', 'GET', '');
+  const withPhoto = body.items.filter((s) => s.photoUpdatedAt);
+  assert.equal(withPhoto.length, 1, 'exactly the one just uploaded');
+  // A row with no photograph says so with null rather than by 404ing later.
+  assert.ok(body.items.some((s) => s.photoUpdatedAt === null || s.photoUpdatedAt === undefined));
+});
+
+test('a student with no photograph is a 404, not an empty 200', async () => {
+  const bare = (await send('principal', 'GET', '')).body.items.find((s) => !s.photoUpdatedAt);
+  const { status } = await getPhoto('principal', bare.id);
+  assert.equal(status, 404);
+});
+
+test('an SVG is refused, because a photograph that can run JavaScript is not a photograph', async () => {
+  const student = (await send('principal', 'GET', '')).body.items[0];
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+
+  const { status } = await putPhoto('principal', student.id, svg, 'image/svg+xml', 'face.svg');
+  assert.equal(status, 415, 'stored XSS with a face on it');
+});
+
+test('replacing a photograph leaves one object, not two', async () => {
+  const student = (await send('principal', 'GET', '')).body.items[0];
+  const before = await owner.query('SELECT photo_key FROM student WHERE id = $1', [student.id]);
+
+  const second = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 9, 9]);
+  assert.equal((await putPhoto('principal', student.id, second, 'image/jpeg')).status, 201);
+
+  const after = await owner.query('SELECT photo_key, photo_content_type FROM student WHERE id = $1', [
+    student.id,
+  ]);
+  assert.notEqual(after.rows[0].photo_key, before.rows[0].photo_key, 'a new object');
+  assert.equal(after.rows[0].photo_content_type, 'image/jpeg');
+
+  const down = await getPhoto('principal', student.id);
+  assert.deepEqual(down.bytes, second, 'and the old one is not what is served');
+});
+
+test('reading a record is not permission to write its face', async () => {
+  const student = (await send('principal', 'GET', '')).body.items[0];
+  // A parent may read their own child. Writing the photograph is the school's.
+  const child = (await send('parent', 'GET', '')).body.items[0];
+
+  assert.equal((await putPhoto('parent', child.id, PNG, 'image/png')).status, 403);
+  // And somebody with no cell at all reaches neither verb.
+  assert.equal((await getPhoto('librarian', student.id)).status, 403);
+});
+
+test('another school’s photograph is not there to fetch', async () => {
+  const theirs = await owner.query(
+    `SELECT s.id FROM student s JOIN tenant t ON t.id = s.tenant_id WHERE t.slug <> 'roster-school' LIMIT 1`,
+  );
+  if (!theirs.rows[0]) return; // no neighbouring tenant in this fixture
+  const { status } = await getPhoto('principal', theirs.rows[0].id);
+  assert.equal(status, 404, 'zero rows must read as "no such student", never as "not yours"');
+});
+
+test('uploading nothing is a 400 rather than a photograph of nothing', async () => {
+  const student = (await send('principal', 'GET', '')).body.items[0];
+  const response = await fetch(`${base}/v1/students/${student.id}/photo`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token.principal}` },
+    body: new FormData(),
+  });
+  assert.equal(response.status, 400);
+});

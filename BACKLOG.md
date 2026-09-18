@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 54 items, 133 engineer-days
+Weeks 0-4 - 65 items, 157 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -51,6 +51,7 @@ Weeks 0-4 - 54 items, 133 engineer-days
 | `S1-DAT-05` | DAT | 2 | attendance_mark schema, monthly partitions, idempotency key | S1-DAT-02 |
 | `S1-DAT-06` | DAT | 1 | Sandbox-school seed data | S1-DAT-02, S1-DAT-07 |
 | `S1-DAT-07` | DAT | 1 | Migration runner and schema versioning | S1-INF-05 |
+| `S1-DAT-10` | DAT | 1 | Subject, and which classes take it | S1-DAT-02 |
 | `S1-API-01` | API | 3 | NestJS scaffold, OpenAPI emission, generated TS + Dart clients in CI | S1-INF-01, S1-INF-03 |
 | `S1-API-02` | API | 5 | Auth: phone OTP, email/password, JWT carrying tenant and branch claims | S1-API-01, S1-DAT-01 |
 | `S1-API-03` | API | 5 | OpenFGA authorization model and NestJS guard | S1-API-02, S1-DAT-03 |
@@ -65,6 +66,10 @@ Weeks 0-4 - 54 items, 133 engineer-days
 | `S1-API-12` | API | 1 | GET /classes: the classes a person reaches, for the filter chips | S1-API-05 |
 | `S1-API-13` | API | 3 | GET and PUT /roles: read and edit the permission matrix | S1-API-09 |
 | `S1-API-14` | API | 2 | Student records: create, amend and change status | S1-API-09, S1-API-12 |
+| `S1-API-15` | API | 2 | Academic settings: writing classes, sections and subjects | S1-DAT-10, S1-API-12 |
+| `S1-API-16` | API | 2 | A student's photograph, and the store it does not name | S1-API-14 |
+| `S1-API-17` | API | 1 | Attendance: reading a day back, and a remark against a child | S1-API-08 |
+| `S1-API-18` | API | 2 | Students from a spreadsheet, checked before anything is written | S1-API-14 |
 | `S1-WEB-01` | WEB | 3 | Console shell: 238px ink nav rail, header, tenant and term context | S1-INF-01 |
 | `S1-WEB-02` | WEB | 5 | Design system components from tokens: buttons, pills, tiles, KPI, data row, ink panel | S1-WEB-01 |
 | `S1-WEB-03` | WEB | 3 | Five screen states: loading, empty, offline, error, no-permission | S1-WEB-02 |
@@ -86,15 +91,24 @@ Weeks 0-4 - 54 items, 133 engineer-days
 | `S1-WEB-19` | WEB | 1 | The rail toggle sits beside the school, not on the line under it | S1-WEB-17 |
 | `S1-WEB-20` | WEB | 1 | The person in the header is a profile menu, and sign out lives inside it | S1-WEB-16 |
 | `S1-WEB-21` | WEB | 2 | Students: a grid beside the table, and class and section as separate filters | S1-WEB-15, S1-WEB-16 |
+| `S1-WEB-22` | WEB | 1 | Drop the placeholder context column from the root route | S1-WEB-01 |
+| `S1-WEB-23` | WEB | 3 | Students: add and edit on the roster, with a photograph | S1-API-14, S1-API-16, S1-WEB-25 |
+| `S1-WEB-24` | WEB | 2 | Academic settings: classes, sections and subjects, at their own address | S1-API-15, S1-WEB-25 |
+| `S1-WEB-25` | WEB | 5 | The console on shadcn/ui, and a school colour that is the school’s | S1-WEB-02, S1-WEB-18 |
+| `S1-WEB-26` | WEB | 2 | Attendance: the day as it was actually marked, and a remark that saves itself | S1-API-17, S1-WEB-25 |
+| `S1-WEB-27` | WEB | 3 | A roster with nobody on it: add one, or bring the spreadsheet | S1-API-18, S1-WEB-23 |
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 39 items, 110 engineer-days
+Weeks 4-9 - 43 items, 119 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
 | ID | Area | Days | Item | Depends on |
 | --- | --- | --- | --- | --- |
+| `S2-API-09` | API | 2 | The lists a school authors, so adding one is not a deploy | S2-API-07 |
+| `S2-WEB-11` | WEB | 3 | Settings: the lists a school picks from, reordered by hand and deleted on purpose | S2-API-09, S1-WEB-25 |
+| `S2-WEB-12` | WEB | 2 | Admissions: an application taken at the counter, and refusals that say what happened | S2-API-02, S1-WEB-25 |
 | `S2-DAT-01` | DAT | 4 | Fee structure, invoice, payment, concession schema | S1-DAT-02 |
 | `S2-DAT-02` | DAT | 5 | Double-entry ledger schema and posting rules | S2-DAT-01 |
 | `S2-DAT-03` | DAT | 3 | Admission application schema and stage machine | S1-DAT-02 |
@@ -107,6 +121,7 @@ Weeks 4-9 - 39 items, 110 engineer-days
 | `S2-DAT-10` | DAT | 1 | A debit that was notified keeps saying so after it fails | S2-DAT-08 |
 | `S2-DAT-11` | DAT | 2 | Where a school's money settles, and the batch it arrived in | S2-DAT-01 |
 | `S2-DAT-12` | DAT | 2 | A standing salary, so a payroll run has something to draft from | S2-DAT-04 |
+| `S2-DAT-13` | DAT | 2 | The platform is a tenant, and support's way in is a row | S1-DAT-01 |
 | `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
 | `S2-PAY-03` | PAY | 3 | Settlement to each school's linked account, and the escrow state that follows it | S2-PAY-01, S2-DAT-11 |
@@ -127,7 +142,7 @@ Weeks 4-9 - 39 items, 110 engineer-days
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
 | `S2-WEB-04` | WEB | 3 | Certificates: type, student, preview, numbered issue | S2-API-04, S1-WEB-03 |
 | `S2-WEB-05` | WEB | 2 | Approvals queue resolving in place from the dashboard | S2-API-05, S1-WEB-05 |
-| `S2-WEB-06` | WEB | 5 | Internal ops console: CRUD over core entities for support and data fixes | S1-WEB-08 |
+| `S2-WEB-06` | WEB | 5 | Internal ops console: a door into a school, not a second copy of it | S1-WEB-08, S2-DAT-13 |
 | `S2-WEB-07` | WEB | 3 | Fee structure screen: heads, plans and what a class is charged | S2-API-01, S1-WEB-03 |
 | `S2-WEB-08` | WEB | 1 | The shared screen states, and the placeholders in every search box | S1-WEB-03 |
 | `S2-WEB-09` | WEB | 1 | The register is one long list: table, filters, sorting and a page size | S1-WEB-03 |

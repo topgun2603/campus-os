@@ -11,6 +11,7 @@ import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
 import { ExportModule } from './export/export.module';
+import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
@@ -18,9 +19,10 @@ import { PaymentsModule } from './payments/payments.module';
 import { RolesModule } from './roles/roles.module';
 import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
-import { StudentsModule } from './students/students.module';
 import { StorageModule } from './storage/storage.module';
 import { SettingsModule } from './settings/settings.module';
+import { StudentsModule } from './students/students.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 /**
  * The composition root. Feature modules are registered here and nowhere else,
@@ -49,6 +51,7 @@ import { SettingsModule } from './settings/settings.module';
     ClassesModule,
     DashModule,
     ExportModule,
+    FeesModule,
     FinanceModule,
     HealthModule,
     MeModule,
@@ -56,9 +59,10 @@ import { SettingsModule } from './settings/settings.module';
     RolesModule,
     SmsModule,
     StaffModule,
-    StudentsModule,
-    StorageModule,
     SettingsModule,
+    StorageModule,
+    StudentsModule,
+    WorkflowsModule,
   ],
 })
 export class AppModule {}

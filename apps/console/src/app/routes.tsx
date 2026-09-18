@@ -3,6 +3,8 @@ import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
+import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
+import { apiFeesSource } from '../fees/fees.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
@@ -53,7 +55,6 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
    * finance screen is the one that belongs there, and it is built - see
    * invoicesRoute below.
    */
-  '/fees': { title: 'Fee structure', item: 'S2-WEB-07' },
   '/transport': { title: 'Transport', item: 'S4-WEB-03' },
 };
 
@@ -342,6 +343,26 @@ const academicRoute = createRoute({
   ),
 });
 
+/**
+ * What the school decided to charge.
+ *
+ * Its own path and its own module. `/invoices` reads
+ * `invoicing_payments` - what has been billed, paid and settled - and
+ * this reads `fee_structure`, which is the decision that comes before
+ * any of that.
+ */
+const fees = apiFeesSource(api);
+
+const feesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/fees',
+  component: () => (
+    <Gated path="/fees">
+      <FeeStructureScreen source={fees} />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -370,6 +391,7 @@ export const routeTree = rootRoute.addChildren([
   staffRoute,
   certificatesRoute,
   invoicesRoute,
+  feesRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,

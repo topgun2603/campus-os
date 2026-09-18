@@ -1,0 +1,231 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
+
+/**
+ * The platform tenant, and the record of support opening a school.
+ *
+ * This is the part of the schema that can reach every school, so the
+ * tests are about the limits rather than the feature: there is one
+ * platform tenant and not two, a grant cannot be deleted, a school
+ * sees its own grants and no other school's, and the one function
+ * that crosses tenants returns school names and nothing else.
+ */
+const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+
+const dbName = `ai_school_platform_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+let db;
+let app;
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+
+  const url = new URL(ADMIN);
+  url.pathname = `/${dbName}`;
+  await migrate({ databaseUrl: url.toString(), dir: MIGRATIONS });
+  db = new pg.Client({ connectionString: url.toString() });
+  await db.connect();
+
+  const appUrl = new URL(url.toString());
+  appUrl.username = 'ai_school_app';
+  appUrl.password = 'ai_school_dev';
+  app = new pg.Client({ connectionString: appUrl.toString() });
+  await app.connect();
+});
+
+test.after(async () => {
+  await app?.end();
+  await db?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+let n = 0;
+const school = async (name) => {
+  n += 1;
+  const { rows } = await db.query(
+    'INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id',
+    [`sch-${n}-${Date.now().toString(36)}`, name],
+  );
+  return rows[0].id;
+};
+
+const grant = (tenantId, over = {}) =>
+  db.query(
+    `INSERT INTO impersonation_grant
+       (tenant_id, operator_user_id, operator_label, reason, expires_at, ended_at)
+     VALUES ($1, $2, $3, $4, now() + ($5 || ' minutes')::interval, $6) RETURNING id`,
+    [
+      tenantId,
+      over.operator ?? randomUUID(),
+      'label' in over ? over.label : 'Gowtham (platform support)',
+      'reason' in over ? over.reason : 'Fee structure showing the wrong total, ticket 412.',
+      String(over.minutes ?? 60),
+      over.endedAt ?? null,
+    ],
+  );
+
+// ------------------------------------------------------- the platform tenant
+
+test('a tenant is a school unless it says otherwise', async () => {
+  const id = await school('Greenwood Public');
+  const { rows } = await db.query('SELECT kind FROM tenant WHERE id = $1', [id]);
+  assert.equal(rows[0].kind, 'school');
+});
+
+test('there is one platform tenant, and there cannot be two', async () => {
+  /*
+   * Two would mean two sets of people who can reach every school, and
+   * that is the kind of thing that gets discovered rather than
+   * decided.
+   */
+  await db.query(
+    "INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform')",
+  );
+  await assert.rejects(
+    db.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform-2', 'Also us', 'platform')"),
+    /tenant_one_platform/,
+  );
+});
+
+test('a kind outside the two is refused', async () => {
+  await assert.rejects(
+    db.query("INSERT INTO tenant (slug, name, kind) VALUES ('vendor-1', 'A vendor', 'vendor')"),
+    /tenant_kind_known/,
+  );
+});
+
+// ------------------------------------------------------------- the grant
+
+test('a support session says who, why, and until when', async () => {
+  const id = await school('Riverdale High');
+  const { rows } = await grant(id);
+  const got = await db.query(
+    'SELECT reason, operator_label, expires_at > now() AS live FROM impersonation_grant WHERE id = $1',
+    [rows[0].id],
+  );
+  assert.match(got.rows[0].reason, /ticket 412/);
+  assert.equal(got.rows[0].live, true);
+});
+
+test('a session with no stated reason is refused', async () => {
+  // The one with no reason is the one nobody can justify afterwards.
+  const id = await school('No Reason School');
+  await assert.rejects(grant(id, { reason: '   ' }), /impersonation_grant_reason_present/);
+});
+
+test('an operator with no name is refused too', async () => {
+  // An id alone is unreadable in a record whose whole purpose is being
+  // read by a head teacher a year later.
+  const id = await school('No Name School');
+  await assert.rejects(grant(id, { label: '' }), /impersonation_grant_label_present/);
+});
+
+test('a session cannot expire before it began', async () => {
+  const id = await school('Backwards School');
+  await assert.rejects(
+    db.query(
+      `INSERT INTO impersonation_grant
+         (tenant_id, operator_user_id, operator_label, reason, started_at, expires_at)
+       VALUES ($1, $2, 'Someone', 'A reason', now(), now() - interval '1 minute')`,
+      [id, randomUUID()],
+    ),
+    /impersonation_grant_expires_after_it_starts/,
+  );
+});
+
+test('ending a session early is an update, and the row stays', async () => {
+  /*
+   * The reason this is a row and not a claim in a token. A token that
+   * said "may act in this school until 14:35" is valid until 14:35
+   * wherever it has got to; a row can be ended now.
+   */
+  const id = await school('Ended Early School');
+  const { rows } = await grant(id);
+
+  await db.query(
+    `UPDATE impersonation_grant SET ended_at = now(), ended_reason = 'Finished' WHERE id = $1`,
+    [rows[0].id],
+  );
+
+  const got = await db.query(
+    'SELECT ended_at, ended_reason FROM impersonation_grant WHERE id = $1',
+    [rows[0].id],
+  );
+  assert.ok(got.rows[0].ended_at);
+  assert.equal(got.rows[0].ended_reason, 'Finished');
+});
+
+test('a school sees the sessions in its own data and no other school’s', async () => {
+  const mine = await school('Mine');
+  const theirs = await school('Theirs');
+  await grant(mine, { reason: 'Mine, ticket 1.' });
+  await grant(theirs, { reason: 'Theirs, ticket 2.' });
+
+  await app.query('BEGIN');
+  await app.query('SELECT set_config($1, $2, true)', ['app.tenant_id', mine]);
+  const { rows } = await app.query('SELECT reason FROM impersonation_grant');
+  await app.query('ROLLBACK');
+
+  assert.deepEqual(
+    rows.map((r) => r.reason),
+    ['Mine, ticket 1.'],
+  );
+});
+
+test('the application cannot delete a support session', async () => {
+  // "Show me every time somebody from the platform was in our data" is
+  // the question this table answers.
+  const id = await school('Undeletable');
+  await grant(id);
+
+  await app.query('BEGIN');
+  await app.query('SELECT set_config($1, $2, true)', ['app.tenant_id', id]);
+  await assert.rejects(app.query('DELETE FROM impersonation_grant'), /permission denied/);
+  await app.query('ROLLBACK');
+});
+
+// ------------------------------------------------------- the school list
+
+test('an operator can list the schools, and learns nothing else about them', async () => {
+  /*
+   * The third and last exception to "every statement declares its
+   * tenant". Support cannot choose a school to open without seeing
+   * the schools, and row level security correctly shows them none.
+   */
+  const { rows } = await app.query('SELECT * FROM app_list_schools()');
+  assert.ok(rows.length >= 2);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['created_at', 'id', 'name', 'slug']);
+});
+
+test('the platform itself is not in the list', async () => {
+  // It is not a school, and offering it as one would invite somebody
+  // to open it.
+  const { rows } = await app.query('SELECT slug FROM app_list_schools()');
+  assert.ok(!rows.some((r) => r.slug === 'platform'));
+});
+
+test('the list is the only thing it will do', async () => {
+  // A SECURITY DEFINER function is a hole by construction, so the
+  // test that matters is what it refuses to be used for.
+  await assert.rejects(app.query("SELECT * FROM app_list_schools('x')"), /does not exist/);
+
+  await app.query('BEGIN');
+  await app.query('SELECT set_config($1, $2, true)', ['app.tenant_id', randomUUID()]);
+  const { rows } = await app.query('SELECT count(*)::int AS n FROM student');
+  await app.query('ROLLBACK');
+  // Nothing about the function widens what else a session can read.
+  assert.equal(rows[0].n, 0);
+});

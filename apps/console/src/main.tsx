@@ -23,6 +23,7 @@ import './students/students.css';
 import './app/routes.css';
 import './dash/dash.css';
 import './approvals/queue.css';
+import './fees/fees.css';
 import './finance/finance.css';
 import './admissions/admissions.css';
 import './staff/hr.css';

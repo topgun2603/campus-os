@@ -50,7 +50,7 @@ import {
  * Three types a browser renders everywhere, and SVG deliberately absent: it is
  * a document that can carry script, so a school photograph that can run
  * JavaScript would be a stored XSS with a face on it. The same list is a CHECK
- * constraint in 0025 — the database refuses what this refuses, so a second
+ * constraint in 0026 — the database refuses what this refuses, so a second
  * writer cannot store what this endpoint would not accept.
  */
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

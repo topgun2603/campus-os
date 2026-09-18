@@ -8,7 +8,7 @@ import { Injectable, Logger } from '@nestjs/common';
  *
  * The first thing in this application that stores bytes. Everything until now
  * was rows, and rows go in Postgres; a photograph does not - see the comment in
- * 0025 for why a school's nineteen hundred faces must not be in the backup of
+ * 0026 for why a school's nineteen hundred faces must not be in the backup of
  * its fee ledger.
  *
  * One interface, two implementations, and only the local one exists today.
