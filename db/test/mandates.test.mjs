@@ -200,7 +200,7 @@ test('a scheduled debit has not been notified and has taken nothing', async () =
   assert.equal(got.rows[0].payment_id, null);
 });
 
-test('notified means there is a time, and a time means notified', async () => {
+test('notified means there is a time, and scheduled means there is not', async () => {
   /*
    * The pair that makes the notice period checkable at all. With a
    * timestamp on the row, "was this notified before it was charged"
@@ -212,11 +212,76 @@ test('notified means there is a time, and a time means notified', async () => {
     debit(s, m.rows[0].id, { status: 'notified', notifiedAt: null }),
     /mandate_debit_notified_has_a_time/,
   );
+  // A debit nobody has told anybody about must not claim it was.
   await assert.rejects(
     debit(s, m.rows[0].id, { status: 'scheduled', notifiedAt: new Date().toISOString() }),
     /mandate_debit_notified_has_a_time/,
   );
   await debit(s, m.rows[0].id, { status: 'notified', notifiedAt: new Date().toISOString() });
+});
+
+test('a debit that was notified and then failed keeps its notice', async () => {
+  /*
+   * 0020 wrote this as an equivalence and so forbade it: a notified
+   * debit refused by the bank becomes 'failed' while still holding its
+   * time, and the update was rejected. The way out the constraint left
+   * was clearing `notified_at`, which throws away the evidence that the
+   * payer was told - the one fact an AutoPay dispute turns on.
+   *
+   * The states a debit is written in were all legal. A state machine is
+   * wrong in the transitions, which is where this was missed.
+   */
+  const s = await school();
+  const m = await mandate(s);
+  const { rows } = await debit(s, m.rows[0].id, {
+    status: 'notified',
+    notifiedAt: new Date().toISOString(),
+  });
+
+  await db.query(
+    `UPDATE mandate_debit SET status = 'failed', failure = 'Insufficient balance' WHERE id = $1`,
+    [rows[0].id],
+  );
+
+  const got = await db.query('SELECT status, notified_at FROM mandate_debit WHERE id = $1', [
+    rows[0].id,
+  ]);
+  assert.equal(got.rows[0].status, 'failed');
+  assert.ok(got.rows[0].notified_at, 'the notice time survives the failure');
+});
+
+test('a debit notified and then cancelled keeps its notice too', async () => {
+  // The family revoked between the notice and the charge, which is the
+  // window they use when they change their mind. They were still told.
+  const s = await school();
+  const m = await mandate(s);
+  const { rows } = await debit(s, m.rows[0].id, {
+    status: 'notified',
+    notifiedAt: new Date().toISOString(),
+  });
+
+  await db.query(`UPDATE mandate_debit SET status = 'cancelled' WHERE id = $1`, [rows[0].id]);
+
+  const got = await db.query('SELECT status, notified_at FROM mandate_debit WHERE id = $1', [
+    rows[0].id,
+  ]);
+  assert.equal(got.rows[0].status, 'cancelled');
+  assert.ok(got.rows[0].notified_at);
+});
+
+test('a debit cancelled before anybody was told has no notice to keep', async () => {
+  // The other half: 'ended' does not mean 'was notified', and a row
+  // must not grow a notice it never had.
+  const s = await school();
+  const m = await mandate(s);
+  const { rows } = await debit(s, m.rows[0].id);
+  await db.query(`UPDATE mandate_debit SET status = 'cancelled' WHERE id = $1`, [rows[0].id]);
+
+  const got = await db.query('SELECT status, notified_at FROM mandate_debit WHERE id = $1', [
+    rows[0].id,
+  ]);
+  assert.equal(got.rows[0].status, 'cancelled');
+  assert.equal(got.rows[0].notified_at, null);
 });
 
 test('a debit cannot be charged without having been notified', async () => {
