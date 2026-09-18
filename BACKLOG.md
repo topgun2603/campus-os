@@ -88,7 +88,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 31 items, 99 engineer-days
+Weeks 4-9 - 32 items, 100 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -123,6 +123,7 @@ Weeks 4-9 - 31 items, 99 engineer-days
 | `S2-WEB-06` | WEB | 5 | Internal ops console: CRUD over core entities for support and data fixes | S1-WEB-08 |
 | `S2-WEB-07` | WEB | 3 | Fee structure screen: heads, plans and what a class is charged | S2-API-01, S1-WEB-03 |
 | `S2-WEB-08` | WEB | 1 | The shared screen states, and the placeholders in every search box | S1-WEB-03 |
+| `S2-WEB-09` | WEB | 1 | The register is one long list: table, filters, sorting and a page size | S1-WEB-03 |
 | `S2-PUB-01` | PUB | 3 | Next.js scaffold with per-tenant subdomain routing and ISR | S1-INF-01 |
 | `S2-PUB-02` | PUB | 3 | Public admissions enquiry page feeding Admissions stage 1 | S2-PUB-01, S2-API-02 |
 

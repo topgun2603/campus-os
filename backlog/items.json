@@ -1006,6 +1006,17 @@
       "notes": "Reported from a screenshot of the approvals queue, and both faults are in components every screen uses rather than in any one screen - which is why they were not noticed while building six of them. The state frame was a card: its own hairline, its own surface-card ground and max-width 560px. Every panel that renders a state is already a card with that same hairline and ground, so an empty queue drew a 560px box inside a panel twice its width, left-aligned, with the rest of the panel empty beside it. The fix is that the box should not exist; what the max-width was reaching for belongs on the text. The empty mark was a + on a green square, which is what every piece of software uses for add one, so a status looked like a button offering to create an approval. And every input sets font: inherit beside ais-type-body, so placeholders were drawn at the size and weight of typed text, making a hint read like a filled field. One rule for all four search boxes rather than four. Carries the --ais-color-state-offline-ink typo in register.css with it, reported twice and never filed: the state tokens are not under the colour namespace, so that name resolves to nothing and the count of registers waiting on a device was never coloured."
     },
     {
+      "id": "S2-WEB-09",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "The register is one long list: table, filters, sorting and a page size",
+      "deps": [
+        "S1-WEB-03"
+      ],
+      "notes": "Reported by the owner. The register rendered every child in one unbroken list, which is fine for fifteen and a wall for sixty, with no way to find a child and no way to review what had just been marked. It becomes the same DataTable the roster and the admissions pipeline use, with a search, a filter on the mark itself - show me the absentees, which is the review a register actually gets before it is submitted - sorting, and a page size that includes Everyone so the old single list is still one choice away. Filtering and paging are client side here and that is the point: the roster is one class fetched whole, the marks live in the component, and a refetch to reorder would throw away every toggle the teacher had made. The particular risk this screen has and the roster does not: everyone starts present, so a child on a page nobody opened is still submitted, and submitted as present. The counts and the submit line therefore always describe the whole register rather than the page, and the submit button says how many children it is about to send."
+    },
+    {
       "id": "S2-PUB-01",
       "slice": 2,
       "area": "PUB",
