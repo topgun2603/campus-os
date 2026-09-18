@@ -88,7 +88,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 39 items, 110 engineer-days
+Weeks 4-9 - 40 items, 112 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -106,6 +106,7 @@ Weeks 4-9 - 39 items, 110 engineer-days
 | `S2-DAT-10` | DAT | 1 | A debit that was notified keeps saying so after it fails | S2-DAT-08 |
 | `S2-DAT-11` | DAT | 2 | Where a school's money settles, and the batch it arrived in | S2-DAT-01 |
 | `S2-DAT-12` | DAT | 2 | A standing salary, so a payroll run has something to draft from | S2-DAT-04 |
+| `S2-DAT-13` | DAT | 2 | The platform is a tenant, and support's way in is a row | S1-DAT-01 |
 | `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
 | `S2-PAY-03` | PAY | 3 | Settlement to each school's linked account, and the escrow state that follows it | S2-PAY-01, S2-DAT-11 |
@@ -126,7 +127,7 @@ Weeks 4-9 - 39 items, 110 engineer-days
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
 | `S2-WEB-04` | WEB | 3 | Certificates: type, student, preview, numbered issue | S2-API-04, S1-WEB-03 |
 | `S2-WEB-05` | WEB | 2 | Approvals queue resolving in place from the dashboard | S2-API-05, S1-WEB-05 |
-| `S2-WEB-06` | WEB | 5 | Internal ops console: CRUD over core entities for support and data fixes | S1-WEB-08 |
+| `S2-WEB-06` | WEB | 5 | Internal ops console: a door into a school, not a second copy of it | S1-WEB-08, S2-DAT-13 |
 | `S2-WEB-07` | WEB | 3 | Fee structure screen: heads, plans and what a class is charged | S2-API-01, S1-WEB-03 |
 | `S2-WEB-08` | WEB | 1 | The shared screen states, and the placeholders in every search box | S1-WEB-03 |
 | `S2-WEB-09` | WEB | 1 | The register is one long list: table, filters, sorting and a page size | S1-WEB-03 |

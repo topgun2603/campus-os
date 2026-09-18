@@ -828,6 +828,17 @@
       "notes": "Found on starting S2-OPS-01. S2-DAT-04 modelled the run, the payslip and the components a payslip is made of, and never modelled what anybody is actually paid: amounts are supplied per payslip by whoever is typing. That is fine for a screen and impossible for a workflow - a monthly payroll run that drafts itself has nothing to draft from, and the item would ship as a workflow that opens an empty run. So one row per staff member per component, with an amount and the dates it applies between. Effective-dated rather than a single current figure, because a raise in September must not rewrite August's payroll and last year's run has to keep reconciling; the same reason the staff row survives somebody leaving. Overlaps are refused by an exclusion constraint over the date range, exactly as leave_request already does - btree_gist is installed for it and the precedent is three tables away. Two days including the endpoints to read and set a structure, because a salary nobody can enter is not an improvement on a salary nobody can draft from."
     },
     {
+      "id": "S2-DAT-13",
+      "slice": 2,
+      "area": "DAT",
+      "days": 2,
+      "title": "The platform is a tenant, and support's way in is a row",
+      "deps": [
+        "S1-DAT-01"
+      ],
+      "notes": "Found on starting S2-WEB-06, which needs a platform operator and there is no such thing. The cheap answer is a second identity system - an operators table, its own passwords, its own sessions - and it would be a second copy of the most security-sensitive code in the repository. Instead the platform is a tenant: `tenant.kind` distinguishes a school from the one tenant that is us, operators are ordinary app_users in it, and every property that already holds - password hashing, OTP, sessions, row level security, the permission matrix - holds for them unchanged. What is genuinely new is one table. `impersonation_grant` records that an operator opened a school: who, which school, why, when it started, when it expires and when it ended. Time-boxed to an hour per the handoff, and a row rather than a claim in a token so that revoking it is an UPDATE rather than waiting for an expiry. The school sees it in its own audit trail, which is the point: a support session nobody can see is indistinguishable from a breach."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
@@ -1046,11 +1057,12 @@
       "slice": 2,
       "area": "WEB",
       "days": 5,
-      "title": "Internal ops console: CRUD over core entities for support and data fixes",
+      "title": "Internal ops console: a door into a school, not a second copy of it",
       "deps": [
-        "S1-WEB-08"
+        "S1-WEB-08",
+        "S2-DAT-13"
       ],
-      "notes": "Consequence of ADR-0001. Django admin would have provided this free; NestJS does not. Platform-admin role only, never exposed to schools."
+      "notes": "Retitled and re-scoped by META-36. The original note - CRUD over core entities, a Django admin NestJS does not give free - was written when there were no screens. There are now eleven, every one enforcing the same permission matrix and writing the same audit event, so rebuilding CRUD for support would be a second implementation of every rule in the product and the copy would be the one that drifts. What support actually needs is a way in: a list of schools, and the ability to open one as a platform operator - time-boxed, logged, and visible in that school's own audit trail, exactly as the handoff specifies. The console they then use is the school's own. So this item is the operator's list of schools, the impersonation endpoint behind it, and the banner that makes it impossible to forget you are inside somebody else's school."
     },
     {
       "id": "S2-WEB-07",
