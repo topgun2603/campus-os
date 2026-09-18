@@ -109,7 +109,9 @@
       "blocks_slice": 2,
       "question": "How many legs does a payment split into, and what constrains each?",
       "assumed": "School, vendor and platform, with the platform leg a percentage",
-      "owner": "Gowtham"
+      "owner": "Gowtham",
+      "resolved": true,
+      "chose": "One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination."
     }
   ],
   "items": [
@@ -829,13 +831,12 @@
       "id": "S2-PAY-03",
       "slice": 2,
       "area": "PAY",
-      "days": 4,
-      "title": "Split settlement: school, vendor and platform legs",
+      "days": 3,
+      "title": "Settlement to each school's linked account, and the escrow state that follows it",
       "deps": [
         "S2-PAY-01"
       ],
-      "blocked_by_decision": "DEC-08",
-      "notes": "The aggregator is settled (ADR-0007); the shape of the split is not. This is the item that cannot be built on an assumption, because the number of legs and what constrains each is the schema."
+      "notes": "Unblocked by ADR-0009, which answered DEC-08 with one leg. Retitled and cut from 4 days to 3, because the split is a split of one: no per-leg child table, no constraint that the legs sum to the payment, no rule for who takes the leftover paisa when a percentage does not divide. What is left is real and is the whole of it - onboard each school as a Route linked account, attribute the payment to them at capture, and move escrow_state from held to settled against Razorpay's own settlement report rather than against our own arithmetic. Money a school holds for somebody else, like a board's examination fee, is a ledger liability on a pass-through account and not a settlement destination."
     },
     {
       "id": "S2-PAY-04",
