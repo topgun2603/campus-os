@@ -1505,6 +1505,54 @@
         ],
         "type": "object"
       },
+      "Message": {
+        "properties": {
+          "body": {
+            "description": "The text as it went, snapshotted.",
+            "type": "string"
+          },
+          "failure": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
+          "providerRef": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sentAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "sent",
+              "delivered",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "to",
+          "body",
+          "status"
+        ],
+        "type": "object"
+      },
       "Money": {
         "properties": {
           "display": {
@@ -2391,6 +2439,108 @@
         ],
         "type": "object"
       },
+      "SendMessage": {
+        "properties": {
+          "aboutId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "aboutType": {
+            "description": "What it is about.",
+            "example": "student",
+            "pattern": "^[a-z][a-z0-9_]{1,47}$",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Names this attempt. A retry with the same key sends nothing and returns the message already sent - an SMS sent twice costs money and annoys a parent, and the thing most likely to send one is a job that ran again after a timeout.",
+            "example": "fee_reminder:2026-04-01:student-1",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "template": {
+            "description": "The template key.",
+            "example": "fee_reminder",
+            "maxLength": 48,
+            "type": "string"
+          },
+          "to": {
+            "description": "E.164. One form is stored.",
+            "example": "+919876543210",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "A value for every variable the template names. A missing one is a 422.",
+            "example": {
+              "amount": "25,000",
+              "dueDate": "12 April",
+              "guardian": "Meera Sharma"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "template",
+          "to",
+          "values",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "Sender": {
+        "properties": {
+          "approved": {
+            "description": "Whether the operator has finished approving the registration. A school can be set up here days before it may actually send.",
+            "example": false,
+            "type": "boolean"
+          },
+          "dltEntityId": {
+            "example": "110100001234567890",
+            "type": "string"
+          },
+          "header": {
+            "example": "GRNWDS",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dltEntityId",
+          "header",
+          "approved"
+        ],
+        "type": "object"
+      },
+      "SenderSetup": {
+        "properties": {
+          "dltEntityId": {
+            "description": "The principal entity id from the DLT portal. Stored as given: it is an identifier issued by an operator and guessing its format is how a check breaks when they change it.",
+            "example": "110100001234567890",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "header": {
+            "description": "The registered header a parent sees. Six characters, as the operator issues.",
+            "example": "GRNWDS",
+            "pattern": "^[A-Z0-9]{6}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dltEntityId",
+          "header"
+        ],
+        "type": "object"
+      },
       "SettlementRow": {
         "properties": {
           "amount": {
@@ -2735,6 +2885,65 @@
         ],
         "type": "object"
       },
+      "Template": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "transactional",
+              "service_implicit",
+              "service_explicit",
+              "promotional"
+            ],
+            "type": "string"
+          },
+          "dltTemplateId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "example": "fee_reminder",
+            "type": "string"
+          },
+          "name": {
+            "example": "Fee reminder",
+            "type": "string"
+          },
+          "segments": {
+            "description": "Roughly how many messages this will be billed as, with the placeholders at their names’ length. A rupee sign forces the 70-character alphabet and turns one message into three, which is worth knowing while the wording can still be changed.",
+            "example": 1,
+            "type": "number"
+          },
+          "usable": {
+            "description": "Whether it has an operator id and can actually be sent.",
+            "example": true,
+            "type": "boolean"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "body",
+          "variables",
+          "category",
+          "usable",
+          "segments"
+        ],
+        "type": "object"
+      },
       "TimelineEntry": {
         "properties": {
           "actor": {
@@ -2847,6 +3056,64 @@
         },
         "required": [
           "permissions"
+        ],
+        "type": "object"
+      },
+      "UpsertTemplate": {
+        "properties": {
+          "body": {
+            "description": "The approved text, with DLT’s own positional {#var#} placeholders. Sent exactly as it stands: nothing trims, rewords or normalises it on the way out, because the operator matches it against its own copy character for character.",
+            "example": "Dear {#var#}, fees of Rs {#var#} are due on {#var#}. - Greenwood",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "category": {
+            "default": "service_implicit",
+            "enum": [
+              "transactional",
+              "service_implicit",
+              "service_explicit",
+              "promotional"
+            ],
+            "type": "string"
+          },
+          "dltTemplateId": {
+            "description": "The operator’s id, once approved. Absent means the template cannot be used yet.",
+            "example": "1207161234567890123",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "key": {
+            "description": "Ours, and what the code asks for.",
+            "example": "fee_reminder",
+            "pattern": "^[a-z][a-z0-9_]{1,47}$",
+            "type": "string"
+          },
+          "name": {
+            "example": "Fee reminder",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "variables": {
+            "description": "What each placeholder is, in order. There must be exactly as many as the body has placeholders - a mismatch renders with a hole in it or drops a value.",
+            "example": [
+              "guardian",
+              "amount",
+              "dueDate"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "body",
+          "variables"
         ],
         "type": "object"
       },
@@ -4631,6 +4898,276 @@
         "summary": "Replace a role’s permissions",
         "tags": [
           "roles"
+        ]
+      }
+    },
+    "/v1/sms/messages": {
+      "get": {
+        "description": "The body is the text as it went, snapshotted - a template edited since would otherwise answer the wrong question when somebody disputes what they were told.",
+        "operationId": "listSmsMessages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "queued",
+                "sent",
+                "delivered",
+                "failed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "What it was about.",
+            "in": "query",
+            "name": "aboutId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What was sent, newest first",
+        "tags": [
+          "sms"
+        ]
+      }
+    },
+    "/v1/sms/messages/{id}": {
+      "get": {
+        "operationId": "getSmsMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One message",
+        "tags": [
+          "sms"
+        ]
+      }
+    },
+    "/v1/sms/send": {
+      "post": {
+        "description": "Four things must be true or the operator drops it, and each gets its own answer: the school has a sender, the registration is approved, the template has an operator id, and the values fill it exactly. A repeated idempotencyKey sends nothing and returns the message already sent.",
+        "operationId": "sendSms",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No template by that key."
+          },
+          "422": {
+            "description": "No sender, not approved yet, no operator id, or a missing value."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Send one message from an approved template",
+        "tags": [
+          "sms"
+        ]
+      }
+    },
+    "/v1/sms/sender": {
+      "get": {
+        "description": "Null until somebody registers one. A school can be set up here days before the operator approves it, and `approved` is the difference between a message that is delivered and one that is dropped.",
+        "operationId": "getSmsSender",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sender"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The header this school sends under",
+        "tags": [
+          "sms"
+        ]
+      },
+      "put": {
+        "description": "Replaces rather than adds: one sender per school, so that \"which header did this go out under\" has an answer. A new header is a new registration, so approval does not carry over.",
+        "operationId": "setSmsSender",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SenderSetup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sender"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Register the entity and header",
+        "tags": [
+          "sms"
+        ]
+      }
+    },
+    "/v1/sms/templates": {
+      "get": {
+        "description": "`usable` says whether the operator has issued an id. `segments` is roughly what it will be billed as - a rupee sign forces the 70-character alphabet and turns one message into three, which is worth knowing while the wording can still change.",
+        "operationId": "listSmsTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Template"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The approved wording, and what is still waiting",
+        "tags": [
+          "sms"
+        ]
+      },
+      "put": {
+        "description": "The body is the approved text with DLT’s positional {#var#} placeholders, and there must be exactly as many variable names as placeholders.",
+        "operationId": "upsertSmsTemplate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "The placeholders and the names disagree."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record a template and its operator id",
+        "tags": [
+          "sms"
         ]
       }
     },

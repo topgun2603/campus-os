@@ -15,6 +15,7 @@ import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { PaymentsModule } from './payments/payments.module';
 import { RolesModule } from './roles/roles.module';
+import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
 import { StudentsModule } from './students/students.module';
 
@@ -49,6 +50,7 @@ import { StudentsModule } from './students/students.module';
     MeModule,
     PaymentsModule,
     RolesModule,
+    SmsModule,
     StaffModule,
     StudentsModule,
   ],
