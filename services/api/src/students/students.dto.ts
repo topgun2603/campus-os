@@ -1,6 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /**
  * The columns a caller may order by.
@@ -79,6 +90,127 @@ export class ListStudentsQuery {
   pageSize?: number;
 }
 
+/** What `status` may be, mirroring the CHECK constraint 0006 put on the column. */
+export const STATUSES = ['enrolled', 'suspended', 'withdrawn', 'alumni'] as const;
+
+/**
+ * A new student.
+ *
+ * `branchId` is required and `admissionNo` is the school's own format - ours to
+ * keep unique within a school, theirs to decide the shape of. Neither is
+ * defaulted: a student created on the wrong campus is a student the wrong
+ * people can see, and an admission number we invented is a number that does not
+ * match the register the office actually keeps.
+ *
+ * The two notes are accepted here and refused by the service for a role whose
+ * field mask hides them. They are on the create DTO rather than left to a later
+ * amend because an admission interview is exactly when a medical note is taken.
+ */
+export class CreateStudent {
+  @ApiProperty({ format: 'uuid', description: 'The campus this student is admitted to.' })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiProperty({ example: 'ADM-0042', description: "The school's own number. Unique per school." })
+  @IsString()
+  @MaxLength(40)
+  admissionNo!: string;
+
+  @ApiProperty({ example: 'Asha Menon' })
+  @IsString()
+  @MaxLength(120)
+  fullName!: string;
+
+  @ApiPropertyOptional({ example: '2014-06-12', format: 'date' })
+  @IsOptional()
+  @IsISO8601()
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({
+    example: 'female',
+    description: 'Free text, deliberately. A fixed list tells a child their identity is not on it.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  gender?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Where they sit. Omitted for a student admitted but not yet placed.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+
+  @ApiPropertyOptional({ description: 'Withheld from roles whose field mask denies it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  medicalNotes?: string;
+
+  @ApiPropertyOptional({ description: 'Subject to the same mask as medicalNotes.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  counsellorNotes?: string;
+}
+
+/**
+ * An amendment.
+ *
+ * Every field optional, and an absent field means "leave it alone" rather than
+ * "set it to null" - the difference between correcting a spelling and erasing a
+ * date of birth. `branchId` and `admissionNo` are absent on purpose: moving a
+ * student between campuses changes who can see them and renumbering them breaks
+ * every paper record that points at the old number. Both are operations a
+ * school should have to ask for by name, and neither is this endpoint.
+ *
+ * `status` lives here instead of behind a DELETE. A student who leaves becomes
+ * withdrawn or alumni and keeps their marks, invoices and attendance; there is
+ * no row to remove that would not orphan something or erase a child's history.
+ */
+export class UpdateStudent {
+  @ApiPropertyOptional({ example: 'Asha Menon' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  fullName?: string;
+
+  @ApiPropertyOptional({ example: '2014-06-12', format: 'date' })
+  @IsOptional()
+  @IsISO8601()
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({ example: 'female' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  gender?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Moving a student between sections.' })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+
+  @ApiPropertyOptional({ enum: STATUSES })
+  @IsOptional()
+  @IsIn(STATUSES)
+  status?: (typeof STATUSES)[number];
+
+  @ApiPropertyOptional({ description: 'Refused, not ignored, for a role that may not read it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  medicalNotes?: string;
+
+  @ApiPropertyOptional({ description: 'Subject to the same mask as medicalNotes.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  counsellorNotes?: string;
+}
+
 export class StudentSummary {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -107,6 +239,22 @@ export class StudentSummary {
 
   @ApiPropertyOptional({ description: 'Subject to the same field mask as medicalNotes.' })
   counsellorNotes?: string | null;
+}
+
+/**
+ * One student, as returned by create, amend and read.
+ *
+ * A summary plus its own `withheldFields`, rather than a richer shape. The list
+ * and the record answer with the same fields masked the same way, so a client
+ * cannot learn from the detail view what the list refused to tell it.
+ */
+export class StudentRecord extends StudentSummary {
+  @ApiProperty({
+    type: [String],
+    example: ['medicalNotes'],
+    description: 'Fields this caller’s role withholds. Absent from the body above, named here.',
+  })
+  withheldFields!: string[];
 }
 
 export class StudentPage {

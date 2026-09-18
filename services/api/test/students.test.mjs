@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +54,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['principal', 'teacherA', 'accounts', 'parent', 'librarian']) {
+  for (const who of ['principal', 'teacherA', 'accounts', 'parent', 'librarian', 'deputy']) {
     token[who] = await signIn(`${who.toLowerCase()}@roster.example`);
   }
 });
@@ -131,6 +131,10 @@ async function buildSchool() {
     parent: await user('parent'),
     // Holds a role with no student_records cell at all.
     librarian: await user('librarian'),
+    // W, but masked. The only combination that can prove a write to a field
+    // you cannot read is refused - a read-only role never reaches the check,
+    // because the guard turns it away at the door.
+    deputy: await user('deputy'),
   };
 
   const section = {};
@@ -181,6 +185,7 @@ async function buildSchool() {
     accounts: await role('accounts'),
     parent: await role('parent'),
     librarian: await role('librarian'),
+    deputy: await role('deputy'),
   };
 
   const cell = (roleId, level, mask) =>
@@ -193,6 +198,7 @@ async function buildSchool() {
   await cell(roles.class_teacher, 'R', { deny: ['medical_notes', 'counsellor_notes'] });
   await cell(roles.accounts, 'R', { deny: ['medical_notes', 'counsellor_notes'] });
   await cell(roles.parent, 'R', { deny: ['counsellor_notes'] });
+  await cell(roles.deputy, 'W', { deny: ['medical_notes'] });
   // librarian deliberately gets no cell on student_records.
 
   const grant = (userId, roleId, branch, scope) =>
@@ -206,6 +212,7 @@ async function buildSchool() {
   await grant(people.accounts, roles.accounts, branchId, null);
   await grant(people.parent, roles.parent, null, { own_children: true });
   await grant(people.librarian, roles.librarian, branchId, null);
+  await grant(people.deputy, roles.deputy, null, null);
 
   return { tenantId, branchId, classId, section, students, people, roles };
 }
@@ -378,4 +385,222 @@ test('a sort still respects who may see whom', async () => {
   // their own sections in a different order, not the school.
   const { body } = await list('teacherA', '?sort=name&desc=true');
   assert.deepEqual(names(body), ['Asha Menon', 'Rohan Iyer']);
+});
+
+
+
+// ------------------------------------------------------------------- writing
+
+const send = async (who, method, path, body) => {
+  const response = await fetch(`${base}/v1/students${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(who ? { authorization: `Bearer ${token[who]}` } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+const auditFor = async (entityId) => {
+  const { rows } = await owner.query(
+    'SELECT action, actor_label, before, after FROM audit_event WHERE entity_id = $1 ORDER BY occurred_at',
+    [entityId],
+  );
+  return rows;
+};
+
+test('a principal admits a student directly', async () => {
+  const { status, body } = await send('principal', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'ADM-0100',
+    fullName: 'Kavya Rao',
+    dateOfBirth: '2014-06-12',
+    sectionId: school.section.A,
+  });
+
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.fullName, 'Kavya Rao');
+  assert.equal(body.admissionNo, 'ADM-0100');
+  // Defaulted by the column, not by the API: a new student is enrolled.
+  assert.equal(body.status, 'enrolled');
+  assert.equal(body.className, 'Grade 8');
+
+  const events = await auditFor(body.id);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].action, 'student.created');
+});
+
+test('the admission number is unique within a school', async () => {
+  const { status, body } = await send('principal', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'ADM-0001',
+    fullName: 'Somebody Else',
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /already in use/);
+});
+
+test('a section that is not this school\'s is refused, not silently ignored', async () => {
+  const { status } = await send('principal', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'ADM-0101',
+    fullName: 'Nobody Placed',
+    sectionId: randomUUID(),
+  });
+  assert.equal(status, 422);
+});
+
+test('an amendment leaves absent fields alone', async () => {
+  const before = await send('principal', 'GET', `/${school.students.asha}`);
+  assert.equal(before.body.medicalNotes, 'Asthma; inhaler in the office');
+
+  const { status, body } = await send('principal', 'PATCH', `/${school.students.asha}`, {
+    fullName: 'Asha Menon-Iyer',
+  });
+
+  assert.equal(status, 200);
+  assert.equal(body.fullName, 'Asha Menon-Iyer');
+  // The note was not in the request and must still be there. A PATCH that
+  // blanked what it was not told about is how a medical record disappears.
+  assert.equal(body.medicalNotes, 'Asthma; inhaler in the office');
+});
+
+test('a student who leaves changes status rather than being deleted', async () => {
+  const { status, body } = await send('principal', 'PATCH', `/${school.students.rohan}`, {
+    status: 'withdrawn',
+  });
+  assert.equal(status, 200);
+  assert.equal(body.status, 'withdrawn');
+
+  const events = await auditFor(school.students.rohan);
+  const last = events[events.length - 1];
+  assert.equal(last.action, 'student.status_changed');
+  assert.equal(last.before.status, 'enrolled');
+  assert.equal(last.after.status, 'withdrawn');
+
+  // Still on the roll, still readable. The record outlives the enrolment.
+  const after = await send('principal', 'GET', `/${school.students.rohan}`);
+  assert.equal(after.status, 200);
+});
+
+test('a status the constraint does not know is refused', async () => {
+  const { status } = await send('principal', 'PATCH', `/${school.students.diya}`, {
+    status: 'expelled',
+  });
+  // Refused by the DTO before it reaches the database.
+  assert.equal(status, 400);
+});
+
+// ------------------------------------------------- writing what you cannot see
+
+test('a masked role may not write the field its mask hides', async () => {
+  const { status, body } = await send('deputy', 'PATCH', `/${school.students.diya}`, {
+    medicalNotes: 'Something a deputy should not be able to set',
+  });
+
+  assert.equal(status, 403);
+  assert.match(body.message, /medicalNotes/);
+
+  // And the value is untouched, which is the point of refusing rather than
+  // dropping: nothing was written and the caller was told so.
+  const seen = await owner.query('SELECT medical_notes FROM student WHERE id = $1', [
+    school.students.diya,
+  ]);
+  assert.equal(seen.rows[0].medical_notes, null);
+});
+
+test('the same role may write the fields its mask does not hide', async () => {
+  const { status, body } = await send('deputy', 'PATCH', `/${school.students.diya}`, {
+    fullName: 'Diya Nair-Pillai',
+    counsellorNotes: 'Deputy may write this one',
+  });
+  assert.equal(status, 200);
+  assert.equal(body.fullName, 'Diya Nair-Pillai');
+  assert.equal(body.counsellorNotes, 'Deputy may write this one');
+  // Read back masked: written, and still not visible to the writer.
+  assert.ok(!('medicalNotes' in body));
+  assert.deepEqual(body.withheldFields, ['medicalNotes']);
+});
+
+test('a masked role may not create with the field either', async () => {
+  const { status } = await send('deputy', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'ADM-0102',
+    fullName: 'Created With A Note',
+    medicalNotes: 'Should be refused on the way in',
+  });
+  assert.equal(status, 403);
+});
+
+test('the audit trail names the changed note without copying it', async () => {
+  const { body } = await send('principal', 'PATCH', `/${school.students.asha}`, {
+    medicalNotes: 'Asthma; inhaler in the bag',
+  });
+  assert.equal(body.medicalNotes, 'Asthma; inhaler in the bag');
+
+  const events = await auditFor(school.students.asha);
+  const last = events[events.length - 1];
+  assert.equal(last.after.medicalNotes, 'changed');
+  // An audit row is read by more people than the record is.
+  assert.ok(!JSON.stringify(last).includes('inhaler'));
+});
+
+// ------------------------------------------------------------------ refusals
+
+test('a read-only role cannot write', async () => {
+  const { status } = await send('teacherA', 'PATCH', `/${school.students.asha}`, {
+    fullName: 'Renamed By A Teacher',
+  });
+  assert.equal(status, 403);
+});
+
+test('a parent cannot write their own child', async () => {
+  const { status } = await send('parent', 'PATCH', `/${school.students.diya}`, {
+    fullName: 'Renamed By A Parent',
+  });
+  assert.equal(status, 403);
+});
+
+test('an unauthenticated write is refused', async () => {
+  const { status } = await send(null, 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'ADM-0103',
+    fullName: 'Nobody At All',
+  });
+  assert.equal(status, 401);
+});
+
+test("another school's student is not there to amend", async () => {
+  // A real row, in a real other tenant, with a real id. Row level security is
+  // what makes this a 404 rather than a 403: the row does not exist for this
+  // caller, and saying "forbidden" would confirm that it exists somewhere.
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('other-school', 'Other School') RETURNING id",
+  );
+  const otherTenant = other.rows[0].id;
+  const otherBranch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [otherTenant],
+  );
+  const theirs = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'ADM-9999', 'Not Ours') RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id],
+  );
+  const id = theirs.rows[0].id;
+
+  assert.equal((await send('principal', 'GET', `/${id}`)).status, 404);
+  assert.equal((await send('principal', 'PATCH', `/${id}`, { fullName: 'Taken' })).status, 404);
+
+  // And untouched.
+  const after = await owner.query('SELECT full_name FROM student WHERE id = $1', [id]);
+  assert.equal(after.rows[0].full_name, 'Not Ours');
+});
+
+test('an id that is not a uuid is a 400, not a 500', async () => {
+  const { status } = await send('principal', 'GET', '/not-a-uuid');
+  assert.equal(status, 400);
 });
