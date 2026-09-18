@@ -75,3 +75,9 @@ dist-test/
 # child's face has no business in a git history.
 .storage/
 .storage-test/
+
+# Local snapshots taken before a db:reset, so a development school's classes
+# and subjects survive one. They are data, not source - a school's own rows
+# have no business in a git history either - and they are not a backup of
+# anything that matters in production.
+db/snapshots/

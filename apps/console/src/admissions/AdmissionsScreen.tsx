@@ -197,21 +197,34 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
   const total = listed?.total ?? 0;
 
   /*
-   * The classes the form can offer, from the classes endpoint.
+   * The classes the form can offer, from the academic structure.
    *
-   * Loaded here rather than in the form so that opening and closing the dialog
-   * does not refetch them, and so a school with no classes yet gets a form
-   * that simply does not ask which one - the field is optional, and an empty
-   * picker would be a question with no answers.
+   * NOT from GET /v1/classes, which is what this used and why "Applying for"
+   * was empty at a school with fifteen classes. That endpoint inner-joins
+   * student to answer "which classes hold a child I may see" - correct for the
+   * roster's filter chips, where a chip opening onto nothing reads as a broken
+   * screen, and exactly wrong here. An admissions form asks which class a
+   * child wants to JOIN, and a class with nobody in it yet is precisely the
+   * one a new school is admitting into.
+   *
+   * Loaded here rather than in the form so opening and closing the dialog does
+   * not refetch them. A school with genuinely no classes still gets a form
+   * that does not ask: the field is optional, and an empty picker would be a
+   * question with no answers.
    */
   const [classOptions, setClassOptions] = useState<{ id: string; label: string }[]>([]);
   useEffect(() => {
     let live = true;
     void api
-      .GET('/v1/classes', {})
+      .GET('/v1/academic', {})
       .then(({ data }) => {
         if (live && data) {
-          setClassOptions(data.items.map((k) => ({ id: k.id, label: k.name })));
+          setClassOptions(
+            data.classes
+              // A retired class is not one a child can be admitted into.
+              .filter((k) => k.active)
+              .map((k) => ({ id: k.id, label: k.name })),
+          );
         }
       })
       .catch(() => undefined);
