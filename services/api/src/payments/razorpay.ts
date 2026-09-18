@@ -1,0 +1,219 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Injectable, Logger, NotImplementedException } from '@nestjs/common';
+
+/**
+ * Razorpay, over plain HTTP.
+ *
+ * No SDK. Three calls are used - create an order, fetch a payment, fetch a
+ * settlement - and each is a REST request with basic auth. A vendor
+ * package would be a dependency to keep current, a second place for the
+ * base URL to live, and something to stub in every test; `fetch` against
+ * a base URL that a test can point elsewhere is smaller and is the seam
+ * that makes the rest of this module testable without a network.
+ *
+ * `ADR-0007` chose Razorpay Route and deliberately records no limits,
+ * fees or timings. Nothing in this file asserts any either: it sends what
+ * it is given and reports what comes back.
+ *
+ * Credentials come from the environment and are never read at import
+ * time. The OpenAPI emitter boots the whole application to read its
+ * routes, so a module that threw without keys would make generating the
+ * contract require production secrets.
+ */
+export interface RazorpayOrder {
+  id: string;
+  amount: number;
+  currency: string;
+  receipt?: string | undefined;
+  status: string;
+}
+
+export interface RazorpayPayment {
+  id: string;
+  order_id: string | null;
+  /** In paise, as Razorpay counts. The same unit this schema uses. */
+  amount: number;
+  currency: string;
+  /** 'created' | 'authorized' | 'captured' | 'refunded' | 'failed'. */
+  status: string;
+  method?: string | undefined;
+  error_description?: string | null | undefined;
+}
+
+export interface RazorpayConfig {
+  keyId: string;
+  keySecret: string;
+  webhookSecret: string;
+  baseUrl: string;
+}
+
+/** Read per call, so a deployment can be configured without a rebuild. */
+export function readConfig(env: NodeJS.ProcessEnv = process.env): RazorpayConfig | null {
+  const keyId = env['RAZORPAY_KEY_ID'];
+  const keySecret = env['RAZORPAY_KEY_SECRET'];
+  const webhookSecret = env['RAZORPAY_WEBHOOK_SECRET'];
+  if (!keyId || !keySecret || !webhookSecret) return null;
+  return {
+    keyId,
+    keySecret,
+    webhookSecret,
+    baseUrl: env['RAZORPAY_BASE_URL'] ?? 'https://api.razorpay.com/v1',
+  };
+}
+
+/**
+ * Whether a webhook really came from Razorpay.
+ *
+ * The signature is an HMAC-SHA256 of the **exact bytes** of the request
+ * body, so this takes a Buffer and never a parsed object. Re-serialising
+ * the JSON to verify it is the classic way to get this wrong: a
+ * round-tripped body differs in key order, whitespace and unicode
+ * escaping, the digest does not match, and every genuine webhook is
+ * rejected - or worse, somebody "fixes" it by not checking at all.
+ *
+ * `timingSafeEqual` rather than `===`, because a byte-by-byte comparison
+ * that returns early leaks how much of a guess was right.
+ */
+export function signatureIsValid(raw: Buffer, signature: string, secret: string): boolean {
+  if (!signature) return false;
+
+  const expected = createHmac('sha256', secret).update(raw).digest();
+
+  let given: Buffer;
+  try {
+    given = Buffer.from(signature, 'hex');
+  } catch {
+    return false;
+  }
+
+  // timingSafeEqual throws on a length mismatch, which is itself the
+  // answer - a signature of the wrong length is not a signature.
+  if (given.length !== expected.length) return false;
+  return timingSafeEqual(given, expected);
+}
+
+export class RazorpayNotConfiguredError extends Error {
+  constructor() {
+    super(
+      'Razorpay is not configured. Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and ' +
+        'RAZORPAY_WEBHOOK_SECRET. They belong in Secrets Manager, never in the repository.',
+    );
+    this.name = 'RazorpayNotConfiguredError';
+  }
+}
+
+@Injectable()
+export class Razorpay {
+  private readonly logger = new Logger(Razorpay.name);
+
+  /** Null where the deployment has no keys, which is every test and the emitter. */
+  config(): RazorpayConfig | null {
+    return readConfig();
+  }
+
+  private must(): RazorpayConfig {
+    const config = this.config();
+    if (!config) throw new NotImplementedException(new RazorpayNotConfiguredError().message);
+    return config;
+  }
+
+  /**
+   * Creates an order for an amount the caller has already worked out.
+   *
+   * `receipt` is our own reference and is what ties the order back to an
+   * invoice when somebody is looking at Razorpay's dashboard rather than
+   * at this database.
+   */
+  async createOrder(input: {
+    amountPaise: number;
+    receipt: string;
+    notes?: Record<string, string>;
+  }): Promise<RazorpayOrder> {
+    const config = this.must();
+    return this.call<RazorpayOrder>(config, 'POST', '/orders', {
+      amount: input.amountPaise,
+      currency: 'INR',
+      receipt: input.receipt,
+      ...(input.notes ? { notes: input.notes } : {}),
+    });
+  }
+
+  /**
+   * What Razorpay currently believes about a payment.
+   *
+   * The reconciliation path. A webhook that never arrived - dropped,
+   * mis-delivered, sent while this service was restarting - leaves a
+   * payment pending here and captured there, and asking is the only way
+   * to find out.
+   */
+  async getPayment(paymentId: string): Promise<RazorpayPayment> {
+    const config = this.must();
+    return this.call<RazorpayPayment>(config, 'GET', `/payments/${encodeURIComponent(paymentId)}`);
+  }
+
+  /** The payments Razorpay has against one order, newest first in its own order. */
+  async paymentsForOrder(orderId: string): Promise<RazorpayPayment[]> {
+    const config = this.must();
+    const body = await this.call<{ items?: RazorpayPayment[] }>(
+      config,
+      'GET',
+      `/orders/${encodeURIComponent(orderId)}/payments`,
+    );
+    return body.items ?? [];
+  }
+
+  private async call<T>(
+    config: RazorpayConfig,
+    method: 'GET' | 'POST',
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    const auth = Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64');
+
+    const response = await fetch(`${config.baseUrl}${path}`, {
+      method,
+      headers: {
+        authorization: `Basic ${auth}`,
+        ...(body ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+
+    const text = await response.text();
+    if (!response.ok) {
+      /*
+       * The status and Razorpay's own description, and nothing else.
+       *
+       * Their error bodies quote back what was sent, which for an order
+       * is amounts and notes rather than credentials - but a log line is
+       * read by more people than a database row, so this keeps it to the
+       * two fields that say what to do about it.
+       */
+      const described = describe(text);
+      this.logger.error(`Razorpay ${method} ${path} -> ${response.status}: ${described}`);
+      throw new RazorpayError(response.status, described);
+    }
+
+    return JSON.parse(text) as T;
+  }
+}
+
+export class RazorpayError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(`Razorpay returned ${status}: ${detail}`);
+    this.name = 'RazorpayError';
+  }
+}
+
+/** Razorpay's `{ error: { description } }`, or the status on its own. */
+function describe(text: string): string {
+  try {
+    const body = JSON.parse(text) as { error?: { description?: string; code?: string } };
+    return body.error?.description ?? body.error?.code ?? 'no description';
+  } catch {
+    return 'unreadable body';
+  }
+}

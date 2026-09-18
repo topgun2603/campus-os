@@ -1647,6 +1647,111 @@
         ],
         "type": "object"
       },
+      "PaymentOrder": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise, as the order was created for.",
+            "example": 250000,
+            "type": "number"
+          },
+          "currency": {
+            "example": "INR",
+            "type": "string"
+          },
+          "keyId": {
+            "description": "The publishable key. Never the secret.",
+            "example": "rzp_test_1234567890",
+            "type": "string"
+          },
+          "orderId": {
+            "example": "order_Nq8xYz1234abcd",
+            "type": "string"
+          },
+          "paymentId": {
+            "description": "Our payment row, already created as pending.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paymentId",
+          "orderId",
+          "amountPaise",
+          "currency",
+          "keyId"
+        ],
+        "type": "object"
+      },
+      "PaymentRecord": {
+        "properties": {
+          "amount": {
+            "example": "₹2,500",
+            "type": "string"
+          },
+          "amountPaise": {
+            "example": 250000,
+            "type": "number"
+          },
+          "escrowState": {
+            "enum": [
+              "held",
+              "settled",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "method": {
+            "example": "upi",
+            "type": "string"
+          },
+          "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "provider": {
+            "example": "razorpay",
+            "nullable": true,
+            "type": "string"
+          },
+          "providerRef": {
+            "description": "The aggregator’s order id, not its payment id. One order is one row here; a family may make several attempts against it and each of those has an id of its own, so the order is the reference that stays one-to-one.",
+            "example": "order_Nq8xYz1234abcd",
+            "nullable": true,
+            "type": "string"
+          },
+          "settledAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed",
+              "refunded"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "invoiceId",
+          "amountPaise",
+          "amount",
+          "status",
+          "escrowState",
+          "method"
+        ],
+        "type": "object"
+      },
       "PayrollDecision": {
         "properties": {
           "status": {
@@ -1990,6 +2095,51 @@
           "entityId",
           "module",
           "summary"
+        ],
+        "type": "object"
+      },
+      "ReconcileResult": {
+        "properties": {
+          "checked": {
+            "description": "Pending payments old enough to ask about.",
+            "example": 12,
+            "type": "number"
+          },
+          "failed": {
+            "description": "Payments the aggregator reports as failed.",
+            "example": 1,
+            "type": "number"
+          },
+          "mismatched": {
+            "description": "Payments where the amount captured is not the amount we asked for. Left untouched and reported: a mismatch is a question for a person, not something to resolve by overwriting one number with the other.",
+            "example": 0,
+            "type": "number"
+          },
+          "needsAttention": {
+            "description": "The ids of the mismatched payments, so somebody can go and look.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "settled": {
+            "description": "Payments the aggregator had captured and we had not recorded.",
+            "example": 2,
+            "type": "number"
+          },
+          "stillPending": {
+            "description": "Still pending there too, which is the ordinary answer.",
+            "example": 3,
+            "type": "number"
+          }
+        },
+        "required": [
+          "checked",
+          "settled",
+          "failed",
+          "mismatched",
+          "stillPending",
+          "needsAttention"
         ],
         "type": "object"
       },
@@ -2434,6 +2584,25 @@
         },
         "required": [
           "stage"
+        ],
+        "type": "object"
+      },
+      "StartPayment": {
+        "properties": {
+          "amountPaise": {
+            "description": "Part payment, in paise. Omitted pays what is outstanding. A school that takes fees in instalments already has one invoice per instalment, so this is for the family paying half of one now and half next week.",
+            "example": 250000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "invoiceId": {
+            "description": "The invoice being paid.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoiceId"
         ],
         "type": "object"
       },
@@ -4219,6 +4388,126 @@
         "summary": "Everything the console needs before it can draw anything",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/payments/orders": {
+      "post": {
+        "description": "Writes a pending payment here, then creates the order at the aggregator - that way round, because the reverse loses a payment entirely if this process dies between the two and the family has already been charged. The amount defaults to what is outstanding and is computed from the invoice rather than taken from the caller.",
+        "operationId": "startPayment",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPayment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOrder"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That invoice is already paid in full."
+          },
+          "422": {
+            "description": "Voided, not yet issued, or more than is owed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a payment against an invoice",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/payments/reconcile": {
+      "post": {
+        "description": "Webhooks are dropped, mis-delivered, or arrive while this service is restarting, and a payment pending here and captured there is money a school has and does not know about. This only ever moves a payment forward - where the two disagree about an amount it moves nothing and reports the id, because resolving that by overwriting one number with the other is how a ledger stops being evidence.",
+        "operationId": "reconcilePayments",
+        "parameters": [
+          {
+            "description": "How many minutes a payment must have been pending before it is worth asking about. A parent still on the checkout page is not a discrepancy.",
+            "in": "query",
+            "name": "olderThanMinutes",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconcileResult"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the aggregator about everything stuck pending",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/payments/{id}": {
+      "get": {
+        "operationId": "getPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRecord"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One payment",
+        "tags": [
+          "payments"
         ]
       }
     },

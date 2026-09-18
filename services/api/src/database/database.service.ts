@@ -184,6 +184,37 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * Maps an aggregator's reference to a payment and the school it belongs to.
+   *
+   * The second and only other exception to "every statement declares its
+   * tenant", and it is here for the same reason as the first: a payment
+   * webhook arrives with no token, no session and no school, so the tenant
+   * cannot be known until the payment is found and the payment cannot be read
+   * until the tenant is known.
+   *
+   * Like `resolveTenantBySlug` this calls a SECURITY DEFINER function that
+   * takes one opaque value and returns two ids, reading no other column and
+   * no other table. What a caller learns is which row and which school - not
+   * the amount, not the invoice, not the student. Everything the webhook does
+   * afterwards runs inside `mutateAsTenant` like any other write.
+   *
+   * It is a named, single-purpose method rather than a general query for the
+   * same reason: the exceptions are auditable precisely because they are few
+   * enough to list.
+   */
+  async resolvePaymentByRef(
+    provider: string,
+    ref: string,
+  ): Promise<{ id: string; tenantId: string } | null> {
+    const { rows } = await this.getPool().query<{ id: string; tenant_id: string }>(
+      'SELECT id, tenant_id FROM app_resolve_payment($1, $2)',
+      [provider, ref],
+    );
+    const row = rows[0];
+    return row ? { id: row.id, tenantId: row.tenant_id } : null;
+  }
+
+  /**
    * Whether the database is reachable. Deliberately not tenant-scoped and
    * deliberately not exposed as a query escape hatch - it runs one fixed
    * statement and returns a boolean.

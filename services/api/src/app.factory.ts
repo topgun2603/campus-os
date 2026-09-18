@@ -26,7 +26,22 @@ export async function createApp(logger: LoggerService = createLogger()): Promise
    * reaching through `getHttpAdapter().getInstance()` and losing every
    * check on the way.
    */
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger });
+  /*
+   * `rawBody` keeps the bytes as they arrived, alongside the parsed body.
+   *
+   * The Razorpay webhook's signature is an HMAC over the body exactly as
+   * sent. Verifying it against a re-serialised copy of the parsed JSON
+   * compares different bytes - key order, whitespace and unicode
+   * escaping all differ - so every genuine webhook would fail, and the
+   * usual response to that is to stop checking the signature at all.
+   *
+   * It costs one retained Buffer per request and is the only way to
+   * verify a webhook honestly.
+   */
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger,
+    rawBody: true,
+  });
 
   /*
    * How far to believe X-Forwarded-For.

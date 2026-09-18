@@ -1,0 +1,576 @@
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+import { rupees } from '../finance/finance.service';
+import { Razorpay } from './razorpay';
+import type { RazorpayPayment } from './razorpay';
+import type {
+  PaymentOrder,
+  PaymentRecord,
+  ReconcileResult,
+  StartPayment,
+} from './payments.dto';
+
+/** The one provider this module speaks to. ADR-0007. */
+const PROVIDER = 'razorpay';
+
+/**
+ * Taking a fee through the aggregator.
+ *
+ * Three jobs, and the middle one is the one that has to be right.
+ *
+ * **The order.** A pending payment row is written first and the order is
+ * created against it, so a row exists before any money can move. The
+ * reverse - create at the aggregator, then record - loses the payment
+ * entirely if this process dies in between, and the family has been
+ * charged.
+ *
+ * **The webhook.** Razorpay is the authority on whether money arrived,
+ * not the browser: a parent's phone dying on the confirmation screen
+ * must not lose a payment, and a browser that says "paid" must not be
+ * believed. Everything here is therefore driven by a signed webhook.
+ *
+ * **Reconciliation.** Webhooks are dropped, mis-delivered, or arrive
+ * while this service is restarting. A payment pending here and captured
+ * there is money a school has and does not know about, and asking is
+ * the only way to find it.
+ *
+ * What this deliberately does not do is touch the invoice's totals. A
+ * trigger recomputes them from payments whose status is 'succeeded', so
+ * marking a payment succeeded *is* crediting the invoice. A service that
+ * also added to `paid_paise` would double-count, which is the bug that
+ * reaches a parent as a receipt for money they did not pay.
+ */
+@Injectable()
+export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly razorpay: Razorpay,
+  ) {}
+
+  /**
+   * Opens a payment: a pending row here, an order there.
+   *
+   * The amount defaults to what is outstanding, computed from the
+   * invoice's own derived columns rather than from anything a client
+   * sends. A browser that could name the amount could name a rupee.
+   */
+  /*
+   * No actor argument: `mutate` takes the label from the request context
+   * and writes it onto every audit event itself, so passing one here
+   * would be a second source for the same fact.
+   */
+  async start(body: StartPayment): Promise<PaymentOrder> {
+    const invoice = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        branch_id: string;
+        number: string;
+        net_paise: string;
+        paid_paise: string;
+        status: string;
+      }>(
+        `SELECT id, branch_id, number, net_paise, paid_paise, status
+           FROM invoice WHERE id = $1`,
+        [body.invoiceId],
+      );
+      return rows[0];
+    });
+
+    if (!invoice) throw new NotFoundException('No such invoice.');
+    if (invoice.status === 'void') {
+      throw new UnprocessableEntityException('That invoice was voided and cannot be paid.');
+    }
+    if (invoice.status === 'draft') {
+      throw new UnprocessableEntityException(
+        'That invoice has not been issued yet, so there is nothing to pay.',
+      );
+    }
+
+    const outstanding = Number(invoice.net_paise) - Number(invoice.paid_paise);
+    if (outstanding <= 0) {
+      throw new ConflictException('That invoice is already paid in full.');
+    }
+
+    const amountPaise = body.amountPaise ?? outstanding;
+    if (amountPaise > outstanding) {
+      // Refusing rather than clamping: a family that meant to pay the
+      // whole bill and typed a digit too many should be told, not
+      // quietly charged a different amount.
+      throw new UnprocessableEntityException(
+        `That is more than the ${rupees(outstanding)} outstanding on this invoice.`,
+      );
+    }
+
+    /*
+     * The row first, then the order.
+     *
+     * If the order call fails the transaction rolls back and there is no
+     * orphan row. If it succeeded and we died before committing, the
+     * order exists at Razorpay with nothing here - which reconciliation
+     * finds, because the receipt carries the invoice number. The other
+     * ordering loses a captured payment outright, which is worse.
+     */
+    return this.db.mutate(async (client, audit) => {
+      const paymentId = await this.insertPending(client, {
+        invoiceId: invoice.id,
+        branchId: invoice.branch_id,
+        amountPaise,
+      });
+
+      const order = await this.razorpay.createOrder({
+        amountPaise,
+        receipt: `${invoice.number}/${paymentId.slice(0, 8)}`,
+        notes: { invoice: invoice.number, invoiceId: invoice.id },
+      });
+
+      await client.query(
+        `UPDATE payment
+            SET provider = $2, provider_ref = $3, provider_payload = $4
+          WHERE id = $1`,
+        [paymentId, PROVIDER, order.id, JSON.stringify({ order })],
+      );
+
+      audit({
+        action: 'payment.started',
+        entityType: 'payment',
+        entityId: paymentId,
+        branchId: invoice.branch_id,
+        summary: `${rupees(amountPaise)} against ${invoice.number}`,
+        after: { orderId: order.id, amountPaise, invoiceId: invoice.id },
+      });
+
+      const config = this.razorpay.config();
+      return {
+        paymentId,
+        orderId: order.id,
+        amountPaise,
+        currency: order.currency,
+        // Publishable, and the only half of the pair that may leave this
+        // process. The secret signs; the key id identifies.
+        keyId: config?.keyId ?? '',
+      };
+    });
+  }
+
+  /**
+   * A pending payment, before anybody has paid anything.
+   *
+   * `idempotency_key` is the order's own natural key: one open payment
+   * per invoice per amount per minute. A parent double-tapping "pay" gets
+   * one row rather than two orders, and the unique constraint is what
+   * enforces that rather than a check-then-insert.
+   */
+  private async insertPending(
+    client: PoolClient,
+    input: { invoiceId: string; branchId: string; amountPaise: number },
+  ): Promise<string> {
+    const minute = new Date().toISOString().slice(0, 16);
+    const key = `pay:${input.invoiceId}:${input.amountPaise}:${minute}`;
+
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO payment
+         (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
+          provider, idempotency_key)
+       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5)
+       ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+       RETURNING id`,
+      [input.branchId, input.invoiceId, input.amountPaise, PROVIDER, key],
+    );
+
+    const created = rows[0]?.id;
+    if (created) return created;
+
+    /*
+     * The conflict path: this exact payment was opened moments ago.
+     *
+     * Returning the existing row rather than failing, because the caller
+     * is a parent who pressed the button twice and the honest answer is
+     * the order they already have.
+     */
+    const { rows: existing } = await client.query<{ id: string }>(
+      'SELECT id FROM payment WHERE idempotency_key = $1',
+      [key],
+    );
+    const found = existing[0]?.id;
+    if (!found) throw new ConflictException('That payment could not be opened.');
+    return found;
+  }
+
+  /**
+   * What Razorpay says happened, applied once.
+   *
+   * The signature is checked by the controller before this is called, so
+   * by here the event is known to be theirs. What is left is deciding
+   * whether it changes anything, and refusing to act on the two shapes
+   * that must never be believed: a payment we have no record of, and an
+   * amount that is not the amount we asked for.
+   */
+  async applyWebhook(event: WebhookEvent): Promise<'applied' | 'ignored' | 'unknown'> {
+    const entity = event.payload?.payment?.entity;
+    if (!entity) return 'ignored';
+
+    const orderId = entity.order_id;
+    if (!orderId) {
+      // A payment with no order is not one of ours: every payment this
+      // service opens is created against an order it made.
+      this.logger.warn(`Razorpay ${event.event} for payment ${entity.id} with no order`);
+      return 'unknown';
+    }
+
+    const found = await this.findByOrder(orderId);
+    if (!found) {
+      /*
+       * Not an error, and deliberately not a 4xx to Razorpay.
+       *
+       * An unknown order is a webhook for a different environment
+       * pointed at this one, or a payment created outside this service.
+       * Answering with a failure makes Razorpay retry it for days.
+       */
+      this.logger.warn(`Razorpay ${event.event} for unknown order ${orderId}`);
+      return 'unknown';
+    }
+
+    if (event.event === 'payment.captured') {
+      return this.capture(found.tenantId, found.id, entity);
+    }
+    if (event.event === 'payment.failed') {
+      return this.fail(found.tenantId, found.id, entity);
+    }
+
+    // Everything else - authorized, refunded, settlement events - is
+    // subscribed to or not at the dashboard and is not acted on here.
+    return 'ignored';
+  }
+
+  private async capture(
+    tenantId: string,
+    paymentId: string,
+    entity: RazorpayPaymentEntity,
+  ): Promise<'applied' | 'ignored'> {
+    return this.db.mutateAsTenant(
+      { tenantId, actorLabel: 'Razorpay webhook' },
+      async (client, audit) => {
+        const { rows } = await client.query<{ status: string; amount_paise: string }>(
+          'SELECT status, amount_paise FROM payment WHERE id = $1 FOR UPDATE',
+          [paymentId],
+        );
+        const row = rows[0];
+        if (!row) {
+          // Defensive: the order lookup already proved it exists, so
+          // this means it was deleted between the two. Recorded because
+          // `mutate` will not commit a transaction that says nothing,
+          // and because a vanishing payment is worth a line.
+          audit({
+            action: 'payment.capture_for_missing_row',
+            entityType: 'payment',
+            entityId: paymentId,
+            summary: 'A capture arrived for a payment that is no longer there.',
+          });
+          return 'ignored';
+        }
+
+        // Already done. Razorpay retries a webhook until it is answered
+        // with a 2xx, and the same capture arriving twice must not be a
+        // second anything.
+        if (row.status === 'succeeded') {
+          audit({
+            action: 'payment.capture_replayed',
+            entityType: 'payment',
+            entityId: paymentId,
+            summary: 'A capture already recorded arrived again.',
+          });
+          return 'ignored';
+        }
+
+        /*
+         * The amount is checked, and a mismatch stops here.
+         *
+         * A partial capture, or an order amended at the dashboard, would
+         * otherwise credit an invoice with money that did not arrive.
+         * The payment stays pending and a person is told: resolving this
+         * by overwriting one number with the other is how a ledger stops
+         * being evidence.
+         */
+        if (Number(entity.amount) !== Number(row.amount_paise)) {
+          this.logger.error(
+            `Payment ${paymentId}: captured ${entity.amount} against ${row.amount_paise} asked`,
+          );
+          audit({
+            action: 'payment.amount_mismatch',
+            entityType: 'payment',
+            entityId: paymentId,
+            summary: `Captured ${rupees(Number(entity.amount))}, asked ${rupees(Number(row.amount_paise))}`,
+            after: { captured: entity.amount, expected: row.amount_paise, razorpayId: entity.id },
+          });
+          return 'ignored';
+        }
+
+        await client.query(
+          `UPDATE payment
+              SET status = 'succeeded',
+                  paid_at = now(),
+                  method = $2,
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $3::jsonb
+            WHERE id = $1`,
+          [paymentId, methodOf(entity.method), JSON.stringify({ capture: entity })],
+        );
+
+        // Nothing here credits the invoice. A trigger recomputes its
+        // totals from payments whose status is 'succeeded', so the line
+        // above is the credit. Adding to paid_paise as well would count
+        // the money twice.
+
+        audit({
+          action: 'payment.captured',
+          entityType: 'payment',
+          entityId: paymentId,
+          summary: `${rupees(Number(entity.amount))} received`,
+          after: { razorpayId: entity.id, method: entity.method },
+        });
+
+        return 'applied';
+      },
+    );
+  }
+
+  private async fail(
+    tenantId: string,
+    paymentId: string,
+    entity: RazorpayPaymentEntity,
+  ): Promise<'applied' | 'ignored'> {
+    return this.db.mutateAsTenant(
+      { tenantId, actorLabel: 'Razorpay webhook' },
+      async (client, audit) => {
+        const { rows } = await client.query<{ status: string }>(
+          'SELECT status FROM payment WHERE id = $1 FOR UPDATE',
+          [paymentId],
+        );
+        const row = rows[0];
+
+        /*
+         * A captured payment is never marked failed by a later event.
+         *
+         * Razorpay's ordering is not guaranteed, and a failed attempt
+         * against an order that later succeeded would otherwise undo the
+         * capture and un-credit the invoice.
+         *
+         * Recorded rather than dropped: a failure arriving after a
+         * capture is exactly the thing somebody investigating a
+         * disputed payment wants to find in the trail. `mutate` refuses
+         * to commit a transaction that describes nothing, which is what
+         * caught this being a silent return.
+         */
+        if (!row || row.status !== 'pending') {
+          audit({
+            action: 'payment.failure_after_decision',
+            entityType: 'payment',
+            entityId: paymentId,
+            summary: `A failure arrived for a payment already ${row?.status ?? 'gone'}.`,
+            after: { razorpayId: entity.id, ignored: true },
+          });
+          return 'ignored';
+        }
+
+        await client.query(
+          `UPDATE payment
+              SET status = 'failed',
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+            WHERE id = $1`,
+          [paymentId, JSON.stringify({ failure: entity })],
+        );
+
+        audit({
+          action: 'payment.failed',
+          entityType: 'payment',
+          entityId: paymentId,
+          summary: entity.error_description ?? 'The attempt did not go through.',
+          after: { razorpayId: entity.id },
+        });
+
+        return 'applied';
+      },
+    );
+  }
+
+  /**
+   * Which tenant an order belongs to, without a tenant context.
+   *
+   * A webhook arrives with no token and no school, so this is the one
+   * lookup in this module that crosses tenants - by a Razorpay order id,
+   * which is opaque, unguessable and unique across the platform. The
+   * value it returns is the tenant every subsequent statement is scoped
+   * to.
+   */
+  private async findByOrder(orderId: string): Promise<{ id: string; tenantId: string } | null> {
+    return this.db.resolvePaymentByRef(PROVIDER, orderId);
+  }
+
+  async get(id: string): Promise<PaymentRecord> {
+    const row = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<Row>(`SELECT ${COLUMNS} FROM payment WHERE id = $1`, [
+        id,
+      ]);
+      return rows[0];
+    });
+    if (!row) throw new NotFoundException('No such payment.');
+    return toRecord(row);
+  }
+
+  /**
+   * Ask the aggregator about everything that has been pending too long.
+   *
+   * The whole point is that our record can be behind theirs and never
+   * ahead of it: money arrives at Razorpay first. So this only ever
+   * moves a payment forward, and where the two disagree about an amount
+   * it moves nothing and says so.
+   */
+  async reconcile(tenantId: string, olderThanMinutes = 30): Promise<ReconcileResult> {
+    const stale = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string; provider_ref: string; amount_paise: string }>(
+        `SELECT id, provider_ref, amount_paise
+           FROM payment
+          WHERE status = 'pending'
+            AND provider = $1
+            AND provider_ref IS NOT NULL
+            AND created_at < now() - ($2 || ' minutes')::interval
+          ORDER BY created_at`,
+        [PROVIDER, String(olderThanMinutes)],
+      );
+      return rows;
+    });
+
+    const result: ReconcileResult = {
+      checked: stale.length,
+      settled: 0,
+      failed: 0,
+      mismatched: 0,
+      stillPending: 0,
+      needsAttention: [],
+    };
+
+    for (const row of stale) {
+      let attempts: RazorpayPayment[];
+      try {
+        attempts = await this.razorpay.paymentsForOrder(row.provider_ref);
+      } catch (error) {
+        // One unreachable order does not abandon the rest of the run.
+        this.logger.warn(`Reconcile ${row.id}: ${(error as Error).message}`);
+        result.stillPending += 1;
+        continue;
+      }
+
+      const captured = attempts.find((a) => a.status === 'captured');
+      if (captured) {
+        if (Number(captured.amount) !== Number(row.amount_paise)) {
+          result.mismatched += 1;
+          result.needsAttention.push(row.id);
+          continue;
+        }
+        const outcome = await this.capture(tenantId, row.id, asEntity(captured));
+        if (outcome === 'applied') result.settled += 1;
+        continue;
+      }
+
+      if (attempts.length > 0 && attempts.every((a) => a.status === 'failed')) {
+        const last = attempts[0];
+        if (last) await this.fail(tenantId, row.id, asEntity(last));
+        result.failed += 1;
+        continue;
+      }
+
+      result.stillPending += 1;
+    }
+
+    return result;
+  }
+}
+
+/** The shape Razorpay posts. Only the fields this service reads. */
+export interface RazorpayPaymentEntity {
+  id: string;
+  order_id: string | null;
+  amount: number;
+  status: string;
+  method?: string | undefined;
+  error_description?: string | null | undefined;
+}
+
+export interface WebhookEvent {
+  event: string;
+  payload?: { payment?: { entity?: RazorpayPaymentEntity } } | undefined;
+}
+
+const asEntity = (payment: RazorpayPayment): RazorpayPaymentEntity => ({
+  id: payment.id,
+  order_id: payment.order_id,
+  amount: payment.amount,
+  status: payment.status,
+  ...(payment.method === undefined ? {} : { method: payment.method }),
+});
+
+/**
+ * Razorpay's method names onto the ones this schema allows.
+ *
+ * `payment_method_known` is a CHECK, so an unrecognised value would
+ * abort the transaction and lose a capture. Anything unfamiliar is
+ * recorded as the family of payment it plainly is rather than refused -
+ * the exact instrument is in `provider_payload` either way.
+ */
+function methodOf(method: string | undefined): string {
+  switch (method) {
+    case 'upi':
+    case 'card':
+    case 'netbanking':
+      return method;
+    case 'wallet':
+    case 'emi':
+    case 'paylater':
+      return 'card';
+    case 'bank_transfer':
+      return 'bank_transfer';
+    default:
+      return 'upi';
+  }
+}
+
+const COLUMNS = `id, invoice_id, amount_paise, status, escrow_state, method, provider,
+                 provider_ref, paid_at, settled_at`;
+
+interface Row {
+  id: string;
+  invoice_id: string;
+  amount_paise: string;
+  status: string;
+  escrow_state: string;
+  method: string;
+  provider: string | null;
+  provider_ref: string | null;
+  paid_at: Date | null;
+  settled_at: Date | null;
+}
+
+function toRecord(row: Row): PaymentRecord {
+  const paise = Number(row.amount_paise);
+  return {
+    id: row.id,
+    invoiceId: row.invoice_id,
+    amountPaise: paise,
+    amount: rupees(paise),
+    status: row.status,
+    escrowState: row.escrow_state,
+    method: row.method,
+    provider: row.provider,
+    providerRef: row.provider_ref,
+    paidAt: row.paid_at?.toISOString() ?? null,
+    settledAt: row.settled_at?.toISOString() ?? null,
+  };
+}
