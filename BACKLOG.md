@@ -88,7 +88,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 38 items, 108 engineer-days
+Weeks 4-9 - 39 items, 110 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -105,6 +105,7 @@ Weeks 4-9 - 38 items, 108 engineer-days
 | `S2-DAT-09` | DAT | 1 | A payment may belong to a mandate rather than to an invoice | S2-DAT-08 |
 | `S2-DAT-10` | DAT | 1 | A debit that was notified keeps saying so after it fails | S2-DAT-08 |
 | `S2-DAT-11` | DAT | 2 | Where a school's money settles, and the batch it arrived in | S2-DAT-01 |
+| `S2-DAT-12` | DAT | 2 | A standing salary, so a payroll run has something to draft from | S2-DAT-04 |
 | `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
 | `S2-PAY-03` | PAY | 3 | Settlement to each school's linked account, and the escrow state that follows it | S2-PAY-01, S2-DAT-11 |
@@ -117,7 +118,7 @@ Weeks 4-9 - 38 items, 108 engineer-days
 | `S2-API-06` | API | 1 | allowedNext should say which moves need a reason, and what to call them | S2-API-02 |
 | `S2-API-07` | API | 1 | The lookup endpoints the console needs to fill its own forms | S2-API-03, S2-API-04 |
 | `S2-API-08` | API | 1 | The API records the load balancer address, not the caller’s | S1-API-07 |
-| `S2-OPS-01` | OPS | 4 | Temporal workflow: monthly payroll run | S2-API-03 |
+| `S2-OPS-01` | OPS | 4 | Temporal workflow: monthly payroll run | S2-API-03, S2-DAT-12 |
 | `S2-OPS-02` | OPS | 4 | Temporal workflow: settlement cycle with reconciliation | S2-PAY-03 |
 | `S2-OPS-03` | OPS | 3 | DLT template registration and SMS provider integration | - |
 | `S2-WEB-01` | WEB | 4 | Finance screen: collection donut, default risk, settlements | S2-API-01, S1-WEB-03 |

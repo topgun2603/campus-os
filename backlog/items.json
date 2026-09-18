@@ -817,6 +817,17 @@
       "notes": "Found on reading S2-PAY-03 against the schema rather than against the handoff's endpoint list, which is the mistake META-23 named. Two things are missing and neither is a column somebody can add in passing. First, there is nowhere to record which linked account a school's money settles to - one row per tenant, exactly as sms_sender is one sender per tenant, because an account the platform types into a config file is an account nobody can audit and a school that is not onboarded must be visibly not onboarded rather than silently unpaid. Second, there is no settlement. A settlement is a batch: Razorpay pays out many payments at once with its own id, its own date, and fees and tax deducted, and ADR-0007 is explicit that reconciliation is against their report rather than against our arithmetic. Without a row per batch, payment.settled_at can say a payment settled but nothing can say what landed in the bank or which payments made it up, which is the only question a bursar actually asks. So: payout_account, settlement, and payment.settlement_id pointing at the batch."
     },
     {
+      "id": "S2-DAT-12",
+      "slice": 2,
+      "area": "DAT",
+      "days": 2,
+      "title": "A standing salary, so a payroll run has something to draft from",
+      "deps": [
+        "S2-DAT-04"
+      ],
+      "notes": "Found on starting S2-OPS-01. S2-DAT-04 modelled the run, the payslip and the components a payslip is made of, and never modelled what anybody is actually paid: amounts are supplied per payslip by whoever is typing. That is fine for a screen and impossible for a workflow - a monthly payroll run that drafts itself has nothing to draft from, and the item would ship as a workflow that opens an empty run. So one row per staff member per component, with an amount and the dates it applies between. Effective-dated rather than a single current figure, because a raise in September must not rewrite August's payroll and last year's run has to keep reconciling; the same reason the staff row survives somebody leaving. Overlaps are refused by an exclusion constraint over the date range, exactly as leave_request already does - btree_gist is installed for it and the precedent is three tables away. Two days including the endpoints to read and set a structure, because a salary nobody can enter is not an improvement on a salary nobody can draft from."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
@@ -951,8 +962,10 @@
       "days": 4,
       "title": "Temporal workflow: monthly payroll run",
       "deps": [
-        "S2-API-03"
-      ]
+        "S2-API-03",
+        "S2-DAT-12"
+      ],
+      "notes": "The first Temporal workflow, so it also brings the runtime: a dev cluster in the local stack and a worker beside the API. The workflow itself is the shape Temporal is for - draft every payslip for a month, then wait, possibly for days, for a human to approve, then mark the run paid. Drafting needs a standing salary to draft from, which is S2-DAT-12."
     },
     {
       "id": "S2-OPS-02",
