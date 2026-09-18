@@ -42,6 +42,16 @@ export interface AdmissionsSource {
   list(query: PipelineQuery): Promise<PipelinePage>;
   get(id: string): Promise<ApplicantDetail>;
   advance(id: string, stage: string, reason?: string): Promise<ApplicantDetail>;
+  /**
+   * The last step: the application becomes a student.
+   *
+   * Separate from `advance` because it is the one move that needs something
+   * the application does not already hold - the school's own admission number.
+   * No stage move on its own can reach `enrolled`: the database requires an
+   * enrolled application to name the student it created, so the two have to
+   * happen in one transaction or neither does.
+   */
+  enrol(id: string, body: { admissionNo: string; sectionId?: string }): Promise<ApplicantDetail>;
 }
 
 export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
@@ -96,6 +106,23 @@ export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
           ? body.message.join('. ')
           : (body?.message ?? '');
         throw new AdmissionsWriteError(response.status, message);
+      }
+      return data;
+    },
+
+    async enrol(id, body) {
+      const { data, error, response } = await client.POST('/v1/admissions/{id}/enrol', {
+        params: { path: { id } },
+        body: body as never,
+      });
+      // The server's own sentence: "ADM-0042 is already in use at this school"
+      // is something a registrar can act on, and a status code is not.
+      if (!response.ok || !data) {
+        const body = error as { message?: string | string[] } | undefined;
+        const said = Array.isArray(body?.message)
+          ? body.message.join('. ')
+          : (body?.message ?? '');
+        throw new AdmissionsWriteError(response.status, said);
       }
       return data;
     },

@@ -100,7 +100,7 @@ Weeks 0-4 - 65 items, 157 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 43 items, 119 engineer-days
+Weeks 4-9 - 45 items, 121 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -137,6 +137,7 @@ Weeks 4-9 - 43 items, 119 engineer-days
 | `S2-OPS-01` | OPS | 4 | Temporal workflow: monthly payroll run | S2-API-03, S2-DAT-12 |
 | `S2-OPS-02` | OPS | 4 | Temporal workflow: settlement cycle with reconciliation | S2-PAY-03 |
 | `S2-OPS-03` | OPS | 3 | DLT template registration and SMS provider integration | - |
+| `S2-API-10` | API | 1 | Enrolling: the application becomes a student, in one transaction | S2-API-02, S1-API-14 |
 | `S2-WEB-01` | WEB | 4 | Finance screen: collection donut, default risk, settlements | S2-API-01, S1-WEB-03 |
 | `S2-WEB-02` | WEB | 3 | Admissions pipeline: stage filter, advance applicant | S2-API-02, S1-WEB-03 |
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
@@ -149,6 +150,7 @@ Weeks 4-9 - 43 items, 119 engineer-days
 | `S2-WEB-10` | WEB | 1 | The register reads flat: the unremarkable answer is the loudest thing on it | S2-WEB-09 |
 | `S2-PUB-01` | PUB | 3 | Next.js scaffold with per-tenant subdomain routing and ISR | S1-INF-01 |
 | `S2-PUB-02` | PUB | 3 | Public admissions enquiry page feeding Admissions stage 1 | S2-PUB-01, S2-API-02 |
+| `S2-WEB-13` | WEB | 1 | The Enrol button, and the roster it lands a child on | S2-API-10, S1-WEB-25 |
 
 ## Slice 3 - Classroom & mobile
 

@@ -190,7 +190,43 @@ export class AllowedMove {
   ordinal!: number;
 }
 
+/**
+ * Enrolling an accepted application.
+ *
+ * Its own body rather than a field on the stage move, because it needs the one
+ * thing no other move does: the number the school will write on everything.
+ * There is no sensible way to invent one - schools number their own way, and
+ * a number we made up would be wrong on the first certificate printed.
+ */
+export class EnrolApplicant {
+  @ApiProperty({
+    example: 'ADM-2026-0042',
+    description: 'The school’s own number for this child. Unique across the school.',
+  })
+  @IsString()
+  @MaxLength(40)
+  admissionNo!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Where they will sit. Omitted for a child who is enrolled before anyone has decided, ' +
+      'which is an ordinary state and not a mistake.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+}
+
 export class ApplicantDetail extends Applicant {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The student this application became, once it is enrolled. Null at every earlier ' +
+      'stage — the constraint in 0013 keeps those two facts from disagreeing.',
+  })
+  studentId?: string | null;
+
   @ApiProperty({
     type: [TimelineEntry],
     description:

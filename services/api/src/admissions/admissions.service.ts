@@ -11,6 +11,7 @@ import type {
   Applicant,
   ApplicantDetail,
   EnquiryAccepted,
+  EnrolApplicant,
   CreateApplication,
   EnquiryIntake,
   Pipeline,
@@ -160,9 +161,12 @@ export class AdmissionsService {
 
   async get(tenantId: string, id: string): Promise<ApplicantDetail> {
     return this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<ApplicantRow>(
+      const { rows } = await client.query<ApplicantRow & { student_id: string | null }>(
         `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
-                a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at
+                a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at,
+                -- The student this became, so the screen can link to them
+                -- rather than leaving somebody to find the name in the roster.
+                a.student_id
            FROM admission_application a
            LEFT JOIN class c ON c.id = a.seeking_class_id
           WHERE a.id = $1`,
@@ -224,6 +228,7 @@ export class AdmissionsService {
 
       return {
         ...toApplicant(row),
+        studentId: row.student_id,
         timeline: timeline.rows.map((t) => ({
           fromStage: t.from_stage,
           toStage: t.to_stage,
@@ -249,6 +254,161 @@ export class AdmissionsService {
    * rather than passing it as a column is the schema's design: it belongs
    * to the move, and a column would keep only the most recent one.
    */
+  /**
+   * Enrolling: the application becomes a student, in one transaction.
+   *
+   * This is the join between admissions and the roster, and it has been
+   * missing - the pipeline could reach `accepted` and then refuse to go
+   * further, because 0013 says in a CHECK constraint that
+   * `(stage = 'enrolled') = (student_id IS NOT NULL)`. Nothing could satisfy
+   * both halves of that through the ordinary stage endpoint, so the last step
+   * of admissions simply did not work.
+   *
+   * It is a separate endpoint rather than a flag on the stage move because it
+   * needs something no other move needs: the admission number the school will
+   * write on everything. There is no sensible way to invent one - schools
+   * number their own way, and a number we made up would be wrong on the first
+   * certificate printed.
+   *
+   * The constraint is the reason this is one transaction rather than two
+   * calls, and it is a good constraint: a student created without their
+   * application moving is a child on the roll who is still "accepted" in the
+   * pipeline, and an application moved without a student is the reverse. Both
+   * are states somebody has to reconcile by hand later.
+   */
+  async enrol(
+    tenantId: string,
+    id: string,
+    actorLabel: string | undefined,
+    body: EnrolApplicant,
+  ): Promise<ApplicantDetail> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        stage: string;
+        branch_id: string;
+        full_name: string;
+        date_of_birth: string | null;
+        gender: string | null;
+        student_id: string | null;
+      }>(
+        `SELECT stage, branch_id, full_name, date_of_birth, gender, student_id
+           FROM admission_application WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const application = rows[0];
+      if (!application) throw new NotFoundException('No such application.');
+
+      if (application.student_id) {
+        throw new ConflictException('That application has already been enrolled.');
+      }
+
+      /*
+       * The pipeline decides whether this move is allowed, not this method.
+       * Enrolling straight from `enquiry` would skip the decision the school
+       * is supposed to have taken, and the transition table is where that
+       * rule lives for every other move.
+       */
+      const allowed = await client.query(
+        'SELECT 1 FROM admission_transition WHERE from_stage = $1 AND to_stage = $2',
+        [application.stage, 'enrolled'],
+      );
+      if (allowed.rowCount === 0) {
+        throw new ConflictException(
+          `An application cannot go from ${application.stage} to enrolled.`,
+        );
+      }
+
+      /*
+       * The section, checked against this school and against the class the
+       * child applied for being real. A student row with a section from
+       * another school is what RLS exists to prevent, and the composite
+       * foreign key would catch it - but as a 500 rather than a sentence.
+       */
+      if (body.sectionId) {
+        const section = await client.query(
+          `SELECT 1 FROM section sec JOIN class c ON c.id = sec.class_id
+            WHERE sec.id = $1 AND c.branch_id = $2`,
+          [body.sectionId, application.branch_id],
+        );
+        if (section.rowCount === 0) {
+          throw new UnprocessableEntityException(
+            'That section is not at the campus this application belongs to.',
+          );
+        }
+      }
+
+      let studentId: string;
+      try {
+        const created = await client.query<{ id: string }>(
+          `INSERT INTO student
+             (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+           RETURNING id`,
+          [
+            application.branch_id,
+            body.admissionNo.trim(),
+            application.full_name,
+            application.date_of_birth,
+            application.gender,
+            body.sectionId ?? null,
+          ],
+        );
+        studentId = created.rows[0]!.id;
+      } catch (error) {
+        if ((error as { code?: string }).code === '23505') {
+          throw new ConflictException(
+            `Admission number ${body.admissionNo.trim()} is already in use at this school.`,
+          );
+        }
+        throw error;
+      }
+
+      if (actorLabel) {
+        await client.query('SELECT set_config($1, $2, true)', ['app.actor_label', actorLabel]);
+      }
+      // No reason needed: accepted -> enrolled is not a move the pipeline
+      // asks anybody to justify. Set anyway so the trigger sees an empty one
+      // rather than whatever the last statement left behind.
+      await client.query('SELECT set_config($1, $2, true)', ['app.stage_reason', '']);
+
+      try {
+        await client.query(
+          "UPDATE admission_application SET stage = 'enrolled', student_id = $2 WHERE id = $1",
+          [id, studentId],
+        );
+      } catch (error) {
+        throw translate(error, application.stage, 'enrolled');
+      }
+
+      /*
+       * Two events, because two things happened and they are asked about
+       * separately. "Who put this child on the roll" is a question about the
+       * student; "what happened to this application" is a question about the
+       * pipeline, and a single row filed under one of them cannot answer the
+       * other.
+       */
+      audit({
+        action: 'student.created',
+        entityType: 'student',
+        entityId: studentId,
+        after: {
+          admissionNo: body.admissionNo.trim(),
+          fullName: application.full_name,
+          via: 'admission',
+        },
+      });
+      audit({
+        action: 'admission.enrolled',
+        entityType: 'admission_application',
+        entityId: id,
+        before: { stage: application.stage },
+        after: { stage: 'enrolled', studentId, admissionNo: body.admissionNo.trim() },
+      });
+    });
+
+    return this.get(tenantId, id);
+  }
+
   async advance(
     tenantId: string,
     id: string,

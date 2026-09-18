@@ -1173,6 +1173,18 @@
       "notes": "AWS End User Messaging, per ADR-0008. The DLT registration is paperwork with a telecom operator and blocks sending rather than building: the template registry and the sender can be built against a fake, and no message is delivered until an entity, a header and each template are registered and their ids brought into AWS."
     },
     {
+      "id": "S2-API-10",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "Enrolling: the application becomes a student, in one transaction",
+      "deps": [
+        "S2-API-02",
+        "S1-API-14"
+      ],
+      "notes": "Admissions ran to `accepted` and stopped. 0013 says in a CHECK constraint that `(stage = 'enrolled') = (student_id IS NOT NULL)`, so no stage move on its own could ever reach enrolled - the UPDATE satisfied one half of that and broke the other, and the database refused it with a sentence nobody could act on. The last step of the pipeline, the one the whole pipeline exists for, simply did not work, and the console had no way to put a child on the roll except to type them in again from the application on the screen beside it. This is a separate endpoint rather than a flag on the stage move because it needs the one thing the application does not already hold: the school's own admission number. Nothing can invent one - schools number their own way, and a number we made up would be wrong on the first certificate printed. Everything else is carried across: name, date of birth, gender and campus were taken at the counter weeks ago. The constraint is a good one and it is the reason this is a single transaction: a student created without the application moving is a child on the roll who is still 'accepted' in the pipeline, and the reverse is an application pointing at nobody. Both have to be reconciled by hand, and neither is visible until somebody goes looking."
+    },
+    {
       "id": "S2-WEB-01",
       "slice": 2,
       "area": "WEB",
@@ -1415,6 +1427,18 @@
         "S3-MOB-06",
         "S2-OPS-03"
       ]
+    },
+    {
+      "id": "S2-WEB-13",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "The Enrol button, and the roster it lands a child on",
+      "deps": [
+        "S2-API-10",
+        "S1-WEB-25"
+      ],
+      "notes": "The Enrol button was on the stage strip all along and every press of it failed, because enrolling is not a stage move - it creates a record in another module. It now opens a form instead: the admission number, and a section to place them in, which is offered from the real academic structure and is optional because a child can be enrolled in August before anyone decides which room they sit in. The refusals are the server's own words rather than a status code, since \"ADM-0042 is already in use at this school\" is something a registrar can act on at the counter and a 409 is not. Worth recording as the moment the two halves of the product met: until this, Admissions and Students were two screens that knew nothing about each other, and a school would have run the pipeline and then typed every child in a second time."
     },
     {
       "id": "S3-DAT-01",

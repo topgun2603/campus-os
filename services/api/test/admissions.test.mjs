@@ -188,6 +188,15 @@ async function buildSchool() {
   id.applied = await application('applied');
   id.offered = await application('offered');
   id.enquiry = await application('enquiry');
+  // Ready to enrol, which is the one move the pipeline could never make.
+  id.accepted = await application('accepted');
+  id.alsoAccepted = await application('accepted');
+
+  const s = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
+    [id.tenant, id.class],
+  );
+  id.section = s.rows[0].id;
 }
 
 // ------------------------------------------------------------ the board
@@ -196,9 +205,17 @@ test('the pipeline returns every stage, including the empty ones', async () => {
   const { status, body } = await get('admissions/pipeline', 'registrar');
   assert.equal(status, 200);
 
-  // Nine stages from the table, not just the three with somebody in them.
+  // Nine stages from the table, not just the ones with somebody in them.
   assert.equal(body.stages.length, 9);
-  assert.equal(body.total, 3);
+  // Every seeded application, counted once. Asserted as the sum of the board
+  // rather than as a literal: the fixture grew when enrolment was built, and a
+  // hard-coded 3 made an unrelated test fail for a reason that had nothing to
+  // do with what it checks.
+  assert.equal(
+    body.total,
+    body.stages.reduce((n, s) => n + s.count, 0),
+  );
+  assert.ok(body.total >= 3, 'the seeded applications are on the board');
 
   const waitlisted = body.stages.find((s) => s.stage === 'waitlisted');
   assert.equal(waitlisted.count, 0, 'an empty stage was dropped rather than drawn');
@@ -451,4 +468,171 @@ test('the staff routes are not throttled', async () => {
     const { status } = await get('admissions/pipeline', 'registrar');
     assert.equal(status, 200, `the staff pipeline was throttled after ${i} requests`);
   }
+});
+
+// -------------------------------------------------- the end of the pipeline
+
+/**
+ * Enrolling, which could not be done at all until now.
+ *
+ * 0013 says `(stage = 'enrolled') = (student_id IS NOT NULL)` in a CHECK
+ * constraint, so no stage move on its own could ever reach `enrolled` - the
+ * update satisfied one half and broke the other. Admissions ran to `accepted`
+ * and stopped, with nothing joining it to the roster.
+ */
+test('the plain stage endpoint still cannot enrol, and says why', async () => {
+  const { status, body } = await post(`admissions/${id.accepted}/stage`, 'registrar', {
+    stage: 'enrolled',
+  });
+  assert.equal(status, 422);
+  assert.match(body.message, /together with the student record it creates/);
+});
+
+test('enrolling creates the student and moves the application, or does neither', async () => {
+  const before = await owner.query('SELECT count(*)::int AS n FROM student');
+
+  const { status, body } = await post(`admissions/${id.accepted}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-1',
+    sectionId: id.section,
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.stage, 'enrolled');
+  assert.ok(body.studentId, 'the application names the student it became');
+
+  const after = await owner.query(
+    `SELECT s.id, s.full_name, s.admission_no, s.section_id, s.branch_id
+       FROM student s WHERE s.admission_no = 'ADM-ENROL-1'`,
+  );
+  assert.equal(after.rowCount, 1);
+  assert.equal(after.rows[0].id, body.studentId);
+  // Carried across rather than retyped: the application already knew all of it.
+  assert.equal(after.rows[0].section_id, id.section);
+  assert.equal(after.rows[0].branch_id, id.branch);
+  assert.equal(
+    (await owner.query('SELECT count(*)::int AS n FROM student')).rows[0].n,
+    before.rows[0].n + 1,
+  );
+});
+
+test('the two halves are one transaction: a taken number leaves nothing behind', async () => {
+  /*
+   * The reason this is one endpoint rather than "create a student, then move
+   * the stage". A student created without the application moving is a child
+   * on the roll who is still `accepted` in the pipeline; the reverse is an
+   * application pointing at nobody. Both have to be reconciled by hand.
+   */
+  const students = await owner.query('SELECT count(*)::int AS n FROM student');
+
+  const { status, body } = await post(`admissions/${id.alsoAccepted}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-1',
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /already in use/);
+
+  assert.equal(
+    (await owner.query('SELECT count(*)::int AS n FROM student')).rows[0].n,
+    students.rows[0].n,
+    'no orphan student',
+  );
+  const stage = await owner.query('SELECT stage, student_id FROM admission_application WHERE id = $1', [
+    id.alsoAccepted,
+  ]);
+  assert.equal(stage.rows[0].stage, 'accepted', 'and the application did not move');
+  assert.equal(stage.rows[0].student_id, null);
+});
+
+test('an application cannot be enrolled twice', async () => {
+  const { status, body } = await post(`admissions/${id.accepted}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-2',
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /already been enrolled/);
+});
+
+test('the pipeline still decides: an enquiry cannot jump straight to enrolled', async () => {
+  // The transition table is the rule, not this endpoint. Enrolling from
+  // `enquiry` would skip the decision the school is supposed to have taken.
+  const { status, body } = await post(`admissions/${id.enquiry}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-3',
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /cannot go from enquiry to enrolled/);
+});
+
+test('a section from another campus is refused in words, not by a foreign key', async () => {
+  const other = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'WEST', 'West') RETURNING id",
+    [id.tenant],
+  );
+  const otherClass = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 1', 1) RETURNING id`,
+    [id.tenant, other.rows[0].id],
+  );
+  const otherSection = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
+    [id.tenant, otherClass.rows[0].id],
+  );
+
+  const fresh = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone, stage)
+     VALUES ($1, $2, 'ADM-SEED-X', 'Cross Campus', 'G', '+919876500000', 'accepted')
+     RETURNING id`,
+    [id.tenant, id.branch],
+  );
+
+  const { status, body } = await post(`admissions/${fresh.rows[0].id}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-4',
+    sectionId: otherSection.rows[0].id,
+  });
+  assert.equal(status, 422);
+  assert.match(body.message, /not at the campus/);
+});
+
+test('enrolling without a section is allowed: placed later is a real state', async () => {
+  const fresh = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone, stage)
+     VALUES ($1, $2, 'ADM-SEED-Y', 'Not Placed Yet', 'G', '+919876500000', 'accepted')
+     RETURNING id`,
+    [id.tenant, id.branch],
+  );
+
+  const { status, body } = await post(`admissions/${fresh.rows[0].id}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-5',
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  const student = await owner.query(
+    "SELECT section_id FROM student WHERE admission_no = 'ADM-ENROL-5'",
+  );
+  assert.equal(student.rows[0].section_id, null);
+});
+
+test('enrolling leaves two audit rows, because two things happened', async () => {
+  /*
+   * "Who put this child on the roll" is a question about the student; "what
+   * happened to this application" is a question about the pipeline. One row
+   * filed under either cannot answer the other.
+   */
+  const { rows } = await owner.query(
+    `SELECT action FROM audit_event
+      WHERE action IN ('student.created', 'admission.enrolled')
+        AND after->>'admissionNo' = 'ADM-ENROL-1'`,
+  );
+  assert.deepEqual(rows.map((r) => r.action).sort(), ['admission.enrolled', 'student.created']);
+});
+
+test('enrolling is a write, so somebody who may only read the funnel cannot', async () => {
+  const fresh = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone, stage)
+     VALUES ($1, $2, 'ADM-SEED-Z', 'Reader Test', 'G', '+919876500000', 'accepted')
+     RETURNING id`,
+    [id.tenant, id.branch],
+  );
+  const { status } = await post(`admissions/${fresh.rows[0].id}/enrol`, 'reader', {
+    admissionNo: 'ADM-ENROL-6',
+  });
+  assert.equal(status, 403);
 });

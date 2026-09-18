@@ -548,6 +548,18 @@ export interface Strings {
     source: string;
     unknownSource: string;
     moveTo: string;
+    /** Enrolling: the application becomes a student. S2-WEB-13. */
+    enrolTitle: string;
+    enrolLead: (name: string) => string;
+    enrolAction: string;
+    enrolNote: string;
+    enrolFailed: string;
+    admissionNo: string;
+    admissionNoHint: string;
+    placeIn: string;
+    placeInHint: string;
+    appliedForHint: (klass: string) => string;
+    decideLater: string;
     nowhereToGo: (stage: string) => string;
     whyRequired: (stage: string) => string;
     whyOptional: (stage: string) => string;
@@ -1367,6 +1379,18 @@ const en: Strings = {
     source: 'Came from',
     unknownSource: 'Not recorded',
     moveTo: 'Move to',
+    enrolTitle: 'Enrol this child',
+    enrolLead: (name) => `${name} joins the school. Everything else is already on the application.`,
+    enrolAction: 'Enrol',
+    enrolNote:
+      'This creates their student record. They appear on the roster straight away, and the application keeps its history.',
+    enrolFailed: 'That enrolment did not go through.',
+    admissionNo: 'Admission number',
+    admissionNoHint: 'Your school’s own number. It has to be one nobody else has.',
+    placeIn: 'Place in',
+    placeInHint: 'Optional — a child can be enrolled before anyone decides where they sit.',
+    appliedForHint: (klass) => `They applied for ${klass}.`,
+    decideLater: 'Decide later',
     nowhereToGo: (stage) => `Nothing moves out of ${stage}.`,
     // The stage's label is the server's word and may be anything a school
     // writes, so every sentence sets it rather than bending it into
@@ -2224,6 +2248,18 @@ const hi: Strings = {
     source: 'कहाँ से आया',
     unknownSource: 'दर्ज नहीं',
     moveTo: 'आगे बढ़ाएँ',
+    enrolTitle: 'इस बच्चे का प्रवेश करें',
+    enrolLead: (name) => `${name} विद्यालय में भर्ती होंगे। बाकी सब आवेदन में पहले से है।`,
+    enrolAction: 'प्रवेश करें',
+    enrolNote:
+      'इससे उनका विद्यार्थी रिकॉर्ड बनता है। वे तुरंत सूची में दिखेंगे, और आवेदन का इतिहास बना रहता है।',
+    enrolFailed: 'प्रवेश पूरा नहीं हो सका।',
+    admissionNo: 'प्रवेश संख्या',
+    admissionNoHint: 'आपके विद्यालय की अपनी संख्या। यह किसी और की न हो।',
+    placeIn: 'कहाँ रखें',
+    placeInHint: 'वैकल्पिक — कहाँ बैठेंगे यह तय होने से पहले भी प्रवेश हो सकता है।',
+    appliedForHint: (klass) => `उन्होंने ${klass} के लिए आवेदन किया था।`,
+    decideLater: 'बाद में तय करें',
     nowhereToGo: (stage) => `${stage} से आगे कुछ नहीं है।`,
     whyRequired: (stage) => `कारण — ${stage} के लिए ज़रूरी`,
     whyOptional: (stage) => `कारण — ${stage} के लिए वैकल्पिक`,

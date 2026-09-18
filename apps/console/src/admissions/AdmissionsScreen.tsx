@@ -14,6 +14,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { AdmissionsError, AdmissionsWriteError } from './admissions.source.js';
+import { EnrolForm } from './EnrolForm.js';
 import type {
   AdmissionsSource,
   AllowedMove,
@@ -213,19 +214,24 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
    * question with no answers.
    */
   const [classOptions, setClassOptions] = useState<{ id: string; label: string }[]>([]);
+  /** Rooms a child can be put in once they enrol, as "Grade 6 A". */
+  const [sections, setSections] = useState<{ id: string; label: string }[]>([]);
   useEffect(() => {
     let live = true;
     void api
       .GET('/v1/academic', {})
       .then(({ data }) => {
-        if (live && data) {
-          setClassOptions(
-            data.classes
-              // A retired class is not one a child can be admitted into.
-              .filter((k) => k.active)
-              .map((k) => ({ id: k.id, label: k.name })),
-          );
-        }
+        if (!live || !data) return;
+        // A retired class is not one a child can be admitted into, or placed in.
+        const open = data.classes.filter((k) => k.active);
+        setClassOptions(open.map((k) => ({ id: k.id, label: k.name })));
+        setSections(
+          open.flatMap((k) =>
+            k.sections
+              .filter((s) => s.active)
+              .map((s) => ({ id: s.id, label: `${k.name} ${s.name}` })),
+          ),
+        );
       })
       .catch(() => undefined);
     return () => {
@@ -391,7 +397,13 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         the same argument the approvals queue makes - and a round trip through
         a detail route loses the reader's place.
       */}
-      <Detail id={selected} source={source} onMoved={onMoved} onClose={() => setSelected(null)} />
+      <Detail
+        id={selected}
+        source={source}
+        sections={sections}
+        onMoved={onMoved}
+        onClose={() => setSelected(null)}
+      />
 
       {creating ? (
         <ApplicationForm
@@ -538,11 +550,14 @@ type MoveState =
 function Detail({
   id,
   source,
+  sections,
   onMoved,
   onClose,
 }: {
   id: string | null;
   source: AdmissionsSource;
+  /** Where an enrolled child can be placed, for the enrolment form. */
+  sections: readonly { id: string; label: string }[];
   onMoved: () => void;
   onClose: () => void;
 }) {
@@ -550,6 +565,9 @@ function Detail({
   const [detail, setDetail] = useState<ApplicantDetail | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [move, setMove] = useState<MoveState>({ kind: 'idle' });
+  const [enrolling, setEnrolling] = useState(false);
+  const [enrolBusy, setEnrolBusy] = useState(false);
+  const [enrolError, setEnrolError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -560,6 +578,10 @@ function Detail({
     setDetail(null);
     setFailure(null);
     setMove({ kind: 'idle' });
+    // A dialog left open across a change of applicant would be about to enrol
+    // the wrong child.
+    setEnrolling(false);
+    setEnrolError(null);
     source
       .get(id)
       .then((d) => {
@@ -655,9 +677,52 @@ function Detail({
         <Fact label={t.admissions.source} value={detail.source ?? t.admissions.unknownSource} />
       </dl>
 
-      <MovePanel detail={detail} state={move} setState={setMove} onSend={send} t={t} />
+      <MovePanel
+        detail={detail}
+        state={move}
+        setState={setMove}
+        onSend={send}
+        onEnrol={() => {
+          setEnrolError(null);
+          setEnrolling(true);
+        }}
+        t={t}
+      />
 
       <Timeline detail={detail} t={t} />
+
+      {enrolling ? (
+        <EnrolForm
+          name={detail.fullName}
+          seekingClass={detail.seekingClass}
+          sections={sections}
+          busy={enrolBusy}
+          error={enrolError}
+          onEnrol={(body) => {
+            setEnrolBusy(true);
+            setEnrolError(null);
+            source
+              .enrol(detail.id, body)
+              .then((updated) => {
+                setDetail(updated);
+                setEnrolling(false);
+                // The board's counts moved: one fewer accepted, one more
+                // enrolled. Reloaded rather than adjusted here, because the
+                // strip is the server's arithmetic and not the panel's.
+                onMoved();
+              })
+              .catch((error: unknown) => {
+                setEnrolError(
+                  error instanceof AdmissionsWriteError && error.said
+                    ? error.said
+                    : t.admissions.enrolFailed,
+                );
+              })
+              .finally(() => setEnrolBusy(false));
+          }}
+          onClose={() => setEnrolling(false)}
+        />
+      ) : null}
     </aside>
   );
 }
@@ -683,12 +748,15 @@ export function MovePanel({
   state,
   setState,
   onSend,
+  onEnrol,
   t,
 }: {
   detail: ApplicantDetail;
   state: MoveState;
   setState: (next: MoveState) => void;
   onSend: (move: AllowedMove, reason: string) => void;
+  /** Opens the enrolment form, which is a different thing from a stage move. */
+  onEnrol: () => void;
   t: Strings;
 }) {
   if (detail.allowedNext.length === 0) {
@@ -785,7 +853,17 @@ export function MovePanel({
              */
             variant={i === 0 ? 'primary' : 'secondary'}
             destructive={move.stage === 'rejected'}
-            onClick={() => setState({ kind: 'asking', move, reason: '' })}
+            /*
+             * Enrolling is not a stage move, so it does not go through the
+             * reason form. It creates a student, and it needs the school's own
+             * admission number to do it - the one thing the application does
+             * not already hold.
+             */
+            onClick={() =>
+              move.stage === 'enrolled'
+                ? onEnrol()
+                : setState({ kind: 'asking', move, reason: '' })
+            }
           >
             {move.label}
           </Button>
