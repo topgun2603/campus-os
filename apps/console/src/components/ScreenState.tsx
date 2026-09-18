@@ -90,10 +90,13 @@ function StateFrame({
   kind,
   title,
   children,
+  art,
 }: {
   kind: 'empty' | 'error' | 'noPermission';
   title: string;
   children: ReactNode;
+  /** Replaces the small mark, where a screen has something better to show. */
+  art?: ReactNode;
 }) {
   return (
     <motion.section
@@ -119,11 +122,13 @@ function StateFrame({
       animate={{ y: 0 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
-      <span className="state-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {MARKS[kind]}
-        </svg>
-      </span>
+      {art ?? (
+        <span className="state-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+            {MARKS[kind]}
+          </svg>
+        </span>
+      )}
       <h2 className="state-title ais-type-card-title">{title}</h2>
       <div className="state-body">{children}</div>
     </motion.section>
@@ -144,6 +149,8 @@ export function EmptyState({
   onAction,
   importPath,
   onImport,
+  art,
+  note,
 }: {
   what: string;
   /** The one primary action. One, so it is obvious which. */
@@ -152,9 +159,21 @@ export function EmptyState({
   /** "Import from a spreadsheet". Offered only where an import actually exists. */
   importPath?: string | undefined;
   onImport?: (() => void) | undefined;
+  /**
+   * A drawing, for the screens where empty is the first thing a school sees.
+   *
+   * Optional because most empty states are a filter that matched nothing, and
+   * a picture there is decoration in front of an answer. It earns its place on
+   * the ones that greet somebody on their first morning, where the difference
+   * between "nothing here yet" and "this is broken" decides whether they ring
+   * the office or the helpdesk.
+   */
+  art?: ReactNode;
+  /** One line under the buttons: what the school will need to hand. */
+  note?: string | undefined;
 }) {
   return (
-    <StateFrame kind="empty" title={what}>
+    <StateFrame kind="empty" title={what} art={art}>
       <div className="state-actions">
         <Button onClick={onAction}>{action}</Button>
         {importPath ? (
@@ -163,6 +182,7 @@ export function EmptyState({
           </Button>
         ) : null}
       </div>
+      {note ? <p className="state-note ais-type-meta">{note}</p> : null}
     </StateFrame>
   );
 }

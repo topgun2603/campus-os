@@ -281,9 +281,11 @@ export class StudentsService {
             id: string;
             section: string;
             class_name: string;
+            branch_id: string;
             academic_year: string;
           }>(
-            `SELECT sec.id, sec.name AS section, c.name AS class_name, c.academic_year
+            `SELECT sec.id, sec.name AS section, c.name AS class_name,
+                    c.branch_id, c.academic_year
                FROM section sec
                JOIN class c ON c.id = sec.class_id
               WHERE c.academic_year = (SELECT max(academic_year) FROM class)`,
@@ -315,8 +317,12 @@ export class StudentsService {
           }
           seen.set(admissionNo.toLocaleLowerCase(), row.line);
 
-          // The campus. Named, or the only one there is.
-          let branchId: string | undefined;
+          /*
+           * The campus, if the row names one. Resolved before the section so
+           * that a two-campus school with a Grade 6 at each can still be told
+           * which of them this row means.
+           */
+          let named: string | undefined;
           if (row.campus?.trim()) {
             const found = branches.find(
               (b) => norm(b.name) === norm(row.campus) || norm(b.code) === norm(row.campus),
@@ -325,12 +331,7 @@ export class StudentsService {
               note(row, `This school has no campus called "${row.campus.trim()}".`);
               continue;
             }
-            branchId = found.id;
-          } else if (branches.length === 1) {
-            branchId = branches[0]?.id;
-          } else {
-            note(row, 'This school has more than one campus, so each row has to name one.');
-            continue;
+            named = found.id;
           }
 
           /*
@@ -341,8 +342,14 @@ export class StudentsService {
            * exactly what a nullable section_id is for.
            */
           let sectionId: string | null = null;
+          let fromSection: string | undefined;
           if (row.className?.trim() || row.section?.trim()) {
-            const inClass = sections.filter((s) => norm(s.class_name) === norm(row.className));
+            const inClass = sections
+              .filter((s) => norm(s.class_name) === norm(row.className))
+              // Narrowed by the campus only when the file named one. A class
+              // that exists at both campuses is ambiguous without it, and one
+              // that exists at a single campus is not ambiguous at all.
+              .filter((s) => !named || s.branch_id === named);
             if (row.className?.trim() && inClass.length === 0) {
               note(row, `There is no class called "${row.className.trim()}" this year.`);
               continue;
@@ -362,16 +369,39 @@ export class StudentsService {
               continue;
             }
             if (candidates.length > 1) {
-              // A class named without a section, where naming one matters.
+              // A class named without a section, where naming one matters -
+              // or the same class at two campuses with no campus column.
+              const across = new Set(candidates.map((s) => s.branch_id)).size > 1;
               note(
                 row,
-                `Which section of ${row.className?.trim()}? It has ${candidates
-                  .map((s) => s.section)
-                  .join(', ')}.`,
+                across
+                  ? `More than one campus has a ${row.className?.trim()}, so this row has to name one.`
+                  : `Which section of ${row.className?.trim()}? It has ${candidates
+                      .map((s) => s.section)
+                      .join(', ')}.`,
               );
               continue;
             }
             sectionId = candidates[0]?.id ?? null;
+            fromSection = candidates[0]?.branch_id;
+          }
+
+          /*
+           * Which campus this student is admitted to.
+           *
+           * Taken from the section where there is one, because a class belongs
+           * to a campus and naming both is asking the school to repeat itself.
+           * The first run of this demanded a campus column from every row of a
+           * two-campus school even when the class already settled it, which is
+           * a column somebody has to add to a file that was otherwise correct.
+           */
+          const branchId = fromSection ?? named ?? (branches.length === 1 ? branches[0]?.id : undefined);
+          if (!branchId) {
+            note(
+              row,
+              'This school has more than one campus, so a row with no class has to name one.',
+            );
+            continue;
           }
 
           /*

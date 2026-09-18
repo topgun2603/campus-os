@@ -112,7 +112,31 @@ export interface StudentSource {
    * to decide which chips are worth offering.
    */
   classes(): Promise<ClassOption[]>;
+  /**
+   * A spreadsheet of students, checked or committed.
+   *
+   * `dryRun` is what the preview calls, and it is the same work rolled back
+   * rather than a separate validation - so the count the preview promises is
+   * the count that lands, and a rule added to the server cannot be forgotten
+   * here.
+   */
+  importStudents(rows: readonly ImportRow[], dryRun: boolean): Promise<ImportOutcome>;
 }
+
+/** One row of the file, as the columns were matched to fields. */
+export interface ImportRow {
+  /** The line it came from, header included, so a refusal names something real. */
+  line: number;
+  admissionNo: string;
+  fullName: string;
+  dateOfBirth?: string | undefined;
+  gender?: string | undefined;
+  campus?: string | undefined;
+  className?: string | undefined;
+  section?: string | undefined;
+}
+
+export type ImportOutcome = components['schemas']['ImportResult'];
 
 export function apiStudentSource(client: ApiClient): StudentSource {
   return {
@@ -187,6 +211,27 @@ export function apiStudentSource(client: ApiClient): StudentSource {
 
     photoUrl(id) {
       return `${baseUrl()}/v1/students/${id}/photo`;
+    },
+
+    async importStudents(rows, dryRun) {
+      const result = await client.POST('/v1/students/import', {
+        body: { rows, dryRun } as never,
+      });
+      /*
+       * A 200 with problems in it is not a failure, and must not be thrown.
+       *
+       * "Line 14 names a class that does not exist" is the answer somebody
+       * asked for - it is what the preview is FOR - and turning it into an
+       * exception would make the dialog treat a useful reply as a broken
+       * request. Only a refusal with no body to read is an error here.
+       */
+      if (!result.data) {
+        throw new StudentWriteError(
+          result.response.status,
+          messageFrom(result.error) || 'The import could not be read.',
+        );
+      }
+      return result.data;
     },
 
     async classes() {

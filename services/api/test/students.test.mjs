@@ -730,3 +730,194 @@ test('uploading nothing is a 400 rather than a photograph of nothing', async () 
   });
   assert.equal(response.status, 400);
 });
+
+// ---------------------------------------------------- import from a file
+
+const importRows = (who, rows, dryRun = false) => send(who, 'POST', '/import', { rows, dryRun });
+
+/** Asked of the database rather than the API, so scope cannot flatter the count. */
+const rollCount = async () => {
+  const { rows } = await owner.query('SELECT count(*)::int AS n FROM student');
+  return rows[0].n;
+};
+
+test('a clean spreadsheet imports, and names resolve as the school wrote them', async () => {
+  const before = await rollCount();
+
+  const { status, body } = await importRows('principal', [
+    { line: 2, admissionNo: 'IMP-001', fullName: 'Meera Krishnan', className: 'Grade 8', section: 'A' },
+    // Stray spacing and odd case, because every file a school actually sends
+    // has both and refusing them would be blaming the school for its own data.
+    { line: 3, admissionNo: 'IMP-002', fullName: 'Arjun Das', className: '  grade 8 ', section: ' b ' },
+    // Neither class nor section: admitted, not yet placed. That is what a
+    // nullable section_id is for, so it is not an error.
+    { line: 4, admissionNo: 'IMP-003', fullName: 'Nila Suresh' },
+  ]);
+
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.deepEqual(body.problems, []);
+  assert.equal(body.created, 3);
+  assert.equal(body.committed, true);
+  assert.equal(await rollCount(), before + 3);
+
+  const { rows } = await owner.query(
+    `SELECT s.full_name, sec.name AS section
+       FROM student s LEFT JOIN section sec ON sec.id = s.section_id
+      WHERE s.admission_no LIKE 'IMP-%' ORDER BY s.admission_no`,
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.full_name, r.section]),
+    [
+      ['Meera Krishnan', 'A'],
+      ['Arjun Das', 'B'],
+      ['Nila Suresh', null],
+    ],
+  );
+});
+
+test('an import writes one audit row per child, not one per upload', async () => {
+  // The trail is asked "who added this child, and when" far more often than
+  // "what happened on Tuesday afternoon", and one row saying "3 students
+  // imported" cannot answer the first.
+  const { rows } = await owner.query(
+    `SELECT count(*)::int AS n FROM audit_event
+      WHERE action = 'student.created' AND after->>'via' = 'import'`,
+  );
+  assert.equal(rows[0].n, 3);
+});
+
+test('a dry run reports what a real one would, and writes nothing', async () => {
+  const before = await rollCount();
+  const rows = [
+    { line: 2, admissionNo: 'DRY-001', fullName: 'Rhea Pillai', className: 'Grade 8', section: 'A' },
+    { line: 3, admissionNo: 'DRY-002', fullName: 'Kabir Shah', className: 'Grade 8', section: 'A' },
+  ];
+
+  const preview = await importRows('principal', rows, true);
+  assert.equal(preview.body.created, 2);
+  assert.equal(preview.body.committed, false, 'a dry run commits nothing');
+  assert.equal(await rollCount(), before, 'and leaves the roster untouched');
+
+  const real = await importRows('principal', rows, false);
+  assert.equal(real.body.created, preview.body.created, 'the preview did not lie about the count');
+  assert.equal(real.body.committed, true);
+  assert.equal(await rollCount(), before + 2);
+});
+
+test('one bad row rolls the whole file back', async () => {
+  /*
+   * The thing this endpoint exists to get right. A half-imported spreadsheet
+   * cannot be told from a whole one without reading the roster against the
+   * file line by line, and the natural next move - run it again - doubles
+   * whatever did land.
+   */
+  const before = await rollCount();
+
+  const { body } = await importRows('principal', [
+    { line: 2, admissionNo: 'PART-001', fullName: 'Would Be Fine', className: 'Grade 8', section: 'A' },
+    { line: 3, admissionNo: 'PART-002', fullName: 'Also Fine', className: 'Grade 8', section: 'A' },
+    { line: 4, admissionNo: 'PART-003', fullName: 'Bad Class', className: 'Grade 99', section: 'A' },
+  ]);
+
+  assert.equal(body.committed, false);
+  assert.equal(body.created, 0, 'not two');
+  assert.equal(await rollCount(), before, 'nothing landed');
+});
+
+test('every problem is reported at once, not just the first', async () => {
+  // Three trips to fix three typos is how somebody abandons the import and
+  // starts typing nineteen hundred names in by hand.
+  const { body } = await importRows('principal', [
+    { line: 2, admissionNo: 'BAD-001', fullName: 'No Such Class', className: 'Grade 99' },
+    { line: 3, admissionNo: 'BAD-002', fullName: 'No Such Section', className: 'Grade 8', section: 'Z' },
+    { line: 4, admissionNo: '  ', fullName: 'No Number' },
+  ]);
+
+  assert.equal(body.problems.length, 3);
+  assert.deepEqual(
+    body.problems.map((p) => p.line),
+    [2, 3, 4],
+    'each carries the line of the file, not an index into an array',
+  );
+  assert.match(body.problems[0].message, /no class called "Grade 99"/);
+  // And a refusal says what the school does have, so it can be acted on.
+  assert.match(body.problems[1].message, /A/);
+});
+
+test('the same admission number twice in one file names both lines', async () => {
+  const { body } = await importRows('principal', [
+    { line: 2, admissionNo: 'TWIN-001', fullName: 'First' },
+    { line: 9, admissionNo: 'TWIN-001', fullName: 'Second' },
+  ]);
+  assert.equal(body.problems.length, 1);
+  assert.match(body.problems[0].message, /line 2 of this file/);
+  assert.equal(body.problems[0].line, 9, 'reported against the second, which is the one to fix');
+});
+
+test('an admission number the school already uses is refused by row', async () => {
+  const { body } = await importRows('principal', [
+    { line: 2, admissionNo: 'IMP-001', fullName: 'Same Number As Before' },
+  ]);
+  assert.equal(body.problems.length, 1);
+  assert.match(body.problems[0].message, /already in use/);
+});
+
+test('an ambiguous date is refused rather than guessed', async () => {
+  /*
+   * "06/07/2014" is the sixth of July in Chennai and the seventh of June to a
+   * spreadsheet exported with an American locale, and nothing in the file says
+   * which. Guessing wrong puts hundreds of birthdays out by months in a way
+   * nobody ever notices. Refusing costs the school one Find and Replace.
+   */
+  const { body } = await importRows('principal', [
+    { line: 2, admissionNo: 'DOB-001', fullName: 'Ambiguous', dateOfBirth: '06/07/2014' },
+  ]);
+  assert.equal(body.problems.length, 1);
+  assert.match(body.problems[0].message, /year-month-day/);
+
+  const ok = await importRows('principal', [
+    { line: 2, admissionNo: 'DOB-002', fullName: 'Unambiguous', dateOfBirth: '2014-07-06' },
+  ]);
+  assert.deepEqual(ok.body.problems, []);
+  /*
+   * Formatted by the database, not by JavaScript.
+   *
+   * pg hands a DATE back as a Date at local midnight, so toISOString() on it
+   * subtracts the timezone offset and IST turns the 6th into the 5th. The
+   * column is right and the assertion would have been wrong - which is the
+   * same class of mistake as reading a birthday off a screen in the wrong
+   * timezone, and worth not repeating in the tests that guard against it.
+   */
+  const { rows } = await owner.query(
+    "SELECT to_char(date_of_birth, 'YYYY-MM-DD') AS dob FROM student WHERE admission_no = 'DOB-002'",
+  );
+  assert.equal(rows[0].dob, '2014-07-06');
+});
+
+test('a class named without a section says which sections there are', async () => {
+  const { body } = await importRows('principal', [
+    { line: 2, admissionNo: 'AMB-001', fullName: 'Which Section', className: 'Grade 8' },
+  ]);
+  assert.equal(body.problems.length, 1);
+  assert.match(body.problems[0].message, /Which section of Grade 8\?/);
+});
+
+test('an empty file is not an error, and not a mutation either', async () => {
+  // mutate() refuses a transaction that wrote no audit_event, deliberately.
+  // An empty file is not a mutation, so it must not reach that check and be
+  // reported to a school as a bug in the server.
+  const { status, body } = await importRows('principal', []);
+  assert.equal(status, 201);
+  assert.equal(body.created, 0);
+  assert.equal(body.committed, false);
+  assert.deepEqual(body.problems, []);
+});
+
+test('importing is a write, so a parent and a class teacher cannot', async () => {
+  for (const who of ['parent', 'teacherA']) {
+    const { status } = await importRows(who, [
+      { line: 2, admissionNo: 'NOPE-001', fullName: 'Not Allowed' },
+    ]);
+    assert.equal(status, 403, `${who} should not be able to import`);
+  }
+});

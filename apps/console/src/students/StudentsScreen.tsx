@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Upload,
   GraduationCap,
   MoreHorizontal,
   Pencil,
@@ -21,6 +23,8 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { StudentForm } from './StudentForm.js';
+import { EmptyRoll } from './EmptyRoll.js';
+import { ImportStudents } from './ImportStudents.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { api } from '../auth/session.js';
 import { StudentsError, StudentWriteError } from './students.source.js';
@@ -164,6 +168,8 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   const [editing, setEditing] = useState<'new' | StudentRecord | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  /** The import dialog, opened from the empty state or the toolbar. */
+  const [importing, setImporting] = useState(false);
 
   const openEdit = useCallback(
     (id: string) => {
@@ -244,6 +250,9 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       setSectionId(null);
       setPage(1);
     },
+    onAdd: () => setEditing('new'),
+    onImport: () => setImporting(true),
+    art: <EmptyRoll />,
   });
 
   const items = loaded?.page.items ?? [];
@@ -452,6 +461,16 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             must not do - permissions are rows, not `if (role === â€¦)`. A refusal
             arrives as a sentence in the form instead.
           */}
+          {/*
+            Import sits beside Add rather than only on the empty state. The
+            first import is not the only one - a school takes in a whole year
+            group every June - and hiding it once there is one student on the
+            roster would make the second import unfindable.
+          */}
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <Upload />
+            {t.students.importShort}
+          </Button>
           <Button
             onClick={() => {
               setSaveError(null);
@@ -621,6 +640,17 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           }}
           error={saveError}
           busy={saving}
+        />
+      ) : null}
+
+      {importing ? (
+        <ImportStudents
+          source={source}
+          onClose={() => setImporting(false)}
+          // Reloaded rather than spliced: the roster is paged, sorted and
+          // filtered by the server, and four hundred new rows do not belong
+          // anywhere a client could put them.
+          onImported={load}
         />
       ) : null}
     </div>
@@ -835,6 +865,9 @@ export function toStatus({
   roles,
   onRetry,
   onClear,
+  onAdd,
+  onImport,
+  art,
 }: {
   t: Strings;
   loaded: Loaded | null;
@@ -845,6 +878,18 @@ export function toStatus({
   roles: readonly string[];
   onRetry: () => void;
   onClear: () => void;
+  /**
+   * The two buttons on an empty roster.
+   *
+   * Optional only so the exported function stays callable from a test that is
+   * asking which sentence appears. In the screen they are always passed: they
+   * have been drawn since S1-WEB-02 and wired to nothing, which is two dead
+   * controls on the first screen a new school ever sees.
+   */
+  onAdd?: (() => void) | undefined;
+  onImport?: (() => void) | undefined;
+  /** The drawing for a roster nobody is on yet. */
+  art?: ReactNode;
 }): ScreenStatus {
   if (failure) {
     // A refusal is not a failure. Sending somebody to the helpdesk when their
@@ -883,7 +928,11 @@ export function toStatus({
           kind: 'empty',
           what: t.students.emptyRoll,
           action: t.students.addStudent,
+          onAction: onAdd,
           importPath: t.states.importFrom,
+          onImport,
+          art,
+          note: t.students.emptyRollNote,
         };
   }
 

@@ -171,7 +171,38 @@ export interface Strings {
     noneInClass: string;
     clearSearch: string;
     emptyRoll: string;
+    emptyRollNote: string;
     addStudent: string;
+    /** Importing a spreadsheet of students. S1-WEB-27. */
+    importShort: string;
+    importTitle: string;
+    importLead: string;
+    importDoneLead: string;
+    importDrop: string;
+    importFormats: string;
+    importChoose: string;
+    importEmpty: string;
+    importUnreadable: string;
+    importFailed: string;
+    importRowCount: (n: number) => string;
+    importColumn: string;
+    importFirstValue: string;
+    importIsA: string;
+    importIgnore: string;
+    importNeedsBoth: string;
+    importField: Record<
+      'admissionNo' | 'fullName' | 'dateOfBirth' | 'gender' | 'campus' | 'className' | 'section',
+      string
+    >;
+    importCheck: string;
+    importCommit: (n: number) => string;
+    importClean: (n: number) => string;
+    importProblems: (n: number) => string;
+    importLine: (n: number) => string;
+    importLanded: (n: number) => string;
+    importNext: string;
+    importBack: string;
+    importClose: string;
     withheld: (fields: string) => string;
     failed: string;
   };
@@ -920,7 +951,49 @@ const en: Strings = {
     noneInClass: 'No student in that class.',
     clearSearch: 'Clear the search',
     emptyRoll: 'No students on the roll yet',
+    emptyRollNote:
+      'A spreadsheet needs an admission number and a name in each row. Class and section are matched by the names your school already uses.',
     addStudent: 'Add a student',
+    importShort: 'Import',
+    importTitle: 'Import students from a spreadsheet',
+    importLead:
+      'Nothing is saved until you have seen what will happen. The check below is the real import, run and rolled back.',
+    importDoneLead: 'They are on the roll.',
+    importDrop: 'Drop a file here',
+    importFormats:
+      'CSV or tab-separated. If you have an Excel file, use File → Save As and choose CSV — a .xlsx reader would add more to this page than it is worth.',
+    importChoose: 'Choose a file',
+    importEmpty: 'That file has no rows in it.',
+    importUnreadable: 'That file could not be read as text.',
+    importFailed: 'The import could not be checked.',
+    importRowCount: (n) => (n === 1 ? '1 row' : `${n} rows`),
+    importColumn: 'Column in your file',
+    importFirstValue: 'First value',
+    importIsA: 'Is the',
+    importIgnore: 'Ignore this column',
+    importNeedsBoth: 'Match a column to the admission number and one to the name to continue.',
+    importField: {
+      admissionNo: 'Admission number',
+      fullName: 'Name',
+      dateOfBirth: 'Date of birth',
+      gender: 'Gender',
+      campus: 'Campus',
+      className: 'Class',
+      section: 'Section',
+    },
+    importCheck: 'Check the file',
+    importCommit: (n) => (n === 1 ? 'Import 1 student' : `Import ${n} students`),
+    importClean: (n) =>
+      n === 1 ? '1 student is ready to import.' : `All ${n} students are ready to import.`,
+    importProblems: (n) =>
+      n === 1
+        ? '1 row needs fixing. Nothing will be imported until it is.'
+        : `${n} rows need fixing. Nothing will be imported until they are.`,
+    importLine: (n) => `Line ${n}`,
+    importLanded: (n) => (n === 1 ? '1 student added' : `${n} students added`),
+    importNext: 'Photographs and guardians can be added to each record afterwards.',
+    importBack: 'Choose another file',
+    importClose: 'Done',
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
@@ -1725,7 +1798,49 @@ const hi: Strings = {
     noneInClass: 'उस कक्षा में कोई विद्यार्थी नहीं।',
     clearSearch: 'खोज हटाएँ',
     emptyRoll: 'अभी सूची में कोई विद्यार्थी नहीं',
+    emptyRollNote:
+      'स्प्रेडशीट की हर पंक्ति में प्रवेश संख्या और नाम होना चाहिए। कक्षा और अनुभाग आपके विद्यालय के अपने नामों से मिलाए जाते हैं।',
     addStudent: 'विद्यार्थी जोड़ें',
+    importShort: 'आयात',
+    importTitle: 'स्प्रेडशीट से विद्यार्थी आयात करें',
+    importLead:
+      'जब तक आप देख न लें कि क्या होगा, कुछ भी सहेजा नहीं जाता। नीचे की जाँच असली आयात ही है, जिसे चलाकर वापस लौटा दिया जाता है।',
+    importDoneLead: 'वे सूची में आ गए हैं।',
+    importDrop: 'फ़ाइल यहाँ छोड़ें',
+    importFormats:
+      'CSV या टैब से अलग की गई फ़ाइल। Excel फ़ाइल हो तो File → Save As से CSV चुनें — .xlsx पढ़ने वाला पुस्तकालय इस पन्ने पर उसके लाभ से कहीं अधिक भार डालेगा।',
+    importChoose: 'फ़ाइल चुनें',
+    importEmpty: 'उस फ़ाइल में कोई पंक्ति नहीं है।',
+    importUnreadable: 'वह फ़ाइल पाठ के रूप में पढ़ी नहीं जा सकी।',
+    importFailed: 'आयात जाँचा नहीं जा सका।',
+    importRowCount: (n) => (n === 1 ? '1 पंक्ति' : `${n} पंक्तियाँ`),
+    importColumn: 'आपकी फ़ाइल का स्तंभ',
+    importFirstValue: 'पहला मान',
+    importIsA: 'यह है',
+    importIgnore: 'इस स्तंभ को छोड़ें',
+    importNeedsBoth: 'आगे बढ़ने के लिए प्रवेश संख्या और नाम के स्तंभ चुनें।',
+    importField: {
+      admissionNo: 'प्रवेश संख्या',
+      fullName: 'नाम',
+      dateOfBirth: 'जन्म तिथि',
+      gender: 'लिंग',
+      campus: 'परिसर',
+      className: 'कक्षा',
+      section: 'अनुभाग',
+    },
+    importCheck: 'फ़ाइल जाँचें',
+    importCommit: (n) => (n === 1 ? '1 विद्यार्थी आयात करें' : `${n} विद्यार्थी आयात करें`),
+    importClean: (n) =>
+      n === 1 ? '1 विद्यार्थी आयात के लिए तैयार है।' : `सभी ${n} विद्यार्थी आयात के लिए तैयार हैं।`,
+    importProblems: (n) =>
+      n === 1
+        ? '1 पंक्ति ठीक करनी है। तब तक कुछ भी आयात नहीं होगा।'
+        : `${n} पंक्तियाँ ठीक करनी हैं। तब तक कुछ भी आयात नहीं होगा।`,
+    importLine: (n) => `पंक्ति ${n}`,
+    importLanded: (n) => (n === 1 ? '1 विद्यार्थी जोड़ा गया' : `${n} विद्यार्थी जोड़े गए`),
+    importNext: 'फ़ोटो और अभिभावक बाद में हर रिकॉर्ड में जोड़े जा सकते हैं।',
+    importBack: 'दूसरी फ़ाइल चुनें',
+    importClose: 'हो गया',
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
