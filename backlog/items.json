@@ -806,6 +806,17 @@
       "notes": "A defect in S2-DAT-08, found by the first test that made a notified debit fail. mandate_debit_notified_has_a_time was written as an equivalence - notified or charged if and only if notified_at is set - which reads correctly and forbids the two states the notice period exists to record. A debit that was notified and then refused by the bank becomes 'failed' while keeping its notice time, and the constraint rejects it; a debit notified and then cancelled because the family revoked does the same. The alternative the constraint leaves is clearing notified_at, which destroys the evidence that the parent was told and is the one fact an AutoPay dispute turns on. So it becomes two implications rather than an equivalence: notified or charged requires a time, scheduled requires none, and everything that ended keeps whatever it had. Worth an item rather than a line inside the payments branch because it is a CHECK on a money table and the reasoning has to survive somebody reading it next year."
     },
     {
+      "id": "S2-DAT-11",
+      "slice": 2,
+      "area": "DAT",
+      "days": 2,
+      "title": "Where a school's money settles, and the batch it arrived in",
+      "deps": [
+        "S2-DAT-01"
+      ],
+      "notes": "Found on reading S2-PAY-03 against the schema rather than against the handoff's endpoint list, which is the mistake META-23 named. Two things are missing and neither is a column somebody can add in passing. First, there is nowhere to record which linked account a school's money settles to - one row per tenant, exactly as sms_sender is one sender per tenant, because an account the platform types into a config file is an account nobody can audit and a school that is not onboarded must be visibly not onboarded rather than silently unpaid. Second, there is no settlement. A settlement is a batch: Razorpay pays out many payments at once with its own id, its own date, and fees and tax deducted, and ADR-0007 is explicit that reconciliation is against their report rather than against our arithmetic. Without a row per batch, payment.settled_at can say a payment settled but nothing can say what landed in the bank or which payments made it up, which is the only question a bursar actually asks. So: payout_account, settlement, and payment.settlement_id pointing at the batch."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
@@ -834,7 +845,8 @@
       "days": 3,
       "title": "Settlement to each school's linked account, and the escrow state that follows it",
       "deps": [
-        "S2-PAY-01"
+        "S2-PAY-01",
+        "S2-DAT-11"
       ],
       "notes": "Unblocked by ADR-0009, which answered DEC-08 with one leg. Retitled and cut from 4 days to 3, because the split is a split of one: no per-leg child table, no constraint that the legs sum to the payment, no rule for who takes the leftover paisa when a percentage does not divide. What is left is real and is the whole of it - onboard each school as a Route linked account, attribute the payment to them at capture, and move escrow_state from held to settled against Razorpay's own settlement report rather than against our own arithmetic. Money a school holds for somebody else, like a board's examination fee, is a ledger liability on a pass-through account and not a settlement destination."
     },
