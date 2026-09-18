@@ -8,6 +8,7 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
+import { MandatesService } from './mandates.service';
 import { Razorpay } from './razorpay';
 import type { RazorpayPayment } from './razorpay';
 import type {
@@ -54,6 +55,7 @@ export class PaymentsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly razorpay: Razorpay,
+    private readonly mandates: MandatesService,
   ) {}
 
   /**
@@ -259,10 +261,13 @@ export class PaymentsService {
     return this.db.mutateAsTenant(
       { tenantId, actorLabel: 'Razorpay webhook' },
       async (client, audit) => {
-        const { rows } = await client.query<{ status: string; amount_paise: string }>(
-          'SELECT status, amount_paise FROM payment WHERE id = $1 FOR UPDATE',
-          [paymentId],
-        );
+        const { rows } = await client.query<{
+          status: string;
+          amount_paise: string;
+          mandate_id: string | null;
+        }>('SELECT status, amount_paise, mandate_id FROM payment WHERE id = $1 FOR UPDATE', [
+          paymentId,
+        ]);
         const row = rows[0];
         if (!row) {
           // Defensive: the order lookup already proved it exists, so
@@ -336,6 +341,23 @@ export class PaymentsService {
           summary: `${rupees(Number(entity.amount))} received`,
           after: { razorpayId: entity.id, method: entity.method },
         });
+
+        /*
+         * A captured registration is also an authorisation.
+         *
+         * The rupee and the token arrive as one event, and this is where
+         * a mandate becomes usable. In the same transaction on purpose:
+         * the charge that proves the account works and the authorisation
+         * it proves are one fact, and committing either alone leaves a
+         * mandate nobody paid for or a payment that bought nothing.
+         *
+         * Nothing else can activate a mandate - not the console, not the
+         * parent's browser saying it went well. Only a signed webhook
+         * carrying a token.
+         */
+        if (row.mandate_id && entity.token_id) {
+          await this.mandates.activateWithin(client, audit, row.mandate_id, entity.token_id);
+        }
 
         return 'applied';
       },
@@ -501,6 +523,12 @@ export interface RazorpayPaymentEntity {
   amount: number;
   status: string;
   method?: string | undefined;
+  /**
+   * Present on a payment that registered a mandate, and on nothing else.
+   * It is the standing authorisation: everything AutoPay later charges is
+   * charged against this.
+   */
+  token_id?: string | null | undefined;
   error_description?: string | null | undefined;
 }
 
@@ -542,12 +570,13 @@ function methodOf(method: string | undefined): string {
   }
 }
 
-const COLUMNS = `id, invoice_id, amount_paise, status, escrow_state, method, provider,
+const COLUMNS = `id, invoice_id, mandate_id, amount_paise, status, escrow_state, method, provider,
                  provider_ref, paid_at, settled_at`;
 
 interface Row {
   id: string;
-  invoice_id: string;
+  invoice_id: string | null;
+  mandate_id: string | null;
   amount_paise: string;
   status: string;
   escrow_state: string;
@@ -563,6 +592,7 @@ function toRecord(row: Row): PaymentRecord {
   return {
     id: row.id,
     invoiceId: row.invoice_id,
+    mandateId: row.mandate_id,
     amountPaise: paise,
     amount: rupees(paise),
     status: row.status,

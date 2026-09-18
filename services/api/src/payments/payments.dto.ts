@@ -61,8 +61,21 @@ export class PaymentRecord {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ format: 'uuid' })
-  invoiceId!: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The bill this pays. Null where the payment belongs to a mandate instead - the ' +
+      'rupee charged to register one, or a debit taken without an invoice behind it.',
+  })
+  invoiceId!: string | null;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'The standing authorisation it was taken under, where it was automatic.',
+  })
+  mandateId!: string | null;
 
   @ApiProperty({ example: 250000 })
   amountPaise!: number;

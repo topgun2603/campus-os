@@ -1,0 +1,728 @@
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+import type { AuditRecorder } from '../database/audit';
+import { rupees } from '../finance/finance.service';
+import { SmsService } from '../sms/sms.service';
+import { Razorpay } from './razorpay';
+import type {
+  ChargeResult,
+  Debit,
+  DebitQuery,
+  Mandate,
+  MandateRegistration,
+  NoticeResult,
+  RegisterMandate,
+  ScheduleDebit,
+} from './mandates.dto';
+
+const PROVIDER = 'razorpay';
+
+/**
+ * A registration charge, not a fee.
+ *
+ * Banks want a real transaction to prove the account works, and a rupee
+ * is the convention. It is refunded; the mandate is the point.
+ */
+const REGISTRATION_PAISE = 100;
+
+/** The template a school registers with its DLT operator for this. */
+const NOTICE_TEMPLATE = 'autopay_notice';
+
+/**
+ * UPI AutoPay, in three acts that cannot be collapsed into one.
+ *
+ * **Register.** A guardian authorises a ceiling, a frequency and an end
+ * date once. Nothing is collected; a rupee is charged to prove the
+ * account works and the authorisation is what we keep.
+ *
+ * **Notify.** Every debit must be preceded by a notice to the payer.
+ * Not accompanied by one - ahead of it. So this is its own operation
+ * and its own pass over the queue.
+ *
+ * **Charge.** Only debits whose notice has been out long enough, and
+ * only for amounts inside the mandate's cap.
+ *
+ * The temptation is a single `collectFees()` that does all three, and
+ * it would be wrong in a way that is invisible until a regulator asks:
+ * the notice would go out in the same second as the debit, which is
+ * not a notice period. The three-step shape is the rule, expressed.
+ */
+@Injectable()
+export class MandatesService {
+  private readonly logger = new Logger(MandatesService.name);
+
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly razorpay: Razorpay,
+    private readonly sms: SmsService,
+  ) {}
+
+  // ------------------------------------------------------------- register
+
+  async register(body: RegisterMandate): Promise<MandateRegistration> {
+    const student = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ branch_id: string; full_name: string }>(
+        'SELECT branch_id, full_name FROM student WHERE id = $1',
+        [body.studentId],
+      );
+      return rows[0];
+    });
+    if (!student) throw new NotFoundException('No such student.');
+
+    const endsOn = body.endsOn ?? null;
+
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO payment_mandate
+           (tenant_id, branch_id, student_id, payer_label, payer_phone, provider,
+            max_amount_paise, frequency, starts_on, ends_on, status)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, current_date, $8, 'pending')
+         RETURNING id`,
+        [
+          student.branch_id,
+          body.studentId,
+          body.payerName,
+          body.payerPhone,
+          PROVIDER,
+          body.maxAmountPaise,
+          body.frequency ?? 'monthly',
+          endsOn,
+        ],
+      );
+      const created = rows[0];
+      if (!created) throw new ConflictException('The mandate could not be created.');
+
+      const customer = await this.razorpay.createCustomer({
+        name: body.payerName,
+        contact: body.payerPhone,
+        notes: { studentId: body.studentId },
+      });
+
+      /*
+       * Seconds, as Razorpay counts. `expire_at` is the authorisation's
+       * own end - the bank stops honouring it then, whatever we think -
+       * so where a school gave no end date this is deliberately far out
+       * rather than absent: a mandate the bank expires silently is the
+       * failure that shows up as unexplained missed collections.
+       */
+      const startAt = Math.floor(Date.now() / 1000);
+      const expireBy = endsOn
+        ? Math.floor(new Date(`${endsOn}T23:59:59Z`).getTime() / 1000)
+        : startAt + 10 * 365 * 24 * 60 * 60;
+
+      const order = await this.razorpay.createMandateOrder({
+        customerId: customer.id,
+        amountPaise: REGISTRATION_PAISE,
+        receipt: `mandate/${created.id.slice(0, 8)}`,
+        maxAmountPaise: body.maxAmountPaise,
+        frequency: body.frequency ?? 'monthly',
+        startAt,
+        expireBy,
+        notes: { mandateId: created.id, studentId: body.studentId },
+      });
+
+      await client.query(
+        `UPDATE payment_mandate
+            SET provider_customer_ref = $2, provider_payload = $3
+          WHERE id = $1`,
+        [created.id, customer.id, JSON.stringify({ registrationOrder: order })],
+      );
+
+      /*
+       * The registration rupee, written as an ordinary payment.
+       *
+       * Two reasons, and the second is the load-bearing one. A rupee
+       * really is taken from the family, so it belongs in the table that
+       * records money taken from families - and it is refunded, which is
+       * also a payment thing. But it is also the only handle the webhook
+       * has: an event arrives with no tenant, and `app_resolve_payment`
+       * turns an order id into a school. Recording the order here is what
+       * lets a mandate be activated by a signed webhook rather than by
+       * anybody's say-so, without a second cross-tenant lookup.
+       *
+       * S2-DAT-09 made `invoice_id` nullable for exactly this: there is
+       * no bill behind it.
+       */
+      await client.query(
+        `INSERT INTO payment
+           (tenant_id, branch_id, invoice_id, mandate_id, amount_paise, method, status,
+            escrow_state, provider, provider_ref, provider_payload, idempotency_key)
+         VALUES (app_current_tenant_id(), $1, NULL, $2, $3, 'upi', 'pending', 'held',
+                 $4, $5, $6, $7)`,
+        [
+          student.branch_id,
+          created.id,
+          REGISTRATION_PAISE,
+          PROVIDER,
+          order.id,
+          JSON.stringify({ registration: true, order }),
+          `mandate-registration:${created.id}`,
+        ],
+      );
+
+      audit({
+        action: 'mandate.registration_started',
+        entityType: 'payment_mandate',
+        entityId: created.id,
+        branchId: student.branch_id,
+        summary: `AutoPay up to ${rupees(body.maxAmountPaise)} for ${student.full_name}`,
+        after: { orderId: order.id, customerId: customer.id, cap: body.maxAmountPaise },
+      });
+
+      return {
+        mandateId: created.id,
+        orderId: order.id,
+        customerId: customer.id,
+        amountPaise: REGISTRATION_PAISE,
+        keyId: this.razorpay.config()?.keyId ?? '',
+      };
+    });
+  }
+
+  /**
+   * The token arrived, so the mandate is live.
+   *
+   * Takes the caller's client rather than opening its own transaction,
+   * because the caller is the webhook that is recording the registration
+   * rupee as captured. The rupee proving the account works and the
+   * authorisation it proves are one fact, and committing one without the
+   * other leaves either a mandate nobody paid for or a payment that
+   * bought nothing.
+   *
+   * Until this runs the mandate is pending and cannot be charged - the
+   * table's own constraint says an active mandate holds a token, so
+   * there is no state in which a collection run picks up a half-finished
+   * registration.
+   */
+  async activateWithin(
+    client: PoolClient,
+    audit: AuditRecorder,
+    mandateId: string,
+    tokenId: string,
+  ): Promise<boolean> {
+    const { rowCount } = await client.query(
+      `UPDATE payment_mandate
+          SET status = 'active', provider_token_ref = $2
+        WHERE id = $1 AND status = 'pending'`,
+      [mandateId, tokenId],
+    );
+
+    audit({
+      action: rowCount ? 'mandate.activated' : 'mandate.activation_ignored',
+      entityType: 'payment_mandate',
+      entityId: mandateId,
+      summary: rowCount
+        ? 'The authorisation was confirmed.'
+        : 'A confirmation arrived for a mandate that was not pending.',
+      after: { tokenId },
+    });
+
+    return Boolean(rowCount);
+  }
+
+  async list(studentId?: string): Promise<Mandate[]> {
+    const params: unknown[] = [];
+    let where = '';
+    if (studentId) {
+      params.push(studentId);
+      where = `WHERE student_id = $${params.length}`;
+    }
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<MandateRow>(
+        `SELECT ${MANDATE_COLUMNS} FROM payment_mandate ${where} ORDER BY created_at DESC`,
+        params,
+      );
+      return rows.map(toMandate);
+    });
+  }
+
+  async revoke(id: string, reason: string): Promise<Mandate> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ status: string }>(
+        'SELECT status FROM payment_mandate WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such mandate.');
+      if (row.status === 'revoked') {
+        throw new ConflictException('That mandate is already revoked.');
+      }
+
+      await client.query(
+        `UPDATE payment_mandate SET status = 'revoked', ended_reason = $2 WHERE id = $1`,
+        [id, reason],
+      );
+
+      /*
+       * Scheduled debits go with it.
+       *
+       * A revoked authorisation with debits still queued against it is
+       * the arrangement that takes money a family has withdrawn
+       * permission for. Cancelled rather than deleted, so the record
+       * says what was going to happen and did not.
+       */
+      await client.query(
+        `UPDATE mandate_debit SET status = 'cancelled'
+          WHERE mandate_id = $1 AND status IN ('scheduled', 'notified')`,
+        [id],
+      );
+
+      audit({
+        action: 'mandate.revoked',
+        entityType: 'payment_mandate',
+        entityId: id,
+        reason,
+        before: { status: row.status },
+        after: { status: 'revoked' },
+      });
+    });
+
+    const found = (await this.list()).find((m) => m.id === id);
+    if (!found) throw new NotFoundException('No such mandate.');
+    return found;
+  }
+
+  // --------------------------------------------------------------- notify
+
+  /**
+   * Schedules an intended debit. Nothing is collected here.
+   *
+   * The cap is checked now as well as by the bank later, because
+   * finding out at the bank means the notice has already gone to the
+   * parent for an amount that was never going to be taken.
+   */
+  async schedule(body: ScheduleDebit): Promise<Debit> {
+    const mandate = (await this.list()).find((m) => m.id === body.mandateId);
+    if (!mandate) throw new NotFoundException('No such mandate.');
+    if (mandate.status !== 'active') {
+      throw new UnprocessableEntityException(
+        `That mandate is ${mandate.status}, so nothing can be collected under it.`,
+      );
+    }
+    if (body.amountPaise > mandate.maxAmountPaise) {
+      throw new UnprocessableEntityException(
+        `${rupees(body.amountPaise)} is more than the ${mandate.maxAmount} this family ` +
+          'authorised. The bank would refuse it, so a new mandate is needed.',
+      );
+    }
+    if (mandate.endsOn && body.dueOn > mandate.endsOn) {
+      throw new UnprocessableEntityException(
+        `That mandate lapses on ${mandate.endsOn}, before ${body.dueOn}.`,
+      );
+    }
+
+    const id = await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO mandate_debit
+           (tenant_id, mandate_id, invoice_id, amount_paise, due_on, status, idempotency_key)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, 'scheduled', $5)
+         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+         RETURNING id`,
+        [body.mandateId, body.invoiceId ?? null, body.amountPaise, body.dueOn, body.idempotencyKey],
+      );
+
+      const created = rows[0]?.id;
+      if (created) {
+        audit({
+          action: 'mandate.debit_scheduled',
+          entityType: 'mandate_debit',
+          entityId: created,
+          summary: `${rupees(body.amountPaise)} due ${body.dueOn}`,
+          after: { mandateId: body.mandateId, amountPaise: body.amountPaise },
+        });
+        return created;
+      }
+
+      // Already scheduled by an earlier run. The honest answer is the
+      // debit they already have rather than a second one.
+      const { rows: existing } = await client.query<{ id: string }>(
+        'SELECT id FROM mandate_debit WHERE idempotency_key = $1',
+        [body.idempotencyKey],
+      );
+      const found = existing[0]?.id;
+      if (!found) throw new ConflictException('That debit could not be scheduled.');
+      audit({
+        action: 'mandate.debit_already_scheduled',
+        entityType: 'mandate_debit',
+        entityId: found,
+        summary: 'A collection run repeated and took nothing twice.',
+      });
+      return found;
+    });
+
+    return this.debit(id);
+  }
+
+  /**
+   * Sends the pre-debit notice for everything due.
+   *
+   * A debit only moves to 'notified' if the message actually went. A
+   * failed notice leaves it scheduled, which means the charge pass will
+   * not pick it up - that is the safe direction: a parent not told is a
+   * debit not taken, rather than a debit taken silently.
+   */
+  async notifyDue(dueBy: string): Promise<NoticeResult> {
+    const due = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        amount_paise: string;
+        due_on: string;
+        payer_phone: string | null;
+        payer_label: string | null;
+      }>(
+        `SELECT d.id, d.amount_paise, d.due_on::text, m.payer_phone, m.payer_label
+           FROM mandate_debit d
+           JOIN payment_mandate m ON m.id = d.mandate_id
+          WHERE d.status = 'scheduled'
+            AND d.due_on <= $1
+            AND m.status = 'active'
+          ORDER BY d.due_on`,
+        [dueBy],
+      );
+      return rows;
+    });
+
+    const result: NoticeResult = { notified: 0, failed: 0, needsAttention: [] };
+
+    for (const row of due) {
+      if (!row.payer_phone) {
+        result.failed += 1;
+        result.needsAttention.push(row.id);
+        continue;
+      }
+
+      try {
+        const message = await this.sms.send({
+          template: NOTICE_TEMPLATE,
+          to: row.payer_phone,
+          values: {
+            guardian: row.payer_label ?? 'Parent',
+            amount: rupees(Number(row.amount_paise)).replace('₹', 'Rs '),
+            dueDate: row.due_on,
+          },
+          // One notice per debit, whatever re-runs.
+          idempotencyKey: `autopay-notice:${row.id}`,
+        });
+
+        if (message.status === 'failed') {
+          result.failed += 1;
+          result.needsAttention.push(row.id);
+          continue;
+        }
+
+        await this.markNotified(row.id, message.id);
+        result.notified += 1;
+      } catch (error) {
+        // A school with no approved template cannot notify, and
+        // therefore must not debit. Recorded, not worked around.
+        this.logger.warn(`Notice for debit ${row.id}: ${(error as Error).message}`);
+        result.failed += 1;
+        result.needsAttention.push(row.id);
+      }
+    }
+
+    return result;
+  }
+
+  private async markNotified(debitId: string, messageId: string): Promise<void> {
+    await this.db.mutate(async (client, audit) => {
+      await client.query(
+        `UPDATE mandate_debit
+            SET status = 'notified', notified_at = now(), notice_message_id = $2
+          WHERE id = $1 AND status = 'scheduled'`,
+        [debitId, messageId],
+      );
+      audit({
+        action: 'mandate.debit_notified',
+        entityType: 'mandate_debit',
+        entityId: debitId,
+        after: { noticeMessageId: messageId },
+      });
+    });
+  }
+
+  // --------------------------------------------------------------- charge
+
+  /**
+   * Charges the debits whose notice has been out long enough.
+   *
+   * `noticeHours` has a floor rather than a default that can be argued
+   * down: the API refuses anything under twenty-four, so a deployment
+   * can be stricter and never quicker. A collection run that could pass
+   * `0` would be a collection run that skips the rule.
+   */
+  async chargeNotified(noticeHours: number): Promise<ChargeResult> {
+    const hours = Math.max(24, noticeHours);
+
+    const ready = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        mandate_id: string;
+        invoice_id: string | null;
+        amount_paise: string;
+        branch_id: string;
+        customer_ref: string | null;
+        token_ref: string | null;
+        max_amount_paise: string;
+        mandate_status: string;
+        waited: boolean;
+      }>(
+        `SELECT d.id, d.mandate_id, d.invoice_id, d.amount_paise,
+                m.branch_id, m.provider_customer_ref AS customer_ref,
+                m.provider_token_ref AS token_ref, m.max_amount_paise,
+                m.status AS mandate_status,
+                (d.notified_at <= now() - ($1 || ' hours')::interval) AS waited
+           FROM mandate_debit d
+           JOIN payment_mandate m ON m.id = d.mandate_id
+          WHERE d.status = 'notified'
+          ORDER BY d.due_on`,
+        [String(hours)],
+      );
+      return rows;
+    });
+
+    const result: ChargeResult = { charged: 0, failed: 0, waiting: 0, needsAttention: [] };
+
+    for (const row of ready) {
+      if (!row.waited) {
+        result.waiting += 1;
+        continue;
+      }
+      if (row.mandate_status !== 'active' || !row.token_ref || !row.customer_ref) {
+        // Revoked between the notice and the charge, which is exactly
+        // the window a family uses when they change their mind.
+        await this.failDebit(row.id, 'The mandate is no longer active.');
+        result.failed += 1;
+        result.needsAttention.push(row.id);
+        continue;
+      }
+      if (Number(row.amount_paise) > Number(row.max_amount_paise)) {
+        await this.failDebit(row.id, 'More than the family authorised.');
+        result.failed += 1;
+        result.needsAttention.push(row.id);
+        continue;
+      }
+
+      try {
+        await this.charge(row);
+        result.charged += 1;
+      } catch (error) {
+        const why = (error as Error).message;
+        this.logger.warn(`Debit ${row.id}: ${why}`);
+        await this.failDebit(row.id, why);
+        result.failed += 1;
+        result.needsAttention.push(row.id);
+      }
+    }
+
+    return result;
+  }
+
+  /** One debit: an order, a recurring charge, and a payment row that says so. */
+  private async charge(row: {
+    id: string;
+    mandate_id: string;
+    invoice_id: string | null;
+    amount_paise: string;
+    branch_id: string;
+    customer_ref: string | null;
+    token_ref: string | null;
+  }): Promise<void> {
+    const amount = Number(row.amount_paise);
+
+    const order = await this.razorpay.createOrder({
+      amountPaise: amount,
+      receipt: `autopay/${row.id.slice(0, 8)}`,
+      notes: { debitId: row.id, mandateId: row.mandate_id },
+    });
+
+    const charged = await this.razorpay.chargeToken({
+      customerId: row.customer_ref ?? '',
+      tokenId: row.token_ref ?? '',
+      orderId: order.id,
+      amountPaise: amount,
+      description: 'School fees',
+    });
+
+    await this.db.mutate(async (client, audit) => {
+      /*
+       * A payment row that knows it was automatic.
+       *
+       * Left pending unless Razorpay already says captured: the webhook
+       * is still the authority on whether money arrived, exactly as it
+       * is for a payment a parent makes by hand. This does not shortcut
+       * that.
+       */
+      const succeeded = charged.status === 'captured';
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO payment
+           (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
+            provider, provider_ref, provider_payload, idempotency_key, mandate_id, paid_at)
+         VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', $4, 'held', $5, $6, $7, $8, $9, $10)
+         RETURNING id`,
+        [
+          row.branch_id,
+          row.invoice_id,
+          amount,
+          succeeded ? 'succeeded' : 'pending',
+          PROVIDER,
+          order.id,
+          JSON.stringify({ order, recurring: charged }),
+          `autopay:${row.id}`,
+          row.mandate_id,
+          succeeded ? new Date().toISOString() : null,
+        ],
+      );
+      const payment = rows[0];
+      if (!payment) throw new ConflictException('The payment could not be recorded.');
+
+      await client.query(
+        `UPDATE mandate_debit SET status = 'charged', payment_id = $2 WHERE id = $1`,
+        [row.id, payment.id],
+      );
+
+      audit({
+        action: 'mandate.debit_charged',
+        entityType: 'mandate_debit',
+        entityId: row.id,
+        branchId: row.branch_id,
+        summary: `${rupees(amount)} taken under a standing authorisation`,
+        after: { paymentId: payment.id, orderId: order.id, razorpayId: charged.id },
+      });
+    });
+  }
+
+  private async failDebit(debitId: string, why: string): Promise<void> {
+    await this.db.mutate(async (client, audit) => {
+      await client.query(`UPDATE mandate_debit SET status = 'failed', failure = $2 WHERE id = $1`, [
+        debitId,
+        why.slice(0, 500) || 'No reason given.',
+      ]);
+      audit({
+        action: 'mandate.debit_failed',
+        entityType: 'mandate_debit',
+        entityId: debitId,
+        summary: why.slice(0, 200),
+      });
+    });
+  }
+
+  // ----------------------------------------------------------------- read
+
+  async debit(id: string): Promise<Debit> {
+    const row = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<DebitRow>(
+        `SELECT ${DEBIT_COLUMNS} FROM mandate_debit WHERE id = $1`,
+        [id],
+      );
+      return rows[0];
+    });
+    if (!row) throw new NotFoundException('No such debit.');
+    return toDebit(row);
+  }
+
+  async debits(query: DebitQuery): Promise<Debit[]> {
+    const params: unknown[] = [];
+    const clauses: string[] = [];
+    if (query.status) {
+      params.push(query.status);
+      clauses.push(`status = $${params.length}`);
+    }
+    if (query.mandateId) {
+      params.push(query.mandateId);
+      clauses.push(`mandate_id = $${params.length}`);
+    }
+    if (query.dueBy) {
+      params.push(query.dueBy);
+      clauses.push(`due_on <= $${params.length}`);
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<DebitRow>(
+        `SELECT ${DEBIT_COLUMNS} FROM mandate_debit ${where} ORDER BY due_on DESC LIMIT 500`,
+        params,
+      );
+      return rows.map(toDebit);
+    });
+  }
+}
+
+const MANDATE_COLUMNS = `id, student_id, payer_label, payer_phone, max_amount_paise, frequency,
+                         starts_on::text, ends_on::text, status, ended_reason, provider_token_ref`;
+
+interface MandateRow {
+  id: string;
+  student_id: string;
+  payer_label: string | null;
+  payer_phone: string | null;
+  max_amount_paise: string;
+  frequency: string;
+  starts_on: string;
+  ends_on: string | null;
+  status: string;
+  ended_reason: string | null;
+  provider_token_ref: string | null;
+}
+
+function toMandate(row: MandateRow): Mandate {
+  const cap = Number(row.max_amount_paise);
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    id: row.id,
+    studentId: row.student_id,
+    payerLabel: row.payer_label,
+    payerPhone: row.payer_phone,
+    maxAmountPaise: cap,
+    maxAmount: rupees(cap),
+    frequency: row.frequency,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    status: row.status,
+    endedReason: row.ended_reason,
+    // All three, because any one of them missing is a collection run
+    // that fails at the last step.
+    usable:
+      row.status === 'active' &&
+      row.provider_token_ref !== null &&
+      (row.ends_on === null || row.ends_on >= today),
+  };
+}
+
+const DEBIT_COLUMNS = `id, mandate_id, invoice_id, amount_paise, due_on::text, status,
+                       notified_at, payment_id, failure`;
+
+interface DebitRow {
+  id: string;
+  mandate_id: string;
+  invoice_id: string | null;
+  amount_paise: string;
+  due_on: string;
+  status: string;
+  notified_at: Date | null;
+  payment_id: string | null;
+  failure: string | null;
+}
+
+function toDebit(row: DebitRow): Debit {
+  const paise = Number(row.amount_paise);
+  return {
+    id: row.id,
+    mandateId: row.mandate_id,
+    invoiceId: row.invoice_id,
+    amountPaise: paise,
+    amount: rupees(paise),
+    dueOn: row.due_on,
+    status: row.status,
+    notifiedAt: row.notified_at?.toISOString() ?? null,
+    paymentId: row.payment_id,
+    failure: row.failure,
+  };
+}

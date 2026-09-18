@@ -151,6 +151,94 @@ export class Razorpay {
     return this.call<RazorpayPayment>(config, 'GET', `/payments/${encodeURIComponent(paymentId)}`);
   }
 
+  /**
+   * A customer, which a recurring token hangs off.
+   *
+   * Razorpay ties a mandate to a customer rather than to an order, so
+   * one has to exist before a registration can be started. `fail_existing: 0`
+   * asks them to return the existing customer rather than erroring when
+   * a parent has registered before - a school re-registering a family
+   * after a failed mandate is ordinary, and the alternative is us
+   * keeping our own map of who already exists there.
+   */
+  async createCustomer(input: {
+    name: string;
+    contact: string;
+    notes?: Record<string, string>;
+  }): Promise<{ id: string }> {
+    const config = this.must();
+    return this.call<{ id: string }>(config, 'POST', '/customers', {
+      name: input.name,
+      contact: input.contact,
+      fail_existing: 0,
+      ...(input.notes ? { notes: input.notes } : {}),
+    });
+  }
+
+  /**
+   * An order that registers a mandate rather than collecting a fee.
+   *
+   * The amount is the *registration* amount, not the fee - usually a
+   * rupee, refunded, or zero where the method allows it. What matters
+   * is `token`, which carries the authorisation: the ceiling, how often
+   * it may be used and until when. Those are what the payer's bank
+   * shows the parent and then enforces.
+   */
+  async createMandateOrder(input: {
+    customerId: string;
+    amountPaise: number;
+    receipt: string;
+    maxAmountPaise: number;
+    frequency: string;
+    startAt: number;
+    expireBy: number;
+    notes?: Record<string, string>;
+  }): Promise<RazorpayOrder> {
+    const config = this.must();
+    return this.call<RazorpayOrder>(config, 'POST', '/orders', {
+      amount: input.amountPaise,
+      currency: 'INR',
+      receipt: input.receipt,
+      customer_id: input.customerId,
+      method: 'upi',
+      payment_capture: true,
+      token: {
+        max_amount: input.maxAmountPaise,
+        expire_at: input.expireBy,
+        frequency: input.frequency,
+        start_at: input.startAt,
+      },
+      ...(input.notes ? { notes: input.notes } : {}),
+    });
+  }
+
+  /**
+   * Charging an existing authorisation. No parent is present.
+   *
+   * `recurring: '1'` is what tells Razorpay this is a debit under a
+   * mandate rather than a fresh payment, and it is the field that makes
+   * the difference between a charge the bank honours and one it
+   * declines for want of a customer.
+   */
+  async chargeToken(input: {
+    customerId: string;
+    tokenId: string;
+    orderId: string;
+    amountPaise: number;
+    description: string;
+  }): Promise<RazorpayPayment> {
+    const config = this.must();
+    return this.call<RazorpayPayment>(config, 'POST', '/payments/create/recurring', {
+      customer_id: input.customerId,
+      token: input.tokenId,
+      order_id: input.orderId,
+      amount: input.amountPaise,
+      currency: 'INR',
+      recurring: '1',
+      description: input.description,
+    });
+  }
+
   /** The payments Razorpay has against one order, newest first in its own order. */
   async paymentsForOrder(orderId: string): Promise<RazorpayPayment[]> {
     const config = this.must();

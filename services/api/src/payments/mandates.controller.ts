@@ -1,0 +1,176 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { RequirePermission } from '../authz/permission.decorator';
+import { MandatesService } from './mandates.service';
+import {
+  ChargeQuery,
+  ChargeResult,
+  Debit,
+  DebitQuery,
+  Mandate,
+  MandateRegistration,
+  NoticeResult,
+  RegisterMandate,
+  RevokeMandate,
+  ScheduleDebit,
+} from './mandates.dto';
+
+/**
+ * UPI AutoPay.
+ *
+ * Three endpoints do the collecting and they are deliberately three:
+ * schedule, notify, charge. A single "collect the fees" call would send
+ * the notice in the same second as the debit, which is not a notice
+ * period - and the mistake would be invisible until somebody asked.
+ *
+ * Charging is `A` rather than `W`. Taking money from a family's bank
+ * account with nobody present is the most consequential thing this API
+ * does, and it should sit with whoever holds approval on money rather
+ * than with everyone who can raise an invoice.
+ */
+@ApiTags('payments')
+@Controller({ path: 'mandates', version: '1' })
+export class MandatesController {
+  constructor(private readonly mandates: MandatesService) {}
+
+  @Post()
+  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'registerMandate',
+    summary: 'Start a UPI AutoPay authorisation',
+    description:
+      'Creates a pending mandate and an order the parent’s app approves. A rupee is ' +
+      'charged to prove the account works and refunded; the authorisation is the ' +
+      'point. It becomes usable when the token arrives by webhook, not before - so ' +
+      'there is no window in which a collection run can pick up a half-finished ' +
+      'registration.',
+  })
+  @ApiCreatedResponse({ type: MandateRegistration })
+  @ApiNotFoundResponse({ description: 'No such student.' })
+  register(@Body() body: RegisterMandate): Promise<MandateRegistration> {
+    return this.mandates.register(body);
+  }
+
+  @Get()
+  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listMandates',
+    summary: 'The standing authorisations this school holds',
+    description:
+      '`usable` is active, in date and holding a token - all three, because any one ' +
+      'missing is a collection run that fails at the last step.',
+  })
+  @ApiOkResponse({ type: [Mandate] })
+  list(@Query('studentId') studentId?: string): Promise<Mandate[]> {
+    return this.mandates.list(studentId);
+  }
+
+  @Post(':id/revoke')
+  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'revokeMandate',
+    summary: 'End an authorisation, and cancel what was queued under it',
+    description:
+      'Scheduled and notified debits are cancelled with it. A revoked authorisation ' +
+      'with debits still queued is the arrangement that takes money a family has ' +
+      'withdrawn permission for.',
+  })
+  @ApiCreatedResponse({ type: Mandate })
+  @ApiConflictResponse({ description: 'Already revoked.' })
+  revoke(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RevokeMandate,
+  ): Promise<Mandate> {
+    return this.mandates.revoke(id, body.reason);
+  }
+
+  @Post('debits')
+  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'scheduleDebit',
+    summary: 'Intend to collect, on a date',
+    description:
+      'Collects nothing. The amount is checked against the mandate’s cap here as well ' +
+      'as by the bank later, because finding out at the bank means the notice has ' +
+      'already gone to the parent for money that was never going to be taken. A ' +
+      'repeated idempotencyKey returns the debit already scheduled.',
+  })
+  @ApiCreatedResponse({ type: Debit })
+  @ApiUnprocessableEntityResponse({
+    description: 'Not active, past the cap, or after the mandate lapses.',
+  })
+  schedule(@Body() body: ScheduleDebit): Promise<Debit> {
+    return this.mandates.schedule(body);
+  }
+
+  @Post('debits/notify')
+  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'notifyDebits',
+    summary: 'Send the pre-debit notice for everything due',
+    description:
+      'A debit only advances if the message actually went. A failed notice leaves it ' +
+      'scheduled, so the charge pass will not pick it up - a parent who was not told ' +
+      'is a debit not taken, which is the safe direction.',
+  })
+  @ApiCreatedResponse({ type: NoticeResult })
+  notify(@Query('dueBy') dueBy?: string): Promise<NoticeResult> {
+    // Default: everything due within a week, which is the window a
+    // notice has to be sent in to be ahead of the debit at all.
+    const by = dueBy ?? new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+    return this.mandates.notifyDue(by);
+  }
+
+  @Post('debits/charge')
+  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'chargeDebits',
+    summary: 'Take the debits whose notice has been out long enough',
+    description:
+      'Approve rather than write: taking money from a family’s account with nobody ' +
+      'present is the most consequential thing this API does. `noticeHours` has a ' +
+      'floor of twenty-four and is clamped to it, so a deployment can be stricter and ' +
+      'never quicker. A mandate revoked between the notice and the charge fails the ' +
+      'debit rather than taking the money.',
+  })
+  @ApiCreatedResponse({ type: ChargeResult })
+  charge(@Query() query: ChargeQuery): Promise<ChargeResult> {
+    return this.mandates.chargeNotified(query.noticeHours ?? 24);
+  }
+
+  @Get('debits')
+  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listDebits',
+    summary: 'What is scheduled, notified, taken or failed',
+  })
+  @ApiOkResponse({ type: [Debit] })
+  debits(@Query() query: DebitQuery): Promise<Debit[]> {
+    return this.mandates.debits(query);
+  }
+
+  @Get('debits/:id')
+  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'getDebit', summary: 'One intended or taken debit' })
+  @ApiOkResponse({ type: Debit })
+  debit(@Param('id', ParseUUIDPipe) id: string): Promise<Debit> {
+    return this.mandates.debit(id);
+  }
+}

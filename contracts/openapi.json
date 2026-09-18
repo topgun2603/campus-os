@@ -792,6 +792,36 @@
         ],
         "type": "object"
       },
+      "ChargeResult": {
+        "properties": {
+          "charged": {
+            "example": 3,
+            "type": "number"
+          },
+          "failed": {
+            "example": 1,
+            "type": "number"
+          },
+          "needsAttention": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "waiting": {
+            "description": "Notified, but not long enough ago to charge yet.",
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "charged",
+          "failed",
+          "waiting",
+          "needsAttention"
+        ],
+        "type": "object"
+      },
       "ClassList": {
         "properties": {
           "items": {
@@ -1070,6 +1100,68 @@
           "kpis",
           "attendance",
           "unavailable"
+        ],
+        "type": "object"
+      },
+      "Debit": {
+        "properties": {
+          "amount": {
+            "example": "₹2,500",
+            "type": "string"
+          },
+          "amountPaise": {
+            "example": 250000,
+            "type": "number"
+          },
+          "dueOn": {
+            "example": "2026-04-10",
+            "type": "string"
+          },
+          "failure": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "mandateId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notifiedAt": {
+            "description": "When the payer was told. A debit cannot be charged before this is set.",
+            "nullable": true,
+            "type": "string"
+          },
+          "paymentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "notified",
+              "charged",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mandateId",
+          "amountPaise",
+          "amount",
+          "dueOn",
+          "status"
         ],
         "type": "object"
       },
@@ -1390,6 +1482,123 @@
         ],
         "type": "object"
       },
+      "Mandate": {
+        "properties": {
+          "endedReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2027-03-31",
+            "nullable": true,
+            "type": "string"
+          },
+          "frequency": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "half_yearly",
+              "yearly",
+              "as_presented"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxAmount": {
+            "example": "₹50,000",
+            "type": "string"
+          },
+          "maxAmountPaise": {
+            "example": 5000000,
+            "type": "number"
+          },
+          "payerLabel": {
+            "example": "Meera Sharma",
+            "nullable": true,
+            "type": "string"
+          },
+          "payerPhone": {
+            "example": "+919876543210",
+            "nullable": true,
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "active",
+              "paused",
+              "revoked",
+              "expired",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "usable": {
+            "description": "Whether it can actually be charged: active, in date, and holding a token.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "maxAmountPaise",
+          "maxAmount",
+          "frequency",
+          "startsOn",
+          "status",
+          "usable"
+        ],
+        "type": "object"
+      },
+      "MandateRegistration": {
+        "properties": {
+          "amountPaise": {
+            "description": "The registration amount in paise, which is not the fee. A rupee is charged and refunded to prove the account works; the mandate is the point.",
+            "example": 100,
+            "type": "number"
+          },
+          "customerId": {
+            "example": "cust_Nq8xYz1234abcd",
+            "type": "string"
+          },
+          "keyId": {
+            "description": "The publishable key.",
+            "example": "rzp_test_1234567890",
+            "type": "string"
+          },
+          "mandateId": {
+            "description": "Our mandate row, already created as pending.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "orderId": {
+            "example": "order_Nq8xYz1234abcd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mandateId",
+          "orderId",
+          "customerId",
+          "amountPaise",
+          "keyId"
+        ],
+        "type": "object"
+      },
       "MeContext": {
         "properties": {
           "allBranches": {
@@ -1569,6 +1778,32 @@
         "required": [
           "paise",
           "display"
+        ],
+        "type": "object"
+      },
+      "NoticeResult": {
+        "properties": {
+          "failed": {
+            "description": "Debits whose notice could not be sent, so they were not advanced.",
+            "example": 1,
+            "type": "number"
+          },
+          "needsAttention": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "notified": {
+            "description": "Debits a notice was sent for.",
+            "example": 4,
+            "type": "number"
+          }
+        },
+        "required": [
+          "notified",
+          "failed",
+          "needsAttention"
         ],
         "type": "object"
       },
@@ -1753,7 +1988,15 @@
             "type": "string"
           },
           "invoiceId": {
+            "description": "The bill this pays. Null where the payment belongs to a mandate instead - the rupee charged to register one, or a debit taken without an invoice behind it.",
             "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "mandateId": {
+            "description": "The standing authorisation it was taken under, where it was automatic.",
+            "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "method": {
@@ -1791,7 +2034,6 @@
         },
         "required": [
           "id",
-          "invoiceId",
           "amountPaise",
           "amount",
           "status",
@@ -2204,6 +2446,60 @@
         ],
         "type": "object"
       },
+      "RegisterMandate": {
+        "properties": {
+          "endsOn": {
+            "description": "When the authorisation lapses. Omitted runs until it is revoked.",
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "frequency": {
+            "default": "monthly",
+            "description": "`as_presented` is NPCI’s own term for a mandate with no fixed period, which is what a school with three uneven terms actually has.",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "half_yearly",
+              "yearly",
+              "as_presented"
+            ],
+            "type": "string"
+          },
+          "maxAmountPaise": {
+            "description": "The ceiling, in paise - not the fee. The bank enforces it, so it is set high enough to cover a term’s worst case and each debit is for whatever is actually due. A school that raises its fees past this has to register a new mandate.",
+            "example": 5000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "payerName": {
+            "description": "The guardian authorising it.",
+            "example": "Meera Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "payerPhone": {
+            "description": "E.164. The bank knows them by it and the pre-debit notice goes to it.",
+            "example": "+919876543210",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child whose fees it will pay.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "payerName",
+          "payerPhone",
+          "maxAmountPaise"
+        ],
+        "type": "object"
+      },
       "RequestLeave": {
         "properties": {
           "endsOn": {
@@ -2255,6 +2551,20 @@
         "required": [
           "tenantSlug",
           "phone"
+        ],
+        "type": "object"
+      },
+      "RevokeMandate": {
+        "properties": {
+          "reason": {
+            "example": "The family has left the school.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -2407,6 +2717,44 @@
         "required": [
           "componentId",
           "amountPaise"
+        ],
+        "type": "object"
+      },
+      "ScheduleDebit": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise. Must be within the mandate’s cap.",
+            "example": 250000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "dueOn": {
+            "description": "The day the money is meant to move. The notice goes before this.",
+            "example": "2026-04-10",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Names this intended debit, so a collection run that repeats takes nothing twice.",
+            "example": "autopay:2026-04:student-1",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "invoiceId": {
+            "description": "The invoice being collected.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "mandateId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mandateId",
+          "amountPaise",
+          "dueOn",
+          "idempotencyKey"
         ],
         "type": "object"
       },
@@ -4627,6 +4975,351 @@
         "summary": "Where the money is, in the escrow sense",
         "tags": [
           "finance"
+        ]
+      }
+    },
+    "/v1/mandates": {
+      "get": {
+        "description": "`usable` is active, in date and holding a token - all three, because any one missing is a collection run that fails at the last step.",
+        "operationId": "listMandates",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Mandate"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The standing authorisations this school holds",
+        "tags": [
+          "payments"
+        ]
+      },
+      "post": {
+        "description": "Creates a pending mandate and an order the parent’s app approves. A rupee is charged to prove the account works and refunded; the authorisation is the point. It becomes usable when the token arrives by webhook, not before - so there is no window in which a collection run can pick up a half-finished registration.",
+        "operationId": "registerMandate",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterMandate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MandateRegistration"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such student."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a UPI AutoPay authorisation",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/mandates/debits": {
+      "get": {
+        "operationId": "listDebits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "scheduled",
+                "notified",
+                "charged",
+                "failed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandateId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only debits due on or before this date. The collection run’s question.",
+            "in": "query",
+            "name": "dueBy",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Debit"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What is scheduled, notified, taken or failed",
+        "tags": [
+          "payments"
+        ]
+      },
+      "post": {
+        "description": "Collects nothing. The amount is checked against the mandate’s cap here as well as by the bank later, because finding out at the bank means the notice has already gone to the parent for money that was never going to be taken. A repeated idempotencyKey returns the debit already scheduled.",
+        "operationId": "scheduleDebit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleDebit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debit"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "Not active, past the cap, or after the mandate lapses."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Intend to collect, on a date",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/mandates/debits/charge": {
+      "post": {
+        "description": "Approve rather than write: taking money from a family’s account with nobody present is the most consequential thing this API does. `noticeHours` has a floor of twenty-four and is clamped to it, so a deployment can be stricter and never quicker. A mandate revoked between the notice and the charge fails the debit rather than taking the money.",
+        "operationId": "chargeDebits",
+        "parameters": [
+          {
+            "description": "How long a notice must have been out before the debit may be taken. The default is the twenty-four hours NPCI requires; it is a parameter so a deployment can be stricter, never so it can be quicker.",
+            "in": "query",
+            "name": "noticeHours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "minimum": 24,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeResult"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take the debits whose notice has been out long enough",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/mandates/debits/notify": {
+      "post": {
+        "description": "A debit only advances if the message actually went. A failed notice leaves it scheduled, so the charge pass will not pick it up - a parent who was not told is a debit not taken, which is the safe direction.",
+        "operationId": "notifyDebits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dueBy",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeResult"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Send the pre-debit notice for everything due",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/mandates/debits/{id}": {
+      "get": {
+        "operationId": "getDebit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debit"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One intended or taken debit",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/mandates/{id}/revoke": {
+      "post": {
+        "description": "Scheduled and notified debits are cancelled with it. A revoked authorisation with debits still queued is the arrangement that takes money a family has withdrawn permission for.",
+        "operationId": "revokeMandate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeMandate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mandate"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already revoked."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End an authorisation, and cancel what was queued under it",
+        "tags": [
+          "payments"
         ]
       }
     },
