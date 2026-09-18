@@ -318,6 +318,17 @@
       "notes": "Plain SQL migrations applied in a transaction, with an applied-versions table. Not an ORM migration DSL: RLS policies, FORCE ROW LEVEL SECURITY, grants to a non-owner role and partitioning are all things those DSLs express badly or not at all, and they are the parts of this schema that must be exactly right."
     },
     {
+      "id": "S1-DAT-10",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "Subject, and which classes take it",
+      "deps": [
+        "S1-DAT-02"
+      ],
+      "notes": "Subjects exist nowhere in this schema. Grep the migrations for the word and it does not appear once - class and section have been there since 0006, but the thing they are taught has not. Nothing has needed it yet, which is why it was never noticed: the roster filters by section, attendance is marked per section per day, and admissions asks which class a child is seeking. The timetable in S3-DAT-01 is the first thing that cannot be built without subjects, and building them there, under the pressure of a solver, is how a table ends up without a tenant_id. Doing it cold in the slice that owns the tenant spine costs a day and settles the shape. A subject belongs to a branch and an academic year the way a class does, because the syllabus changes and last year's rows are history rather than rows to edit. It carries the school's own code - \"MATH\", \"SCI-8\" - because report cards and timetables print the code, not the name. It is linked to classes through a class_subject table rather than a column on either side, because a subject is taught to many classes and a class takes many subjects, and either column would have become a comma-separated text field inside a term. Same floor as class: tenant_id and branch_id on the row, RLS forced, and the tenant-scoped unique key that the composite foreign keys need. Also adds `active` to class and section, because a settings screen is the first thing that can create one by mistake and needs a way to take it out of circulation that is not a delete."
+    },
+    {
       "id": "S1-API-01",
       "slice": 1,
       "area": "API",
@@ -473,6 +484,40 @@
         "S1-API-12"
       ],
       "notes": "The student list has been readable since S1-API-12 and there has never been a way to write one. Twenty-one controllers hold one DELETE and no PATCH between them, and student_records is the worst of it: the principal holds W on the module and has no endpoint to spend it on, so the only way a student can exist is to be admitted through the admissions pipeline. A school that mistypes a name at admission currently has no way to correct it. Three endpoints. POST to create, PATCH to amend, and status as a field of the PATCH rather than a DELETE. There is deliberately no DELETE: a student who leaves becomes withdrawn or alumni and keeps every mark, invoice and attendance row that refers to them - the status constraint has said so since 0006, and a row that other rows point at cannot be removed without either orphaning them or deleting a child's history. The part that is not routine is writing a masked field. redact() takes medical and counsellor notes OUT of a response for a role whose field_mask hides them; the same mask has to refuse them on the way IN, or a class teacher who cannot read a diagnosis can still overwrite one. A write of a field you cannot see is refused rather than ignored, because silently dropping it tells the writer their correction was saved."
+    },
+    {
+      "id": "S1-API-15",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Academic settings: writing classes, sections and subjects",
+      "deps": [
+        "S1-DAT-10",
+        "S1-API-12"
+      ],
+      "notes": "The console can read classes and cannot make one. GET /v1/classes is the only route this area has, and it is not a listing a settings screen can use: it inner-joins student and narrows by the caller's scope, so it answers \"which classes hold a child I may see\". That is exactly right for the roster's filter chips, and exactly wrong here, because a class created thirty seconds ago holds nobody and would not appear on the screen that just created it. So this is a second read as well as the writes - an academic listing that counts students without requiring them. The writes are create, rename and retire for class, section and subject. Retire rather than delete wherever the row is referenced: a section holding students and a class holding sections both refuse, because the alternative is a student row pointing at a section_id that is gone, and ON DELETE RESTRICT turning a settings click into a 500. A row nothing references deletes for real, the same distinction the lookup lists draw. Every mutation writes audit_event in the same transaction. Writes are gated on roles_audit at W - the grant the principal actually holds in the shipped matrix, chosen deliberately after four endpoints elsewhere shipped behind a level nobody has and became uncallable."
+    },
+    {
+      "id": "S1-API-16",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "A student's photograph, and the store it does not name",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "A roster of nineteen hundred names with no faces is a roster a class teacher cannot use for the one thing they actually do with it, which is recognise a child. The schema half is small - a key, a content type, an etag on student. The half worth an item is that nothing above the storage service may know where the bytes are. Development writes to disk and production will write to S3 in ap-south-1, and every screen, DTO and test in between sees only an opaque key and a URL it did not build. Get that wrong once and the bucket name is in a React component. The object key carries the tenant id as its first segment, so a mis-scoped read is a miss rather than another school's child, and the photograph is served through the API rather than from a public bucket - a signed URL leaking a child's face is the kind of mistake that ends a school contract."
+    },
+    {
+      "id": "S1-API-17",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "Attendance: reading a day back, and a remark against a child",
+      "deps": [
+        "S1-API-08"
+      ],
+      "notes": "POST /attendance/batch has existed since S1-API-08 and nothing reads it back. The console's attendance screen therefore opened every day blank and drew every child as Present, which is not a bug in the screen: there was no endpoint to ask. Anybody reopening a day they had already marked was shown a lie and, worse, could submit it. So: GET /v1/attendance for a section and a date. The second half is a remark per child - \"left at noon, dentist\" - which is the sentence a parent actually rings about and which the batch had nowhere to put. It rides the same idempotency key as the mark, and a replay that carries no note must not erase one typed since, which is coalesce(excluded.note, attendance_mark.note) rather than a plain overwrite."
     },
     {
       "id": "S1-WEB-01",
@@ -721,6 +766,90 @@
         "S1-WEB-01"
       ],
       "notes": "The root route passes a hardcoded InkPanel to AppShell, so every screen in the console renders it. It reads \"Two screens exist so far\", which was true when it was written and is now wrong by about ten screens — a demo tells a visitor the product is smaller than it is. The column itself is not the mistake: layout.contextColumn reserves 280-330px for live, AI or approval content, and AppShell already takes context as an optional prop and collapses the grid without it, with tests covering both. The mistake is the root supplying one global placeholder instead of each screen supplying its own, which costs a records table that has no telemetry, no AI and no approvals about a third of a column for nothing. Delete the placeholder and the prop from the root Shell. What each screen should put in that column is a design question per screen and is deliberately not this item."
+    },
+    {
+      "id": "S2-API-09",
+      "slice": 2,
+      "area": "API",
+      "days": 2,
+      "title": "The lists a school authors, so adding one is not a deploy",
+      "deps": [
+        "S2-API-07"
+      ],
+      "notes": "Not the same thing as S2-API-07, which shipped the three fixed lists the console's forms read - certificate types, staff designations - from the modules that own them. This is the general case: gender, student category, religion, blood group, guardian relationship, leaving reason. They differ between schools, between boards and between states, and every one of them was a literal in a React component, which made adding \"Diploma\" to a qualification list a deploy. The distinction that has to hold is between REFERENCE DATA, which is a school's and lives here, and STATE, which is the application's - a payroll run is draft, approved or paid and code branches on those words, so they stay in CHECK constraints where renaming one is a migration rather than a settings click. Options retire rather than delete, because records point at them by value and deleting one makes every record holding it render as nothing."
+    },
+    {
+      "id": "S1-WEB-23",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "Students: add and edit on the roster, with a photograph",
+      "deps": [
+        "S1-API-14",
+        "S1-API-16",
+        "S1-WEB-25"
+      ],
+      "notes": "The console could read nineteen hundred students and could not add one. S1-API-14 built the write side; this is the roster half - a form that creates and amends a student, changes their status, and carries a photograph. Three things in it were not obvious before starting. The photograph is the upload control rather than sitting beside one: a framed empty face that takes a click or a dropped file reads as \"a photo goes here\" without a label saying so, and it is the same frame the roster and the card view draw afterwards. Every dropdown that is not an application state reads from the school's own lookup lists rather than a literal, which is why gender is a fetch and status is not. And a field the caller may read but not write has to refuse in the form rather than at the server - role_permission carries a field mask, so a clerk opening a record with a masked field must see it locked rather than send a write that returns 403 with their typing lost."
+    },
+    {
+      "id": "S1-WEB-24",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Academic settings: classes, sections and subjects, at their own address",
+      "deps": [
+        "S1-API-15",
+        "S1-WEB-25"
+      ],
+      "notes": "Asked for directly: the settings section should have academic settings, where classes, sections and subjects are created. It was built as a tab inside Settings first and that was wrong twice. The shapes disagree - a lookup option is a label and an ordinal, while a class carries an academic year and a set of sections beneath it, so one page has rows that disagree about what a row is. And a tab has no address: this is the screen somebody gets sent to (\"add 11-C before Monday\") and a link that opens the other half is a link nobody can send. So /settings/academic, in the rail under Governance beside Settings, gated on student_records because reading the shape of the school is open to everybody who works here while authoring it is not. Nesting the path under /settings broke the rail's current-section highlight, which had matched by prefix with one hard-coded exception for \"/\" - the fix derives the exact-match rule from the nav table instead, so the next section to gain a sub-page cannot break it again."
+    },
+    {
+      "id": "S1-WEB-25",
+      "slice": 1,
+      "area": "WEB",
+      "days": 5,
+      "title": "The console on shadcn/ui, and a school colour that is the school’s",
+      "deps": [
+        "S1-WEB-02",
+        "S1-WEB-18"
+      ],
+      "notes": "Recorded after the fact, which is the honest thing to say about it: this was a week of work done in one conversation and it needs an item because everything after it depends on it. The hand-rolled components from S1-WEB-02 were a design system on paper and twenty years old on screen. This replaces them with Radix primitives and Tailwind - button, input, select, dialog, table, badge, avatar, card, stat tile, and a delete confirmed by typing the thing's own name - across the roster, the dashboard, admissions, attendance and settings. Two rules keep it from becoming a second design system beside packages/tokens: no literal values, because a colour that is not a token is a value the Flutter apps will not have when tokens.json generates their ThemeExtension; and no new vocabulary, so a tone the system has not named goes into tokens.json first. The accent is the other half. Six palettes in tokens.json, each checked at 4.5:1 where text sits on it, applied before first paint so nothing flashes indigo. It belongs to the school rather than the reader - everybody sees the same one - which is why it sits in Settings and not beside the light/dark switch, and it is the reason the switch stays a personal choice."
+    },
+    {
+      "id": "S1-WEB-26",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Attendance: the day as it was actually marked, and a remark that saves itself",
+      "deps": [
+        "S1-API-17",
+        "S1-WEB-25"
+      ],
+      "notes": "S1-WEB-07 shipped a screen that could submit a day and not reopen one, because nothing read a day back. With S1-API-17 it can, and the screen stops claiming every child is Present. The remark column is the part that taught something: it lost focus after a single keystroke, because the cell lived in a useMemo whose dependency list held the remarks themselves, so every character rebuilt the column definitions and remounted the input. The fix is a cell that owns its own text and reports upward on a debounce - which is also what makes it save without a button, and a remark typed into a room of forty children is not something anybody should have to remember to save. The rate counts a late child as present, because a school asking \"how many were here\" does not mean \"how many were punctual\"."
+    },
+    {
+      "id": "S2-WEB-11",
+      "slice": 2,
+      "area": "WEB",
+      "days": 3,
+      "title": "Settings: the lists a school picks from, reordered by hand and deleted on purpose",
+      "deps": [
+        "S2-API-09",
+        "S1-WEB-25"
+      ],
+      "notes": "The screen behind S2-API-09. A rail of the school's lists, each with a count worth reading before choosing, and an editor that renames, reorders, retires and restores. Reordering is drag and drop rather than up/down buttons - moving an option six places with a button is six clicks and six re-renders - with pointer, touch and keyboard sensors, because the keyboard path is the one that gets dropped and it is the one a screen reader user has. Deleting is separate from retiring and says so: retire takes an option out of the dropdown and keeps every record that holds it readable, delete does not, and the confirmation is typing the option's own name rather than pressing Yes. A Yes/No dialog is answered by muscle memory the second time somebody meets one in a session."
+    },
+    {
+      "id": "S2-WEB-12",
+      "slice": 2,
+      "area": "WEB",
+      "days": 2,
+      "title": "Admissions: an application taken at the counter, and refusals that say what happened",
+      "deps": [
+        "S2-API-02",
+        "S1-WEB-25"
+      ],
+      "notes": "S2-WEB-02 could walk an application along the pipeline and could not start one. The public enquiry form is a parent filling in the least the school can get away with; this is somebody in the office with the family in front of them and the answers to hand, so it asks for more and marks only what the pipeline needs. The refusal half is a bug worth writing down. The screen read only the status code, and 422 meant one thing to it: \"that move needs a reason\". It means two - the other is that enrolment cannot happen without the student record it creates - so somebody who had typed a perfectly good reason was told to give a reason, by a screen arguing with what they had just done. The server already says which; the console now carries its sentence through instead of guessing from a number. Enrolment itself still cannot be completed from this screen, and now says so honestly rather than in a circle."
     },
     {
       "id": "S2-DAT-01",
