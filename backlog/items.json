@@ -793,6 +793,17 @@
       "notes": "Found while wiring S2-PAY-02. payment.invoice_id is NOT NULL, and AutoPay produces two payments that have no invoice behind them. The first is the registration rupee: a bank wants a real transaction to prove the account works before it will hold a standing authorisation, and that rupee is a payment against a mandate rather than against a bill. The second is a debit scheduled without an invoice, which S2-DAT-08 deliberately allows on mandate_debit and which the payment table then refuses. So the column becomes nullable, with a CHECK that a payment names an invoice or a mandate - never neither, because a payment belonging to nothing is money nobody can account for. The trigger that recomputes invoice totals has to skip a payment with no invoice rather than recompute a null one. This also gives the webhook the handle it is missing: the registration order is written as a payment row, so app_resolve_payment finds its tenant exactly as it does for a fee, and a mandate is activated by a signed webhook rather than by anybody's say-so. A second cross-tenant lookup for mandates would otherwise have been needed, and one SECURITY DEFINER function in this schema is enough."
     },
     {
+      "id": "S2-DAT-10",
+      "slice": 2,
+      "area": "DAT",
+      "days": 1,
+      "title": "A debit that was notified keeps saying so after it fails",
+      "deps": [
+        "S2-DAT-08"
+      ],
+      "notes": "A defect in S2-DAT-08, found by the first test that made a notified debit fail. mandate_debit_notified_has_a_time was written as an equivalence - notified or charged if and only if notified_at is set - which reads correctly and forbids the two states the notice period exists to record. A debit that was notified and then refused by the bank becomes 'failed' while keeping its notice time, and the constraint rejects it; a debit notified and then cancelled because the family revoked does the same. The alternative the constraint leaves is clearing notified_at, which destroys the evidence that the parent was told and is the one fact an AutoPay dispute turns on. So it becomes two implications rather than an equivalence: notified or charged requires a time, scheduled requires none, and everything that ended keeps whatever it had. Worth an item rather than a line inside the payments branch because it is a CHECK on a money table and the reasoning has to survive somebody reading it next year."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",

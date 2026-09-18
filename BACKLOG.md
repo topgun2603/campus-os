@@ -88,7 +88,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 36 items, 106 engineer-days
+Weeks 4-9 - 37 items, 107 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -103,6 +103,7 @@ Weeks 4-9 - 36 items, 106 engineer-days
 | `S2-DAT-07` | DAT | 2 | SMS sender identity, DLT template registry and the send log | S1-DAT-01 |
 | `S2-DAT-08` | DAT | 2 | The UPI mandate, and the debit notice NPCI requires before each one | S2-DAT-02 |
 | `S2-DAT-09` | DAT | 1 | A payment may belong to a mandate rather than to an invoice | S2-DAT-08 |
+| `S2-DAT-10` | DAT | 1 | A debit that was notified keeps saying so after it fails | S2-DAT-08 |
 | `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
 | `S2-PAY-03` | PAY | 4 | Split settlement: school, vendor and platform legs | S2-PAY-01, DEC-08 |
