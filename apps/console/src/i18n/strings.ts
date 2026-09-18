@@ -180,6 +180,12 @@ export interface Strings {
     importDoneLead: string;
     importDrop: string;
     importFormats: string;
+    /** What happened to a photograph, and why it was refused. */
+    photoResizing: string;
+    photoResized: (from: string, to: string) => string;
+    photoTooBig: string;
+    photoWrongType: string;
+    photoNotAllowed: string;
     importChoose: string;
     importTemplate: string;
     importNoClasses: string;
@@ -964,6 +970,13 @@ const en: Strings = {
     importDrop: 'Drop a file here',
     importFormats:
       'CSV or tab-separated. If you have an Excel file, use File → Save As and choose CSV — a .xlsx reader would add more to this page than it is worth.',
+    photoResizing: 'Resizing…',
+    photoResized: (from, to) => `Resized for upload — ${from} → ${to}`,
+    photoTooBig:
+      'The record saved. The photograph is too large to upload, even after resizing — try one under 5 MB.',
+    photoWrongType:
+      'The record saved. That file is not a JPEG, PNG or WebP, so it was not uploaded.',
+    photoNotAllowed: 'The record saved. Your role may not change a student’s photograph.',
     importChoose: 'Choose a file',
     importTemplate: 'Download a template',
     importNoClasses:
@@ -1814,6 +1827,12 @@ const hi: Strings = {
     importDrop: 'फ़ाइल यहाँ छोड़ें',
     importFormats:
       'CSV या टैब से अलग की गई फ़ाइल। Excel फ़ाइल हो तो File → Save As से CSV चुनें — .xlsx पढ़ने वाला पुस्तकालय इस पन्ने पर उसके लाभ से कहीं अधिक भार डालेगा।',
+    photoResizing: 'आकार बदला जा रहा है…',
+    photoResized: (from, to) => `अपलोड के लिए छोटा किया — ${from} → ${to}`,
+    photoTooBig:
+      'रिकॉर्ड सहेजा गया। फ़ोटो छोटा करने के बाद भी बहुत बड़ी है — 5 MB से कम की कोई फ़ोटो लें।',
+    photoWrongType: 'रिकॉर्ड सहेजा गया। वह फ़ाइल JPEG, PNG या WebP नहीं है, इसलिए अपलोड नहीं हुई।',
+    photoNotAllowed: 'रिकॉर्ड सहेजा गया। आपकी भूमिका विद्यार्थी की फ़ोटो नहीं बदल सकती।',
     importChoose: 'फ़ाइल चुनें',
     importTemplate: 'नमूना फ़ाइल लें',
     importNoClasses:

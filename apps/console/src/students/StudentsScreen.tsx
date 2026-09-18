@@ -207,8 +207,17 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         if (saved && photo) {
           try {
             await source.setPhoto(saved.id, photo);
-          } catch {
-            setSaveError(t.students.photoFailed);
+          } catch (photoError: unknown) {
+            /*
+             * Why, not just that.
+             *
+             * "The record saved, but the photograph did not upload" is true
+             * and useless - it gives somebody nothing to do next, so they try
+             * the same file again and meet the same sentence. The server says
+             * 413 for a file over the limit and 415 for a format it will not
+             * take, and both of those are things a person can act on.
+             */
+            setSaveError(photoRefusal(photoError, t));
             setSaving(false);
             load();
             return;
@@ -947,6 +956,22 @@ export function toStatus({
   }
 
   return { kind: 'ready' };
+}
+
+/**
+ * Why a photograph was refused, in words somebody can act on.
+ *
+ * Exported and pure so the three sentences can be checked without a browser.
+ * The record is already saved by the time any of these is shown, which is why
+ * every one of them says so - otherwise the obvious move is to type the whole
+ * student in again and meet a duplicate admission number for the trouble.
+ */
+export function photoRefusal(error: unknown, t: Strings): string {
+  const status = error instanceof StudentWriteError ? error.status : 0;
+  if (status === 413) return t.students.photoTooBig;
+  if (status === 415) return t.students.photoWrongType;
+  if (status === 403) return t.students.photoNotAllowed;
+  return t.students.photoFailed;
 }
 
 export function countLine(

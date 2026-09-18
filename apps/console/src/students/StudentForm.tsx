@@ -15,6 +15,7 @@ import {
 } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useStrings } from '../i18n/context.js';
+import { readableSize, shrinkPhoto } from './photo.js';
 import type { ClassOption, StudentDraft, StudentRecord } from './students.source.js';
 import type { LookupOption, SettingsSource } from '../settings/settings.source.js';
 
@@ -107,7 +108,39 @@ export function StudentForm({
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [shrinking, setShrinking] = useState(false);
+  /** What the file was before, when it was worth shrinking. */
+  const [wasBytes, setWasBytes] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  /*
+   * Shrunk when it is chosen, not when it is sent.
+   *
+   * So that the preview is the image that will actually be stored, and so the
+   * line under the button can say what happened to it. Doing it at upload time
+   * would mean the frame shows one thing and the server receives another.
+   *
+   * This is what stops "The record saved, but the photograph did not upload":
+   * the server refuses anything over 5 MB, and a phone photograph or a
+   * generated PNG is routinely more than that.
+   */
+  const take = (chosen: File | null | undefined) => {
+    if (!chosen) return;
+    setShrinking(true);
+    shrinkPhoto(chosen)
+      .then(({ file, from, to }) => {
+        setPhoto(file);
+        setWasBytes(to < from ? from : null);
+      })
+      // A failure here is not fatal: the original is uploaded and the server
+      // either takes it or says why. Dropping the photograph silently because
+      // the canvas was unavailable would be worse than either.
+      .catch(() => {
+        setPhoto(chosen);
+        setWasBytes(null);
+      })
+      .finally(() => setShrinking(false));
+  };
 
   // An object URL pins the file in memory until it is revoked, and a clerk
   // admitting thirty students in a sitting would pin thirty photographs.
@@ -178,7 +211,7 @@ export function StudentForm({
                 e.preventDefault();
                 setDragging(false);
                 const dropped = e.dataTransfer.files?.[0];
-                if (dropped?.type.startsWith('image/')) setPhoto(dropped);
+                if (dropped?.type.startsWith('image/')) take(dropped);
               }}
               className={cn(
                 // 72x88: a school photograph is taken to a 35x45 standard, and
@@ -221,7 +254,16 @@ export function StudentForm({
                 {shown ? t.students.changePhoto : t.students.addPhoto}
               </Button>
               <span className="text-[11px] text-muted-foreground">
-                {photo ? photo.name : t.students.photoHint}
+                {shrinking
+                  ? t.students.photoResizing
+                  : photo && wasBytes !== null
+                    ? // Said, not done quietly. Somebody who picked a 4 MB file
+                      // and sees "180 KB" beside it knows the product did
+                      // something rather than wondering what it kept.
+                      t.students.photoResized(readableSize(wasBytes), readableSize(photo.size))
+                    : photo
+                      ? photo.name
+                      : t.students.photoHint}
               </span>
             </div>
 
@@ -230,7 +272,7 @@ export function StudentForm({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              onChange={(e) => take(e.target.files?.[0])}
             />
           </div>
 

@@ -69,18 +69,20 @@ export const NAV: readonly NavGroup[] = [
   {
     pillar: 'People',
     items: [
-      { label: 'Students', to: '/students', module: 'student_records', icon: 'students' },
       /*
-       * Admissions reads student_records, the same module the roster does.
+       * Admissions before Students, because that is the order a child
+       * arrives in: an application becomes a student, and a school's year
+       * starts at the enquiry rather than at the roll.
        *
-       * Not a module of its own: an application becomes a student, and a
-       * school that let somebody run admissions without seeing the roll
-       * would have a registrar who cannot check whether a sibling is
-       * already enrolled. The API agrees - every admissions route is
-       * gated on student_records.
+       * It also puts the section that can carry a badge at the top of the
+       * pillar, which is where an eye goes looking for one - an application
+       * sitting at "offered" is waiting on a human, and that is the whole
+       * point of the badge rule.
        *
-       * It can carry a badge: an application sitting at "offered" is
-       * waiting on a human, which is what the badge rule means.
+       * It reads student_records, the same module the roster does, rather
+       * than one of its own: a registrar who cannot see the roll cannot
+       * check whether a sibling is already enrolled. The API agrees - every
+       * admissions route is gated on student_records.
        */
       {
         label: 'Admissions',
@@ -89,6 +91,7 @@ export const NAV: readonly NavGroup[] = [
         icon: 'admissions',
         canAwait: true,
       },
+      { label: 'Students', to: '/students', module: 'student_records', icon: 'students' },
       /*
        * Under People rather than under Money, although payroll is money
        * going out.
