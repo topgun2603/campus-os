@@ -1291,6 +1291,45 @@
         ],
         "type": "object"
       },
+      "ImportResult": {
+        "properties": {
+          "fetched": {
+            "description": "Payouts the aggregator reported in the window.",
+            "example": 3,
+            "type": "number"
+          },
+          "matched": {
+            "description": "Payments matched into a payout and moved from held to settled.",
+            "example": 74,
+            "type": "number"
+          },
+          "needsAttention": {
+            "description": "Payouts whose total does not agree with the payments matched into them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recorded": {
+            "description": "Payouts recorded here for the first time.",
+            "example": 2,
+            "type": "number"
+          },
+          "unmatched": {
+            "description": "Recon lines naming a payment this database does not have. Not an error on its own - a refund or an adjustment is not a payment - but a payment among them is money the aggregator paid out that we never recorded collecting.",
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "fetched",
+          "recorded",
+          "matched",
+          "unmatched",
+          "needsAttention"
+        ],
+        "type": "object"
+      },
       "IssueCertificate": {
         "properties": {
           "particulars": {
@@ -2039,6 +2078,47 @@
           "status",
           "escrowState",
           "method"
+        ],
+        "type": "object"
+      },
+      "PayoutAccount": {
+        "properties": {
+          "accountLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payingOut": {
+            "description": "Whether money will actually reach the school today.",
+            "example": true,
+            "type": "boolean"
+          },
+          "provider": {
+            "example": "razorpay",
+            "type": "string"
+          },
+          "providerAccountRef": {
+            "example": "acc_Nq8xYz1234abcd",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "providerAccountRef",
+          "status",
+          "payingOut"
         ],
         "type": "object"
       },
@@ -2886,6 +2966,116 @@
         "required": [
           "dltEntityId",
           "header"
+        ],
+        "type": "object"
+      },
+      "SetPayoutAccount": {
+        "properties": {
+          "accountLabel": {
+            "description": "What the bursar will recognise. Deliberately a label and not the account number: the aggregator holds the bank details, and this platform has no business keeping a second copy.",
+            "example": "Greenwood Public School - HDFC ****4471",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "providerAccountRef": {
+            "description": "The aggregator’s id for this school’s linked account. Obtained by onboarding the school with the aggregator, which is paperwork and KYC rather than something this API can do - the same shape as registering a DLT sender.",
+            "example": "acc_Nq8xYz1234abcd",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "default": "pending",
+            "description": "Whether the aggregator has finished KYC and will actually pay out. Separate from holding an id, because the gap between the two is days and is exactly when a school starts collecting.",
+            "enum": [
+              "pending",
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "providerAccountRef"
+        ],
+        "type": "object"
+      },
+      "Settlement": {
+        "properties": {
+          "feePaise": {
+            "description": "What the aggregator kept.",
+            "example": 10000,
+            "type": "number"
+          },
+          "grossPaise": {
+            "description": "What the payments in this batch came to.",
+            "example": 500000,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "matchedPaise": {
+            "description": "What those matched payments come to here. Where this and `grossPaise` differ, the two records disagree - which is reported rather than resolved, because resolving it by overwriting one number with the other is how a ledger stops being evidence.",
+            "example": 500000,
+            "type": "number"
+          },
+          "net": {
+            "example": "₹4,882",
+            "type": "string"
+          },
+          "netPaise": {
+            "description": "What reached the bank.",
+            "example": 488200,
+            "type": "number"
+          },
+          "payments": {
+            "description": "How many payments this database has matched to this payout.",
+            "example": 37,
+            "type": "number"
+          },
+          "providerRef": {
+            "description": "The id to quote at the aggregator.",
+            "example": "setl_Nq8xYz1234abcd",
+            "type": "string"
+          },
+          "reconciled": {
+            "description": "Whether the two agree. False is a question for a person.",
+            "example": true,
+            "type": "boolean"
+          },
+          "settledOn": {
+            "example": "2026-04-12",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "processed",
+              "reversed",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "taxPaise": {
+            "description": "Tax on that fee.",
+            "example": 1800,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "providerRef",
+          "grossPaise",
+          "feePaise",
+          "taxPaise",
+          "netPaise",
+          "net",
+          "settledOn",
+          "status",
+          "payments",
+          "matchedPaise",
+          "reconciled"
         ],
         "type": "object"
       },
@@ -5591,6 +5781,183 @@
         "summary": "Replace a role’s permissions",
         "tags": [
           "roles"
+        ]
+      }
+    },
+    "/v1/settlements": {
+      "get": {
+        "operationId": "listSettlements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Settlement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What has reached the bank, most recent first",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/account": {
+      "get": {
+        "description": "Null where nobody has finished onboarding the school with the aggregator, which is a state worth being able to see: fees can be collected before a payout account exists, and they sit with the aggregator until one does.",
+        "operationId": "getPayoutAccount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccount"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where this school’s fees settle",
+        "tags": [
+          "payments"
+        ]
+      },
+      "put": {
+        "description": "The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
+        "operationId": "setPayoutAccount",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPayoutAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccount"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the linked account a school settles to",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/import": {
+      "post": {
+        "description": "Two calls, because two things are published: the payouts, and separately the report saying which payments were in each. Both are needed - the first alone tells a school money arrived without telling them what it was. Payments matched into a payout move from held to settled. Where a payout’s total does not agree with the payments matched into it, the payout is recorded, the disagreement is reported, and nothing is adjusted.",
+        "operationId": "importSettlements",
+        "parameters": [
+          {
+            "description": "How many days back to ask about. Settlement cycles are measured in days, and a window long enough to cover a weekend and a bank holiday is the useful default.",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "No payout account recorded yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the aggregator what it has paid out, and write it down",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/{id}": {
+      "get": {
+        "operationId": "getSettlement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settlement"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such settlement."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One payout, and whether it agrees with what we collected",
+        "tags": [
+          "payments"
         ]
       }
     },

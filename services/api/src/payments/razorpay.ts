@@ -40,6 +40,45 @@ export interface RazorpayPayment {
   error_description?: string | null | undefined;
 }
 
+/**
+ * One payout to a school's bank.
+ *
+ * `amount` is what left Razorpay, `fees` and `tax` are what they kept,
+ * and none of the three is derivable from the others - which is the
+ * whole reason the settlement table holds all of them.
+ */
+export interface RazorpaySettlement {
+  id: string;
+  /** In paise. What reached the bank. */
+  amount: number;
+  /** 'created' | 'processed' | 'failed'. */
+  status: string;
+  fees: number;
+  tax: number;
+  /** Seconds. */
+  created_at: number;
+  utr?: string | null | undefined;
+}
+
+/**
+ * One line of the recon report: a payment, a refund or an adjustment,
+ * and which payout it was part of.
+ *
+ * `order_id` is the field this codebase matches on, because a payment
+ * row here carries the order id rather than Razorpay's payment id - one
+ * order is one row here, and a family may make several attempts against
+ * it.
+ */
+export interface RazorpayReconRow {
+  entity_id: string;
+  /** 'payment' | 'refund' | 'transfer' | 'adjustment'. */
+  type: string;
+  settlement_id?: string | null | undefined;
+  order_id?: string | null | undefined;
+  amount?: number | undefined;
+  settled_at?: number | null | undefined;
+}
+
 export interface RazorpayConfig {
   keyId: string;
   keySecret: string;
@@ -237,6 +276,64 @@ export class Razorpay {
       recurring: '1',
       description: input.description,
     });
+  }
+
+  /**
+   * The payouts Razorpay has made in a window.
+   *
+   * One row per batch, with their fee and the tax on it already
+   * deducted - which is why `amount` is never the sum of the payments
+   * it covers, and why all of these numbers are recorded rather than
+   * one of them being worked out from the others.
+   *
+   * Seconds, as their API counts, and inclusive at both ends.
+   */
+  async listSettlements(input: { from: number; to: number; count?: number }): Promise<
+    RazorpaySettlement[]
+  > {
+    const config = this.must();
+    const query = new URLSearchParams({
+      from: String(input.from),
+      to: String(input.to),
+      count: String(input.count ?? 100),
+    });
+    const body = await this.call<{ items?: RazorpaySettlement[] }>(
+      config,
+      'GET',
+      `/settlements?${query.toString()}`,
+    );
+    return body.items ?? [];
+  }
+
+  /**
+   * Which payments made up a day's payout.
+   *
+   * The settlement list says a payout happened; only the recon report
+   * says what was in it. Without this a school can see that money
+   * arrived and not which fees it was, which is the question they
+   * actually have.
+   *
+   * It is fetched a day at a time because that is how Razorpay publishes
+   * it, not by choice.
+   */
+  async settlementRecon(input: {
+    year: number;
+    month: number;
+    day?: number;
+  }): Promise<RazorpayReconRow[]> {
+    const config = this.must();
+    const query = new URLSearchParams({
+      year: String(input.year),
+      month: String(input.month),
+      ...(input.day === undefined ? {} : { day: String(input.day) }),
+      count: '1000',
+    });
+    const body = await this.call<{ items?: RazorpayReconRow[] }>(
+      config,
+      'GET',
+      `/settlements/recon/combined?${query.toString()}`,
+    );
+    return body.items ?? [];
   }
 
   /** The payments Razorpay has against one order, newest first in its own order. */

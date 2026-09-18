@@ -5,6 +5,8 @@ import { MandatesService } from './mandates.service';
 import { PaymentsController, PaymentWebhookController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { Razorpay } from './razorpay';
+import { SettlementsController } from './settlements.controller';
+import { SettlementsService } from './settlements.service';
 
 /**
  * `SmsModule` because a debit cannot be taken without a notice first, and
@@ -14,8 +16,13 @@ import { Razorpay } from './razorpay';
  */
 @Module({
   imports: [SmsModule],
-  controllers: [PaymentsController, PaymentWebhookController, MandatesController],
-  providers: [PaymentsService, MandatesService, Razorpay],
-  exports: [PaymentsService, MandatesService],
+  controllers: [
+    PaymentsController,
+    PaymentWebhookController,
+    MandatesController,
+    SettlementsController,
+  ],
+  providers: [PaymentsService, MandatesService, SettlementsService, Razorpay],
+  exports: [PaymentsService, MandatesService, SettlementsService],
 })
 export class PaymentsModule {}
