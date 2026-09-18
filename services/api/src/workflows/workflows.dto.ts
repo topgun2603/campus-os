@@ -27,6 +27,19 @@ export class PayrollRunStarted {
   runId!: string;
 }
 
+export class SettlementCycleStarted {
+  @ApiProperty({ example: 'settlement:1f2e…' })
+  workflowId!: string;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'False where one was already running, which is the ordinary answer and not a ' +
+      'failure: the request is "make sure it is running".',
+  })
+  started!: boolean;
+}
+
 export class PayrollRunState {
   @ApiProperty({
     example: 'RUNNING',

@@ -3216,6 +3216,24 @@
         ],
         "type": "object"
       },
+      "SettlementCycleStarted": {
+        "properties": {
+          "started": {
+            "description": "False where one was already running, which is the ordinary answer and not a failure: the request is \"make sure it is running\".",
+            "example": false,
+            "type": "boolean"
+          },
+          "workflowId": {
+            "example": "settlement:1f2e…",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflowId",
+          "started"
+        ],
+        "type": "object"
+      },
       "SettlementRow": {
         "properties": {
           "amount": {
@@ -7283,6 +7301,63 @@
           }
         ],
         "summary": "What a started run is doing",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/workflows/settlement": {
+      "get": {
+        "description": "NOT_STARTED where nobody has begun one, which is a state rather than an error: a school whose payouts are not being imported should be able to see that.",
+        "operationId": "getSettlementCycleState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunState"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Whether this school’s settlement cycle is running",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "A daily pass that asks the aggregator what it has paid out, records it, and matches payments into their payout. One per school, for as long as the school exists - asking again when it is already running is not a second cycle, and `started` says which happened. Two cycles would import the same payouts twice.",
+        "operationId": "startSettlementCycle",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementCycleStarted"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "description": "The workflow engine is unreachable."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Make sure this school’s settlement cycle is running",
         "tags": [
           "staff"
         ]

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PaymentsModule } from '../payments/payments.module';
 import { StaffModule } from '../staff/staff.module';
 import { Workflows } from './temporal.config';
 import { WorkflowsController } from './workflows.controller';
@@ -13,7 +14,7 @@ import { WorkflowsController } from './workflows.controller';
  * reasoning.
  */
 @Module({
-  imports: [StaffModule],
+  imports: [StaffModule, PaymentsModule],
   controllers: [WorkflowsController],
   providers: [Workflows],
   exports: [Workflows],

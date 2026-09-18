@@ -5,8 +5,11 @@ import { NativeConnection, Worker } from '@temporalio/worker';
 import { AppModule } from '../app.module';
 import { DatabaseService } from '../database/database.service';
 import { StaffService } from '../staff/staff.service';
+import { SettlementsService } from '../payments/settlements.service';
 import { payrollActivities } from './payroll.activities';
 import { PAYROLL_TASK_QUEUE } from './payroll.shared';
+import { settlementActivities } from './settlement.activities';
+import { SETTLEMENT_TASK_QUEUE } from './settlement.shared';
 import { temporalConfig } from './temporal.config';
 
 /**
@@ -25,6 +28,11 @@ import { temporalConfig } from './temporal.config';
  * `DatabaseService` - one pool, one set of credentials, the same row
  * level security and the same audit write a request gets. That is the
  * whole argument of `ADR-0010`.
+ *
+ * Two queues, two workers, one process. A settlement cycle retrying
+ * against an aggregator that is down must not starve a payroll run
+ * waiting to be marked paid, and a task queue is how Temporal keeps
+ * two kinds of work from sharing a fate.
  */
 async function main(): Promise<void> {
   const logger = new Logger('Worker');
@@ -37,33 +45,45 @@ async function main(): Promise<void> {
 
   const connection = await NativeConnection.connect({ address: config.address });
 
-  const worker = await Worker.create({
+  /*
+   * The compiled workflow file, not the source.
+   *
+   * Workflow code is bundled and run in an isolate, so these paths are
+   * resolved against `dist` at runtime. It is also why each workflow
+   * names its activities through an interface rather than importing
+   * the module that implements them: nothing in those bundles may
+   * reach Nest or a socket.
+   */
+  const payroll = await Worker.create({
     connection,
     namespace: config.namespace,
     taskQueue: PAYROLL_TASK_QUEUE,
-    /*
-     * The compiled workflow file, not the source.
-     *
-     * Workflow code is bundled and run in an isolate, so this path is
-     * resolved against `dist` at runtime. It is also why the workflow
-     * imports an interface for its activities rather than the activities
-     * module: nothing in that bundle may reach Nest or a socket.
-     */
     workflowsPath: join(__dirname, 'payroll.workflow.js'),
     activities: payrollActivities(app.get(DatabaseService), app.get(StaffService)),
   });
 
+  const settlement = await Worker.create({
+    connection,
+    namespace: config.namespace,
+    taskQueue: SETTLEMENT_TASK_QUEUE,
+    workflowsPath: join(__dirname, 'settlement.workflow.js'),
+    activities: settlementActivities(app.get(DatabaseService), app.get(SettlementsService)),
+  });
+
   const shutdown = async (signal: string): Promise<void> => {
-    logger.log(`${signal}: draining the task queue.`);
-    worker.shutdown();
+    logger.log(`${signal}: draining both task queues.`);
+    payroll.shutdown();
+    settlement.shutdown();
     await app.close();
     await connection.close();
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
-  logger.log(`Listening on ${PAYROLL_TASK_QUEUE} at ${config.address}`);
-  await worker.run();
+  logger.log(
+    `Listening on ${PAYROLL_TASK_QUEUE} and ${SETTLEMENT_TASK_QUEUE} at ${config.address}`,
+  );
+  await Promise.all([payroll.run(), settlement.run()]);
   logger.log('Stopped.');
   await app.close();
 }

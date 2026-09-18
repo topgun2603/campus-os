@@ -1,7 +1,9 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { Client, Connection } from '@temporalio/client';
+import { Client, Connection, WorkflowExecutionAlreadyStartedError } from '@temporalio/client';
 import { PAYROLL_TASK_QUEUE } from './payroll.shared';
 import type { PayrollRunInput } from './payroll.shared';
+import { SETTLEMENT_TASK_QUEUE } from './settlement.shared';
+import type { SettlementCycleInput } from './settlement.shared';
 
 export interface TemporalConfig {
   address: string;
@@ -75,6 +77,51 @@ export class Workflows {
     });
 
     return { workflowId, runId: handle.firstExecutionRunId };
+  }
+
+  /**
+   * Starts the settlement cycle for a school, or leaves the one that
+   * is running alone.
+   *
+   * One per school, for as long as the school exists: the workflow id
+   * is the tenant, so asking again is not a second cycle. That is the
+   * whole idempotency - a school with two cycles would import the same
+   * payouts twice and report every disagreement twice.
+   *
+   * `WorkflowExecutionAlreadyStarted` is the expected answer rather
+   * than an error, because "make sure the cycle is running" is the
+   * request being made.
+   */
+  async startSettlementCycle(input: SettlementCycleInput): Promise<{ workflowId: string; started: boolean }> {
+    const client = await this.connect();
+    const workflowId = `settlement:${input.tenantId}`;
+
+    try {
+      await client.workflow.start('settlementCycle', {
+        taskQueue: SETTLEMENT_TASK_QUEUE,
+        workflowId,
+        args: [input],
+      });
+      return { workflowId, started: true };
+    } catch (error) {
+      if (error instanceof WorkflowExecutionAlreadyStartedError) {
+        return { workflowId, started: false };
+      }
+      throw error;
+    }
+  }
+
+  /** Whether a school's cycle is running, and what its last pass did. */
+  async settlementCycleStatus(tenantId: string): Promise<{ status: string; result?: unknown }> {
+    const client = await this.connect();
+    try {
+      const description = await client.workflow.getHandle(`settlement:${tenantId}`).describe();
+      return { status: description.status.name };
+    } catch {
+      // Not started is a state, not a failure. A school that has never
+      // had a cycle should be told that rather than shown an error.
+      return { status: 'NOT_STARTED' };
+    }
   }
 
   /** What a started run is doing now, for the screen that asked for it. */

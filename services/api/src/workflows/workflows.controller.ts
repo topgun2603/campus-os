@@ -19,7 +19,12 @@ import {
 import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
 import { Workflows } from './temporal.config';
-import { PayrollRunStarted, PayrollRunState, StartPayrollRun } from './workflows.dto';
+import {
+  PayrollRunStarted,
+  PayrollRunState,
+  SettlementCycleStarted,
+  StartPayrollRun,
+} from './workflows.dto';
 
 /**
  * Starting the monthly payroll run.
@@ -60,6 +65,44 @@ export class WorkflowsController {
       period: body.period,
       requestedBy: actorLabel,
     });
+  }
+
+  @Post('settlement')
+  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'startSettlementCycle',
+    summary: 'Make sure this school’s settlement cycle is running',
+    description:
+      'A daily pass that asks the aggregator what it has paid out, records it, and ' +
+      'matches payments into their payout. One per school, for as long as the school ' +
+      'exists - asking again when it is already running is not a second cycle, and ' +
+      '`started` says which happened. Two cycles would import the same payouts twice.',
+  })
+  @ApiCreatedResponse({ type: SettlementCycleStarted })
+  @ApiServiceUnavailableResponse({ description: 'The workflow engine is unreachable.' })
+  startSettlement(): Promise<SettlementCycleStarted> {
+    const { tenantId } = who();
+    return this.workflows.startSettlementCycle({ tenantId });
+  }
+
+  @Get('settlement')
+  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getSettlementCycleState',
+    summary: 'Whether this school’s settlement cycle is running',
+    description:
+      'NOT_STARTED where nobody has begun one, which is a state rather than an error: ' +
+      'a school whose payouts are not being imported should be able to see that.',
+  })
+  @ApiOkResponse({ type: PayrollRunState })
+  settlementState(): Promise<PayrollRunState> {
+    // Scoped by the caller's tenant rather than by an id from the URL:
+    // there is one cycle per school and its id is the tenant, so there
+    // is nothing here to guess.
+    const { tenantId } = who();
+    return this.workflows.settlementCycleStatus(tenantId);
   }
 
   @Get('payroll/:workflowId')
