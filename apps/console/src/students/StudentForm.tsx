@@ -16,6 +16,7 @@ import {
 import { cn } from '../lib/cn.js';
 import { useStrings } from '../i18n/context.js';
 import { readableSize, shrinkPhoto } from './photo.js';
+import { usePhotoSrc } from './photo-src.js';
 import type { ClassOption, StudentDraft, StudentRecord } from './students.source.js';
 import type { LookupOption, SettingsSource } from '../settings/settings.source.js';
 
@@ -177,7 +178,15 @@ export function StudentForm({
     void onSave(draft, photo);
   };
 
-  const shown = preview ?? photoUrl ?? null;
+  /*
+   * The stored photograph, fetched rather than linked.
+   *
+   * `photoUrl` is an endpoint that wants an Authorization header, so putting
+   * it in `src` gets a 401 and an empty frame - which is what happened, and
+   * looked for three rounds like an upload that had failed.
+   */
+  const stored = usePhotoSrc(photoUrl);
+  const shown = preview ?? stored ?? null;
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>

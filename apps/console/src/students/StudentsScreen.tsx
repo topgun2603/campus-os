@@ -24,6 +24,8 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { StudentForm } from './StudentForm.js';
 import { EmptyRoll } from './EmptyRoll.js';
+import { StudentPhoto } from './StudentPhoto.js';
+import { forgetPhoto } from './photo-src.js';
 import { ImportStudents } from './ImportStudents.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { api } from '../auth/session.js';
@@ -207,6 +209,12 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         if (saved && photo) {
           try {
             await source.setPhoto(saved.id, photo);
+            /*
+             * The endpoint is the same URL as before, so the browser and the
+             * cache both still hold the previous face against it. Without
+             * this, replacing a photograph appears to do nothing at all.
+             */
+            forgetPhoto(source.photoUrl(saved.id));
           } catch (photoError: unknown) {
             /*
              * Why, not just that.
@@ -336,9 +344,9 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
          */
         cell: ({ row }) => (
           <span className="flex items-center gap-3">
-            <Avatar
+            <StudentPhoto
               name={row.original.fullName}
-              {...(row.original.photoUpdatedAt ? { src: source.photoUrl(row.original.id) } : {})}
+              {...(row.original.photoUpdatedAt ? { url: source.photoUrl(row.original.id) } : {})}
             />
             <span className="flex flex-col gap-0.5">
               <span className="text-[12.5px] font-bold leading-tight text-[var(--ais-color-text-primary)]">
@@ -806,10 +814,10 @@ export function StudentCard({
       />
 
       <span className="relative flex items-start justify-between gap-2">
-        <Avatar
+        <StudentPhoto
           name={student.fullName}
           size="lg"
-          {...(photoUrl ? { src: photoUrl } : {})}
+          {...(photoUrl ? { url: photoUrl } : {})}
           className="text-[15px]"
         />
         {/* The status, only where it is worth saying. An "enrolled" badge on
