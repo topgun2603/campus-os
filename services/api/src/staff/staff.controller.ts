@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -36,6 +37,8 @@ import {
   PayrollRun,
   PayrollRunDetail,
   RequestLeave,
+  SalaryLine,
+  SetSalaryLine,
   StaffPage,
   StaffQuery,
 } from './staff.dto';
@@ -112,6 +115,70 @@ export class StaffController {
   components(@Req() request: Request): Promise<SalaryComponent[]> {
     const { tenantId } = who(request);
     return this.staff.salaryComponents(tenantId);
+  }
+
+  // ------------------------------------------------------ standing salary
+
+  @Get(':id/salary')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getStaffSalary',
+    summary: 'What one person is paid, per component',
+    description:
+      'Current and historic lines together, because "why is this payslip different from ' +
+      'last month’s" is the question this answers, and the answer is two rows. `current` ' +
+      'says which apply today.',
+  })
+  @ApiOkResponse({ type: [SalaryLine] })
+  salary(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<SalaryLine[]> {
+    const { tenantId } = who(request);
+    return this.staff.salary(tenantId, id);
+  }
+
+  @Post(':id/salary')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'setStaffSalary',
+    summary: 'Add a line to somebody’s standing salary',
+    description:
+      'A raise is two operations rather than an edit: end the existing line the day ' +
+      'before, and add the new one. That is what keeps last month’s payroll correct, ' +
+      'and it is why the database refuses two amounts for one component on one day.',
+  })
+  @ApiOkResponse({ type: [SalaryLine] })
+  @ApiConflictResponse({ description: 'That component already has an amount covering those dates.' })
+  @ApiUnprocessableEntityResponse({ description: 'The period ends before it starts.' })
+  setSalary(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetSalaryLine,
+    @Req() request: Request,
+  ): Promise<SalaryLine[]> {
+    const { tenantId } = who(request);
+    return this.staff.setSalary(tenantId, id, body);
+  }
+
+  @Delete(':id/salary/:lineId')
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'removeStaffSalary',
+    summary: 'Remove a salary line',
+    description:
+      'Allowed, unlike anything in payroll: a line is a plan rather than a record of ' +
+      'money that moved. A line entered against the wrong person has no business being ' +
+      'preserved - what must survive is the payslip it produced, and that cannot be ' +
+      'deleted at all.',
+  })
+  @ApiOkResponse({ type: [SalaryLine] })
+  removeSalary(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lineId', ParseUUIDPipe) lineId: string,
+    @Req() request: Request,
+  ): Promise<SalaryLine[]> {
+    const { tenantId } = who(request);
+    return this.staff.removeSalary(tenantId, id, lineId);
   }
 
   @Get('leave-types')

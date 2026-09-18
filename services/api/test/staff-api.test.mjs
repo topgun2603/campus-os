@@ -479,3 +479,125 @@ test('no token reaches none of it', async () => {
   assert.equal((await get('staff/payroll', null)).status, 401);
   assert.equal((await get('staff/leave', null)).status, 401);
 });
+
+// ------------------------------------------------------ standing salary
+
+test('somebody’s standing salary is a line per component', async () => {
+  /*
+   * What a payroll run drafts from. Without it the monthly run in
+   * S2-OPS-01 has nothing to draft and can only open an empty run.
+   */
+  const first = await post(`staff/${id.ravi}/salary`, 'bursar', {
+    componentId: id.basic,
+    amountPaise: 4000000,
+    effectiveFrom: '2026-04-01',
+  });
+  assert.equal(first.status, 201);
+
+  const { status, body } = await post(`staff/${id.ravi}/salary`, 'bursar', {
+    componentId: id.pf,
+    amountPaise: 480000,
+    effectiveFrom: '2026-04-01',
+  });
+  assert.equal(status, 201);
+  assert.equal(body.length, 2);
+  // Earnings before deductions, the order a payslip reads in.
+  assert.deepEqual(
+    body.map((l) => l.component),
+    ['basic', 'pf'],
+  );
+  assert.equal(body[0].amount, '₹40,000');
+  // Open-ended from April, so it is what they are paid today.
+  assert.equal(body[0].current, true);
+});
+
+test('a raise is two operations, and last month keeps its figure', async () => {
+  /*
+   * The whole reason the table is dated. An edit in place would rewrite
+   * what August was paid, and August has to keep agreeing with August's
+   * bank transfer.
+   */
+  const lines = await get(`staff/${id.ravi}/salary`, 'bursar');
+  const basic = lines.body.find((l) => l.component === 'basic');
+
+  await call('DELETE', `staff/${id.ravi}/salary/${basic.id}`, 'bursar');
+  await post(`staff/${id.ravi}/salary`, 'bursar', {
+    componentId: id.basic,
+    amountPaise: 4000000,
+    effectiveFrom: '2026-04-01',
+    effectiveTo: '2026-08-31',
+  });
+  const { body } = await post(`staff/${id.ravi}/salary`, 'bursar', {
+    componentId: id.basic,
+    amountPaise: 4400000,
+    effectiveFrom: '2026-09-01',
+    note: 'Annual increment, 10%',
+  });
+
+  const amounts = body
+    .filter((l) => l.component === 'basic')
+    .map((l) => [l.effectiveFrom, l.amountPaise]);
+  assert.deepEqual(amounts, [
+    ['2026-09-01', 4400000],
+    ['2026-04-01', 4000000],
+  ]);
+});
+
+test('two amounts for one component on one day is a 409 that says what to do', async () => {
+  // The database refuses it with an exclusion constraint. A person
+  // editing a salary should not be shown that.
+  const { status, body } = await post(`staff/${id.ravi}/salary`, 'bursar', {
+    componentId: id.basic,
+    amountPaise: 5000000,
+    effectiveFrom: '2026-06-01',
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /End the existing line/);
+});
+
+test('a period that ends before it starts is a 422, not a range error', async () => {
+  /*
+   * Postgres computes the generated range before any CHECK, so the
+   * database's own message is "range lower bound must be less than or
+   * equal to range upper bound" - true, and useless to somebody
+   * entering a salary.
+   */
+  const { status, body } = await post(`staff/${id.meera}/salary`, 'bursar', {
+    componentId: id.basic,
+    amountPaise: 100000,
+    effectiveFrom: '2026-09-01',
+    effectiveTo: '2026-04-01',
+  });
+  assert.equal(status, 422);
+  assert.match(body.message, /before it starts/);
+});
+
+test('a salary line can be removed, because it is a plan and not a payment', async () => {
+  const before = await get(`staff/${id.meera}/salary`, 'bursar');
+  const added = await post(`staff/${id.meera}/salary`, 'bursar', {
+    componentId: id.pf,
+    amountPaise: 1,
+    effectiveFrom: '2030-01-01',
+    note: 'Typed by mistake',
+  });
+  const mistake = added.body.find((l) => l.note === 'Typed by mistake');
+
+  const { status, body } = await call('DELETE', `staff/${id.meera}/salary/${mistake.id}`, 'bursar');
+  assert.equal(status, 200);
+  assert.equal(body.length, before.body.length);
+});
+
+test('a salary is behind the same module as a payslip', async () => {
+  // A salary structure is most of what a payslip says, so offering it
+  // to somebody who may not see a payslip would leak it.
+  assert.equal((await get(`staff/${id.ravi}/salary`, 'teacher')).status, 403);
+  assert.equal(
+    (await post(`staff/${id.ravi}/salary`, 'hod', {
+      componentId: id.basic,
+      amountPaise: 1,
+      effectiveFrom: '2031-01-01',
+    })).status,
+    403,
+  );
+  assert.equal((await get(`staff/${id.ravi}/salary`, null)).status, 401);
+});

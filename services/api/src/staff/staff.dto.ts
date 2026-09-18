@@ -78,6 +78,82 @@ export class LeaveType {
   annualDays!: number | null;
 }
 
+/**
+ * What somebody is paid, per component, over a period.
+ *
+ * The structure a payroll run drafts from. Dated because a raise must
+ * not rewrite last month's payroll: ending one line and starting
+ * another is how a rise is recorded, and it is what lets a run be
+ * re-drafted for an old month and produce what it produced at the time.
+ */
+export class SalaryLine {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  componentId!: string;
+
+  @ApiProperty({ example: 'basic' })
+  component!: string;
+
+  @ApiProperty({ example: 'Basic pay' })
+  label!: string;
+
+  @ApiProperty({ enum: ['earning', 'deduction'] })
+  kind!: string;
+
+  @ApiProperty({ example: 4000000, description: 'Paise, always positive.' })
+  amountPaise!: number;
+
+  @ApiProperty({ example: '₹40,000' })
+  amount!: string;
+
+  @ApiProperty({ example: '2026-04-01' })
+  effectiveFrom!: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Null while it is the current figure.' })
+  effectiveTo!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Annual increment, 10%' })
+  note!: string | null;
+
+  @ApiProperty({ example: true, description: 'Whether it applies today.' })
+  current!: boolean;
+}
+
+export class SetSalaryLine {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  componentId!: string;
+
+  @ApiProperty({ example: 4000000, description: 'Paise, always positive - the component’s kind decides the sign.' })
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(0)
+  amountPaise!: number;
+
+  @ApiProperty({ example: '2026-04-01', description: 'Truncated to a date.' })
+  @IsISO8601()
+  effectiveFrom!: string;
+
+  @ApiPropertyOptional({
+    example: '2027-03-31',
+    description:
+      'Omitted means it is the current figure. Set it to record that a component ' +
+      'stopped - which is not the same as deleting the line, because the months it ' +
+      'covered still have to reconcile.',
+  })
+  @IsOptional()
+  @IsISO8601()
+  effectiveTo?: string;
+
+  @ApiPropertyOptional({ example: 'Annual increment, 10%' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
 export class StaffQuery {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

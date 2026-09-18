@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
+import { rupees } from '../finance/finance.service';
 import type {
   AddPayslip,
   CreatePayrollRun,
@@ -20,6 +21,8 @@ import type {
   PayrollRunDetail,
   Payslip,
   RequestLeave,
+  SalaryLine,
+  SetSalaryLine,
   StaffPage,
   StaffQuery,
 } from './staff.dto';
@@ -143,6 +146,139 @@ export class StaffService {
       );
       return rows;
     });
+  }
+
+  // ------------------------------------------------------ standing salary
+
+  /**
+   * What one person is paid, every line of it, current and historic.
+   *
+   * Historic lines are returned rather than filtered out, because "why is
+   * this payslip different from last month's" is the question this screen
+   * exists to answer, and the answer is two rows.
+   */
+  async salary(tenantId: string, staffId: string): Promise<SalaryLine[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<SalaryLineRow>(
+        `SELECT ss.id, ss.component_id, c.key, c.name, c.kind, ss.amount_paise,
+                ss.effective_from::text, ss.effective_to::text, ss.note,
+                (ss.during @> current_date) AS current
+           FROM staff_salary ss
+           JOIN salary_component c ON c.id = ss.component_id
+          WHERE ss.staff_id = $1
+          ORDER BY c.kind DESC, c.ordinal, ss.effective_from DESC`,
+        [staffId],
+      );
+      return rows.map(toSalaryLine);
+    });
+  }
+
+  /**
+   * Adds a line to somebody's standing salary.
+   *
+   * Two things are checked before the insert and both are only for the
+   * message. The database refuses a backwards period - the generated
+   * range does, before any constraint is reached - and refuses two
+   * amounts for one component on one day. Neither refusal names the
+   * table or says what to do, so a person editing a salary would see
+   * "range lower bound must be less than or equal to range upper bound".
+   * The same bargain sms_template makes with its placeholder count.
+   */
+  async setSalary(tenantId: string, staffId: string, body: SetSalaryLine): Promise<SalaryLine[]> {
+    if (body.effectiveTo && body.effectiveTo < body.effectiveFrom) {
+      throw new UnprocessableEntityException(
+        `A salary cannot end on ${body.effectiveTo}, before it starts on ${body.effectiveFrom}.`,
+      );
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const { rows: staff } = await client.query<{ full_name: string; branch_id: string }>(
+        'SELECT full_name, branch_id FROM staff WHERE id = $1',
+        [staffId],
+      );
+      const person = staff[0];
+      if (!person) throw new NotFoundException('No such staff member.');
+
+      try {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO staff_salary
+             (tenant_id, staff_id, component_id, amount_paise, effective_from, effective_to, note)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
+           RETURNING id`,
+          [
+            staffId,
+            body.componentId,
+            body.amountPaise,
+            body.effectiveFrom,
+            body.effectiveTo ?? null,
+            body.note ?? null,
+          ],
+        );
+
+        audit({
+          action: 'staff.salary_set',
+          entityType: 'staff_salary',
+          entityId: rows[0]?.id,
+          branchId: person.branch_id,
+          summary: `${rupees(body.amountPaise)} for ${person.full_name} from ${body.effectiveFrom}`,
+          after: {
+            staffId,
+            componentId: body.componentId,
+            amountPaise: body.amountPaise,
+            effectiveFrom: body.effectiveFrom,
+            effectiveTo: body.effectiveTo ?? null,
+          },
+        });
+      } catch (error) {
+        const message = (error as { constraint?: string; message?: string }).constraint ?? '';
+        if (message === 'staff_salary_no_overlap') {
+          throw new ConflictException(
+            'That component already has an amount covering those dates. End the existing ' +
+              'line the day before this one starts - that is how a raise is recorded, and ' +
+              'it is what keeps last month’s payroll correct.',
+          );
+        }
+        if ((error as { code?: string }).code === '22000') {
+          // The generated range refusing a backwards period, which the
+          // check above should already have caught.
+          throw new UnprocessableEntityException('A salary cannot end before it starts.');
+        }
+        throw error;
+      }
+    });
+
+    return this.salary(tenantId, staffId);
+  }
+
+  /**
+   * Removes a salary line.
+   *
+   * Allowed, unlike anything in payroll: a line is a plan rather than a
+   * record of money that moved, and one entered against the wrong person
+   * or with a digit too many has no business being preserved. What must
+   * survive is the payslip it produced, which is a different table the
+   * application cannot delete from at all.
+   */
+  async removeSalary(tenantId: string, staffId: string, id: string): Promise<SalaryLine[]> {
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ amount_paise: string; effective_from: string }>(
+        `DELETE FROM staff_salary WHERE id = $1 AND staff_id = $2
+         RETURNING amount_paise, effective_from::text`,
+        [id, staffId],
+      );
+      const gone = rows[0];
+      if (!gone) throw new NotFoundException('No such salary line.');
+
+      audit({
+        action: 'staff.salary_removed',
+        entityType: 'staff_salary',
+        entityId: id,
+        summary: `${rupees(Number(gone.amount_paise))} from ${gone.effective_from}`,
+        before: { amountPaise: Number(gone.amount_paise), effectiveFrom: gone.effective_from },
+      });
+    });
+
+    return this.salary(tenantId, staffId);
   }
 
   /** The kinds of leave a school grants. */
@@ -521,6 +657,36 @@ export class StaffService {
     if (!row) throw new NotFoundException('No such leave request.');
     return row;
   }
+}
+
+interface SalaryLineRow {
+  id: string;
+  component_id: string;
+  key: string;
+  name: string;
+  kind: string;
+  amount_paise: string;
+  effective_from: string;
+  effective_to: string | null;
+  note: string | null;
+  current: boolean;
+}
+
+function toSalaryLine(row: SalaryLineRow): SalaryLine {
+  const paise = Number(row.amount_paise);
+  return {
+    id: row.id,
+    componentId: row.component_id,
+    component: row.key,
+    label: row.name,
+    kind: row.kind,
+    amountPaise: paise,
+    amount: rupees(paise),
+    effectiveFrom: row.effective_from,
+    effectiveTo: row.effective_to,
+    note: row.note,
+    current: row.current,
+  };
 }
 
 interface RunRow {

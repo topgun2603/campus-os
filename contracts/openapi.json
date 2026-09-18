@@ -2800,6 +2800,73 @@
         ],
         "type": "object"
       },
+      "SalaryLine": {
+        "properties": {
+          "amount": {
+            "example": "₹40,000",
+            "type": "string"
+          },
+          "amountPaise": {
+            "description": "Paise, always positive.",
+            "example": 4000000,
+            "type": "number"
+          },
+          "component": {
+            "example": "basic",
+            "type": "string"
+          },
+          "componentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "current": {
+            "description": "Whether it applies today.",
+            "example": true,
+            "type": "boolean"
+          },
+          "effectiveFrom": {
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "effectiveTo": {
+            "description": "Null while it is the current figure.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "earning",
+              "deduction"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "example": "Basic pay",
+            "type": "string"
+          },
+          "note": {
+            "example": "Annual increment, 10%",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "componentId",
+          "component",
+          "label",
+          "kind",
+          "amountPaise",
+          "amount",
+          "effectiveFrom",
+          "current"
+        ],
+        "type": "object"
+      },
       "ScheduleDebit": {
         "properties": {
           "amountPaise": {
@@ -2997,6 +3064,41 @@
         },
         "required": [
           "providerAccountRef"
+        ],
+        "type": "object"
+      },
+      "SetSalaryLine": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise, always positive - the component’s kind decides the sign.",
+            "example": 4000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "componentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "description": "Truncated to a date.",
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "effectiveTo": {
+            "description": "Omitted means it is the current figure. Set it to record that a component stopped - which is not the same as deleting the line, because the months it covered still have to reconcile.",
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "note": {
+            "example": "Annual increment, 10%",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "componentId",
+          "amountPaise",
+          "effectiveFrom"
         ],
         "type": "object"
       },
@@ -6794,6 +6896,148 @@
           }
         ],
         "summary": "What a payslip line may be made of",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/{id}/salary": {
+      "get": {
+        "description": "Current and historic lines together, because \"why is this payslip different from last month’s\" is the question this answers, and the answer is two rows. `current` says which apply today.",
+        "operationId": "getStaffSalary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryLine"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What one person is paid, per component",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "description": "A raise is two operations rather than an edit: end the existing line the day before, and add the new one. That is what keeps last month’s payroll correct, and it is why the database refuses two amounts for one component on one day.",
+        "operationId": "setStaffSalary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSalaryLine"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryLine"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That component already has an amount covering those dates."
+          },
+          "422": {
+            "description": "The period ends before it starts."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a line to somebody’s standing salary",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/staff/{id}/salary/{lineId}": {
+      "delete": {
+        "description": "Allowed, unlike anything in payroll: a line is a plan rather than a record of money that moved. A line entered against the wrong person has no business being preserved - what must survive is the payslip it produced, and that cannot be deleted at all.",
+        "operationId": "removeStaffSalary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lineId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SalaryLine"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a salary line",
         "tags": [
           "staff"
         ]
