@@ -354,3 +354,178 @@
   margin: 0;
 }
 
+
+/* ------------------------------------------------- admitting and correcting */
+
+.students-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-base);
+}
+
+/*
+ * A link, not a second button.
+ *
+ * The row already carries the primary action; a filled button in every row
+ * would compete with it nineteen hundred times over.
+ */
+.students-edit {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ais-color-accent-indigo);
+  font: inherit;
+  font-weight: var(--ais-weight-semibold);
+  cursor: pointer;
+}
+
+.students-edit:hover {
+  color: var(--ais-color-accent-indigo-deep);
+  text-decoration: underline;
+}
+
+.student-form-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ais-space-section);
+  /* The ink surface at opacity, so what is behind stays legible as context. */
+  background: rgb(15 18 24 / 46%);
+}
+
+.student-form {
+  width: 100%;
+  max-width: 520px;
+  /* A long form on a short laptop scrolls inside itself rather than taking
+     the page with it. */
+  max-height: 88vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  padding: var(--ais-space-section);
+  background: var(--ais-color-surface-card);
+  border-radius: var(--ais-radius-section);
+  box-shadow: var(--ais-shadow-modal);
+}
+
+.student-form-title {
+  margin: 0;
+}
+
+.student-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+.student-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ais-space-base);
+}
+
+.student-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.student-label {
+  color: var(--ais-color-text-faint);
+}
+
+.student-hint {
+  color: var(--ais-color-text-muted);
+}
+
+.student-input {
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  padding: 9px 12px;
+}
+
+.student-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+.student-textarea {
+  resize: vertical;
+  min-height: 56px;
+}
+
+.student-form-withheld {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.student-form-error {
+  margin: 0;
+  color: var(--ais-color-semantic-danger);
+}
+
+.student-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ais-space-tight);
+}
+
+@media (width <= 560px) {
+  .student-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------- photographs */
+
+.student-photo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ais-space-base);
+}
+
+.student-photo-row .student-field {
+  flex: 1;
+}
+
+/*
+ * Square, not a circle.
+ *
+ * A school photograph is taken to a 35x45 standard and a circular crop takes
+ * the top of the head off every one of them.
+ */
+.student-photo-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 88px;
+  overflow: hidden;
+  background: var(--ais-module-academics-bg);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-inner);
+}
+
+.student-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.student-photo-empty {
+  color: var(--ais-module-academics-ink);
+  font-weight: var(--ais-weight-bold);
+  letter-spacing: 0.04em;
+}
+
+.student-file {
+  padding: 7px 10px;
+}

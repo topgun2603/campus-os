@@ -123,6 +123,36 @@ export interface Strings {
     colClass: string;
     colStatus: string;
     notPlaced: string;
+    /** The per-row button. Short: it sits in a table cell. */
+    edit: string;
+    addTitle: string;
+    editTitle: string;
+    editStudent: (name: string) => string;
+    fieldName: string;
+    fieldAdmissionNo: string;
+    admissionHint: string;
+    fieldBranch: string;
+    fieldDob: string;
+    fieldGender: string;
+    chooseGender: string;
+    genderMale: string;
+    genderFemale: string;
+    fieldSection: string;
+    sectionHint: string;
+    fieldStatus: string;
+    statusHint: string;
+    fieldPhoto: string;
+    photoHint: string;
+    photoFailed: string;
+    fieldMedical: string;
+    fieldCounsellor: string;
+    withheldFromYou: (fields: string) => string;
+    statuses: Record<'enrolled' | 'suspended' | 'withdrawn' | 'alumni', string>;
+    admit: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    saveFailed: string;
     counted: (from: number, to: number, total: number) => string;
     countedAll: (total: number) => string;
     loadingRoll: string;
@@ -134,6 +164,26 @@ export interface Strings {
     addStudent: string;
     withheld: (fields: string) => string;
     failed: string;
+  };
+  /** Settings: the lists a school picks from. S1-WEB-24. */
+  settings: {
+    title: string;
+    lead: string;
+    optionCount: (n: number) => string;
+    label: string;
+    value: string;
+    addOption: string;
+    retire: string;
+    restore: string;
+    retired: string;
+    retireNote: string;
+    moveUp: string;
+    moveDown: string;
+    save: string;
+    saving: string;
+    saved: string;
+    saveFailed: string;
+    loadFailed: string;
   };
   certificates: {
     title: string;
@@ -556,6 +606,40 @@ const en: Strings = {
     colClass: 'Class',
     colStatus: 'Status',
     notPlaced: 'Not placed yet',
+    edit: 'Edit',
+    addTitle: 'Admit a student',
+    editTitle: 'Correct this record',
+    editStudent: (name) => `Edit ${name}`,
+    fieldName: 'Full name',
+    fieldAdmissionNo: 'Admission number',
+    admissionHint: "Your school's own number. It cannot be changed afterwards.",
+    fieldBranch: 'Campus',
+    fieldDob: 'Date of birth',
+    fieldGender: 'Gender',
+    chooseGender: 'Choose',
+    genderMale: 'Male',
+    genderFemale: 'Female',
+    fieldSection: 'Class and section',
+    sectionHint: 'Leave empty for a student not yet placed.',
+    fieldStatus: 'Status',
+    statusHint: 'A student who leaves keeps their record. Nothing is deleted.',
+    fieldPhoto: 'Photograph',
+    photoHint: 'JPEG, PNG or WebP, up to 2 MB.',
+    photoFailed: 'The record saved, but the photograph did not upload.',
+    fieldMedical: 'Medical notes',
+    fieldCounsellor: 'Counsellor notes',
+    withheldFromYou: (fields) => `Your role does not include ${fields}, so it is not shown here.`,
+    statuses: {
+      enrolled: 'Enrolled',
+      suspended: 'Suspended',
+      withdrawn: 'Withdrawn',
+      alumni: 'Alumni',
+    },
+    admit: 'Admit',
+    save: 'Save',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    saveFailed: 'That did not save.',
     counted: (from, to, total) => `${from}–${to} of ${total} · click a row to open the profile`,
     countedAll: (total) => `${total} · click a row to open the profile`,
     loadingRoll: 'Loading the roll',
@@ -568,6 +652,26 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+  },
+  settings: {
+    title: 'Settings',
+    lead: 'The lists your school picks from. Changing one changes every form that uses it.',
+    optionCount: (n) => (n === 1 ? '1 option' : `${n} options`),
+    label: 'Label',
+    value: 'Stored as',
+    addOption: 'Add an option',
+    retire: 'Retire',
+    restore: 'Restore',
+    retired: 'Retired',
+    retireNote:
+      'A retired option leaves the dropdown and stays on every record that already holds it. Nothing is deleted.',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    save: 'Save list',
+    saving: 'Saving…',
+    saved: 'Saved',
+    saveFailed: 'That did not save.',
+    loadFailed: 'The settings could not be loaded.',
   },
   certificates: {
     title: 'Certificates',
@@ -1045,6 +1149,40 @@ const hi: Strings = {
     colClass: 'कक्षा',
     colStatus: 'स्थिति',
     notPlaced: 'अभी कक्षा नहीं मिली',
+    edit: 'संपादित करें',
+    addTitle: 'विद्यार्थी को प्रवेश दें',
+    editTitle: 'यह रिकॉर्ड ठीक करें',
+    editStudent: (name) => `${name} को संपादित करें`,
+    fieldName: 'पूरा नाम',
+    fieldAdmissionNo: 'प्रवेश संख्या',
+    admissionHint: 'आपके विद्यालय की अपनी संख्या। बाद में बदली नहीं जा सकती।',
+    fieldBranch: 'परिसर',
+    fieldDob: 'जन्म तिथि',
+    fieldGender: 'लिंग',
+    chooseGender: 'चुनें',
+    genderMale: 'पुरुष',
+    genderFemale: 'महिला',
+    fieldSection: 'कक्षा और अनुभाग',
+    sectionHint: 'जिस विद्यार्थी को कक्षा नहीं मिली, उसके लिए खाली छोड़ें।',
+    fieldStatus: 'स्थिति',
+    statusHint: 'विद्यालय छोड़ने पर भी रिकॉर्ड बना रहता है। कुछ भी मिटाया नहीं जाता।',
+    fieldPhoto: 'फ़ोटो',
+    photoHint: 'JPEG, PNG या WebP, अधिकतम 2 MB।',
+    photoFailed: 'रिकॉर्ड सहेजा गया, पर फ़ोटो अपलोड नहीं हुई।',
+    fieldMedical: 'चिकित्सा टिप्पणियाँ',
+    fieldCounsellor: 'परामर्शदाता टिप्पणियाँ',
+    withheldFromYou: (fields) => `आपकी भूमिका में ${fields} शामिल नहीं है, इसलिए यहाँ नहीं दिखाया गया।`,
+    statuses: {
+      enrolled: 'नामांकित',
+      suspended: 'निलंबित',
+      withdrawn: 'नाम वापस',
+      alumni: 'पूर्व छात्र',
+    },
+    admit: 'प्रवेश दें',
+    save: 'सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    cancel: 'रद्द करें',
+    saveFailed: 'यह सहेजा नहीं जा सका।',
     counted: (from, to, total) => `${total} में से ${from}–${to} · पंक्ति पर क्लिक कर प्रोफ़ाइल खोलें`,
     countedAll: (total) => `${total} · पंक्ति पर क्लिक कर प्रोफ़ाइल खोलें`,
     loadingRoll: 'सूची लोड हो रही है',
@@ -1057,6 +1195,26 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+  },
+  settings: {
+    title: 'सेटिंग्स',
+    lead: 'आपके विद्यालय की सूचियाँ। एक बदलने पर उसे उपयोग करने वाला हर फ़ॉर्म बदलता है।',
+    optionCount: (n) => (n === 1 ? '1 विकल्प' : `${n} विकल्प`),
+    label: 'नाम',
+    value: 'संग्रहीत मान',
+    addOption: 'विकल्प जोड़ें',
+    retire: 'हटाएँ',
+    restore: 'वापस लाएँ',
+    retired: 'हटाया गया',
+    retireNote:
+      'हटाया गया विकल्प सूची से निकल जाता है, पर जिन रिकॉर्ड में पहले से है वहाँ बना रहता है। कुछ भी मिटाया नहीं जाता।',
+    moveUp: 'ऊपर',
+    moveDown: 'नीचे',
+    save: 'सूची सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    saved: 'सहेजा गया',
+    saveFailed: 'यह सहेजा नहीं जा सका।',
+    loadFailed: 'सेटिंग्स लोड नहीं हो सकीं।',
   },
   certificates: {
     title: 'प्रमाणपत्र',

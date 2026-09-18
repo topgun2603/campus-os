@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
 import { RouterProvider } from '@tanstack/react-router';
@@ -28,6 +28,7 @@ import './certificates/certificates.css';
 import './attendance/register.css';
 import './audit/audit.css';
 import './roles/matrix.css';
+import './settings/settings.css';
 import './auth/signin.css';
 
 /**
@@ -187,3 +188,4 @@ createRoot(root).render(
     </MotionConfig>
   </StrictMode>,
 );
+

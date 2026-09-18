@@ -129,6 +129,17 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Governance',
-    items: [{ label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' }],
+    items: [
+      { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' },
+      /*
+       * Settings is the lists the school picks from.
+       *
+       * Under Governance rather than a pillar of its own: deciding what
+       * everybody in the school may choose from is administration, and it
+       * belongs beside roles for the same reason - both are a school
+       * configuring itself rather than recording anything.
+       */
+      { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
+    ],
   },
 ];

@@ -239,6 +239,15 @@ export class StudentSummary {
 
   @ApiPropertyOptional({ description: 'Subject to the same field mask as medicalNotes.' })
   counsellorNotes?: string | null;
+
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'When the photograph was last set, or null for a student who has none. Given so a ' +
+      'client knows whether to ask for the image at all rather than firing a request per ' +
+      'row and collecting 404s.',
+  })
+  photoUpdatedAt?: string | null;
 }
 
 /**

@@ -30,6 +30,7 @@
     "class-validator": "^0.14.1",
     "helmet": "^8",
     "jose": "^5.9.6",
+    "multer": "^2.4.0",
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
@@ -38,6 +39,7 @@
     "@ai-school/migrate": "workspace:*",
     "@nestjs/cli": "^11",
     "@types/express": "^5",
+    "@types/multer": "^2.2.0",
     "@types/node": "^22",
     "@types/pg": "^8.11.10",
     "express": "^5",

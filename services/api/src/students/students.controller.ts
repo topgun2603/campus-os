@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -8,11 +9,18 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UnauthorizedException,
+  UnsupportedMediaTypeException,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -20,7 +28,8 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { etagFor } from '../storage/storage.service';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -32,6 +41,20 @@ import {
   StudentRecord,
   UpdateStudent,
 } from './students.dto';
+
+/**
+ * What a photograph may be.
+ *
+ * Three types a browser renders everywhere, and SVG deliberately absent: it is
+ * a document that can carry script, so a school photograph that can run
+ * JavaScript would be a stored XSS with a face on it. The same list is a CHECK
+ * constraint in 0025 — the database refuses what this refuses, so a second
+ * writer cannot store what this endpoint would not accept.
+ */
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** 2 MB. A passport photograph is 40 KB; this is room for a phone camera. */
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 @ApiTags('students')
 @Controller({ path: 'students', version: '1' })
@@ -112,6 +135,66 @@ export class StudentsController {
   ): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.update(tenantId, userId, id, body);
+  }
+
+  @Post(':id/photo')
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      // In memory, not on disk. The file store is what decides where bytes
+      // land, and multer writing a temp file first would mean two places a
+      // photograph exists and one of them nobody cleans up.
+      storage: memoryStorage(),
+      limits: { fileSize: MAX_PHOTO_BYTES, files: 1 },
+    }),
+  )
+  @ApiBearerAuth('tenant-jwt')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    operationId: 'setStudentPhoto',
+    summary: "Upload or replace a student's photograph",
+    description:
+      'JPEG, PNG or WebP, up to 2 MB. Replacing one removes the old object after the record ' +
+      'points at the new one. Write access to the record is write access to its photograph.',
+  })
+  @ApiOkResponse({ type: StudentRecord })
+  setPhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() photo: { buffer: Buffer; mimetype: string; size: number } | undefined,
+    @Req() request: Request,
+  ): Promise<StudentRecord> {
+    const { tenantId, userId } = this.caller(request);
+    if (!photo) throw new BadRequestException('No photograph was sent.');
+    if (!ALLOWED_PHOTO_TYPES.includes(photo.mimetype)) {
+      throw new UnsupportedMediaTypeException('A photograph must be a JPEG, PNG or WebP.');
+    }
+    return this.students.setPhoto(tenantId, userId, id, photo.buffer, photo.mimetype);
+  }
+
+  @Get(':id/photo')
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getStudentPhoto',
+    summary: "A student's photograph",
+    description:
+      'Served through the API rather than as a link to the store, so that every request is ' +
+      'checked again. A link would outlive the permission that produced it.',
+  })
+  @ApiNotFoundResponse({ description: 'No photograph, or no such student at this school.' })
+  async photo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { tenantId, userId } = this.caller(request);
+    const { body, contentType } = await this.students.photo(tenantId, userId, id);
+
+    response.setHeader('content-type', contentType);
+    // Private: it is a child's face, and a shared cache must not hold it.
+    response.setHeader('cache-control', 'private, max-age=300');
+    response.setHeader('etag', etagFor(body));
+    response.send(body);
   }
 
   /** The two things every handler here needs, refused together rather than twice. */

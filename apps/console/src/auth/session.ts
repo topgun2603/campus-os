@@ -77,6 +77,26 @@ export function currentSession(): Session | null {
   return current;
 }
 
+/**
+ * A fetch that carries the session, for the two things the generated client
+ * cannot express: a multipart upload and a binary download.
+ *
+ * openapi-fetch serialises every body as JSON, which is right for every other
+ * call in the console and wrong for a photograph. Rather than teach it about
+ * FormData, those two calls use this - the token still comes from
+ * `ensureSession`, so a refresh mid-flight is picked up here exactly as it is
+ * everywhere else.
+ */
+export async function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const session = await ensureSession();
+  const headers = new Headers(init.headers);
+  if (session) headers.set('authorization', `Bearer ${session.accessToken}`);
+  // Deliberately no content-type: the browser sets it for FormData, including
+  // the multipart boundary, and setting it by hand produces a body the server
+  // cannot parse.
+  return fetch(`${baseUrl()}${path}`, { ...init, headers });
+}
+
 export function storedSlug(): string {
   return read(SLUG_KEY) ?? '';
 }

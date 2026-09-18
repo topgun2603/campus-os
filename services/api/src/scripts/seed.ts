@@ -1,7 +1,8 @@
-import { Pool } from 'pg';
+﻿import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
 import { hashPassword } from '../auth/password';
 import { applyMatrix, readMatrix } from '../authz/matrix';
+import { DEFAULT_LISTS } from '../settings/lookup.defaults';
 
 /**
  * One realistic school, so that every screen has something to render and
@@ -145,6 +146,39 @@ async function seed(client: PoolClient): Promise<void> {
     roleIds[roleKey] = rows[0]!.id;
   }
   const applied = await applyMatrix(client, tenantId, matrix);
+
+  /*
+   * The lists the school picks from.
+   *
+   * Written directly rather than through SettingsService, because the seed
+   * holds its own client and the service would open a second connection
+   * outside this transaction. ON CONFLICT DO NOTHING keeps it idempotent and,
+   * more importantly, keeps it from undoing a school's edits: a list that is
+   * already there has already been made theirs.
+   */
+  let lookupLists = 0;
+  let lookupOptions = 0;
+  for (const list of DEFAULT_LISTS) {
+    const created = await client.query<{ id: string }>(
+      `INSERT INTO lookup_list (tenant_id, key, name, description, system)
+       VALUES ($1, $2, $3, $4, true)
+       ON CONFLICT (tenant_id, key) DO NOTHING
+       RETURNING id`,
+      [tenantId, list.key, list.name, list.description],
+    );
+    const listId = created.rows[0]?.id;
+    if (!listId) continue;
+    lookupLists += 1;
+
+    for (const [index, option] of list.options.entries()) {
+      await client.query(
+        `INSERT INTO lookup_option (tenant_id, list_id, value, label, ordinal)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [tenantId, listId, option.value, option.label, index],
+      );
+      lookupOptions += 1;
+    }
+  }
 
   // ----------------------------------------------------------------- staff
   const passwordHash = await hashPassword(PASSWORD);
@@ -290,6 +324,8 @@ async function seed(client: PoolClient): Promise<void> {
     `\n  Greenwood Public School (${TENANT_SLUG})\n` +
       `    branches   ${Object.keys(branches).length}\n` +
       `    roles      ${matrix.roleKeys.length}  (${applied.written} permission rows written, ${applied.removed} removed)\n` +
+      `    lists      ${lookupLists} with ${lookupOptions} options\n` +
+
       `    sections   ${sections.length}\n` +
       `    students   ${students}\n` +
       `    guardians  ${guardians}\n\n` +
@@ -327,3 +363,5 @@ main().catch((error: unknown) => {
   process.stderr.write(`\n  ${(error as Error).message}\n\n`);
   process.exit(1);
 });
+
+

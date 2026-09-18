@@ -1,0 +1,235 @@
+﻿/*
+ * Settings: the lists a school picks from.
+ *
+ * A two-column screen - the lists on the left, the one being edited on the
+ * right - because a school changing a label wants to see what else it could be
+ * changing. Same rule as everywhere: no literals, every value a token.
+ */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-section);
+}
+
+.settings-head h1 {
+  margin: 0;
+}
+
+.settings-lead {
+  margin: 4px 0 0;
+  color: var(--ais-color-text-muted);
+  max-width: 62ch;
+}
+
+.settings-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: var(--ais-space-section);
+  align-items: start;
+}
+
+.settings-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-list-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--ais-radius-chip);
+  background: none;
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-list-button:hover {
+  background: var(--ais-color-surface-card);
+}
+
+/* The chosen list, in the one action colour. */
+.settings-list-button[aria-current='true'] {
+  background: var(--ais-pill-selected-bg);
+  color: var(--ais-pill-selected-ink);
+}
+
+.settings-list-count {
+  color: var(--ais-color-text-muted);
+}
+
+.settings-list-button[aria-current='true'] .settings-list-count {
+  color: var(--ais-pill-selected-ink);
+}
+
+.settings-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  padding: var(--ais-space-section);
+  background: var(--ais-color-surface-card);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-card);
+  box-shadow: var(--ais-shadow-card);
+}
+
+.settings-editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+}
+
+.settings-editor-head h2 {
+  margin: 0;
+}
+
+.settings-desc {
+  margin: 2px 0 0;
+  color: var(--ais-color-text-muted);
+  max-width: 54ch;
+}
+
+/* Mono, because it is a key: "ids, codes, timestamps and section labels". */
+.settings-key {
+  font-family: var(--ais-font-mono);
+  color: var(--ais-color-text-faint);
+  white-space: nowrap;
+}
+
+.settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-option {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto auto;
+  align-items: center;
+  gap: var(--ais-space-tight);
+}
+
+/* Retired stays visible and reads as switched off, not as missing. */
+.settings-option[data-retired='true'] .settings-input {
+  color: var(--ais-color-text-disabled);
+}
+
+.settings-order {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.settings-order button {
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: 6px;
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-secondary);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings-order button:disabled {
+  color: var(--ais-color-text-disabled);
+  cursor: default;
+}
+
+.settings-cell {
+  display: block;
+}
+
+.settings-input {
+  width: 100%;
+  border: 1px solid var(--ais-color-border-strong);
+  border-radius: var(--ais-radius-chip);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
+  font: inherit;
+  padding: 7px 10px;
+}
+
+.settings-input:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 1px;
+}
+
+/*
+ * The stored value, in mono and locked once saved.
+ *
+ * Changing it would not rewrite the records that hold it, so an edit here
+ * silently orphans every student whose category was the old word.
+ */
+.settings-value {
+  font-family: var(--ais-font-mono);
+}
+
+.settings-input:disabled {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-muted);
+}
+
+.settings-retire {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  color: var(--ais-color-accent-indigo);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-base);
+  padding-top: var(--ais-space-tight);
+  border-top: 1px solid var(--ais-color-border-hairline);
+}
+
+.settings-spacer {
+  flex: 1;
+}
+
+.settings-error {
+  color: var(--ais-color-semantic-danger);
+}
+
+.settings-note {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.settings-skeleton {
+  height: 320px;
+  border-radius: var(--ais-radius-card);
+  background: var(--ais-state-loading-bg);
+}
+
+@media (width <= 900px) {
+  .settings-body {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-option {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .settings-cell--value {
+    grid-column: 2 / -1;
+  }
+}

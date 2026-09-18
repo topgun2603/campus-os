@@ -1,4 +1,4 @@
-import { Outlet, createRootRoute, createRoute, useParams } from '@tanstack/react-router';
+﻿import { Outlet, createRootRoute, createRoute, useParams } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
@@ -15,9 +15,11 @@ import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
+import { SettingsScreen } from '../settings/SettingsScreen.js';
+import { apiSettingsSource } from '../settings/settings.source.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api, baseUrl, ensureSession } from '../auth/session.js';
-import { InkPanel, NoPermissionState } from '../components/index.js';
+import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
 
@@ -101,21 +103,20 @@ export const rootRoute = createRootRoute({
   notFoundComponent: () => <NotFound />,
 });
 
+/**
+ * No context column here, deliberately.
+ *
+ * The column is real - `layout.contextColumn` reserves 280-330px of it for
+ * live, AI or approval content, and AppShell takes it as an optional prop. What
+ * was wrong was the root supplying one for every screen: a records table has no
+ * telemetry, no AI output and no approvals, and was giving up a third of a
+ * column to say so. A screen that has something to put there passes its own.
+ */
 function Shell() {
   return (
-    <AppShell awaiting={{ Exams: 3, Invoices: 12 }} context={<ContextColumn />}>
+    <AppShell awaiting={{ Exams: 3, Invoices: 12 }}>
       <Outlet />
     </AppShell>
-  );
-}
-
-function ContextColumn() {
-  return (
-    <InkPanel kind="platform" title="Console" action="Gallery →">
-      <p className="ais-type-body" style={{ margin: 0 }}>
-        Two screens exist so far. The rest of the rail says which item builds it.
-      </p>
-    </InkPanel>
   );
 }
 
@@ -168,7 +169,7 @@ const studentsRoute = createRoute({
 /**
  * A student's profile.
  *
- * The row click-through has to land somewhere, and the 360° profile is
+ * The row click-through has to land somewhere, and the 360Â° profile is
  * S4-WEB-01 - it needs the risk model that does not exist. So the link is real
  * and the screen says so, rather than the row being un-clickable or the link
  * being a 404 that reads like a bug in the list.
@@ -185,7 +186,7 @@ function StudentProfile() {
     <div className="notbuilt">
       <h1 className="ais-type-page-title">Student profile</h1>
       <p className="ais-type-body">
-        The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}
+        The 360Â° profile â€” risk with its reasons, the mastery heatmap, next actions â€” is{' '}
         <code className="notbuilt-item">S4-WEB-01</code>, and it waits on the risk model in{' '}
         <code className="notbuilt-item">S4-AI-03</code>.
       </p>
@@ -303,6 +304,16 @@ const rolesRoute = createRoute({
   ),
 });
 
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: () => (
+    <Gated path="/settings">
+      <SettingsScreen source={apiSettingsSource(api)} />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -336,5 +347,7 @@ export const routeTree = rootRoute.addChildren([
   rolesRoute,
   studentsRoute,
   studentRoute,
+  settingsRoute,
   galleryRoute,
 ]);
+

@@ -146,6 +146,17 @@ const PATHS = {
   /* A shield with a mark. Roles and audit are both about what was allowed and
      by whom, which is a shield rather than a padlock - a padlock says
      "locked", and most of what this screen does is grant. */
+  // Sliders rather than the usual cog: this screen sets the lists a school
+  // chooses from, and a row of adjustable settings says that better than a
+  // gear, which everywhere else means "machinery".
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h8M16 17h4" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="14" cy="17" r="2" />
+    </>
+  ),
   governance: (
     <>
       <path d="M12 3.2 4.8 6v5.6c0 4.3 2.9 8.3 7.2 9.2 4.3-.9 7.2-4.9 7.2-9.2V6Z" />

@@ -1,4 +1,5 @@
 import type { ApiClient, components } from '@ai-school/api-client';
+import { authedFetch, baseUrl } from '../auth/session.js';
 
 /**
  * Where the student list comes from.
@@ -64,8 +65,45 @@ export interface ClassOption {
   branchId?: string | undefined;
 }
 
+export type StudentRecord = components['schemas']['StudentRecord'];
+
+/**
+ * What a form sends.
+ *
+ * Every field optional on the way out except the three the API requires on
+ * create, because the same shape serves both: an amendment sends only what
+ * changed, and a field left out is a field left alone rather than blanked.
+ */
+export interface StudentDraft {
+  branchId?: string | undefined;
+  admissionNo?: string | undefined;
+  fullName?: string | undefined;
+  dateOfBirth?: string | undefined;
+  gender?: string | undefined;
+  sectionId?: string | undefined;
+  status?: string | undefined;
+  medicalNotes?: string | undefined;
+  counsellorNotes?: string | undefined;
+}
+
 export interface StudentSource {
   list(query: StudentQuery): Promise<StudentPage>;
+  /** One record, for the edit form to open onto. */
+  get(id: string): Promise<StudentRecord>;
+  create(draft: StudentDraft): Promise<StudentRecord>;
+  update(id: string, draft: StudentDraft): Promise<StudentRecord>;
+  /**
+   * Uploads a photograph for a student who already exists.
+   *
+   * Separate from create because the record has to exist before there is an id
+   * to hang a file on. The form does both in order and reports the upload's
+   * own failure separately: a student who was admitted but whose photograph
+   * did not upload is still admitted, and telling somebody the whole thing
+   * failed would have them type the record in twice.
+   */
+  setPhoto(id: string, file: File): Promise<void>;
+  /** Where the <img> points. Not a link to the store - every hit is checked. */
+  photoUrl(id: string): string;
   /**
    * The classes to offer as chips.
    *
@@ -105,6 +143,52 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       }
       return data;
     },
+    async get(id) {
+      const { data, error, response } = await client.GET('/v1/students/{id}', {
+        params: { path: { id } },
+      });
+      if (error || !data) throw new StudentsError(response.status);
+      return data;
+    },
+
+    async create(draft) {
+      const { data, error, response } = await client.POST('/v1/students', {
+        body: draft as never,
+      });
+      // The message matters here in a way it does not on a list. A duplicate
+      // admission number and a section that is not this school's are both
+      // things the person at the keyboard can fix, and only the server knows
+      // which one happened.
+      if (error || !data) throw new StudentWriteError(response.status, messageFrom(error));
+      return data;
+    },
+
+    async update(id, draft) {
+      const { data, error, response } = await client.PATCH('/v1/students/{id}', {
+        params: { path: { id } },
+        body: draft as never,
+      });
+      if (error || !data) throw new StudentWriteError(response.status, messageFrom(error));
+      return data;
+    },
+
+    async setPhoto(id, file) {
+      const form = new FormData();
+      form.append('photo', file);
+      const response = await authedFetch(`/v1/students/${id}/photo`, {
+        method: 'POST',
+        body: form,
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { message?: string } | null;
+        throw new StudentWriteError(response.status, body?.message ?? '');
+      }
+    },
+
+    photoUrl(id) {
+      return `${baseUrl()}/v1/students/${id}/photo`;
+    },
+
     async classes() {
       const { data, error } = await client.GET('/v1/classes', {});
       // A chip row that fails to load is not worth a screen state of its own:
@@ -147,4 +231,30 @@ export class StudentsError extends Error {
     super(`GET /v1/students returned ${status}`);
     this.name = 'StudentsError';
   }
+}
+
+/**
+ * A write that was refused, and what the server said about it.
+ *
+ * Separate from StudentsError because a failed list is a screen state and a
+ * failed save is a sentence beside the field somebody just typed in. The
+ * server's own message is carried through rather than replaced: "that
+ * admission number is already in use" is more useful than anything this layer
+ * could invent, and a 403 on a masked field names the field.
+ */
+export class StudentWriteError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'StudentWriteError';
+  }
+}
+
+/** The API's message when it sent one, and nothing invented when it did not. */
+function messageFrom(error: unknown): string {
+  const body = error as { message?: string | string[] } | undefined;
+  if (Array.isArray(body?.message)) return body.message.join('. ');
+  return body?.message ?? '';
 }

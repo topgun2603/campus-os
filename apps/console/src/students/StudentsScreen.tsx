@@ -1,17 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
+import {
+  Button,
+  DataTable,
+  Pill,
+  Screen,
+  Select,
+  SkeletonCards,
+  SkeletonTable,
+} from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { StudentsError } from './students.source.js';
-import type { ClassOption, StudentPage, StudentSource, StudentSummary } from './students.source.js';
+import { StudentForm } from './StudentForm.js';
+import { apiSettingsSource } from '../settings/settings.source.js';
+import { api } from '../auth/session.js';
+import { StudentsError, StudentWriteError } from './students.source.js';
+import type {
+  ClassOption,
+  StudentDraft,
+  StudentPage,
+  StudentRecord,
+  StudentSource,
+  StudentSummary,
+} from './students.source.js';
 
 /**
  * Student records.
  *
- * The handoff: "Search, filter chips, row → profile", against
+ * The handoff: "Search, filter chips, row â†’ profile", against
  * `GET /v1/students?q=&class=&page=`. Every filter is a query parameter, so
  * the server does the filtering and the count under the title is the count of
  * everything that matches rather than the count of what fitted on this page.
@@ -38,6 +56,15 @@ interface Loaded {
   /** The query this page answers, so a stale response can be dropped. */
   token: number;
 }
+
+/**
+ * The school's own lists, for the dropdowns the form offers.
+ *
+ * Built once at module level rather than per render: it holds no state, and a
+ * new object every render would restart the form's fetch on every keystroke in
+ * the roster search.
+ */
+const lookups = apiSettingsSource(api);
 
 export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}` }: StudentsScreenProps) {
   const { user, branches } = useTenant();
@@ -114,6 +141,80 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   }, [source, q, classId, sectionId, page, sort]);
 
   useEffect(load, [load]);
+
+  /*
+   * The form, and what it is editing.
+   *
+   * `null` is closed, `'new'` is admitting, and a record is correcting that
+   * one. One piece of state rather than an `open` flag beside a `student`,
+   * because the two can disagree and the disagreement renders as an empty
+   * form over somebody's record.
+   */
+  const [editing, setEditing] = useState<'new' | StudentRecord | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const openEdit = useCallback(
+    (id: string) => {
+      setSaveError(null);
+      // Fetched rather than reused from the row: the list carries a summary,
+      // and the form needs the notes and the withheld list that go with them.
+      source
+        .get(id)
+        .then(setEditing)
+        .catch(() => setSaveError(t.students.saveFailed));
+    },
+    [source, t],
+  );
+
+  const save = useCallback(
+    async (draft: StudentDraft, photo: File | null) => {
+      setSaving(true);
+      setSaveError(null);
+      try {
+        const saved =
+          editing === 'new'
+            ? await source.create(draft)
+            : editing
+              ? await source.update(editing.id, draft)
+              : null;
+
+        /*
+         * The photograph goes second, and its failure is reported on its own.
+         *
+         * There is no id to hang a file on until the record exists. If the
+         * upload then fails, the student is still admitted - saying "that did
+         * not save" would have somebody type the whole record in again and
+         * meet a duplicate admission number for their trouble.
+         */
+        if (saved && photo) {
+          try {
+            await source.setPhoto(saved.id, photo);
+          } catch {
+            setSaveError(t.students.photoFailed);
+            setSaving(false);
+            load();
+            return;
+          }
+        }
+
+        setEditing(null);
+        // The roster is what the person is looking at, so it reloads rather
+        // than the screen patching its own copy: a created student belongs on
+        // whichever page the current sort and filters put them.
+        load();
+      } catch (error: unknown) {
+        setSaveError(
+          error instanceof StudentWriteError && error.message
+            ? error.message
+            : t.students.saveFailed,
+        );
+      } finally {
+        setSaving(false);
+      }
+    },
+    [editing, source, load, t],
+  );
 
   const status = toStatus({
     t,
@@ -195,8 +296,32 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         // saying "enrolled" hides the one that says "suspended".
         cell: ({ row }) => <StatusPill status={row.original.status} />,
       },
+      {
+        id: 'edit',
+        header: '',
+        /*
+         * Its own column rather than the row click.
+         *
+         * The row already goes to the profile, and a row that sometimes opens
+         * a record and sometimes an editor is a row nobody trusts. The button
+         * stops the click reaching the row for the same reason.
+         */
+        cell: ({ row }) => (
+          <button
+            type="button"
+            className="students-edit"
+            aria-label={t.students.editStudent(row.original.fullName)}
+            onClick={(event) => {
+              event.stopPropagation();
+              openEdit(row.original.id);
+            }}
+          >
+            {t.students.edit}
+          </button>
+        ),
+      },
     ],
-    [t],
+    [t, openEdit],
   );
 
   return (
@@ -206,16 +331,34 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           <h1 className="ais-type-page-title">{t.students.title}</h1>
           <p className="students-count ais-type-body">{countLine(t, loaded, page, lastPage)}</p>
         </div>
-        <label className="students-search">
-          <span className="sr-only">{t.students.search}</span>
-          <input
-            className="students-search-input ais-type-body"
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.students.search}
-          />
-        </label>
+        <div className="students-head-actions">
+          <label className="students-search">
+            <span className="sr-only">{t.students.search}</span>
+            <input
+              className="students-search-input ais-type-body"
+              type="search"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.students.search}
+            />
+          </label>
+          {/*
+            Offered to everyone and refused by the server.
+
+            Hiding it for a role without write access would need the console to
+            know the permission matrix, which is the thing the handoff says it
+            must not do - permissions are rows, not `if (role === â€¦)`. A refusal
+            arrives as a sentence in the form instead.
+          */}
+          <Button
+            onClick={() => {
+              setSaveError(null);
+              setEditing('new');
+            }}
+          >
+            {t.students.addStudent}
+          </Button>
+        </div>
       </header>
 
       <div className="students-filters">
@@ -341,6 +484,25 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         ) : null}
 
       </Screen>
+
+      {editing ? (
+        <StudentForm
+          {...(editing === 'new' ? {} : { student: editing })}
+          classes={classes}
+          branches={branches.map((b) => ({ id: b.id, label: b.name }))}
+          lookups={lookups}
+          onSave={save}
+          {...(editing !== 'new' && editing.photoUpdatedAt
+            ? { photoUrl: source.photoUrl(editing.id) }
+            : {})}
+          onClose={() => {
+            setEditing(null);
+            setSaveError(null);
+          }}
+          error={saveError}
+          busy={saving}
+        />
+      ) : null}
     </div>
   );
 }
@@ -594,3 +756,4 @@ export function readable(fields: string[]): string {
 function traceId(): string {
   return `web_${Date.now().toString(36)}`;
 }
+

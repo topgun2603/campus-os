@@ -38,7 +38,9 @@ test('every link in the nav rail resolves to a route', async () => {
   // The rail is the product's table of contents. A link in it that 404s is
   // worse than a missing section, because the reader concludes the software is
   // broken rather than unfinished.
-  assert.equal(NAV_PATHS.length, 12, 'every destination in the rail');
+  // Thirteen since Settings joined Governance: the lists a school picks from
+  // are a section of the product, not a sub-page of roles.
+  assert.equal(NAV_PATHS.length, 13, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);
