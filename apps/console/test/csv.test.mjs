@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
  * students - which is the failure mode that matters here, because nobody reads
  * four hundred imported rows to check them.
  */
-const { parseDelimited, guessColumns } = await import('../dist-test/students/csv.js');
+const { parseDelimited, guessColumns, templateCsv } = await import('../dist-test/students/csv.js');
 
 test('a quoted comma is part of the value, not a new column', () => {
   // The address column. Split on every comma and one student becomes three.
@@ -114,6 +114,49 @@ test('two columns cannot claim the same field', () => {
   const guessed = guessColumns(['Name', 'Father Name']);
   assert.equal(guessed[0], 'fullName');
   assert.notEqual(guessed[1], 'fullName');
+});
+
+// ------------------------------------------------------------- the template
+
+test('the template we hand out is one this parser reads back', () => {
+  /*
+   * The round trip that matters. Handing somebody a file and then refusing it
+   * is the worst possible first impression of an import, and it is exactly
+   * what happens if the writer quotes differently from the reader - which is
+   * why both live in this file.
+   */
+  const places = [
+    { className: 'Grade 6', section: 'A' },
+    { className: 'Grade 6', section: 'B' },
+  ];
+  const sheet = parseDelimited(templateCsv(places));
+
+  assert.deepEqual(guessColumns(sheet.headers), [
+    'admissionNo',
+    'fullName',
+    'dateOfBirth',
+    'gender',
+    'className',
+    'section',
+  ]);
+  assert.equal(sheet.rows.length, 4);
+
+  // The name with a comma in it survives being written and read again.
+  const withComma = sheet.rows.find((r) => r.cells[1].includes(','));
+  assert.equal(withComma.cells[1], 'Iyer, Rohan');
+
+  // Class and section are two columns, not "Grade 6 A" in one.
+  assert.equal(sheet.rows[0].cells[4], 'Grade 6');
+  assert.equal(sheet.rows[0].cells[5], 'A');
+});
+
+test('a school with no classes gets a template with those columns blank', () => {
+  // Rather than an invented "Grade 6" that the import would refuse - a
+  // refusal caused by our own example reads as the import being broken.
+  const sheet = parseDelimited(templateCsv([]));
+  assert.equal(sheet.rows[0].cells[4], '');
+  assert.equal(sheet.rows[0].cells[5], '');
+  assert.equal(sheet.rows.length, 4, 'and still has rows to fill in');
 });
 
 test('an exact match beats a loose one, whatever order the columns are in', () => {

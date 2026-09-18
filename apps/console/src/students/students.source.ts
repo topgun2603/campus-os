@@ -41,7 +41,17 @@ export interface StudentQuery {
 /** One section within a class. `id` is what `?section=` receives. */
 export interface SectionOption {
   id: string;
+  /** "Grade 6 A" — the class and the section, for a picker that shows one list. */
   label: string;
+  /**
+   * "A" on its own.
+   *
+   * Kept as well as the label because a spreadsheet has Class and Section as
+   * two columns, and a template that wrote "Grade 6 A" into the Section column
+   * would produce a file the import refuses - against a template we handed
+   * over ourselves.
+   */
+  name: string;
 }
 
 /**
@@ -264,6 +274,7 @@ export function apiStudentSource(client: ApiClient): StudentSource {
         sections: klass.sections.map((section) => ({
           id: section.id,
           label: section.label,
+          name: section.name,
         })),
         ...((seen.get(klass.name) ?? 0) > 1 ? { branchId: klass.branchId } : {}),
       }));

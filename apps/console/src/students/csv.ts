@@ -203,3 +203,56 @@ export function guessColumns(headers: readonly string[]): (Field | null)[] {
 
 /** The header a person reads for a column nobody matched. */
 export const IGNORED = '—';
+
+/** A cell, quoted only where it has to be. */
+function cell(value: string): string {
+  return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/**
+ * A template to fill in, built from the school's own classes.
+ *
+ * Generated rather than shipped as a file, and that is the whole point: a
+ * static template names "Grade 6", the school has "Class VI", and the first
+ * thing anybody downloads is a file that cannot be imported. Somebody trying
+ * the feature for the first time meets a refusal caused by the example we gave
+ * them, which reads as the import being broken.
+ *
+ * With no classes yet it falls back to plain examples and the dialog says so -
+ * at that point there is nothing to place a student into anyway.
+ */
+export function templateCsv(
+  places: readonly { className: string; section: string }[],
+): string {
+  const headers = [
+    'Admission No',
+    'Student Name',
+    'Date of Birth',
+    'Gender',
+    'Class',
+    'Section',
+  ];
+
+  const names = [
+    'Asha Menon',
+    // A comma inside a quoted name, because it is the shape that breaks a
+    // naive reader and the one a school will have in its own file.
+    'Iyer, Rohan',
+    'Nila Suresh',
+    'Vikram Rao',
+  ];
+
+  const rows = names.map((name, i) => {
+    const place = places[i % Math.max(1, places.length)];
+    return [
+      `ADM-${String(i + 1).padStart(4, '0')}`,
+      name,
+      ['2014-06-12', '2014-02-28', '2014-11-03', '2013-08-19'][i] ?? '2014-01-01',
+      ['Female', 'Male', 'Female', 'Male'][i] ?? '',
+      place?.className ?? '',
+      place?.section ?? '',
+    ].map(cell);
+  });
+
+  return [headers.map(cell).join(','), ...rows.map((r) => r.join(','))].join('\r\n') + '\r\n';
+}

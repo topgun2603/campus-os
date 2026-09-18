@@ -646,6 +646,16 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       {importing ? (
         <ImportStudents
           source={source}
+          /*
+           * Real class and section names for the template, so the file it
+           * hands over is one this school can actually import. The chips
+           * endpoint only returns classes that hold a student, so an empty
+           * roster gives none - and the dialog says so rather than inventing
+           * a "Grade 6" that would be refused on the first attempt.
+           */
+          places={classes.flatMap((c) =>
+            c.sections.map((s) => ({ className: c.label, section: s.name })),
+          )}
           onClose={() => setImporting(false)}
           // Reloaded rather than spliced: the roster is paged, sorted and
           // filtered by the server, and four hundred new rows do not belong

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, Upload } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -13,7 +13,7 @@ import {
 } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import { cn } from '../lib/cn.js';
-import { FIELDS, guessColumns, parseDelimited } from './csv.js';
+import { FIELDS, guessColumns, parseDelimited, templateCsv } from './csv.js';
 import type { Field, Sheet } from './csv.js';
 import type { ImportOutcome, ImportRow, StudentSource } from './students.source.js';
 
@@ -32,6 +32,15 @@ import type { ImportOutcome, ImportRow, StudentSource } from './students.source.
  */
 export interface ImportStudentsProps {
   source: StudentSource;
+  /**
+   * Real places to put a student, for the template.
+   *
+   * Empty at a school that has not made a class yet, and the template says so
+   * rather than inventing a "Grade 6" that would be refused on the first
+   * attempt - a refusal caused by our own example reads as the import being
+   * broken.
+   */
+  places: readonly { className: string; section: string }[];
   onClose: () => void;
   /** Called once rows have actually landed, so the roster behind can reload. */
   onImported: () => void;
@@ -39,7 +48,7 @@ export interface ImportStudentsProps {
 
 type Stage = 'choose' | 'map' | 'done';
 
-export function ImportStudents({ source, onClose, onImported }: ImportStudentsProps) {
+export function ImportStudents({ source, places, onClose, onImported }: ImportStudentsProps) {
   const t = useStrings();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -51,6 +60,25 @@ export function ImportStudents({ source, onClose, onImported }: ImportStudentsPr
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  /*
+   * Built and handed over in the browser, not fetched.
+   *
+   * It is four lines of text derived from data already on screen, so a round
+   * trip for it would be a request that can fail for a file that cannot.
+   * revokeObjectURL matters: without it the blob is held for the life of the
+   * tab, and this is a dialog somebody may open several times while getting
+   * their columns right.
+   */
+  const downloadTemplate = () => {
+    const blob = new Blob([templateCsv(places)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'students-template.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const take = (file: File) => {
     setError(null);
@@ -182,10 +210,27 @@ export function ImportStudents({ source, onClose, onImported }: ImportStudentsPr
                 if (file) take(file);
               }}
             />
-            <Button type="button" variant="secondary" onClick={() => fileInput.current?.click()}>
-              <Upload />
-              {t.students.importChoose}
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" variant="secondary" onClick={() => fileInput.current?.click()}>
+                <Upload />
+                {t.students.importChoose}
+              </Button>
+              {/*
+                A file rather than a page of instructions. Somebody with a
+                spreadsheet open does not want to be told what the columns
+                should be called - they want a file whose columns are already
+                called that, to paste into.
+              */}
+              <Button type="button" variant="ghost" onClick={downloadTemplate}>
+                <Download />
+                {t.students.importTemplate}
+              </Button>
+            </div>
+            {places.length === 0 ? (
+              <p className="m-0 max-w-[52ch] text-[11.5px] text-muted-foreground">
+                {t.students.importNoClasses}
+              </p>
+            ) : null}
           </div>
         ) : null}
 

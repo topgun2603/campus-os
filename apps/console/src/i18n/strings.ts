@@ -181,6 +181,8 @@ export interface Strings {
     importDrop: string;
     importFormats: string;
     importChoose: string;
+    importTemplate: string;
+    importNoClasses: string;
     importEmpty: string;
     importUnreadable: string;
     importFailed: string;
@@ -963,6 +965,9 @@ const en: Strings = {
     importFormats:
       'CSV or tab-separated. If you have an Excel file, use File → Save As and choose CSV — a .xlsx reader would add more to this page than it is worth.',
     importChoose: 'Choose a file',
+    importTemplate: 'Download a template',
+    importNoClasses:
+      'The template has no class or section filled in, because this school has none yet. Students can still be imported and placed later, or add your classes in Academic settings first.',
     importEmpty: 'That file has no rows in it.',
     importUnreadable: 'That file could not be read as text.',
     importFailed: 'The import could not be checked.',
@@ -1810,6 +1815,9 @@ const hi: Strings = {
     importFormats:
       'CSV या टैब से अलग की गई फ़ाइल। Excel फ़ाइल हो तो File → Save As से CSV चुनें — .xlsx पढ़ने वाला पुस्तकालय इस पन्ने पर उसके लाभ से कहीं अधिक भार डालेगा।',
     importChoose: 'फ़ाइल चुनें',
+    importTemplate: 'नमूना फ़ाइल लें',
+    importNoClasses:
+      'नमूने में कक्षा और अनुभाग खाली हैं, क्योंकि इस विद्यालय में अभी कोई कक्षा नहीं है। विद्यार्थी अभी भी आयात किए जा सकते हैं और बाद में रखे जा सकते हैं, या पहले शैक्षणिक सेटिंग्स में कक्षाएँ जोड़ें।',
     importEmpty: 'उस फ़ाइल में कोई पंक्ति नहीं है।',
     importUnreadable: 'वह फ़ाइल पाठ के रूप में पढ़ी नहीं जा सकी।',
     importFailed: 'आयात जाँचा नहीं जा सका।',
