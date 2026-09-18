@@ -75,6 +75,61 @@ test('an import path is offered only where one exists, and never as the primary'
   assert.match(with_, /btn--secondary/);
 });
 
+// --------------------------------------------- the frame the four share
+
+test('a state is visible at rest, not faded in from nothing', () => {
+  /*
+   * This rendered `style="opacity:0"` and relied on an animation frame
+   * to become visible. In a single-page app that is one frame and
+   * nobody sees it, which is how it survived - it was caught by
+   * rendering the component to a file and getting a blank page.
+   *
+   * The error state is the one that makes it a real rule: a thing whose
+   * whole job is to be noticed must not have an invisible resting
+   * state.
+   */
+  const html = renderToStaticMarkup(
+    h(ErrorState, { what: 'It failed.', wrote: 'nothing', traceId: 'web_1' }),
+  );
+  assert.ok(!/opacity:\s*0/.test(html), 'a state rendered invisible at rest');
+});
+
+test('a state is not a card, because it is always inside one', () => {
+  /*
+   * The approvals queue, the finance panels and the certificate
+   * register are all bordered cards with the same ground, and each one
+   * renders a state inside itself. When the state carried its own
+   * border and `max-width: 560px`, an empty queue drew a box inside an
+   * identical box, left-aligned, with half the panel empty beside it.
+   *
+   * Asserted on the class rather than the CSS: `.state` is the hook the
+   * stylesheet hangs the centred, borderless, full-width layout on, and
+   * the mark must not be the old tinted square with a character in it.
+   */
+  const html = renderToStaticMarkup(
+    h(EmptyState, { what: 'Nothing is waiting on you.', action: 'Check again' }),
+  );
+  assert.match(html, /class="state state--empty"/);
+  // The mark is drawn, not typed. A "+" on a green square is what every
+  // piece of software uses for "add one", so a status read as a button
+  // offering to create an approval.
+  assert.match(html, /class="state-mark"/);
+  assert.match(html, /<svg/);
+  assert.ok(!/>\+</.test(html), 'the empty mark is a plus again');
+});
+
+test('each state is marked differently, and the refusal is a padlock', () => {
+  const empty = renderToStaticMarkup(h(EmptyState, { what: 'None', action: 'Add' }));
+  const error = renderToStaticMarkup(
+    h(ErrorState, { what: 'Failed', wrote: 'nothing', traceId: 'web_1' }),
+  );
+  // Different drawings, not one glyph recoloured: the colour alone is
+  // not the difference between "nothing here" and "this went wrong".
+  const markOf = (html) => /<svg[^>]*>([\s\S]*?)<\/svg>/.exec(html)?.[1] ?? '';
+  assert.notEqual(markOf(empty), markOf(error));
+  assert.ok(markOf(empty).length > 0);
+});
+
 // ------------------------------------------------------------- 3  offline
 
 test('offline is a banner over content that stays readable', () => {

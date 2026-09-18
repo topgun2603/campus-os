@@ -306,27 +306,54 @@
  * The four states that replace a screen's content. Offline is not among them:
  * it is a banner above content that stays readable.
  */
+/*
+ * A centred stack that fills whatever it is given.
+ *
+ * This was a card - its own hairline, its own `surface-card` ground and
+ * `max-width: 560px`. Every panel that renders a state is already a card
+ * with that same hairline and that same ground: the approvals queue, the
+ * finance panels, the certificate register, the payroll list. So an
+ * empty queue drew a 560px box inside a panel twice its width, hard
+ * against the left edge, with the rest of the panel empty beside it.
+ *
+ * The fix is not a margin. It is that the box should not exist: a state
+ * is the panel's content, not a second object inside it. What the
+ * max-width was reaching for - a sentence that does not run the width of
+ * a monitor - is done on the text instead, which is the thing that
+ * actually needed constraining.
+ *
+ * It follows that this must stay borderless and groundless. Giving it a
+ * background again would put the nesting straight back, and the two
+ * places it renders bare - the roster, the admissions list - read
+ * perfectly well as a centred message in the page.
+ */
 .state {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--ais-space-tight) var(--ais-space-base);
-  align-items: start;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  background: var(--ais-color-surface-card);
-  padding: var(--ais-space-section);
-  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--ais-space-base);
+  padding: var(--ais-space-section) var(--ais-space-loose);
+  width: 100%;
 }
 
 .state-mark {
-  grid-row: span 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--ais-radius-chip);
-  font-family: var(--ais-font-mono);
+  width: 44px;
+  height: 44px;
+  /* A circle, not a rounded square. A tinted square with a glyph in it is
+     the shape of a button, and the plus this used to hold was read as
+     one. */
+  border-radius: var(--ais-radius-pill);
+  flex: none;
+}
+
+.state-mark svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
 }
 
 .state--empty        .state-mark { background: var(--ais-state-empty-bg);         color: var(--ais-state-empty-ink); }
@@ -335,12 +362,16 @@
 
 .state-title {
   margin: 0;
-  align-self: center;
+  /* On the text, not on the box. Around 46 characters is where a centred
+     line stops being a paragraph and starts being a statement. */
+  max-width: 46ch;
+  text-wrap: balance;
 }
 
 .state-body {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--ais-space-base);
 }
 
@@ -348,12 +379,40 @@
   margin: 0;
   color: var(--ais-color-text-muted);
   max-width: 52ch;
+  /* Centred text rags badly by default and the refusal copy is three
+     lines long. `pretty` keeps a single word off the last line. */
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------ placeholders */
+
+/*
+ * A placeholder is a hint, not content.
+ *
+ * Every input in the console sets `font: inherit` beside an
+ * `ais-type-body` class, so the hint was drawn at the same size and
+ * weight as the text somebody types into it - which reads as though the
+ * field is already filled in, and makes a search box look louder than
+ * the roster underneath it.
+ *
+ * Set once here rather than on each of the four search boxes, because
+ * that is what they had in common and why they were all wrong together.
+ *
+ * `opacity: 1` is not redundant: Firefox dims placeholders by default,
+ * and a dimmed faint grey is close to invisible.
+ */
+input::placeholder,
+textarea::placeholder {
+  font-size: var(--ais-type-meta-size);
+  color: var(--ais-color-text-faint);
+  opacity: 1;
 }
 
 .state-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--ais-space-tight);
 }
 

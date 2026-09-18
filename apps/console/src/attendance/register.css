@@ -118,6 +118,10 @@
   flex-wrap: wrap;
 }
 
+/* --ais-state-offline-ink, not --ais-color-state-offline-ink. The state
+   tokens are not under the colour namespace, so the name with `color` in
+   it resolves to nothing and the count of registers waiting on a device
+   inherited its colour instead of being marked as pending. */
 .register-waiting {
-  color: var(--ais-color-state-offline-ink);
+  color: var(--ais-state-offline-ink);
 }

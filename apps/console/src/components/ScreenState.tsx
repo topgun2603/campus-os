@@ -28,15 +28,70 @@ import { useStrings } from '../i18n/context.js';
  * rendered without a way to record that it happened.
  */
 
-/** The frame the four non-loading states share. */
+/**
+ * The marks, drawn rather than typed.
+ *
+ * These were the characters `+`, `!` and `—` set in a tinted rounded
+ * square. The plus was the problem: a `+` on a green square is what every
+ * piece of software in the world uses for "add one", so an empty queue
+ * looked like a button offering to create an approval. It is a status,
+ * not an affordance, and it was the first thing anybody noticed on the
+ * screen.
+ *
+ * An in-tray says "nothing arrived" without offering to do anything. A
+ * padlock says who the refusal is about. Drawn here, at the same 24 grid
+ * and single stroke as the rail's glyphs, for the reason given there:
+ * three icons is not a reason to take on an icon set, and a set chosen
+ * for breadth gives you a generic document where this product means
+ * something specific.
+ */
+const MARKS: Record<'empty' | 'error' | 'noPermission', ReactNode> = {
+  // An in-tray, open and with nothing in it.
+  empty: (
+    <>
+      <path d="M6.6 5.2h10.8l2.6 8.3v3.7a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.2v-3.7Z" />
+      <path d="M4 13.5h4.2l1.4 2.4h4.8l1.4-2.4H20" />
+    </>
+  ),
+  error: (
+    <>
+      <path d="M12 6.4v7.1" />
+      <circle cx="12" cy="17.3" r="1.05" />
+    </>
+  ),
+  // A padlock. Unambiguous, and the refusal is about a door rather than
+  // about the person.
+  noPermission: (
+    <>
+      <rect x="5" y="10.4" width="14" height="9.6" rx="2.2" />
+      <path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4" />
+    </>
+  ),
+};
+
+/**
+ * The frame the four non-loading states share.
+ *
+ * A centred stack that fills whatever it is given, and nothing else.
+ *
+ * It used to be a card: its own border, its own `surface-card` ground and
+ * `max-width: 560px`. Every panel that renders a state is already a card
+ * with that same border and that same ground - the approvals queue, the
+ * finance panels, the certificate register - so the result was a box
+ * drawn inside an identical box, 560px wide, hard against the left edge
+ * of a panel twice that width. That is the misalignment: not a margin
+ * being wrong, but a container that should never have been there.
+ *
+ * So the width is constrained on the *text* rather than on the box. The
+ * box fills its panel and the sentence stays readable, which is what the
+ * max-width was reaching for and missing.
+ */
 function StateFrame({
   kind,
-  mark,
   title,
   children,
 }: {
   kind: 'empty' | 'error' | 'noPermission';
-  mark: string;
   title: string;
   children: ReactNode;
 }) {
@@ -45,12 +100,29 @@ function StateFrame({
       className={`state state--${kind}`}
       data-state={kind}
       role={kind === 'error' ? 'alert' : undefined}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+      /*
+       * It rises into place; it does not fade in from nothing.
+       *
+       * This was `initial={{ opacity: 0 }}`, which means the component's
+       * resting state - what is on screen before Framer's first frame,
+       * and what any static render produces - is invisible. In a
+       * single-page app that is one frame and nobody sees it, so it
+       * survived; it was caught by rendering this component to a file
+       * and getting a blank page.
+       *
+       * The slide alone reads as the same softening when a skeleton is
+       * replaced, and the state is never a thing that exists and cannot
+       * be seen. That matters most for the error state, which is the one
+       * whose whole job is to be noticed.
+       */
+      initial={{ y: 6 }}
+      animate={{ y: 0 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
-      <span className="state-mark ais-type-card-title" aria-hidden="true">
-        {mark}
+      <span className="state-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+          {MARKS[kind]}
+        </svg>
       </span>
       <h2 className="state-title ais-type-card-title">{title}</h2>
       <div className="state-body">{children}</div>
@@ -82,7 +154,7 @@ export function EmptyState({
   onImport?: (() => void) | undefined;
 }) {
   return (
-    <StateFrame kind="empty" mark="+" title={what}>
+    <StateFrame kind="empty" title={what}>
       <div className="state-actions">
         <Button onClick={onAction}>{action}</Button>
         {importPath ? (
@@ -134,7 +206,7 @@ export function ErrorState({
   }[wrote];
 
   return (
-    <StateFrame kind="error" mark="!" title={what}>
+    <StateFrame kind="error" title={what}>
       <p className="state-line ais-type-body">{wrote_}</p>
       <div className="state-actions">
         {onRetry ? <Button onClick={onRetry}>{t.states.retry}</Button> : null}
@@ -216,7 +288,7 @@ export function NoPermissionState({
   const held = roles.length > 0 ? roles.join(', ') : t.states.noRoleHeld;
 
   return (
-    <StateFrame kind="noPermission" mark="—" title={t.states.cannotOpen(module)}>
+    <StateFrame kind="noPermission" title={t.states.cannotOpen(module)}>
       <p className="state-line ais-type-body">
         {t.states.signedInAs(held)} {t.states.schoolDecides}
       </p>
