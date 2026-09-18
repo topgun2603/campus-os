@@ -50,6 +50,40 @@ services:
       timeout: 3s
       retries: 12
 
+  # Payroll runs and settlement cycles, per the blueprint: long-running,
+  # resumable, and waiting days for a human to approve something.
+  #
+  # It reuses the Postgres above rather than standing up a second database.
+  # Temporal creates and owns two databases of its own inside it, which keeps
+  # the local stack to two data stores instead of three and means a developer
+  # who has run `pnpm db:up` already has everything a workflow needs. Those
+  # two are Temporal's alone - no migration of ours ever touches them.
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PWD: ai_school_dev
+      POSTGRES_SEEDS: postgres
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+    ports:
+      - '127.0.0.1:7233:7233'
+    healthcheck:
+      # The cluster answering is the only useful definition of ready. Without
+      # a healthcheck `docker compose up --wait` returns as soon as the
+      # container is running, and a worker starting behind it fails to
+      # connect to a server that is still migrating its own schema.
+      test: ['CMD', 'temporal', 'operator', 'cluster', 'health', '--address', 'temporal:7233']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
 volumes:
   pgdata:
   redisdata:

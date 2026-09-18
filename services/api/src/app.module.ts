@@ -18,6 +18,7 @@ import { RolesModule } from './roles/roles.module';
 import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
 import { StudentsModule } from './students/students.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 /**
  * The composition root. Feature modules are registered here and nowhere else,
@@ -53,6 +54,7 @@ import { StudentsModule } from './students/students.module';
     SmsModule,
     StaffModule,
     StudentsModule,
+    WorkflowsModule,
   ],
 })
 export class AppModule {}

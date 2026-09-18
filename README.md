@@ -33,13 +33,18 @@ resolve it without the global shim — that is the only reason it is there.
 
 ```bash
 cp .env.example .env
-corepack pnpm db:up            # Postgres 16 with pgvector, and Redis
+corepack pnpm db:up            # Postgres 16 with pgvector, Redis, and Temporal
 corepack pnpm db:psql          # a shell on it
 corepack pnpm db:reset         # destroy the data and start clean
 ```
 
-Both bind to `127.0.0.1` only. Nothing here is deployed anywhere; the cloud
-equivalent is `S1-INF-02`, parked until an AWS account exists.
+All three bind to `127.0.0.1` only. Nothing here is deployed anywhere; the
+cloud equivalent is `S1-INF-02`, parked until an AWS account exists.
+
+Temporal runs payroll runs and settlement cycles — work that waits days for a
+human and must survive a restart. It uses the Postgres above rather than a
+database of its own, creating two of its own inside it, so the stack stays two
+data stores rather than three.
 
 CI runs this same `compose.yaml` rather than GitHub service containers, so
 there is one definition of the database and no second copy to drift from it.
@@ -73,6 +78,25 @@ exempts superusers and table owners from row level security, so an application
 connected as either would pass every tenant-isolation test while enforcing
 nothing at all — and the leak would only appear once a second school existed.
 `DATABASE_URL` and `DATABASE_MIGRATION_URL` are separate for that reason.
+
+## The worker
+
+Long-running work — a payroll run that waits for an approval, a settlement
+cycle — runs in a worker beside the API, from the same image with a different
+command.
+
+```bash
+corepack pnpm --filter @ai-school/api worker
+```
+
+It boots the same application without an HTTP listener, so a workflow writes
+through the same services, the same row level security and the same audit
+event as a person doing it by hand. `docs/adr/0010-workflows-run-inside-the-api.md`
+says why that rather than a machine token.
+
+Nothing needs the worker to be running unless a workflow has been started; the
+API refuses to start one with a 503 when the cluster is unreachable, rather
+than accepting it and losing it.
 
 ## Signing in
 

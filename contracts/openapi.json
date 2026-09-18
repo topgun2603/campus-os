@@ -2269,6 +2269,41 @@
         ],
         "type": "object"
       },
+      "PayrollRunStarted": {
+        "properties": {
+          "runId": {
+            "description": "The engine’s id for this execution, for its own console.",
+            "type": "string"
+          },
+          "workflowId": {
+            "description": "The tenant, the campus and the month. Asking again with the same three is the same request rather than a second run.",
+            "example": "payroll:1f2e…:9a8b…:2026-04",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflowId",
+          "runId"
+        ],
+        "type": "object"
+      },
+      "PayrollRunState": {
+        "properties": {
+          "result": {
+            "description": "Present once it has finished: the run it drafted, how many payslips, who was skipped for having no salary structure, and whether it ended paid, cancelled or abandoned.",
+            "type": "object"
+          },
+          "status": {
+            "description": "RUNNING while drafting or waiting for approval; COMPLETED once decided.",
+            "example": "RUNNING",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "Payslip": {
         "properties": {
           "deductionPaise": {
@@ -3393,6 +3428,25 @@
         },
         "required": [
           "invoiceId"
+        ],
+        "type": "object"
+      },
+      "StartPayrollRun": {
+        "properties": {
+          "branchId": {
+            "description": "The campus. One run per campus per month.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "period": {
+            "description": "Any date in the month; it is truncated to the first.",
+            "example": "2026-04-01",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "period"
         ],
         "type": "object"
       },
@@ -7150,6 +7204,87 @@
         "summary": "The student list behind the roster screen",
         "tags": [
           "students"
+        ]
+      }
+    },
+    "/v1/workflows/payroll": {
+      "post": {
+        "description": "Opens the run and drafts a payslip for every active member of staff from their standing salary. Then it waits - for days, if that is how long approval takes - and marks the run paid once somebody approves it. It approves nothing itself. Asking twice for the same campus and month is the same request: the workflow id is the tenant, the campus and the month, and a duplicate is refused by the engine rather than by a check here.",
+        "operationId": "startPayrollRun",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPayrollRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunStarted"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "description": "The workflow engine is unreachable. Nothing was drafted."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Draft a month of payslips, then wait for somebody to approve them",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/v1/workflows/payroll/{workflowId}": {
+      "get": {
+        "description": "RUNNING while it is drafting or waiting for approval; COMPLETED once the run is paid, cancelled, or abandoned after a month with nobody deciding.",
+        "operationId": "getPayrollRunState",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflowId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunState"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such run, or not this school’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a started run is doing",
+        "tags": [
+          "staff"
         ]
       }
     }
