@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 53 items, 131 engineer-days
+Weeks 0-4 - 54 items, 133 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -64,6 +64,7 @@ Weeks 0-4 - 53 items, 131 engineer-days
 | `S1-API-11` | API | 2 | GET /me/context - school, campuses, terms and permitted modules | S1-API-03, S1-DAT-02 |
 | `S1-API-12` | API | 1 | GET /classes: the classes a person reaches, for the filter chips | S1-API-05 |
 | `S1-API-13` | API | 3 | GET and PUT /roles: read and edit the permission matrix | S1-API-09 |
+| `S1-API-14` | API | 2 | Student records: create, amend and change status | S1-API-09, S1-API-12 |
 | `S1-WEB-01` | WEB | 3 | Console shell: 238px ink nav rail, header, tenant and term context | S1-INF-01 |
 | `S1-WEB-02` | WEB | 5 | Design system components from tokens: buttons, pills, tiles, KPI, data row, ink panel | S1-WEB-01 |
 | `S1-WEB-03` | WEB | 3 | Five screen states: loading, empty, offline, error, no-permission | S1-WEB-02 |

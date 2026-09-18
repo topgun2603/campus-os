@@ -1067,6 +1067,58 @@
         ],
         "type": "object"
       },
+      "CreateStudent": {
+        "properties": {
+          "admissionNo": {
+            "description": "The school's own number. Unique per school.",
+            "example": "ADM-0042",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "The campus this student is admitted to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "counsellorNotes": {
+            "description": "Subject to the same mask as medicalNotes.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2014-06-12",
+            "format": "date",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "gender": {
+            "description": "Free text, deliberately. A fixed list tells a child their identity is not on it.",
+            "example": "female",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "medicalNotes": {
+            "description": "Withheld from roles whose field mask denies it.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "Where they sit. Omitted for a student admitted but not yet placed.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "admissionNo",
+          "fullName"
+        ],
+        "type": "object"
+      },
       "DashSummary": {
         "properties": {
           "asOf": {
@@ -3437,6 +3489,71 @@
         ],
         "type": "object"
       },
+      "StudentRecord": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "type": "string"
+          },
+          "className": {
+            "description": "Null for a student not yet placed.",
+            "example": "Grade 8",
+            "nullable": true,
+            "type": "string"
+          },
+          "counsellorNotes": {
+            "description": "Subject to the same field mask as medicalNotes.",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "medicalNotes": {
+            "description": "Present only when the caller may see it. A role whose field mask denies a field gets the record without it, rather than being refused the record.",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "A",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "enrolled",
+              "suspended",
+              "withdrawn",
+              "alumni"
+            ],
+            "example": "enrolled",
+            "type": "string"
+          },
+          "withheldFields": {
+            "description": "Fields this caller’s role withholds. Absent from the body above, named here.",
+            "example": [
+              "medicalNotes"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "admissionNo",
+          "fullName",
+          "status",
+          "withheldFields"
+        ],
+        "type": "object"
+      },
       "StudentSummary": {
         "properties": {
           "admissionNo": {
@@ -3697,6 +3814,50 @@
         "required": [
           "permissions"
         ],
+        "type": "object"
+      },
+      "UpdateStudent": {
+        "properties": {
+          "counsellorNotes": {
+            "description": "Subject to the same mask as medicalNotes.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2014-06-12",
+            "format": "date",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "gender": {
+            "example": "female",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "medicalNotes": {
+            "description": "Refused, not ignored, for a role that may not read it.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "Moving a student between sections.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "enrolled",
+              "suspended",
+              "withdrawn",
+              "alumni"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpsertTemplate": {
@@ -7148,6 +7309,139 @@
           }
         ],
         "summary": "The student list behind the roster screen",
+        "tags": [
+          "students"
+        ]
+      },
+      "post": {
+        "description": "The register beside the admissions pipeline, not instead of it. A school moving onto this product has a roll already, and a child who joined in March did not come through an enquiry form. Writing a note a role may not read is refused rather than ignored.",
+        "operationId": "createStudent",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a masked field was sent."
+          },
+          "409": {
+            "description": "That admission number is already in use."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Admit a student directly",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}": {
+      "get": {
+        "description": "Masked exactly as the list is: a field the list withholds is withheld here too.",
+        "operationId": "getStudent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such student at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One student record",
+        "tags": [
+          "students"
+        ]
+      },
+      "patch": {
+        "description": "An absent field is left alone. Status lives here rather than behind a DELETE: a student who leaves becomes withdrawn or alumni and keeps every mark, invoice and attendance row that refers to them. There is no endpoint that removes the row.",
+        "operationId": "updateStudent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStudent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a masked field was sent."
+          },
+          "404": {
+            "description": "No such student at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Correct a student record, or change its status",
         "tags": [
           "students"
         ]

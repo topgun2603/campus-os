@@ -463,6 +463,18 @@
       "notes": "Found building S1-WEB-08. Permissions are rows on role_permission and role_grant and nothing exposes them, so the permission designer has nothing to read, let alone write. \"We ship presets; schools clone and tighten per module\" is a non-negotiable and it is unreachable without this. Editing a permission is itself a mutation that must write audit_event in the same transaction, and a role edit that widens somebody else’s access is exactly the change a school will later want to explain."
     },
     {
+      "id": "S1-API-14",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Student records: create, amend and change status",
+      "deps": [
+        "S1-API-09",
+        "S1-API-12"
+      ],
+      "notes": "The student list has been readable since S1-API-12 and there has never been a way to write one. Twenty-one controllers hold one DELETE and no PATCH between them, and student_records is the worst of it: the principal holds W on the module and has no endpoint to spend it on, so the only way a student can exist is to be admitted through the admissions pipeline. A school that mistypes a name at admission currently has no way to correct it. Three endpoints. POST to create, PATCH to amend, and status as a field of the PATCH rather than a DELETE. There is deliberately no DELETE: a student who leaves becomes withdrawn or alumni and keeps every mark, invoice and attendance row that refers to them - the status constraint has said so since 0006, and a row that other rows point at cannot be removed without either orphaning them or deleting a child's history. The part that is not routine is writing a masked field. redact() takes medical and counsellor notes OUT of a response for a role whose field_mask hides them; the same mask has to refuse them on the way IN, or a class teacher who cannot read a diagnosis can still overwrite one. A write of a field you cannot see is refused rather than ignored, because silently dropping it tells the writer their correction was saved."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",

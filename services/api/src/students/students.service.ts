@@ -1,8 +1,21 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
-import type { ListStudentsQuery, StudentPage, StudentSummary } from './students.dto';
+import type {
+  CreateStudent,
+  ListStudentsQuery,
+  StudentPage,
+  StudentRecord,
+  StudentSummary,
+  UpdateStudent,
+} from './students.dto';
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -155,4 +168,217 @@ export class StudentsService {
 
     return summary;
   }
+
+  /**
+   * Refuses a write to a field this person may not read.
+   *
+   * `redact` takes the notes out of a response for a role whose mask hides
+   * them. Without the same check on the way in, a class teacher who cannot see
+   * a diagnosis can still overwrite one - the mask would be a curtain rather
+   * than a lock.
+   *
+   * Refused rather than quietly dropped. Ignoring the field would return 200
+   * and tell somebody their correction was saved when it was discarded, and a
+   * medical note that silently did not save is the kind of thing a school finds
+   * out about on the day it matters.
+   */
+  private async writableFields(tenantId: string, userId: string): Promise<ReadonlySet<string>> {
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
+    return new Set(access?.deniedFields ?? Object.keys(MASKABLE));
+  }
+
+  private refuseMasked(body: Record<string, unknown>, denied: ReadonlySet<string>): void {
+    const refused = Object.entries(MASKABLE)
+      .filter(([column, field]) => denied.has(column) && body[field] !== undefined)
+      .map(([, field]) => field);
+
+    if (refused.length) {
+      throw new ForbiddenException(
+        `Your role may not write ${refused.join(' or ')} on a student record.`,
+      );
+    }
+  }
+
+  /**
+   * Creates a student.
+   *
+   * `branch_id` is taken from the body and not from the caller, because a
+   * principal of a two-campus school admits to whichever campus the child is
+   * joining. Row level security still decides which school, and the composite
+   * foreign key still refuses a branch belonging to another tenant, so the worst
+   * a wrong id can do here is fail.
+   */
+  async create(tenantId: string, userId: string, body: CreateStudent): Promise<StudentRecord> {
+    const denied = await this.writableFields(tenantId, userId);
+    this.refuseMasked(body as unknown as Record<string, unknown>, denied);
+
+    const id = await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO student
+           (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender,
+            section_id, medical_notes, counsellor_notes)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [
+          body.branchId,
+          body.admissionNo,
+          body.fullName,
+          body.dateOfBirth ?? null,
+          body.gender ?? null,
+          body.sectionId ?? null,
+          body.medicalNotes ?? null,
+          body.counsellorNotes ?? null,
+        ],
+      );
+
+      const created = rows[0];
+      if (!created) throw new ConflictException('The student could not be created.');
+
+      audit({
+        action: 'student.created',
+        entityType: 'student',
+        entityId: created.id,
+        // The notes are deliberately not in the audit payload. An audit row is
+        // read by more people than the record is, and copying a masked field
+        // into it would route around the mask by another door.
+        after: { admissionNo: body.admissionNo, fullName: body.fullName },
+      });
+
+      return created.id;
+    }).catch((error: unknown) => {
+      throw translateStudent(error);
+    });
+
+    return this.get(tenantId, userId, id);
+  }
+
+  /**
+   * Amends a student.
+   *
+   * Absent means "leave alone". Every column is written as
+   * `coalesce($n, column)` so that one statement handles any subset of fields
+   * without building SQL from whichever keys happened to be present - a
+   * generated SET list is how a typo in a field name becomes a silent no-op.
+   */
+  async update(
+    tenantId: string,
+    userId: string,
+    id: string,
+    body: UpdateStudent,
+  ): Promise<StudentRecord> {
+    const denied = await this.writableFields(tenantId, userId);
+    this.refuseMasked(body as unknown as Record<string, unknown>, denied);
+
+    await this.db.mutate(async (client, audit) => {
+      const before = await client.query<{ full_name: string; status: string }>(
+        'SELECT full_name, status FROM student WHERE id = $1',
+        [id],
+      );
+      const was = before.rows[0];
+      // Zero rows is the RLS answer for another school's student as well as for
+      // one that does not exist, and those must look identical from outside.
+      if (!was) throw new NotFoundException('No such student.');
+
+      const { rowCount } = await client.query(
+        `UPDATE student
+            SET full_name        = coalesce($2, full_name),
+                date_of_birth    = coalesce($3::date, date_of_birth),
+                gender           = coalesce($4, gender),
+                section_id       = coalesce($5::uuid, section_id),
+                status           = coalesce($6, status),
+                medical_notes    = coalesce($7, medical_notes),
+                counsellor_notes = coalesce($8, counsellor_notes)
+          WHERE id = $1`,
+        [
+          id,
+          body.fullName ?? null,
+          body.dateOfBirth ?? null,
+          body.gender ?? null,
+          body.sectionId ?? null,
+          body.status ?? null,
+          body.medicalNotes ?? null,
+          body.counsellorNotes ?? null,
+        ],
+      );
+      if (!rowCount) throw new NotFoundException('No such student.');
+
+      audit({
+        action: body.status && body.status !== was.status ? 'student.status_changed' : 'student.amended',
+        entityType: 'student',
+        entityId: id,
+        before: { fullName: was.full_name, status: was.status },
+        after: {
+          ...(body.fullName ? { fullName: body.fullName } : {}),
+          ...(body.status ? { status: body.status } : {}),
+          // Named, never valued: "somebody changed the medical note" is the
+          // fact an audit trail owes a reader. What it now says is the
+          // record's business, and the record is masked.
+          ...(body.medicalNotes !== undefined ? { medicalNotes: 'changed' } : {}),
+          ...(body.counsellorNotes !== undefined ? { counsellorNotes: 'changed' } : {}),
+        },
+      });
+    }).catch((error: unknown) => {
+      throw translateStudent(error);
+    });
+
+    return this.get(tenantId, userId, id);
+  }
+
+  /**
+   * One student, masked the same way the list is.
+   *
+   * Written as a one-row list rather than a second query shape, so that a field
+   * the list withholds cannot become a field the detail hands over.
+   */
+  async get(tenantId: string, userId: string, id: string): Promise<StudentRecord> {
+    const denied = await this.writableFields(tenantId, userId);
+
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const result = await client.query<Row>(
+        `SELECT s.id, s.admission_no, s.full_name, s.status,
+                c.name AS class_name, sec.name AS section_name,
+                s.medical_notes, s.counsellor_notes, '1' AS total
+           FROM student s
+           LEFT JOIN section sec ON sec.id = s.section_id
+           LEFT JOIN class c ON c.id = sec.class_id
+          WHERE s.id = $1`,
+        [id],
+      );
+      return result.rows[0];
+    });
+
+    if (!row) throw new NotFoundException('No such student.');
+    return { ...this.present(row, denied), withheldFields: [...denied].map(apiName) };
+  }
+}
+
+const apiName = (column: string): string => MASKABLE[column as keyof typeof MASKABLE] ?? column;
+
+/**
+ * Turns the database's refusals into something a person can act on.
+ *
+ * The unique index on (tenant_id, admission_no) and the composite foreign keys
+ * are the real guards; this only decides what the caller is told. Anything
+ * unrecognised is rethrown rather than flattened into a 400, because a 400 on
+ * an unknown fault sends somebody looking at their own request for a bug that
+ * is ours.
+ */
+function translateStudent(error: unknown): unknown {
+  const code = (error as { code?: string }).code;
+  const constraint = (error as { constraint?: string }).constraint;
+
+  if (code === '23505') {
+    return new ConflictException('That admission number is already in use at this school.');
+  }
+  if (code === '23503') {
+    return new UnprocessableEntityException(
+      constraint?.includes('section')
+        ? 'That section does not exist at this school.'
+        : 'That branch does not exist at this school.',
+    );
+  }
+  if (code === '23514') {
+    return new UnprocessableEntityException('That is not a status a student may hold.');
+  }
+  return error;
 }
