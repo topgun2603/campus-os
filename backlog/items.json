@@ -1017,6 +1017,17 @@
       "notes": "Reported by the owner. The register rendered every child in one unbroken list, which is fine for fifteen and a wall for sixty, with no way to find a child and no way to review what had just been marked. It becomes the same DataTable the roster and the admissions pipeline use, with a search, a filter on the mark itself - show me the absentees, which is the review a register actually gets before it is submitted - sorting, and a page size that includes Everyone so the old single list is still one choice away. Filtering and paging are client side here and that is the point: the roster is one class fetched whole, the marks live in the component, and a refetch to reorder would throw away every toggle the teacher had made. The particular risk this screen has and the roster does not: everyone starts present, so a child on a page nobody opened is still submitted, and submitted as present. The counts and the submit line therefore always describe the whole register rather than the page, and the submit button says how many children it is about to send."
     },
     {
+      "id": "S2-WEB-10",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "The register reads flat: the unremarkable answer is the loudest thing on it",
+      "deps": [
+        "S2-WEB-09"
+      ],
+      "notes": "Reported by the owner looking at the table S2-WEB-09 had just built. Correct and unreadable: forty identical rows, each with three identical pill buttons, and the selected one filled with the darkest ink in the product. Since almost every child is present, the answer that needs no attention was the loudest thing on the screen forty times over, and the two or three that matter were found by reading every row. The roster already states the principle in its status column - the unremarkable answer does not get a badge, because a badge on every row hides the one that matters - and the register was doing the opposite. Three pills per row become one segmented control, so the row holds one object rather than three and reads as a child again; present selected is quiet while absent and late carry their semantic tint; and the row takes a coloured stripe down its left edge when it is not present, so the exceptions are findable without reading. A stripe rather than a tinted row, because the register is still a list of names and those must stay the most legible thing on it."
+    },
+    {
       "id": "S2-PUB-01",
       "slice": 2,
       "area": "PUB",
