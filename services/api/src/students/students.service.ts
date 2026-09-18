@@ -1,4 +1,4 @@
-import {
+﻿import {
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -8,6 +8,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
+import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import type {
   CreateStudent,
   ListStudentsQuery,
@@ -52,6 +53,7 @@ interface Row {
   section_name: string | null;
   medical_notes: string | null;
   counsellor_notes: string | null;
+  photo_updated_at: Date | null;
   total: string;
 }
 
@@ -74,6 +76,7 @@ export class StudentsService {
     private readonly db: DatabaseService,
     private readonly permissions: PermissionService,
     private readonly scope: ScopeService,
+    private readonly files: FileStore,
   ) {}
 
   async list(tenantId: string, userId: string, query: ListStudentsQuery): Promise<StudentPage> {
@@ -119,7 +122,7 @@ export class StudentsService {
       const result = await client.query<Row>(
         `SELECT s.id, s.admission_no, s.full_name, s.status,
                 c.name AS class_name, sec.name AS section_name,
-                s.medical_notes, s.counsellor_notes,
+                s.medical_notes, s.counsellor_notes, s.photo_updated_at,
                 -- Counted in the same statement as the page, so the total can
                 -- never describe a different set of filters from the rows.
                 count(*) OVER () AS total
@@ -158,6 +161,10 @@ export class StudentsService {
       status: row.status,
       className: row.class_name,
       sectionName: row.section_name,
+      // An ISO string or null. The console uses it to decide whether to ask
+      // for a photograph at all, rather than firing a request per row and
+      // collecting 404s for the students who have none.
+      photoUpdatedAt: row.photo_updated_at ? row.photo_updated_at.toISOString() : null,
     };
 
     for (const [column, field] of Object.entries(MASKABLE)) {
@@ -330,6 +337,103 @@ export class StudentsService {
    * Written as a one-row list rather than a second query shape, so that a field
    * the list withholds cannot become a field the detail hands over.
    */
+  /**
+   * Stores a photograph and points the record at it.
+   *
+   * The old object is removed after the row is updated, never before. The
+   * other order leaves a record naming a file that is gone if the UPDATE
+   * fails, and a missing face is a worse failure than an orphaned file - the
+   * file costs 40 KB and a sweep can find it later.
+   */
+  async setPhoto(
+    tenantId: string,
+    userId: string,
+    id: string,
+    body: Buffer,
+    contentType: string,
+  ): Promise<StudentRecord> {
+    // Write access to the record is write access to its photograph. It is a
+    // field of the student like any other, and is not separately masked: a
+    // face is not a diagnosis.
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
+    if (!access) throw new ForbiddenException('No access to student records.');
+
+    const key = objectKey(tenantId, 'student-photo', id);
+    await this.files.put(key, body, contentType);
+
+    const previous = await this.db.mutate(async (client, audit) => {
+      const before = await client.query<{ photo_key: string | null }>(
+        'SELECT photo_key FROM student WHERE id = $1',
+        [id],
+      );
+      const was = before.rows[0];
+      if (!was) throw new NotFoundException('No such student.');
+
+      await client.query(
+        `UPDATE student
+            SET photo_key = $2, photo_content_type = $3, photo_updated_at = now()
+          WHERE id = $1`,
+        [id, key, contentType],
+      );
+
+      audit({
+        action: was.photo_key ? 'student.photo_replaced' : 'student.photo_added',
+        entityType: 'student',
+        entityId: id,
+        after: { contentType, bytes: body.byteLength },
+      });
+
+      return was.photo_key;
+    }).catch(async (error: unknown) => {
+      // The row did not take it, so the object has no owner. Remove it rather
+      // than leaving a file nothing points at.
+      await this.files.remove(key).catch(() => undefined);
+      throw translateStudent(error);
+    });
+
+    if (previous) await this.files.remove(previous).catch(() => undefined);
+    return this.get(tenantId, userId, id);
+  }
+
+  /**
+   * The photograph itself.
+   *
+   * Served through the API rather than as a link to the store, because a link
+   * to the store is a URL that outlives the permission that produced it. Every
+   * request is checked again, which is the whole reason the bucket is private.
+   */
+  async photo(
+    tenantId: string,
+    userId: string,
+    id: string,
+  ): Promise<{ body: Buffer; contentType: string }> {
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
+    if (!access) throw new ForbiddenException('No access to student records.');
+
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const result = await client.query<{ photo_key: string | null }>(
+        'SELECT photo_key FROM student WHERE id = $1',
+        [id],
+      );
+      return result.rows[0];
+    });
+
+    // Row level security answers the same way for another school's student as
+    // for one that does not exist, and so does this.
+    if (!row?.photo_key) throw new NotFoundException('No photograph.');
+
+    // Belt and braces over the key's own prefix: the row came from this
+    // tenant's view, so a key naming another tenant means something upstream
+    // is wrong and the right response is nothing at all.
+    if (tenantOf(row.photo_key) !== tenantId) {
+      throw new NotFoundException('No photograph.');
+    }
+
+    const object = await this.files.get(row.photo_key);
+    if (!object) throw new NotFoundException('No photograph.');
+    return object;
+  }
+
   async get(tenantId: string, userId: string, id: string): Promise<StudentRecord> {
     const denied = await this.writableFields(tenantId, userId);
 
@@ -337,7 +441,7 @@ export class StudentsService {
       const result = await client.query<Row>(
         `SELECT s.id, s.admission_no, s.full_name, s.status,
                 c.name AS class_name, sec.name AS section_name,
-                s.medical_notes, s.counsellor_notes, '1' AS total
+                s.medical_notes, s.counsellor_notes, s.photo_updated_at, '1' AS total
            FROM student s
            LEFT JOIN section sec ON sec.id = s.section_id
            LEFT JOIN class c ON c.id = sec.class_id
@@ -382,3 +486,4 @@ function translateStudent(error: unknown): unknown {
   }
   return error;
 }
+

@@ -69,3 +69,9 @@ contracts/dart/
 
 # Compiled for the console tests; never committed.
 dist-test/
+
+# Where LocalFileStore puts photographs in development and in tests. The real
+# store is a bucket; this is the same interface with the bytes on disk, and a
+# child's face has no business in a git history.
+.storage/
+.storage-test/

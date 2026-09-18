@@ -3956,6 +3956,12 @@
             "nullable": true,
             "type": "string"
           },
+          "photoUpdatedAt": {
+            "description": "When the photograph was last set, or null for a student who has none. Given so a client knows whether to ask for the image at all rather than firing a request per row and collecting 404s.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "sectionName": {
             "example": "A",
             "nullable": true,
@@ -4018,6 +4024,12 @@
           },
           "medicalNotes": {
             "description": "Present only when the caller may see it. A role whose field mask denies a field gets the record without it, rather than being refused the record.",
+            "nullable": true,
+            "type": "string"
+          },
+          "photoUpdatedAt": {
+            "description": "When the photograph was last set, or null for a student who has none. Given so a client knows whether to ask for the image at all rather than firing a request per row and collecting 404s.",
+            "format": "date-time",
             "nullable": true,
             "type": "string"
           },
@@ -8197,6 +8209,74 @@
           }
         ],
         "summary": "Correct a student record, or change its status",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/photo": {
+      "get": {
+        "description": "Served through the API rather than as a link to the store, so that every request is checked again. A link would outlive the permission that produced it.",
+        "operationId": "getStudentPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "404": {
+            "description": "No photograph, or no such student at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A student's photograph",
+        "tags": [
+          "students"
+        ]
+      },
+      "post": {
+        "description": "JPEG, PNG or WebP, up to 2 MB. Replacing one removes the old object after the record points at the new one. Write access to the record is write access to its photograph.",
+        "operationId": "setStudentPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentRecord"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload or replace a student's photograph",
         "tags": [
           "students"
         ]

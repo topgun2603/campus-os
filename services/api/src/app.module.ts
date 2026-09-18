@@ -18,6 +18,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { RolesModule } from './roles/roles.module';
 import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
+import { StorageModule } from './storage/storage.module';
 import { StudentsModule } from './students/students.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
@@ -55,6 +56,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     RolesModule,
     SmsModule,
     StaffModule,
+    StorageModule,
     StudentsModule,
     WorkflowsModule,
   ],
