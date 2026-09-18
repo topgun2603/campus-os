@@ -771,6 +771,17 @@
       "notes": "Found on starting S2-OPS-03, which has nowhere to put anything: there is no messaging schema at all. Three tables, and the shape is dictated by TRAI rather than by us. A school registers itself as a DLT entity and registers a six-character header it sends under, so the entity id and the header are per tenant and belong on a row rather than in configuration - one deployment serves many schools and each has its own. A template is approved text with numbered {#var#} placeholders and an id issued by the DLT operator, and the text that is sent must match the approved text exactly, so the template is a row with the approved body on it rather than a string in TypeScript. And a send log, because the question a school asks is not whether the API returned 200 but whether the reminder reached a parent, and because an SMS sent twice costs money and annoys somebody - so the log carries an idempotency key and is what makes a retry safe. The body is snapshotted onto each message as it was sent: a template edited next term must not rewrite what went out last term, the same reason certificates snapshot their particulars."
     },
     {
+      "id": "S2-DAT-08",
+      "slice": 2,
+      "area": "DAT",
+      "days": 2,
+      "title": "The UPI mandate, and the debit notice NPCI requires before each one",
+      "deps": [
+        "S2-DAT-02"
+      ],
+      "notes": "Found on starting S2-PAY-02, which has nowhere to record a mandate. Two tables rather than one, and the second is the interesting half. A mandate is a standing authorisation a guardian gives once - a cap, a frequency and a validity window - and the cap matters because NPCI enforces it: a debit above the authorised maximum is refused by the payer bank, so the cap is a column and not a note. The second table exists because a UPI AutoPay debit must be preceded by a pre-debit notification to the payer, ahead of the debit rather than alongside it. That single rule means notifying and debiting cannot be one operation and therefore cannot be one row written once: a debit is scheduled, a notice goes out, and only later does money move. So mandate_debit carries the due date, the amount, when the notice went and which message it was, and which payment it became. Without it the 24 hour rule is unexpressible and the only way to be compliant would be to hope. It also gives the scheduler in S2-OPS-01 something to read rather than inventing its own queue, and gives a school the answer to why a parent was debited, which is the question that follows every disputed AutoPay."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
