@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -12,12 +12,40 @@ import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { AttendanceService } from './attendance.service';
-import { AttendanceBatchResult, SubmitAttendanceBatch } from './attendance.dto';
+import {
+  AttendanceBatchResult,
+  DayRegister,
+  DayRegisterQuery,
+  SubmitAttendanceBatch,
+} from './attendance.dto';
 
 @ApiTags('attendance')
 @Controller({ path: 'attendance', version: '1' })
 export class AttendanceController {
   constructor(private readonly attendance: AttendanceService) {}
+
+  @Get()
+  @RequirePermission({ module: 'attendance', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getDayRegister',
+    summary: 'The register as it stands, for one day',
+    description:
+      'What is actually recorded, so a screen can open onto it rather than assuming. Only ' +
+      'students who have a mark appear: a student missing from the list has not been marked, ' +
+      'which is a different fact from being marked present. Narrowed to the students this ' +
+      'person reaches, like every other list.',
+  })
+  @ApiOkResponse({ type: DayRegister })
+  register(@Query() query: DayRegisterQuery, @Req() request: Request): Promise<DayRegister> {
+    const { tenantId, userId } = this.caller(request);
+    return this.attendance.forDay(
+      tenantId,
+      userId,
+      query.date,
+      ...(query.sectionId ? ([query.sectionId] as const) : ([] as const)),
+    );
+  }
 
   @Post('batch')
   /*
@@ -48,10 +76,15 @@ export class AttendanceController {
     @Body() body: SubmitAttendanceBatch,
     @Req() request: Request,
   ): Promise<AttendanceBatchResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.attendance.submit(tenantId, userId, body);
+  }
+
+  /** The two things both handlers need, refused together rather than twice. */
+  private caller(request: Request): { tenantId: string; userId: string } {
     const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
     const context = currentContext();
     if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
-
-    return this.attendance.submit(context.tenantId, claims.sub, body);
+    return { tenantId: context.tenantId, userId: claims.sub };
   }
 }

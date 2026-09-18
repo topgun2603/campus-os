@@ -17,6 +17,8 @@ import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
+import { AcademicScreen } from '../settings/AcademicScreen.js';
+import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api, baseUrl, ensureSession } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
@@ -55,8 +57,14 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
   '/transport': { title: 'Transport', item: 'S4-WEB-03' },
 };
 
-/** Every path the rail can reach, so a link that goes nowhere is a test failure. */
-export const NAV_PATHS: readonly string[] = NAV.flatMap((g) => g.items.map((i) => i.to));
+/**
+ * Every path the rail can reach, so a link that goes nowhere is a test failure.
+ *
+ * Re-exported rather than recomputed: the rail derives its exact-match rule
+ * from the same list, and two copies of it would eventually disagree about
+ * which paths exist.
+ */
+export { NAV_PATHS } from '../shell/nav.js';
 
 /** The module each path reads, from the same table the rail is built from. */
 const MODULE_OF: Record<string, string> = Object.fromEntries(
@@ -314,6 +322,26 @@ const settingsRoute = createRoute({
   ),
 });
 
+/**
+ * Academic settings: a route of its own, not a tab.
+ *
+ * Gated on student_records rather than on roles_audit, which is what the rail
+ * says and what the API's GET says. Reading the shape of the school is open to
+ * everybody who works here; authoring it needs roles_audit at W, and the screen
+ * checks that for itself and draws read-only without it. Gating the route on
+ * the write would shut a class teacher out of a page they may perfectly well
+ * look at - and `Gated` is not the security boundary anyway, the API is.
+ */
+const academicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/academic',
+  component: () => (
+    <Gated path="/settings/academic">
+      <AcademicScreen source={apiAcademicSource(api)} />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -348,6 +376,7 @@ export const routeTree = rootRoute.addChildren([
   studentsRoute,
   studentRoute,
   settingsRoute,
+  academicRoute,
   galleryRoute,
 ]);
 

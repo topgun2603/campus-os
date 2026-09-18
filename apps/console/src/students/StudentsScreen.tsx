@@ -1,15 +1,22 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Button,
-  DataTable,
-  Pill,
-  Screen,
-  Select,
-  SkeletonCards,
-  SkeletonTable,
-} from '../components/index.js';
+  ArrowRight,
+  GraduationCap,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  UserRound,
+} from 'lucide-react';
+// The table, the screen states and the skeletons are still the older
+// components; the table's own chrome was restyled in components.css rather
+// than rewritten, so this screen gets the new look without the row model,
+// paging and sorting being touched.
+import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
+import { Avatar, Button, Input, StatusDot, washFor } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -44,6 +51,9 @@ import type {
  * because somebody will act on it. `docs/design/README.md` records the gap.
  */
 const PAGE_SIZE = 10;
+
+/** What the roster offers. No "all": nineteen hundred rows is not a page. */
+const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 export interface StudentsScreenProps {
   source: StudentSource;
@@ -85,6 +95,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     descending: false,
   });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failure, setFailure] = useState<{ status: number } | null>(null);
@@ -126,7 +137,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         classId: classId ?? undefined,
         sectionId: sectionId ?? undefined,
         page,
-        pageSize: PAGE_SIZE,
+        pageSize,
         sort: sort.by ?? undefined,
         desc: sort.descending || undefined,
       })
@@ -138,7 +149,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         setLoaded(null);
         setFailure({ status: error instanceof StudentsError ? error.status : 0 });
       });
-  }, [source, q, classId, sectionId, page, sort]);
+  }, [source, q, classId, sectionId, page, pageSize, sort]);
 
   useEffect(load, [load]);
 
@@ -237,7 +248,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
   const items = loaded?.page.items ?? [];
   const total = loaded?.page.total ?? 0;
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
 
   /** The sections of the chosen class, and none at all until one is chosen. */
   const sections = useMemo(
@@ -247,9 +258,32 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
   // One pager object for both views, so the table and the grid cannot drift
   // into paging differently.
+  /*
+   * How many at a time, in both views.
+   *
+   * The roster is the one list where this is worth offering: nineteen hundred
+   * students is a lot of Next, and what somebody wants per page differs
+   * between a clerk checking one child and a head of year reading a whole
+   * section. Ten is the default because it is what fits above the fold in the
+   * card view without scrolling.
+   *
+   * Changing it returns to page one. Staying on page four of a list that has
+   * just been re-cut into fifties shows an arbitrary slice.
+   */
   const pager = useMemo(
-    () => ({ kind: 'pages' as const, page, pageSize: PAGE_SIZE, total, onPage: setPage }),
-    [page, total],
+    () => ({
+      kind: 'pages' as const,
+      page,
+      pageSize,
+      total,
+      onPage: setPage,
+      onPageSize: (size: number) => {
+        setPageSize(size);
+        setPage(1);
+      },
+      sizes: PAGE_SIZES,
+    }),
+    [page, pageSize, total],
   );
 
   useEffect(() => {
@@ -273,10 +307,30 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         // word.
         id: 'name',
         header: t.students.colStudent,
+        /*
+         * The face first, then the name over the number.
+         *
+         * A class teacher checking who is in 6-B is doing recognition rather
+         * than lookup - the same argument the card view rests on - so the
+         * photograph earns its place in the densest view too. Where there is
+         * none, initials in a tinted circle still differ from row to row,
+         * which a grey silhouette would not.
+         */
         cell: ({ row }) => (
-          <span className="students-cell">
-            <span className="ais-type-row-title">{row.original.fullName}</span>
-            <span className="students-admission ais-type-meta">{row.original.admissionNo}</span>
+          <span className="flex items-center gap-3">
+            <Avatar
+              name={row.original.fullName}
+              {...(row.original.photoUpdatedAt ? { src: source.photoUrl(row.original.id) } : {})}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[12.5px] font-bold leading-tight text-[var(--ais-color-text-primary)]">
+                {row.original.fullName}
+              </span>
+              {/* Mono: "ids, codes, timestamps and section labels only." */}
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {row.original.admissionNo}
+              </span>
+            </span>
           </span>
         ),
       },
@@ -292,36 +346,81 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       {
         id: 'status',
         header: t.students.colStatus,
-        // Only an unusual status gets a badge. Nineteen hundred rows each
-        // saying "enrolled" hides the one that says "suspended".
-        cell: ({ row }) => <StatusPill status={row.original.status} />,
+        /*
+         * A dot and a word, not a filled pill on every row.
+         *
+         * The system's rule is that only an unusual status gets a badge -
+         * nineteen hundred tinted "enrolled" pills hide the one that says
+         * "suspended". A dot carries the same colour at a tenth of the weight,
+         * so the column is readable and the odd one out is still the thing the
+         * eye lands on.
+         */
+        cell: ({ row }) => (
+          <StatusDot
+            status={row.original.status}
+            // A status the strings do not know is shown as the word the API
+            // sent. Blank would be worse: the column would read as "no status"
+            // for a value that exists.
+            label={statusLabel(t, row.original.status)}
+          />
+        ),
       },
       {
-        id: 'edit',
-        header: '',
+        id: 'actions',
+        header: t.students.colActions,
         /*
          * Its own column rather than the row click.
          *
          * The row already goes to the profile, and a row that sometimes opens
          * a record and sometimes an editor is a row nobody trusts. The button
          * stops the click reaching the row for the same reason.
+         *
+         * `row-actions` fades these in on hover - see components.css. A column
+         * of buttons shouting on every row at once competes with the names,
+         * and on touch, where there is no hover, they simply stay visible.
          */
         cell: ({ row }) => (
-          <button
-            type="button"
-            className="students-edit"
-            aria-label={t.students.editStudent(row.original.fullName)}
-            onClick={(event) => {
-              event.stopPropagation();
-              openEdit(row.original.id);
-            }}
-          >
-            {t.students.edit}
-          </button>
+          <span className="row-actions flex items-center justify-end gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={t.students.editStudent(row.original.fullName)}
+              onClick={(event) => {
+                event.stopPropagation();
+                openEdit(row.original.id);
+              }}
+            >
+              <Pencil />
+              {t.students.edit}
+            </Button>
+            {/*
+              The overflow.
+
+              Deliberately empty of destructive options: there is no "delete
+              student", because a student who leaves becomes withdrawn and
+              keeps every mark, invoice and attendance row. What belongs here
+              is the profile, the fee account and the transfer certificate -
+              each of which arrives with the screen that owns it, so for now
+              it opens the profile and says so rather than opening an empty
+              menu.
+            */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label={t.students.moreFor(row.original.fullName)}
+              onClick={(event) => {
+                event.stopPropagation();
+                window.location.href = profileHref(row.original);
+              }}
+            >
+              <MoreHorizontal />
+            </Button>
+          </span>
         ),
       },
     ],
-    [t, openEdit],
+    [t, openEdit, source, profileHref],
   );
 
   return (
@@ -331,15 +430,18 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           <h1 className="ais-type-page-title">{t.students.title}</h1>
           <p className="students-count ais-type-body">{countLine(t, loaded, page, lastPage)}</p>
         </div>
-        <div className="students-head-actions">
-          <label className="students-search">
+        <div className="flex items-center gap-3">
+          <label className="relative">
             <span className="sr-only">{t.students.search}</span>
-            <input
-              className="students-search-input ais-type-body"
+            {/* The icon inside the field, not a label beside it: a search box
+                is recognised by the glyph before the placeholder is read. */}
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
               type="search"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t.students.search}
+              className="w-72 rounded-pill pl-9"
             />
           </label>
           {/*
@@ -356,6 +458,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
               setEditing('new');
             }}
           >
+            <Plus />
             {t.students.addStudent}
           </Button>
         </div>
@@ -437,9 +540,9 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         */
         skeleton={
           view === 'table' ? (
-            <SkeletonTable columns={columns.map((c) => String(c.header))} rows={PAGE_SIZE} />
+            <SkeletonTable columns={columns.map((c) => String(c.header))} rows={Math.min(pageSize, 10)} />
           ) : (
-            <SkeletonCards count={PAGE_SIZE} />
+            <SkeletonCards count={Math.min(pageSize, 10)} />
           )
         }
       >
@@ -457,7 +560,24 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           columns={columns}
           data={items}
           view={view}
-          card={(s) => <StudentCard student={s} t={t} />}
+          card={(s) => (
+            <StudentCard
+              student={s}
+              t={t}
+              {...(s.photoUpdatedAt ? { photoUrl: source.photoUrl(s.id) } : {})}
+            />
+          )}
+          cardAction={(s) => (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 bg-card/80 backdrop-blur-sm"
+              aria-label={t.students.moreFor(s.fullName)}
+              onClick={() => openEdit(s.id)}
+            >
+              <MoreHorizontal />
+            </Button>
+          )}
           onRow={(s) => {
             window.location.href = profileHref(s);
           }}
@@ -587,22 +707,108 @@ function ViewSwitch({
  * initials, which is the thing a card is for: a class teacher checking who is
  * in 6-B is recognising people, not looking them up.
  */
-export function StudentCard({ student, t }: { student: StudentSummary; t: Strings }) {
+export function StudentCard({
+  student,
+  t,
+  photoUrl,
+}: {
+  student: StudentSummary;
+  t: Strings;
+  photoUrl?: string | undefined;
+}) {
+  const place =
+    student.className && student.sectionName
+      ? `${student.className} ${student.sectionName}`
+      : (student.className ?? t.students.notPlaced);
+
   return (
-    <article className="student-card">
-      <span className="student-card-mark" aria-hidden="true">
-        {initialsOf(student.fullName)}
+    <article className="student-card group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-raised">
+      {/*
+        The wash in the top-right corner: a shape, with a glow behind it.
+
+        Two layers, because one alone reads as neither. A blurred circle by
+        itself is a smudge with no edge; a hard shape by itself is a flat
+        triangle of colour. So a quarter-ellipse anchored to the corner -
+        square against the card's top and right, sweeping away along its inner
+        edge - and a soft bloom behind it that bleeds past the corner.
+
+        `rounded-bl-[100%]` is what draws that inner curve: a bottom-left
+        radius of the element's own size turns the box into a quarter of an
+        ellipse, so the two outer sides stay flush with the card's corner while
+        the inside curves.
+
+        The tint is the student's own, the same hue as the face below it, so a
+        card is one piece of decoration rather than two. It carries no meaning:
+        nothing about a child is encoded in which colour they get.
+      */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute -right-8 -top-10 size-32 rounded-full opacity-50 blur-2xl',
+          washFor(student.fullName),
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute right-0 top-0 h-24 w-28 rounded-bl-[100%] opacity-60',
+          washFor(student.fullName),
+        )}
+      />
+
+      <span className="relative flex items-start justify-between gap-2">
+        <Avatar
+          name={student.fullName}
+          size="lg"
+          {...(photoUrl ? { src: photoUrl } : {})}
+          className="text-[15px]"
+        />
+        {/* The status, only where it is worth saying. An "enrolled" badge on
+            every card in the grid is nine hundred pills saying nothing. The
+            gap on the right is left clear for the overlaid ⋯ button. */}
+        {student.status === 'enrolled' ? null : (
+          <StatusDot
+            status={student.status}
+            label={statusLabel(t, student.status)}
+            className="mr-9 mt-1"
+          />
+        )}
       </span>
-      <span className="student-card-who">
-        <span className="ais-type-row-title">{student.fullName}</span>
-        <span className="students-admission ais-type-meta">{student.admissionNo}</span>
+
+      <span className="relative mt-4 flex flex-col gap-1">
+        <span className="text-[14px] font-bold leading-snug text-[var(--ais-color-text-primary)]">
+          {student.fullName}
+        </span>
+        <span className="font-mono text-[11px] text-muted-foreground">{student.admissionNo}</span>
       </span>
-      <span className="student-card-place">
-        <PlaceTag student={student} t={t} />
+
+      <span className="relative mt-3 pb-4">
+        <span className="inline-flex items-center gap-1.5 rounded-chip bg-[var(--ais-module-academics-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--ais-module-academics-ink)]">
+          <GraduationCap className="size-3.5" />
+          {place}
+        </span>
       </span>
-      <StatusPill status={student.status} />
+
+      {/*
+        The footer, pushed to the bottom so cards of different heights still
+        line their actions up. `mt-auto` rather than a fixed card height: a
+        long name wraps and the card grows instead of clipping a child's name.
+      */}
+      <span className="relative mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-[12px] text-muted-foreground group-hover:text-[var(--ais-color-accent-indigo)]">
+        <span className="inline-flex items-center gap-1.5">
+          <UserRound className="size-3.5" />
+          {t.students.viewProfile}
+        </span>
+        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+      </span>
     </article>
   );
+}
+
+/** The word for a status, falling back to whatever the API sent. */
+function statusLabel(t: Strings, status: string): string {
+  const known = t.students.statuses as Record<string, string | undefined>;
+  return known[status] ?? status;
 }
 
 /** "Aarav Sharma" -> "AS". Shared shape with the header's avatar. */
@@ -689,11 +895,16 @@ export function countLine(
   loaded: Loaded | null,
   page: number,
   lastPage: number,
+  // Taken from the page the server answered with rather than from the screen's
+  // own state: the two are the same until somebody changes the size, and for
+  // the one render between the change and the response they are not - which
+  // is exactly when this line would lie about which students are on screen.
+  size = loaded?.page.pageSize ?? PAGE_SIZE,
 ): string {
   if (!loaded) return t.students.loadingRoll;
   const { items, total } = loaded.page;
   if (total === 0) return t.students.nothingToShow;
-  const from = (page - 1) * PAGE_SIZE + 1;
+  const from = (page - 1) * size + 1;
   const to = from + items.length - 1;
   return lastPage > 1 ? t.students.counted(from, to, total) : t.students.countedAll(total);
 }

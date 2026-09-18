@@ -1,7 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
-import type { AttendanceBatchResult, AttendanceMarkResult, SubmitAttendanceBatch } from './attendance.dto';
+import type {
+  AttendanceBatchResult,
+  AttendanceMarkResult,
+  MarkedStudent,
+  SubmitAttendanceBatch,
+} from './attendance.dto';
 
 interface ResultRow {
   student_id: string;
@@ -41,6 +46,65 @@ export class AttendanceService {
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
   ) {}
+
+  /**
+   * The register as it stands, for one day.
+   *
+   * This did not exist, and its absence was not obvious from the console: the
+   * screen loads a roster, marks everybody present by default, and had no way
+   * to ask what was actually recorded. So a teacher who marked three children
+   * absent on Monday, then opened the register again, was shown forty children
+   * present - and submitting would have overwritten the real marks with the
+   * default. A register you can write and cannot read is worse than one you
+   * cannot write.
+   *
+   * Narrowed by the same scope as everything else: a class teacher gets their
+   * own sections, and a student outside their reach is simply not here.
+   */
+  async forDay(
+    tenantId: string,
+    userId: string,
+    date: string,
+    sectionId?: string,
+  ): Promise<{ date: string; marks: MarkedStudent[] }> {
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+
+    const params: unknown[] = [...filter.params, date];
+    const datePlace = `$${params.length}`;
+    let section = '';
+    if (sectionId) {
+      params.push(sectionId);
+      section = ` AND s.section_id = $${params.length}`;
+    }
+
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const result = await client.query<{
+        student_id: string;
+        state: string;
+        note: string | null;
+        source: string;
+      }>(
+        `SELECT m.student_id, m.state, m.note, m.source
+           FROM attendance_mark m
+           JOIN student s ON s.id = m.student_id
+          WHERE m.attendance_date = ${datePlace}
+            AND ${filter.sql}${section}`,
+        params,
+      );
+      return result.rows;
+    });
+
+    return {
+      date,
+      marks: rows.map((r) => ({
+        studentId: r.student_id,
+        state: r.state,
+        note: r.note,
+        source: r.source,
+      })),
+    };
+  }
 
   async submit(
     tenantId: string,
@@ -88,6 +152,15 @@ export class AttendanceService {
     const states = p(body.marks.map((m) => m.state));
     const clientTimes = p(body.marks.map((m) => m.clientTs));
     const keys = p(body.marks.map((m) => m.idempotencyKey));
+    /*
+     * Absent stays absent, empty clears.
+     *
+     * `undefined` becomes NULL, which the upsert's coalesce reads as "leave
+     * the note alone" - so correcting a state does not wipe the reason. An
+     * empty string is a real value and overwrites, which is how a teacher
+     * deletes a remark they typed by mistake.
+     */
+    const notes = p(body.marks.map((m) => m.note ?? null));
 
     /*
      * One statement, and the shape of it is the point.
@@ -103,8 +176,8 @@ export class AttendanceService {
       WITH incoming AS (
         SELECT * FROM unnest(
           ${studentIds}::uuid[], ${periodIds}::uuid[], ${states}::text[],
-          ${clientTimes}::timestamptz[], ${keys}::text[]
-        ) AS t(student_id, period_id, state, client_ts, idempotency_key)
+          ${clientTimes}::timestamptz[], ${keys}::text[], ${notes}::text[]
+        ) AS t(student_id, period_id, state, client_ts, idempotency_key, note)
       ),
       -- Reach, in the query. A student this person does not reach is simply
       -- not here, and the row count is what tells the caller so.
@@ -129,9 +202,9 @@ export class AttendanceService {
       upserted AS (
         INSERT INTO attendance_mark
           (tenant_id, branch_id, student_id, attendance_date, period_id,
-           state, source, marked_by_user_id, client_ts, idempotency_key)
+           state, source, marked_by_user_id, client_ts, idempotency_key, note)
         SELECT ${tenant}, a.branch_id, a.student_id, ${date}, a.period_id,
-               a.state, ${src}, ${marker}, a.client_ts, a.idempotency_key
+               a.state, ${src}, ${marker}, a.client_ts, a.idempotency_key, a.note
           FROM allowed a
         ON CONFLICT (tenant_id, student_id, attendance_date, period_id) DO UPDATE
           SET state = excluded.state,
@@ -139,7 +212,12 @@ export class AttendanceService {
               marked_by_user_id = excluded.marked_by_user_id,
               client_ts = excluded.client_ts,
               synced_at = now(),
-              idempotency_key = excluded.idempotency_key
+              idempotency_key = excluded.idempotency_key,
+              -- coalesce, not assignment: a submission that carries no note
+              -- is correcting the state, and silently wiping the reason
+              -- somebody typed beside it would be the worse of the two
+              -- surprises. An empty string is how a note is cleared.
+              note = coalesce(excluded.note, attendance_mark.note)
           -- The clause the schema's trigger hints at. Without it a bus feed
           -- syncing after a teacher raises, which is right for a mistake and
           -- wrong for a normal Tuesday.

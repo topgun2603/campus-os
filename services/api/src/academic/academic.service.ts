@@ -1,0 +1,746 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+import type {
+  AcademicClass,
+  AcademicQuery,
+  AcademicSection,
+  AcademicSubject,
+  AcademicYearView,
+  AmendClass,
+  AmendSection,
+  AmendSubject,
+  CreateClass,
+  CreateSection,
+  CreateSubject,
+} from './academic.dto';
+
+interface ClassRow {
+  id: string;
+  name: string;
+  ordinal: number;
+  academic_year: string;
+  branch_id: string;
+  active: boolean;
+}
+
+interface SectionRow {
+  id: string;
+  class_id: string;
+  name: string;
+  room: string | null;
+  capacity: number | null;
+  class_teacher_id: string | null;
+  active: boolean;
+  student_count: string;
+}
+
+interface SubjectRow {
+  id: string;
+  code: string;
+  name: string;
+  ordinal: number;
+  academic_year: string;
+  branch_id: string;
+  active: boolean;
+}
+
+/**
+ * The academic structure a school authors: classes, sections and subjects.
+ *
+ * Deliberately not the same read as ClassesService. That one answers "which
+ * classes hold a child I may see", which is what a filter chip is made of - it
+ * inner-joins student and narrows by the caller's scope, so a class created
+ * thirty seconds ago holds nobody and does not appear. Correct there, useless
+ * here: this is the screen that just created it.
+ *
+ * So this service reads the structure itself and counts students against it
+ * rather than being defined by them. The narrowing that remains is RLS, which
+ * is the floor everywhere and enough here - the structure of the school is not
+ * a secret from anybody who works in it, and the write side is where a
+ * permission actually bites.
+ */
+@Injectable()
+export class AcademicService {
+  constructor(private readonly db: DatabaseService) {}
+
+  // ----------------------------------------------------------------- reading
+
+  async view(tenantId: string, query: AcademicQuery): Promise<AcademicYearView> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const years = await this.yearsOf(client);
+      // The newest year, because that is the one being run. A school opening
+      // this screen in September is not looking at 2019-20.
+      const year = query.academicYear ?? years[0] ?? currentAcademicYear();
+
+      const params: unknown[] = [year];
+      let branch = '';
+      if (query.branchId) {
+        params.push(query.branchId);
+        branch = `AND branch_id = $${params.length}`;
+      }
+
+      const classes = await client.query<ClassRow>(
+        `SELECT id, name, ordinal, academic_year, branch_id, active
+           FROM class
+          WHERE academic_year = $1 ${branch}
+          ORDER BY ordinal, name`,
+        params,
+      );
+
+      const subjects = await client.query<SubjectRow>(
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+           FROM subject
+          WHERE academic_year = $1 ${branch}
+          ORDER BY ordinal, name`,
+        params,
+      );
+
+      const ids = classes.rows.map((row) => row.id);
+
+      /*
+       * A LEFT JOIN, and the count is of enrolled students only.
+       *
+       * Left, because a section with nobody in it is the normal state of a
+       * section somebody just made, and an inner join would hide exactly the
+       * row the reader is looking for. Enrolled only, because a section's
+       * useful number is how many desks are taken - a leaver keeps their
+       * record and their section_id, and counting them would tell a school
+       * that 8-B has fifty-one children in forty chairs.
+       */
+      const sections = ids.length
+        ? await client.query<SectionRow>(
+            `SELECT sec.id, sec.class_id, sec.name, sec.room, sec.capacity,
+                    sec.class_teacher_id, sec.active,
+                    count(s.id) FILTER (WHERE s.status = 'enrolled') AS student_count
+               FROM section sec
+               LEFT JOIN student s ON s.section_id = sec.id
+              WHERE sec.class_id = ANY($1::uuid[])
+              GROUP BY sec.id
+              ORDER BY sec.name`,
+            [ids],
+          )
+        : { rows: [] as SectionRow[] };
+
+      const branches = await client.query<{ id: string; name: string }>(
+        'SELECT id, name FROM branch ORDER BY created_at',
+      );
+
+      const links = subjects.rows.length
+        ? await client.query<{ subject_id: string; class_id: string }>(
+            `SELECT subject_id, class_id FROM class_subject
+              WHERE subject_id = ANY($1::uuid[])`,
+            [subjects.rows.map((row) => row.id)],
+          )
+        : { rows: [] as { subject_id: string; class_id: string }[] };
+
+      const byClass = new Map<string, AcademicSection[]>();
+      for (const row of sections.rows) {
+        const list = byClass.get(row.class_id) ?? [];
+        list.push({
+          id: row.id,
+          name: row.name,
+          room: row.room,
+          capacity: row.capacity,
+          classTeacherId: row.class_teacher_id,
+          active: row.active,
+          studentCount: Number(row.student_count),
+        });
+        byClass.set(row.class_id, list);
+      }
+
+      const bySubject = new Map<string, string[]>();
+      for (const row of links.rows) {
+        const list = bySubject.get(row.subject_id) ?? [];
+        list.push(row.class_id);
+        bySubject.set(row.subject_id, list);
+      }
+
+      return {
+        academicYear: year,
+        branches: branches.rows,
+        years: years.length ? years : [year],
+        classes: classes.rows.map(
+          (row): AcademicClass => ({
+            id: row.id,
+            name: row.name,
+            ordinal: row.ordinal,
+            academicYear: row.academic_year,
+            branchId: row.branch_id,
+            active: row.active,
+            sections: byClass.get(row.id) ?? [],
+          }),
+        ),
+        subjects: subjects.rows.map(
+          (row): AcademicSubject => ({
+            id: row.id,
+            code: row.code,
+            name: row.name,
+            ordinal: row.ordinal,
+            academicYear: row.academic_year,
+            branchId: row.branch_id,
+            active: row.active,
+            classIds: bySubject.get(row.id) ?? [],
+          }),
+        ),
+      };
+    });
+  }
+
+  // ---------------------------------------------------------------- classes
+
+  async createClass(tenantId: string, body: CreateClass): Promise<AcademicYearView> {
+    await this.db.mutate(async (client, audit) => {
+      const branchId = body.branchId ?? (await firstBranch(client));
+      if (!branchId) throw new NotFoundException('This school has no campus to put a class in.');
+
+      /*
+       * The ordinal, when the caller did not choose one.
+       *
+       * Sorting classes by name puts "Grade 10" before "Grade 2" and no school
+       * lists them that way, so the column exists - but asking somebody adding
+       * "Grade 9" to also supply "9" is asking them to do the computer's job.
+       * Next-after-the-last is right nearly always and wrong harmlessly: the
+       * screen can drag it into place.
+       */
+      const ordinal = body.ordinal ?? (await nextOrdinal(client, 'class', body.academicYear, branchId));
+
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4)
+         ON CONFLICT ON CONSTRAINT class_unique_per_year DO NOTHING
+         RETURNING id`,
+        [branchId, body.academicYear, body.name.trim(), ordinal],
+      );
+
+      const created = rows[0];
+      if (!created) {
+        throw new ConflictException(
+          `This campus already has a class called ${body.name.trim()} in ${body.academicYear}.`,
+        );
+      }
+
+      audit({
+        action: 'academic.class_created',
+        entityType: 'class',
+        entityId: created.id,
+        after: { name: body.name.trim(), academicYear: body.academicYear, ordinal, branchId },
+      });
+    });
+
+    return this.view(tenantId, { academicYear: body.academicYear });
+  }
+
+  async amendClass(tenantId: string, id: string, body: AmendClass): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<ClassRow>(
+        client,
+        'SELECT id, name, ordinal, academic_year, branch_id, active FROM class WHERE id = $1',
+        [id],
+        'No such class.',
+      );
+
+      const next = {
+        name: body.name?.trim() ?? before.name,
+        ordinal: body.ordinal ?? before.ordinal,
+        active: body.active ?? before.active,
+      };
+
+      await client.query('UPDATE class SET name = $2, ordinal = $3, active = $4 WHERE id = $1', [
+        id,
+        next.name,
+        next.ordinal,
+        next.active,
+      ]);
+
+      audit({
+        action: next.active === before.active ? 'academic.class_amended' : 'academic.class_retired',
+        entityType: 'class',
+        entityId: id,
+        before: { name: before.name, ordinal: before.ordinal, active: before.active },
+        after: next,
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /**
+   * Deletes a class nothing hangs off.
+   *
+   * A class with sections refuses rather than cascading. The section rows carry
+   * students, rooms and a class teacher, and a settings screen that silently
+   * took fourteen sections and nine hundred placements with one click would be
+   * the single most destructive control in this product. Retiring is the way
+   * to take a class out of circulation; this is for a row typed by mistake.
+   */
+  async deleteClass(tenantId: string, id: string): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<ClassRow>(
+        client,
+        'SELECT id, name, ordinal, academic_year, branch_id, active FROM class WHERE id = $1',
+        [id],
+        'No such class.',
+      );
+
+      const { rows } = await client.query<{ sections: string }>(
+        'SELECT count(*) AS sections FROM section WHERE class_id = $1',
+        [id],
+      );
+      const sections = Number(rows[0]?.sections ?? 0);
+      if (sections > 0) {
+        throw new ConflictException(
+          `${before.name} still has ${sections === 1 ? 'a section' : `${sections} sections`}. ` +
+            'Remove them first, or retire the class to take it out of the pickers and keep its history.',
+        );
+      }
+
+      await client.query('DELETE FROM class WHERE id = $1', [id]);
+
+      audit({
+        action: 'academic.class_deleted',
+        entityType: 'class',
+        entityId: id,
+        before: { name: before.name, academicYear: before.academic_year, ordinal: before.ordinal },
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  // --------------------------------------------------------------- sections
+
+  async createSection(
+    tenantId: string,
+    classId: string,
+    body: CreateSection,
+  ): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const parent = await row<ClassRow>(
+        client,
+        'SELECT id, name, ordinal, academic_year, branch_id, active FROM class WHERE id = $1',
+        [classId],
+        'No such class.',
+      );
+
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO section (tenant_id, class_id, name, room, capacity, class_teacher_id)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
+         ON CONFLICT ON CONSTRAINT section_unique_per_class DO NOTHING
+         RETURNING id`,
+        [
+          classId,
+          body.name.trim(),
+          body.room?.trim() || null,
+          body.capacity ?? null,
+          body.classTeacherId ?? null,
+        ],
+      );
+
+      const created = rows[0];
+      if (!created) {
+        throw new ConflictException(`${parent.name} already has a section ${body.name.trim()}.`);
+      }
+
+      audit({
+        action: 'academic.section_created',
+        entityType: 'section',
+        entityId: created.id,
+        after: { classId, className: parent.name, name: body.name.trim(), room: body.room ?? null },
+      });
+
+      return parent.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  async amendSection(tenantId: string, id: string, body: AmendSection): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<SectionRow & { academic_year: string }>(
+        client,
+        `SELECT sec.id, sec.class_id, sec.name, sec.room, sec.capacity, sec.class_teacher_id,
+                sec.active, '0' AS student_count, c.academic_year
+           FROM section sec JOIN class c ON c.id = sec.class_id
+          WHERE sec.id = $1`,
+        [id],
+        'No such section.',
+      );
+
+      /*
+       * `null` clears a field; absent leaves it alone.
+       *
+       * `?? before` would collapse the two, which is how an "unassign" button
+       * quietly does nothing. `'classTeacherId' in body` looks like the way to
+       * tell them apart and is not: class-transformer builds the DTO with every
+       * declared property present, so `in` is true for a request that never
+       * mentioned the field - and a rename silently unassigned the class
+       * teacher. `undefined` is the only honest test, and it survives the trip
+       * because JSON cannot express it: absent arrives undefined, an explicit
+       * null arrives null.
+       */
+      const keep = <T>(sent: T | null | undefined, held: T | null): T | null =>
+        sent === undefined ? held : sent;
+
+      const next = {
+        name: body.name?.trim() ?? before.name,
+        room: body.room === undefined ? before.room : body.room?.trim() || null,
+        capacity: keep(body.capacity, before.capacity),
+        classTeacherId: keep(body.classTeacherId, before.class_teacher_id),
+        active: body.active ?? before.active,
+      };
+
+      await client.query(
+        `UPDATE section
+            SET name = $2, room = $3, capacity = $4, class_teacher_id = $5, active = $6
+          WHERE id = $1`,
+        [id, next.name, next.room, next.capacity, next.classTeacherId, next.active],
+      );
+
+      audit({
+        action:
+          next.active === before.active ? 'academic.section_amended' : 'academic.section_retired',
+        entityType: 'section',
+        entityId: id,
+        before: {
+          name: before.name,
+          room: before.room,
+          capacity: before.capacity,
+          classTeacherId: before.class_teacher_id,
+          active: before.active,
+        },
+        after: next,
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /** Deletes a section nobody sits in. One that holds students refuses. */
+  async deleteSection(tenantId: string, id: string): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<{
+        id: string;
+        name: string;
+        class_id: string;
+        academic_year: string;
+        class_name: string;
+      }>(
+        client,
+        `SELECT sec.id, sec.name, sec.class_id, c.academic_year, c.name AS class_name
+           FROM section sec JOIN class c ON c.id = sec.class_id
+          WHERE sec.id = $1`,
+        [id],
+        'No such section.',
+      );
+
+      /*
+       * Every student, not only the enrolled ones.
+       *
+       * The count on screen is of enrolled children, because that is how full
+       * the room is. This count is different on purpose: a leaver's record
+       * still points at this section_id, and deleting the row underneath them
+       * would strand the record even though nobody sits there. ON DELETE
+       * RESTRICT would catch it as a 500; saying so is better.
+       */
+      const { rows } = await client.query<{ students: string }>(
+        'SELECT count(*) AS students FROM student WHERE section_id = $1',
+        [id],
+      );
+      const students = Number(rows[0]?.students ?? 0);
+      if (students > 0) {
+        throw new ConflictException(
+          `${before.class_name} ${before.name} still holds ${students === 1 ? 'a student record' : `${students} student records`}. ` +
+            'Move them to another section first, or retire this one.',
+        );
+      }
+
+      await client.query('DELETE FROM section WHERE id = $1', [id]);
+
+      audit({
+        action: 'academic.section_deleted',
+        entityType: 'section',
+        entityId: id,
+        before: { name: before.name, className: before.class_name, classId: before.class_id },
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  // --------------------------------------------------------------- subjects
+
+  async createSubject(tenantId: string, body: CreateSubject): Promise<AcademicYearView> {
+    await this.db.mutate(async (client, audit) => {
+      const branchId = body.branchId ?? (await firstBranch(client));
+      if (!branchId) throw new NotFoundException('This school has no campus to put a subject in.');
+
+      const ordinal =
+        body.ordinal ?? (await nextOrdinal(client, 'subject', body.academicYear, branchId));
+      // Upper case, because a code is printed and "math", "Math" and "MATH"
+      // are one subject that the unique constraint would happily store three
+      // times.
+      const code = body.code.trim().toUpperCase();
+
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
+         ON CONFLICT ON CONSTRAINT subject_unique_per_year DO NOTHING
+         RETURNING id`,
+        [branchId, body.academicYear, code, body.name.trim(), ordinal],
+      );
+
+      const created = rows[0];
+      if (!created) {
+        throw new ConflictException(
+          `This campus already has a subject coded ${code} in ${body.academicYear}.`,
+        );
+      }
+
+      audit({
+        action: 'academic.subject_created',
+        entityType: 'subject',
+        entityId: created.id,
+        after: { code, name: body.name.trim(), academicYear: body.academicYear, branchId },
+      });
+    });
+
+    return this.view(tenantId, { academicYear: body.academicYear });
+  }
+
+  async amendSubject(tenantId: string, id: string, body: AmendSubject): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<SubjectRow>(
+        client,
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+           FROM subject WHERE id = $1`,
+        [id],
+        'No such subject.',
+      );
+
+      const next = {
+        code: body.code?.trim().toUpperCase() ?? before.code,
+        name: body.name?.trim() ?? before.name,
+        ordinal: body.ordinal ?? before.ordinal,
+        active: body.active ?? before.active,
+      };
+
+      await client.query(
+        'UPDATE subject SET code = $2, name = $3, ordinal = $4, active = $5 WHERE id = $1',
+        [id, next.code, next.name, next.ordinal, next.active],
+      );
+
+      audit({
+        action:
+          next.active === before.active ? 'academic.subject_amended' : 'academic.subject_retired',
+        entityType: 'subject',
+        entityId: id,
+        before: {
+          code: before.code,
+          name: before.name,
+          ordinal: before.ordinal,
+          active: before.active,
+        },
+        after: next,
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /** Deletes a subject no class takes. One that is taught refuses. */
+  async deleteSubject(tenantId: string, id: string): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const before = await row<SubjectRow>(
+        client,
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+           FROM subject WHERE id = $1`,
+        [id],
+        'No such subject.',
+      );
+
+      const { rows } = await client.query<{ classes: string }>(
+        'SELECT count(*) AS classes FROM class_subject WHERE subject_id = $1',
+        [id],
+      );
+      const classes = Number(rows[0]?.classes ?? 0);
+      if (classes > 0) {
+        throw new ConflictException(
+          `${before.name} is taught to ${classes === 1 ? 'a class' : `${classes} classes`}. ` +
+            'Take it off them first, or retire it.',
+        );
+      }
+
+      await client.query('DELETE FROM subject WHERE id = $1', [id]);
+
+      audit({
+        action: 'academic.subject_deleted',
+        entityType: 'subject',
+        entityId: id,
+        before: { code: before.code, name: before.name, academicYear: before.academic_year },
+      });
+
+      return before.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  /**
+   * Which classes take a subject, replaced whole.
+   *
+   * Delete-then-insert rather than a diff, inside one transaction. The set is a
+   * dozen rows and the diff would be more code to read for no measurable gain;
+   * `periods_per_week` is the only thing a rewrite would lose, and nothing sets
+   * it yet - when the timetable does, this becomes a diff and the comment
+   * should go with it.
+   */
+  async setSubjectClasses(
+    tenantId: string,
+    id: string,
+    classIds: string[],
+  ): Promise<AcademicYearView> {
+    const year = await this.db.mutate(async (client, audit) => {
+      const subject = await row<SubjectRow>(
+        client,
+        `SELECT id, code, name, ordinal, academic_year, branch_id, active
+           FROM subject WHERE id = $1`,
+        [id],
+        'No such subject.',
+      );
+
+      const wanted = [...new Set(classIds)];
+
+      /*
+       * The classes must be in the same year as the subject.
+       *
+       * Otherwise this screen would happily record that 2019-20's Grade 8 takes
+       * next year's Physics, and the timetable would read it. RLS already keeps
+       * it inside the school; the year is the narrowing RLS cannot do.
+       */
+      if (wanted.length) {
+        const { rows } = await client.query<{ id: string }>(
+          'SELECT id FROM class WHERE id = ANY($1::uuid[]) AND academic_year = $2',
+          [wanted, subject.academic_year],
+        );
+        if (rows.length !== wanted.length) {
+          throw new ConflictException(
+            `Those classes are not all in ${subject.academic_year}, which is the year ${subject.name} belongs to.`,
+          );
+        }
+      }
+
+      const { rows: had } = await client.query<{ class_id: string }>(
+        'SELECT class_id FROM class_subject WHERE subject_id = $1',
+        [id],
+      );
+
+      await client.query('DELETE FROM class_subject WHERE subject_id = $1', [id]);
+      if (wanted.length) {
+        await client.query(
+          `INSERT INTO class_subject (tenant_id, class_id, subject_id)
+           SELECT app_current_tenant_id(), c, $1 FROM unnest($2::uuid[]) AS c`,
+          [id, wanted],
+        );
+      }
+
+      audit({
+        action: 'academic.subject_classes_set',
+        entityType: 'subject',
+        entityId: id,
+        before: { classIds: had.map((r) => r.class_id) },
+        after: { classIds: wanted },
+      });
+
+      return subject.academic_year;
+    });
+
+    return this.view(tenantId, { academicYear: year });
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  private async yearsOf(client: PoolClient): Promise<string[]> {
+    const { rows } = await client.query<{ academic_year: string }>(
+      `SELECT academic_year FROM class
+        UNION
+       SELECT academic_year FROM subject
+        ORDER BY academic_year DESC`,
+    );
+    return rows.map((row) => row.academic_year);
+  }
+}
+
+/**
+ * The school's first campus.
+ *
+ * Most schools have exactly one, and making the form ask which of one is the
+ * sort of question that teaches people to stop reading forms. Named `created_at`
+ * order so the answer is stable rather than whatever the planner returns.
+ */
+async function firstBranch(client: PoolClient): Promise<string | null> {
+  const { rows } = await client.query<{ id: string }>(
+    'SELECT id FROM branch ORDER BY created_at LIMIT 1',
+  );
+  return rows[0]?.id ?? null;
+}
+
+async function nextOrdinal(
+  client: PoolClient,
+  table: 'class' | 'subject',
+  academicYear: string,
+  branchId: string,
+): Promise<number> {
+  // The table name is not a parameter and cannot be: it is one of two literals
+  // chosen by this module, never by a caller.
+  const { rows } = await client.query<{ next: number }>(
+    `SELECT coalesce(max(ordinal), -1) + 1 AS next FROM ${table}
+      WHERE academic_year = $1 AND branch_id = $2`,
+    [academicYear, branchId],
+  );
+  return rows[0]?.next ?? 0;
+}
+
+/**
+ * One row, or a 404 in the school's own words.
+ *
+ * Zero rows is the answer for another school's id as well as for one that does
+ * not exist, and the two must look identical from outside - a 404 that became a
+ * 403 for the second case would confirm the id exists somewhere.
+ */
+async function row<T extends object>(
+  client: PoolClient,
+  sql: string,
+  params: unknown[],
+  missing: string,
+): Promise<T> {
+  const { rows } = await client.query<T>(sql, params);
+  const first = rows[0];
+  if (!first) throw new NotFoundException(missing);
+  return first;
+}
+
+/**
+ * The year an Indian school is in today.
+ *
+ * Only reached by a school with nothing on record at all - every other call
+ * takes the newest year it actually has. The session runs April to March, so
+ * anything before April belongs to the year that started last April.
+ */
+function currentAcademicYear(now = new Date()): string {
+  const month = now.getUTCMonth(); // 0 = January
+  const start = month >= 3 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+export { currentAcademicYear };

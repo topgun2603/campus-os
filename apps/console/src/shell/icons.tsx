@@ -163,6 +163,23 @@ const PATHS = {
       <path d="m9.2 12.2 2 2 3.6-3.6" />
     </>
   ),
+  /*
+   * A building with its rooms marked out.
+   *
+   * Not the open book that Learning uses, and not the calendar that Attendance
+   * uses: this screen is not about what is taught or when, it is about the
+   * shape of the school - which classes exist, how they divide into sections.
+   * The row of openings along the front is the part that carries "rooms rather
+   * than one hall", and it is what keeps this distinguishable from Governance's
+   * shield at 20px.
+   */
+  academic: (
+    <>
+      <path d="M12 3.4 3.6 7.6h16.8L12 3.4Z" />
+      <path d="M5.2 7.6v10.8M9.7 7.6v10.8M14.3 7.6v10.8M18.8 7.6v10.8" />
+      <path d="M3.2 18.4h17.6M4.6 20.8h14.8" />
+    </>
+  ),
 } as const;
 
 /**

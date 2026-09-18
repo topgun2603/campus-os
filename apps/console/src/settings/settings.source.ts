@@ -28,6 +28,15 @@ export interface SettingsSource {
   saveOptions(key: string, options: OptionDraft[]): Promise<LookupList>;
   createList(body: { key: string; name: string; description?: string }): Promise<LookupList>;
   deleteList(key: string): Promise<void>;
+  /**
+   * Removes one option for good.
+   *
+   * Separate from `saveOptions`, which retires anything left out. That is the
+   * ordinary way to take an option out of a dropdown and it keeps every record
+   * readable; this is the escape hatch for a row typed by mistake, and it
+   * cannot be undone.
+   */
+  deleteOption(key: string, optionId: string): Promise<LookupList>;
 }
 
 export function apiSettingsSource(client: ApiClient): SettingsSource {
@@ -68,6 +77,14 @@ export function apiSettingsSource(client: ApiClient): SettingsSource {
 
     async createList(body) {
       const result = await client.POST('/v1/settings/lists', { body: body as never });
+      if (!result.data) throw new SettingsError(result.response.status, messageFrom(result.error));
+      return result.data;
+    },
+
+    async deleteOption(key, optionId) {
+      const result = await client.DELETE('/v1/settings/lists/{key}/options/{id}', {
+        params: { path: { key, id: optionId } },
+      });
       if (!result.data) throw new SettingsError(result.response.status, messageFrom(result.error));
       return result.data;
     },

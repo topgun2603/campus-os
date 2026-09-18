@@ -238,6 +238,51 @@ export class SettingsService {
     return this.byKey(tenantId, key);
   }
 
+  /**
+   * Removes one option for good.
+   *
+   * Retiring is the ordinary way to take an option out of a dropdown, and it
+   * is what `replaceOptions` does to anything left out of a save: the option
+   * stops being offered and every record that holds its value keeps reading
+   * correctly. This is the other thing - for a row typed by mistake, or one
+   * that was never used - and it is genuinely irreversible.
+   *
+   * What it cannot do is tell you whether the value is in use. Records point
+   * at these by VALUE and not by foreign key - `student.gender` holds 'male',
+   * not an id - which is deliberate: it is what lets a school rename an option
+   * without rewriting every row that holds it. The cost of that choice is
+   * exactly here, so the caller is told plainly rather than reassured.
+   */
+  async deleteOption(tenantId: string, key: string, optionId: string): Promise<LookupList> {
+    const list = await this.listRow(tenantId, key);
+
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ value: string; label: string }>(
+        'SELECT value, label FROM lookup_option WHERE id = $1 AND list_id = $2',
+        [optionId, list.id],
+      );
+      const option = rows[0];
+      // Zero rows is the answer for another school's option as well as for one
+      // that does not exist, and the two must look the same from outside.
+      if (!option) throw new NotFoundException('No such option in this list.');
+
+      await client.query('DELETE FROM lookup_option WHERE id = $1', [optionId]);
+
+      audit({
+        action: 'settings.option_deleted',
+        entityType: 'lookup_list',
+        entityId: list.id,
+        // The value is recorded because it is the only thing left of it: a
+        // record still holding this value is now unexplainable without the
+        // trail, and "which option was 'obc' again" is a question somebody
+        // will eventually ask.
+        before: { key, value: option.value, label: option.label },
+      });
+    });
+
+    return this.byKey(tenantId, key);
+  }
+
   /** Deletes a school's own list. A system list is refused: screens name it. */
   async deleteList(tenantId: string, key: string): Promise<void> {
     const list = await this.listRow(tenantId, key);

@@ -136,6 +136,14 @@ export interface DataTableProps<T extends RowData> {
    * one.
    */
   card?: (row: T) => ReactNode;
+  /**
+   * A control that sits on the card without being inside its button.
+   *
+   * Rendered as a sibling and positioned over the card's top-right corner,
+   * because a button nested in a button is invalid HTML and the browser
+   * silently splits the outer one in two.
+   */
+  cardAction?: (row: T) => ReactNode;
 }
 
 export function DataTable<T extends RowData>({
@@ -148,6 +156,7 @@ export function DataTable<T extends RowData>({
   view = 'table',
   card,
   rowTone,
+  cardAction,
 }: DataTableProps<T>) {
   /*
    * Always given, never spread conditionally.
@@ -208,6 +217,19 @@ export function DataTable<T extends RowData>({
               ) : (
                 card(row.original)
               )}
+              {/*
+                The card's own action, as a SIBLING of the card button rather
+                than a child of it.
+
+                A button inside a button is invalid HTML: the browser closes
+                the outer one at the inner tag, so the card splits into two
+                elements and the second half stops being clickable. Overlaying
+                it keeps both as real buttons - the card reachable by keyboard
+                as one target, the action as the next.
+              */}
+              {cardAction ? (
+                <span className="cards-item-action">{cardAction(row.original)}</span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -406,14 +428,6 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
 
   return (
     <nav className="table-pager" aria-label="Pages">
-      <button
-        type="button"
-        className="table-step"
-        onClick={() => pager.onPage(pager.page - 1)}
-        disabled={pager.page <= 1}
-      >
-        ‹ Previous
-      </button>
       {/*
         The count is of everything that matches, not of what fitted here. The
         server does the filtering, so this is the honest number - and it is the
@@ -424,16 +438,60 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
           ? 'Nothing to show'
           : everything
             ? `All ${pager.total}`
-            : `${from}–${to} of ${pager.total}`}
+            : `Showing ${from}–${to} of ${pager.total}`}
       </span>
-      <button
-        type="button"
-        className="table-step"
-        onClick={() => pager.onPage(pager.page + 1)}
-        disabled={pager.page >= last}
-      >
-        Next ›
-      </button>
+
+      <span className="table-pages">
+        <button
+          type="button"
+          className="table-arrow-step"
+          onClick={() => pager.onPage(pager.page - 1)}
+          disabled={pager.page <= 1}
+          aria-label="Previous page"
+        >
+          ‹
+        </button>
+
+        {/*
+          Numbered pages, with gaps.
+
+          Two steppers alone tell a reader they are somewhere in a list and
+          nothing else - not how far in, not how far is left, and there is no
+          way to get to page nine except by pressing Next eight times. Numbers
+          answer all three, and the window keeps the row a fixed width however
+          many pages there are.
+        */}
+        {pageWindow(pager.page, last).map((entry, index) =>
+          entry === null ? (
+            // A gap, not a button. It is the only thing here that is not
+            // somewhere you can go.
+            <span key={`gap-${index}`} className="table-gap" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button
+              key={entry}
+              type="button"
+              className={entry === pager.page ? 'table-page table-page--on' : 'table-page'}
+              onClick={() => pager.onPage(entry)}
+              aria-label={`Page ${entry}`}
+              aria-current={entry === pager.page ? 'page' : undefined}
+            >
+              {entry}
+            </button>
+          ),
+        )}
+
+        <button
+          type="button"
+          className="table-arrow-step"
+          onClick={() => pager.onPage(pager.page + 1)}
+          disabled={pager.page >= last}
+          aria-label="Next page"
+        >
+          ›
+        </button>
+      </span>
 
       {pager.onPageSize ? (
         <PageSize
@@ -444,6 +502,41 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
       ) : null}
     </nav>
   );
+}
+
+/**
+ * Which page numbers to draw, and where the gaps go.
+ *
+ * Always the first and the last, always the current with one either side, and
+ * an ellipsis for whatever is skipped. That gives a row of a fixed width - at
+ * most seven entries - whether the list has four pages or four hundred, so the
+ * pager does not reflow as somebody moves through it.
+ *
+ * `null` is a gap. A number that is not adjacent to its neighbour would be a
+ * lie about what pressing it does.
+ */
+export function pageWindow(page: number, last: number): (number | null)[] {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+
+  const wanted = new Set([1, last, page, page - 1, page + 1]);
+  // Near either end the window would otherwise collapse to four entries and
+  // the row would visibly shrink; these keep it the same width throughout.
+  if (page <= 3) [2, 3, 4].forEach((n) => wanted.add(n));
+  if (page >= last - 2) [last - 3, last - 2, last - 1].forEach((n) => wanted.add(n));
+
+  const pages = [...wanted].filter((n) => n >= 1 && n <= last).sort((a, b) => a - b);
+
+  const out: (number | null)[] = [];
+  let previous = 0;
+  for (const n of pages) {
+    // A gap of exactly one is drawn as the number itself: "… 5 …" is wider
+    // than the page it hides.
+    if (n - previous === 2) out.push(previous + 1);
+    else if (n - previous > 2) out.push(null);
+    out.push(n);
+    previous = n;
+  }
+  return out;
 }
 
 /**
@@ -465,7 +558,7 @@ function PageSize({
 }) {
   return (
     <label className="table-size">
-      <span className="ais-type-meta">Show</span>
+      <span className="ais-type-meta">Rows per page</span>
       <select
         className="table-size-select ais-type-meta"
         value={value}

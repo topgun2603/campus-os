@@ -56,6 +56,64 @@ export class AttendanceMarkInput {
   @IsString()
   @MaxLength(200)
   idempotencyKey!: string;
+
+  @ApiPropertyOptional({
+    example: 'Sick — parent telephoned',
+    description:
+      "Why the mark is what it is, in the teacher's words. Absent leaves whatever note the " +
+      'row already had, so a correction to the state alone does not silently erase the ' +
+      'reason somebody typed beside it. An empty string clears it.',
+  })
+  @IsOptional()
+  @IsString()
+  // The same 280 the CHECK constraint enforces, so a refusal is a message
+  // about the field rather than a constraint name.
+  @MaxLength(280)
+  note?: string;
+}
+
+export class DayRegisterQuery {
+  @ApiProperty({ example: '2026-09-18', format: 'date', description: 'The day to read.' })
+  @IsISO8601()
+  date!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'One section. Omitted, every student this person reaches.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+}
+
+/** One student's mark as it stands, for the register to open onto. */
+export class MarkedStudent {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({ enum: STATES })
+  state!: string;
+
+  @ApiPropertyOptional({ description: 'The remark beside the mark, or null.' })
+  note?: string | null;
+
+  @ApiProperty({
+    description: 'Who recorded it. A bus feed and a teacher are not the same authority.',
+  })
+  source!: string;
+}
+
+export class DayRegister {
+  @ApiProperty({ example: '2026-09-18', format: 'date' })
+  date!: string;
+
+  @ApiProperty({
+    type: [MarkedStudent],
+    description:
+      'Only students with a mark. A student absent from this list has not been marked, which ' +
+      'is a different fact from being marked present.',
+  })
+  marks!: MarkedStudent[];
 }
 
 export class SubmitAttendanceBatch {

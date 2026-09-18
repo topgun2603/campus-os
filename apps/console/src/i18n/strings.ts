@@ -122,11 +122,21 @@ export interface Strings {
     colStudent: string;
     colClass: string;
     colStatus: string;
+    colActions: string;
+    /** The card's footer link. The row's equivalent is the click itself. */
+    viewProfile: string;
+    /** The row's overflow button. Named, because an icon alone is not a label. */
+    moreFor: (name: string) => string;
     notPlaced: string;
     /** The per-row button. Short: it sits in a table cell. */
     edit: string;
     addTitle: string;
     editTitle: string;
+    /** One line under the dialog title, saying what the form does. */
+    addLead: string;
+    editLead: string;
+    changePhoto: string;
+    addPhoto: string;
     editStudent: (name: string) => string;
     fieldName: string;
     fieldAdmissionNo: string;
@@ -183,6 +193,98 @@ export interface Strings {
     saving: string;
     saved: string;
     saveFailed: string;
+    loadFailed: string;
+    /** The school's colour. S1-WEB-28. */
+    accentTitle: string;
+    accentLead: string;
+    systemCode: string;
+    status: string;
+    actions: string;
+    active: string;
+    reorder: string;
+    addTo: (list: string) => string;
+    editOption: (label: string) => string;
+    retireOption: (label: string) => string;
+    restoreOption: (label: string) => string;
+    /** The drag handle. Says how to use it, since an icon cannot. */
+    dragOption: (label: string) => string;
+    newOption: string;
+    /** Deleting a list the school added. The only irreversible thing here. */
+    deleteList: (name: string) => string;
+    deleteTitle: string;
+    deleteBody: (name: string) => string;
+    typeToConfirm: (name: string) => string;
+    deleteConfirm: string;
+    deleteFailed: string;
+    /** Deleting one option, as opposed to retiring it. */
+    deleteOption: (label: string) => string;
+    deleteOptionTitle: string;
+    deleteOptionBody: (label: string) => string;
+    deleteOptionConfirm: string;
+  };
+  /**
+   * Classes, sections and subjects: the structure a school authors. S1-WEB-24.
+   *
+   * Its own block rather than more keys under `settings`, because none of it is
+   * about a lookup list and a reader of this file should not have to work out
+   * which half of `settings` a key belongs to.
+   */
+  academic: {
+    title: string;
+    lead: string;
+    year: string;
+    /** Only drawn where a school has more than one. */
+    campus: string;
+    classes: string;
+    sections: string;
+    subjects: string;
+    addClass: string;
+    className: string;
+    classHint: string;
+    addSection: string;
+    sectionName: string;
+    sectionHint: string;
+    room: string;
+    capacity: string;
+    noCapacity: string;
+    addSubject: string;
+    subjectCode: string;
+    subjectCodeHint: string;
+    subjectName: string;
+    taughtTo: string;
+    taughtToNobody: string;
+    classCount: (n: number) => string;
+    subjectCount: (n: number) => string;
+    sectionCount: (n: number) => string;
+    studentCount: (n: number) => string;
+    seats: (taken: number, capacity: number) => string;
+    pickClass: string;
+    noClasses: string;
+    noClassesLead: string;
+    noSections: string;
+    noSubjects: string;
+    noSubjectsLead: string;
+    retire: string;
+    restore: string;
+    retired: string;
+    rename: string;
+    save: string;
+    cancel: string;
+    saving: string;
+    deleteClass: (name: string) => string;
+    deleteClassTitle: string;
+    deleteClassBody: (name: string) => string;
+    deleteClassConfirm: string;
+    deleteSection: (name: string) => string;
+    deleteSectionTitle: string;
+    deleteSectionBody: (name: string) => string;
+    deleteSectionConfirm: string;
+    deleteSubject: (name: string) => string;
+    deleteSubjectTitle: string;
+    deleteSubjectBody: (name: string) => string;
+    deleteSubjectConfirm: string;
+    typeToConfirm: (name: string) => string;
+    readOnly: string;
     loadFailed: string;
   };
   certificates: {
@@ -305,6 +407,61 @@ export interface Strings {
     search: string;
     stripLabel: string;
     everyStage: string;
+    /** The tiles, the lead and the getting-started panel. S1-WEB-26. */
+    lead: string;
+    newApplication: string;
+    everyStageNote: string;
+    stageNotes: Record<string, string>;
+    applications: string;
+    applicationsLead: string;
+    viewAll: string;
+    noneYet: string;
+    noneYetLead: string;
+    addFirst: string;
+    startedTitle: string;
+    startedLead: string;
+    step1: string;
+    step1Detail: string;
+    step2: string;
+    step2Detail: string;
+    step3: string;
+    step3Detail: string;
+    step4: string;
+    step4Detail: string;
+    /** The new-application form. S1-WEB-29. */
+    newTitle: string;
+    newLead: string;
+    theChild: string;
+    theGuardian: string;
+    theApplication: string;
+    childName: string;
+    dob: string;
+    gender: string;
+    choose: string;
+    seekingClass: string;
+    seekingHint: string;
+    notDecided: string;
+    campus: string;
+    guardianName: string;
+    guardianPhone: string;
+    phoneHint: string;
+    guardianEmail: string;
+    /**
+     * The form's label for where a family came from.
+     *
+     * `source` was already taken by the detail panel's "Came from", which
+     * labels the same idea in the other direction - reading a record rather
+     * than filling one in. One key cannot be both sentences.
+     */
+    sourceLabel: string;
+    sources: Record<'walk_in' | 'phone' | 'website' | 'referral' | 'event', string>;
+    startAt: string;
+    startHint: string;
+    stages: Record<'enquiry' | 'applied', string>;
+    notes: string;
+    createIt: string;
+    creating: string;
+    createFailed: string;
     listLabel: string;
     colApplicant: string;
     colSeeking: string;
@@ -415,6 +572,30 @@ export interface Strings {
     notYours: string;
     notBought: string;
     notBuilt: (item: string) => string;
+    /** The hero, the panels and the quick actions. S1-WEB-25. */
+    welcomeBack: string;
+    tagline: string;
+    quote: string;
+    liveAttendance: string;
+    markAttendance: string;
+    noRegistersLead: string;
+    quickActions: string;
+    addStudent: string;
+    addStudentWhy: string;
+    addStaff: string;
+    addStaffWhy: string;
+    generateReport: string;
+    generateReportWhy: string;
+    schoolSettings: string;
+    schoolSettingsWhy: string;
+    announcements: string;
+    noAnnouncements: string;
+    noAnnouncementsLead: string;
+    createAnnouncement: string;
+    viewAll: string;
+    recentActivity: string;
+    noActivity: string;
+    noActivityLead: string;
   };
   register: {
     title: string;
@@ -440,6 +621,24 @@ export interface Strings {
     /** The three marks as words, keyed by the state. */
     stateName: Record<string, string>;
     showEveryone: string;
+    /** The header and the four tiles. S1-WEB-27. */
+    lead: string;
+    take: string;
+    presentLabel: string;
+    absentLabel: string;
+    lateLabel: string;
+    totalLabel: string;
+    rateNote: (rate: number) => string;
+    ofRoll: (percent: number) => string;
+    forSelection: string;
+    colAdmission: string;
+    colClass: string;
+    colStatus: string;
+    colRemarks: string;
+    notPlaced: string;
+    addRemark: string;
+    remarkFor: (name: string) => string;
+    remarkSaved: string;
     noneMatch: string;
     sendingAll: (n: number) => string;
   };
@@ -605,10 +804,17 @@ const en: Strings = {
     colStudent: 'Student',
     colClass: 'Class',
     colStatus: 'Status',
+    colActions: 'Actions',
+    viewProfile: 'View profile',
+    moreFor: (name) => `More for ${name}`,
     notPlaced: 'Not placed yet',
     edit: 'Edit',
     addTitle: 'Admit a student',
     editTitle: 'Correct this record',
+    addLead: 'The register beside the admissions pipeline. A school moving in has a roll already.',
+    editLead: 'Anything you leave alone stays as it is.',
+    changePhoto: 'Change photograph',
+    addPhoto: 'Add a photograph',
     editStudent: (name) => `Edit ${name}`,
     fieldName: 'Full name',
     fieldAdmissionNo: 'Admission number',
@@ -672,6 +878,94 @@ const en: Strings = {
     saved: 'Saved',
     saveFailed: 'That did not save.',
     loadFailed: 'The settings could not be loaded.',
+    systemCode: 'System code',
+    status: 'Status',
+    actions: 'Actions',
+    active: 'Active',
+    reorder: 'Reorder',
+    addTo: (list) => `Add ${list}`,
+    editOption: (label) => `Rename ${label}`,
+    retireOption: (label) => `Retire ${label}`,
+    restoreOption: (label) => `Restore ${label}`,
+    dragOption: (label) => `Reorder ${label}. Press space to lift, arrows to move, space to drop.`,
+    newOption: 'this option',
+    deleteList: (name) => `Delete the ${name} list`,
+    deleteTitle: 'Delete this list',
+    deleteBody: (name) =>
+      `“${name}” and all of its options are removed for good. Records that already hold one of its values keep the value, but nothing will show a label for it again.`,
+    typeToConfirm: (name) => `Type “${name}” to confirm`,
+    deleteConfirm: 'Delete list',
+    deleteFailed: 'That could not be deleted.',
+    deleteOption: (label) => `Delete ${label} for good`,
+    deleteOptionTitle: 'Delete this option',
+    deleteOptionBody: (label) =>
+      `“${label}” is removed for good. Retiring it instead takes it out of the dropdown and keeps every record that holds it readable — this does not. Any record still holding this value will show the raw code afterwards.`,
+    deleteOptionConfirm: 'Delete option',
+    accentTitle: 'School colour',
+    accentLead:
+      'Used for buttons, links and the nav rail, for everybody at this school. Light and dark stay each reader’s own choice.',
+  },
+  academic: {
+    title: 'Academic',
+    lead: 'Your classes, their sections and the subjects they take. A class belongs to one academic year — next year’s Grade 8 is a different set of children, not this row edited.',
+    year: 'Academic year',
+    campus: 'Campus',
+    classes: 'Classes',
+    sections: 'Sections',
+    subjects: 'Subjects',
+    addClass: 'Add a class',
+    className: 'Class name',
+    classHint: 'Whatever your school calls it: Grade 8, VIII, Std 8.',
+    addSection: 'Add a section',
+    sectionName: 'Section',
+    sectionHint: 'A, B, Rose — whatever is written on the door.',
+    room: 'Room',
+    capacity: 'Seats',
+    noCapacity: 'Not capped',
+    addSubject: 'Add a subject',
+    subjectCode: 'Code',
+    subjectCodeHint: 'What gets printed where the full name will not fit: MATH, SCI-8.',
+    subjectName: 'Subject',
+    taughtTo: 'Taught to',
+    taughtToNobody: 'No class yet',
+    classCount: (n) => (n === 1 ? '1 class' : `${n} classes`),
+    subjectCount: (n) => (n === 1 ? '1 subject' : `${n} subjects`),
+    sectionCount: (n) => (n === 1 ? '1 section' : `${n} sections`),
+    studentCount: (n) => (n === 1 ? '1 student' : `${n} students`),
+    seats: (taken, capacity) => `${taken} of ${capacity} seats`,
+    pickClass: 'Choose a class to see its sections.',
+    noClasses: 'No classes yet',
+    noClassesLead:
+      'Add the classes your school runs this year. Sections, subjects and every class filter in the console read from here.',
+    noSections: 'No sections in this class yet.',
+    noSubjects: 'No subjects yet',
+    noSubjectsLead:
+      'Add the subjects taught this year, then tick which classes take each one.',
+    retire: 'Retire',
+    restore: 'Restore',
+    retired: 'Retired',
+    rename: 'Rename',
+    save: 'Save',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    deleteClass: (name) => `Delete ${name}`,
+    deleteClassTitle: 'Delete this class',
+    deleteClassBody: (name) =>
+      `“${name}” is removed for good. This only works while the class has no sections — retiring it instead takes it out of every picker and keeps its history.`,
+    deleteClassConfirm: 'Delete class',
+    deleteSection: (name) => `Delete ${name}`,
+    deleteSectionTitle: 'Delete this section',
+    deleteSectionBody: (name) =>
+      `“${name}” is removed for good. This only works while no student record names it — including a leaver’s, which keeps the section they left.`,
+    deleteSectionConfirm: 'Delete section',
+    deleteSubject: (name) => `Delete ${name}`,
+    deleteSubjectTitle: 'Delete this subject',
+    deleteSubjectBody: (name) =>
+      `“${name}” is removed for good. This only works while no class takes it — retiring it instead keeps every timetable and mark sheet readable.`,
+    deleteSubjectConfirm: 'Delete subject',
+    typeToConfirm: (name) => `Type “${name}” to confirm`,
+    readOnly: 'You can read the school’s classes and subjects here. Changing them is the principal’s.',
+    loadFailed: 'The academic settings could not be loaded.',
   },
   certificates: {
     title: 'Certificates',
@@ -808,6 +1102,68 @@ const en: Strings = {
     search: 'Name, reference or phone',
     stripLabel: 'Filter by stage',
     everyStage: 'Every stage',
+    lead: 'Manage applications, track progress and onboard new students',
+    newApplication: 'New application',
+    everyStageNote: 'Total applications',
+    stageNotes: {
+      enquiry: 'Initial interest',
+      applied: 'Applications received',
+      assessment: 'Under review',
+      waitlisted: 'On hold',
+      offered: 'Offer letters sent',
+      accepted: 'Confirmed admissions',
+      enrolled: 'Completed',
+      rejected: 'Not selected',
+      withdrawn: 'Cancelled by applicant',
+    },
+    applications: 'Applications',
+    applicationsLead: 'Recent applications in the admission funnel',
+    viewAll: 'View all',
+    noneYet: 'No applications yet',
+    noneYetLead: 'They appear here once parents start submitting.',
+    addFirst: 'Add your first application',
+    startedTitle: 'Get started with admissions',
+    startedLead: "Here's what you can do next",
+    step1: 'Share the admission form',
+    step1Detail: 'Publish the form link on your website, or send it to parents.',
+    step2: 'Review applications',
+    step2Detail: 'Assess applicants and move them through the stages.',
+    step3: 'Send offers',
+    step3Detail: 'Issue offer letters to the candidates you select.',
+    step4: 'Complete enrolment',
+    step4Detail: 'Confirm admissions and move the students onto the roll.',
+    newTitle: 'New application',
+    newLead: 'For a family who telephoned, walked in, or sent a form. The website form writes to the same place.',
+    theChild: 'The child',
+    theGuardian: 'The guardian',
+    theApplication: 'The application',
+    childName: 'Full name',
+    dob: 'Date of birth',
+    gender: 'Gender',
+    choose: 'Choose',
+    seekingClass: 'Applying for',
+    seekingHint: 'Leave empty if the family has not decided.',
+    notDecided: 'Not decided yet',
+    campus: 'Campus',
+    guardianName: 'Guardian name',
+    guardianPhone: 'Guardian phone',
+    phoneHint: 'With the country code, as +91…',
+    guardianEmail: 'Guardian email',
+    sourceLabel: 'How they reached us',
+    sources: {
+      walk_in: 'Walked in',
+      phone: 'Telephoned',
+      website: 'Website',
+      referral: 'Referral',
+      event: 'School event',
+    },
+    startAt: 'Start at',
+    startHint: 'Later stages are decisions, and are made on the application itself.',
+    stages: { enquiry: 'Enquiry', applied: 'Applied' },
+    notes: 'Notes',
+    createIt: 'Create application',
+    creating: 'Creating…',
+    createFailed: 'That application could not be created.',
     listLabel: 'Applications',
     colApplicant: 'Applicant',
     colSeeking: 'Seeking',
@@ -939,6 +1295,29 @@ const en: Strings = {
     notYours: 'Not part of your role.',
     notBought: 'Your school has not switched this on.',
     notBuilt: (item) => `Not built yet — ${item}.`,
+    welcomeBack: 'Welcome back',
+    tagline: 'Together for a brighter tomorrow',
+    quote: 'Small steps every day make a big difference.',
+    liveAttendance: 'Attendance · Live',
+    markAttendance: 'Mark attendance',
+    noRegistersLead: 'They appear here the day somebody submits one.',
+    quickActions: 'Quick actions',
+    addStudent: 'Add student',
+    addStudentWhy: 'Register a new student',
+    addStaff: 'Add staff',
+    addStaffWhy: 'Onboard a new staff member',
+    generateReport: 'Generate report',
+    generateReportWhy: 'Attendance, fees, exams',
+    schoolSettings: 'School settings',
+    schoolSettingsWhy: 'Manage the lists your school picks from',
+    announcements: 'Announcements',
+    noAnnouncements: 'No announcements yet',
+    noAnnouncementsLead: 'Post important updates for students, parents and staff.',
+    createAnnouncement: 'Create announcement',
+    viewAll: 'View all',
+    recentActivity: 'Recent activity',
+    noActivity: 'No recent activity',
+    noActivityLead: 'Updates appear here as things are done.',
   },
   register: {
     title: 'Attendance',
@@ -970,6 +1349,23 @@ const en: Strings = {
       late: 'Only late',
     },
     showEveryone: 'Show everybody',
+    lead: 'Track daily attendance and keep your students on the right path',
+    take: 'Take attendance',
+    presentLabel: 'Present',
+    absentLabel: 'Absent',
+    lateLabel: 'Late',
+    totalLabel: 'Total students',
+    rateNote: (rate) => `${rate}% attendance rate`,
+    ofRoll: (percent) => `${percent}% of this register`,
+    forSelection: 'For the selected class and section',
+    colAdmission: 'Admission no.',
+    colClass: 'Class',
+    colStatus: 'Status',
+    colRemarks: 'Remarks',
+    notPlaced: 'Not placed',
+    addRemark: 'Add a remark…',
+    remarkFor: (name) => `Remark for ${name}`,
+    remarkSaved: 'Saved',
     noneMatch: 'Nobody in this class matches that.',
     sendingAll: (n) =>
       n === 1 ? 'Submits 1 child, not just this page.' : `Submits all ${n} children, not just this page.`,
@@ -1148,10 +1544,17 @@ const hi: Strings = {
     colStudent: 'विद्यार्थी',
     colClass: 'कक्षा',
     colStatus: 'स्थिति',
+    colActions: 'कार्रवाई',
+    viewProfile: 'प्रोफ़ाइल देखें',
+    moreFor: (name) => `${name} के लिए और विकल्प`,
     notPlaced: 'अभी कक्षा नहीं मिली',
     edit: 'संपादित करें',
     addTitle: 'विद्यार्थी को प्रवेश दें',
     editTitle: 'यह रिकॉर्ड ठीक करें',
+    addLead: 'प्रवेश प्रक्रिया के साथ-साथ रजिस्टर। जो विद्यालय अभी जुड़ा है, उसके पास नामावली पहले से होती है।',
+    editLead: 'जिन्हें आप नहीं बदलेंगे, वे वैसे ही रहेंगे।',
+    changePhoto: 'फ़ोटो बदलें',
+    addPhoto: 'फ़ोटो जोड़ें',
     editStudent: (name) => `${name} को संपादित करें`,
     fieldName: 'पूरा नाम',
     fieldAdmissionNo: 'प्रवेश संख्या',
@@ -1215,6 +1618,94 @@ const hi: Strings = {
     saved: 'सहेजा गया',
     saveFailed: 'यह सहेजा नहीं जा सका।',
     loadFailed: 'सेटिंग्स लोड नहीं हो सकीं।',
+    systemCode: 'सिस्टम कोड',
+    status: 'स्थिति',
+    actions: 'कार्रवाई',
+    active: 'सक्रिय',
+    reorder: 'क्रम बदलें',
+    addTo: (list) => `${list} जोड़ें`,
+    editOption: (label) => `${label} का नाम बदलें`,
+    retireOption: (label) => `${label} हटाएँ`,
+    restoreOption: (label) => `${label} वापस लाएँ`,
+    dragOption: (label) =>
+      `${label} का क्रम बदलें। उठाने के लिए स्पेस, ले जाने के लिए तीर, छोड़ने के लिए स्पेस।`,
+    newOption: 'यह विकल्प',
+    deleteList: (name) => `${name} सूची हटाएँ`,
+    deleteTitle: 'यह सूची हटाएँ',
+    deleteBody: (name) =>
+      `“${name}” और उसके सभी विकल्प हमेशा के लिए हट जाएँगे। जिन रिकॉर्ड में कोई मान पहले से है, वह बना रहेगा, पर उसका नाम फिर कहीं नहीं दिखेगा।`,
+    typeToConfirm: (name) => `पुष्टि के लिए “${name}” टाइप करें`,
+    deleteConfirm: 'सूची हटाएँ',
+    deleteFailed: 'यह हटाया नहीं जा सका।',
+    deleteOption: (label) => `${label} हमेशा के लिए हटाएँ`,
+    deleteOptionTitle: 'यह विकल्प हटाएँ',
+    deleteOptionBody: (label) =>
+      `“${label}” हमेशा के लिए हट जाएगा। इसके बजाय इसे हटाकर रखने (retire) पर यह सूची से निकल जाता है और रिकॉर्ड पढ़े जाते रहते हैं — यह वैसा नहीं है। जिन रिकॉर्ड में यह मान है, वहाँ आगे सिर्फ़ कोड दिखेगा।`,
+    deleteOptionConfirm: 'विकल्प हटाएँ',
+    accentTitle: 'विद्यालय का रंग',
+    accentLead:
+      'बटन, लिंक और नेव रेल के लिए, पूरे विद्यालय हेतु। हल्का या गहरा रूप हर व्यक्ति की अपनी पसंद रहती है।',
+  },
+  academic: {
+    title: 'शैक्षणिक',
+    lead: 'आपकी कक्षाएँ, उनके अनुभाग और उनके विषय। हर कक्षा एक शैक्षणिक वर्ष की होती है — अगले वर्ष की कक्षा 8 दूसरे बच्चों की है, यही पंक्ति बदली हुई नहीं।',
+    year: 'शैक्षणिक वर्ष',
+    campus: 'परिसर',
+    classes: 'कक्षाएँ',
+    sections: 'अनुभाग',
+    subjects: 'विषय',
+    addClass: 'कक्षा जोड़ें',
+    className: 'कक्षा का नाम',
+    classHint: 'जो भी आपका विद्यालय कहता है: कक्षा 8, VIII, Std 8।',
+    addSection: 'अनुभाग जोड़ें',
+    sectionName: 'अनुभाग',
+    sectionHint: 'A, B, गुलाब — जो दरवाज़े पर लिखा है।',
+    room: 'कक्ष',
+    capacity: 'स्थान',
+    noCapacity: 'कोई सीमा नहीं',
+    addSubject: 'विषय जोड़ें',
+    subjectCode: 'कोड',
+    subjectCodeHint: 'जहाँ पूरा नाम नहीं समाता वहाँ यही छपता है: MATH, SCI-8।',
+    subjectName: 'विषय',
+    taughtTo: 'किन्हें पढ़ाया जाता है',
+    taughtToNobody: 'अभी कोई कक्षा नहीं',
+    classCount: (n) => (n === 1 ? '1 कक्षा' : `${n} कक्षाएँ`),
+    subjectCount: (n) => (n === 1 ? '1 विषय' : `${n} विषय`),
+    sectionCount: (n) => (n === 1 ? '1 अनुभाग' : `${n} अनुभाग`),
+    studentCount: (n) => (n === 1 ? '1 विद्यार्थी' : `${n} विद्यार्थी`),
+    seats: (taken, capacity) => `${capacity} में से ${taken} स्थान`,
+    pickClass: 'अनुभाग देखने के लिए कोई कक्षा चुनें।',
+    noClasses: 'अभी कोई कक्षा नहीं',
+    noClassesLead:
+      'इस वर्ष चलने वाली कक्षाएँ जोड़ें। अनुभाग, विषय और कंसोल के हर कक्षा-फ़िल्टर यहीं से पढ़ते हैं।',
+    noSections: 'इस कक्षा में अभी कोई अनुभाग नहीं।',
+    noSubjects: 'अभी कोई विषय नहीं',
+    noSubjectsLead: 'इस वर्ष पढ़ाए जाने वाले विषय जोड़ें, फिर चुनें कि कौन-सी कक्षाएँ कौन-सा विषय लेती हैं।',
+    retire: 'हटाकर रखें',
+    restore: 'वापस लाएँ',
+    retired: 'हटाया हुआ',
+    rename: 'नाम बदलें',
+    save: 'सहेजें',
+    cancel: 'रद्द करें',
+    saving: 'सहेजा जा रहा है…',
+    deleteClass: (name) => `${name} मिटाएँ`,
+    deleteClassTitle: 'यह कक्षा मिटाएँ',
+    deleteClassBody: (name) =>
+      `“${name}” हमेशा के लिए हट जाएगी। यह तभी होगा जब कक्षा में कोई अनुभाग न हो — इसके बजाय इसे हटाकर रखने पर यह हर सूची से निकल जाती है और इसका इतिहास बना रहता है।`,
+    deleteClassConfirm: 'कक्षा मिटाएँ',
+    deleteSection: (name) => `${name} मिटाएँ`,
+    deleteSectionTitle: 'यह अनुभाग मिटाएँ',
+    deleteSectionBody: (name) =>
+      `“${name}” हमेशा के लिए हट जाएगा। यह तभी होगा जब किसी विद्यार्थी का रिकॉर्ड इसका नाम न लेता हो — उनका भी नहीं जो विद्यालय छोड़ चुके हैं।`,
+    deleteSectionConfirm: 'अनुभाग मिटाएँ',
+    deleteSubject: (name) => `${name} मिटाएँ`,
+    deleteSubjectTitle: 'यह विषय मिटाएँ',
+    deleteSubjectBody: (name) =>
+      `“${name}” हमेशा के लिए हट जाएगा। यह तभी होगा जब कोई कक्षा इसे न लेती हो — इसके बजाय हटाकर रखने पर हर समय-सारणी और अंक-पत्र पढ़े जाते रहते हैं।`,
+    deleteSubjectConfirm: 'विषय मिटाएँ',
+    typeToConfirm: (name) => `पुष्टि के लिए “${name}” लिखें`,
+    readOnly: 'आप विद्यालय की कक्षाएँ और विषय यहाँ पढ़ सकते हैं। इन्हें बदलना प्रधानाचार्य का अधिकार है।',
+    loadFailed: 'शैक्षणिक सेटिंग्स लोड नहीं हो सकीं।',
   },
   certificates: {
     title: 'प्रमाणपत्र',
@@ -1351,6 +1842,68 @@ const hi: Strings = {
     search: 'नाम, संदर्भ या फ़ोन',
     stripLabel: 'चरण से छाँटें',
     everyStage: 'सभी चरण',
+    lead: 'आवेदन प्रबंधित करें, प्रगति देखें और नए विद्यार्थियों को जोड़ें',
+    newApplication: 'नया आवेदन',
+    everyStageNote: 'कुल आवेदन',
+    stageNotes: {
+      enquiry: 'शुरुआती रुचि',
+      applied: 'प्राप्त आवेदन',
+      assessment: 'समीक्षा में',
+      waitlisted: 'प्रतीक्षा में',
+      offered: 'प्रस्ताव भेजे गए',
+      accepted: 'पुष्ट प्रवेश',
+      enrolled: 'पूर्ण',
+      rejected: 'चयनित नहीं',
+      withdrawn: 'आवेदक ने वापस लिया',
+    },
+    applications: 'आवेदन',
+    applicationsLead: 'प्रवेश प्रक्रिया के हाल के आवेदन',
+    viewAll: 'सभी देखें',
+    noneYet: 'अभी कोई आवेदन नहीं',
+    noneYetLead: 'अभिभावकों के आवेदन भेजते ही वे यहाँ दिखेंगे।',
+    addFirst: 'पहला आवेदन जोड़ें',
+    startedTitle: 'प्रवेश प्रक्रिया शुरू करें',
+    startedLead: 'आगे आप यह कर सकते हैं',
+    step1: 'प्रवेश फ़ॉर्म साझा करें',
+    step1Detail: 'अपनी वेबसाइट पर लिंक डालें, या अभिभावकों को भेजें।',
+    step2: 'आवेदनों की समीक्षा करें',
+    step2Detail: 'आवेदकों का मूल्यांकन कर उन्हें अगले चरण में बढ़ाएँ।',
+    step3: 'प्रस्ताव भेजें',
+    step3Detail: 'चयनित उम्मीदवारों को प्रस्ताव पत्र जारी करें।',
+    step4: 'प्रवेश पूरा करें',
+    step4Detail: 'प्रवेश की पुष्टि कर विद्यार्थियों को नामावली में जोड़ें।',
+    newTitle: 'नया आवेदन',
+    newLead: 'उस परिवार के लिए जिसने फ़ोन किया, आकर मिला या फ़ॉर्म भेजा। वेबसाइट फ़ॉर्म भी यहीं लिखता है।',
+    theChild: 'विद्यार्थी',
+    theGuardian: 'अभिभावक',
+    theApplication: 'आवेदन',
+    childName: 'पूरा नाम',
+    dob: 'जन्म तिथि',
+    gender: 'लिंग',
+    choose: 'चुनें',
+    seekingClass: 'किस कक्षा के लिए',
+    seekingHint: 'यदि परिवार ने तय नहीं किया है तो खाली छोड़ें।',
+    notDecided: 'अभी तय नहीं',
+    campus: 'परिसर',
+    guardianName: 'अभिभावक का नाम',
+    guardianPhone: 'अभिभावक का फ़ोन',
+    phoneHint: 'देश कोड के साथ, जैसे +91…',
+    guardianEmail: 'अभिभावक का ईमेल',
+    sourceLabel: 'हम तक कैसे पहुँचे',
+    sources: {
+      walk_in: 'स्वयं आए',
+      phone: 'फ़ोन किया',
+      website: 'वेबसाइट',
+      referral: 'किसी के कहने पर',
+      event: 'विद्यालय कार्यक्रम',
+    },
+    startAt: 'किस चरण से',
+    startHint: 'आगे के चरण निर्णय हैं, जो आवेदन पर ही लिए जाते हैं।',
+    stages: { enquiry: 'पूछताछ', applied: 'आवेदित' },
+    notes: 'टिप्पणी',
+    createIt: 'आवेदन बनाएँ',
+    creating: 'बनाया जा रहा है…',
+    createFailed: 'यह आवेदन नहीं बनाया जा सका।',
     listLabel: 'आवेदन',
     colApplicant: 'आवेदक',
     colSeeking: 'किस कक्षा के लिए',
@@ -1479,6 +2032,29 @@ const hi: Strings = {
     notYours: 'आपकी भूमिका का हिस्सा नहीं।',
     notBought: 'आपके स्कूल ने यह चालू नहीं किया है।',
     notBuilt: (item) => `अभी बना नहीं — ${item}।`,
+    welcomeBack: 'वापसी पर स्वागत है',
+    tagline: 'एक बेहतर कल के लिए, साथ मिलकर',
+    quote: 'हर दिन के छोटे कदम बड़ा अंतर लाते हैं।',
+    liveAttendance: 'उपस्थिति · लाइव',
+    markAttendance: 'उपस्थिति दर्ज करें',
+    noRegistersLead: 'जिस दिन कोई रजिस्टर जमा करेगा, वह यहाँ दिखेगा।',
+    quickActions: 'त्वरित कार्य',
+    addStudent: 'विद्यार्थी जोड़ें',
+    addStudentWhy: 'नया विद्यार्थी पंजीकृत करें',
+    addStaff: 'स्टाफ़ जोड़ें',
+    addStaffWhy: 'नए कर्मचारी को जोड़ें',
+    generateReport: 'रिपोर्ट बनाएँ',
+    generateReportWhy: 'उपस्थिति, शुल्क, परीक्षा',
+    schoolSettings: 'विद्यालय सेटिंग्स',
+    schoolSettingsWhy: 'विद्यालय की सूचियाँ प्रबंधित करें',
+    announcements: 'घोषणाएँ',
+    noAnnouncements: 'अभी कोई घोषणा नहीं',
+    noAnnouncementsLead: 'विद्यार्थियों, अभिभावकों और स्टाफ़ के लिए ज़रूरी सूचनाएँ पोस्ट करें।',
+    createAnnouncement: 'घोषणा बनाएँ',
+    viewAll: 'सभी देखें',
+    recentActivity: 'हाल की गतिविधि',
+    noActivity: 'हाल में कोई गतिविधि नहीं',
+    noActivityLead: 'जैसे-जैसे काम होंगे, वे यहाँ दिखेंगे।',
   },
   register: {
     title: 'उपस्थिति',
@@ -1510,6 +2086,23 @@ const hi: Strings = {
       late: 'केवल देर से',
     },
     showEveryone: 'सभी दिखाएँ',
+    lead: 'रोज़ाना उपस्थिति देखें और विद्यार्थियों को सही राह पर रखें',
+    take: 'उपस्थिति लें',
+    presentLabel: 'उपस्थित',
+    absentLabel: 'अनुपस्थित',
+    lateLabel: 'देर से',
+    totalLabel: 'कुल विद्यार्थी',
+    rateNote: (rate) => `${rate}% उपस्थिति दर`,
+    ofRoll: (percent) => `इस रजिस्टर का ${percent}%`,
+    forSelection: 'चुनी हुई कक्षा और अनुभाग के लिए',
+    colAdmission: 'प्रवेश संख्या',
+    colClass: 'कक्षा',
+    colStatus: 'स्थिति',
+    colRemarks: 'टिप्पणी',
+    notPlaced: 'कक्षा नहीं मिली',
+    addRemark: 'टिप्पणी जोड़ें…',
+    remarkFor: (name) => `${name} के लिए टिप्पणी`,
+    remarkSaved: 'सहेजा गया',
     noneMatch: 'इस कक्षा में इससे कोई मेल नहीं खाता।',
     sendingAll: (n) =>
       n === 1 ? '1 बच्चा भेजा जाएगा, केवल यह पृष्ठ नहीं।' : `सभी ${n} बच्चे भेजे जाएँगे, केवल यह पृष्ठ नहीं।`,

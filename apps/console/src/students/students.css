@@ -198,12 +198,46 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  /*
+   * 240px, and auto-fill rather than auto-fit.
+   *
+   * auto-fit collapses empty tracks, so the last page of a roster - three
+   * students - stretches three cards across the whole content area and they
+   * stop looking like the cards above them. auto-fill keeps the track, so a
+   * short page is a short row of normal cards.
+   */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--ais-space-base);
 }
 
 .cards-item {
   min-width: 0;
+  /* So a card with a wrapped name still lines its footer up with its
+     neighbours. The card itself is h-full. */
+  display: flex;
+  /* The anchor for the overlaid action below. */
+  position: relative;
+}
+
+.cards-button {
+  /* Fills the item, so the card is the whole target and two cards in a row
+     are the same height whatever their names do. */
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+ * The card's action, laid over its top-right corner.
+ *
+ * A sibling of the card button rather than a child - see DataTable. Sitting
+ * above it in the stacking order is what makes the small target win the click
+ * against the large one underneath.
+ */
+.cards-item-action {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
 }
 
 /* The whole card is the hit target, the same rule the design system gives a
@@ -226,22 +260,14 @@
   outline-offset: 2px;
 }
 
-.student-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--ais-space-tight);
-  padding: var(--ais-space-base);
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  background: var(--ais-color-surface-card);
-  box-shadow: var(--ais-shadow-card);
-  height: 100%;
-}
-
+/*
+ * The card's own layout now lives in StudentCard, in Tailwind classes that
+ * point at the same tokens. What is left here is only what the button around
+ * it has to say - the hover, which the card cannot express because the hover
+ * belongs to the target, not to its contents.
+ */
 .cards-button:hover .student-card {
-  border-color: var(--ais-color-accent-indigo);
-  box-shadow: var(--ais-shadow-raised);
+  border-color: var(--ais-color-border-strong);
 }
 
 .student-card-mark {

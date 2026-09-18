@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Plus, Search, Users } from 'lucide-react';
+// Aliased: the Detail panel below still uses the older Button, which has a
+// destructive prop and a primary variant this one deliberately does not.
+import { Button as UiButton, Input } from '../ui/index.js';
+import { GettingStarted, StageTile } from './AdmissionsParts.js';
+import { ApplicationForm } from './ApplicationForm.js';
+import { apiSettingsSource } from '../settings/settings.source.js';
+import { api } from '../auth/session.js';
 import { motion } from 'framer-motion';
 import { Button, DataTable, Pill, Screen, Skeleton, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { AdmissionsError } from './admissions.source.js';
+import { AdmissionsError, AdmissionsWriteError } from './admissions.source.js';
 import type {
   AdmissionsSource,
   AllowedMove,
@@ -13,6 +21,7 @@ import type {
   ApplicantDetail,
   Pipeline,
   PipelinePage,
+  StageCount,
 } from './admissions.source.js';
 
 /**
@@ -43,12 +52,32 @@ export interface AdmissionsScreenProps {
   source: AdmissionsSource;
 }
 
+/**
+ * The school's own lists, for the form's dropdowns.
+ *
+ * At module level rather than per render: it holds no state, and a new object
+ * each render would restart the form's fetch on every keystroke in the search
+ * box above it.
+ */
+const lookups = apiSettingsSource(api);
+
 export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
-  const { user, branch } = useTenant();
+  const { user, branch, branches } = useTenant();
   const t = useStrings();
   const branchId = branch?.id;
 
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
+  /*
+   * The new-application form.
+   *
+   * creating is the dialog, saving is the request it is waiting on, and
+   * createError is what the server said when it refused. Three pieces
+   * rather than one union, because unlike the settings screen's delete there
+   * is only ever one thing being created.
+   */
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [stage, setStage] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -167,42 +196,141 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
 
   const total = listed?.total ?? 0;
 
+  /*
+   * The classes the form can offer, from the classes endpoint.
+   *
+   * Loaded here rather than in the form so that opening and closing the dialog
+   * does not refetch them, and so a school with no classes yet gets a form
+   * that simply does not ask which one - the field is optional, and an empty
+   * picker would be a question with no answers.
+   */
+  const [classOptions, setClassOptions] = useState<{ id: string; label: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void api
+      .GET('/v1/classes', {})
+      .then(({ data }) => {
+        if (live && data) {
+          setClassOptions(data.items.map((k) => ({ id: k.id, label: k.name })));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
   return (
     <div className="adm">
-      <header className="adm-head">
-        <div>
-          <h1 className="ais-type-page-title">{t.admissions.title}</h1>
-          <p className="adm-scope ais-type-body">
-            {pipeline ? t.admissions.inFunnel(pipeline.total) : t.admissions.loadingFunnel}
-          </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="m-0 text-[25px] font-extrabold leading-tight tracking-[-0.6px]">
+            {t.admissions.title}
+          </h1>
+          <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{t.admissions.lead}</p>
         </div>
-        <label className="adm-search">
-          <span className="sr-only">{t.admissions.search}</span>
-          <input
-            className="adm-search-input ais-type-body"
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.admissions.search}
-          />
-        </label>
+
+        <div className="flex items-center gap-3">
+          <label className="relative">
+            <span className="sr-only">{t.admissions.search}</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.admissions.search}
+              className="w-72 rounded-pill pl-9"
+            />
+          </label>
+          {/*
+            Offered to everyone and refused by the server, as everywhere else:
+            the console must not carry a copy of the permission matrix.
+          */}
+          <UiButton
+            onClick={() => {
+              setCreateError(null);
+              setCreating(true);
+            }}
+          >
+            <Plus />
+            {t.admissions.newApplication}
+          </UiButton>
+        </div>
       </header>
 
-      <StageStrip
-        pipeline={pipeline}
-        selected={stage}
-        onSelect={(next) => {
-          setStage(next);
-          setPage(1);
-          // The chosen applicant may not be in the new slice; keeping the
-          // panel open beside a list they are not in reads as a bug.
-          setSelected(null);
-        }}
-        t={t}
-      />
+      {/*
+        The funnel as ten tiles: every stage, then the server's own nine.
 
-      <div className="adm-body">
-        <section className="adm-list" aria-label={t.admissions.listLabel}>
+        Nothing here names or orders them - a school that adds a stage gets a
+        tile without a deploy, and an unknown key gets the default icon rather
+        than no tile at all.
+      */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StageTile
+          stage="all"
+          label={t.admissions.everyStage}
+          note={t.admissions.everyStageNote}
+          count={pipeline?.total ?? 0}
+          selected={stage === null}
+          onSelect={() => {
+            setStage(null);
+            setPage(1);
+            setSelected(null);
+          }}
+        />
+        {(pipeline?.stages ?? []).map((s: StageCount) => (
+          <StageTile
+            key={s.stage}
+            stage={s.stage}
+            label={s.label}
+            note={t.admissions.stageNotes[s.stage] ?? ''}
+            count={s.count}
+            selected={stage === s.stage}
+            onSelect={() => {
+              setStage(s.stage);
+              setPage(1);
+              // The chosen applicant may not be in the new slice; a panel open
+              // beside a list they are not in reads as a bug.
+              setSelected(null);
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section
+          className="flex min-w-0 flex-col gap-4 rounded-section border border-border bg-card p-5"
+          aria-label={t.admissions.listLabel}
+        >
+          <header className="flex items-start justify-between gap-3">
+            <span className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]">
+                <Users className="size-5" />
+              </span>
+              <span>
+                <h2 className="m-0 text-[15px] font-bold leading-tight">
+                  {t.admissions.applications}
+                </h2>
+                <p className="m-0 mt-0.5 text-[11.5px] text-muted-foreground">
+                  {t.admissions.applicationsLead}
+                </p>
+              </span>
+            </span>
+            {total > 0 ? (
+              <UiButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setStage(null);
+                  setPage(1);
+                }}
+              >
+                {t.admissions.viewAll}
+                <ArrowRight />
+              </UiButton>
+            ) : null}
+          </header>
+
           <Screen
             status={listStatus({
               t,
@@ -232,14 +360,66 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
           </Screen>
         </section>
 
-        {/*
-          The detail sits beside the list rather than on a page of its own.
-          Moving a child along is a decision taken while looking at the
-          queue - the same argument the approvals queue makes - and a
-          round trip through a detail route loses the reader's place.
-        */}
-        <Detail id={selected} source={source} onMoved={onMoved} onClose={() => setSelected(null)} />
+        <GettingStarted
+          title={t.admissions.startedTitle}
+          lead={t.admissions.startedLead}
+          steps={[
+            { title: t.admissions.step1, detail: t.admissions.step1Detail },
+            { title: t.admissions.step2, detail: t.admissions.step2Detail },
+            { title: t.admissions.step3, detail: t.admissions.step3Detail },
+            { title: t.admissions.step4, detail: t.admissions.step4Detail },
+          ]}
+        />
       </div>
+
+      {/*
+        The detail sits beside the list rather than on a page of its own.
+        Moving a child along is a decision taken while looking at the queue -
+        the same argument the approvals queue makes - and a round trip through
+        a detail route loses the reader's place.
+      */}
+      <Detail id={selected} source={source} onMoved={onMoved} onClose={() => setSelected(null)} />
+
+      {creating ? (
+        <ApplicationForm
+          branches={branches.map((b) => ({ id: b.id, label: b.name }))}
+          classes={classOptions}
+          lookups={lookups}
+          error={createError}
+          busy={saving}
+          onClose={() => setCreating(false)}
+          onSave={async (application) => {
+            setSaving(true);
+            setCreateError(null);
+            try {
+              const made = await source.create(application);
+              setCreating(false);
+              /*
+               * Straight into the panel for the applicant just created.
+               *
+               * The flow does not end at "saved". What the office does next is
+               * move this child along, and the panel is where that happens -
+               * with the moves the pipeline actually allows, and a reason box
+               * on the two that need one. Closing to a list and making them
+               * find the row again is a step that exists only because the
+               * screen forgot what it had just done.
+               */
+              setSelected(made.id);
+              // Both halves reload: the tiles are counts and one of them just
+              // changed, and the list is ordered newest-first so the new row
+              // belongs at the top of it.
+              loadPipeline();
+              loadList();
+            } catch (e: unknown) {
+              setCreateError(
+                e instanceof AdmissionsError && e.message ? e.message : t.admissions.createFailed,
+              );
+            } finally {
+              setSaving(false);
+            }
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -340,7 +520,7 @@ type MoveState =
   | { kind: 'idle' }
   | { kind: 'asking'; move: AllowedMove; reason: string }
   | { kind: 'sending'; move: AllowedMove }
-  | { kind: 'refused'; move: AllowedMove; reason: string; status: number };
+  | { kind: 'refused'; move: AllowedMove; reason: string; status: number; said: string };
 
 function Detail({
   id,
@@ -420,7 +600,8 @@ function Detail({
       })
       .catch((error: unknown) => {
         const status = error instanceof AdmissionsError ? error.status : 0;
-        setMove({ kind: 'refused', move: chosen, reason, status });
+        const said = error instanceof AdmissionsWriteError ? error.said : '';
+        setMove({ kind: 'refused', move: chosen, reason, status, said });
 
         /*
          * A 409 means the pipeline moved under them - somebody else
@@ -544,7 +725,7 @@ export function MovePanel({
 
         {state.kind === 'refused' ? (
           <p className="adm-refused ais-type-meta" role="status">
-            {refusalWords(state.status, move, t)}
+            {refusalWords(state.status, move, t, state.said)}
           </p>
         ) : null}
 
@@ -573,7 +754,7 @@ export function MovePanel({
       <span className="ais-type-section-label adm-move-title">{t.admissions.moveTo}</span>
       {beaten && state.kind === 'refused' ? (
         <p className="adm-refused ais-type-meta" role="status">
-          {refusalWords(state.status, state.move, t)}
+          {refusalWords(state.status, state.move, t, state.said)}
         </p>
       ) : null}
       <div className="adm-move-buttons">
@@ -608,7 +789,22 @@ export function MovePanel({
  * only one of them is the reader's to fix. A 409 means the pipeline moved
  * under them - somebody else advanced this child while the panel was open.
  */
-export function refusalWords(status: number, move: AllowedMove, t: Strings): string {
+export function refusalWords(
+  status: number,
+  move: AllowedMove,
+  t: Strings,
+  said = '',
+): string {
+  /*
+   * The server's sentence wins, when there is one.
+   *
+   * 422 is not one refusal but two: a move that needs a reason, and a move
+   * the pipeline will not make on its own - enrolment, which has to create
+   * the student record in the same breath. Guessing from the number told a
+   * reader who had written a reason that they needed to write a reason.
+   * The server already says which; this stops second-guessing it.
+   */
+  if (said) return said;
   if (status === 409) return t.admissions.noLongerAllowed(move.label);
   if (status === 422) return t.admissions.reasonRequired;
   if (status === 403) return t.admissions.cannotMove;

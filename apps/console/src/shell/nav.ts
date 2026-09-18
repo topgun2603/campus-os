@@ -37,6 +37,30 @@ export interface NavGroup {
   readonly items: readonly NavItem[];
 }
 
+/**
+ * Whether the rail should light this item only on its exact path.
+ *
+ * The rail matches by prefix so that a sub-page keeps its section lit: a
+ * student profile at /students/student-003 belongs to Students, and a rail that
+ * went dark there would be telling the reader they had left the section they
+ * are plainly still in.
+ *
+ * That breaks the moment one nav path is a prefix of another. /settings is a
+ * prefix of /settings/academic, so standing on Academic settings lit Settings
+ * as well - the rail claiming the reader was in two sections at once, which is
+ * worse than being wrong, because there is nothing to correct it against.
+ *
+ * So: exact exactly when another nav item lives underneath this one. Derived
+ * from the table rather than listed by hand, because a hand-kept list of this
+ * is a list that goes stale the next time a section gains a sub-page. It
+ * subsumes the special case the rail used to carry for "/" - every path starts
+ * with "/", so the dashboard has always needed this.
+ */
+export function isExactPath(to: string, all: readonly string[] = NAV_PATHS): boolean {
+  const under = to.endsWith('/') ? to : `${to}/`;
+  return all.some((other) => other !== to && other.startsWith(under));
+}
+
 export const NAV: readonly NavGroup[] = [
   {
     pillar: 'Today',
@@ -140,6 +164,38 @@ export const NAV: readonly NavGroup[] = [
        * configuring itself rather than recording anything.
        */
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
+      /*
+       * Academic settings: the classes, sections and subjects a school runs.
+       *
+       * Its own section rather than a tab inside Settings. The two are not the
+       * same kind of thing and were never going to sit well together - a lookup
+       * option is a label and an ordinal, while a class carries an academic
+       * year and a set of sections beneath it. A tab also makes it unlinkable:
+       * this is the screen somebody will be sent to ("add 11-C before Monday"),
+       * and a path that opens the wrong half is a path nobody can send.
+       *
+       * Under Governance beside Settings, for the reason written above it -
+       * configuring what the school is made of is administration rather than
+       * recording anything. Not under Academics, which is the work done inside
+       * those classes: attendance, exams, learning.
+       *
+       * student_records rather than roles_audit, deliberately, and it does not
+       * match the write. Reading is open to everybody who may read a student -
+       * the shape of the school is not a secret from the people running it, and
+       * the API gates the GET exactly this way. Authoring needs roles_audit at
+       * W, which the screen checks for itself and draws read-only without. A
+       * rail entry gated on the write would hide the screen from a class
+       * teacher who is perfectly entitled to look at it.
+       */
+      {
+        label: 'Academic settings',
+        to: '/settings/academic',
+        module: 'student_records',
+        icon: 'academic',
+      },
     ],
   },
 ];
+
+/** Every destination in the rail, which is what `isExactPath` reads. */
+export const NAV_PATHS: readonly string[] = NAV.flatMap((g) => g.items.map((i) => i.to));

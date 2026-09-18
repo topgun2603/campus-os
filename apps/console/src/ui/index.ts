@@ -1,0 +1,64 @@
+/**
+ * The shadcn layer.
+ *
+ * Radix primitives plus Tailwind classes, where every class points at a design
+ * token through `theme.css`. Two rules keep this from becoming a second design
+ * system beside `packages/tokens`:
+ *
+ *   No literal values. A colour, radius or shadow that is not a token is a
+ *   value the Flutter apps do not have, because tokens.json generates their
+ *   ThemeExtension from the same file.
+ *
+ *   No new vocabulary. If a component needs a tone the system has not named,
+ *   the tone goes in tokens.json first and the component uses it second.
+ */
+export { Button, buttonVariants } from './button.js';
+export type { ButtonProps } from './button.js';
+
+export { Input, Textarea, Label, Hint, Field } from './input.js';
+
+export { Card, CardHeader, CardTitle, CardDescription, SectionLabel } from './card.js';
+export type { CardProps } from './card.js';
+
+export { Badge, ModuleTag } from './badge.js';
+export type { BadgeProps } from './badge.js';
+
+export { Avatar, StatusDot, initialsOf, washFor } from './avatar.js';
+
+export { StatTile } from './stat.js';
+
+export { ConfirmDelete } from './confirm-delete.js';
+export type { StatTint } from './stat.js';
+
+export {
+  Dialog,
+  DialogTrigger,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from './dialog.js';
+
+export {
+  Select,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  SelectGroup,
+} from './select.js';
+export type { SelectOption } from './select.js';
+
+export {
+  TableWrapper,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  CellStack,
+} from './table.js';

@@ -490,20 +490,42 @@ textarea::placeholder {
   font-family: var(--ais-font-sans);
 }
 
+/*
+ * The header row.
+ *
+ * The section-label type - 10px, 600, uppercase, 0.08em tracking. Small caps
+ * work here in a way they do not on a form: a column header is a standing
+ * label for everything beneath it rather than a word read once per field, and
+ * at this size the tracking is what keeps it legible. It also sits on the
+ * paper surface rather than the card's white, so the header band separates
+ * from the rows without needing a heavier rule.
+ */
 .table thead th {
   color: var(--ais-color-text-faint);
   background: var(--ais-color-surface-paper);
   border-bottom: 1px solid var(--ais-color-border-hairline);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  padding: 11px var(--ais-space-base);
+  font-size: 10px;
+  font-weight: var(--ais-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
 .table-row td {
+  /*
+   * A hairline that stops short of the edges.
+   *
+   * A rule running the full width of the card cuts it into slices; inset to
+   * the cell padding, it separates rows while the card stays one object. The
+   * reason it is a background gradient and not a border is that a border on
+   * the cell cannot be inset.
+   */
   border-bottom: 1px solid var(--ais-color-border-hairline);
-  padding: var(--ais-space-tight) var(--ais-space-base);
+  padding: 11px var(--ais-space-base);
   /* The 44px floor, on the row rather than on a control inside it: the whole
      row is the hit target. */
-  height: var(--ais-layout-touch-target);
+  height: 56px;
   vertical-align: middle;
   color: var(--ais-color-text-secondary);
 }
@@ -512,12 +534,68 @@ textarea::placeholder {
   border-bottom: 0;
 }
 
+/*
+ * The last column carries the row's actions, and its header has to sit over
+ * them.
+ *
+ * The header was left-aligned while the buttons were pushed to the right edge,
+ * so "ACTIONS" floated above empty space with its controls a column away. A
+ * header that does not line up with what it labels is worse than no header:
+ * the eye uses it to find the column boundary.
+ */
+.table thead th:last-child,
+.table-row td:last-child {
+  text-align: right;
+}
+
+/*
+ * The first and last cells breathe against the card's edge.
+ *
+ * One gutter for the table, not one per cell: with even padding the first
+ * column starts 14px from a rounded corner that curves away from it, and the
+ * row reads as though it has slipped left.
+ */
+.table thead th:first-child,
+.table-row td:first-child {
+  padding-left: var(--ais-space-loose);
+}
+
+.table thead th:last-child,
+.table-row td:last-child {
+  padding-right: var(--ais-space-loose);
+}
+
 .table-row--go {
   cursor: pointer;
 }
 
+/*
+ * The hover, on the row rather than the cells.
+ *
+ * `transition` on a td background is what made the old rows feel dead: the
+ * fill snapped on and off. 120ms is below the threshold where a reader
+ * notices a delay and above the one where it reads as a jump.
+ */
+.table-row td {
+  transition: background-color 120ms ease;
+}
+
 .table-row--go:hover td {
   background: var(--ais-color-surface-paper);
+}
+
+/*
+ * Row actions are always visible.
+ *
+ * They were faded in on hover, on the argument that a column of buttons
+ * competes with the names. That is wrong here for two reasons: a hidden
+ * control is one a person has to discover by sweeping the mouse over the
+ * table, and there is no hover at all on a tablet - which is what a school
+ * office actually uses at the counter. The button is quiet enough to sit
+ * there permanently instead.
+ */
+.table-row .row-actions {
+  opacity: 1;
 }
 
 .table-row--go:focus-visible {
@@ -534,20 +612,35 @@ textarea::placeholder {
 }
 
 .table-step {
-  border: 1px solid var(--ais-color-border-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Hairline rather than the strong border. Paging is the quietest control on
+     the screen and a heavy outline around it reads as a primary action. */
+  border: 1px solid var(--ais-color-border-hairline);
   border-radius: var(--ais-radius-pill);
   background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-card);
   color: var(--ais-color-text-secondary);
   font-family: var(--ais-font-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: var(--ais-weight-semibold);
-  min-height: 32px;
-  padding: 0 var(--ais-space-base);
+  min-height: 34px;
+  padding: 0 14px;
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.table-step:hover:not(:disabled) {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
 }
 
 .table-step:disabled {
   color: var(--ais-color-text-disabled);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -560,26 +653,125 @@ textarea::placeholder {
 .table-where {
   color: var(--ais-color-text-muted);
   font-variant-numeric: tabular-nums;
+  /* Pushes the numbers and the size picker to the far end, with the count
+     anchored at the start where a reader's eye already is. */
+  margin-right: auto;
 }
 
-/* How many rows at a time. Pushed to the far end: it is a setting, and
-   the two steppers and the range beside them are the navigation. */
+/* ------------------------------------------------------- numbered pages */
+
+.table-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/*
+ * One page. A circle, because the current one is filled and a filled
+ * rectangle at this size reads as a button rather than as a position.
+ */
+.table-page {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ais-color-text-secondary);
+  font-family: var(--ais-font-sans);
+  font-size: 12px;
+  font-weight: var(--ais-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.table-page:hover {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+}
+
+.table-page--on,
+.table-page--on:hover {
+  background: var(--ais-color-accent-indigo);
+  color: var(--ais-color-text-on-accent);
+}
+
+.table-page:focus-visible,
+.table-arrow-step:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+/* The gap. Not a control, so it is not focusable and takes no hover. */
+.table-gap {
+  min-width: 22px;
+  text-align: center;
+  color: var(--ais-color-text-faint);
+  font-size: 12px;
+  user-select: none;
+}
+
+/* The two arrows. Round like the pages, bordered because they are the only
+   two entries in the row that are not a destination. */
+.table-arrow-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: 999px;
+  background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-card);
+  color: var(--ais-color-text-secondary);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.table-arrow-step:hover:not(:disabled) {
+  background: var(--ais-color-surface-paper);
+  color: var(--ais-color-text-primary);
+}
+
+.table-arrow-step:disabled {
+  color: var(--ais-color-text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* How many rows at a time. Last in the row: it is a setting, and the numbers
+   beside it are the navigation. */
 .table-size {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: auto;
+  gap: 8px;
   color: var(--ais-color-text-muted);
+  white-space: nowrap;
 }
 
 .table-size-select {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-chip);
+  /* The same hairline-and-pill as the steppers beside it, so the pager row
+     reads as one set of controls rather than two borrowed from elsewhere. */
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-pill);
   background: var(--ais-color-surface-card);
+  box-shadow: var(--ais-shadow-card);
   color: var(--ais-color-text-secondary);
   font-family: var(--ais-font-sans);
-  padding: 4px var(--ais-space-tight);
+  font-size: 12px;
+  font-weight: var(--ais-weight-semibold);
+  min-height: 34px;
+  padding: 0 10px;
   cursor: pointer;
+}
+
+.table-size-select:hover {
+  background: var(--ais-color-surface-paper);
 }
 
 .table-size-select:focus-visible {

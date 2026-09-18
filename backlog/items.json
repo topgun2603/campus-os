@@ -318,6 +318,17 @@
       "notes": "Plain SQL migrations applied in a transaction, with an applied-versions table. Not an ORM migration DSL: RLS policies, FORCE ROW LEVEL SECURITY, grants to a non-owner role and partitioning are all things those DSLs express badly or not at all, and they are the parts of this schema that must be exactly right."
     },
     {
+      "id": "S1-DAT-10",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "Subject, and which classes take it",
+      "deps": [
+        "S1-DAT-02"
+      ],
+      "notes": "Subjects exist nowhere in this schema. Grep the migrations for the word and it does not appear once - class and section have been there since 0006, but the thing they are taught has not. Nothing has needed it yet, which is why it was never noticed: the roster filters by section, attendance is marked per section per day, and admissions asks which class a child is seeking. The timetable in S3-DAT-01 is the first thing that cannot be built without subjects, and building them there, under the pressure of a solver, is how a table ends up without a tenant_id. Doing it cold in the slice that owns the tenant spine costs a day and settles the shape. A subject belongs to a branch and an academic year the way a class does, because the syllabus changes and last year's rows are history rather than rows to edit. It carries the school's own code - \"MATH\", \"SCI-8\" - because report cards and timetables print the code, not the name. It is linked to classes through a class_subject table rather than a column on either side, because a subject is taught to many classes and a class takes many subjects, and either column would have become a comma-separated text field inside a term. Same floor as class: tenant_id and branch_id on the row, RLS forced, and the tenant-scoped unique key that the composite foreign keys need."
+    },
+    {
       "id": "S1-API-01",
       "slice": 1,
       "area": "API",
@@ -473,6 +484,18 @@
         "S1-API-12"
       ],
       "notes": "The student list has been readable since S1-API-12 and there has never been a way to write one. Twenty-one controllers hold one DELETE and no PATCH between them, and student_records is the worst of it: the principal holds W on the module and has no endpoint to spend it on, so the only way a student can exist is to be admitted through the admissions pipeline. A school that mistypes a name at admission currently has no way to correct it. Three endpoints. POST to create, PATCH to amend, and status as a field of the PATCH rather than a DELETE. There is deliberately no DELETE: a student who leaves becomes withdrawn or alumni and keeps every mark, invoice and attendance row that refers to them - the status constraint has said so since 0006, and a row that other rows point at cannot be removed without either orphaning them or deleting a child's history. The part that is not routine is writing a masked field. redact() takes medical and counsellor notes OUT of a response for a role whose field_mask hides them; the same mask has to refuse them on the way IN, or a class teacher who cannot read a diagnosis can still overwrite one. A write of a field you cannot see is refused rather than ignored, because silently dropping it tells the writer their correction was saved."
+    },
+    {
+      "id": "S1-API-15",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Academic settings: writing classes, sections and subjects",
+      "deps": [
+        "S1-DAT-10",
+        "S1-API-12"
+      ],
+      "notes": "The console can read classes and cannot make one. GET /v1/classes is the only route this area has, and it is not a listing that a settings screen can use: it inner-joins student and filters by the caller's scope, so it answers \"which classes hold a child I may see\". That is exactly right for the roster's filter chips, and exactly wrong here, because a class created thirty seconds ago holds nobody and would simply not appear on the screen that just created it. So this item is a second read as well as the writes - an academic listing that counts students without requiring them, and that shows a section with an empty roll. The writes are create, rename and retire for class, section and subject. Retire rather than delete wherever the row is referenced: a section holding students and a class holding sections both refuse, because the alternative is a student row pointing at a section_id that is gone, and ON DELETE RESTRICT turning a settings click into a 500. A row nothing references deletes for real, the same distinction the lookup lists already draw. Every mutation writes audit_event in the same transaction, and the write grants are checked against role_grant rather than a role name - a head of department may author subjects at a branch without being able to rename the school's classes."
     },
     {
       "id": "S1-WEB-01",
@@ -710,6 +733,29 @@
         "S1-WEB-16"
       ],
       "notes": "The roster already searches, pages and sorts against the server, all of it from S1-WEB-15 and S1-WEB-16. Two things are missing and one of them is not what it looks like. A grid view. A table is the right default for nineteen hundred students - it is scannable, sortable and dense - but a card carries a face and a class teacher checking who is in 6-B is doing recognition rather than lookup. The choice is remembered per browser, the way the rail’s collapse is, because it is a working preference and not a navigation. Class and section as two pickers rather than one. Today there is a single list of every section in the school, labelled \"Grade 6 A\" - which is fourteen entries at this school and ninety at a large one, and offers no way to ask for a whole year group. Two pickers where the class narrows the sections is the same screen at any size. Worth recording because it inverted the expected shape of the work: the API already accepts both ?class= and ?section=, both are in the published contract, and the generated client has had them all along. The console only ever sent section. This is entirely console-side and needs no contract change - which was worth thirty seconds of checking before assuming an API item had to come first. The withheld-fields note, the five screen states and the count line all keep working in both views. A grid that quietly drops the \"some fields are hidden from you\" line would be the more dangerous half of this."
+    },
+    {
+      "id": "S1-WEB-23",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "Students: add and edit on the roster, with a photograph",
+      "deps": [
+        "S1-API-14",
+        "S1-WEB-21"
+      ],
+      "notes": "The console could read nineteen hundred students and could not add one. S1-API-14 built the write side; this is the roster half of it - a form that creates and amends a student, changes their status, and carries a photograph. Three things in it were not obvious before starting. The photograph is the upload control rather than sitting next to one: a framed empty face that takes a click or a dropped file reads as \"a photo goes here\" without a label saying so, and it is the same frame the roster and the card view draw afterwards. Every dropdown in the form that is not an application state reads its options from the school's own lookup lists rather than from a literal in the component, which is why gender is a fetch and status is not. And a field the caller may read but not write has to refuse in the form rather than at the server - role_permission carries a field mask, so a clerk opening a record with a masked field must see it locked rather than send a write that comes back 403 with their typing lost. Registered late: the branch was cut and the work done before the item existed, which is the thing the traceability check is there to stop."
+    },
+    {
+      "id": "S1-WEB-24",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "Settings: Academic - classes, sections and subjects",
+      "deps": [
+        "S1-API-15"
+      ],
+      "notes": "Asked for directly: the settings section should have academic settings, where classes, sections and subjects are created. Today Settings edits lookup lists and nothing else, and the shape of that editor does not stretch to this. A lookup option is a label and an ordinal; a class carries an academic year, an ordinal, and a set of sections beneath it, each with a room, a capacity and a class teacher. Nesting sections inside the lookup row editor would produce a list whose rows disagree about what a row is. So Academic is its own area of the screen with its own shape: classes down the left, the selected class's sections beside them, and subjects as a flat list of their own. The year matters more than it looks. A class is a class in a year - the same grade next July is a different set of children - so the editor is always editing one year, names it in the heading, and offers last year's classes to copy forward rather than making somebody retype fourteen rows every June. All five screen states, and the no-permission one is real here: a class teacher reaches this screen and may read it without authoring anything."
     },
     {
       "id": "S2-DAT-01",

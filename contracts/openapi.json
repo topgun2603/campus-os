@@ -1,6 +1,202 @@
 {
   "components": {
     "schemas": {
+      "AcademicBranch": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Greenwood Public School — Main",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "AcademicClass": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "Sort order. \"Grade 10\" sorts before \"Grade 2\".",
+            "example": 8,
+            "type": "number"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/AcademicSection"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ordinal",
+          "academicYear",
+          "branchId",
+          "active",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "AcademicSection": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "example": 40,
+            "nullable": true,
+            "type": "number"
+          },
+          "classTeacherId": {
+            "description": "The class teacher, if one is assigned.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "A",
+            "type": "string"
+          },
+          "room": {
+            "example": "Room 14",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentCount": {
+            "description": "Enrolled students sitting in this section. Zero is a real answer here and not a reason to hide the row — a section exists before anybody is placed in it.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "active",
+          "studentCount"
+        ],
+        "type": "object"
+      },
+      "AcademicSubject": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classIds": {
+            "description": "The classes that take this subject, as ids of classes in the same year.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "description": "What gets printed, where the name will not fit.",
+            "example": "MATH",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "ordinal",
+          "academicYear",
+          "branchId",
+          "active",
+          "classIds"
+        ],
+        "type": "object"
+      },
+      "AcademicYearView": {
+        "properties": {
+          "academicYear": {
+            "description": "The year these rows belong to.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branches": {
+            "description": "The school’s campuses. Returned so a screen can tell two classes apart: \"Grade 6\" is unique within a campus and a year, not across them, and a multi-campus school otherwise shows two identical rows.",
+            "items": {
+              "$ref": "#/components/schemas/AcademicBranch"
+            },
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/AcademicClass"
+            },
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AcademicSubject"
+            },
+            "type": "array"
+          },
+          "years": {
+            "description": "Every year this school has classes or subjects in, newest first. The screen offers these to switch between, and the newest is what it opens on.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "academicYear",
+          "branches",
+          "years",
+          "classes",
+          "subjects"
+        ],
+        "type": "object"
+      },
       "AddPayslip": {
         "properties": {
           "lines": {
@@ -55,6 +251,80 @@
           "needsReason",
           "ordinal"
         ],
+        "type": "object"
+      },
+      "AmendClass": {
+        "properties": {
+          "active": {
+            "description": "False retires it: the class leaves every picker and keeps its history.",
+            "type": "boolean"
+          },
+          "name": {
+            "example": "Grade VIII",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 8,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AmendSection": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "description": "Null clears it: the room stops being capped.",
+            "example": 44,
+            "minimum": 1,
+            "nullable": true,
+            "type": "number"
+          },
+          "classTeacherId": {
+            "description": "Null clears it, because a class teacher leaving must not delete the section.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "B",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "room": {
+            "description": "An empty string clears it.",
+            "example": "Room 15",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AmendSubject": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "code": {
+            "example": "MATHS",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "name": {
+            "example": "Mathematics",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "Applicant": {
@@ -368,6 +638,12 @@
             "description": "What the device calls this mark. Stable across retries of the same mark, so a replay can be told from a correction. It is not what prevents the duplicate - one student, one day, one period is one row whatever key arrives.",
             "example": "roster-9b-2026-09-07-asha",
             "maxLength": 200,
+            "type": "string"
+          },
+          "note": {
+            "description": "Why the mark is what it is, in the teacher's words. Absent leaves whatever note the row already had, so a correction to the state alone does not silently erase the reason somebody typed beside it. An empty string clears it.",
+            "example": "Sick — parent telephoned",
+            "maxLength": 280,
             "type": "string"
           },
           "periodId": {
@@ -1003,6 +1279,117 @@
         ],
         "type": "object"
       },
+      "CreateApplication": {
+        "properties": {
+          "branchId": {
+            "description": "The campus this child is applying to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2015-04-18",
+            "format": "date",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Aarav Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gender": {
+            "description": "From the school’s own gender list in Settings, not a fixed set.",
+            "example": "male",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "guardianEmail": {
+            "example": "meera@example.com",
+            "format": "email",
+            "maxLength": 160,
+            "type": "string"
+          },
+          "guardianName": {
+            "example": "Meera Sharma",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "guardianPhone": {
+            "description": "E.164. Indian mobiles arrive written a dozen ways; one of them is stored.",
+            "example": "+919876500000",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Anything the office wants on the record.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "seekingClassId": {
+            "description": "The class being applied for.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "default": "walk_in",
+            "description": "How the school heard from this family.",
+            "enum": [
+              "walk_in",
+              "phone",
+              "website",
+              "referral",
+              "event"
+            ],
+            "type": "string"
+          },
+          "stage": {
+            "default": "enquiry",
+            "description": "Only the first two. A registrar typing up a form that came in the post has genuinely received an application, so \"applied\" is honest — anything past that is a decision the school has not made yet, and the stage endpoint is where decisions are made and recorded.",
+            "enum": [
+              "enquiry",
+              "applied"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "fullName",
+          "guardianName",
+          "guardianPhone"
+        ],
+        "type": "object"
+      },
+      "CreateClass": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "description": "Defaults to the school’s first campus, which is the only one at most schools.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "What the school calls it: \"VIII\", \"Std 8\".",
+            "example": "Grade 8",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 8,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "CreateLookupList": {
         "properties": {
           "description": {
@@ -1041,6 +1428,33 @@
         "required": [
           "branchId",
           "period"
+        ],
+        "type": "object"
+      },
+      "CreateSection": {
+        "properties": {
+          "capacity": {
+            "example": 40,
+            "minimum": 1,
+            "type": "number"
+          },
+          "classTeacherId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "A",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "room": {
+            "example": "Room 14",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -1142,6 +1556,39 @@
         ],
         "type": "object"
       },
+      "CreateSubject": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "MATH",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "name": {
+            "example": "Mathematics",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 0,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "DashSummary": {
         "properties": {
           "asOf": {
@@ -1175,6 +1622,27 @@
           "kpis",
           "attendance",
           "unavailable"
+        ],
+        "type": "object"
+      },
+      "DayRegister": {
+        "properties": {
+          "date": {
+            "example": "2026-09-18",
+            "format": "date",
+            "type": "string"
+          },
+          "marks": {
+            "description": "Only students with a mark. A student absent from this list has not been marked, which is a different fact from being marked present.",
+            "items": {
+              "$ref": "#/components/schemas/MarkedStudent"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "marks"
         ],
         "type": "object"
       },
@@ -1798,6 +2266,37 @@
           "customerId",
           "amountPaise",
           "keyId"
+        ],
+        "type": "object"
+      },
+      "MarkedStudent": {
+        "properties": {
+          "note": {
+            "description": "The remark beside the mark, or null.",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "description": "Who recorded it. A bus feed and a teacher are not the same authority.",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "state",
+          "source"
         ],
         "type": "object"
       },
@@ -3280,6 +3779,22 @@
         ],
         "type": "object"
       },
+      "SetSubjectClasses": {
+        "properties": {
+          "classIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "classIds"
+        ],
+        "type": "object"
+      },
       "Settlement": {
         "properties": {
           "feePaise": {
@@ -4169,6 +4684,499 @@
         ]
       }
     },
+    "/v1/academic": {
+      "get": {
+        "description": "Not the same listing as GET /classes, which answers \"which classes hold a child I may see\" and is what a filter chip is made of. This is the structure itself: a class with nobody in it is returned, because a class created a moment ago is empty by definition.",
+        "operationId": "getAcademicYear",
+        "parameters": [
+          {
+            "description": "Defaults to the newest year on record.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Classes, sections and subjects for one academic year",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/classes": {
+      "post": {
+        "description": "A class is a class in a year: the same grade next July is a different set of children, so this never edits last year’s row.",
+        "operationId": "createClass",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClass"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That campus already has a class of that name in that year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a class to a year",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/classes/{id}": {
+      "delete": {
+        "description": "Refuses while the class has sections, rather than cascading. Retiring is how a class leaves the pickers and keeps its history; this is for a row typed by mistake.",
+        "operationId": "deleteClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The class still has sections."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a class nothing hangs off",
+        "tags": [
+          "academic"
+        ]
+      },
+      "patch": {
+        "operationId": "amendClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendClass"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such class."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename, reorder or retire a class",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/classes/{id}/sections": {
+      "post": {
+        "operationId": "createSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That class already has a section of that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a section to a class",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/sections/{id}": {
+      "delete": {
+        "description": "Refuses while any student record points at it, including a leaver’s — their record keeps the section they left.",
+        "operationId": "deleteSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The section still holds student records."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a section nobody sits in",
+        "tags": [
+          "academic"
+        ]
+      },
+      "patch": {
+        "description": "A field left out is left alone. classTeacherId sent as null clears it, which is not the same request as leaving it out — a teacher leaving must be able to be unassigned.",
+        "operationId": "amendSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendSection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such section."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename a section, or change its room, capacity, teacher or standing",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/subjects": {
+      "post": {
+        "description": "The code is stored upper case, because it is printed and MATH is not Math.",
+        "operationId": "createSubject",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That campus already has a subject with that code that year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a subject to a year",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/subjects/{id}": {
+      "delete": {
+        "operationId": "deleteSubject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The subject is still taught to at least one class."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a subject no class takes",
+        "tags": [
+          "academic"
+        ]
+      },
+      "patch": {
+        "operationId": "amendSubject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendSubject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such subject."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Rename, recode, reorder or retire a subject",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
+    "/v1/academic/subjects/{id}/classes": {
+      "put": {
+        "description": "The whole set in one request, because the screen edits it as one set of ticks. Classes must be in the same academic year as the subject.",
+        "operationId": "setSubjectClasses",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSubjectClasses"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicYearView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Those classes are not all in the subject’s year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Say which classes take a subject",
+        "tags": [
+          "academic"
+        ]
+      }
+    },
     "/v1/admissions": {
       "get": {
         "description": "One search box over name, reference and guardian phone, because a registrar at a counter has one of the three and does not know which field it belongs to.",
@@ -4243,6 +5251,48 @@
           }
         ],
         "summary": "The applications themselves, filtered and paged",
+        "tags": [
+          "admissions"
+        ]
+      },
+      "post": {
+        "description": "The counter’s door into the same table the public enquiry form writes to, and the same reference series. That form cannot serve a registrar: it is rate limited to five an hour by address, which is right against the open internet and stops the office on its fifth entry of the morning, and it is unauthenticated so nothing it writes can name who wrote it. This one is signed in, permission-gated and audited. The stage is limited to the first two — everything past that is a decision, and decisions are made through the stage endpoint where they are recorded.",
+        "operationId": "createApplication",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApplication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to student records."
+          },
+          "422": {
+            "description": "No such campus or class at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "An application entered by the office",
         "tags": [
           "admissions"
         ]
@@ -4682,6 +5732,56 @@
         "summary": "Take a request back",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/v1/attendance": {
+      "get": {
+        "description": "What is actually recorded, so a screen can open onto it rather than assuming. Only students who have a mark appear: a student missing from the list has not been marked, which is a different fact from being marked present. Narrowed to the students this person reaches, like every other list.",
+        "operationId": "getDayRegister",
+        "parameters": [
+          {
+            "description": "The day to read.",
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "example": "2026-09-18",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One section. Omitted, every student this person reaches.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayRegister"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The register as it stands, for one day",
+        "tags": [
+          "attendance"
         ]
       }
     },
@@ -6403,6 +7503,54 @@
           }
         ],
         "summary": "Save a list",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/lists/{key}/options/{id}": {
+      "delete": {
+        "description": "Irreversible, and not the usual way to take an option out of a dropdown — retiring does that and keeps every record readable. This is for a row typed by mistake. Records point at options by value rather than by id, so nothing here can tell you whether the value is in use; a record that holds it will simply show the raw value afterwards. What was removed is written to the audit trail, because that becomes the only remaining explanation of it.",
+        "operationId": "deleteLookupOption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such list, or no such option in it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove one option for good",
         "tags": [
           "settings"
         ]

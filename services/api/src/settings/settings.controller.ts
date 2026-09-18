@@ -104,6 +104,26 @@ export class SettingsController {
     return this.settings.replaceOptions(this.tenant(), key, body.options);
   }
 
+  @Delete(':key/options/:id')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'deleteLookupOption',
+    summary: 'Remove one option for good',
+    description:
+      'Irreversible, and not the usual way to take an option out of a dropdown — retiring ' +
+      'does that and keeps every record readable. This is for a row typed by mistake. ' +
+      'Records point at options by value rather than by id, so nothing here can tell you ' +
+      'whether the value is in use; a record that holds it will simply show the raw value ' +
+      'afterwards. What was removed is written to the audit trail, because that becomes the ' +
+      'only remaining explanation of it.',
+  })
+  @ApiOkResponse({ type: LookupList })
+  @ApiNotFoundResponse({ description: 'No such list, or no such option in it.' })
+  deleteOption(@Param('key') key: string, @Param('id') id: string): Promise<LookupList> {
+    return this.settings.deleteOption(this.tenant(), key, id);
+  }
+
   @Delete(':key')
   @RequirePermission({ module: 'roles_audit', level: 'W' })
   @HttpCode(204)

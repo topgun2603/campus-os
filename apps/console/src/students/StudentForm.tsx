@@ -1,6 +1,19 @@
-﻿import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Button, Select } from '../components/index.js';
+import { useEffect, useRef, useState } from 'react';
+import { ImagePlus, Loader2, Upload } from 'lucide-react';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  Input,
+  Select,
+  Textarea,
+} from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useStrings } from '../i18n/context.js';
 import type { ClassOption, StudentDraft, StudentRecord } from './students.source.js';
 import type { LookupOption, SettingsSource } from '../settings/settings.source.js';
@@ -11,11 +24,12 @@ import type { LookupOption, SettingsSource } from '../settings/settings.source.j
  * One form for both, because the fields are the same and a school correcting a
  * spelling should not meet a different screen from the one that took the name
  * down. What changes is which fields are offered: an admission number is set
- * once and a status only exists on a record that already does.
+ * once, and a status only exists on a record that already does.
  *
- * Shown as a panel over the roster rather than a separate route. The list is
- * the context - somebody adding a student is looking at the class they are
- * adding them to - and a route change loses the filters they set to get there.
+ * On Radix's Dialog rather than a div with a scrim. The hand-rolled version had
+ * the visible parts and none of the invisible ones - no focus trap, no return
+ * of focus on close, no aria-describedby, and a scrim that closed on the click
+ * that ended a drag inside the form.
  */
 export interface StudentFormProps {
   /** Absent when admitting; the record being corrected otherwise. */
@@ -56,9 +70,6 @@ export function StudentForm({
   const [sectionId, setSectionId] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState('');
-  // Typed as a plain string because that is what the Select hands back. The
-  // closed list is enforced by the options it is given and by the DTO at the
-  // other end, and widening here is cheaper than casting at every edge.
   const [status, setStatus] = useState<string>(student?.status ?? 'enrolled');
   const [medicalNotes, setMedicalNotes] = useState(student?.medicalNotes ?? '');
   const [counsellorNotes, setCounsellorNotes] = useState(student?.counsellorNotes ?? '');
@@ -66,52 +77,18 @@ export function StudentForm({
   /*
    * Which notes this person may write.
    *
-   * The record says what was withheld from it, and a field somebody cannot
-   * read is one they cannot write either - the API refuses it. Hiding it is
-   * kinder than offering a box whose contents are thrown back: the withheld
-   * line below says the field exists and is not theirs, which is the same
-   * thing the list says.
+   * A field somebody cannot read is one they cannot write either - the API
+   * refuses it. Hiding it is kinder than offering a box whose contents are
+   * thrown back; the line at the foot says the field exists and is not theirs.
    */
   const withheld = new Set(student?.withheldFields ?? []);
-
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    first.current?.focus();
-  }, []);
-
-  // Escape closes. A panel that traps somebody who opened it by accident is a
-  // panel they learn not to open.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    globalThis.addEventListener('keydown', onKey);
-    return () => globalThis.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  const sections = classes.flatMap((c) =>
-    c.sections.map((s) => ({ value: s.id, label: `${c.label} ${s.label}` })),
-  );
-
-  /*
-   * The chosen file, and a local preview of it.
-   *
-   * The preview is an object URL over the file the browser already holds, so
-   * it appears instantly and without a round trip. It is revoked on unmount:
-   * an object URL pins the whole file in memory until it is, and a clerk
-   * admitting thirty students in a sitting would pin thirty photographs.
-   */
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
 
   /*
    * The gender list, from Settings.
    *
-   * Fetched by the form rather than passed in, because every form that offers
-   * a school-configurable list will want the same thing and threading each one
-   * through the screen above would make adding a field a change in three
-   * files. A failure leaves the array empty and the field is not rendered:
-   * a dropdown with nothing in it is worse than no dropdown.
+   * This was two literals typed into the component. What a school may choose
+   * from is that school's data, so it comes from `lookup_option` and a school
+   * that adds, relabels or retires one gets it here with no deploy.
    */
   const [genders, setGenders] = useState<LookupOption[]>([]);
   useEffect(() => {
@@ -127,12 +104,23 @@ export function StudentForm({
     };
   }, [lookups]);
 
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  // An object URL pins the file in memory until it is revoked, and a clerk
+  // admitting thirty students in a sitting would pin thirty photographs.
   useEffect(() => {
     if (!photo) return setPreview(null);
     const url = URL.createObjectURL(photo);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
+
+  const sections = classes.flatMap((c) =>
+    c.sections.map((s) => ({ value: s.id, label: `${c.label} ${s.label}` })),
+  );
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -156,107 +144,141 @@ export function StudentForm({
     void onSave(draft, photo);
   };
 
-  return (
-    <div className="student-form-scrim" role="presentation" onClick={onClose}>
-      <motion.div
-        className="student-form"
-        role="dialog"
-        aria-modal="true"
-        aria-label={editing ? t.students.editTitle : t.students.addTitle}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        // The scrim closes; the panel must not close when somebody clicks
-        // inside their own form.
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="ais-type-page-title student-form-title">
-          {editing ? t.students.editTitle : t.students.addTitle}
-        </h2>
+  const shown = preview ?? photoUrl ?? null;
 
-        <form className="student-form-body" onSubmit={submit}>
+  return (
+    <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{editing ? t.students.editTitle : t.students.addTitle}</DialogTitle>
+          <DialogDescription>
+            {editing ? t.students.editLead : t.students.addLead}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form className="flex flex-col gap-5" onSubmit={submit}>
           {/*
-            The photograph first, because it is what a person recognises the
-            record by. `key` on the img is the record's own: without it, moving
-            from one student's form to another reuses the element and shows the
-            previous face until the new one loads.
+            The photograph, as a target rather than a form control.
+
+            `<input type="file">` renders as "Choose File / No file chosen" in
+            a system font that matches nothing, and it is wider than the frame
+            beside it. The real input is hidden and the frame itself is the
+            button - click it, or drop a file on it.
           */}
-          <div className="student-photo-row">
-            <span className="student-photo-frame">
-              {preview ? (
-                <img className="student-photo" src={preview} alt="" />
-              ) : photoUrl ? (
-                <img key={student?.id} className="student-photo" src={photoUrl} alt="" />
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped?.type.startsWith('image/')) setPhoto(dropped);
+              }}
+              className={cn(
+                // 72x88: a school photograph is taken to a 35x45 standard, and
+                // a circular crop takes the top of the head off every one.
+                'group relative flex h-[88px] w-[72px] shrink-0 items-center justify-center',
+                'overflow-hidden rounded-inner border border-border',
+                'bg-[var(--ais-module-academics-bg)] transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                dragging && 'border-primary ring-2 ring-ring',
+              )}
+              aria-label={t.students.fieldPhoto}
+            >
+              {shown ? (
+                <img
+                  key={student?.id ?? 'new'}
+                  src={shown}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
-                <span className="student-photo-empty ais-type-meta" aria-hidden="true">
+                <span className="text-[15px] font-bold text-[var(--ais-module-academics-ink)]">
                   {initials(fullName)}
                 </span>
               )}
-            </span>
-            <Field label={t.students.fieldPhoto} hint={t.students.photoHint}>
-              <input
-                className="student-input student-file ais-type-body"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-              />
-            </Field>
+              {/* The affordance appears on hover rather than sitting there
+                  permanently over a child's face. */}
+              <span
+                className={cn(
+                  'absolute inset-0 flex items-center justify-center bg-ink/70 text-ink-foreground',
+                  'opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100',
+                )}
+              >
+                <ImagePlus className="size-5" />
+              </span>
+            </button>
+
+            <div className="flex flex-col gap-1.5">
+              <Button variant="secondary" size="sm" onClick={() => fileInput.current?.click()}>
+                <Upload />
+                {shown ? t.students.changePhoto : t.students.addPhoto}
+              </Button>
+              <span className="text-[11px] text-muted-foreground">
+                {photo ? photo.name : t.students.photoHint}
+              </span>
+            </div>
+
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+            />
           </div>
 
-          <Field label={t.students.fieldName}>
-            <input
-              ref={first}
-              className="student-input ais-type-body"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              maxLength={120}
-            />
-          </Field>
-
-          {editing ? null : (
-            <Field label={t.students.fieldAdmissionNo} hint={t.students.admissionHint}>
-              <input
-                className="student-input ais-type-body"
-                value={admissionNo}
-                onChange={(e) => setAdmissionNo(e.target.value)}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t.students.fieldName} className="sm:col-span-2">
+              <Input
+                autoFocus
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
                 required
-                maxLength={40}
-                placeholder="ADM-0042"
+                maxLength={120}
               />
             </Field>
-          )}
 
-          {!editing && branches.length > 1 ? (
-            <Field label={t.students.fieldBranch}>
-              <Select
-                label={t.students.fieldBranch}
-                value={branchId}
-                onChange={setBranchId}
-                options={branches.map((b) => ({ value: b.id, label: b.label }))}
-              />
-            </Field>
-          ) : null}
+            {editing ? null : (
+              <Field label={t.students.fieldAdmissionNo} hint={t.students.admissionHint}>
+                <Input
+                  value={admissionNo}
+                  onChange={(e) => setAdmissionNo(e.target.value)}
+                  required
+                  maxLength={40}
+                  placeholder="ADM-0042"
+                  className="font-mono"
+                />
+              </Field>
+            )}
 
-          <div className="student-form-row">
+            {!editing && branches.length > 1 ? (
+              <Field label={t.students.fieldBranch}>
+                <Select
+                  label={t.students.fieldBranch}
+                  value={branchId}
+                  onChange={setBranchId}
+                  options={branches.map((b) => ({ value: b.id, label: b.label }))}
+                />
+              </Field>
+            ) : null}
+
             <Field label={t.students.fieldDob}>
-              <input
-                className="student-input ais-type-body"
+              <Input
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
               />
             </Field>
-            {/*
-              The options come from Settings, not from here.
 
-              This was `Male` and `Female` typed into the component, which is
-              the same mistake as a hardcoded permission check: what a school
-              may choose from is that school's data. A school adds, relabels or
-              retires an option in Settings and this form follows, with no
-              deploy. While the list is loading the field is simply absent -
-              a dropdown with nothing in it reads as broken.
-            */}
+            {/* Absent while the list loads: a dropdown with nothing in it
+                reads as broken. */}
             {genders.length > 0 ? (
               <Field label={t.students.fieldGender}>
                 <Select
@@ -269,77 +291,79 @@ export function StudentForm({
                 />
               </Field>
             ) : null}
+
+            <Field label={t.students.fieldSection} hint={t.students.sectionHint}>
+              <Select
+                label={t.students.fieldSection}
+                value={sectionId}
+                onChange={setSectionId}
+                clearable
+                placeholder={t.students.notPlaced}
+                options={sections}
+              />
+            </Field>
+
+            {editing ? (
+              <Field label={t.students.fieldStatus} hint={t.students.statusHint}>
+                <Select
+                  label={t.students.fieldStatus}
+                  value={status}
+                  onChange={setStatus}
+                  options={STATUSES.map((s) => ({ value: s, label: t.students.statuses[s] }))}
+                />
+              </Field>
+            ) : null}
           </div>
 
-          <Field label={t.students.fieldSection} hint={t.students.sectionHint}>
-            <Select
-              label={t.students.fieldSection}
-              value={sectionId}
-              onChange={setSectionId}
-              clearable
-              placeholder={t.students.notPlaced}
-              options={sections}
-            />
-          </Field>
-
-          {editing ? (
-            <Field label={t.students.fieldStatus} hint={t.students.statusHint}>
-              <Select
-                label={t.students.fieldStatus}
-                value={status}
-                onChange={setStatus}
-                options={STATUSES.map((s) => ({ value: s, label: t.students.statuses[s] }))}
-              />
-            </Field>
-          ) : null}
-
-          {withheld.has('medicalNotes') ? null : (
-            <Field label={t.students.fieldMedical}>
-              <textarea
-                className="student-input student-textarea ais-type-body"
-                value={medicalNotes}
-                onChange={(e) => setMedicalNotes(e.target.value)}
-                rows={2}
-                maxLength={2000}
-              />
-            </Field>
-          )}
-
-          {withheld.has('counsellorNotes') ? null : (
-            <Field label={t.students.fieldCounsellor}>
-              <textarea
-                className="student-input student-textarea ais-type-body"
-                value={counsellorNotes}
-                onChange={(e) => setCounsellorNotes(e.target.value)}
-                rows={2}
-                maxLength={2000}
-              />
-            </Field>
+          {withheld.has('medicalNotes') && withheld.has('counsellorNotes') ? null : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {withheld.has('medicalNotes') ? null : (
+                <Field label={t.students.fieldMedical}>
+                  <Textarea
+                    value={medicalNotes}
+                    onChange={(e) => setMedicalNotes(e.target.value)}
+                    rows={3}
+                    maxLength={2000}
+                  />
+                </Field>
+              )}
+              {withheld.has('counsellorNotes') ? null : (
+                <Field label={t.students.fieldCounsellor}>
+                  <Textarea
+                    value={counsellorNotes}
+                    onChange={(e) => setCounsellorNotes(e.target.value)}
+                    rows={3}
+                    maxLength={2000}
+                  />
+                </Field>
+              )}
+            </div>
           )}
 
           {withheld.size > 0 ? (
-            <p className="student-form-withheld ais-type-meta">
+            <p className="m-0 text-[11px] text-muted-foreground">
               {t.students.withheldFromYou([...withheld].join(', '))}
             </p>
           ) : null}
 
           {error ? (
-            <p className="student-form-error ais-type-body" role="alert">
+            <p className="m-0 text-[12.5px] text-destructive" role="alert">
               {error}
             </p>
           ) : null}
 
-          <div className="student-form-actions">
-            <Button type="button" variant="secondary" onClick={onClose}>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
               {t.students.cancel}
             </Button>
             <Button type="submit" disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : null}
               {busy ? t.students.saving : editing ? t.students.save : t.students.admit}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </motion.div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -347,8 +371,8 @@ export function StudentForm({
  * Initials, for a record with no photograph.
  *
  * Not a silhouette icon: nineteen hundred identical grey heads is a roster
- * nobody can scan. Two letters at least distinguish the rows from each other
- * while the school gets round to taking photographs.
+ * nobody can scan. Two letters at least tell the rows apart while the school
+ * gets round to taking photographs.
  */
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -357,23 +381,3 @@ function initials(name: string): string {
   const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
   return (first + last).toUpperCase();
 }
-
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="student-field">
-      <span className="student-label ais-type-section-label">{label}</span>
-      {children}
-      {hint ? <span className="student-hint ais-type-meta">{hint}</span> : null}
-    </label>
-  );
-}
-
-

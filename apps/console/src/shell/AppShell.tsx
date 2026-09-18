@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { NAV } from './nav.js';
+import { NAV, isExactPath } from './nav.js';
 import type { NavItem } from './nav.js';
 import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
+import { CalendarDays, MapPin } from 'lucide-react';
 import { THEMES, useTheme } from './theme.js';
 import type { Theme } from './theme.js';
 import { ProfileMenu } from './ProfileMenu.js';
@@ -25,6 +26,21 @@ import type { Locale } from '../i18n/strings.js';
  * the thing that makes software feel like a form.
  */
 const SPRING = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 } as const;
+
+/**
+ * What a term is called on screen.
+ *
+ * `name` and `academicYear` are separate fields and a school may use them
+ * either way round: this one's term is named "Academic year" with "2026-27"
+ * beside it, while another may name its terms "Term 1" within the same year.
+ * Both want the year visible in the header, and neither wants it printed
+ * twice - so the year is appended only where the name does not already carry
+ * it.
+ */
+function termLabel(term: { name: string; academicYear: string }): string {
+  if (!term.academicYear) return term.name;
+  return term.name.includes(term.academicYear) ? term.name : `${term.name} ${term.academicYear}`;
+}
 
 /** Labels do not spring. Text that overshoots is text that is hard to read. */
 const FADE = { duration: 0.16, ease: [0.2, 0, 0, 1] } as const;
@@ -238,9 +254,15 @@ function RailItem({
       // changed and the highlight stayed on whichever section the
       // browser had last loaded from the server.
       activeProps={{ className: 'rail-item--current', 'aria-current': 'page' }}
-      // Dashboard is "/" and every other path starts with it, so
-      // without this the whole rail is permanently current.
-      activeOptions={{ exact: item.to === '/' }}
+      /*
+       * Prefix by default, so a sub-page keeps its section lit - a student
+       * profile still belongs to Students. Exact where another nav item lives
+       * underneath this one, which is what stops /settings claiming the reader
+       * who is standing on /settings/academic, and what has always been needed
+       * for "/" since every path starts with it. The rule is derived from the
+       * nav table; see isExactPath.
+       */
+      activeOptions={{ exact: isExactPath(item.to) }}
       /*
        * Collapsed, the label is not in the document, so the link would
        * announce as its href. The title is the same string and is what
@@ -410,29 +432,52 @@ function Header() {
           a section, at a campus, in a term. Putting them on the screens would
           mean every screen deciding for itself, and two screens disagreeing.
         */}
-        <Select
-          label={t.shell.campus}
-          value={branch?.id ?? ''}
-          onChange={(next) => setBranch(next || null)}
-          // Offered as a choice, not only as placeholder text: "all campuses"
-          // is the absence of a branch, which is what a school-wide grant
-          // actually is - and somebody who narrowed has to be able to widen.
-          clearable
-          placeholder={t.shell.allCampuses}
-          options={branches.map((b) => ({ value: b.id, label: b.name, hint: b.code }))}
-        />
+        {/*
+          Each with the icon for what it narrows.
 
-        <Select
-          label={t.shell.term}
-          value={term?.id ?? ''}
-          onChange={setTerm}
-          placeholder={t.shell.term}
-          // "No terms yet" rather than an empty menu: nothing to choose is not
-          // the same as choosing nothing, and an empty box reads as a failure
-          // to load.
-          emptyLabel={t.shell.noTerms}
-          options={terms.map((t) => ({ value: t.id, label: t.name, hint: t.academicYear }))}
-        />
+          Two identical grey dropdowns side by side are two things a reader has
+          to open to tell apart. A pin and a calendar say "where" and "when"
+          before either is read, which is the whole job of these two controls.
+        */}
+        <span className="header-picker">
+          <MapPin className="header-picker-icon" aria-hidden="true" />
+          <Select
+            label={t.shell.campus}
+            value={branch?.id ?? ''}
+            onChange={(next) => setBranch(next || null)}
+            // Offered as a choice, not only as placeholder text: "all campuses"
+            // is the absence of a branch, which is what a school-wide grant
+            // actually is - and somebody who narrowed has to be able to widen.
+            clearable
+            placeholder={t.shell.allCampuses}
+            options={branches.map((b) => ({ value: b.id, label: b.name, hint: b.code }))}
+          />
+        </span>
+
+        <span className="header-picker">
+          <CalendarDays className="header-picker-icon" aria-hidden="true" />
+          <Select
+            label={t.shell.term}
+            value={term?.id ?? ''}
+            onChange={setTerm}
+            placeholder={t.shell.term}
+            // "No terms yet" rather than an empty menu: nothing to choose is not
+            // the same as choosing nothing, and an empty box reads as a failure
+            // to load.
+            emptyLabel={t.shell.noTerms}
+            /*
+             * The year is in the label, not in a hint.
+             *
+             * A hint is only drawn inside the open menu, and the term this
+             * school has is named "Academic year" with the year itself in a
+             * separate field - so the header read "Academic year" and the one
+             * thing it was there to say, WHICH year, could only be found by
+             * opening it. The whole point of this control is to tell somebody
+             * which year they are looking at without touching it.
+             */
+            options={terms.map((term) => ({ value: term.id, label: termLabel(term) }))}
+          />
+        </span>
       </div>
 
       {/*

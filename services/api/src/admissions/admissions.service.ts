@@ -11,6 +11,7 @@ import type {
   Applicant,
   ApplicantDetail,
   EnquiryAccepted,
+  CreateApplication,
   EnquiryIntake,
   Pipeline,
   PipelinePage,
@@ -302,6 +303,96 @@ export class AdmissionsService {
    * field on the intake that chooses one, because a public form that could
    * write 'offered' would be a public form that admits children.
    */
+  /**
+   * An application entered by the office.
+   *
+   * The public form beside this one exists for a parent filling it in from the
+   * school's website. It cannot serve a registrar: it is rate limited to five
+   * an hour by address, which is correct against the open internet and stops
+   * the office on its fifth entry of the morning. It is also unauthenticated,
+   * so nothing it writes can name who wrote it.
+   *
+   * So: same table, same reference series, different door. This one is signed
+   * in, permission-gated, records the actual person in the audit trail, and
+   * has no rate limit.
+   *
+   * `stage` is limited to the first two. A registrar typing up a form that
+   * arrived in the post has genuinely received an application, so 'applied' is
+   * honest; anything beyond that is a decision the school has not made yet,
+   * and the stage machine in `advance` is where decisions get made and
+   * recorded. Creating an applicant at 'offered' would be an offer nobody can
+   * point at.
+   */
+  async create(
+    tenantId: string,
+    userId: string,
+    actorLabel: string | undefined,
+    body: CreateApplication,
+  ): Promise<ApplicantDetail> {
+    const year = new Date().getUTCFullYear();
+
+    const id = await this.db.mutate(async (client, audit) => {
+      const { rows: counted } = await client.query<{ next: string }>(
+        // The same counting the public form does, so both doors draw from one
+        // series and a school sees ADM-2026-0001..n however it arrived.
+        `SELECT coalesce(max(substring(reference from '[0-9]+$')::int), 0) + 1 AS next
+           FROM admission_application
+          WHERE reference LIKE $1`,
+        [`ADM-${year}-%`],
+      );
+
+      const ref = reference(year, Number(counted[0]?.next ?? 1));
+      const stage = body.stage ?? 'enquiry';
+
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO admission_application
+           (tenant_id, branch_id, reference, full_name, date_of_birth, gender,
+            seeking_class_id, guardian_name, guardian_phone, guardian_email,
+            source, stage, notes)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         RETURNING id`,
+        [
+          body.branchId,
+          ref,
+          body.fullName,
+          body.dateOfBirth ?? null,
+          body.gender ?? null,
+          body.seekingClassId ?? null,
+          body.guardianName,
+          body.guardianPhone,
+          body.guardianEmail ?? null,
+          // Where it came from, and 'walk_in' is the honest default for
+          // something typed at a counter.
+          body.source ?? 'walk_in',
+          stage,
+          body.notes ?? null,
+        ],
+      ).catch((error: unknown) => {
+        if ((error as { code?: string }).code === '23503') {
+          throw new UnprocessableEntityException(
+            'That campus or class does not exist at this school.',
+          );
+        }
+        throw error;
+      });
+
+      const created = rows[0];
+      if (!created) throw new ConflictException('The application could not be created.');
+
+      audit({
+        action: 'admission.created',
+        entityType: 'admission_application',
+        entityId: created.id,
+        after: { reference: ref, stage, fullName: body.fullName, source: body.source ?? 'walk_in' },
+        summary: `${body.fullName} entered at ${stage} by ${actorLabel ?? 'the office'}`,
+      });
+
+      return created.id;
+    });
+
+    return this.get(tenantId, id);
+  }
+
   async enquiry(intake: EnquiryIntake, ip: string | undefined): Promise<EnquiryAccepted> {
     const tenantId = await this.db.resolveTenantBySlug(intake.tenantSlug);
     /*

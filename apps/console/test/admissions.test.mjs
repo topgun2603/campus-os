@@ -224,6 +224,20 @@ test('three refusals, three sentences', () => {
   assert.match(refusalWords(500, MOVES[0], t), /did not reach the server/);
 });
 
+test('when the server says why, the screen does not guess', () => {
+  /*
+   * 422 used to mean exactly one thing to this screen: "you have to say
+   * why". It does not. Enrolment is also refused with 422, because an
+   * application can only be enrolled alongside the student record it
+   * creates - and somebody who had written a reason was then told to
+   * write a reason, by a screen arguing with what they had just typed.
+   */
+  const said = 'An application can only be enrolled together with the student record it creates.';
+  assert.equal(refusalWords(422, MOVES[0], t, said), said);
+  // With nothing said, the old sentences stand.
+  assert.match(refusalWords(422, MOVES[0], t, ''), /needs a reason/);
+});
+
 // ----------------------------------------------------------- the timeline
 
 test('the history is the database’s, with the reason on the move that carried it', () => {

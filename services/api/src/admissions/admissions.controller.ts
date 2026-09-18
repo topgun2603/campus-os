@@ -14,6 +14,7 @@ import { UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
@@ -32,6 +33,7 @@ import {
   Applicant,
   ApplicantDetail,
   EnquiryAccepted,
+  CreateApplication,
   EnquiryIntake,
   Pipeline,
   PipelinePage,
@@ -133,6 +135,34 @@ export class AdmissionsController {
   ): Promise<ApplicantDetail> {
     const { tenantId, name } = who(request);
     return this.admissions.advance(tenantId, id, name, move);
+  }
+
+  @Post()
+  /*
+   * Writing, like the stage move above: entering an application is creating a
+   * record of a child, and a school may well let its whole front office read
+   * the pipeline while only a registrar adds to it.
+   */
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'createApplication',
+    summary: 'An application entered by the office',
+    description:
+      'The counter’s door into the same table the public enquiry form writes to, and the same ' +
+      'reference series. That form cannot serve a registrar: it is rate limited to five an ' +
+      'hour by address, which is right against the open internet and stops the office on its ' +
+      'fifth entry of the morning, and it is unauthenticated so nothing it writes can name ' +
+      'who wrote it. This one is signed in, permission-gated and audited. The stage is limited ' +
+      'to the first two — everything past that is a decision, and decisions are made through ' +
+      'the stage endpoint where they are recorded.',
+  })
+  @ApiCreatedResponse({ type: ApplicantDetail })
+  @ApiUnprocessableEntityResponse({ description: 'No such campus or class at this school.' })
+  @ApiForbiddenResponse({ description: 'No write access to student records.' })
+  create(@Body() body: CreateApplication, @Req() request: Request): Promise<ApplicantDetail> {
+    const { tenantId, userId, name } = who(request);
+    return this.admissions.create(tenantId, userId, name, body);
   }
 }
 

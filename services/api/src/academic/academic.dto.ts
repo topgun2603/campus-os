@@ -1,0 +1,332 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+/** "2026-27", which is what `class.academic_year` and `subject.academic_year` hold. */
+const YEAR_SHAPE = /^\d{4}-\d{2}$/;
+
+// ------------------------------------------------------------------- reading
+
+export class AcademicSection {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'A' })
+  name!: string;
+
+  @ApiPropertyOptional({ example: 'Room 14' })
+  room?: string | null;
+
+  @ApiPropertyOptional({ example: 40 })
+  capacity?: number | null;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'The class teacher, if one is assigned.' })
+  classTeacherId?: string | null;
+
+  @ApiProperty()
+  active!: boolean;
+
+  @ApiProperty({
+    description:
+      'Enrolled students sitting in this section. Zero is a real answer here and not a ' +
+      'reason to hide the row — a section exists before anybody is placed in it.',
+  })
+  studentCount!: number;
+}
+
+export class AcademicClass {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Grade 8' })
+  name!: string;
+
+  @ApiProperty({ example: 8, description: 'Sort order. "Grade 10" sorts before "Grade 2".' })
+  ordinal!: number;
+
+  @ApiProperty({ example: '2026-27' })
+  academicYear!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  branchId!: string;
+
+  @ApiProperty()
+  active!: boolean;
+
+  @ApiProperty({ type: [AcademicSection] })
+  sections!: AcademicSection[];
+}
+
+export class AcademicSubject {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'MATH', description: 'What gets printed, where the name will not fit.' })
+  code!: string;
+
+  @ApiProperty({ example: 'Mathematics' })
+  name!: string;
+
+  @ApiProperty({ example: 0 })
+  ordinal!: number;
+
+  @ApiProperty({ example: '2026-27' })
+  academicYear!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  branchId!: string;
+
+  @ApiProperty()
+  active!: boolean;
+
+  @ApiProperty({
+    type: [String],
+    description: 'The classes that take this subject, as ids of classes in the same year.',
+  })
+  classIds!: string[];
+}
+
+/**
+ * Everything the academic settings screen draws, in one response.
+ *
+ * One request rather than three, because the screen is useless holding any one
+ * of them: subjects are shown against classes, and a class is shown with its
+ * sections. Three requests would give three loading states for one panel and a
+ * window in which the subject list names a class the class list has not got.
+ */
+export class AcademicBranch {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Greenwood Public School — Main' })
+  name!: string;
+}
+
+export class AcademicYearView {
+  @ApiProperty({ example: '2026-27', description: 'The year these rows belong to.' })
+  academicYear!: string;
+
+  @ApiProperty({
+    type: [AcademicBranch],
+    description:
+      'The school’s campuses. Returned so a screen can tell two classes apart: "Grade 6" is ' +
+      'unique within a campus and a year, not across them, and a multi-campus school otherwise ' +
+      'shows two identical rows.',
+  })
+  branches!: AcademicBranch[];
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'Every year this school has classes or subjects in, newest first. The screen offers ' +
+      'these to switch between, and the newest is what it opens on.',
+  })
+  years!: string[];
+
+  @ApiProperty({ type: [AcademicClass] })
+  classes!: AcademicClass[];
+
+  @ApiProperty({ type: [AcademicSubject] })
+  subjects!: AcademicSubject[];
+}
+
+export class AcademicQuery {
+  @ApiPropertyOptional({ example: '2026-27', description: 'Defaults to the newest year on record.' })
+  @IsOptional()
+  @IsString()
+  @Matches(YEAR_SHAPE, { message: 'An academic year looks like 2026-27.' })
+  academicYear?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+}
+
+// ------------------------------------------------------------------- writing
+
+export class CreateClass {
+  @ApiProperty({ example: 'Grade 8', description: 'What the school calls it: "VIII", "Std 8".' })
+  @IsString()
+  @MaxLength(60)
+  name!: string;
+
+  @ApiProperty({ example: '2026-27' })
+  @IsString()
+  @Matches(YEAR_SHAPE, { message: 'An academic year looks like 2026-27.' })
+  academicYear!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Defaults to the school’s first campus, which is the only one at most schools.',
+  })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ example: 8 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  ordinal?: number;
+}
+
+export class AmendClass {
+  @ApiPropertyOptional({ example: 'Grade VIII' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  name?: string;
+
+  @ApiPropertyOptional({ example: 8 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  ordinal?: number;
+
+  @ApiPropertyOptional({
+    description: 'False retires it: the class leaves every picker and keeps its history.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}
+
+export class CreateSection {
+  @ApiProperty({ example: 'A' })
+  @IsString()
+  @MaxLength(40)
+  name!: string;
+
+  @ApiPropertyOptional({ example: 'Room 14' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  room?: string;
+
+  @ApiPropertyOptional({ example: 40 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  capacity?: number;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  classTeacherId?: string;
+}
+
+export class AmendSection {
+  @ApiPropertyOptional({ example: 'B' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  name?: string;
+
+  @ApiPropertyOptional({ example: 'Room 15', description: 'An empty string clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  room?: string;
+
+  @ApiPropertyOptional({ example: 44, description: 'Null clears it: the room stops being capped.' })
+  // IsOptional skips null as well as undefined, which is what lets a clear
+  // through the same rule that validates a number.
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  capacity?: number | null;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Null clears it, because a class teacher leaving must not delete the section.',
+  })
+  @IsOptional()
+  @IsUUID()
+  classTeacherId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}
+
+export class CreateSubject {
+  @ApiProperty({ example: 'MATH' })
+  @IsString()
+  @MaxLength(20)
+  code!: string;
+
+  @ApiProperty({ example: 'Mathematics' })
+  @IsString()
+  @MaxLength(80)
+  name!: string;
+
+  @ApiProperty({ example: '2026-27' })
+  @IsString()
+  @Matches(YEAR_SHAPE, { message: 'An academic year looks like 2026-27.' })
+  academicYear!: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  ordinal?: number;
+}
+
+export class AmendSubject {
+  @ApiPropertyOptional({ example: 'MATHS' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  code?: string;
+
+  @ApiPropertyOptional({ example: 'Mathematics' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
+
+  @ApiPropertyOptional({ example: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  ordinal?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}
+
+/**
+ * Which classes take a subject, sent whole.
+ *
+ * The same reasoning as ReplaceOptions on the lookup lists: the screen edits
+ * this as one set of ticks, and sending each tick as its own request means a
+ * browser closed halfway leaves a subject taught by a set nobody chose.
+ */
+export class SetSubjectClasses {
+  @ApiProperty({ type: [String], format: 'uuid' })
+  @IsArray()
+  @ArrayMaxSize(200)
+  // No version pinned: ids here are uuid_generate_v7, and IsUUID('4') would
+  // refuse every real one.
+  @IsUUID(undefined, { each: true })
+  classIds!: string[];
+}

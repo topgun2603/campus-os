@@ -1,10 +1,11 @@
-﻿import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
 import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
+import { AccentProvider } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
 import { SignInScreen } from './auth/SignInScreen.js';
 import { couldResume, ensureSession, signOut } from './auth/session.js';
@@ -14,6 +15,7 @@ import { storeLocale, storedLocale } from './i18n/strings.js';
 import type { Locale } from './i18n/strings.js';
 import { LanguageProvider, useStrings } from './i18n/context.js';
 import { LoadingLabel, SkeletonKpi } from './components/index.js';
+import './theme.css';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
@@ -28,7 +30,6 @@ import './certificates/certificates.css';
 import './attendance/register.css';
 import './audit/audit.css';
 import './roles/matrix.css';
-import './settings/settings.css';
 import './auth/signin.css';
 
 /**
@@ -183,9 +184,19 @@ createRoot(root).render(
         this provider owns changing it, not applying it the first time.
       */}
       <ThemeProvider>
-        <App />
+        {/*
+          The accent sits inside the theme, and outside App for the same
+          reason the theme does: it survives signing out. It is the school's
+          colour rather than the reader's, so a clerk signing out and a
+          teacher signing in should meet the same product.
+        */}
+        <AccentProvider>
+          <App />
+        </AccentProvider>
       </ThemeProvider>
     </MotionConfig>
   </StrictMode>,
 );
+
+
 

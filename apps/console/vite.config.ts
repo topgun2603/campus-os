@@ -1,5 +1,6 @@
-import { defineConfig } from 'vite';
+﻿import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 /*
  * Port 3000 is not ours alone on a developer's machine - a Next.js app from
@@ -10,7 +11,7 @@ import react from '@vitejs/plugin-react';
 const apiPort = process.env['API_PORT'] ?? '3000';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     proxy: {
@@ -25,3 +26,4 @@ export default defineConfig({
     },
   },
 });
+
