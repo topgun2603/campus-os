@@ -43,6 +43,26 @@ test('one row per record, and no more', async () => {
   assert.equal((html.match(/class="table-row/g) ?? []).length, 7);
 });
 
+test('a row can say what state it is in, and says nothing when it is ordinary', async () => {
+  /*
+   * For lists whose rows are not all alike where the difference is the
+   * point - a register in which three children out of forty are absent,
+   * and finding those three by reading every row is what makes it a
+   * wall. The component assigns no meaning and no colour: it puts the
+   * screen's own word on the element and the screen's stylesheet
+   * decides what that looks like.
+   *
+   * Nothing at all on an ordinary row, so a stylesheet can target
+   * `[data-tone]` and catch exactly the exceptions.
+   */
+  const html = render({
+    data: rows(3),
+    rowTone: (row) => (row.id === 'r2' ? 'absent' : undefined),
+  });
+  assert.equal((html.match(/data-tone="absent"/g) ?? []).length, 1);
+  assert.ok(!html.includes('data-tone="undefined"'), 'an ordinary row was given a tone');
+});
+
 test('a table with somewhere to go makes the whole row the target', async () => {
   // The design system's rule for a data row: "whole row is the hit target".
   // A row where only the name is clickable misses on a phone.

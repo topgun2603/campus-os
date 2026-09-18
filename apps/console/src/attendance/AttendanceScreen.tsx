@@ -343,6 +343,16 @@ export function AttendanceScreen({
               label={t.register.title}
               columns={columns}
               data={shown}
+              /*
+               * The row itself carries the mark.
+               *
+               * Present is the answer on almost every row, so a register
+               * where every row is styled the same is forty identical
+               * lines and the three that matter are found by reading all
+               * of them. Only the exceptions are tinted; a present child
+               * leaves no mark on the list, which is the point.
+               */
+              rowTone={(student) => (markOf(student) === 'present' ? undefined : markOf(student))}
               pager={{
                 kind: 'pages',
                 page,
@@ -443,6 +453,9 @@ export function Toggle({
           key={option}
           type="button"
           className={`register-state${state === option ? ' register-state--on' : ''}`}
+          // The stylesheet tints absent and late and leaves present
+          // quiet, so the segment has to say which one it is.
+          data-state={option}
           aria-pressed={state === option}
           onClick={() => onState(option)}
         >

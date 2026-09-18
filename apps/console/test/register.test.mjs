@@ -161,6 +161,21 @@ test('exactly one state is pressed at a time', async () => {
   assert.match(html, /register-state--on[^>]*aria-pressed="true"|aria-pressed="true"/);
 });
 
+test('the colour is the meaning, so each segment says which one it is', async () => {
+  /*
+   * Present is the answer on almost every row, so filling its segment
+   * with the darkest ink in the product made the unremarkable answer
+   * the loudest thing on screen, forty times over - which is what made
+   * the register read as flat. Absent and late carry a tint and present
+   * does not, and the stylesheet needs the state on the element to do
+   * that.
+   */
+  const html = row('absent');
+  assert.match(html, /data-state="present"/);
+  assert.match(html, /data-state="absent"/);
+  assert.match(html, /data-state="late"/);
+});
+
 test('the toggle says whose it is, for a reader who cannot see the row', async () => {
   /*
    * The name moved into its own column when the register became a

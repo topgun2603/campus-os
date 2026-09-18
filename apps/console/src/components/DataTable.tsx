@@ -118,6 +118,17 @@ export interface DataTableProps<T extends RowData> {
   /** Defaults to the table. */
   view?: DataView;
   /**
+   * A word describing this row's state, put on the element as
+   * `data-tone` for the screen's own stylesheet to pick up.
+   *
+   * For lists where the rows are not all alike and the difference is the
+   * point - a register where three children out of forty are absent, and
+   * finding those three by reading every row is the thing that makes it
+   * a wall. The component assigns no meaning and no colour: it knows
+   * only that a screen wants to tell its rows apart.
+   */
+  rowTone?: (row: T) => string | undefined;
+  /**
    * Draws one row as a card. Required when `view` is 'grid'.
    *
    * The columns are still declared and still used for sorting, because a grid
@@ -136,6 +147,7 @@ export function DataTable<T extends RowData>({
   sort,
   view = 'table',
   card,
+  rowTone,
 }: DataTableProps<T>) {
   /*
    * Always given, never spread conditionally.
@@ -188,7 +200,7 @@ export function DataTable<T extends RowData>({
         */}
         <ul className="cards" role="list" aria-label={label}>
           {table.getRowModel().rows.map((row) => (
-            <li key={row.id} className="cards-item">
+            <li key={row.id} className="cards-item" data-tone={rowTone?.(row.original)}>
               {onRow ? (
                 <button type="button" className="cards-button" onClick={() => onRow(row.original)}>
                   {card(row.original)}
@@ -260,6 +272,7 @@ export function DataTable<T extends RowData>({
               <tr
                 key={row.id}
                 className={onRow ? 'table-row table-row--go' : 'table-row'}
+                data-tone={rowTone?.(row.original)}
                 // The whole row is the target, as the design system says of a
                 // data row - so the handler is on the row rather than on a
                 // link inside the first cell.
