@@ -782,6 +782,17 @@
       "notes": "Found on starting S2-PAY-02, which has nowhere to record a mandate. Two tables rather than one, and the second is the interesting half. A mandate is a standing authorisation a guardian gives once - a cap, a frequency and a validity window - and the cap matters because NPCI enforces it: a debit above the authorised maximum is refused by the payer bank, so the cap is a column and not a note. The second table exists because a UPI AutoPay debit must be preceded by a pre-debit notification to the payer, ahead of the debit rather than alongside it. That single rule means notifying and debiting cannot be one operation and therefore cannot be one row written once: a debit is scheduled, a notice goes out, and only later does money move. So mandate_debit carries the due date, the amount, when the notice went and which message it was, and which payment it became. Without it the 24 hour rule is unexpressible and the only way to be compliant would be to hope. It also gives the scheduler in S2-OPS-01 something to read rather than inventing its own queue, and gives a school the answer to why a parent was debited, which is the question that follows every disputed AutoPay."
     },
     {
+      "id": "S2-DAT-09",
+      "slice": 2,
+      "area": "DAT",
+      "days": 1,
+      "title": "A payment may belong to a mandate rather than to an invoice",
+      "deps": [
+        "S2-DAT-08"
+      ],
+      "notes": "Found while wiring S2-PAY-02. payment.invoice_id is NOT NULL, and AutoPay produces two payments that have no invoice behind them. The first is the registration rupee: a bank wants a real transaction to prove the account works before it will hold a standing authorisation, and that rupee is a payment against a mandate rather than against a bill. The second is a debit scheduled without an invoice, which S2-DAT-08 deliberately allows on mandate_debit and which the payment table then refuses. So the column becomes nullable, with a CHECK that a payment names an invoice or a mandate - never neither, because a payment belonging to nothing is money nobody can account for. The trigger that recomputes invoice totals has to skip a payment with no invoice rather than recompute a null one. This also gives the webhook the handle it is missing: the registration order is written as a payment row, so app_resolve_payment finds its tenant exactly as it does for a fee, and a mandate is activated by a signed webhook rather than by anybody's say-so. A second cross-tenant lookup for mandates would otherwise have been needed, and one SECURITY DEFINER function in this schema is enough."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
