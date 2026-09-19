@@ -22,6 +22,7 @@ import './app/routes.css';
 import './dash/dash.css';
 import './approvals/queue.css';
 import './fees/fees.css';
+import './platform/ops.css';
 import './finance/finance.css';
 import './admissions/admissions.css';
 import './staff/hr.css';
@@ -97,6 +98,7 @@ function Console({
         onSignOut={() => {
           void signOut().then(() => setContext(null));
         }}
+        onReload={load}
       />
     );
   }
@@ -142,7 +144,15 @@ function Resuming() {
   );
 }
 
-function SignedIn({ context, onSignOut }: { context: LoadedContext; onSignOut: () => void }) {
+function SignedIn({
+  context,
+  onSignOut,
+  onReload,
+}: {
+  context: LoadedContext;
+  onSignOut: () => void;
+  onReload: () => void;
+}) {
   const router = useMemo(() => makeRouter(), []);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [termId, setTermId] = useState<string | null>(context.base.terms[0]?.id ?? null);
@@ -157,7 +167,7 @@ function SignedIn({ context, onSignOut }: { context: LoadedContext; onSignOut: (
 
   return (
     <TenantProvider value={value}>
-      <ModulesProvider value={{ modules: context.modules, signOut: onSignOut }}>
+      <ModulesProvider value={{ modules: context.modules, signOut: onSignOut, reload: onReload }}>
         <RouterProvider router={router} />
       </ModulesProvider>
     </TenantProvider>

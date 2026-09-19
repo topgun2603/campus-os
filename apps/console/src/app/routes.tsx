@@ -5,6 +5,8 @@ import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
+import { OpsScreen } from '../platform/OpsScreen.js';
+import { apiPlatformSource } from '../platform/platform.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
@@ -18,7 +20,7 @@ import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { apiStudentSource } from '../students/students.source.js';
-import { api, baseUrl, ensureSession } from '../auth/session.js';
+import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -323,6 +325,46 @@ const feesRoute = createRoute({
   ),
 });
 
+/**
+ * The ops console.
+ *
+ * Not in the nav rail and not gated by a module: it is not a school's
+ * screen, and a school user reaching it is refused by the API rather
+ * than hidden from by the rail. Operators know the address.
+ */
+const platform = apiPlatformSource(api);
+
+const opsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform',
+  component: () => <Ops />,
+});
+
+function Ops() {
+  const modules = useModules();
+  return (
+    <OpsScreen
+      source={platform}
+      onOpened={(session) => {
+        /*
+         * The console becomes the school's from here.
+         *
+         * The support token is held in memory and `/v1/me/context` is
+         * read again, which returns that school and the operator's
+         * name - so the band appears, the rail is the school's, and
+         * every screen below is theirs.
+         */
+        enterSupport({
+          accessToken: session.accessToken,
+          expiresIn: session.expiresIn,
+          tenantSlug: session.schoolId,
+        });
+        modules?.reload?.();
+      }}
+    />
+  );
+}
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -352,6 +394,7 @@ export const routeTree = rootRoute.addChildren([
   certificatesRoute,
   invoicesRoute,
   feesRoute,
+  opsRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,

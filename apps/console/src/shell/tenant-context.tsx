@@ -39,6 +39,18 @@ export interface TenantContextValue {
   readonly setTerm: (termId: string) => void;
 
   readonly user: { readonly id: string; readonly name: string; readonly roles: readonly string[] };
+
+  /**
+   * The platform operator, when one is inside this school.
+   *
+   * Null for everybody normally. When it is set, somebody from the
+   * platform is using this console as support, and every screen is
+   * showing another organisation's data to a person who does not work
+   * there. The shell says so in a band that cannot be dismissed - not
+   * because the operator would forget for long, but because the one
+   * time they do is the time it matters.
+   */
+  readonly impersonatedBy: string | null;
 }
 
 const TenantContext = createContext<TenantContextValue | null>(null);

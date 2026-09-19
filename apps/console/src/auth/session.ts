@@ -89,7 +89,41 @@ export function setSession(session: Session, refreshToken: string): void {
   write(SLUG_KEY, session.tenantSlug);
 }
 
+/**
+ * Support: the operator's session, held aside while they are inside a
+ * school.
+ *
+ * In memory only, and the stored refresh token stays the operator's.
+ * That is deliberate on both counts. A support token written to
+ * storage would survive a reload into a school the person did not
+ * mean to re-enter, and a refresh token for a school the operator has
+ * no account in does not exist - there is no `auth_session` row for
+ * them there, because they are not a member.
+ *
+ * The consequence, stated rather than discovered: when a support
+ * access token expires the console falls back to the operator's own
+ * session at the next refresh, and the ops screen offers the school
+ * again. The grant is still live for the hour, so re-entering is one
+ * press and the school still sees one session.
+ */
+let heldAside: Session | null = null;
+
+export function enterSupport(session: Session): void {
+  heldAside ??= current;
+  current = session;
+}
+
+export function leaveSupport(): void {
+  current = heldAside;
+  heldAside = null;
+}
+
+export function inSupport(): boolean {
+  return heldAside !== null;
+}
+
 export function clearSession(): void {
+  heldAside = null;
   current = null;
   write(REFRESH_KEY, null);
 }

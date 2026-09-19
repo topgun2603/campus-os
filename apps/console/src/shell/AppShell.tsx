@@ -9,6 +9,7 @@ import { THEMES, useTheme } from './theme.js';
 import type { Theme } from './theme.js';
 import { ProfileMenu } from './ProfileMenu.js';
 import { useTenant } from './tenant-context.js';
+import { leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
 import { Select } from '../components/Select.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -58,12 +59,57 @@ export function AppShell({
     <div className="shell">
       <NavRail awaiting={awaiting} />
       <div className="shell-body">
+        <SupportBand />
         <Header />
         <div className={context ? 'shell-main shell-main--with-context' : 'shell-main'}>
           <main className="shell-content">{children}</main>
           {context ? <aside className="shell-context">{context}</aside> : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A platform operator is inside this school.
+ *
+ * Deliberately a band across the top rather than a chip in the header,
+ * and deliberately not dismissible. Everything below it belongs to an
+ * organisation the person reading it does not work for, and the whole
+ * failure this guards against is forgetting that for the ten seconds
+ * it takes to edit the wrong record.
+ *
+ * It names the school rather than saying "you are impersonating",
+ * because the useful question at a glance is *whose* data this is.
+ */
+export function SupportBand() {
+  const { impersonatedBy, school } = useTenant();
+  const modules = useModules();
+  const t = useStrings();
+  if (!impersonatedBy) return null;
+
+  return (
+    <div className="shell-support" role="status">
+      <span className="shell-support-mark" aria-hidden="true" />
+      <p className="shell-support-text ais-type-body">{t.shell.supportBand(school.name)}</p>
+      <span className="shell-support-who ais-type-meta">{impersonatedBy}</span>
+      <button
+        type="button"
+        className="shell-support-leave ais-type-meta"
+        onClick={() => {
+          /*
+           * Leaving puts the operator's own session back and re-reads
+           * the context. It does not end the grant - the school's hour
+           * is still theirs to close from the ops screen, and ending
+           * it by accident on the way out would mean re-opening it
+           * with a second reason for the same ticket.
+           */
+          leaveSupport();
+          modules?.reload?.();
+        }}
+      >
+        {t.shell.leaveSupport}
+      </button>
     </div>
   );
 }
