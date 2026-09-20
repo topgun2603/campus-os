@@ -8,12 +8,14 @@ import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
 import type {
   CreateFeeHead,
+  DuplicateStructure,
   CreateFeeStructure,
   FeeHead,
   FeeStructure,
   FeeStructureDecision,
   FeeStructureDetail,
   FeeStructureQuery,
+  PriceableClass,
   SetLines,
 } from './fees.dto';
 
@@ -93,6 +95,48 @@ export class FeesService {
       }
     });
     return this.heads();
+  }
+
+  // -------------------------------------------------------- the classes
+
+  /**
+   * The classes a structure can be written for.
+   *
+   * Behind `fee_structure` rather than reusing `GET /v1/classes`, which
+   * is behind `student_records` and narrowed to the classes holding a
+   * child the caller may read. A bursar may read no child at all and
+   * still has to price Grade 6.
+   *
+   * `priced` travels with each one so a picker can grey out what would
+   * only come back a 409.
+   */
+  async classes(): Promise<PriceableClass[]> {
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        name: string;
+        academic_year: string;
+        branch_id: string;
+        branch_name: string;
+        ordinal: number;
+        priced: boolean;
+      }>(
+        `SELECT c.id, c.name, c.academic_year, c.branch_id, b.name AS branch_name, c.ordinal,
+                EXISTS (SELECT 1 FROM fee_structure s WHERE s.class_id = c.id) AS priced
+           FROM class c
+           JOIN branch b ON b.id = c.branch_id
+          ORDER BY c.academic_year DESC, b.name, c.ordinal, c.name`,
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        academicYear: r.academic_year,
+        branchId: r.branch_id,
+        branchName: r.branch_name,
+        ordinal: r.ordinal,
+        priced: r.priced,
+      }));
+    });
   }
 
   // ------------------------------------------------------ the structures
@@ -293,6 +337,113 @@ export class FeesService {
 
     return this.get(id);
   }
+
+  /**
+   * Copies a structure onto another class.
+   *
+   * A school prices Grade 2 as Grade 1 plus a bit, and the way that
+   * gets entered today is by retyping the whole grid - ten classes,
+   * ten grids, and one of them will have a digit wrong. This copies
+   * the amounts and leaves the copy a draft, because a duplicate
+   * nobody has looked at is not a price anybody agreed to.
+   *
+   * `upliftPercent` rounds to the rupee rather than the paisa. A fee
+   * of 16,000 plus five per cent is 16,800, and a school that saw
+   * 16,800.00 would wonder what the zeros were for.
+   */
+  async duplicate(id: string, body: DuplicateStructure): Promise<FeeStructureDetail> {
+    const source = await this.get(id);
+
+    const copyId = await this.db.mutate(async (client, audit) => {
+      let created: string | undefined;
+      try {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO fee_structure
+             (tenant_id, branch_id, academic_year, name, class_id, instalments, status)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'draft')
+           RETURNING id`,
+          [
+            source.branchId,
+            source.academicYear,
+            body.name ?? source.name,
+            body.classId,
+            source.instalments,
+          ],
+        );
+        created = rows[0]?.id;
+      } catch (error) {
+        if ((error as { constraint?: string }).constraint === 'fee_structure_unique_per_class') {
+          throw new ConflictException(
+            'That class already has a structure of this name for the year. Give the copy ' +
+              'its own name.',
+          );
+        }
+        throw error;
+      }
+      if (!created) throw new ConflictException('The copy could not be created.');
+
+      const uplift = 1 + (body.upliftPercent ?? 0) / 100;
+      for (const line of source.lines) {
+        // To the rupee: a fee with paise in it is a fee somebody has
+        // to explain.
+        const amount = Math.max(0, Math.round((line.amountPaise * uplift) / 100) * 100);
+        await client.query(
+          `INSERT INTO fee_structure_line
+             (tenant_id, structure_id, fee_head_id, instalment_no, amount_paise, due_on)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)`,
+          [created, line.feeHeadId, line.instalmentNo, amount, line.dueOn],
+        );
+      }
+
+      audit({
+        action: 'fee.structure_duplicated',
+        entityType: 'fee_structure',
+        entityId: created,
+        branchId: source.branchId,
+        summary: `Copied from ${source.name}${body.upliftPercent ? ` with ${body.upliftPercent}% added` : ''}`,
+        before: { from: id, name: source.name },
+        after: { classId: body.classId, lines: source.lines.length },
+      });
+
+      return created;
+    });
+
+    return this.get(copyId);
+  }
+
+  /**
+   * Deletes a structure outright.
+   *
+   * S2-WEB-07 left this out because archiving was the only safe
+   * answer then. It is safe for a draft: a draft has never been
+   * billed from - that is what draft means here - so nothing points
+   * at it and nothing becomes unexplainable. Anything else is
+   * refused, and archiving is still the answer.
+   */
+  async remove(id: string): Promise<void> {
+    const structure = await this.get(id);
+
+    if (structure.status !== 'draft') {
+      throw new ConflictException(
+        `This structure is ${structure.status}. A school may have been billed from it, so ` +
+          'it is archived rather than deleted - that keeps every invoice it raised ' +
+          'explainable.',
+      );
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      // The lines go with it: the foreign key cascades, and a line
+      // without a structure is an amount belonging to nothing.
+      await client.query('DELETE FROM fee_structure WHERE id = $1', [id]);
+      audit({
+        action: 'fee.structure_removed',
+        entityType: 'fee_structure',
+        entityId: id,
+        summary: `${structure.name} (${structure.total} a year), never billed from`,
+        before: { name: structure.name, totalPaise: structure.totalPaise },
+      });
+    });
+  }
 }
 
 /*
@@ -312,10 +463,27 @@ export class FeesService {
  * structure onto each invoice, and then this becomes the fact it was
  * meant to be.
  */
+/*
+ * The heads come back with the list, as names.
+ *
+ * A row on the fee structure screen shows what a class is charged FOR -
+ * tuition, transport, lab - beside what it comes to, and that is the
+ * thing somebody scans the list for. Fetching it per row would be
+ * fifteen requests to draw one table; aggregating it in the outer
+ * GROUP BY would force the order to follow the name, because
+ * `array_agg(DISTINCT x ORDER BY y)` is not a thing Postgres allows.
+ * A correlated subquery keeps the school's own ordinal order, which is
+ * the order its fee slip prints in.
+ */
 const STRUCTURE_SELECT = `
   SELECT s.id, s.branch_id, s.academic_year, s.name, s.class_id, c.name AS class_name,
          s.instalments, s.status,
-         coalesce(sum(l.amount_paise), 0)::text AS total_paise
+         coalesce(sum(l.amount_paise), 0)::text AS total_paise,
+         (SELECT coalesce(array_agg(x.name ORDER BY x.ordinal, x.name), '{}')
+            FROM (SELECT DISTINCT h.name, h.ordinal
+                    FROM fee_structure_line l2
+                    JOIN fee_head h ON h.id = l2.fee_head_id
+                   WHERE l2.structure_id = s.id) x) AS heads
     FROM fee_structure s
     LEFT JOIN fee_structure_line l ON l.structure_id = s.id
     LEFT JOIN class c ON c.id = s.class_id`;
@@ -330,6 +498,7 @@ interface StructureRow {
   instalments: number;
   status: string;
   total_paise: string;
+  heads: string[];
 }
 
 function toStructure(row: StructureRow): FeeStructure {
@@ -345,6 +514,7 @@ function toStructure(row: StructureRow): FeeStructure {
     status: row.status,
     totalPaise: total,
     total: rupees(total),
+    heads: row.heads,
     editable: row.status === 'draft',
   };
 }

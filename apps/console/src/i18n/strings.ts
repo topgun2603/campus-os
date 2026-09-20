@@ -636,6 +636,126 @@ export interface Strings {
     noPlans: string;
     noPlansAction: string;
     failedPlans: string;
+
+    // --------------------------------------------------- the screen itself
+
+    /** The four figures across the top. */
+    statPriced: string;
+    statPricedNote: (priced: number, classes: number) => string;
+    statYear: string;
+    statYearNote: (year: string) => string;
+    statAverage: string;
+    statAverageNote: (n: number) => string;
+    statSchemes: string;
+    statSchemesNote: (granted: number) => string;
+
+    tabClasses: string;
+    tabHeads: string;
+    tabSchemes: string;
+
+    searchLabel: string;
+    searchPlaceholder: string;
+    addStructure: string;
+    nothingFound: string;
+    nothingFoundAction: string;
+
+    colNo: string;
+    colClass: string;
+    colTotalFee: string;
+    colInstalments: string;
+    colHeads: string;
+    colStatus: string;
+    colActions: string;
+    instalmentCount: (n: number) => string;
+    moreHeads: (n: number) => string;
+    unpriced: string;
+    edit: string;
+    duplicate: string;
+    remove: string;
+    backToList: string;
+
+    /** Adding one. */
+    addTitle: string;
+    addLead: string;
+    fieldName: string;
+    fieldNameHint: string;
+    fieldClass: string;
+    fieldClassHint: string;
+    campusWide: string;
+    alreadyPriced: string;
+    fieldYear: string;
+    fieldInstalments: string;
+    fieldInstalmentsHint: string;
+    create: string;
+    cancel: string;
+    nameTaken: string;
+
+    /** Copying one. */
+    duplicateTitle: (name: string) => string;
+    duplicateLead: string;
+    fieldUplift: string;
+    fieldUpliftHint: string;
+    upliftPreview: (from: string, to: string) => string;
+    noClassLeft: string;
+
+    /** Deleting one. */
+    deleteTitle: string;
+    deleteBody: (name: string) => string;
+    deleteConfirm: string;
+    typeToConfirm: (name: string) => string;
+    onlyDraftsGo: string;
+
+    /** The heads tab. */
+    headsLead: string;
+    colKey: string;
+    colWaivable: string;
+    colInUse: string;
+    addHead: string;
+    headKey: string;
+    headKeyHint: string;
+    headName: string;
+    mayBeWaived: string;
+    mayNotBeWaived: string;
+    charged: (n: number) => string;
+    chargedByNothing: string;
+    noHeads: string;
+    noHeadsAction: string;
+    keyTaken: string;
+
+    /** The discounts tab. */
+    schemesLead: string;
+    addScheme: string;
+    editScheme: string;
+    colScheme: string;
+    colKind: string;
+    colTakesOff: string;
+    colAppliesTo: string;
+    colGranted: string;
+    wholeBill: string;
+    offered: string;
+    retired: string;
+    grantedTo: (n: number) => string;
+    grantedToNobody: string;
+    noSchemes: string;
+    noSchemesAction: string;
+    schemeName: string;
+    schemeKind: string;
+    schemeKindHint: string;
+    schemeAbout: string;
+    schemeMeasure: string;
+    measurePercent: string;
+    measureAmount: string;
+    schemePercent: string;
+    schemeAmount: string;
+    schemeHead: string;
+    schemeHeadHint: string;
+    schemeOffered: string;
+    schemeOfferedHint: string;
+    saveScheme: string;
+    failedSchemes: string;
+    deleteSchemeTitle: string;
+    deleteSchemeBody: (name: string) => string;
+    retireInstead: string;
   };
   finance: {
     title: string;
@@ -1493,6 +1613,133 @@ const en: Strings = {
     noPlans: 'No fee structures yet',
     noPlansAction: 'Create one for a class and a year',
     failedPlans: 'The fee structures could not be loaded.',
+
+    // --------------------------------------------------- the screen itself
+
+    statPriced: 'Classes priced',
+    statPricedNote: (priced, classes) => `${priced} of ${classes} in the register`,
+    statYear: 'Charged for the year',
+    statYearNote: (year) => `Structures in force · ${year}`,
+    statAverage: 'Average per class',
+    statAverageNote: (n) => (n === 1 ? 'Across 1 priced class' : `Across ${n} priced classes`),
+    statSchemes: 'Discounts on offer',
+    statSchemesNote: (granted) =>
+      granted === 0 ? 'None granted yet' : granted === 1 ? '1 granted' : `${granted} granted`,
+
+    tabClasses: 'Classes',
+    tabHeads: 'Fee heads',
+    tabSchemes: 'Discounts & scholarships',
+
+    searchLabel: 'Search structures',
+    searchPlaceholder: 'Search a class or a structure',
+    addStructure: 'Add structure',
+    nothingFound: 'Nothing matches that',
+    nothingFoundAction: 'Clear the search and the status filter',
+
+    colNo: '#',
+    colClass: 'Class',
+    colTotalFee: 'Total fee',
+    colInstalments: 'Instalments',
+    colHeads: 'Fee heads',
+    colStatus: 'Status',
+    colActions: 'Actions',
+    instalmentCount: (n) => (n === 1 ? 'One payment' : `${n} instalments`),
+    moreHeads: (n) => `+${n}`,
+    unpriced: 'No amounts yet',
+    edit: 'Edit amounts',
+    duplicate: 'Copy to another class',
+    remove: 'Delete',
+    backToList: 'All structures',
+
+    addTitle: 'Add a fee structure',
+    addLead: 'It starts as a draft. Nothing is billed until you put it in force.',
+    fieldName: 'Name',
+    fieldNameHint: 'What the school calls this plan: “Grade 6 — standard”.',
+    fieldClass: 'Class',
+    fieldClassHint: 'Leave it on the campus default to price every class that has none of its own.',
+    campusWide: 'Campus default',
+    alreadyPriced: 'already priced',
+    fieldYear: 'Academic year',
+    fieldInstalments: 'Instalments',
+    fieldInstalmentsHint: 'How many times a year it is billed. Most schools bill by term.',
+    create: 'Create draft',
+    cancel: 'Cancel',
+    nameTaken: 'That class and year already have a structure by this name.',
+
+    duplicateTitle: (name) => `Copy ${name}`,
+    duplicateLead:
+      'The amounts are copied onto another class as a new draft. The original is untouched.',
+    fieldUplift: 'Add a percentage',
+    fieldUpliftHint:
+      'Every amount goes up by this much, rounded to the rupee. Leave it at 0 to copy as is.',
+    upliftPreview: (from, to) => `${from} would become ${to}`,
+    noClassLeft: 'Every class already has a structure of its own.',
+
+    deleteTitle: 'Delete this structure?',
+    deleteBody: (name) =>
+      `${name} and its amounts go for good. A structure that has billed anybody cannot be ` +
+      'deleted — retire it instead, and the invoices it raised keep their explanation.',
+    deleteConfirm: 'Delete structure',
+    typeToConfirm: (name) => `Type ${name} to confirm`,
+    onlyDraftsGo: 'This structure is in force, so it cannot be deleted. Retire it instead.',
+
+    headsLead:
+      'What a fee slip is made of. A head is named once and charged by every structure that ' +
+      'wants it, so a report can add up transport across the school.',
+    colKey: 'Key',
+    colWaivable: 'Waivable',
+    colInUse: 'In use',
+    addHead: 'Add a head',
+    headKey: 'Key',
+    headKeyHint: 'Lower case, stable across years. Reports join on it: “tuition”, “lab_fee”.',
+    headName: 'Name',
+    mayBeWaived: 'May be waived',
+    mayNotBeWaived: 'Never waived',
+    charged: (n) => (n === 1 ? 'On 1 structure' : `On ${n} structures`),
+    chargedByNothing: 'Not charged yet',
+    noHeads: 'No fee heads yet',
+    noHeadsAction: 'Add tuition first — every structure is built from heads',
+    keyTaken: 'That key is taken. A key is what reports join on across years, so it is not reused.',
+
+    schemesLead:
+      'What the school offers, before anybody is given one. Granting a discount to a family ' +
+      'happens on their invoice and is somebody’s decision to approve.',
+    addScheme: 'Add a discount',
+    editScheme: 'Edit discount',
+    colScheme: 'Discount',
+    colKind: 'Kind',
+    colTakesOff: 'Takes off',
+    colAppliesTo: 'Applies to',
+    colGranted: 'Granted',
+    wholeBill: 'The whole bill',
+    offered: 'Offered',
+    retired: 'Retired',
+    grantedTo: (n) => (n === 1 ? '1 family' : `${n} families`),
+    grantedToNobody: 'Nobody yet',
+    noSchemes: 'No discounts or scholarships yet',
+    noSchemesAction: 'Add the ones the school already offers, such as a sibling discount',
+    schemeName: 'Name',
+    schemeKind: 'Kind',
+    schemeKindHint: 'How it groups in a report: sibling, staff, merit, need, trust.',
+    schemeAbout: 'Who it is for',
+    schemeMeasure: 'What it takes off',
+    measurePercent: 'A percentage',
+    measureAmount: 'A fixed amount',
+    schemePercent: 'Percentage',
+    schemeAmount: 'Amount in rupees',
+    schemeHead: 'Off which head',
+    schemeHeadHint: 'Leave it on the whole bill unless the discount is only on one head.',
+    schemeOffered: 'Still offered',
+    schemeOfferedHint:
+      'Turning this off stops it being granted and keeps every grant already made.',
+    saveScheme: 'Save discount',
+    failedSchemes: 'The discounts could not be loaded.',
+    deleteSchemeTitle: 'Delete this discount?',
+    deleteSchemeBody: (name) =>
+      `${name} goes for good. One that has been granted to anybody cannot be deleted, ` +
+      'because those waivers point back at it.',
+    retireInstead:
+      'Retire it instead: it stops being offered and keeps explaining what was granted.',
   },
   finance: {
     title: 'Invoices and payments',
@@ -2380,6 +2627,149 @@ const hi: Strings = {
     noPlans: 'अभी कोई शुल्क संरचना नहीं',
     noPlansAction: 'किसी कक्षा और वर्ष के लिए एक बनाएँ',
     failedPlans: 'शुल्क संरचनाएँ लोड नहीं हो सकीं।',
+
+    // --------------------------------------------------- the screen itself
+
+    statPriced: 'शुल्क तय कक्षाएँ',
+    statPricedNote: (priced, classes) => `${classes} में से ${priced}`,
+    statYear: 'वर्ष का कुल शुल्क',
+    statYearNote: (year) => `लागू संरचनाएँ · ${year}`,
+    statAverage: 'प्रति कक्षा औसत',
+    statAverageNote: (n) => `${n} कक्षाओं पर`,
+    statSchemes: 'उपलब्ध छूटें',
+    statSchemesNote: (granted) =>
+      granted === 0
+        ? 'अभी किसी को नहीं दी गई'
+        : `${granted} को दी गई`,
+
+    tabClasses: 'कक्षाएँ',
+    tabHeads: 'शुल्क मद',
+    tabSchemes: 'छूट और छात्रवृत्ति',
+
+    searchLabel: 'संरचनाएँ खोजें',
+    searchPlaceholder: 'कक्षा या संरचना खोजें',
+    addStructure: 'नई संरचना',
+    nothingFound: 'इससे कुछ मेल नहीं खाता',
+    nothingFoundAction: 'खोज और स्थिति फ़िल्टर हटाएँ',
+
+    colNo: '#',
+    colClass: 'कक्षा',
+    colTotalFee: 'कुल शुल्क',
+    colInstalments: 'किस्तें',
+    colHeads: 'शुल्क मद',
+    colStatus: 'स्थिति',
+    colActions: 'क्रियाएँ',
+    instalmentCount: (n) =>
+      n === 1 ? 'एक बार में' : `${n} किस्तें`,
+    moreHeads: (n) => `+${n}`,
+    unpriced: 'अभी कोई राशि नहीं',
+    edit: 'राशियाँ बदलें',
+    duplicate: 'दूसरी कक्षा में कॉपी करें',
+    remove: 'हटाएँ',
+    backToList: 'सभी संरचनाएँ',
+
+    addTitle: 'नई शुल्क संरचना',
+    addLead:
+      'यह मसौदे के रूप में बनती है। लागू करने तक कोई बिल नहीं बनता।',
+    fieldName: 'नाम',
+    fieldNameHint:
+      'स्कूल इसे जिस नाम से जानता है: “कक्षा 6 — सामान्य”।',
+    fieldClass: 'कक्षा',
+    fieldClassHint:
+      'परिसर के सामान्य पर छोड़ें तो जिन कक्षाओं की अपनी संरचना नहीं है, उन सब पर लागू होगी।',
+    campusWide: 'परिसर का सामान्य',
+    alreadyPriced: 'पहले से तय',
+    fieldYear: 'शैक्षणिक वर्ष',
+    fieldInstalments: 'किस्तें',
+    fieldInstalmentsHint:
+      'साल में कितनी बार बिल बनेगा। अधिकांश स्कूल सत्र के हिसाब से बिल बनाते हैं।',
+    create: 'मसौदा बनाएँ',
+    cancel: 'रद्द करें',
+    nameTaken:
+      'इस कक्षा और वर्ष में इसी नाम की संरचना पहले से है।',
+
+    duplicateTitle: (name) => `${name} की कॉपी`,
+    duplicateLead:
+      'राशियाँ दूसरी कक्षा पर नए मसौदे के रूप में कॉपी होंगी। मूल संरचना नहीं बदलेगी।',
+    fieldUplift: 'प्रतिशत बढ़ाएँ',
+    fieldUpliftHint:
+      'हर राशि इतनी बढ़ जाएगी, रुपये तक पूर्णांकित। जस का तस कॉपी करने के लिए 0 रहने दें।',
+    upliftPreview: (from, to) => `${from} से ${to} हो जाएगा`,
+    noClassLeft:
+      'हर कक्षा की अपनी संरचना पहले से है।',
+
+    deleteTitle: 'यह संरचना हटाएँ?',
+    deleteBody: (name) =>
+      `${name} और इसकी राशियाँ हमेशा के लिए चली जाएँगी। जिस संरचना से किसी का बिल बन चुका है, ` +
+      'वह हटाई नहीं जा सकती — उसे निवृत्त करें, ताकि बने हुए बिलों का हिसाब बना रहे।',
+    deleteConfirm: 'संरचना हटाएँ',
+    typeToConfirm: (name) => `पुष्टि के लिए ${name} लिखें`,
+    onlyDraftsGo:
+      'यह संरचना लागू है, इसलिए हटाई नहीं जा सकती। इसे निवृत्त करें।',
+
+    headsLead:
+      'शुल्क पर्ची किन मदों से बनती है। मद एक बार बनती है और हर संरचना उसी को लेती है, ' +
+      'जिससे पूरे स्कूल का परिवहन शुल्क एक साथ जोड़ा जा सके।',
+    colKey: 'कुंजी',
+    colWaivable: 'माफ़ी योग्य',
+    colInUse: 'उपयोग में',
+    addHead: 'नई मद',
+    headKey: 'कुंजी',
+    headKeyHint:
+      'छोटे अक्षरों में, वर्षों तक स्थिर। रिपोर्ट इसी पर जुड़ती है: “tuition”, “lab_fee”।',
+    headName: 'नाम',
+    mayBeWaived: 'माफ़ की जा सकती है',
+    mayNotBeWaived: 'कभी माफ़ नहीं',
+    charged: (n) => `${n} संरचनाओं में`,
+    chargedByNothing: 'अभी कहीं नहीं',
+    noHeads: 'अभी कोई शुल्क मद नहीं',
+    noHeadsAction:
+      'पहले ट्यूशन जोड़ें — हर संरचना मदों से ही बनती है',
+    keyTaken:
+      'यह कुंजी पहले से है। रिपोर्ट इसी पर वर्षों तक जुड़ती है, इसलिए इसे दोबारा नहीं लिया जाता।',
+
+    schemesLead:
+      'स्कूल क्या छूट देता है, किसी परिवार को देने से पहले। किसी परिवार को छूट देना उनके ' +
+      'बिल पर होता है और उसे कोई स्वीकृत करता है।',
+    addScheme: 'नई छूट',
+    editScheme: 'छूट बदलें',
+    colScheme: 'छूट',
+    colKind: 'प्रकार',
+    colTakesOff: 'कितनी कम',
+    colAppliesTo: 'किस पर',
+    colGranted: 'दी गई',
+    wholeBill: 'पूरा बिल',
+    offered: 'उपलब्ध',
+    retired: 'निवृत्त',
+    grantedTo: (n) => `${n} परिवार`,
+    grantedToNobody: 'अभी किसी को नहीं',
+    noSchemes: 'अभी कोई छूट या छात्रवृत्ति नहीं',
+    noSchemesAction:
+      'जो छूटें स्कूल पहले से देता है, वे जोड़ें — जैसे भाई-बहन छूट',
+    schemeName: 'नाम',
+    schemeKind: 'प्रकार',
+    schemeKindHint:
+      'रिपोर्ट में किस समूह में आएगी: भाई-बहन, स्टाफ़, मेधा, आवश्यकता, ट्रस्ट।',
+    schemeAbout: 'किसके लिए',
+    schemeMeasure: 'कितनी कम करती है',
+    measurePercent: 'प्रतिशत',
+    measureAmount: 'निश्चित राशि',
+    schemePercent: 'प्रतिशत',
+    schemeAmount: 'राशि रुपयों में',
+    schemeHead: 'किस मद पर',
+    schemeHeadHint:
+      'जब तक छूट किसी एक मद पर ही न हो, पूरे बिल पर रहने दें।',
+    schemeOffered: 'अब भी उपलब्ध',
+    schemeOfferedHint:
+      'बंद करने पर यह आगे नहीं दी जाएगी, पर पहले दी गई छूटें बनी रहेंगी।',
+    saveScheme: 'छूट सहेजें',
+    failedSchemes: 'छूटें लोड नहीं हो सकीं।',
+    deleteSchemeTitle: 'यह छूट हटाएँ?',
+    deleteSchemeBody: (name) =>
+      `${name} हमेशा के लिए चली जाएगी। जो छूट किसी को दी जा चुकी है वह हटाई नहीं जा सकती, ` +
+      'क्योंकि वे रियायतें इसी की ओर इशारा करती हैं।',
+    retireInstead:
+      'इसके बजाय निवृत्त करें: आगे नहीं दी जाएगी और दी जा चुकी छूटों का कारण बना रहेगा।',
   },
   finance: {
     title: 'बिल और भुगतान',

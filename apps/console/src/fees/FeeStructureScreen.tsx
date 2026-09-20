@@ -1,75 +1,163 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Pill, Screen, Select, Skeleton } from '../components/index.js';
-import type { PillTone, ScreenStatus } from '../components/index.js';
+import { ArrowLeft, Plus, Search } from 'lucide-react';
+import { EmptyState, Pagination, Screen, SkeletonTable } from '../components/index.js';
+import type { ScreenStatus } from '../components/index.js';
+import {
+  Badge,
+  Button,
+  ConfirmDelete,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableHeader,
+  TableWrapper,
+} from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
 import { FeesError } from './fees.source.js';
 import type {
+  ConcessionScheme,
   FeeHead,
   FeeStructure,
   FeeStructureDetail,
   FeesSource,
   GridLine,
+  NewScheme,
+  NewStructure,
+  PriceableClass,
   StructureStatus,
 } from './fees.source.js';
+import {
+  FeeStats,
+  FeesTabs,
+  HeadRow,
+  SchemeRow,
+  StructureColumns,
+  StructureRow,
+  statusWord,
+  toneOf,
+} from './FeesParts.js';
+import type { FeesTab } from './FeesParts.js';
+import {
+  AddHeadDialog,
+  AddStructureDialog,
+  DuplicateDialog,
+  SchemeDialog,
+} from './FeesDialogs.js';
 
 /**
  * What the school decided to charge.
  *
  * Not the finance screen, which is what has been billed and paid. Two
- * questions, two permission modules, two people: an accounts clerk
- * chases what is owed all day, and deciding that Class 6 pays ₹48,000
- * in three instalments is something a head does once a year.
+ * questions, two permission modules, two people: an accounts clerk chases
+ * what is owed all day, and deciding that Class 6 pays ₹48,000 in three
+ * instalments is something a head does once a year.
  *
- * The middle of this screen is a grid, because that is what a fee
- * structure is on paper: heads down, instalments across, and the year's
- * total in the corner. Anything else - a list of amounts, a form per
- * line - makes a person hold the shape in their head while they check
- * it, which is exactly the job the paper version was doing.
+ * The screen is a list of CLASSES rather than a list of structures, because
+ * that is the question somebody arrives with - "what does Grade 7 cost?" - and
+ * a structure's own name ("Class 6 - standard") is an answer to a question
+ * nobody asked. Each row carries what the year comes to, in how many
+ * instalments, and which heads make it up, because those three together are
+ * what a bursar is checking against a printed sheet.
  *
- * Two rules the screen has to carry rather than hide. Only a draft can
- * be priced, so the grid is read-only the moment a structure is active.
- * And activating is an approval rather than a write: it makes the
- * amounts binding on every family in a class, so the button is absent
- * for somebody who may only type.
+ * Three tabs, and they are three different nouns rather than three filters.
+ * Classes is the pricing. Fee heads is the vocabulary every structure is
+ * built from. Discounts is what the school offers before anybody is given
+ * one - and that last is deliberately not the same screen as granting one,
+ * which happens on a family's invoice and needs approving.
+ *
+ * Two rules the screen has to carry rather than hide. Only a draft can be
+ * priced, so the grid is read-only the moment a structure is in force. And
+ * activating is an approval rather than a write: it makes the amounts binding
+ * on every family in a class.
  */
 export interface FeeStructureScreenProps {
   source: FeesSource;
 }
 
+/** What is being deleted, and therefore which sentence the dialog says. */
+type Doomed =
+  | { kind: 'structure'; id: string; name: string }
+  | { kind: 'scheme'; id: string; name: string; granted: number };
+
+/** Which dialog is open, if any. Only ever one. */
+type Asking =
+  | { kind: 'structure' }
+  | { kind: 'duplicate'; structure: FeeStructure }
+  | { kind: 'head' }
+  | { kind: 'scheme'; scheme?: ConcessionScheme }
+  | null;
+
+const PAGE_SIZE = 10;
+
 export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
+  const modules = useModules();
 
   const [structures, setStructures] = useState<FeeStructure[] | null>(null);
   const [heads, setHeads] = useState<FeeHead[]>([]);
+  const [schemes, setSchemes] = useState<ConcessionScheme[]>([]);
+  const [classes, setClasses] = useState<PriceableClass[]>([]);
   const [chosen, setChosen] = useState<FeeStructureDetail | null>(null);
-  const [status, setStatus] = useState<StructureStatus | 'all'>('all');
   const [failure, setFailure] = useState<FeesError | null>(null);
+
+  const [tab, setTab] = useState<FeesTab>('classes');
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE);
+
+  const [asking, setAsking] = useState<Asking>(null);
+  const [doomed, setDoomed] = useState<Doomed | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  /*
+   * Whether to draw the controls at all.
+   *
+   * The server decides either way; this only decides whether somebody is
+   * offered a button that is going to refuse them. No modules context means a
+   * test or a context that failed to load, and then everything is shown and
+   * the API is left to be the boundary it actually is.
+   */
+  const canWrite =
+    !modules ||
+    modules.modules.some((m) => m.key === 'fee_structure' && (m.level === 'W' || m.level === 'A'));
 
   const load = useCallback(() => {
     setFailure(null);
     source
-      .structures(status === 'all' ? {} : { status })
+      .structures({})
       .then(setStructures)
       .catch((error: unknown) => {
         setStructures(null);
         setFailure(error instanceof FeesError ? error : new FeesError(0));
       });
-  }, [source, status]);
+  }, [source]);
 
   useEffect(load, [load]);
 
+  /*
+   * The heads, the discounts and the classes are not the screen.
+   *
+   * Each one failing leaves the structures underneath readable, so none of
+   * them gets to put the whole page into an error state. A school whose
+   * discounts endpoint is down can still see what it charges.
+   */
   useEffect(() => {
-    // The head list failing is not a screen state of its own: the
-    // structures underneath are the screen and they still read.
     source.heads().then(setHeads).catch(() => setHeads([]));
+    source.schemes().then(setSchemes).catch(() => setSchemes([]));
+    source.classes().then(setClasses).catch(() => setClasses([]));
   }, [source]);
 
   const open = useCallback(
     (id: string) => {
+      setRefused(null);
       source
         .structure(id)
         .then(setChosen)
@@ -78,114 +166,461 @@ export function FeeStructureScreen({ source }: FeeStructureScreenProps) {
     [source],
   );
 
+  /** The newest year the school has, which is the one being priced. */
+  const academicYear =
+    classes[0]?.academicYear ?? structures?.[0]?.academicYear ?? '';
+
+  const matching = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return (structures ?? []).filter((s) => {
+      if (status && s.status !== status) return false;
+      if (!needle) return true;
+      return [s.className ?? t.fees.campusDefault, s.name, s.academicYear]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [structures, q, status, t]);
+
+  // Page four of a list that now has two pages is an empty screen that looks
+  // like a failure, so any change to what is being listed returns to the top.
+  useEffect(() => setPage(1), [q, status, pageSize]);
+
+  const shown = useMemo(
+    () => (pageSize <= 0 ? matching : matching.slice((page - 1) * pageSize, page * pageSize)),
+    [matching, page, pageSize],
+  );
+
+  /** Every write returns the whole list, so applying one is a reload. */
+  const after = async (work: () => Promise<unknown>, whenRefused: (e: FeesError) => string) => {
+    setBusy(true);
+    setRefused(null);
+    try {
+      await work();
+      setAsking(null);
+      setDoomed(null);
+      load();
+      return true;
+    } catch (error) {
+      setRefused(whenRefused(error instanceof FeesError ? error : new FeesError(0)));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // --------------------------------------------------------- the detail
+
+  if (chosen) {
+    return (
+      <div className="flex flex-col gap-4">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-3 self-start"
+              onClick={() => {
+                setChosen(null);
+                load();
+              }}
+            >
+              <ArrowLeft />
+              {t.fees.backToList}
+            </Button>
+            <h1 className="ais-type-page-title">{chosen.className ?? t.fees.campusDefault}</h1>
+            <p className="m-0 flex items-center gap-2 text-[12.5px] text-muted-foreground">
+              {t.fees.plan(chosen.name, chosen.academicYear)}
+              <Badge tone={toneOf(chosen.status)}>{statusWord(t, chosen.status)}</Badge>
+            </p>
+          </div>
+        </header>
+
+        <Grid
+          structure={chosen}
+          heads={heads}
+          source={source}
+          t={t}
+          onChanged={(next) => {
+            setChosen(next);
+            load();
+          }}
+        />
+      </div>
+    );
+  }
+
+  // ----------------------------------------------------------- the list
+
   return (
-    <div className="fees">
-      <header className="fees-head">
-        <h1 className="ais-type-page-title">{t.fees.title}</h1>
-        <p className="fees-lead ais-type-body">{t.fees.lead}</p>
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="ais-type-page-title">{t.fees.title}</h1>
+          <p className="m-0 mt-1 max-w-prose text-[12.5px] text-muted-foreground">{t.fees.lead}</p>
+        </div>
+        {canWrite ? (
+          <Button onClick={() => setAsking(addFor(tab))}>
+            <Plus />
+            {addLabel(t, tab)}
+          </Button>
+        ) : null}
       </header>
 
-      <div className="fees-body">
-        <section className="fees-plans" aria-labelledby="fees-plans-title">
-          <div className="fees-panel-head">
-            <h2 id="fees-plans-title" className="ais-type-section-label">
-              {t.fees.plansTitle}
-            </h2>
+      <FeeStats
+        t={t}
+        structures={structures ?? []}
+        classCount={classes.filter((c) => c.academicYear === academicYear).length}
+        schemes={schemes}
+        academicYear={academicYear}
+      />
+
+      <FeesTabs
+        tab={tab}
+        onTab={setTab}
+        label={t.fees.title}
+        tabs={[
+          { key: 'classes', label: t.fees.tabClasses, count: structures?.length },
+          { key: 'heads', label: t.fees.tabHeads, count: heads.length },
+          { key: 'schemes', label: t.fees.tabSchemes, count: schemes.length },
+        ]}
+      />
+
+      {refused ? (
+        <p className="m-0 text-[12.5px] text-destructive" role="alert">
+          {refused}
+        </p>
+      ) : null}
+
+      {tab === 'classes' ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-56 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--ais-color-text-faint)]" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t.fees.searchPlaceholder}
+                aria-label={t.fees.searchLabel}
+                className="pl-9"
+              />
+            </div>
             <Select
               label={t.fees.statusFilter}
               value={status}
-              onChange={(next) => setStatus(next as StructureStatus | 'all')}
-              options={[
-                { value: 'all', label: t.fees.anyStatus },
-                { value: 'draft', label: statusWord(t, 'draft') },
-                { value: 'active', label: statusWord(t, 'active') },
-                { value: 'archived', label: statusWord(t, 'archived') },
-              ]}
+              onChange={setStatus}
+              placeholder={t.fees.anyStatus}
+              clearable
+              className="w-44"
+              options={(['draft', 'active', 'archived'] as const).map((s) => ({
+                value: s,
+                label: statusWord(t, s),
+              }))}
             />
           </div>
 
           <Screen
-            status={plansStatus({ t, structures, failure, roles: [...user.roles], onRetry: load })}
+            status={plansStatus({
+              t,
+              structures,
+              failure,
+              roles: [...user.roles],
+              onRetry: load,
+              filtered: matching.length === 0 && (structures?.length ?? 0) > 0,
+            })}
             skeleton={
-              <ul className="fees-list">
-                {Array.from({ length: 4 }, (_, i) => (
-                  <li key={i} className="fees-item">
-                    <Skeleton width="54%" />
-                    <Skeleton width="30%" />
-                  </li>
-                ))}
-              </ul>
+              <SkeletonTable
+                columns={[t.fees.colClass, t.fees.colTotalFee, t.fees.colHeads, t.fees.colStatus]}
+                rows={6}
+              />
             }
           >
-            <ul className="fees-list">
-              {(structures ?? []).map((structure) => (
-                <li key={structure.id}>
-                  <button
-                    type="button"
-                    className={
-                      chosen?.id === structure.id ? 'fees-item fees-item--on' : 'fees-item'
-                    }
-                    onClick={() => open(structure.id)}
-                    aria-current={chosen?.id === structure.id}
-                  >
-                    <span className="fees-item-name">
-                      {structure.className ?? t.fees.campusDefault}
-                      <span className="fees-item-sub ais-type-meta">
-                        {t.fees.plan(structure.name, structure.academicYear)}
-                      </span>
-                    </span>
-                    <span className="fees-item-right">
-                      <span className="fees-item-total ais-type-body">{structure.total}</span>
-                      <Pill tone={toneOf(structure.status)}>
-                        {statusWord(t, structure.status)}
-                      </Pill>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Screen>
-        </section>
+            <TableWrapper>
+              <Table>
+                <TableHeader>
+                  <StructureColumns t={t} />
+                </TableHeader>
+                <TableBody>
+                  {shown.map((structure, index) => (
+                    <StructureRow
+                      key={structure.id}
+                      index={(pageSize <= 0 ? 0 : (page - 1) * pageSize) + index + 1}
+                      structure={structure}
+                      t={t}
+                      canWrite={canWrite}
+                      onOpen={() => open(structure.id)}
+                      onDuplicate={() => setAsking({ kind: 'duplicate', structure })}
+                      onDelete={() =>
+                        setDoomed({
+                          kind: 'structure',
+                          id: structure.id,
+                          name: structure.className ?? structure.name,
+                        })
+                      }
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </TableWrapper>
 
-        <section className="fees-detail" aria-labelledby="fees-detail-title">
-          <h2 id="fees-detail-title" className="ais-type-section-label">
-            {chosen ? t.fees.gridTitle(chosen.name) : t.fees.nothingChosen}
-          </h2>
-
-          {chosen ? (
-            <Grid
-              structure={chosen}
-              heads={heads}
-              source={source}
-              t={t}
-              onChanged={(next) => {
-                setChosen(next);
-                load();
+            <Pagination
+              pager={{
+                kind: 'pages',
+                page,
+                pageSize,
+                total: matching.length,
+                onPage: setPage,
+                onPageSize: setPageSize,
+                sizes: [10, 25, 50, 0],
               }}
+              shown={shown.length}
+            />
+          </Screen>
+        </>
+      ) : null}
+
+      {tab === 'heads' ? (
+        <>
+          <p className="m-0 max-w-prose text-[12.5px] text-muted-foreground">{t.fees.headsLead}</p>
+          {heads.length === 0 ? (
+            <EmptyState
+              what={t.fees.noHeads}
+              action={t.fees.noHeadsAction}
+              {...(canWrite ? { onAction: () => setAsking({ kind: 'head' }) } : {})}
             />
           ) : (
-            <p className="fees-hint ais-type-body">{t.fees.chooseOne}</p>
+            <TableWrapper>
+              <Table>
+                <TableHeader>
+                  <tr>
+                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                      {t.fees.headName}
+                    </th>
+                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                      {t.fees.colKey}
+                    </th>
+                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                      {t.fees.colWaivable}
+                    </th>
+                    <th className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+                      {t.fees.colInUse}
+                    </th>
+                  </tr>
+                </TableHeader>
+                <TableBody>
+                  {heads.map((head) => (
+                    <HeadRow key={head.id} head={head} t={t} />
+                  ))}
+                </TableBody>
+              </Table>
+            </TableWrapper>
           )}
-        </section>
-      </div>
+        </>
+      ) : null}
+
+      {tab === 'schemes' ? (
+        <>
+          <p className="m-0 max-w-prose text-[12.5px] text-muted-foreground">
+            {t.fees.schemesLead}
+          </p>
+          {schemes.length === 0 ? (
+            <EmptyState
+              what={t.fees.noSchemes}
+              action={t.fees.noSchemesAction}
+              {...(canWrite ? { onAction: () => setAsking({ kind: 'scheme' }) } : {})}
+            />
+          ) : (
+            <TableWrapper>
+              <Table>
+                <TableHeader>
+                  <tr>
+                    {[
+                      t.fees.colScheme,
+                      t.fees.colKind,
+                      t.fees.colTakesOff,
+                      t.fees.colAppliesTo,
+                      t.fees.colGranted,
+                      t.fees.colStatus,
+                      '',
+                    ].map((label, i) => (
+                      <th
+                        key={i}
+                        className="h-10 bg-muted px-4 text-left align-middle text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]"
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </TableHeader>
+                <TableBody>
+                  {schemes.map((scheme) => (
+                    <SchemeRow
+                      key={scheme.id}
+                      scheme={scheme}
+                      t={t}
+                      canWrite={canWrite}
+                      onEdit={() => setAsking({ kind: 'scheme', scheme })}
+                      onDelete={() =>
+                        setDoomed({
+                          kind: 'scheme',
+                          id: scheme.id,
+                          name: scheme.name,
+                          granted: scheme.granted,
+                        })
+                      }
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </TableWrapper>
+          )}
+        </>
+      ) : null}
+
+      {/* ------------------------------------------------------ dialogs */}
+
+      {asking?.kind === 'structure' ? (
+        <AddStructureDialog
+          classes={classes}
+          academicYear={academicYear}
+          busy={busy}
+          error={refused}
+          onClose={() => {
+            setAsking(null);
+            setRefused(null);
+          }}
+          onSave={(body: NewStructure) => {
+            void after(
+              async () => open((await source.create(body)).id),
+              (e) => (e.status === 409 ? t.fees.nameTaken : t.fees.saveFailed),
+            );
+          }}
+        />
+      ) : null}
+
+      {asking?.kind === 'duplicate' ? (
+        <DuplicateDialog
+          structure={asking.structure}
+          classes={classes}
+          busy={busy}
+          error={refused}
+          onClose={() => {
+            setAsking(null);
+            setRefused(null);
+          }}
+          onSave={(body) => {
+            void after(
+              async () => open((await source.duplicate((asking as { structure: FeeStructure }).structure.id, body)).id),
+              (e) => (e.status === 409 ? t.fees.nameTaken : t.fees.saveFailed),
+            );
+          }}
+        />
+      ) : null}
+
+      {asking?.kind === 'head' ? (
+        <AddHeadDialog
+          busy={busy}
+          error={refused}
+          onClose={() => {
+            setAsking(null);
+            setRefused(null);
+          }}
+          onSave={(head) => {
+            void after(
+              async () => setHeads(await source.addHead(head)),
+              (e) => (e.status === 409 ? t.fees.keyTaken : t.fees.saveFailed),
+            );
+          }}
+        />
+      ) : null}
+
+      {asking?.kind === 'scheme' ? (
+        <SchemeDialog
+          {...(asking.scheme ? { scheme: asking.scheme } : {})}
+          heads={heads}
+          busy={busy}
+          error={refused}
+          onClose={() => {
+            setAsking(null);
+            setRefused(null);
+          }}
+          onSave={(body: NewScheme) => {
+            const existing = (asking as { scheme?: ConcessionScheme }).scheme;
+            void after(
+              async () =>
+                setSchemes(
+                  existing
+                    ? await source.updateScheme(existing.id, body)
+                    : await source.addScheme(body),
+                ),
+              // 409 here is the percent-or-amount rule, and the server says it
+              // in a sentence a person can act on. Repeating it in our own
+              // words would be a second, worse version of the same rule.
+              () => t.fees.saveFailed,
+            );
+          }}
+        />
+      ) : null}
+
+      <ConfirmDelete
+        open={doomed !== null}
+        title={doomed?.kind === 'scheme' ? t.fees.deleteSchemeTitle : t.fees.deleteTitle}
+        body={
+          doomed === null
+            ? ''
+            : doomed.kind === 'scheme'
+              ? t.fees.deleteSchemeBody(doomed.name)
+              : t.fees.deleteBody(doomed.name)
+        }
+        confirmWord={doomed?.name ?? ''}
+        confirmLabel={t.fees.deleteConfirm}
+        typePrompt={t.fees.typeToConfirm(doomed?.name ?? '')}
+        cancelLabel={t.fees.cancel}
+        busy={busy}
+        error={refused}
+        onClose={() => {
+          setDoomed(null);
+          setRefused(null);
+        }}
+        onConfirm={() => {
+          if (!doomed) return;
+          if (doomed.kind === 'scheme') {
+            void after(
+              async () => setSchemes(await source.removeScheme(doomed.id)),
+              (e) => (e.status === 409 ? t.fees.retireInstead : t.fees.saveFailed),
+            );
+            return;
+          }
+          void after(
+            () => source.remove(doomed.id),
+            (e) => (e.status === 409 ? t.fees.onlyDraftsGo : t.fees.saveFailed),
+          );
+        }}
+      />
     </div>
   );
 }
+
+/** The one Add button changes with the tab, because each tab adds a different thing. */
+const addFor = (tab: FeesTab): Asking =>
+  tab === 'heads' ? { kind: 'head' } : tab === 'schemes' ? { kind: 'scheme' } : { kind: 'structure' };
+
+const addLabel = (t: Strings, tab: FeesTab): string =>
+  tab === 'heads' ? t.fees.addHead : tab === 'schemes' ? t.fees.addScheme : t.fees.addStructure;
 
 // ----------------------------------------------------------------- grid
 
 /**
  * Heads down, instalments across.
  *
- * The amounts are held here as a map keyed by head and instalment
- * rather than as the API's flat list, because that is what a grid is:
- * a cell is addressed by its row and its column, and reconstructing
- * that from an array on every keystroke is how a table gets slow and
- * loses a cursor.
+ * The amounts are held here as a map keyed by head and instalment rather than
+ * as the API's flat list, because that is what a grid is: a cell is addressed
+ * by its row and its column, and reconstructing that from an array on every
+ * keystroke is how a table gets slow and loses a cursor.
  *
- * Saving sends the whole grid. The API replaces the lines rather than
- * merging them, so removing a row is expressible - which it would not
- * be if each cell were its own request.
+ * Saving sends the whole grid. The API replaces the lines rather than merging
+ * them, so removing a row is expressible - which it would not be if each cell
+ * were its own request.
  */
 export function Grid({
   structure,
@@ -218,9 +653,9 @@ export function Grid({
   /*
    * Every head the school has, not only the ones already priced.
    *
-   * A grid that showed only what is on the structure would make adding
-   * a head a separate act with its own button - and the thing somebody
-   * is doing is filling in a table.
+   * A grid that showed only what is on the structure would make adding a head
+   * a separate act with its own button - and the thing somebody is doing is
+   * filling in a table.
    */
   const rows = useMemo(() => {
     const used = new Set(structure.lines.map((l) => l.feeHeadId));
@@ -244,8 +679,8 @@ export function Grid({
         });
 
       if (lines.length === 0) {
-        // The API requires at least one line. Saying so here rather
-        // than sending an empty grid and reading a 400 back.
+        // The API requires at least one line. Saying so here rather than
+        // sending an empty grid and reading a 400 back.
         setRefused(t.fees.nothingToSave);
         return;
       }
@@ -283,19 +718,21 @@ export function Grid({
         </p>
         <div className="fees-grid-actions">
           {structure.editable ? (
-            <Button onClick={() => void save()} disabled={saving}>
+            <Button variant="secondary" onClick={() => void save()} disabled={saving}>
               {saving ? t.fees.saving : t.fees.save}
             </Button>
           ) : null}
           {structure.status === 'draft' ? (
-            <Button variant="primary" onClick={() => void decide('active')}>
-              {t.fees.activate}
-            </Button>
+            <Button onClick={() => void decide('active')}>{t.fees.activate}</Button>
           ) : null}
           {structure.status === 'active' ? (
             <>
-              <Button onClick={() => void decide('draft')}>{t.fees.reopen}</Button>
-              <Button onClick={() => void decide('archived')}>{t.fees.archive}</Button>
+              <Button variant="secondary" onClick={() => void decide('draft')}>
+                {t.fees.reopen}
+              </Button>
+              <Button variant="secondary" onClick={() => void decide('archived')}>
+                {t.fees.archive}
+              </Button>
             </>
           ) : null}
         </div>
@@ -385,11 +822,10 @@ export function Grid({
 /**
  * One amount, in rupees, stored in paise.
  *
- * A text input rather than `type="number"`: a number input on a phone
- * shows a keypad and then lets a spinner add 0.01 to somebody's fee.
- * What is typed is rupees because that is what a person says; what is
- * kept is paise because a rupee float is a rounding argument with
- * somebody's money.
+ * A text input rather than `type="number"`: a number input on a phone shows a
+ * keypad and then lets a spinner add 0.01 to somebody's fee. What is typed is
+ * rupees because that is what a person says; what is kept is paise because a
+ * rupee float is a rounding argument with somebody's money.
  */
 function AmountCell({
   label,
@@ -422,29 +858,12 @@ function AmountCell({
   );
 }
 
-/**
- * A status in words, falling back to the API's own value.
- *
- * The API could add a fourth status before this console learns it, and
- * showing "paused" untranslated is honest; showing nothing at all
- * would make the pill look like a bug.
- */
-export const statusWord = (t: Strings, status: string): string => t.fees.statusOf[status] ?? status;
+export { statusWord, toneOf };
 
 const cellsOf = (structure: FeeStructureDetail): Record<string, number> =>
   Object.fromEntries(
     structure.lines.map((line) => [`${line.feeHeadId}#${line.instalmentNo}`, line.amountPaise]),
   );
-
-/*
- * The three statuses in the vocabulary the pill already has.
- *
- * `paid` for active is not a pun: the tones are a settled set the
- * design system uses everywhere, and active means "this is the one in
- * force" exactly as paid means "this is done".
- */
-export const toneOf = (status: string): PillTone =>
-  status === 'active' ? 'paid' : status === 'draft' ? 'pending' : 'skipped';
 
 /** All five states, from what the load actually produced. */
 export function plansStatus({
@@ -453,12 +872,15 @@ export function plansStatus({
   failure,
   roles,
   onRetry,
+  filtered = false,
 }: {
   t: Strings;
   structures: FeeStructure[] | null;
   failure: FeesError | null;
   roles: string[];
   onRetry: () => void;
+  /** The school has structures; this search and filter match none of them. */
+  filtered?: boolean;
 }): ScreenStatus {
   if (failure?.status === 403) {
     return {
@@ -483,6 +905,16 @@ export function plansStatus({
   if (structures === null) return { kind: 'loading' };
   if (structures.length === 0) {
     return { kind: 'empty', what: t.fees.noPlans, action: t.fees.noPlansAction };
+  }
+  /*
+   * An empty search is not an empty school.
+   *
+   * The same blank table with "No fee structures yet" under a search box that
+   * has words in it reads as data loss. Saying which of the two happened is
+   * the difference between clearing the filter and ringing somebody.
+   */
+  if (filtered) {
+    return { kind: 'empty', what: t.fees.nothingFound, action: t.fees.nothingFoundAction };
   }
   return { kind: 'ready' };
 }

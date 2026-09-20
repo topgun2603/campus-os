@@ -1204,6 +1204,73 @@
         ],
         "type": "object"
       },
+      "ConcessionScheme": {
+        "properties": {
+          "active": {
+            "description": "Whether it is still offered.",
+            "example": true,
+            "type": "boolean"
+          },
+          "amountPaise": {
+            "example": 400000,
+            "nullable": true,
+            "type": "number"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "feeHeadId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "granted": {
+            "description": "How many waivers have been granted from it. A scheme with any cannot be deleted - the grants point back at it and would otherwise be unexplainable.",
+            "example": 4,
+            "type": "number"
+          },
+          "head": {
+            "description": "The head it comes off. Null means the whole bill.",
+            "example": "Transport",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The family it belongs to, for reporting.",
+            "example": "sibling",
+            "type": "string"
+          },
+          "name": {
+            "example": "Sibling discount",
+            "type": "string"
+          },
+          "percent": {
+            "description": "A percentage, or null when it is a fixed amount. Never both.",
+            "example": 10,
+            "nullable": true,
+            "type": "number"
+          },
+          "value": {
+            "description": "What it takes off, in words.",
+            "example": "10%",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "value",
+          "active",
+          "granted"
+        ],
+        "type": "object"
+      },
       "ContextBranch": {
         "properties": {
           "code": {
@@ -1791,6 +1858,33 @@
         ],
         "type": "object"
       },
+      "DuplicateStructure": {
+        "properties": {
+          "classId": {
+            "description": "The class the copy is for.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Omitted takes the original’s name, which the unique constraint will refuse if the class and year match.",
+            "example": "Class 7 - standard",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "upliftPercent": {
+            "description": "A flat percentage to add to every amount, rounded to the rupee. The ordinary case is the next class up costing a little more, and doing it here saves retyping a grid to change every figure by the same fraction.",
+            "example": 5,
+            "maximum": 200,
+            "minimum": -90,
+            "type": "number"
+          }
+        },
+        "required": [
+          "classId"
+        ],
+        "type": "object"
+      },
       "EnquiryAccepted": {
         "properties": {
           "reference": {
@@ -1955,6 +2049,17 @@
             "example": true,
             "type": "boolean"
           },
+          "heads": {
+            "description": "The heads this structure charges, in the school’s own order. Here because a list of structures is read to see what a class is charged FOR, and fetching each structure to answer that would be fifteen requests to draw one table.",
+            "example": [
+              "Tuition",
+              "Transport"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -1995,6 +2100,7 @@
           "status",
           "totalPaise",
           "total",
+          "heads",
           "editable"
         ],
         "type": "object"
@@ -2042,6 +2148,17 @@
             "example": true,
             "type": "boolean"
           },
+          "heads": {
+            "description": "The heads this structure charges, in the school’s own order. Here because a list of structures is read to see what a class is charged FOR, and fetching each structure to answer that would be fifteen requests to draw one table.",
+            "example": [
+              "Tuition",
+              "Transport"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -2088,6 +2205,7 @@
           "status",
           "totalPaise",
           "total",
+          "heads",
           "editable",
           "lines"
         ],
@@ -3557,6 +3675,50 @@
           "page",
           "pageSize",
           "total"
+        ],
+        "type": "object"
+      },
+      "PriceableClass": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "branchName": {
+            "example": "Main Campus",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 6",
+            "type": "string"
+          },
+          "ordinal": {
+            "description": "The school’s own order, not alphabetical.",
+            "example": 6,
+            "type": "number"
+          },
+          "priced": {
+            "description": "Whether a structure already names this class. A picker offering a class that already has one is offering a 409.",
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "academicYear",
+          "branchId",
+          "branchName",
+          "ordinal",
+          "priced"
         ],
         "type": "object"
       },
@@ -5257,6 +5419,54 @@
         "required": [
           "value",
           "label"
+        ],
+        "type": "object"
+      },
+      "UpsertScheme": {
+        "properties": {
+          "active": {
+            "description": "Whether it is still offered. Omitted means it is.",
+            "type": "boolean"
+          },
+          "amountPaise": {
+            "description": "Paise. Send this or percent, not both.",
+            "example": 400000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "description": {
+            "example": "Second and subsequent children at the school.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "feeHeadId": {
+            "description": "Omitted takes it off the whole bill.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "example": "sibling",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "example": "Sibling discount",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "percent": {
+            "description": "A percentage. Send this or amountPaise, not both.",
+            "example": 10,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
         ],
         "type": "object"
       },
@@ -7321,6 +7531,37 @@
         ]
       }
     },
+    "/v1/fees/classes": {
+      "get": {
+        "description": "Not `GET /v1/classes`, which answers which classes hold a child the caller may read and is behind `student_records` for that reason. A bursar may read no child at all and still has to price Grade 6. `priced` says a structure already names the class, so a picker can stop offering what would only come back a 409.",
+        "operationId": "listPriceableClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PriceableClass"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The classes a structure can be written for",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/v1/fees/heads": {
       "get": {
         "description": "In the school’s own display order, because a slip reads Tuition, then transport, then the examination fee, and alphabetical would put Admission first every year. `inUse` says whether any structure charges it: renaming a head nothing uses is free, and renaming one half the school is billed under is a decision.",
@@ -7389,6 +7630,170 @@
           }
         ],
         "summary": "Add a head",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/schemes": {
+      "get": {
+        "description": "The offer, not the grant: `invoice_concession` records a particular child being given one. `granted` counts how many have been, which is the difference between a scheme that can be deleted and one that can only be retired.",
+        "operationId": "listConcessionSchemes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConcessionScheme"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The discounts and scholarships this school offers",
+        "tags": [
+          "fees"
+        ]
+      },
+      "post": {
+        "description": "A percentage or an amount, never both and never neither.",
+        "operationId": "addConcessionScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertScheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConcessionScheme"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That name is taken, or neither measure was given."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Offer a discount or a scholarship",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/schemes/{id}": {
+      "delete": {
+        "description": "Refused once anybody has: those records point back at it, and \"why was this child given four thousand rupees\" has to keep having an answer. Retire it instead.",
+        "operationId": "removeConcessionScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConcessionScheme"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "It has been granted. Retire it instead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Delete one nobody has been given",
+        "tags": [
+          "fees"
+        ]
+      },
+      "put": {
+        "description": "Retiring is `active: false`. It stops being offered and keeps explaining every waiver already granted from it.",
+        "operationId": "updateConcessionScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertScheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConcessionScheme"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change one, or retire it",
         "tags": [
           "fees"
         ]
@@ -7498,6 +7903,37 @@
       }
     },
     "/v1/fees/structures/{id}": {
+      "delete": {
+        "description": "Only a draft: a draft has never been billed from, so nothing points at it and nothing becomes unexplainable. Anything in force or archived is refused, because invoices raised from it have to stay readable.",
+        "operationId": "deleteFeeStructure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "Not a draft. Archive it instead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Delete a draft outright",
+        "tags": [
+          "fees"
+        ]
+      },
       "get": {
         "operationId": "getFeeStructure",
         "parameters": [
@@ -7531,6 +7967,56 @@
           }
         ],
         "summary": "One structure, with every amount on it",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/v1/fees/structures/{id}/duplicate": {
+      "post": {
+        "description": "How a school prices ten classes without typing ten grids. The copy is always a draft, because a duplicate nobody has looked at is not a price anybody agreed to, and `upliftPercent` adds a flat percentage to every amount - rounded to the rupee, since a fee with paise in it is a fee somebody has to explain.",
+        "operationId": "duplicateFeeStructure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateStructure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeStructureDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That class already has a structure of this name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Copy a structure onto another class",
         "tags": [
           "fees"
         ]

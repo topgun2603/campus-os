@@ -151,6 +151,16 @@ export class FeeStructure {
   total!: string;
 
   @ApiProperty({
+    type: [String],
+    example: ['Tuition', 'Transport'],
+    description:
+      'The heads this structure charges, in the school’s own order. Here because a list ' +
+      'of structures is read to see what a class is charged FOR, and fetching each ' +
+      'structure to answer that would be fifteen requests to draw one table.',
+  })
+  heads!: string[];
+
+  @ApiProperty({
     example: true,
     description:
       'Whether its amounts can still be changed - true only while it is a draft. ' +
@@ -258,4 +268,176 @@ export class FeeStructureDecision {
   })
   @IsIn(['active', 'archived', 'draft'])
   status!: string;
+}
+
+/**
+ * Pricing ten classes without typing ten grids.
+ *
+ * A school's Grade 2 is usually Grade 1 plus a few hundred rupees, and
+ * the way that gets entered today is by retyping the whole table. This
+ * copies a structure's amounts onto another class and leaves the copy
+ * as a draft, because a duplicate nobody has looked at is not a price
+ * anybody agreed to.
+ */
+export class DuplicateStructure {
+  @ApiProperty({ format: 'uuid', description: 'The class the copy is for.' })
+  @IsUUID()
+  classId!: string;
+
+  @ApiPropertyOptional({
+    example: 'Class 7 - standard',
+    description: 'Omitted takes the original’s name, which the unique constraint will refuse if the class and year match.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({
+    example: 5,
+    description:
+      'A flat percentage to add to every amount, rounded to the rupee. The ordinary ' +
+      'case is the next class up costing a little more, and doing it here saves ' +
+      'retyping a grid to change every figure by the same fraction.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(-90)
+  @Max(200)
+  upliftPercent?: number;
+}
+
+/** What a school offers, as opposed to what it has granted. */
+export class ConcessionScheme {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Sibling discount' })
+  name!: string;
+
+  @ApiProperty({ example: 'sibling', description: 'The family it belongs to, for reporting.' })
+  kind!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  description!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 10,
+    description: 'A percentage, or null when it is a fixed amount. Never both.',
+  })
+  percent!: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 400000 })
+  amountPaise!: number | null;
+
+  @ApiProperty({ example: '10%', description: 'What it takes off, in words.' })
+  value!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  feeHeadId!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'Transport',
+    description: 'The head it comes off. Null means the whole bill.',
+  })
+  head!: string | null;
+
+  @ApiProperty({ example: true, description: 'Whether it is still offered.' })
+  active!: boolean;
+
+  @ApiProperty({
+    example: 4,
+    description:
+      'How many waivers have been granted from it. A scheme with any cannot be deleted - ' +
+      'the grants point back at it and would otherwise be unexplainable.',
+  })
+  granted!: number;
+}
+
+export class UpsertScheme {
+  @ApiProperty({ example: 'Sibling discount' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiProperty({ example: 'sibling' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  kind!: string;
+
+  @ApiPropertyOptional({ example: 'Second and subsequent children at the school.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+
+  @ApiPropertyOptional({ example: 10, description: 'A percentage. Send this or amountPaise, not both.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  percent?: number;
+
+  @ApiPropertyOptional({ example: 400000, description: 'Paise. Send this or percent, not both.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  amountPaise?: number;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Omitted takes it off the whole bill.' })
+  @IsOptional()
+  @IsUUID()
+  feeHeadId?: string;
+
+  /*
+   * No `default:` here. A schema that declares one is generated as a
+   * REQUIRED property in the typed client - the generator reasons it
+   * will always be present - and every caller who omits it stops
+   * compiling. Same rule as CreateFeeHead.concessionable above.
+   */
+  @ApiPropertyOptional({ description: 'Whether it is still offered. Omitted means it is.' })
+  @IsOptional()
+  active?: boolean;
+}
+
+/**
+ * The classes a structure can be written for.
+ *
+ * `GET /v1/classes` answers a different question - which classes hold a
+ * child this person may read - and is behind `student_records` for that
+ * reason. A bursar prices Class 6 without being allowed to see one
+ * child in it, so pricing needs its own list behind its own permission.
+ * The two are not the same narrowing and should not share an endpoint.
+ */
+export class PriceableClass {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Grade 6' })
+  name!: string;
+
+  @ApiProperty({ example: '2026-27' })
+  academicYear!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  branchId!: string;
+
+  @ApiProperty({ example: 'Main Campus' })
+  branchName!: string;
+
+  @ApiProperty({ example: 6, description: 'The school’s own order, not alphabetical.' })
+  ordinal!: number;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'Whether a structure already names this class. A picker offering a class that ' +
+      'already has one is offering a 409.',
+  })
+  priced!: boolean;
 }
