@@ -22,7 +22,15 @@ export class ExportController {
    * once, so a permission that could be granted separately would be a way to
    * hand somebody everything without granting them anything.
    */
-  @RequirePermission({ module: 'roles_audit', level: 'A' })
+  /*
+   * `W`, not `A`.
+   *
+   * It was `A`, and no role in the shipped matrix holds `A` on
+   * `roles_audit` - the principal holds `W` - so this route was
+   * reachable by nobody at all. `A` means approve in this system, and
+   * taking a copy of the school's own data is a write.
+   */
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'exportTenant',

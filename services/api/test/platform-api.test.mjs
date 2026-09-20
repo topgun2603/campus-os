@@ -157,8 +157,16 @@ async function build() {
   );
   id.branch = branch.rows[0].id;
 
+  /*
+   * Modules the product actually has.
+   *
+   * This granted `governance_audit` when it was written, which is not
+   * one of the ten in the matrix - so the test proved the guard worked
+   * and hid the fact that no real school could reach the endpoint. A
+   * test that authors its own permission row has to author a real one.
+   */
   await person(id.greenwood, 'A Head', 'head@greenwood.example', 'principal', [
-    ['governance_audit', 'R'],
+    ['roles_audit', 'R'],
     ['student_records', 'R'],
   ]);
 

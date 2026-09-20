@@ -96,9 +96,17 @@ export class PlatformController {
  * A separate controller because it is a different audience and a
  * different rule: this one is read by the school, with the school's
  * own permission, and `PlatformGuard` would refuse them. It sits
- * behind `governance_audit` for the same reason the trail does -
- * whoever may read who did what may read who from the platform did
- * what.
+ * behind `roles_audit` for the same reason the trail is - whoever may
+ * read who did what may read who from the platform did what.
+ *
+ * It said `governance_audit` when this shipped, which is not a module
+ * this product has: the matrix names ten and that is not one of them.
+ * The permission check therefore matched nothing and the endpoint was
+ * unreachable for every real school - the one endpoint whose entire
+ * purpose is letting a school see when support was in their data. The
+ * test passed because it granted the fictional module directly, which
+ * is the lesson: a test that authors its own permission row proves the
+ * guard works and not that the module exists.
  */
 @ApiTags('platform')
 @Controller({ path: 'support-sessions', version: '1' })
@@ -106,7 +114,7 @@ export class SupportSessionsController {
   constructor(private readonly platform: PlatformService) {}
 
   @Get()
-  @RequirePermission({ module: 'governance_audit', level: 'R' })
+  @RequirePermission({ module: 'roles_audit', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listSupportSessions',
