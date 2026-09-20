@@ -547,6 +547,38 @@ test('a class with no structure is offered, and one with no permission is not', 
   assert.equal((await get('fees/classes', null)).status, 401);
 });
 
+test('the list is in the school’s order, not the alphabet', async () => {
+  /*
+   * Class 10 sorts before Class 2, and no school lists them that way -
+   * which is the whole reason `class` carries an ordinal. Found by
+   * running the screen against a real register: Class 1, 10, 11, 12, 2.
+   */
+  const rows = [];
+  for (const [name, ordinal] of [['Class 2', 2], ['Class 10', 10]]) {
+    const c = await owner.query(
+      `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+       VALUES ($1, $2, '2027-28', $3, $4) RETURNING id`,
+      [id.tenant, id.branch, name, ordinal],
+    );
+    const made = await post('fees/structures', 'clerk', {
+      branchId: id.branch,
+      academicYear: '2027-28',
+      name: `${name} plan`,
+      classId: c.rows[0].id,
+    });
+    rows.push(made.body.id);
+  }
+
+  const { body } = await get('fees/structures?academicYear=2027-28', 'clerk');
+  assert.deepEqual(
+    body.map((s) => s.className),
+    ['Class 2', 'Class 10'],
+    'the ordinal decides, so 2 comes before 10',
+  );
+
+  for (const structureId of rows) await call('DELETE', `fees/structures/${structureId}`, 'clerk');
+});
+
 // ---------------------------------------------------------- permission
 
 test('reading what a class pays needs the fee structure module', async () => {

@@ -161,8 +161,19 @@ export class FeesService {
     return this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<StructureRow>(
         `${STRUCTURE_SELECT} ${where}
-          GROUP BY s.id, c.name
-          ORDER BY s.academic_year DESC, c.name NULLS FIRST, s.name`,
+          GROUP BY s.id, c.name, c.ordinal
+          /*
+           * The school's own order, not the alphabet.
+           *
+           * class.ordinal exists for exactly this: "Class 10" sorts before
+           * "Class 2" and no school lists them that way. Sorting by name put
+           * Class 1, 10, 11, 12, 2 down the screen, which is the ordering
+           * the column was added to prevent.
+           *
+           * The campus default has no class and so no ordinal, and it goes
+           * first - it is the rule the named classes are exceptions to.
+           */
+          ORDER BY s.academic_year DESC, c.ordinal NULLS FIRST, c.name, s.name`,
         params,
       );
       return rows.map(toStructure);
@@ -172,7 +183,7 @@ export class FeesService {
   async get(id: string): Promise<FeeStructureDetail> {
     const structure = await this.db.withCurrentTenant(async (client) => {
       const { rows } = await client.query<StructureRow>(
-        `${STRUCTURE_SELECT} WHERE s.id = $1 GROUP BY s.id, c.name`,
+        `${STRUCTURE_SELECT} WHERE s.id = $1 GROUP BY s.id, c.name, c.ordinal`,
         [id],
       );
       return rows[0];
