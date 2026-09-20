@@ -46,7 +46,15 @@ export class RolesController {
    * different kind of act from editing a record, and the school should be able
    * to decide separately who may do it.
    */
-  @RequirePermission({ module: 'roles_audit', level: 'A' })
+  /*
+   * `W`, not `A`.
+   *
+   * It was `A`, and no role in the shipped matrix holds `A` on
+   * `roles_audit` - the principal holds `W` - so this route was
+   * reachable by nobody at all. `A` means approve in this system, and
+   * editing what a role may do is a write.
+   */
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'updateRole',

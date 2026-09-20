@@ -75,6 +75,9 @@ export interface Strings {
     noRole: string;
     awaiting: (count: number) => string;
     sections: string;
+    /** Shown across the top while a platform operator is inside a school. */
+    supportBand: (school: string) => string;
+    leaveSupport: string;
     /** The rail's toggle, named for what pressing it does rather than for its state. */
     collapseRail: string;
     expandRail: string;
@@ -580,6 +583,25 @@ export interface Strings {
     refresh: string;
     listFailed: string;
   };
+  ops: {
+    title: string;
+    lead: string;
+    open: string;
+    resume: string;
+    alreadyOpen: string;
+    openTitle: (school: string) => string;
+    openLead: string;
+    reasonLabel: string;
+    reasonPlaceholder: string;
+    reasonTooShort: string;
+    confirm: (school: string) => string;
+    opening: string;
+    cancel: string;
+    openFailed: string;
+    noSchools: string;
+    noSchoolsAction: string;
+    failed: string;
+  };
   fees: {
     title: string;
     lead: string;
@@ -856,6 +878,8 @@ const en: Strings = {
     noRole: 'No role',
     awaiting: (count) => `${count} awaiting you`,
     sections: 'Sections',
+    leaveSupport: 'Leave this school',
+    supportBand: (school) => `Support session — you are inside ${school}, and everything you do is in their audit trail.`,
     collapseRail: 'Collapse sections',
     expandRail: 'Expand sections',
     theme: 'Theme',
@@ -1415,6 +1439,26 @@ const en: Strings = {
     refresh: 'Check again',
     listFailed: 'The applications could not be loaded.',
   },
+  ops: {
+    title: 'Schools',
+    lead: 'Open a school to help with it. The school is told who you are and why, and sees everything you do.',
+    open: 'Open',
+    resume: 'Resume',
+    alreadyOpen: 'session open',
+    openTitle: (school) => `Open ${school}`,
+    openLead:
+      'The reason below goes into this school’s own audit trail, where their head teacher can read it. The session lasts an hour unless you close it sooner.',
+    reasonLabel: 'Why you are opening it',
+    reasonPlaceholder: 'Fee structure showing the wrong total, ticket 412.',
+    reasonTooShort: 'A reason is a sentence, not a word.',
+    confirm: (school) => `Open ${school}`,
+    opening: 'Opening…',
+    cancel: 'Cancel',
+    openFailed: 'That did not open. Nothing has been recorded.',
+    noSchools: 'No schools on this deployment yet',
+    noSchoolsAction: 'They appear here as they are created',
+    failed: 'The list of schools could not be loaded.',
+  },
   fees: {
     title: 'Fee structure',
     lead: 'What each class is charged, and in how many instalments. Not what has been billed.',
@@ -1727,6 +1771,8 @@ const hi: Strings = {
     noRole: 'कोई भूमिका नहीं',
     awaiting: (count) => `${count} आपकी प्रतीक्षा में`,
     sections: 'खंड',
+    leaveSupport: 'यह स्कूल छोड़ें',
+    supportBand: (school) => `सहायता सत्र — आप ${school} के अंदर हैं, और आपका हर कार्य उनके ऑडिट रिकॉर्ड में दर्ज है।`,
     collapseRail: 'खंड छोटे करें',
     expandRail: 'खंड बड़े करें',
     theme: 'थीम',
@@ -2280,6 +2326,26 @@ const hi: Strings = {
     clear: 'छँटनी हटाएँ',
     refresh: 'फिर देखें',
     listFailed: 'आवेदन लोड नहीं हो सके।',
+  },
+  ops: {
+    title: 'स्कूल',
+    lead: 'सहायता के लिए कोई स्कूल खोलें। स्कूल को पता चलता है कि आप कौन हैं और क्यों आए हैं, और आपका हर कार्य उन्हें दिखता है।',
+    open: 'खोलें',
+    resume: 'जारी रखें',
+    alreadyOpen: 'सत्र खुला है',
+    openTitle: (school) => `${school} खोलें`,
+    openLead:
+      'नीचे लिखा कारण इस स्कूल के अपने ऑडिट रिकॉर्ड में जाता है, जहाँ उनके प्रधानाचार्य इसे पढ़ सकते हैं। सत्र एक घंटे तक चलता है, जब तक आप इसे पहले बंद न करें।',
+    reasonLabel: 'आप इसे क्यों खोल रहे हैं',
+    reasonPlaceholder: 'शुल्क संरचना में गलत कुल दिख रहा है, टिकट 412।',
+    reasonTooShort: 'कारण एक वाक्य होता है, एक शब्द नहीं।',
+    confirm: (school) => `${school} खोलें`,
+    opening: 'खोला जा रहा है…',
+    cancel: 'रद्द करें',
+    openFailed: 'यह नहीं खुला। कुछ भी दर्ज नहीं हुआ।',
+    noSchools: 'इस परिनियोजन पर अभी कोई स्कूल नहीं',
+    noSchoolsAction: 'जैसे-जैसे बनेंगे, यहाँ दिखेंगे',
+    failed: 'स्कूलों की सूची लोड नहीं हो सकी।',
   },
   fees: {
     title: 'शुल्क संरचना',

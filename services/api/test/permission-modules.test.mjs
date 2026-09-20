@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+/**
+ * Every permission a route asks for has to be one a school can hold.
+ *
+ * `@RequirePermission({ module, level })` takes two strings and
+ * nothing checks either. The guard asks `role_permission`, so a
+ * declaration nobody can satisfy denies everybody and says only "Not
+ * permitted." The endpoint is unreachable and no test notices,
+ * because a test that authors its own permission row will happily
+ * author an impossible one.
+ *
+ * Both halves of that were live. `S2-WEB-06` shipped a module the
+ * matrix does not define, and four older routes required a level no
+ * preset role holds - including editing roles, which was a deadlock,
+ * since granting the level would itself have needed it.
+ *
+ * These read the source rather than the running application: the
+ * mistake happens when somebody types the string, and nothing needs
+ * to be booted to catch it.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SRC = join(HERE, '..', 'src');
+const MATRIX = join(HERE, '..', '..', '..', 'authz', 'default-matrix.json');
+
+const matrix = JSON.parse(readFileSync(MATRIX, 'utf8'));
+const known = new Set(Object.keys(matrix.modules));
+
+/** A implies W implies R, as the matrix says at the top of itself. */
+const RANK = { R: 1, W: 2, A: 3 };
+
+/**
+ * The strongest level any preset role holds, per module.
+ *
+ * Roles are school-authored and a school may grant itself more. This
+ * is about what a school has before it has authored anything: a route
+ * above every preset is a route nobody can reach on the day they sign
+ * up.
+ */
+const ceiling = {};
+for (const cells of Object.values(matrix.roles)) {
+  for (const [module, level] of Object.entries(cells)) {
+    if (module.startsWith('$')) continue;
+    ceiling[module] = Math.max(ceiling[module] ?? 0, RANK[level] ?? 0);
+  }
+}
+
+const DECLARATION = /@RequirePermission\(\{[^}]*module:\s*'([a-z_]+)'[^}]*level:\s*'([RWA])'/g;
+
+function sources(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sources(path);
+    return name.endsWith('.ts') ? [path] : [];
+  });
+}
+
+function declarations() {
+  return sources(SRC).flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(DECLARATION)].map(([, module, level]) => ({
+      where: file.slice(SRC.length + 1),
+      module,
+      level,
+    })),
+  );
+}
+
+test('the matrix has the ten modules the handoff names', () => {
+  // So that the two tests below cannot pass by reading an empty set.
+  assert.equal(known.size, 10);
+  assert.ok(known.has('roles_audit'));
+});
+
+test('every module a route requires is one of them', () => {
+  const wrong = declarations()
+    .filter((d) => !known.has(d.module))
+    .map((d) => `${d.where}: ${d.module}`);
+
+  assert.deepEqual(
+    wrong,
+    [],
+    `These name a module this product does not have, so nobody can reach them:\n${wrong.join('\n')}`,
+  );
+});
+
+test('and every level it requires is one some preset role holds', () => {
+  /*
+   * The half that had been there longest. Four routes required
+   * `roles_audit` at A when the highest any preset holds is W, so a
+   * new school could not edit its own roles, register an SMS sender
+   * or export - and the roles one could never be fixed from inside
+   * the product.
+   */
+  const wrong = declarations()
+    .filter((d) => (ceiling[d.module] ?? 0) < RANK[d.level])
+    .map((d) => `${d.where}: ${d.module} at ${d.level}`);
+
+  assert.deepEqual(
+    wrong,
+    [],
+    `No preset role can satisfy these, so no new school can reach them:\n${wrong.join('\n')}`,
+  );
+});
+
+test('and the declarations are actually found, so this cannot pass by reading nothing', () => {
+  // The failure mode of a source-scanning test is a regex that stops
+  // matching and a suite that goes quietly green.
+  assert.ok(declarations().length > 40, `only found ${declarations().length} declarations`);
+});

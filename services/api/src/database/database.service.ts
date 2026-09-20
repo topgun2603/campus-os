@@ -215,6 +215,71 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * Every school on this deployment, for a platform operator choosing
+   * one to open.
+   *
+   * The third and last exception to "every statement declares its
+   * tenant", and the only one whose caller is a person rather than a
+   * webhook. Support is signed into the platform tenant, which is not
+   * a school, so row level security correctly shows them nothing -
+   * and they cannot choose a school to open without seeing the list.
+   *
+   * Like the other two this calls a SECURITY DEFINER function that
+   * takes nothing, reads one table and returns four columns. What it
+   * gives away is which schools exist. Opening one is a separate act
+   * that writes a row the school can see.
+   *
+   * The API checks that the caller is an operator before calling this;
+   * the function's job is to bound what a mistake costs.
+   */
+  async listSchools(): Promise<
+    { id: string; slug: string; name: string; createdAt: Date }[]
+  > {
+    const { rows } = await this.getPool().query<{
+      id: string;
+      slug: string;
+      name: string;
+      created_at: Date;
+    }>('SELECT id, slug, name, created_at FROM app_list_schools()');
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      createdAt: row.created_at,
+    }));
+  }
+
+  /**
+   * Whether a support session is still open, asked on every request
+   * that claims one.
+   *
+   * This is what makes the grant a row rather than a claim. A token
+   * that carried its own authority would be valid until it expired,
+   * wherever it had got to; this is read per request, so ending a
+   * session takes effect on the next call.
+   */
+  async impersonationIsLive(tenantId: string, grantId: string, operatorId: string): Promise<boolean> {
+    if (!UUID.test(tenantId) || !UUID.test(grantId) || !UUID.test(operatorId)) return false;
+    return this.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ live: boolean }>(
+        `SELECT true AS live FROM impersonation_grant
+          WHERE id = $1 AND operator_user_id = $2
+            AND ended_at IS NULL AND expires_at > now()`,
+        [grantId, operatorId],
+      );
+      return rows.length > 0;
+    });
+  }
+
+  /** Whether this tenant is the platform rather than a school. */
+  async isPlatformTenant(tenantId: string): Promise<boolean> {
+    return this.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ kind: string }>('SELECT kind FROM tenant');
+      return rows[0]?.kind === 'platform';
+    });
+  }
+
+  /**
    * Whether the database is reachable. Deliberately not tenant-scoped and
    * deliberately not exposed as a query escape hatch - it runs one fixed
    * statement and returns a boolean.

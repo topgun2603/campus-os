@@ -18,6 +18,15 @@ export interface ModulesContextValue {
   /** Module keys with the strongest level held. Absent modules are not listed at all. */
   readonly modules: readonly { readonly key: string; readonly level: string }[];
   readonly signOut: () => void;
+  /**
+   * Re-reads `/v1/me/context` and re-renders everything under it.
+   *
+   * Here because entering or leaving a support session changes which
+   * school the console is looking at without anybody signing in or
+   * out - and a reload of the page would resume as the operator,
+   * since the stored refresh token is theirs.
+   */
+  readonly reload?: (() => void) | undefined;
 }
 
 const ModulesContext = createContext<ModulesContextValue | null>(null);

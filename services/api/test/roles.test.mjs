@@ -143,8 +143,18 @@ async function buildSchool() {
   };
 
   const roles = {
+    /*
+     * `W`, which is what the shipped matrix actually gives a
+     * principal.
+     *
+     * This granted A, and the endpoints required A, so the pair
+     * agreed with each other and with nothing else: no real school
+     * could edit its own roles, and this test said it could. A
+     * fixture that authors its own permission row has to author the
+     * one a school is given.
+     */
     principal: await role('principal', [
-      ['roles_audit', 'A'],
+      ['roles_audit', 'W'],
       ['student_records', 'W'],
       ['attendance', 'W'],
     ]),

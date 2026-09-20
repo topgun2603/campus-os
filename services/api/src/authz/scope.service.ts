@@ -1,5 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { currentContext } from '../database/tenant-context';
+
+/**
+ * Whether this request is a platform operator inside a school.
+ *
+ * Support holds no `role_grant` in the school it is helping, so every
+ * question below - which campuses, which students - answers "none",
+ * and a support session would see an empty console rather than the
+ * problem it was opened to fix.
+ *
+ * Exported so that "where does support get its reach" is one grep and
+ * two call sites: here, and the permission guard. What bounds it is
+ * the grant - time-boxed, re-read on every request, endable, and
+ * recorded in the school's own audit trail with the reason somebody
+ * typed.
+ */
+export const isSupportSession = (): boolean => currentContext()?.impersonatedBy !== undefined;
 
 /**
  * Which rows, as opposed to which modules.
@@ -44,6 +61,11 @@ export class ScopeService {
     tenantId: string,
     userId: string,
   ): Promise<{ everyone: boolean; branchIds: string[] }> {
+    // Support works across the campuses of the school it opened. A
+    // session that could only see one would be a session that cannot
+    // find the problem.
+    if (isSupportSession()) return { everyone: true, branchIds: [] };
+
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ branch_id: string | null }>(
         `SELECT DISTINCT branch_id FROM role_grant
@@ -70,6 +92,20 @@ export class ScopeService {
    * up to fifteen minutes old.
    */
   async studentScope(tenantId: string, userId: string): Promise<StudentScope> {
+    /*
+     * Support reaches every child in the school it opened.
+     *
+     * The narrowest thing that works: "a parent says their daughter's
+     * invoice is wrong" cannot be looked at through a scope that
+     * contains no children. Bounded by the grant rather than by the
+     * scope, and every row read is inside one school - row level
+     * security still applies, because the token names that school and
+     * nothing widens it.
+     */
+    if (isSupportSession()) {
+      return { everyone: true, branchIds: [], sectionIds: [], guardianOf: false };
+    }
+
     return this.db.withTenant(tenantId, async (client) => {
       const { rows: grants } = await client.query<{
         branch_id: string | null;

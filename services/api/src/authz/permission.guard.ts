@@ -60,6 +60,40 @@ export class PermissionGuard implements CanActivate {
       throw new ForbiddenException('Not permitted.');
     }
 
+    /*
+     * A support session, and the only place in this system where the
+     * permission matrix is not the answer.
+     *
+     * A platform operator has no `role_grant` in the school they are
+     * helping - they are not a member of it - so every check below
+     * would deny them, and support would be a screen that can see
+     * nothing. This is the deliberate exception, and it is written
+     * here, in the guard, rather than hidden in a role the school did
+     * not author.
+     *
+     * What bounds it is not this file:
+     *
+     *   the grant is time-boxed and re-read on every request, so it
+     *   can be ended and stops working at once;
+     *
+     *   every mutation writes `impersonated_by`, so the school's own
+     *   audit trail shows what was done and by whom;
+     *
+     *   and the school was told why, in a sentence somebody typed,
+     *   before the door opened.
+     *
+     * A reviewer should be unhappy about this early return and then
+     * satisfied by those three. If any of them is ever removed, this
+     * becomes the worst line in the repository.
+     */
+    if (tenant.impersonatedBy) {
+      this.logger.log(
+        `Support: ${tenant.actorLabel ?? claims.sub} using ${requirement.level} on ` +
+          `${requirement.module} in ${tenant.tenantId}`,
+      );
+      return true;
+    }
+
     const branchId = this.branchFrom(request, requirement);
     if (branchId && !this.mayActInBranch(claims, branchId)) {
       throw new ForbiddenException('Not permitted in this branch.');

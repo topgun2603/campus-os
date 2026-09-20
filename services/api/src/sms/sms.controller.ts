@@ -53,7 +53,15 @@ export class SmsController {
   }
 
   @Put('sender')
-  @RequirePermission({ module: 'roles_audit', level: 'A' })
+  /*
+   * `W`, not `A`.
+   *
+   * It was `A`, and no role in the shipped matrix holds `A` on
+   * `roles_audit` - the principal holds `W` - so this route was
+   * reachable by nobody at all. `A` means approve in this system, and
+   * registering a sender or a template with an operator is a write.
+   */
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'setSmsSender',
@@ -85,7 +93,15 @@ export class SmsController {
   }
 
   @Put('templates')
-  @RequirePermission({ module: 'roles_audit', level: 'A' })
+  /*
+   * `W`, not `A`.
+   *
+   * It was `A`, and no role in the shipped matrix holds `A` on
+   * `roles_audit` - the principal holds `W` - so this route was
+   * reachable by nobody at all. `A` means approve in this system, and
+   * registering a sender or a template with an operator is a write.
+   */
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'upsertSmsTemplate',

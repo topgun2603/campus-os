@@ -1058,6 +1058,17 @@
       ]
     },
     {
+      "id": "S1-API-19",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "Permission declarations no school can satisfy",
+      "deps": [
+        "S1-API-05"
+      ],
+      "notes": "Two defects of one kind, found by a test written for the first and then pointed at the second. A route declares the module and level it needs, both as strings, and neither is checked against anything: the guard asks role_permission, so a declaration nobody can satisfy denies everybody and says only 'Not permitted.' The endpoint is unreachable and nothing fails. First, S2-WEB-06 shipped GET /v1/support-sessions behind governance_audit, which is not one of the ten modules the matrix defines - the one endpoint a school reads to see when the platform was in their data, reachable by nobody. Second, and worse because it is older, four routes require roles_audit at A and no preset role holds A on roles_audit; the principal holds W. So out of the box no school can edit its own roles, set up SMS, or export - and the roles one is a deadlock, because granting A would itself need A. The matrix is transcribed from the handoff and is the authority, so the endpoints are what is wrong: editing roles and registering a DLT sender are writes, and W is the level a principal has. The fix is four levels and a module name; the value is the two guard tests that read every declaration in the source and refuse one the shipped matrix cannot satisfy."
+    },
+    {
       "id": "S2-API-01",
       "slice": 2,
       "area": "API",

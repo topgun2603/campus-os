@@ -41,6 +41,17 @@ export interface AccessTokenClaimsInput {
    * trade for not querying role_grant on every request.
    */
   roles: string[];
+  /**
+   * Present only on a support session: a platform operator acting
+   * inside a school.
+   *
+   * `by` and `label` are the operator, and they end up on every audit
+   * event this token writes. `grant` is the row that permits it, and
+   * it is checked on every request rather than trusted - which is the
+   * whole reason the grant is a row and not simply these claims. A
+   * token that carried its own authority could not be withdrawn.
+   */
+  imp?: { by: string; label: string; grant: string } | undefined;
 }
 
 /** What comes back from verification: our claims plus iss, aud, exp and friends. */

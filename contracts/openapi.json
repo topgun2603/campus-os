@@ -1158,6 +1158,16 @@
         ],
         "type": "object"
       },
+      "CloseSession": {
+        "properties": {
+          "note": {
+            "example": "Fixed; invoice regenerated.",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CollectionSummary": {
         "properties": {
           "academicYear": {
@@ -2937,6 +2947,27 @@
         ],
         "type": "object"
       },
+      "OpenSchool": {
+        "properties": {
+          "minutes": {
+            "description": "Minutes. Omitted is sixty, which is the handoff’s own figure, and ninety is the most this will issue - a support session that needs longer needs a second one, with a second reason.",
+            "maximum": 90,
+            "minimum": 5,
+            "type": "number"
+          },
+          "reason": {
+            "description": "Why this school is being opened. Required, and not from a list: a support session with no stated reason is the one nobody can justify afterwards, and a dropdown would produce \"Other\" on every row. The school reads this.",
+            "example": "Fee structure showing the wrong total, ticket 412.",
+            "maxLength": 500,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "OtpRequestedDto": {
         "properties": {
           "accepted": {
@@ -4063,6 +4094,39 @@
         ],
         "type": "object"
       },
+      "School": {
+        "properties": {
+          "createdAt": {
+            "description": "When the school was created on this deployment.",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Greenwood Public School",
+            "type": "string"
+          },
+          "open": {
+            "description": "Whether this operator already has a session open in it.",
+            "example": false,
+            "type": "boolean"
+          },
+          "slug": {
+            "example": "greenwood-public",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "createdAt",
+          "open"
+        ],
+        "type": "object"
+      },
       "SectionSummary": {
         "properties": {
           "id": {
@@ -4191,6 +4255,50 @@
         "required": [
           "dltEntityId",
           "header"
+        ],
+        "type": "object"
+      },
+      "SessionRecord": {
+        "properties": {
+          "endedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endedReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "live": {
+            "description": "Whether somebody is inside the school now.",
+            "example": false,
+            "type": "boolean"
+          },
+          "operator": {
+            "example": "Gowtham (platform support)",
+            "type": "string"
+          },
+          "reason": {
+            "example": "Fee structure showing the wrong total, ticket 412.",
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "operator",
+          "reason",
+          "startedAt",
+          "expiresAt",
+          "live"
         ],
         "type": "object"
       },
@@ -4855,6 +4963,50 @@
         "required": [
           "date",
           "marks"
+        ],
+        "type": "object"
+      },
+      "SupportSession": {
+        "properties": {
+          "accessToken": {
+            "description": "An access token for that school, carrying the operator’s name. It expires long before the session does; asking to open the school again while the session is live mints another rather than starting a second session.",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the session itself stops working.",
+            "type": "string"
+          },
+          "expiresIn": {
+            "description": "Seconds until the token expires.",
+            "example": 900,
+            "type": "number"
+          },
+          "id": {
+            "description": "The grant. Ending it is what closes the session.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "example": "Fee structure showing the wrong total, ticket 412.",
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "example": "Greenwood Public School",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "accessToken",
+          "expiresIn",
+          "expiresAt",
+          "reason"
         ],
         "type": "object"
       },
@@ -8172,6 +8324,130 @@
         ]
       }
     },
+    "/v1/platform/schools": {
+      "get": {
+        "description": "A name, a slug, a date, and whether this operator already has a session open in it. Nothing about anybody inside them: choosing a school to help is not the same act as opening it, and only the second one writes a row the school can see.",
+        "operationId": "listSchools",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/School"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every school on this deployment",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{id}/close": {
+      "post": {
+        "description": "The token stops working on the next request, because the grant is read on every impersonated call rather than trusted from the token.",
+        "operationId": "closeSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSession"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End a session now rather than waiting for it to expire",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/schools/{id}/open": {
+      "post": {
+        "description": "Writes a time-boxed grant in that school, records it in that school’s own audit trail, and returns an access token for it. The token expires long before the session does - asking again while the session is live mints another rather than starting a second one, so a school sees one session and not one per quarter hour.",
+        "operationId": "openSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenSchool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportSession"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a school, with a reason the school will read",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/public/admissions/enquiry": {
       "post": {
         "description": "Unauthenticated and rate limited by address. It can only ever create an application at the first stage: there is no field here that chooses one, because a public form that could write \"offered\" would be a public form that admits children. An unknown school gets the same answer as a known one, so this cannot be used to enumerate which schools are on the platform.",
@@ -10040,6 +10316,37 @@
         "summary": "Upload or replace a student's photograph",
         "tags": [
           "students"
+        ]
+      }
+    },
+    "/v1/support-sessions": {
+      "get": {
+        "description": "Who, why, when, and whether they are inside right now. A support session a school cannot see is indistinguishable from a breach, so this is not optional and not summarised.",
+        "operationId": "listSupportSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionRecord"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every time the platform has been in this school’s data",
+        "tags": [
+          "platform"
         ]
       }
     },
