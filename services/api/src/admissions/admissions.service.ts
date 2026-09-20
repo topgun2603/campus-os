@@ -161,14 +161,25 @@ export class AdmissionsService {
 
   async get(tenantId: string, id: string): Promise<ApplicantDetail> {
     return this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<ApplicantRow & { student_id: string | null }>(
+      const { rows } = await client.query<
+        ApplicantRow & {
+          student_id: string | null;
+          admission_no: string | null;
+          student_name: string | null;
+        }
+      >(
         `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
                 a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at,
                 -- The student this became, so the screen can link to them
                 -- rather than leaving somebody to find the name in the roster.
-                a.student_id
+                a.student_id,
+                -- And what to call the link. A uuid is not something anybody
+                -- reads out; the admission number is what the school writes
+                -- on everything, and it was typed on this screen.
+                st.admission_no, st.full_name AS student_name
            FROM admission_application a
            LEFT JOIN class c ON c.id = a.seeking_class_id
+           LEFT JOIN student st ON st.id = a.student_id
           WHERE a.id = $1`,
         [id],
       );
@@ -229,6 +240,8 @@ export class AdmissionsService {
       return {
         ...toApplicant(row),
         studentId: row.student_id,
+        admissionNo: row.admission_no,
+        studentName: row.student_name,
         timeline: timeline.rows.map((t) => ({
           fromStage: t.from_stage,
           toStage: t.to_stage,

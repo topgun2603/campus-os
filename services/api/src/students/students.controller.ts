@@ -39,6 +39,7 @@ import {
   ImportResult,
   ImportStudents,
   ListStudentsQuery,
+  StudentAdmission,
   StudentPage,
   StudentRecord,
   UpdateStudent,
@@ -108,6 +109,31 @@ export class StudentsController {
   get(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.get(tenantId, userId, id);
+  }
+
+  @Get(':id/admission')
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getStudentAdmission',
+    summary: 'The application this child came from',
+    description:
+      'The other end of the join enrolment writes. `null` for a child who never had an ' +
+      'application \u2014 a school arriving with a roll already, a direct admission, a ' +
+      'spreadsheet import \u2014 which is an ordinary state and not a missing record, so it ' +
+      'is 200 with a null body rather than a 404. A 404 here means no such student.\n\n' +
+      'Its own resource rather than a field on the student record, because that record is ' +
+      'deliberately the list row plus its withheld fields and nothing else, so the two mask ' +
+      'identically.',
+  })
+  @ApiOkResponse({ type: StudentAdmission })
+  @ApiNotFoundResponse({ description: 'No such student at this school.' })
+  admission(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<StudentAdmission | null> {
+    const { tenantId } = this.caller(request);
+    return this.students.admission(tenantId, id);
   }
 
   @Post()

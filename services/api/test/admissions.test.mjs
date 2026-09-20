@@ -609,6 +609,46 @@ test('enrolling without a section is allowed: placed later is a real state', asy
   assert.equal(student.rows[0].section_id, null);
 });
 
+test('the enrolled application says what the child is on the roll as', async () => {
+  /*
+   * The number was typed into the enrolment form on this screen, and
+   * until now it vanished the moment it was used - the application kept
+   * a uuid, which nobody can read out to a parent or search the roster
+   * for.
+   */
+  const { body } = await get(`admissions/${id.accepted}`, 'registrar');
+  assert.equal(body.admissionNo, 'ADM-ENROL-1');
+  assert.ok(body.studentId);
+  assert.ok(body.studentName, 'and who it is, so the link has a name on it');
+});
+
+test('the name comes from the roster, not from a copy taken at enrolment', async () => {
+  /*
+   * Joined rather than copied onto the application. A school correcting
+   * a spelling on the roll a week later should not leave admissions
+   * quoting the wrong name forever - and a copy is exactly how that
+   * happens.
+   */
+  const { body: before } = await get(`admissions/${id.accepted}`, 'registrar');
+  await owner.query('UPDATE student SET full_name = $2 WHERE id = $1', [
+    before.studentId,
+    'Corrected Spelling',
+  ]);
+
+  const { body: after } = await get(`admissions/${id.accepted}`, 'registrar');
+  assert.equal(after.studentName, 'Corrected Spelling');
+  assert.notEqual(after.studentName, before.studentName);
+  // The application's own record of the name it was given is untouched.
+  assert.equal(after.fullName, before.fullName);
+});
+
+test('an application nobody has enrolled carries no number and no name', async () => {
+  const { body } = await get(`admissions/${id.enquiry}`, 'registrar');
+  assert.equal(body.studentId, null);
+  assert.equal(body.admissionNo, null);
+  assert.equal(body.studentName, null);
+});
+
 test('enrolling leaves two audit rows, because two things happened', async () => {
   /*
    * "Who put this child on the roll" is a question about the student; "what

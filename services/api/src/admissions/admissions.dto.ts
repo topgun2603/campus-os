@@ -227,6 +227,32 @@ export class ApplicantDetail extends Applicant {
   })
   studentId?: string | null;
 
+  /*
+   * The number and the name, not only the id.
+   *
+   * A uuid is not something a person can read out, check against a
+   * register, or search the roster for. The admission number is the one
+   * the school writes on everything and the one a parent quotes on the
+   * phone - and it was typed into the enrolment form on this very
+   * screen, then never shown again. Joined rather than copied onto the
+   * application, so renaming a child in the roster does not leave a
+   * stale name behind in admissions.
+   */
+  @ApiPropertyOptional({
+    example: 'ADM-2026-0042',
+    description:
+      'The number the child was admitted under. Null until this application is enrolled.',
+  })
+  admissionNo?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'Aarav Khanna',
+    description:
+      'The child\u2019s name as the roster holds it now, which is not always the name on the ' +
+      'application \u2014 a school corrects a spelling after admitting somebody.',
+  })
+  studentName?: string | null;
+
   @ApiProperty({
     type: [TimelineEntry],
     description:
