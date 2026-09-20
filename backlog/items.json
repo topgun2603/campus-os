@@ -1014,6 +1014,30 @@
       "notes": "Found on starting S2-WEB-06, which needs a platform operator and there is no such thing. The cheap answer is a second identity system - an operators table, its own passwords, its own sessions - and it would be a second copy of the most security-sensitive code in the repository. Instead the platform is a tenant: `tenant.kind` distinguishes a school from the one tenant that is us, operators are ordinary app_users in it, and every property that already holds - password hashing, OTP, sessions, row level security, the permission matrix - holds for them unchanged. What is genuinely new is one table. `impersonation_grant` records that an operator opened a school: who, which school, why, when it started, when it expires and when it ended. Time-boxed to an hour per the handoff, and a row rather than a claim in a token so that revoking it is an UPDATE rather than waiting for an expiry. The school sees it in its own audit trail, which is the point: a support session nobody can see is indistinguishable from a breach."
     },
     {
+      "id": "S2-DAT-14",
+      "slice": 2,
+      "area": "DAT",
+      "days": 1,
+      "title": "The discounts and scholarships a school offers, before anybody is given one",
+      "deps": [
+        "S2-DAT-01"
+      ],
+      "notes": "Found on building S2-WEB-14, whose third tab has nothing behind it. 0011 has invoice_concession, which is one waiver on one invoice with a free-text kind - the record that a particular child was given something. What does not exist is the offer itself: the sibling discount a school advertises, the staff ward concession, the merit scholarship with a name and a value. So every concession today is typed from memory at the moment it is granted, kinds drift ('sibling', 'Sibling', 'sib'), and nobody can answer what a school offers or what it costs across a year. fee_concession_scheme is that catalogue: a name, a kind, either a percentage or an amount but never both, whether it applies to one head or the whole bill, and whether it is still offered. Retired rather than deleted, for the same reason a lookup option is - invoice_concession rows point back at it by id and a deleted scheme makes every one of them unexplainable."
+    },
+    {
+      "id": "S2-WEB-14",
+      "slice": 2,
+      "area": "WEB",
+      "days": 3,
+      "title": "Fee structure, as the screen a bursar actually works in",
+      "deps": [
+        "S2-WEB-07",
+        "S1-WEB-25",
+        "S2-DAT-14"
+      ],
+      "notes": "S2-WEB-07 shipped the fee structure screen on the hand-rolled components and as one list beside one grid. The design the owner supplied is a different shape and a better one: four figures across the top, three tabs, and a class-per-row table carrying the total, the instalment count, the heads that make it up, and a status - which is what somebody setting fees for a year actually scans. Classes, fee heads and discounts are three tabs rather than three screens because they are one job done in one sitting. It also asks for two things the API does not have: duplicating a structure onto another class, which is how a school prices ten classes without typing ten grids, and deleting one outright, which S2-WEB-07 deliberately left out when the only safe answer was archiving. Both are endpoints here. The third tab is S2-DAT-14."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
