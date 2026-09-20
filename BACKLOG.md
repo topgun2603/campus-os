@@ -101,7 +101,7 @@ Weeks 0-4 - 66 items, 158 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 47 items, 125 engineer-days
+Weeks 4-9 - 49 items, 127 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -125,6 +125,8 @@ Weeks 4-9 - 47 items, 125 engineer-days
 | `S2-DAT-13` | DAT | 2 | The platform is a tenant, and support's way in is a row | S1-DAT-01 |
 | `S2-DAT-14` | DAT | 1 | The discounts and scholarships a school offers, before anybody is given one | S2-DAT-01 |
 | `S2-WEB-14` | WEB | 3 | Fee structure, as the screen a bursar actually works in | S2-WEB-07, S1-WEB-25, S2-DAT-14 |
+| `S2-API-11` | API | 1 | The join between an application and the child it became, readable from both ends | S2-API-10 |
+| `S2-WEB-15` | WEB | 1 | Admissions and the roster, as two ends of one path a person can walk | S2-API-11, S2-WEB-13, S1-WEB-23 |
 | `S2-PAY-01` | PAY | 5 | Aggregator integration: order create, webhook handling, reconciliation | S2-DAT-02 |
 | `S2-PAY-02` | PAY | 5 | UPI AutoPay e-mandate registration and scheduled debit | S2-PAY-01 |
 | `S2-PAY-03` | PAY | 3 | Settlement to each school's linked account, and the escrow state that follows it | S2-PAY-01, S2-DAT-11 |

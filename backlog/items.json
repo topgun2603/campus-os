@@ -1038,6 +1038,30 @@
       "notes": "S2-WEB-07 shipped the fee structure screen on the hand-rolled components and as one list beside one grid. The design the owner supplied is a different shape and a better one: four figures across the top, three tabs, and a class-per-row table carrying the total, the instalment count, the heads that make it up, and a status - which is what somebody setting fees for a year actually scans. Classes, fee heads and discounts are three tabs rather than three screens because they are one job done in one sitting. It also asks for two things the API does not have: duplicating a structure onto another class, which is how a school prices ten classes without typing ten grids, and deleting one outright, which S2-WEB-07 deliberately left out when the only safe answer was archiving. Both are endpoints here. The third tab is S2-DAT-14."
     },
     {
+      "id": "S2-API-11",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "The join between an application and the child it became, readable from both ends",
+      "deps": [
+        "S2-API-10"
+      ],
+      "notes": "S2-API-10 made enrolment work: one transaction writes the student and moves the application, and 0013's CHECK keeps the two facts from disagreeing. What it did not do is let anybody read that join afterwards. ApplicantDetail returns studentId as a bare uuid - no admission number, no name - and the student side knows nothing at all, because student has no application_id and the students service never looks. So the number a clerk types at the counter vanishes from the admissions record the moment it is used, and from a child on the roll there is no way back to where they came from, who applied for them, or how long it took. This joins the admission number and name onto ApplicantDetail, and adds an admission block to GET /v1/students/:id carrying the application's reference, stage, source and applied-on date. The index on (tenant_id, student_id) ships here rather than as its own DAT item because it exists only to serve the reverse lookup this adds - without it that lookup is a sequential scan, and 0013 indexed the pipeline and the guardian phone but never this direction."
+    },
+    {
+      "id": "S2-WEB-15",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "Admissions and the roster, as two ends of one path a person can walk",
+      "deps": [
+        "S2-API-11",
+        "S2-WEB-13",
+        "S1-WEB-23"
+      ],
+      "notes": "Two screens that describe the same child and neither mentions the other. On an enrolled application the console shows no admission number, though a clerk typed one into the enrolment form a minute earlier; on a student it shows no application, though the row that admitted them is one join away. The question this answers is asked at a counter with a parent standing there - 'is this the child who applied in June?' - and today it is answered by searching the other screen by name and hoping there is only one. An enrolled application gains a line reading what the child is on the roll as, linking to them; a student gains the application they came from, with its reference, its source and its timeline, linking back. Both are links rather than embedded copies, because the two records are maintained separately and a copy would go stale."
+    },
+    {
       "id": "S2-PAY-01",
       "slice": 2,
       "area": "PAY",
