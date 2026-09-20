@@ -77,6 +77,9 @@ export interface ClassOption {
 
 export type StudentRecord = components['schemas']['StudentRecord'];
 
+/** Where a child came from, for a child who came through admissions. */
+export type StudentAdmission = components['schemas']['StudentAdmission'];
+
 /**
  * What a form sends.
  *
@@ -122,6 +125,14 @@ export interface StudentSource {
    * to decide which chips are worth offering.
    */
   classes(): Promise<ClassOption[]>;
+  /**
+   * The application this child came from, or null if they never had one.
+   *
+   * Null is the ordinary answer for a school that arrived with a roll
+   * already, so the caller must not treat it as a failure - the record is
+   * fine, it simply did not come through the pipeline.
+   */
+  admission(id: string): Promise<StudentAdmission | null>;
   /**
    * A spreadsheet of students, checked or committed.
    *
@@ -183,6 +194,16 @@ export function apiStudentSource(client: ApiClient): StudentSource {
       });
       if (error || !data) throw new StudentsError(response.status);
       return data;
+    },
+
+    async admission(id) {
+      const { data, error, response } = await client.GET('/v1/students/{id}/admission', {
+        params: { path: { id } },
+      });
+      // 200 with an empty body is "this child did not come through
+      // admissions", which is an answer rather than a failure.
+      if (error) throw new StudentsError(response.status);
+      return data ?? null;
     },
 
     async create(draft) {

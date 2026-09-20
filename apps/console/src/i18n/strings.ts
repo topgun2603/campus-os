@@ -216,6 +216,12 @@ export interface Strings {
     importClose: string;
     withheld: (fields: string) => string;
     failed: string;
+
+    /** The link back to the application this child came from. */
+    admittedVia: string;
+    openApplication: string;
+    tookDays: (days: number) => string;
+    cameFrom: (source: string) => string;
   };
   /** Settings: the lists a school picks from. S1-WEB-24. */
   settings: {
@@ -582,6 +588,10 @@ export interface Strings {
     clear: string;
     refresh: string;
     listFailed: string;
+
+    /** The link to the child this application became. */
+    onTheRoll: string;
+    openOnRoster: string;
   };
   ops: {
     title: string;
@@ -1171,6 +1181,12 @@ const en: Strings = {
     withheld: (fields) =>
       `${fields} hidden by your role, not empty. Your school admin can change that.`,
     failed: 'Students could not be loaded.',
+
+    admittedVia: 'Admitted through',
+    openApplication: 'Open the application',
+    tookDays: (days) =>
+      days === 0 ? 'enrolled the same day' : days === 1 ? 'took a day' : `took ${days} days`,
+    cameFrom: (source) => `from ${source}`,
   },
   settings: {
     title: 'Settings',
@@ -1558,6 +1574,9 @@ const en: Strings = {
     clear: 'Clear the filters',
     refresh: 'Check again',
     listFailed: 'The applications could not be loaded.',
+
+    onTheRoll: 'On the roll as',
+    openOnRoster: 'Open this child on the roster',
   },
   ops: {
     title: 'Schools',
@@ -2188,6 +2207,14 @@ const hi: Strings = {
     withheld: (fields) =>
       `${fields} आपकी भूमिका के कारण छिपे हैं, खाली नहीं। आपका स्कूल एडमिन यह बदल सकता है।`,
     failed: 'विद्यार्थी लोड नहीं हो सके।',
+
+    admittedVia: 'प्रवेश का स्रोत',
+    openApplication: 'आवेदन खोलें',
+    tookDays: (days) =>
+      days === 0
+        ? 'उसी दिन प्रवेश'
+        : `${days} दिन लगे`,
+    cameFrom: (source) => `स्रोत: ${source}`,
   },
   settings: {
     title: 'सेटिंग्स',
@@ -2573,6 +2600,9 @@ const hi: Strings = {
     clear: 'छँटनी हटाएँ',
     refresh: 'फिर देखें',
     listFailed: 'आवेदन लोड नहीं हो सके।',
+
+    onTheRoll: 'रजिस्टर में दर्ज',
+    openOnRoster: 'इस बच्चे को रजिस्टर में खोलें',
   },
   ops: {
     title: 'स्कूल',

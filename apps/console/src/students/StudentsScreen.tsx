@@ -17,8 +17,9 @@ import {
 // paging and sorting being touched.
 import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
-import { Avatar, Button, Input, StatusDot, washFor } from '../ui/index.js';
+import { Button, Input, StatusDot, washFor } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { arrivingWith } from '../lib/arriving.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -42,7 +43,7 @@ import type {
 /**
  * Student records.
  *
- * The handoff: "Search, filter chips, row â†’ profile", against
+ * The handoff: "Search, filter chips, row → profile", against
  * `GET /v1/students?q=&class=&page=`. Every filter is a query parameter, so
  * the server does the filtering and the count under the title is the count of
  * everything that matches rather than the count of what fitted on this page.
@@ -89,8 +90,18 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     (id: string) => branches.find((b) => b.id === id)?.name ?? 'Another campus',
     [branches],
   );
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
+  /*
+   * Arriving from somewhere else with a child in mind.
+   *
+   * `/students?q=ADM-2026-0042` is what an enrolled admission record links
+   * to, and it has to land on the child rather than on nineteen hundred of
+   * them. Seeded into the search box rather than applied invisibly, so the
+   * reason the list is short is visible and one backspace undoes it - a
+   * filter somebody cannot see is a roster that looks broken.
+   */
+  const [arriving] = useState(() => arrivingWith('q') ?? '');
+  const [text, setText] = useState(arriving);
+  const [q, setQ] = useState(arriving);
   const [classId, setClassId] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [view, setView] = useState<StudentsView>(readView);
@@ -475,7 +486,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
             Hiding it for a role without write access would need the console to
             know the permission matrix, which is the thing the handoff says it
-            must not do - permissions are rows, not `if (role === â€¦)`. A refusal
+            must not do - permissions are rows, not `if (role === …)`. A refusal
             arrives as a sentence in the form instead.
           */}
           {/*

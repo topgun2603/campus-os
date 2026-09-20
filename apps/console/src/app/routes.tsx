@@ -3,6 +3,7 @@ import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
+import { CameFrom } from '../students/CameFrom.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
@@ -167,9 +168,24 @@ function NotFound() {
 // there is a token now, so there is nothing left for it to stand in for.
 const source = apiStudentSource(api);
 
+/*
+ * Both of these take a search parameter now, and that is the whole of
+ * S2-WEB-15 on the router's side.
+ *
+ * A link between two screens is only a link if the destination can be
+ * arrived at. Until now neither screen read the URL at all, so "open this
+ * child on the roster" had nowhere to point and the admissions record could
+ * only ever print the number for somebody to retype into a search box.
+ *
+ * `validateSearch` rather than reading location.search by hand: TanStack
+ * gives the parameter a type, keeps it through navigation, and drops a
+ * malformed one instead of handing a screen a value it never expected.
+ */
 const studentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/students',
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search['q'] === 'string' && search['q'] !== '' ? { q: search['q'] } : {},
   component: () => (
     <Gated path="/students">
       <StudentsScreen source={source} />
@@ -180,7 +196,7 @@ const studentsRoute = createRoute({
 /**
  * A student's profile.
  *
- * The row click-through has to land somewhere, and the 360Â° profile is
+ * The row click-through has to land somewhere, and the 360° profile is
  * S4-WEB-01 - it needs the risk model that does not exist. So the link is real
  * and the screen says so, rather than the row being un-clickable or the link
  * being a 404 that reads like a bug in the list.
@@ -196,8 +212,19 @@ function StudentProfile() {
   return (
     <div className="notbuilt">
       <h1 className="ais-type-page-title">Student profile</h1>
+
+      {/*
+        One real thing on a page that is otherwise an apology.
+
+        Where this child came from is the other end of the link an enrolled
+        application points with, and this is where that link lands. It draws
+        nothing for a child who never applied, so the page is unchanged for
+        the roll a school arrived with.
+      */}
+      <CameFrom source={source} studentId={studentId} />
+
       <p className="ais-type-body">
-        The 360Â° profile â€” risk with its reasons, the mastery heatmap, next actions â€” is{' '}
+        The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}
         <code className="notbuilt-item">S4-WEB-01</code>, and it waits on the risk model in{' '}
         <code className="notbuilt-item">S4-AI-03</code>.
       </p>
@@ -233,6 +260,10 @@ const admissions = apiAdmissionsSource(api);
 const admissionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admissions',
+  validateSearch: (search: Record<string, unknown>): { application?: string } =>
+    typeof search['application'] === 'string' && search['application'] !== ''
+      ? { application: search['application'] }
+      : {},
   component: () => (
     <Gated path="/admissions">
       <AdmissionsScreen source={admissions} />

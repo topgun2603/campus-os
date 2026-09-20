@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Plus, Search, Users } from 'lucide-react';
+import { ArrowRight, Plus, Search, UserCheck, Users } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 // Aliased: the Detail panel below still uses the older Button, which has a
 // destructive prop and a primary variant this one deliberately does not.
 import { Button as UiButton, Input } from '../ui/index.js';
@@ -10,6 +11,7 @@ import { api } from '../auth/session.js';
 import { motion } from 'framer-motion';
 import { Button, DataTable, Pill, Screen, Skeleton, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
+import { arrivingWith } from '../lib/arriving.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -85,7 +87,14 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
   const [page, setPage] = useState(1);
   const [listed, setListed] = useState<PipelinePage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  /*
+   * `/admissions?application=<id>` opens straight onto that record.
+   *
+   * The link a student record points back with. Without it the reverse
+   * direction could only say the reference and leave somebody to search the
+   * pipeline for it, which is the manual step this item exists to remove.
+   */
+  const [selected, setSelected] = useState<string | null>(() => arrivingWith('application'));
 
   // Typing is not a request per keystroke: eight queries behind "Aarav"
   // and the answer to "Aara" on screen.
@@ -676,6 +685,38 @@ function Detail({
         <Fact label={t.admissions.phone} value={detail.guardianPhone} />
         <Fact label={t.admissions.source} value={detail.source ?? t.admissions.unknownSource} />
       </dl>
+
+      {/*
+        Where this application ended up.
+
+        The admission number was typed into the enrolment form on this very
+        panel and then never shown again, so the one fact somebody comes back
+        for - "what is this child's number?" - was the one the screen had
+        thrown away. It links to the roster filtered to that number rather
+        than to a profile page, because the profile is S4-WEB-01 and a link
+        to a stub is worse than no link.
+      */}
+      {detail.studentId && detail.admissionNo ? (
+        <Link
+          to="/students"
+          search={{ q: detail.admissionNo }}
+          className="adm-enrolled"
+          title={t.admissions.openOnRoster}
+        >
+          <UserCheck className="size-4 shrink-0" aria-hidden="true" />
+          <span className="adm-enrolled-text">
+            <span className="ais-type-section-label">{t.admissions.onTheRoll}</span>
+            <span className="adm-enrolled-no">{detail.admissionNo}</span>
+            {detail.studentName && detail.studentName !== detail.fullName ? (
+              // Shown only when it differs: a school that corrected a
+              // spelling after admitting somebody, which is the case where
+              // the two records disagreeing is worth noticing.
+              <span className="adm-enrolled-name ais-type-meta">{detail.studentName}</span>
+            ) : null}
+          </span>
+          <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       <MovePanel
         detail={detail}
