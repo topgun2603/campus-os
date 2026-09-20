@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 63 items, 152 engineer-days
+Weeks 0-4 - 64 items, 153 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -95,6 +95,7 @@ Weeks 0-4 - 63 items, 152 engineer-days
 | `S1-WEB-24` | WEB | 2 | Academic settings: classes, sections and subjects, at their own address | S1-API-15, S1-WEB-25 |
 | `S1-WEB-25` | WEB | 5 | The console on shadcn/ui, and a school colour that is the school’s | S1-WEB-02, S1-WEB-18 |
 | `S1-WEB-26` | WEB | 2 | Attendance: the day as it was actually marked, and a remark that saves itself | S1-API-17, S1-WEB-25 |
+| `S1-API-19` | API | 1 | Permission declarations no school can satisfy | S1-API-05 |
 
 ## Slice 2 - Money & records
 
