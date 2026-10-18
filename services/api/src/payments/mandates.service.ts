@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
+import { ScopeService } from '../authz/scope.service';
 import type { AuditRecorder } from '../database/audit';
 import { rupees } from '../finance/finance.service';
 import { SmsService } from '../sms/sms.service';
@@ -62,6 +63,7 @@ export class MandatesService {
     private readonly db: DatabaseService,
     private readonly razorpay: Razorpay,
     private readonly sms: SmsService,
+    private readonly scope: ScopeService,
   ) {}
 
   // ------------------------------------------------------------- register
@@ -227,19 +229,49 @@ export class MandatesService {
     return Boolean(rowCount);
   }
 
-  async list(studentId?: string): Promise<Mandate[]> {
-    const params: unknown[] = [];
-    let where = '';
+  /**
+   * The standing authorisations, as far as this person reaches.
+   *
+   * A named student has already been checked by the guard; the filter is
+   * what keeps the list without one from being every family's bank
+   * authorisation in the school. studentFilter numbers its own placeholders
+   * from $1, so its parameters go first.
+   */
+  async list(tenantId: string, userId: string, studentId?: string): Promise<Mandate[]> {
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+    const params: unknown[] = [...filter.params];
+    let where = `WHERE EXISTS (
+         SELECT 1 FROM student s WHERE s.id = payment_mandate.student_id AND ${filter.sql}
+       )`;
     if (studentId) {
       params.push(studentId);
-      where = `WHERE student_id = $${params.length}`;
+      where += ` AND student_id = $${params.length}`;
     }
-    return this.db.withCurrentTenant(async (client) => {
+    return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<MandateRow>(
         `SELECT ${MANDATE_COLUMNS} FROM payment_mandate ${where} ORDER BY created_at DESC`,
         params,
       );
       return rows.map(toMandate);
+    });
+  }
+
+  /**
+   * One mandate by id, for this service's own reads after a write.
+   *
+   * Not narrowed by reach: revoking and scheduling are school-wide
+   * operations today, and they used to find the mandate by reading the
+   * whole list - which is now the caller's reach, not the school's.
+   */
+  private async find(id: string): Promise<Mandate | undefined> {
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<MandateRow>(
+        `SELECT ${MANDATE_COLUMNS} FROM payment_mandate WHERE id = $1`,
+        [id],
+      );
+      const row = rows[0];
+      return row ? toMandate(row) : undefined;
     });
   }
 
@@ -284,7 +316,7 @@ export class MandatesService {
       });
     });
 
-    const found = (await this.list()).find((m) => m.id === id);
+    const found = await this.find(id);
     if (!found) throw new NotFoundException('No such mandate.');
     return found;
   }
@@ -299,7 +331,7 @@ export class MandatesService {
    * parent for an amount that was never going to be taken.
    */
   async schedule(body: ScheduleDebit): Promise<Debit> {
-    const mandate = (await this.list()).find((m) => m.id === body.mandateId);
+    const mandate = await this.find(body.mandateId);
     if (!mandate) throw new NotFoundException('No such mandate.');
     if (mandate.status !== 'active') {
       throw new UnprocessableEntityException(
