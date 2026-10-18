@@ -15,9 +15,9 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { Button } from '../ui/index.js';
+import { Button, InkPanel } from '../ui/index.js';
 import { KpiTile, Panel, PanelEmpty, QuickAction, TodayCard, WelcomeHero } from './DashboardParts.js';
-import { InkPanel, Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
+import { Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';

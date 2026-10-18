@@ -17,13 +17,23 @@ export type { ButtonProps } from './button.js';
 
 export { Input, Textarea, Label, Hint, Field } from './input.js';
 
-export { Card, CardHeader, CardTitle, CardDescription, SectionLabel } from './card.js';
+export {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  SectionLabel,
+  RECORD_CARD,
+} from './card.js';
 export type { CardProps } from './card.js';
 
 export { Badge, ModuleTag } from './badge.js';
 export type { BadgeProps } from './badge.js';
 
 export { Avatar, StatusDot, initialsOf, washFor } from './avatar.js';
+
+export { InkPanel } from './ink-panel.js';
+export type { InkPanelKind } from './ink-panel.js';
 
 export { StatTile } from './stat.js';
 

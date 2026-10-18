@@ -246,3 +246,238 @@ test('radius never exceeds 22px outside the phone frame', () => {
     assert.ok(parseInt(value, 10) <= 22, `radius.${name} = ${value} breaks the 22px ceiling`);
   }
 });
+
+// ------------------------------------------------------------------ contrast
+
+/*
+ * 4.5:1 wherever text sits on colour, in both themes, for all six palettes.
+ *
+ * This was a claim in the handoff and a line in several comments, and it was
+ * not true: when it was first measured, eleven pairs were under the floor.
+ * Three of them were the selected chip in the teal, emerald and amber
+ * palettes - which is to say half the colours a school can choose shipped a
+ * chip that failed, and the only way to find out was to choose one. The rest
+ * were the grey ladder: text.faint was 3.16:1 on white, and text.faint is
+ * what every column header on the roster is painted with.
+ *
+ * None of that is the kind of thing an eye catches in review, because a
+ * low-contrast label still looks fine to somebody who already knows what it
+ * says. So it is arithmetic now, and it runs on every value rather than on
+ * the ones somebody remembered to check.
+ */
+const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+function channels(value) {
+  const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value);
+  if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+  return [...[1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16)), 1];
+}
+
+/** Luminance of `fg` composited over `bg`, so a translucent token is judged as seen. */
+function luminance(fg, bg) {
+  const [r, g, b, a] = channels(fg);
+  const [R, G, B] = channels(bg);
+  const mix = [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a)];
+  const [x, y, z] = mix.map((c) => lin(c / 255));
+  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+}
+
+function contrast(fg, bg) {
+  const [hi, lo] = [luminance(fg, bg), luminance(bg, bg)].sort((p, q) => q - p);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The light value, or the dark override where the dark theme states one. */
+const themed = (theme) => (path) => {
+  const walk = (root) => path.split('.').reduce((o, k) => o?.[k], root);
+  return (theme === 'dark' ? walk(tokens.dark) : undefined) ?? walk(tokens);
+};
+
+const FLOOR = 4.5;
+
+test('text meets 4.5:1 on every surface it is painted on, in both themes', () => {
+  const failures = [];
+  for (const theme of ['light', 'dark']) {
+    const get = themed(theme);
+    for (const surface of ['card', 'paper']) {
+      const bg = get(`color.surface.${surface}`);
+      // `disabled` is the one deliberate exception: WCAG exempts disabled
+      // controls, and a disabled field that reads as strongly as a live one
+      // is a field people keep trying to type into.
+      for (const name of ['primary', 'secondary', 'muted', 'faint']) {
+        const ratio = contrast(get(`color.text.${name}`), bg);
+        if (ratio < FLOOR) {
+          failures.push(`${theme}: text.${name} on ${surface} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+      for (const name of ['success', 'warning', 'danger']) {
+        const ratio = contrast(get(`color.semantic.${name}`), bg);
+        if (ratio < FLOOR) {
+          failures.push(`${theme}: semantic.${name} on ${surface} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('every tinted pair carries its own ink at 4.5:1, in both themes', () => {
+  // module, pill and state are all bg/ink pairs holding small text - a chip,
+  // a tag, the line in a screen state. A pair that fails is a label that is
+  // there and cannot be read, which is worse than one that is absent.
+  const failures = [];
+  for (const theme of ['light', 'dark']) {
+    for (const group of ['module', 'pill', 'state']) {
+      const src = theme === 'dark' ? tokens.dark[group] : tokens[group];
+      for (const [name, pair] of Object.entries(src)) {
+        if (name.startsWith('$')) continue;
+        const ratio = contrast(pair.ink, pair.bg);
+        if (ratio < FLOOR) {
+          failures.push(`${theme}: ${group}.${name} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('all six accent palettes hold 4.5:1 everywhere text sits on them', () => {
+  /*
+   * Six palettes times both themes times every place the accent carries
+   * text: filled (the current nav item, the primary button), as link text on
+   * each surface, and as the ink of its own selected chip.
+   *
+   * The ink surface is held to 7:1 rather than 4.5 because it is a quarter of
+   * the console - the whole nav rail - and white on it is read all day.
+   */
+  const failures = [];
+  const note = (name, ratio, min) => {
+    if (ratio < min) failures.push(`${name} is ${ratio.toFixed(2)}:1, under ${min}`);
+  };
+
+  for (const [key, a] of Object.entries(tokens.accent)) {
+    if (key.startsWith('$')) continue;
+
+    note(`${key}: onAccent on base`, contrast(tokens.color.text.onAccent, a.base), FLOOR);
+    note(`${key}: base on card`, contrast(a.base, tokens.color.surface.card), FLOOR);
+    note(`${key}: base on paper`, contrast(a.base, tokens.color.surface.paper), FLOOR);
+    note(`${key}: deep on card`, contrast(a.deep, tokens.color.surface.card), FLOOR);
+    note(`${key}: selectedInk on selectedBg`, contrast(a.selectedInk, a.selectedBg), FLOOR);
+    note(`${key}: onInk on ink`, contrast(tokens.color.text.onInk, a.ink), 7);
+
+    const dark = tokens.dark.color;
+    note(`${key}/dark: onAccent on darkBase`, contrast(dark.text.onAccent, a.darkBase), FLOOR);
+    note(`${key}/dark: darkBase on card`, contrast(a.darkBase, dark.surface.card), FLOOR);
+    note(`${key}/dark: darkBase on paper`, contrast(a.darkBase, dark.surface.paper), FLOOR);
+    note(`${key}/dark: darkDeep on card`, contrast(a.darkDeep, dark.surface.card), FLOOR);
+    note(
+      `${key}/dark: darkSelectedInk on darkSelectedBg`,
+      contrast(a.darkSelectedInk, a.darkSelectedBg),
+      FLOOR,
+    );
+    note(`${key}/dark: onInk on darkInk`, contrast(tokens.color.text.onInk, a.darkInk), 7);
+  }
+
+  assert.deepEqual(failures, []);
+});
+
+test('the nav rail stays readable at every level of emphasis', () => {
+  // onInkSoft is a nav item you are not on and is read as often as the one
+  // you are; onInkMuted is a count beside it and is held to the large-text
+  // floor, because it is never a sentence.
+  for (const theme of ['light', 'dark']) {
+    const ink = themed(theme)('color.surface.ink');
+    assert.ok(contrast(tokens.color.text.onInkSoft, ink) >= FLOOR, `${theme}: onInkSoft on ink`);
+    assert.ok(contrast(tokens.color.text.onInkMuted, ink) >= 3, `${theme}: onInkMuted on ink`);
+  }
+});
+
+// ------------------------------------------------------------- scale and depth
+
+test('the type scale has a break in it rather than seven even steps', () => {
+  /*
+   * The point of the scale, as a test. A page title and a field label used to
+   * be 25px and 12.5px with five sizes crowded between them, and the eye
+   * could not rank what it was looking at. What makes a scale legible is not
+   * the number of steps but that the display register and the reading
+   * register are visibly different things.
+   */
+  const size = (name) => parseFloat(tokens.type[name].size);
+
+  assert.ok(size('pageTitle') > size('metric'), 'the screen names itself before it shouts a number');
+  assert.ok(
+    size('metric') / size('cardTitle') >= 1.5,
+    'there is no real break between the display sizes and the reading sizes',
+  );
+  // And the reading register stays dense: doubling type to show hierarchy
+  // just fits less of the roster on the screen.
+  assert.ok(size('cardTitle') <= 18, 'cardTitle has drifted into the display register');
+
+  // Descending, with no two steps equal - rowTitle and body were both 12.5px,
+  // which is how a row's name ended up distinguished only by its weight.
+  const order = ['pageTitle', 'metric', 'cardTitle', 'rowTitle', 'body', 'meta', 'sectionLabel'];
+  const sizes = order.map(size);
+  for (let i = 1; i < sizes.length; i += 1) {
+    assert.ok(sizes[i] < sizes[i - 1], `type.${order[i]} is not below type.${order[i - 1]}`);
+  }
+});
+
+test('spacing is a rhythm rather than four values chosen separately', () => {
+  // 9 / 14 / 18 / 24 was the old set, and 14 and 18 read as the same amount.
+  const steps = ['tight', 'base', 'loose', 'section'].map((k) => parseFloat(tokens.space[k]));
+  for (const value of steps) {
+    assert.equal(value % 4, 0, `space is off the 4px grid: ${value}px`);
+  }
+  for (let i = 1; i < steps.length; i += 1) {
+    assert.ok(
+      steps[i] / steps[i - 1] >= 1.4,
+      `${steps[i - 1]}px and ${steps[i]}px are too close to read as different amounts`,
+    );
+  }
+});
+
+test('elevation is three levels, layered, and heavier at each one', () => {
+  /*
+   * Depth is a hierarchy: it only means anything while most of the page sits
+   * at the bottom of it. Three names, and each one two shadows rather than
+   * one, because a single blur reads as a grey halo rather than as light.
+   */
+  for (const theme of ['light', 'dark']) {
+    const shadow = theme === 'dark' ? tokens.dark.shadow : tokens.shadow;
+    const names = Object.keys(shadow).filter((k) => !k.startsWith('$'));
+    assert.deepEqual(names, ['card', 'raised', 'modal'], `${theme} has the wrong set of levels`);
+
+    for (const name of names) {
+      assert.ok(
+        shadow[name].split('),').length >= 2,
+        `${theme}.shadow.${name} is a single shadow, which reads as a halo`,
+      );
+    }
+  }
+
+  // Dark separates by light, not by shadow: a shadow on a 1.3% canvas has
+  // nothing left to darken, so each dark level carries an inset highlight on
+  // the top edge instead.
+  for (const name of ['card', 'raised', 'modal']) {
+    assert.match(tokens.dark.shadow[name], /^inset /, `dark.shadow.${name} has no top highlight`);
+  }
+
+  // And the dark surfaces are what actually carry the depth there, so they
+  // have to be ordered: the canvas below, the record above it, ink above
+  // that. Light runs the other way round and has its own test.
+  const lum = (hex) => luminance(hex, hex);
+  const { paper, card, ink } = tokens.dark.color.surface;
+  assert.ok(lum(paper) < lum(card), 'the dark canvas is not below the card it holds');
+  assert.ok(lum(card) < lum(ink), 'dark ink does not sit above an ordinary record');
+});
+
+test('motion is named rather than typed in at each call site', () => {
+  // The press scale and its spring were literals inside one button, which is
+  // how the other controls ended up with no press at all.
+  for (const key of ['fast', 'base', 'slow']) {
+    assert.match(tokens.motion[key], /^\d+ms$/, `motion.${key} is not a duration`);
+  }
+  assert.ok(Number(tokens.motion.pressScale) < 1, 'a press moves inwards');
+  assert.ok(Number(tokens.motion.pressScale) >= 0.95, 'a press this deep moves the label');
+  assert.match(tokens.motion.ease, /^cubic-bezier\(/);
+});

@@ -110,15 +110,19 @@ const TODAY = '2026-09-07';
 const UPSERT = `
   INSERT INTO attendance_mark
     (tenant_id, branch_id, student_id, attendance_date, period_id,
-     state, source, marked_by_user_id, client_ts, idempotency_key)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     state, source, marked_by_user_id, client_ts, idempotency_key, note)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
   ON CONFLICT (tenant_id, student_id, attendance_date, period_id) DO UPDATE
     SET state = excluded.state,
         source = excluded.source,
         marked_by_user_id = excluded.marked_by_user_id,
         client_ts = excluded.client_ts,
         synced_at = now(),
-        idempotency_key = excluded.idempotency_key
+        idempotency_key = excluded.idempotency_key,
+        -- coalesce rather than assignment, which is the whole behaviour the
+        -- remark tests below are about: a replay carrying no remark corrects
+        -- the state and leaves the reason somebody typed beside it.
+        note = coalesce(excluded.note, attendance_mark.note)
     WHERE attendance_source_rank(excluded.source)
           >= attendance_source_rank(attendance_mark.source)
   RETURNING id`;
@@ -133,6 +137,9 @@ const mark = (s, over = {}) => {
     markedBy: s.teacherId,
     clientTs: `${TODAY}T09:12:00Z`,
     key: `key-${randomUUID()}`,
+    // No remark unless the test is about one. NULL is what a device that has
+    // nothing to say sends.
+    note: null,
     ...over,
   };
   return db.query(UPSERT, [
@@ -146,12 +153,13 @@ const mark = (s, over = {}) => {
     row.markedBy,
     row.clientTs,
     row.key,
+    row.note,
   ]);
 };
 
 const marks = async (tenantId, studentId) => {
   const { rows } = await db.query(
-    'SELECT state, source, idempotency_key, period_id FROM attendance_mark WHERE tenant_id = $1 AND student_id = $2 ORDER BY period_id NULLS FIRST',
+    'SELECT state, source, idempotency_key, period_id, note FROM attendance_mark WHERE tenant_id = $1 AND student_id = $2 ORDER BY period_id NULLS FIRST',
     [tenantId, studentId],
   );
   return rows;
@@ -306,6 +314,109 @@ test('a downgrade that is not filtered out is refused loudly, not ignored', asyn
   );
 });
 
+// ------------------------------------------------------------------ the remark
+
+test('a mark carries no remark until somebody writes one', async () => {
+  const s = await school();
+  await mark(s);
+
+  assert.equal((await marks(s.tenantId, s.students[0]))[0].note, null);
+});
+
+test('a remark is kept beside the mark it explains', async () => {
+  const s = await school();
+  await mark(s, { state: 'late', note: 'Bus late — arrived 09:40' });
+
+  const [row] = await marks(s.tenantId, s.students[0]);
+  assert.equal(row.note, 'Bus late — arrived 09:40');
+});
+
+test('a replay carrying no remark does not erase the one typed since', async () => {
+  /*
+   * The failure this coalesce exists for. A teacher marks the register from a
+   * phone with no signal, types "left at noon, dentist" in the console an hour
+   * later, and then the phone finally syncs the batch it has been holding. A
+   * plain `note = excluded.note` would wipe the sentence the parent is about to
+   * ring about, and nothing would say it had.
+   */
+  const s = await school();
+  await mark(s, { state: 'absent' });
+  await mark(s, { state: 'absent', note: 'Left at noon, dentist' });
+
+  // The queued batch arriving late: same mark, no remark on it.
+  await mark(s, { state: 'absent' });
+
+  const [row] = await marks(s.tenantId, s.students[0]);
+  assert.equal(row.note, 'Left at noon, dentist');
+});
+
+test('a remark that arrives replaces the one on file', async () => {
+  // The other half: coalesce must not make a remark permanent either, or a
+  // typed-in-haste sentence could never be corrected.
+  const s = await school();
+  await mark(s, { note: 'Sick' });
+  await mark(s, { note: 'Sick — parent telephoned' });
+
+  const [row] = await marks(s.tenantId, s.students[0]);
+  assert.equal(row.note, 'Sick — parent telephoned');
+});
+
+test('a remark of 280 characters is kept, and 281 is refused', async () => {
+  // Long enough for the sentence a teacher actually writes, short enough that
+  // nobody keeps a case file in a column the attendance mask protects.
+  const s = await school();
+  await mark(s, { note: 'x'.repeat(280) });
+  assert.equal((await marks(s.tenantId, s.students[0]))[0].note.length, 280);
+
+  await rejects(
+    mark(s, { studentId: s.students[1], note: 'x'.repeat(281) }),
+    'attendance_mark_note_length',
+  );
+});
+
+test('the remark column reaches every partition, including the default', async () => {
+  // The column was added to a partitioned parent. Postgres propagates that
+  // down, and the check constraint with it - but a migration that got this
+  // wrong would pass every test above and fail on the one month nobody used.
+  const s = await school();
+  await mark(s, {
+    date: '2031-01-15',
+    clientTs: '2031-01-15T09:00:00Z',
+    note: 'A term nobody made a partition for',
+  });
+
+  const { rows } = await db.query(
+    `SELECT note, tableoid::regclass::text AS part FROM attendance_mark
+      WHERE tenant_id = $1 AND attendance_date = '2031-01-15'`,
+    [s.tenantId],
+  );
+  assert.equal(rows[0].part, 'attendance_mark_default');
+  assert.equal(rows[0].note, 'A term nobody made a partition for');
+
+  await rejects(
+    mark(s, {
+      studentId: s.students[1],
+      date: '2031-01-15',
+      clientTs: '2031-01-15T09:00:00Z',
+      note: 'x'.repeat(281),
+    }),
+    'attendance_mark_note_length',
+  );
+});
+
+test('a bus feed that is outranked cannot slip a remark past the teacher', async () => {
+  // The WHERE on the upsert refuses the whole row, not only the state. A feed
+  // that could still write the remark would be editing a teacher's register
+  // through the half of it nobody checks.
+  const s = await school();
+  await mark(s, { state: 'absent', note: 'Sick' });
+  await mark(s, { state: 'present', source: 'bus', markedBy: null, note: 'Boarded at 07:40' });
+
+  const [row] = await marks(s.tenantId, s.students[0]);
+  assert.equal(row.state, 'absent');
+  assert.equal(row.note, 'Sick');
+});
+
 // ------------------------------------------------------- what it will not take
 
 test('a mark attributed to a teacher must name the teacher', async () => {
@@ -360,6 +471,7 @@ test("a mark cannot be attached to another school's student", async () => {
       a.teacherId,
       `${TODAY}T09:00:00Z`,
       `x-${randomUUID()}`,
+      null,
     ]),
     'attendance_mark_student_same_tenant',
   );
@@ -380,6 +492,7 @@ test("a mark cannot be attributed to another school's teacher", async () => {
       b.teacherId,
       `${TODAY}T09:00:00Z`,
       `x-${randomUUID()}`,
+      null,
     ]),
     'attendance_mark_marker_same_tenant',
   );

@@ -804,6 +804,32 @@ test('a dry run reports what a real one would, and writes nothing', async () => 
   assert.equal(await rollCount(), before + 2);
 });
 
+test('a dry run writes no audit trail either, because nothing happened', async () => {
+  /*
+   * The dry run is the real work rolled back, which means it really does call
+   * audit() per child. Those events are written inside the same transaction,
+   * so unwinding has to take them with it - otherwise a preview nobody acted
+   * on would leave "who added this child" rows for children who do not exist.
+   */
+  const { rows: before } = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE after->>'admissionNo' LIKE 'GHOST-%'",
+  );
+  assert.equal(before[0].n, 0);
+
+  const preview = await importRows(
+    'principal',
+    [{ line: 2, admissionNo: 'GHOST-001', fullName: 'Never Was', className: 'Grade 8', section: 'A' }],
+    true,
+  );
+  assert.equal(preview.body.created, 1);
+  assert.equal(preview.body.committed, false);
+
+  const { rows: after } = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE after->>'admissionNo' LIKE 'GHOST-%'",
+  );
+  assert.equal(after[0].n, 0, 'the audit rows unwound with the inserts');
+});
+
 test('one bad row rolls the whole file back', async () => {
   /*
    * The thing this endpoint exists to get right. A half-imported spreadsheet
@@ -922,6 +948,76 @@ test('importing is a write, so a parent and a class teacher cannot', async () =>
   }
 });
 
+test("another school's campus and classes are not there for this file to name", async () => {
+  /*
+   * The import resolves campus, class and section by name, which makes those
+   * three reads the place a missing tenant filter would show up - and show up
+   * silently, as a child filed against another school's campus rather than as
+   * an error. Row level security is what stops it, so the only honest proof is
+   * a real second tenant with a real campus and a real Grade 8.
+   *
+   * Two things are checked here, and they are opposite sides of the same
+   * filter: their names read as absent, and their admission numbers do not
+   * collide with ours, because uniqueness is per school.
+   */
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('other-roster', 'Other Roster') RETURNING id",
+  );
+  const otherTenant = other.rows[0].id;
+  const otherBranch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'NORTH', 'North Campus') RETURNING id",
+    [otherTenant],
+  );
+  const otherClass = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id],
+  );
+  await owner.query('INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, $3)', [
+    otherTenant,
+    otherClass.rows[0].id,
+    'Z',
+  ]);
+  await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'XT-0001', 'Theirs') RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id],
+  );
+  const theirRoll = async () => {
+    const { rows } = await owner.query(
+      'SELECT count(*)::int AS n FROM student WHERE tenant_id = $1',
+      [otherTenant],
+    );
+    return rows[0].n;
+  };
+  assert.equal(await theirRoll(), 1);
+
+  // Their campus by name, and their section of a class whose name we share.
+  const refused = await importRows('principal', [
+    { line: 2, admissionNo: 'XT-1001', fullName: 'Wrong Campus', campus: 'North Campus' },
+    { line: 3, admissionNo: 'XT-1002', fullName: 'Wrong Section', className: 'Grade 8', section: 'Z' },
+  ]);
+  assert.equal(refused.body.committed, false);
+  assert.equal(refused.body.problems.length, 2);
+  assert.match(refused.body.problems[0].message, /no campus called "North Campus"/);
+  assert.match(refused.body.problems[1].message, /no section "Z"/);
+
+  // And their admission number is free for us to use, which is the same
+  // filter read the other way round.
+  const mine = await importRows('principal', [
+    { line: 2, admissionNo: 'XT-0001', fullName: 'Ours, Same Number', className: 'Grade 8', section: 'A' },
+  ]);
+  assert.deepEqual(mine.body.problems, []);
+  assert.equal(mine.body.committed, true);
+
+  const { rows: landed } = await owner.query(
+    'SELECT tenant_id FROM student WHERE admission_no = $1 ORDER BY tenant_id',
+    ['XT-0001'],
+  );
+  assert.equal(landed.length, 2, 'one at each school, and neither overwrote the other');
+  assert.equal(await theirRoll(), 1, 'their roster was never written to');
+});
+
 // ------------------------------------------------- where a child came from
 
 const admissionOf = async (studentId, who = 'principal') => {
@@ -1028,4 +1124,47 @@ test('reading it needs the roster, not the admissions module', async () => {
   assert.equal((await admissionOf(studentId, null)).status, 401);
 
   await owner.query('DELETE FROM admission_application WHERE id = $1', [applicationId]);
+});
+
+test('another school’s admission is not there to read, even knowing the id', async () => {
+  /*
+   * The join is read backwards, from `admission_application` by
+   * `student_id`, so it is a second table this endpoint can get wrong -
+   * and a real other tenant with a real enrolled application is the only
+   * way to prove row level security covers both of them. It is a 404 and
+   * not a 403: the student does not exist for this caller, and saying
+   * "forbidden" would confirm that the child exists somewhere.
+   */
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('other-admissions', 'Other Admissions') RETURNING id",
+  );
+  const otherTenant = other.rows[0].id;
+  const otherBranch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [otherTenant],
+  );
+  const theirStudent = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'ADM-8888', 'Not Ours') RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id],
+  );
+  const theirApplication = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone,
+        stage, student_id)
+     VALUES ($1, $2, 'APP-NOT-OURS', 'Not Ours', 'Their Parent', '+919000000008',
+             'enrolled', $3)
+     RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id, theirStudent.rows[0].id],
+  );
+
+  assert.equal((await admissionOf(theirStudent.rows[0].id)).status, 404);
+
+  // Still there for the school it belongs to - the read saw nothing, it did
+  // not make nothing.
+  const after = await owner.query(
+    'SELECT student_id FROM admission_application WHERE id = $1',
+    [theirApplication.rows[0].id],
+  );
+  assert.equal(after.rows[0].student_id, theirStudent.rows[0].id);
 });

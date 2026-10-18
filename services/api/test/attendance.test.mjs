@@ -55,7 +55,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['principal', 'teacherA', 'teacherB', 'parent']) {
+  for (const who of ['principal', 'teacherA', 'teacherB', 'parent', 'office']) {
     token[who] = await signIn(`${who.toLowerCase()}@register.example`);
   }
 });
@@ -107,12 +107,26 @@ const register = (states, over = {}) => ({
   ...over,
 });
 
-const stored = async (who) => {
+const read = async (who, query) => {
+  const url = new URL(`${base}/v1/attendance`);
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+  const response = await fetch(url, {
+    headers: { ...(who ? { authorization: `Bearer ${token[who]}` } : {}) },
+  });
+  const body = await response.text();
+  return { status: response.status, body: body ? JSON.parse(body) : null };
+};
+
+/** The register read back, keyed by student, which is how a screen uses it. */
+const byStudent = (register) =>
+  Object.fromEntries(register.marks.map((m) => [m.studentId, m]));
+
+const stored = async (who, date = DATE) => {
   const { rows } = await owner.query(
-    `SELECT state, source, marked_by_user_id, idempotency_key
+    `SELECT state, source, marked_by_user_id, idempotency_key, note
        FROM attendance_mark
       WHERE tenant_id = $1 AND student_id = $2 AND attendance_date = $3`,
-    [school.tenantId, school.students[who], DATE],
+    [school.tenantId, school.students[who], date],
   );
   return rows;
 };
@@ -163,6 +177,10 @@ async function buildSchool() {
     teacherA: await user('teacherA'),
     teacherB: await user('teacherB'),
     parent: await user('parent'),
+    // Somebody with a role that reaches students and not attendance. Without
+    // one, "the guard is what refuses this" is untested: every other person
+    // here holds a cell on the module.
+    office: await user('office'),
   };
 
   const section = {};
@@ -209,6 +227,7 @@ async function buildSchool() {
     principal: await role('principal'),
     class_teacher: await role('class_teacher'),
     parent: await role('parent'),
+    office: await role('office'),
   };
 
   const cell = (roleId, level) =>
@@ -222,6 +241,13 @@ async function buildSchool() {
   // A parent reads attendance and never writes it, which is the matrix's cell
   // and the reason the guard exists.
   await cell(roles.parent, 'R');
+  // The office holds a module, and not this one. A role with no row on
+  // attendance is the matrix's N, which is the absence of a row rather than a
+  // level - and the thing a permission check has to refuse.
+  await owner.query(
+    "INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, 'student_records', 'R', NULL)",
+    [tenantId, roles.office],
+  );
 
   const grant = (userId, roleId, branch, scope) =>
     owner.query(
@@ -233,6 +259,7 @@ async function buildSchool() {
   await grant(people.teacherA, roles.class_teacher, branchId, { own_sections: true });
   await grant(people.teacherB, roles.class_teacher, branchId, { own_sections: true });
   await grant(people.parent, roles.parent, null, { own_children: true });
+  await grant(people.office, roles.office, branchId, null);
 
   return { tenantId, branchId, section, students, people, roles };
 }
@@ -467,6 +494,323 @@ test('a missing idempotency key is refused', async () => {
   });
   assert.equal(status, 400);
 });
+
+// ------------------------------------------------------------ the remark
+
+test('a remark rides along with the mark and is stored beside it', async () => {
+  await submit('teacherA', {
+    date: DATE,
+    marks: [
+      {
+        studentId: school.students.asha,
+        state: 'absent',
+        clientTs: `${DATE}T09:12:00.000Z`,
+        idempotencyKey: `${DATE}-asha`,
+        note: 'Left at noon, dentist',
+      },
+    ],
+  });
+
+  const [mark] = await stored('asha');
+  assert.equal(mark.note, 'Left at noon, dentist');
+});
+
+test('a replay carrying no remark does not erase one typed since', async () => {
+  /*
+   * The whole reason the upsert coalesces. The teacher marks the register on a
+   * corridor with no signal, the remark is typed into the console an hour
+   * later, and then the phone finally delivers the batch it has been holding.
+   * A plain overwrite would wipe the sentence the parent is about to ring
+   * about, and the device would be told "unchanged".
+   */
+  const batch = register({ asha: 'absent' });
+  await submit('teacherA', batch);
+
+  await submit('teacherA', {
+    ...batch,
+    marks: batch.marks.map((m) => ({ ...m, note: 'Sick — parent telephoned' })),
+  });
+
+  // The queued batch arriving late: the same mark, no remark on it.
+  const { body } = await submit('teacherA', batch);
+
+  const [mark] = await stored('asha');
+  assert.equal(mark.note, 'Sick — parent telephoned');
+  // And it is honestly reported as a replay rather than as a correction.
+  assert.equal(body.unchanged, 1);
+});
+
+test('a blank remark is read as no remark rather than as an erasure', async () => {
+  // Same hazard as the replay, spelled differently: a stale batch with an empty
+  // field must not delete a remark either. There is deliberately no way to
+  // clear one through this endpoint.
+  await submit('teacherA', {
+    date: DATE,
+    marks: [
+      {
+        studentId: school.students.asha,
+        state: 'absent',
+        clientTs: `${DATE}T09:12:00.000Z`,
+        idempotencyKey: `${DATE}-asha`,
+        note: '   ',
+      },
+    ],
+  });
+
+  const [mark] = await stored('asha');
+  assert.equal(mark.note, 'Sick — parent telephoned');
+});
+
+test('a remark typed on its own is a change, not a replay, and is audited', async () => {
+  // A teacher who adds a reason and is told "unchanged" has no way to know it
+  // was saved. And the remark is the disputable half, so it is recorded.
+  const before = (await events('attendance.corrected')).length;
+
+  const { body } = await submit('teacherA', {
+    date: DATE,
+    marks: [
+      {
+        studentId: school.students.asha,
+        state: 'absent',
+        clientTs: `${DATE}T09:12:00.000Z`,
+        idempotencyKey: `${DATE}-asha`,
+        note: 'Left at 11 for a dental appointment',
+      },
+    ],
+  });
+  assert.equal(body.updated, 1);
+  assert.equal(body.unchanged, 0);
+
+  const corrections = await events('attendance.corrected');
+  assert.equal(corrections.length - before, 1);
+  const last = corrections.at(-1);
+  assert.equal(last.entity_id, school.students.asha);
+  assert.match(last.summary, /remark/);
+  // What changed, never what it says: the audit trail is read through its own
+  // module by people the attendance mask does not cover.
+  assert.doesNotMatch(last.summary, /dental/);
+});
+
+test('a remark longer than the column allows is refused before the database sees it', async () => {
+  const { status, body } = await submit('teacherA', {
+    date: DATE,
+    marks: [
+      {
+        studentId: school.students.asha,
+        state: 'present',
+        clientTs: `${DATE}T09:12:00.000Z`,
+        idempotencyKey: `${DATE}-asha-long`,
+        note: 'x'.repeat(281),
+      },
+    ],
+  });
+  assert.equal(status, 400, JSON.stringify(body));
+  // A message about the field, not a constraint name.
+  assert.ok(
+    JSON.stringify(body.message).includes('note'),
+    `the refusal did not name the field: ${JSON.stringify(body.message)}`,
+  );
+});
+
+test('an outranked bus feed is not recorded as a correction it never made', async () => {
+  /*
+   * The mark on file is compared against what the write returned, and an
+   * outranked write returns nothing - which read as a change, and put
+   * "changed to present by bus" in the audit trail of a mark the bus never
+   * touched. Every normal Tuesday did this.
+   */
+  await submit('teacherA', register({ rohan: 'absent' }));
+  const before = (await events('attendance.corrected')).length;
+
+  const { body } = await submit('principal', {
+    ...register({ rohan: 'present' }),
+    source: 'bus',
+  });
+  assert.equal(body.refused, 1);
+
+  assert.equal(
+    (await events('attendance.corrected')).length - before,
+    0,
+    'a refused bus mark was audited as a correction',
+  );
+});
+
+// ------------------------------------------------------- reading a day back
+
+const READ_DATE = '2026-09-14';
+
+/**
+ * A day with marks on it, written through the endpoint rather than inserted.
+ *
+ * Idempotent, so every read test can call it and none of them depends on
+ * another having run first.
+ */
+async function seedReadDay() {
+  const mark = (who, state, note) => ({
+    studentId: school.students[who],
+    state,
+    clientTs: `${READ_DATE}T09:12:00.000Z`,
+    idempotencyKey: `${READ_DATE}-${who}`,
+    ...(note ? { note } : {}),
+  });
+
+  const a = await submit('teacherA', {
+    date: READ_DATE,
+    marks: [mark('asha', 'absent', 'Left at noon, dentist'), mark('rohan', 'present')],
+  });
+  assert.equal(a.status, 201, JSON.stringify(a.body));
+
+  // Section B, so it is in the school's register and not in teacherA's.
+  const b = await submit('teacherB', { date: READ_DATE, marks: [mark('vikram', 'late')] });
+  assert.equal(b.status, 201, JSON.stringify(b.body));
+}
+
+test('a day already marked reads back as it was marked', async () => {
+  // The endpoint that did not exist. Without it the screen opened blank and
+  // drew every child present, which was a lie anybody could then submit.
+  await seedReadDay();
+
+  const { status, body } = await read('principal', { date: READ_DATE });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.date, READ_DATE);
+
+  const marks = byStudent(body);
+  assert.equal(marks[school.students.asha].state, 'absent');
+  assert.equal(marks[school.students.asha].note, 'Left at noon, dentist');
+  assert.equal(marks[school.students.asha].source, 'teacher');
+  assert.equal(marks[school.students.rohan].state, 'present');
+  // No period, which is what slice one marks: the day itself.
+  assert.equal(marks[school.students.rohan].periodId, null);
+  assert.equal(marks[school.students.rohan].note, null);
+});
+
+test('a day nobody marked comes back empty rather than as a roster of present children', async () => {
+  // "Not marked" and "marked present" are different facts. Collapsing them here
+  // is what produced the lie in the first place.
+  const { status, body } = await read('principal', { date: '2026-08-03' });
+  assert.equal(status, 200);
+  assert.deepEqual(body, { date: '2026-08-03', marks: [] });
+});
+
+test('a teacher reads their own sections and not the next one along', async () => {
+  await seedReadDay();
+
+  const { body } = await read('teacherA', { date: READ_DATE });
+  const ids = body.marks.map((m) => m.studentId);
+  assert.ok(ids.includes(school.students.asha));
+  assert.ok(ids.includes(school.students.rohan));
+  assert.ok(
+    !ids.includes(school.students.vikram),
+    "a class teacher was shown another section's register",
+  );
+});
+
+test('a section narrows the register, and a section out of reach narrows it to nothing', async () => {
+  await seedReadDay();
+
+  const mine = await read('teacherA', { date: READ_DATE, sectionId: school.section.A });
+  assert.equal(mine.body.marks.length, 2);
+
+  // Not a 403: answering differently for a section that exists would turn this
+  // into a way to ask which sections a school has.
+  const theirs = await read('teacherA', { date: READ_DATE, sectionId: school.section.B });
+  assert.equal(theirs.status, 200);
+  assert.deepEqual(theirs.body.marks, []);
+});
+
+test('a parent reads their own child and nobody else', async () => {
+  await seedReadDay();
+
+  const { status, body } = await read('parent', { date: READ_DATE });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(
+    body.marks.map((m) => m.studentId),
+    [school.students.asha],
+  );
+  // Including the remark, which is the sentence they rang about.
+  assert.equal(body.marks[0].note, 'Left at noon, dentist');
+});
+
+test("another school's register is not in this one, and the token cannot ask for it", async () => {
+  // Row level security is the floor: a missing filter yields zero rows rather
+  // than another school's day.
+  await seedReadDay();
+  const other = await otherSchool();
+
+  const { body } = await read('principal', { date: READ_DATE });
+  const ids = body.marks.map((m) => m.studentId);
+  assert.ok(ids.length > 0, 'the school was shown none of its own marks');
+  assert.ok(!ids.includes(other.studentId), "one school read another school's register");
+
+  // And the row is really there to be found, so the assertion above is not
+  // passing because nothing was written.
+  const { rows } = await owner.query(
+    'SELECT count(*)::int AS n FROM attendance_mark WHERE tenant_id = $1 AND attendance_date = $2',
+    [other.tenantId, READ_DATE],
+  );
+  assert.equal(rows[0].n, 1);
+});
+
+test('a person whose roles do not reach attendance cannot read the register', async () => {
+  // Permissions are rows on role_permission. The office holds student_records
+  // and no cell on attendance, which is the matrix's N.
+  const { status } = await read('office', { date: READ_DATE });
+  assert.equal(status, 403);
+});
+
+test('an unauthenticated read is refused', async () => {
+  const { status } = await read(null, { date: READ_DATE });
+  assert.equal(status, 401);
+});
+
+test('a date that is not a day is refused', async () => {
+  assert.equal((await read('principal', { date: '14/09/2026' })).status, 400);
+  // A timestamp would be silently truncated to a day, answering a different
+  // question without saying so.
+  assert.equal((await read('principal', { date: `${READ_DATE}T09:00:00Z` })).status, 400);
+});
+
+test('a read with no date is refused rather than answered for today', async () => {
+  assert.equal((await read('principal', {})).status, 400);
+});
+
+test('a filter nobody declared is refused rather than quietly dropped', async () => {
+  // Silently ignoring a narrowing a client believed it sent is how somebody
+  // ends up looking at the whole school and thinking they are looking at 8-B.
+  const { status } = await read('principal', { date: READ_DATE, classId: school.section.A });
+  assert.equal(status, 400);
+});
+
+/** A second school, with a mark on the same day, written as its owner. */
+async function otherSchool() {
+  const t = await owner.query(
+    'INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id',
+    [`other-school-${randomUUID().slice(0, 8)}`],
+  );
+  const tenantId = t.rows[0].id;
+
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenantId],
+  );
+  const branchId = b.rows[0].id;
+
+  const s = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'ADM-9001', 'Meera Nair') RETURNING id`,
+    [tenantId, branchId],
+  );
+  const studentId = s.rows[0].id;
+
+  await owner.query(
+    `INSERT INTO attendance_mark
+       (tenant_id, branch_id, student_id, attendance_date, state, source, client_ts, idempotency_key, note)
+     VALUES ($1, $2, $3, $4, 'absent', 'bus', $5, $6, 'Another school''s business')`,
+    [tenantId, branchId, studentId, READ_DATE, `${READ_DATE}T07:40:00Z`, `other-${READ_DATE}`],
+  );
+
+  return { tenantId, studentId };
+}
 
 // -------------------------------------------------------------------- dates
 

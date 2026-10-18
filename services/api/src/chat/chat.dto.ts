@@ -1,0 +1,504 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsISO8601,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+/*
+ * Every class in this file is named Chat-something, and that is not decoration.
+ *
+ * The contract has one schema namespace: two DTOs with the same class name
+ * collapse into one OpenAPI schema, and the generated client then returns the
+ * wrong shape for whichever module lost. `Message` and `SendMessage` are
+ * already taken - by SMS - and a chat module that reached for the obvious names
+ * would have silently redefined them for every caller of the SMS endpoints.
+ */
+
+export const CHANNEL_KINDS = ['direct', 'section', 'group', 'announcement'] as const;
+export const PARTY_KINDS = ['staff', 'student', 'guardian'] as const;
+export const MEMBER_ROLES = ['member', 'moderator', 'observer'] as const;
+export const CHANNEL_STATUSES = ['pending_moderator', 'open', 'archived'] as const;
+
+export type ChannelKind = (typeof CHANNEL_KINDS)[number];
+export type PartyKind = (typeof PARTY_KINDS)[number];
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+export type ChannelStatus = (typeof CHANNEL_STATUSES)[number];
+
+/** A seat on a channel, as a caller asks for it. */
+export class ChatMemberInput {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  userId!: string;
+
+  @ApiProperty({
+    enum: PARTY_KINDS,
+    description:
+      'Who this is to the school: somebody it employs, a pupil, or a pupil’s guardian. ' +
+      'The safeguarding rules are written in terms of this, so it is the most ' +
+      'consequential field on the request. A guardian seat is checked against the ' +
+      'child’s guardians and refused if it is not one of them. A staff seat and a pupil ' +
+      'seat are declarations: there is no row anywhere in this schema joining a pupil to ' +
+      'a login, so the database cannot be shown that a given account is a child.',
+  })
+  @IsIn(PARTY_KINDS)
+  partyKind!: PartyKind;
+
+  @ApiPropertyOptional({
+    enum: MEMBER_ROLES,
+    default: 'member',
+    description:
+      'observer is the seat a guardian takes in their child’s thread with a teacher: they ' +
+      'read it and may not write in it, which a trigger on the message enforces rather ' +
+      'than a handler. moderator is the staff seat accountable for the channel.',
+  })
+  @IsOptional()
+  @IsIn(MEMBER_ROLES)
+  memberRole?: MemberRole;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The child this seat is about - themselves for a pupil, their child for a guardian, ' +
+      'and absent for staff. It is what makes "every channel that concerns this child" a ' +
+      'query, which is the first thing asked when a complaint arrives.',
+  })
+  @IsOptional()
+  @IsUUID()
+  onBehalfOfStudentId?: string;
+}
+
+export class CreateChatChannel {
+  @ApiProperty({ enum: CHANNEL_KINDS })
+  @IsIn(CHANNEL_KINDS)
+  kind!: ChannelKind;
+
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The campus. A conversation belongs to one, deliberately: a message visible across ' +
+      'branches would cross the scope every grant in this system is written in terms of.',
+  })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The class group this is, for kind=section and for nothing else.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+
+  @ApiProperty({ example: 'Board practice · Class 10' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ example: 'Weekend revision for the Term 2 board pattern' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  topic?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The staff member accountable for this channel. Naming one opens the channel; ' +
+      'omitting one leaves it waiting for a teacher, in which state it carries no ' +
+      'messages at all.',
+  })
+  @IsOptional()
+  @IsUUID()
+  moderatorUserId?: string;
+
+  @ApiPropertyOptional({
+    type: [ChatMemberInput],
+    description:
+      'The roster, written in the same transaction as the channel. That is not an ' +
+      'optimisation: a channel with a child in it and nobody from the school is refused ' +
+      'at commit, so the adult and the child have to arrive together.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ChatMemberInput)
+  members?: ChatMemberInput[];
+}
+
+export class RequestChatChannel {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiProperty({ example: 'Board practice · Class 10' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ example: 'Students want a weekend board-practice group' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  topic?: string;
+}
+
+export class NameChatModerator {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The staff member taking the channel on. They are given a moderator seat in the ' +
+      'same transaction, so accepting a channel and being in it are one act.',
+  })
+  @IsUUID()
+  userId!: string;
+}
+
+export class UpdateChatRoster {
+  @ApiPropertyOptional({
+    type: [ChatMemberInput],
+    description: 'Seats to add, or to restore for somebody who had left.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => ChatMemberInput)
+  add?: ChatMemberInput[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Users whose seat ends. The row is not deleted - leaving sets a date, because who ' +
+      'could read a message when it was sent is part of the record. Removing the last ' +
+      'staff member from a channel that still has a child in it is refused; name the ' +
+      'replacement in `add` on the same request and both happen in one transaction.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  // 'all', not '4'. Every id in this schema is a v7 - minted on a handset and
+  // ordered by time - and a validator that only knows v4 would refuse every one
+  // of them.
+  @IsUUID('all', { each: true })
+  remove?: string[];
+}
+
+export class PostChatMessage {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The id, when the handset minted one. Offline-first: a phone writes the message ' +
+      'into its own queue before the server has ever seen it. Not trusted for ordering - ' +
+      'the feed sorts by when we took delivery, because a device with a wrong clock mints ' +
+      'an id that sorts into last Tuesday.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
+  @ApiPropertyOptional({ example: 'Aarav has his geometry box, thank you.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  body?: string;
+
+  @ApiPropertyOptional({
+    type: [Object],
+    description:
+      'References to objects in the file store, never the files. A message says something ' +
+      'or carries something: an empty body with no attachment is refused, because to a ' +
+      'reader it looks like the other person said nothing on purpose.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsObject({ each: true })
+  attachments?: Record<string, unknown>[];
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  replyToMessageId?: string;
+
+  @ApiProperty({
+    example: '2026-10-18T21:40:00.000Z',
+    description:
+      'When the device says it was written. Recorded and never trusted, exactly as on an ' +
+      'attendance mark: it is a phone’s clock, nothing is ordered by it, and a parent ' +
+      'disputing a thread needs to see what their own handset claimed.',
+  })
+  @IsISO8601()
+  clientTs!: string;
+
+  @ApiProperty({
+    example: 'thread-9b-bhatia-0041',
+    description:
+      'What the handset calls this send. The natural key of a message: unique per sender, ' +
+      'so the same send arriving four times because the phone never saw our reply is one ' +
+      'row and one message. Stable across retries, or it is a request id and not an ' +
+      'idempotency key.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  idempotencyKey!: string;
+}
+
+export class WithdrawChatMessage {
+  @ApiProperty({
+    example: 'Posted a parent’s phone number into a class group',
+    description:
+      'Why it was taken back. Required, and not a formality: a withdrawal with no reason ' +
+      'is the row a safeguarding review cannot use, and the database refuses one.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(280)
+  reason!: string;
+}
+
+export class MarkChatRead {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The last message this person has read. The watermark unread counts off.',
+  })
+  @IsUUID()
+  messageId!: string;
+}
+
+export class ChatFeedQuery {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Page backwards from this message, exclusive. Keyset rather than an offset, on the ' +
+      '(received_at, id) the feed is indexed by, so a message arriving mid-scroll cannot ' +
+      'make a page skip or repeat one.',
+  })
+  @IsOptional()
+  @IsUUID()
+  before?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 200, default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limit?: number;
+}
+
+/** One message, as a thread renders it. */
+export class ChatMessageRecord {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  channelId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  authorUserId!: string;
+
+  @ApiProperty({
+    description:
+      'What the author was called when they sent it. Kept beside the id, not instead of ' +
+      'it: "message from 4f3a-…" is not something a safeguarding panel can work with.',
+  })
+  authorLabel!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The text. Absent - the key is not there at all - on a withdrawn message, unless ' +
+      'this reader’s role holds the field grant for a withdrawn body. The body is never ' +
+      'removed from the record; what varies is who may read it. See withheldFields on the ' +
+      'page.',
+  })
+  body?: string;
+
+  @ApiProperty({ type: [Object] })
+  attachments!: Record<string, unknown>[];
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  replyToMessageId?: string | null;
+
+  @ApiProperty({ description: 'The device’s claim about when it was written.' })
+  clientTs!: string;
+
+  @ApiProperty({ description: 'When we took delivery. Ours, and the order of the feed.' })
+  receivedAt!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Not before this, when the message is held for quiet hours. Null once it is ' +
+      'deliverable, which is a read-time question rather than a job: the hold is a column, ' +
+      'so it survives a restart and needs nobody to release it.',
+  })
+  deliverAfter?: string | null;
+
+  @ApiProperty({
+    description:
+      'Still held. Only the author and the people accountable for the channel see a held ' +
+      'message, so the sender can be shown that it will go out in the morning.',
+  })
+  held!: boolean;
+
+  @ApiProperty({ description: 'Taken back. The message stays in the thread as a tombstone.' })
+  withdrawn!: boolean;
+
+  @ApiPropertyOptional() withdrawnAt?: string | null;
+  @ApiPropertyOptional() withdrawnReason?: string | null;
+  @ApiPropertyOptional({ format: 'uuid' }) withdrawnByUserId?: string | null;
+}
+
+export class ChatFeed {
+  @ApiProperty({ format: 'uuid' })
+  channelId!: string;
+
+  @ApiProperty({
+    type: [ChatMessageRecord],
+    description:
+      'Newest first. Withdrawn messages are here as tombstones rather than missing: a ' +
+      'thread with holes in it reads as a thread somebody edited.',
+  })
+  messages!: ChatMessageRecord[];
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'What this reader’s role may not see on these messages - `withdrawnBody` when ' +
+      'withdrawn bodies are masked for them. An absent key and an empty value are ' +
+      'different facts, and a screen should be able to say which.',
+  })
+  withheldFields!: string[];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Pass as `before` for the next page back, or null at the beginning of the thread.',
+  })
+  nextBefore?: string | null;
+}
+
+export class ChatSendResult {
+  @ApiProperty({ type: ChatMessageRecord })
+  message!: ChatMessageRecord;
+
+  @ApiProperty({
+    description:
+      'True when this exact send had already landed. The phone retried because it never ' +
+      'saw our reply; it is told so it can clear its queue honestly rather than on a 200.',
+  })
+  replayed!: boolean;
+
+  @ApiProperty({
+    description:
+      'True when quiet hours hold it. Accepted, persisted, and not delivered until the ' +
+      'morning - which a sender is shown rather than left to wonder about.',
+  })
+  held!: boolean;
+}
+
+export class ChatMemberSummary {
+  @ApiProperty({ format: 'uuid' }) userId!: string;
+  @ApiPropertyOptional() label?: string | null;
+  @ApiProperty({ enum: PARTY_KINDS }) partyKind!: PartyKind;
+  @ApiProperty({ enum: MEMBER_ROLES }) memberRole!: MemberRole;
+  @ApiPropertyOptional({ format: 'uuid' }) onBehalfOfStudentId?: string | null;
+  @ApiProperty() joinedAt!: string;
+
+  @ApiPropertyOptional({
+    description: 'When their seat ended, or null while they are in it. The row is never deleted.',
+  })
+  leftAt?: string | null;
+}
+
+export class ChatChannelSummary {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: CHANNEL_KINDS }) kind!: ChannelKind;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiPropertyOptional({ format: 'uuid' }) sectionId?: string | null;
+  @ApiProperty() name!: string;
+  @ApiPropertyOptional() topic?: string | null;
+
+  @ApiProperty({
+    enum: CHANNEL_STATUSES,
+    description:
+      'pending_moderator is a channel somebody asked for and no teacher has accepted. It ' +
+      'is visible, and it carries no messages.',
+  })
+  status!: ChannelStatus;
+
+  @ApiPropertyOptional({ format: 'uuid' }) moderatorUserId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: MEMBER_ROLES,
+    description: 'This reader’s own seat, or null when they are watching over it rather than in it.',
+  })
+  myRole?: MemberRole | null;
+
+  @ApiProperty({
+    description:
+      'Messages after this reader’s watermark, counted the way the feed is ordered rather ' +
+      'than by id - a badge that disagrees with the list under it is worse than no badge.',
+  })
+  unreadCount!: number;
+
+  @ApiPropertyOptional({ description: 'When the last deliverable message landed.' })
+  lastMessageAt?: string | null;
+}
+
+export class ChatChannelList {
+  @ApiProperty({ type: [ChatChannelSummary] })
+  items!: ChatChannelSummary[];
+}
+
+export class ChatChannelDetail extends ChatChannelSummary {
+  @ApiProperty({
+    type: [ChatMemberSummary],
+    description: 'The roster, including seats that have ended.',
+  })
+  members!: ChatMemberSummary[];
+}
+
+export class ChatRosterResult {
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+  @ApiProperty({ example: 2 }) added!: number;
+  @ApiProperty({ example: 1 }) removed!: number;
+  @ApiProperty({ type: [ChatMemberSummary] }) members!: ChatMemberSummary[];
+}
+
+export class ChatWithdrawnList {
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+
+  @ApiProperty({
+    type: [ChatMessageRecord],
+    description:
+      'What has been taken back in this channel, newest first. The moderation review list, ' +
+      'and the reason a withdrawal keeps its body: a school answering a complaint six ' +
+      'months later cannot be told the message is gone.',
+  })
+  messages!: ChatMessageRecord[];
+
+  @ApiProperty({ type: [String] })
+  withheldFields!: string[];
+}
+
+export class ChatReadResult {
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+  @ApiProperty({ format: 'uuid' }) lastReadMessageId!: string;
+  @ApiProperty({ example: 0 }) unreadCount!: number;
+}

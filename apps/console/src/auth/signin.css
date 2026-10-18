@@ -1,8 +1,20 @@
 /*
  * Sign in.
  *
- * The one screen with no shell around it, so it carries its own centring. Same
- * rule as everywhere else: no literals.
+ * The one screen with no shell around it, so it carries its own centring.
+ * Same rule as everywhere else: no literals. Every colour, radius, gap and
+ * duration below is a custom property from @ai-school/tokens, because a value
+ * typed here is a value the three Flutter apps do not have.
+ *
+ * The shape is a single slab rather than a card on a field of grey: an ink
+ * half that says what this is and whose it is, and a card half that asks for
+ * three things. The ink surface is one of the five properties an accent
+ * palette overrides, so the left panel is where a school first meets its own
+ * colour - and it is the same colour the nav rail is painted with a second
+ * later, which is the point of putting it here rather than inventing a hero.
+ *
+ * What it deliberately is not: a gradient, a glass card, a shadow on every
+ * element. Depth is a hierarchy and there is one raised thing on this page.
  */
 
 .signin {
@@ -10,10 +22,467 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--ais-space-section);
-  background: var(--ais-color-surface-paper);
+  /* Section down the page, base across it: at 390px the side gutter is what
+     stops the slab touching the edge, and 32px there would cost a tenth of
+     the screen's width. */
+  padding: var(--ais-space-section) var(--ais-space-base);
+
+  /*
+   * A place behind the card rather than a colour.
+   *
+   * Two soft glows, and both are built from tokens an accent palette
+   * overrides - so a school that chose teal sees teal here, and nobody wrote
+   * teal down. The accent sits up and to the left, catching the card's top
+   * edge; the ink sits down and to the right, echoing the card's own brand
+   * half so the slab looks lit by the page it is on rather than pasted onto
+   * it. Kept faint on purpose: this is a screen people open at seven in the
+   * morning to get past, and a background that competes with the form is a
+   * background that slows them down.
+   *
+   * oklab rather than srgb for the mix, because srgb mixes a saturated colour
+   * towards transparent through a muddy grey, and oklab keeps the hue.
+   */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--ais-color-surface-paper);
+  background-image:
+    radial-gradient(
+      ellipse 62% 58% at 20% 16%,
+      color-mix(in oklab, var(--ais-color-accent-indigo) 22%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 58% 54% at 84% 90%,
+      color-mix(in oklab, var(--ais-color-surface-ink) 19%, transparent),
+      transparent 72%
+    );
 }
 
+/*
+ * An exercise book's ruled squares, faint, and fading out before the edges.
+ *
+ * The one detail here that only a school would have. It is drawn from the
+ * hairline token, so in dark it becomes faint light lines on the dark canvas
+ * without a second set of values. Masked to fade towards the edges, because a
+ * grid that runs to the screen's border reads as wallpaper - the card covers
+ * the middle, so what shows is a band of squares framing it.
+ */
+.signin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--ais-color-border-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ais-color-border-hairline) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: center;
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 46%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(ellipse 72% 68% at 50% 46%, #000 30%, transparent 80%);
+}
+
+.signin-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ais-space-base);
+  width: 100%;
+  /* Wide enough for two readable columns and no wider. A sign-in page that
+     fills a 27-inch monitor is a sign-in page nobody can find the form on. */
+  max-width: 920px;
+}
+
+.signin-slab {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  width: 100%;
+  background: var(--ais-color-surface-card);
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-section);
+  box-shadow: var(--ais-shadow-raised);
+  /* So the ink half takes the slab's corners rather than needing its own. */
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------- the ink half */
+
+.signin-brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-loose);
+  padding: var(--ais-space-section);
+  background: var(--ais-color-surface-ink);
+  color: var(--ais-color-text-on-ink);
+}
+
+.signin-mark {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+}
+
+.signin-wordmark {
+  /* The product name sits a step above its own subtitle and a step below the
+     page's heading, which is the rank it has: this screen belongs to the
+     school, not to us. */
+  font-weight: var(--ais-weight-black);
+}
+
+.signin-console {
+  font-family: var(--ais-font-mono);
+  text-transform: uppercase;
+  color: var(--ais-color-text-on-ink-soft);
+}
+
+.signin-pitch {
+  /* Balanced, because otherwise "for the people who run it." breaks with
+     "it." alone on the second line - a one-word orphan under the sentence
+     that is meant to say what this is. */
+  text-wrap: balance;
+  /* The wordmark holds the top of the panel and this block holds the bottom,
+     because the alternative - everything stacked at the top - leaves a third
+     of an ink panel empty in the middle, which reads as a page that did not
+     finish loading rather than as space. */
+  margin: auto 0 0;
+  /* Not the page title: the heading on this screen is "Sign in", because that
+     is what the person came to do. */
+  color: var(--ais-color-text-on-ink);
+}
+
+.signin-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+  color: var(--ais-color-text-on-ink-soft);
+}
+
+/* A rule between them, not a bullet. Three sentences in a column with no
+   separation read as a paragraph that lost its indents. */
+.signin-point {
+  border-top: 1px solid var(--ais-color-border-on-ink);
+  padding-top: var(--ais-space-base);
+}
+
+.signin-point-lead {
+  color: var(--ais-color-text-on-ink);
+  font-weight: var(--ais-weight-bold);
+}
+
+/* ------------------------------------------------------------ the card half */
+
+.signin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-loose);
+  padding: var(--ais-space-section);
+  background: var(--ais-color-surface-card);
+}
+
+.signin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ais-space-base);
+}
+
+.signin-head h1 {
+  margin: 0;
+}
+
+.signin-lead {
+  margin: var(--ais-space-tight) 0 0;
+  color: var(--ais-color-text-muted);
+}
+
+.signin-lang {
+  display: flex;
+  align-items: center;
+  gap: var(--ais-space-tight);
+  color: var(--ais-color-text-faint);
+  flex-shrink: 0;
+}
+
+.signin-lang-mark {
+  width: var(--ais-type-body-size);
+  height: var(--ais-type-body-size);
+}
+
+.signin-lang-select {
+  /* Sized by its content, not by the column: the language names are short and
+     a full-width dropdown beside a heading reads as the main control. */
+  width: auto;
+  min-height: var(--ais-layout-touch-target);
+  /* The same twMerge workaround as .signin-input - see the note there. */
+  font-size: var(--ais-type-body-size);
+}
+
+/* --------------------------------------------------------- the two ways in */
+
+/*
+ * Password or a code, chosen before anything is typed.
+ *
+ * It was a text link under the form. Half the staff of an Indian school have
+ * no school email address, and the way in that is theirs was the small print
+ * beneath the way in that is not.
+ */
+.signin-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-paper);
+  overflow: hidden;
+}
+
+.signin-way {
+  min-height: var(--ais-layout-touch-target);
+  padding: 0 var(--ais-space-base);
+  border: 0;
+  border-radius: var(--ais-radius-pill);
+  background: transparent;
+  color: var(--ais-color-text-muted);
+  font: inherit;
+  font-size: var(--ais-type-body-size);
+  font-weight: var(--ais-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--ais-motion-fast) var(--ais-motion-ease),
+    color var(--ais-motion-fast) var(--ais-motion-ease);
+}
+
+.signin-way[aria-pressed='true'] {
+  background: var(--ais-pill-selected-bg);
+  color: var(--ais-pill-selected-ink);
+}
+
+.signin-way:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: -2px;
+}
+
+/* -------------------------------------------------------------- the fields */
+
+.signin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-base);
+}
+
+/*
+ * The mobile minimum, on every field. The shadcn input is 36px tall, which is
+ * right beside a table and wrong under a thumb.
+ *
+ * The font is set here too, and that part is a workaround rather than a
+ * decision. `ui/input.tsx` asks for `text-body` and then for `text-foreground`,
+ * and tailwind-merge reads both as the text-colour group - `text-body` is not
+ * a size it knows about, because the size comes from this product's own
+ * @theme - so it drops the first and the input falls back to the browser's
+ * default face and size. The same thing eats `text-primary-foreground` on the
+ * primary button below. The real fix is one line in `src/lib/cn.ts`, teaching
+ * twMerge the seven type steps, and it belongs to whoever owns `src/ui` -
+ * S1-WEB-31 owns `src/auth` and says so in its PR instead of reaching across.
+ */
+.signin-input {
+  min-height: var(--ais-layout-touch-target);
+  font-family: var(--ais-font-sans);
+  font-size: var(--ais-type-body-size);
+}
+
+.signin-input--code {
+  font-family: var(--ais-font-mono);
+  letter-spacing: var(--ais-type-section-label-tracking);
+}
+
+.signin-reveal-wrap {
+  position: relative;
+  display: block;
+}
+
+/* Room for the eye, so a long password does not run under it. The button is
+   a full touch target wide, and this is exactly that. */
+.signin-input--reveal {
+  padding-right: var(--ais-layout-touch-target);
+}
+
+.signin-reveal {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ais-layout-touch-target);
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ais-color-text-faint);
+  cursor: pointer;
+}
+
+.signin-reveal svg {
+  width: var(--ais-type-body-size);
+  height: var(--ais-type-body-size);
+}
+
+.signin-reveal:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: -2px;
+  border-radius: var(--ais-radius-chip);
+}
+
+.signin-sent {
+  color: var(--ais-color-semantic-success);
+}
+
+/*
+ * Full width, and its label named explicitly.
+ *
+ * The colour is the same workaround as the input above: the button variant
+ * asks for `text-primary-foreground` and its size asks for `text-body`, and
+ * tailwind-merge keeps only the second - so the one filled control on the
+ * screen was rendering near-black on indigo in light and near-white on
+ * lavender in dark, at about 2.4:1 either way. `text.onAccent` is the token
+ * that exists for exactly this, and it flips with the theme.
+ */
+.signin-submit {
+  width: 100%;
+  color: var(--ais-color-text-on-accent);
+}
+
+/* ---------------------------------------------------------- what went wrong */
+
+/*
+ * Tinted with the state it belongs to rather than set in bare red.
+ *
+ * Three sentences arrive here and they are not the same fact: details that do
+ * not go together, an API that did not answer, and a login that works and
+ * opens nothing. The first two are the error state; the third is the
+ * no-permission state and is tinted as one, because grey-blue is the colour
+ * this product uses for a door rather than a mistake.
+ */
+.signin-problem,
+.signin-notice {
+  margin: 0;
+  padding: var(--ais-space-tight) var(--ais-space-base);
+  border-radius: var(--ais-radius-inner);
+}
+
+.signin-problem[data-state='error'] {
+  background: var(--ais-state-error-bg);
+  color: var(--ais-state-error-ink);
+}
+
+.signin-problem[data-state='no-permission'] {
+  background: var(--ais-state-no-permission-bg);
+  color: var(--ais-state-no-permission-ink);
+}
+
+.signin-notice[data-state='offline'] {
+  background: var(--ais-state-offline-bg);
+  color: var(--ais-state-offline-ink);
+}
+
+/* ----------------------------------------------------------------- the rest */
+
+.signin-sso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ais-space-tight);
+  border-top: 1px solid var(--ais-color-border-hairline);
+  padding-top: var(--ais-space-loose);
+}
+
+.signin-or {
+  margin: 0;
+  color: var(--ais-color-text-faint);
+}
+
+.signin-sso-row {
+  display: flex;
+  gap: var(--ais-space-tight);
+}
+
+.signin-sso-button {
+  flex: 1;
+  /* The same twMerge workaround as .signin-input - see the note there. */
+  font-size: var(--ais-type-body-size);
+}
+
+.signin-note,
+.signin-help {
+  margin: 0;
+  color: var(--ais-color-text-muted);
+}
+
+.signin-help {
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ phones */
+
+/*
+ * One column under 880px, and the three sentences step aside.
+ *
+ * A parent or a teacher opening this on a phone came to sign in, and a panel
+ * of copy between them and the first field is a panel they scroll past every
+ * morning. What stays is the wordmark and the one sentence saying whose
+ * system this is - which is the part that is doing work before the form.
+ */
+@media (max-width: 880px) {
+  .signin {
+    /* Top-aligned: centring a tall form on a short screen puts the heading
+       above the viewport and the person lands halfway down their own page. */
+    align-items: flex-start;
+    padding: var(--ais-space-loose) var(--ais-space-base);
+  }
+
+  .signin-stack {
+    max-width: 460px;
+  }
+
+  .signin-slab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .signin-brand {
+    gap: var(--ais-space-base);
+    padding: var(--ais-space-loose);
+  }
+
+  .signin-points {
+    display: none;
+  }
+
+  .signin-panel {
+    padding: var(--ais-space-loose);
+  }
+
+  .signin-head {
+    flex-direction: column;
+  }
+
+  .signin-lang {
+    align-self: flex-start;
+  }
+}
+
+/* --------------------------------------------- the two states around sign-in */
+
+/*
+ * Resuming, and a context that would not load.
+ *
+ * Both live in main.tsx and both render `.signin` with a `.signin-card`
+ * inside it. They are the half-second before the console appears and the rare
+ * morning it does not, and they stay a plain centred card: the slab above
+ * belongs to the form, and a skeleton inside a two-column identity panel is a
+ * loading state pretending to be a page.
+ */
 .signin-card {
   display: flex;
   flex-direction: column;
@@ -31,55 +500,8 @@
   margin: 0;
 }
 
-.signin-lead {
-  margin: 0;
-  color: var(--ais-color-text-muted);
-}
-
-.signin-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ais-space-base);
-}
-
-.signin-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.signin-label {
-  color: var(--ais-color-text-faint);
-}
-
-.signin-input {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-chip);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  font: inherit;
-  min-height: var(--ais-layout-touch-target);
-  padding: 0 var(--ais-space-tight);
-}
-
-.signin-input:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
-  outline-offset: 1px;
-}
-
-.signin-hint,
-.signin-note {
-  color: var(--ais-color-text-faint);
-  margin: 0;
-}
-
-/* Not a red banner across the top: the message belongs beside the thing it is
-   about, and the person is still standing at the form. */
-.signin-error {
-  margin: 0;
-  color: var(--ais-color-semantic-danger);
-}
-
+/* The retry under "we could not load your school". A link rather than a
+   button, because the page behind it is not a form. */
 .signin-switch {
   border: 0;
   background: none;
@@ -88,34 +510,4 @@
   text-align: left;
   padding: 0;
   min-height: var(--ais-layout-touch-target);
-}
-
-.signin-sso,
-.signin-lang {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ais-space-tight);
-  border-top: 1px solid var(--ais-color-border-hairline);
-  padding-top: var(--ais-space-base);
-}
-
-.signin-sso h2 {
-  margin: 0;
-  color: var(--ais-color-text-faint);
-}
-
-.signin-sso-row {
-  display: flex;
-  gap: var(--ais-space-tight);
-}
-
-.signin-select {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-chip);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  font: inherit;
-  min-height: 32px;
-  padding: 0 var(--ais-space-tight);
-  align-self: flex-start;
 }

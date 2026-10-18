@@ -91,7 +91,7 @@ export function ConfirmDelete({
           }}
         >
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-[var(--ais-color-text-secondary)]">
+            <span className="text-body font-medium text-[var(--ais-color-text-secondary)]">
               {typePrompt}
             </span>
             <Input
@@ -108,7 +108,7 @@ export function ConfirmDelete({
           </label>
 
           {error ? (
-            <p className="m-0 text-[12px] text-destructive" role="alert">
+            <p className="m-0 text-body text-destructive" role="alert">
               {error}
             </p>
           ) : null}

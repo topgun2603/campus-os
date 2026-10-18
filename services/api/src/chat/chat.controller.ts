@@ -1,0 +1,446 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
+import { currentContext } from '../database/tenant-context';
+import { RequirePermission } from '../authz/permission.decorator';
+import type { AccessTokenClaims } from '../auth/tokens.service';
+import { ChatService } from './chat.service';
+import {
+  ChatChannelDetail,
+  ChatChannelList,
+  ChatFeed,
+  ChatFeedQuery,
+  ChatMessageRecord,
+  ChatReadResult,
+  ChatRosterResult,
+  ChatSendResult,
+  ChatWithdrawnList,
+  CreateChatChannel,
+  MarkChatRead,
+  NameChatModerator,
+  PostChatMessage,
+  RequestChatChannel,
+  UpdateChatRoster,
+  WithdrawChatMessage,
+} from './chat.dto';
+
+/**
+ * Chat and doubts.
+ *
+ * ## The module these routes name, and why it is the one it is
+ *
+ * `smart_lms`. The handoff's permission matrix has ten modules and chat is not
+ * one of them; the prototype puts it inside Smart LMS, whose own description is
+ * "Upload, moderate, classroom chat". Ten is the number, an eleventh is not
+ * available to invent, and this is the cell the product draws chat in.
+ *
+ * ## R to take part, W to moderate
+ *
+ * The split is the only way the matrix fits the product, and it is worth stating
+ * in full because it looks wrong at a glance - a POST that requires R.
+ *
+ * Chat connects a teacher, a pupil, a parent and the school. In the presets a
+ * parent holds `smart_lms` at R and there is no pupil role at all. Requiring W
+ * to post would mean no parent and no child could ever reply to a teacher, and
+ * widening the parent's cell to W would hand them the content library, because
+ * one cell governs both.
+ *
+ * So the module level answers "do these people have chat at all", and the
+ * authority to put a message in a *particular* conversation is the seat on that
+ * channel - which `chat_message_author_may_post` enforces on the table. A
+ * stranger, an observer and a channel nobody has accepted are refused by the
+ * database on every path, including paths written after this file.
+ *
+ * Everything that moderates requires W: creating a channel, accepting one,
+ * changing its roster, archiving it, reading what has been withdrawn in it,
+ * taking somebody else's message down. In the presets that is staff, and only
+ * staff.
+ *
+ * Reading a conversation one is not in requires A - the principal and the HOD -
+ * because that is what answering a safeguarding complaint is, and a class
+ * teacher at W should not be able to read a counselling thread they have
+ * nothing to do with.
+ *
+ * ## What is not here
+ *
+ * A socket. The item is titled "chat gateway over Socket.IO", and this ships
+ * the HTTP half: channels, the feed, an idempotent send, the quiet-hours hold,
+ * moderation and retention. A realtime transport is additive rather than
+ * foundational here - the hold is a column and visibility is a predicate, so a
+ * gateway added later changes no decision in this module - and it needs
+ * dependencies this branch does not add.
+ */
+@ApiTags('chat')
+@Controller({ path: 'chat', version: '1' })
+export class ChatController {
+  constructor(private readonly chat: ChatService) {}
+
+  // ------------------------------------------------------------- the lists
+
+  @Get('channels')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listChatChannels',
+    summary: 'The conversations this person is in',
+    description:
+      'Current seats only, newest message first. A conversation somebody has left stays ' +
+      'readable by id - the record does not close - but is not in the list they open every ' +
+      'morning. Unread is counted the way the feed is ordered, so the badge and the list ' +
+      'underneath it agree.',
+  })
+  @ApiOkResponse({ type: ChatChannelList })
+  channels(@Req() request: Request): Promise<ChatChannelList> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.myChannels(tenantId, userId);
+  }
+
+  @Get('channels/awaiting-moderator')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listChatChannelsAwaitingModerator',
+    summary: 'Groups nobody from the school has taken on yet',
+    description:
+      'The "needs a teacher" queue. A requested group is visible to staff, carries no ' +
+      'messages at all until somebody accepts it, and is the whole of this product’s ' +
+      '"requesting a moderator" - the state is the channel’s own rather than a flag on a ' +
+      'second table. Narrowed to the campuses this person works in.',
+  })
+  @ApiOkResponse({ type: ChatChannelList })
+  awaiting(@Req() request: Request): Promise<ChatChannelList> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.awaitingModerator(tenantId, userId);
+  }
+
+  @Get('channels/:id')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getChatChannel',
+    summary: 'One conversation and its roster',
+    description:
+      'Including seats that have ended, because who could read a message when it was sent ' +
+      'is part of the record. A conversation this person has no seat in and no standing ' +
+      'over is 404 rather than 403: distinguishing them would turn this into a way of ' +
+      'asking whether two particular people have a conversation.',
+  })
+  @ApiOkResponse({ type: ChatChannelDetail })
+  @ApiNotFoundResponse({ description: 'No such channel, or not this person’s to see.' })
+  channel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatChannelDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.channel(tenantId, userId, id);
+  }
+
+  // ---------------------------------------------------------- the channels
+
+  @Post('channels')
+  /*
+   * branchFrom, so the guard checks the campus against the token's grants
+   * before a channel can be stood up in one this person does not work in. The
+   * composite foreign key refuses another school's campus outright; this
+   * refuses another campus of the same school, which is a permission question
+   * rather than a schema one.
+   */
+  @RequirePermission({
+    module: 'smart_lms',
+    level: 'W',
+    branchFrom: 'body',
+    branchKey: 'branchId',
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'createChatChannel',
+    summary: 'A conversation, with its roster, in one transaction',
+    description:
+      'One transaction because a channel holding a child and nobody from the school is ' +
+      'refused at commit: the adult and the child have to be written together, so a ' +
+      'roster is part of creating a channel rather than three requests afterwards. ' +
+      'Naming a moderator opens the channel and seats them in it; naming none leaves it ' +
+      'waiting for a teacher, carrying no messages. A guardian seat is refused unless ' +
+      'that person is one of the named child’s guardians.',
+  })
+  @ApiOkResponse({ type: ChatChannelDetail })
+  @ApiBadRequestResponse({ description: 'A seat or a kind the rules do not allow.' })
+  @ApiConflictResponse({
+    description:
+      'A second child in a one-to-one channel, a channel of children with no adult, or a ' +
+      'section that already has its group.',
+  })
+  create(@Body() body: CreateChatChannel, @Req() request: Request): Promise<ChatChannelDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.create(tenantId, userId, body);
+  }
+
+  @Post('channels/requests')
+  @RequirePermission({
+    module: 'smart_lms',
+    level: 'R',
+    branchFrom: 'body',
+    branchKey: 'branchId',
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'requestChatChannel',
+    summary: 'Ask the school for a group',
+    description:
+      'The pupils’ half of "requesting a moderator". Creates a named, visible, empty ' +
+      'channel waiting for a teacher, with the requester recorded as its creator - empty ' +
+      'deliberately, because a group of children with no member of staff in it is refused ' +
+      'at commit and an empty channel is not. It carries no messages until somebody from ' +
+      'the school accepts it, which is the point of the state rather than a limitation of it.',
+  })
+  @ApiOkResponse({ type: ChatChannelDetail })
+  request(@Body() body: RequestChatChannel, @Req() request: Request): Promise<ChatChannelDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.request(tenantId, userId, body);
+  }
+
+  @Post('channels/:id/moderator')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'nameChatModerator',
+    summary: 'A member of staff takes the conversation on',
+    description:
+      'Accepting a channel and being in it are one act: the moderator is seated in the ' +
+      'same transaction, because a channel answerable to somebody who is not in it is the ' +
+      'state "needs a teacher" exists to prevent. A channel waiting for a teacher opens ' +
+      'here; an archived one stays archived. A pupil named as moderator is refused by the ' +
+      'database, not by this handler.',
+  })
+  @ApiOkResponse({ type: ChatChannelDetail })
+  @ApiForbiddenResponse({ description: 'Not this person’s conversation to administer.' })
+  moderator(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NameChatModerator,
+    @Req() request: Request,
+  ): Promise<ChatChannelDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.nameModerator(tenantId, userId, id, body);
+  }
+
+  @Patch('channels/:id/members')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'updateChatRoster',
+    summary: 'Seats added and seats ended, together',
+    description:
+      'One request rather than two endpoints, for the case the schema was built around: ' +
+      'the group whose only teacher resigns. Removing them is refused while children are ' +
+      'still in the channel, so the replacement has to be named in the same breath - which ' +
+      'is what `add` and `remove` on one request means. A removal never deletes the row; ' +
+      'leaving sets a date, because who could read a message when it was sent is part of ' +
+      'the record. The refusal is recorded even though nothing was written.',
+  })
+  @ApiOkResponse({ type: ChatRosterResult })
+  @ApiConflictResponse({
+    description:
+      'The change would leave parents or pupils in the channel with nobody from the ' +
+      'school, or would unseat the member of staff accountable for it.',
+  })
+  roster(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateChatRoster,
+    @Req() request: Request,
+  ): Promise<ChatRosterResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.updateRoster(tenantId, userId, id, body);
+  }
+
+  @Post('channels/:id/archive')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'archiveChatChannel',
+    summary: 'Finish a conversation without ending its record',
+    description:
+      'There is no delete. An archived channel keeps every message, stays readable, and ' +
+      'still accepts a late sync from a phone that was offline when the term ended - ' +
+      'because a message queued on the 30th was really sent on the 30th.',
+  })
+  @ApiOkResponse({ type: ChatChannelDetail })
+  archive(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatChannelDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.archive(tenantId, userId, id);
+  }
+
+  // ---------------------------------------------------------- the messages
+
+  @Get('channels/:id/messages')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getChatFeed',
+    summary: 'The thread, newest first',
+    description:
+      'Withdrawn messages are present as tombstones rather than missing - a thread with ' +
+      'holes in it reads as a thread somebody edited - and their text is omitted unless ' +
+      'this reader’s role holds the field grant for a withdrawn body. A message held for ' +
+      'quiet hours is visible to its author and to whoever is accountable for the channel, ' +
+      'and to nobody else: the sender needs to know it is queued, and the recipient’s ' +
+      'evening is the point of the hold. Paged by keyset on the order the feed is indexed ' +
+      'in, so a message arriving mid-scroll cannot make a page skip or repeat one.',
+  })
+  @ApiOkResponse({ type: ChatFeed })
+  @ApiNotFoundResponse({ description: 'No such channel, or not this person’s to read.' })
+  feed(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ChatFeedQuery,
+    @Req() request: Request,
+  ): Promise<ChatFeed> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.feed(tenantId, userId, id, query);
+  }
+
+  @Post('channels/:id/messages')
+  /*
+   * R, and the long reason is at the head of this class. In short: the seat on
+   * the channel is the authority to post, the database holds it, and requiring
+   * W here would silence every parent and pupil in the product.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'postChatMessage',
+    summary: 'A send, from a device that may have been offline for days',
+    description:
+      'Idempotent on the key the handset minted: the same send arriving four times ' +
+      'because the phone never saw our reply is one row and one message, and the caller is ' +
+      'told which it was so it can clear its queue honestly rather than on a 200. Outside ' +
+      'the school’s waking hours a message to a channel a child or a parent can read is ' +
+      'accepted and held until morning - a column, so the decision survives a restart - ' +
+      'and the sender is told. Whether this person may post here at all is the database’s ' +
+      'answer: a stranger, an observer and a channel nobody has accepted are refused on ' +
+      'the table itself.',
+  })
+  @ApiOkResponse({ type: ChatSendResult })
+  @ApiForbiddenResponse({
+    description: 'Not in this conversation, or an observer in it - a guardian reads, and does not post.',
+  })
+  @ApiConflictResponse({
+    description:
+      'The channel is still waiting for a teacher, or the idempotency key already belongs ' +
+      'to a message in another conversation.',
+  })
+  send(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: PostChatMessage,
+    @Req() request: Request,
+  ): Promise<ChatSendResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.send(tenantId, userId, id, body);
+  }
+
+  @Post('channels/:id/read')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'markChatRead',
+    summary: 'How far this person has read',
+    description:
+      'Recorded like every other mutation, and the record earns its noise: "was the parent ' +
+      'ever shown this message" is a question a school is asked, and a watermark with no ' +
+      'history answers only where they are now.',
+  })
+  @ApiOkResponse({ type: ChatReadResult })
+  @ApiNotFoundResponse({ description: 'Not in this conversation, or that message is not in it.' })
+  read(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: MarkChatRead,
+    @Req() request: Request,
+  ): Promise<ChatReadResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.markRead(tenantId, userId, id, body.messageId);
+  }
+
+  @Get('channels/:id/withdrawn')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listWithdrawnChatMessages',
+    summary: 'What has been taken back in this conversation',
+    description:
+      'The moderation review list, and the reason a withdrawal keeps its body: a school ' +
+      'answering a complaint six months later cannot be told the message is gone. A role ' +
+      'whose mask hides a withdrawn body still sees the tombstones, the reasons and who ' +
+      'acted - most of what a review needs - and not the text.',
+  })
+  @ApiOkResponse({ type: ChatWithdrawnList })
+  withdrawn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatWithdrawnList> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.withdrawn(tenantId, userId, id);
+  }
+
+  @Post('messages/:id/withdraw')
+  /*
+   * R, because withdrawing one's own message is not moderation - a parent who
+   * posted the wrong child's name should be able to take it back. Withdrawing
+   * somebody else's requires moderating the channel, which requires W, and the
+   * service checks both. Neither is a role name.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'withdrawChatMessage',
+    summary: 'Take a message back, without taking it away',
+    description:
+      'The body is never touched. A reason, who did it and when are a tombstone beside an ' +
+      'intact message, and the text stays readable to a role holding the field grant for ' +
+      'it - because "the sender deleted it" is not an answer to a safeguarding complaint, ' +
+      'and a hard delete would make the person being complained about the one who decides ' +
+      'what the evidence is. One-way: there is no reinstating, and no editing at all - a ' +
+      'correction is a second message. Your own, or any message in a channel you moderate; ' +
+      'a refused attempt is recorded.',
+  })
+  @ApiOkResponse({ type: ChatMessageRecord })
+  @ApiForbiddenResponse({ description: 'Neither the author nor moderating this conversation.' })
+  @ApiConflictResponse({ description: 'Already withdrawn. A withdrawal is one-way.' })
+  withdraw(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: WithdrawChatMessage,
+    @Req() request: Request,
+  ): Promise<ChatMessageRecord> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.withdraw(tenantId, userId, id, body.reason);
+  }
+
+  /** The two things every handler needs, refused in one place rather than twelve. */
+  private caller(request: Request): { tenantId: string; userId: string } {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const context = currentContext();
+    if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+
+    return { tenantId: context.tenantId, userId: claims.sub };
+  }
+}

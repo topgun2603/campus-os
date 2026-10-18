@@ -1,25 +1,43 @@
 import { useState } from 'react';
+import { CalendarCheck, TriangleAlert } from 'lucide-react';
 import {
   Button,
-  DataRow,
-  InkPanel,
-  KpiCard,
   LoadingLabel,
-  ModuleTile,
   Pill,
   Screen,
   SkeletonKpi,
   SkeletonRow,
 } from './components/index.js';
 import type { ScreenStatus } from './components/index.js';
+import {
+  Badge,
+  CellStack,
+  InkPanel,
+  StatTile,
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+  TableWrapper,
+} from './ui/index.js';
 
 /**
  * Every component, on one page, with the design system's own examples.
  *
  * Not a test - a place to look at them together, which is the only way to
- * notice that two things meant to sit side by side do not. It replaces the
- * placeholder in the shell until the real screens arrive with S1-WEB-05 and
- * S1-WEB-06.
+ * notice that two things meant to sit side by side do not.
+ *
+ * S1-WEB-30 moved the dashboard, the roster, the register, admissions and
+ * roles onto `src/ui`, and with them the four components in the old family
+ * that nothing rendered any more: the KPI card and the data row are the stat
+ * tile and the table now, the ink panel moved into the layer whole because
+ * the AI footer on it is a product rule rather than a style, and the module
+ * tile is gone with no replacement - it was a shape only this page ever drew.
+ *
+ * The button and the pill below are still the hand-rolled ones, because eight
+ * screens outside that item still render them. They go the day the last of
+ * those converts, and this page is where you will notice if two families are
+ * alive again.
  */
 export function Gallery() {
   return (
@@ -52,85 +70,83 @@ export function Gallery() {
         </div>
       </Section>
 
-      <Section label="Module tiles · quick action">
+      <Section label="Stat tiles · one number, with its denominator">
         <div className="gallery-grid">
-          <ModuleTile title="Admissions" sub="42 open" tone="academics" />
-          <ModuleTile title="Exam Studio" sub="Due Fri" tone="exams" />
-          <ModuleTile title="Fee run" sub="₹1.26 Cr" tone="finance" />
-          <ModuleTile title="Timetable" sub="4 subs" tone="operations" />
-        </div>
-        <Note>
-          Two-letter marks instead of icons — an ERP has forty-odd modules and no icon set survives
-          that honestly. The mark is derived from the title, so nobody invents a second one for the
-          same module.
-        </Note>
-      </Section>
-
-      <Section label="KPI cards">
-        <div className="gallery-grid">
-          <KpiCard
+          <StatTile
             label="Attendance today"
             value="94.2%"
             delta="+1.8%"
-            deltaTone="good"
+            deltaTone="up"
             note="1,735 of 1,842 present"
+            icon={<CalendarCheck />}
+            tint="academics"
           />
-          <KpiCard
+          <StatTile
             label="At-risk students"
             value="14"
             delta="-2"
-            deltaTone="good"
+            deltaTone="up"
             note="AI flagged, teacher review"
+            icon={<TriangleAlert />}
+            tint="danger"
           />
         </div>
         <Note>
-          Every KPI carries a denominator or a comparison. A number alone is not a metric, so the
-          note is a required property rather than an optional one — and the tone of the delta is
-          given rather than inferred, because “−2 at-risk students” is good news.
+          Every number carries a denominator or a comparison. A number alone is not a metric — and
+          the tone of the delta is given rather than inferred, because “−2 at-risk students” is good
+          news. The corner wash is deliberately not a sparkline: a line drawn from nothing reads as a
+          trend, and inventing a trend is the one thing these screens forbid.
         </Note>
       </Section>
 
       <Section label="Data rows · click-through list">
-        <div className="gallery-list">
-          <DataRow
-            title="Aarav Khanna · 9-B"
-            meta="Maths mastery down 22%"
-            status={<Pill tone="highRisk">High</Pill>}
-          />
-          <DataRow
-            title="Rohan Verma · 8-C"
-            meta="Low LMS engagement"
-            status={<Pill tone="pending">Medium</Pill>}
-          />
-          <DataRow
-            title="Meera Nair · 10-A"
-            meta="Late submissions rising"
-            status={<Pill tone="skipped">Watch</Pill>}
-          />
-        </div>
+        <TableWrapper>
+          <Table>
+            <TableBody>
+              {[
+                { name: 'Aarav Khanna', form: '9-B', why: 'Maths mastery down 22%', tone: 'highRisk' as const, word: 'High' },
+                { name: 'Rohan Verma', form: '8-C', why: 'Low LMS engagement', tone: 'pending' as const, word: 'Medium' },
+                { name: 'Meera Nair', form: '10-A', why: 'Late submissions rising', tone: 'skipped' as const, word: 'Watch' },
+              ].map((row) => (
+                <TableRow
+                  key={row.name}
+                  className="h-[var(--ais-layout-touch-target)]"
+                  data-clickable="true"
+                >
+                  <TableCell>
+                    <CellStack title={`${row.name} · ${row.form}`} meta={row.why} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Badge tone={row.tone}>{row.word}</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableWrapper>
         <Note>
           The whole row is the hit target, 44px minimum — a row where only the name is clickable is
-          a row that misses on a phone, for somebody holding a register in the other hand.
+          a row that misses on a phone, for somebody holding a register in the other hand. No zebra
+          striping and one hairline between rows: this is where a school spends its day.
         </Note>
       </Section>
 
-      <Section label="Ink panels · live, AI or platform">
+      <Section label="Ink · live, AI or platform">
         <div className="gallery-grid">
           <InkPanel kind="live" title="Transport" action="Fleet map →">
-            <span className="ais-type-metric">18/21</span>{' '}
-            <span className="ais-type-meta">buses en route</span>
+            <span className="text-metric font-extrabold tracking-metric">18/21</span>{' '}
+            <span className="text-meta">buses en route</span>
           </InkPanel>
           <InkPanel kind="ai" title="Student insights">
-            <span className="ais-type-body">
+            <span className="text-body">
               Fourteen students flagged for review, each with the evidence behind the flag.
             </span>
           </InkPanel>
         </div>
         <Note>
           Ink marks the three things that are not ordinary records: live telemetry, AI output and
-          platform-side data. An AI panel always says so — the footer is on the component, not on
-          each screen, because a screen that forgets is a screen where a model appears to have
-          decided something.
+          platform-side data. An AI panel always says so, because a screen that forgets is a screen
+          where a model appears to have decided something.
         </Note>
       </Section>
 
@@ -146,11 +162,11 @@ export function Gallery() {
         </div>
         <LoadingLabel>Loading students</LoadingLabel>
         <Note>
-          A skeleton mirrors the final layout, so nothing shifts when the data lands — these are
-          built from the same classes as the KPI card and the data row, which is the only way the
-          two stay in agreement. The boxes are hidden from a screen reader and one polite line says
-          what is happening; six announced rectangles would describe the wait rather than report
-          it.
+          A skeleton mirrors the final layout, so nothing shifts when the data lands — the tile
+          skeleton carries the stat tile's own frame and icon square, and the table skeleton is
+          built from the same primitives the loaded table is, which is the only way the two stay in
+          agreement. The boxes are hidden from a screen reader and one polite line says what is
+          happening; six announced rectangles would describe the wait rather than report it.
         </Note>
       </Section>
 
@@ -255,10 +271,19 @@ function StateSwitcher() {
           </div>
         }
       >
-        <div className="gallery-list">
-          <DataRow title="Aarav Khanna · 9-B" meta="Present today" />
-          <DataRow title="Meera Nair · 9-B" meta="Present today" />
-        </div>
+        <TableWrapper>
+          <Table>
+            <TableBody>
+              {['Aarav Khanna', 'Meera Nair'].map((name) => (
+                <TableRow key={name} className="h-[var(--ais-layout-touch-target)]">
+                  <TableCell>
+                    <CellStack title={`${name} · 9-B`} meta="Present today" />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableWrapper>
       </Screen>
     </div>
   );

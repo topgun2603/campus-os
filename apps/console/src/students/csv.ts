@@ -58,7 +58,7 @@ function separatorOf(line: string): string {
 export function parseDelimited(text: string): Sheet {
   // A BOM from Excel, which otherwise becomes part of the first header's name
   // and makes "Admission No" fail to match itself.
-  const source = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const source = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const firstLine = source.slice(0, source.indexOf('\n') === -1 ? undefined : source.indexOf('\n'));
   const sep = separatorOf(firstLine);
 

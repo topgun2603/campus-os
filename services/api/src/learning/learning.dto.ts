@@ -1,0 +1,963 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+/*
+ * Every class in this file is named with a word the rest of the contract does
+ * not use - Content, Lesson, Course, Playlist, Playback, Checkpoint, Progress.
+ * That is not style. @nestjs/swagger keys components.schemas by class name, so
+ * two DTOs called `ImportResult` in two modules silently collapse into one
+ * schema and the generated client hands half its callers the wrong shape. That
+ * exact collision shipped in this repository, between a student import and a
+ * settlement, which is why the names here were checked against the whole of
+ * contracts/openapi.json before being written.
+ */
+
+/** The five kinds the library's cards actually show, as 0034 constrains them. */
+export const CONTENT_KINDS = ['video', 'notes', 'question_bank', 'pack', 'checkpoint'] as const;
+export const CONTENT_ORIGINS = ['staff', 'student', 'ai', 'vendor'] as const;
+export const CONTENT_VISIBILITIES = ['school', 'network', 'premium'] as const;
+export const SCHOOL_REVIEW_STATES = ['pending', 'approved', 'rejected'] as const;
+export const NETWORK_REVIEW_STATES = ['not_submitted', 'pending', 'approved', 'rejected'] as const;
+export const COURSE_STATUSES = ['draft', 'published', 'archived'] as const;
+export const ENROLMENT_SOURCES = ['section', 'manual', 'self'] as const;
+export const CUE_SOURCES = ['asr', 'human'] as const;
+
+// ------------------------------------------------------------------ the library
+
+export class CreateContentItem {
+  @ApiProperty({ enum: CONTENT_KINDS })
+  @IsIn(CONTENT_KINDS)
+  kind!: (typeof CONTENT_KINDS)[number];
+
+  @ApiProperty({ example: 'Quadratics · completing the square' })
+  @IsString()
+  @MaxLength(200)
+  title!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The campus this belongs to. Omitted means the school: 0034 uses a null branch for ' +
+      'content shared across every campus, the same convention role_grant.branch_id uses.',
+  })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'What year group this is pitched at.' })
+  @IsOptional()
+  @IsUUID()
+  classId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @ApiPropertyOptional({
+    enum: CONTENT_ORIGINS,
+    default: 'staff',
+    description:
+      'What kind of thing made this. Declared rather than inferred from the uploader, ' +
+      'because the one the model wrote is the one that must never reach a child ' +
+      'unreviewed - and it starts pending whatever this says.',
+  })
+  @IsOptional()
+  @IsIn(CONTENT_ORIGINS)
+  origin?: (typeof CONTENT_ORIGINS)[number];
+
+  @ApiPropertyOptional({
+    default: 'en',
+    example: 'hi',
+    description: 'BCP 47, lower case. English and Hindi at launch.',
+  })
+  @IsOptional()
+  @Matches(/^[a-z]{2}(-[a-z0-9]{2,8})*$/, {
+    message: 'language must be a lower-case BCP 47 tag, such as en or hi-in',
+  })
+  language?: string;
+
+  @ApiPropertyOptional({
+    example: 842,
+    description:
+      'The length of the media, in seconds. Required for a video and refused for anything ' +
+      'else: without it the player cannot draw a progress bar and there is nothing for the ' +
+      'high-water mark to clamp against, and a page of notes with a length in seconds is a ' +
+      'number some report will eventually average.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  durationSeconds?: number;
+}
+
+export class UpdateContentItem {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  classId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @ApiPropertyOptional({ example: 'hi' })
+  @IsOptional()
+  @Matches(/^[a-z]{2}(-[a-z0-9]{2,8})*$/)
+  language?: string;
+}
+
+export class ContentReviewDecision {
+  @ApiProperty({
+    enum: ['approve', 'reject'],
+    description:
+      'The named human act. 0034 refuses an approved row with no reviewer, so there is no ' +
+      'path from a model to approved content whatever a handler believes it is doing.',
+  })
+  @IsIn(['approve', 'reject'])
+  decision!: 'approve' | 'reject';
+
+  @ApiPropertyOptional({
+    example: 'Audio drops out from 6:10; refilm the worked example.',
+    description:
+      'Why. Required on a rejection - the teacher whose video was turned down gets told ' +
+      'why, and the database refuses a rejection without one.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+}
+
+export class ContentSummary {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: CONTENT_KINDS })
+  kind!: (typeof CONTENT_KINDS)[number];
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  description?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, description: 'Null means school-wide.' })
+  branchId?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  classId?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  subjectId?: string | null;
+
+  @ApiProperty({ enum: CONTENT_ORIGINS })
+  origin!: (typeof CONTENT_ORIGINS)[number];
+
+  @ApiPropertyOptional({ nullable: true, description: 'Whose byline, or null if they have left.' })
+  authorName?: string | null;
+
+  @ApiProperty()
+  language!: string;
+
+  @ApiProperty({ enum: CONTENT_VISIBILITIES })
+  visibility!: (typeof CONTENT_VISIBILITIES)[number];
+
+  @ApiProperty({ enum: SCHOOL_REVIEW_STATES })
+  schoolReviewState!: (typeof SCHOOL_REVIEW_STATES)[number];
+
+  @ApiProperty({ enum: NETWORK_REVIEW_STATES })
+  networkReviewState!: (typeof NETWORK_REVIEW_STATES)[number];
+
+  @ApiPropertyOptional({ nullable: true, example: 842 })
+  durationSeconds?: number | null;
+
+  @ApiProperty({
+    description:
+      'Whether an object has been uploaded. The key itself is never returned: it is ' +
+      'tenant-prefixed and opaque, and a client that held one would be a client that ' +
+      'could ask for it directly.',
+  })
+  hasMedia!: boolean;
+
+  @ApiProperty({ example: '2026-10-18T06:15:00.000Z' })
+  createdAt!: string;
+}
+
+export class ContentDetail extends ContentSummary {
+  @ApiPropertyOptional({ nullable: true, description: 'Who approved or turned this down.' })
+  reviewedByName?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  reviewedAt?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  reviewNote?: string | null;
+
+  @ApiProperty({
+    example: 0,
+    description: 'Transcript cues on file. Zero on a lesson nobody has captioned.',
+  })
+  cueCount!: number;
+
+  @ApiProperty({
+    example: 2,
+    description:
+      'How many playlists this sits in. Asked before anything is retired, because 0034 ' +
+      'refuses to delete content a course depends on.',
+  })
+  usedInCourses!: number;
+}
+
+export class ContentPage {
+  @ApiProperty({ type: [ContentSummary] })
+  items!: ContentSummary[];
+
+  @ApiProperty({ example: 1 })
+  page!: number;
+
+  @ApiProperty({ example: 50 })
+  pageSize!: number;
+
+  @ApiProperty({
+    example: 1840,
+    description: 'Within this caller’s campuses and filters, not the whole library.',
+  })
+  total!: number;
+}
+
+export class LibraryQuery {
+  @ApiPropertyOptional({ description: 'Free text over the title and description.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: CONTENT_KINDS, description: 'The library screen’s tabs.' })
+  @IsOptional()
+  @IsIn(CONTENT_KINDS)
+  kind?: (typeof CONTENT_KINDS)[number];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'One campus. School-wide content - the rows with no branch - is always included, ' +
+      'because content that belongs to the school belongs to each of its campuses.',
+  })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  classId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @ApiPropertyOptional({
+    enum: SCHOOL_REVIEW_STATES,
+    description: 'Set to pending for the administrator’s approval queue.',
+  })
+  @IsOptional()
+  @IsIn(SCHOOL_REVIEW_STATES)
+  reviewState?: (typeof SCHOOL_REVIEW_STATES)[number];
+
+  @ApiPropertyOptional({ example: 1, default: 1 })
+  @IsOptional()
+  // Query strings are text; without this the validator sees "2" and rejects it.
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ example: 50, default: 50, maximum: 200 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  pageSize?: number;
+}
+
+// --------------------------------------------------------------- the transcript
+
+export class TranscriptCueInput {
+  @ApiProperty({ example: 262000, description: 'Milliseconds from the start of the media.' })
+  @IsInt()
+  @Min(0)
+  startsAtMs!: number;
+
+  @ApiProperty({ example: 266500 })
+  @IsInt()
+  @Min(1)
+  endsAtMs!: number;
+
+  @ApiPropertyOptional({
+    example: 'Ms. Bhatia',
+    description: 'Where diarisation produced one. Absent on a pinned note.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  speaker?: string;
+
+  @ApiProperty({ example: 'So the discriminant tells you how many roots there are.' })
+  @IsString()
+  @MaxLength(2000)
+  body!: string;
+
+  @ApiProperty({
+    enum: CUE_SOURCES,
+    description:
+      'asr is the model, human is somebody who typed or corrected it. A machine cue must ' +
+      'carry a confidence, because the one place a model’s output lands in a tenant table ' +
+      'is the one place a reader should see how much to trust it.',
+  })
+  @IsIn(CUE_SOURCES)
+  source!: (typeof CUE_SOURCES)[number];
+
+  @ApiPropertyOptional({ example: 0.93, minimum: 0, maximum: 1 })
+  @IsOptional()
+  @Min(0)
+  @Max(1)
+  confidence?: number;
+}
+
+export class ReplaceTranscript {
+  @ApiProperty({
+    type: [TranscriptCueInput],
+    description:
+      'The whole transcript, not a patch. 0034 made these rows mutable on purpose: a ' +
+      'transcript is a machine’s best reading of a sound file and the sound file is the ' +
+      'thing of record, so a better model or a teacher correcting a word replaces it ' +
+      'wholesale. Sending an empty list removes the transcript.',
+  })
+  @IsArray()
+  // An hour of speech is roughly nine hundred cues; four thousand covers a
+  // long lecture and still bounds one request.
+  @ArrayMaxSize(4000)
+  @ValidateNested({ each: true })
+  @Type(() => TranscriptCueInput)
+  cues!: TranscriptCueInput[];
+
+  @ApiPropertyOptional({
+    example: 'whisper-large-v3',
+    description:
+      'What produced this, for the audit record. "Regenerated by" is the first question ' +
+      'when a search starts returning the wrong timecodes.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  producedBy?: string;
+}
+
+export class TranscriptCue {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 262000 })
+  startsAtMs!: number;
+
+  @ApiProperty({ example: 266500 })
+  endsAtMs!: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  speaker?: string | null;
+
+  @ApiProperty()
+  body!: string;
+
+  @ApiProperty({ enum: CUE_SOURCES })
+  source!: (typeof CUE_SOURCES)[number];
+
+  @ApiPropertyOptional({ nullable: true, example: 0.93 })
+  confidence?: number | null;
+}
+
+export class LessonTranscript {
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'The phrase these cues were matched against, or null for the whole transcript.',
+  })
+  query?: string | null;
+
+  @ApiProperty({
+    type: [TranscriptCue],
+    description: 'In timecode order, which is the order the player seeks through.',
+  })
+  cues!: TranscriptCue[];
+
+  @ApiProperty({
+    example: 412,
+    description:
+      'Cues on file, whatever the query matched. A search that returns nothing out of four ' +
+      'hundred is "nothing in this lesson matches"; out of zero it is "this lesson has no ' +
+      'transcript", and the empty state the design draws is different for each.',
+  })
+  totalCues!: number;
+}
+
+export class TranscriptSearchQuery {
+  @ApiPropertyOptional({
+    example: 'discriminant',
+    description:
+      'Search inside this lesson. Matched by the database’s own index over the cue bodies, ' +
+      'with the simple configuration 0034 chose - English stemming applied to Hindi ' +
+      'produces tokens that match nothing while looking like it worked.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+}
+
+// ----------------------------------------------------------------- the playback
+
+export class PlaybackGrant {
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiProperty({
+    example: '/v1/learning/media/eyJ0IjoiLi4uIn0.Zm9vYmFy',
+    description:
+      'Where to point a <video>. Relative, because the host a school reaches this API on is ' +
+      'the host its own console was served from and baking an absolute one in is how a ' +
+      'staging link ends up in production.',
+  })
+  url!: string;
+
+  @ApiProperty({
+    example: '2026-10-18T06:25:00.000Z',
+    description:
+      'After this the link is refused and a fresh one must be fetched. A player that gets a ' +
+      '403 mid-lesson should ask again rather than stop: ten minutes is short on purpose, ' +
+      'because a signed URL is not re-checked against permissions when it is redeemed.',
+  })
+  expiresAt!: string;
+
+  @ApiProperty({ example: 600 })
+  expiresInSeconds!: number;
+
+  @ApiProperty({ example: 'video/mp4' })
+  contentType!: string;
+
+  @ApiPropertyOptional({ nullable: true, example: 842 })
+  durationSeconds?: number | null;
+}
+
+// ------------------------------------------------------------------ the course
+
+export class CreateCourse {
+  @ApiProperty({ format: 'uuid', description: 'A course belongs to one campus.' })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiProperty({ example: 'Grade 10 Maths · Quadratics' })
+  @IsString()
+  @MaxLength(200)
+  title!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  summary?: string;
+
+  @ApiProperty({
+    example: '2026-27',
+    description:
+      'A course is a course in a year. Next July is a different set of children, and ' +
+      'reusing the row would rewrite the progress of the ones who already finished it.',
+  })
+  @Matches(/^\d{4}-\d{2}$/, { message: 'academicYear must look like 2026-27' })
+  academicYear!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Omitted for a course not tied to one class - a remedial track, a club.',
+  })
+  @IsOptional()
+  @IsUUID()
+  classId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+}
+
+export class PlaylistEntryInput {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  contentItemId!: string;
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Whether finishing the course requires finishing this.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isRequired?: boolean;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'The playlist’s "Locked" badge: you do not sit the checkpoint before watching the ' +
+      'lesson. A flag rather than a graph of prerequisites, because sequential is the only ' +
+      'gate the design shows.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  lockedUntilPreviousComplete?: boolean;
+}
+
+export class ReplacePlaylist {
+  @ApiProperty({
+    type: [PlaylistEntryInput],
+    description:
+      'The playlist in order, first to last. Positions are assigned from this order rather ' +
+      'than sent, so a reorder is a list and not arithmetic the client has to get right.',
+  })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => PlaylistEntryInput)
+  items!: PlaylistEntryInput[];
+}
+
+export class PlaylistEntry {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiProperty({ example: 1, description: 'One-based, and the order the player walks.' })
+  position!: number;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty({ enum: CONTENT_KINDS })
+  kind!: (typeof CONTENT_KINDS)[number];
+
+  @ApiPropertyOptional({ nullable: true, example: 842 })
+  durationSeconds?: number | null;
+
+  @ApiProperty()
+  isRequired!: boolean;
+
+  @ApiProperty()
+  lockedUntilPreviousComplete!: boolean;
+}
+
+export class CourseSummary {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  branchId!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  classId?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  subjectId?: string | null;
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  summary?: string | null;
+
+  @ApiProperty({ example: '2026-27' })
+  academicYear!: string;
+
+  @ApiProperty({ enum: COURSE_STATUSES })
+  status!: (typeof COURSE_STATUSES)[number];
+
+  @ApiPropertyOptional({ nullable: true })
+  publishedAt?: string | null;
+
+  @ApiProperty({ example: 4 })
+  itemCount!: number;
+
+  @ApiProperty({ example: 38 })
+  activeEnrolments!: number;
+}
+
+export class CourseDetail extends CourseSummary {
+  @ApiPropertyOptional({ nullable: true })
+  ownerName?: string | null;
+
+  @ApiProperty({ type: [PlaylistEntry] })
+  items!: PlaylistEntry[];
+}
+
+export class CoursePage {
+  @ApiProperty({ type: [CourseSummary] })
+  items!: CourseSummary[];
+
+  @ApiProperty({ example: 1 })
+  page!: number;
+
+  @ApiProperty({ example: 50 })
+  pageSize!: number;
+
+  @ApiProperty({ example: 12 })
+  total!: number;
+}
+
+export class CourseListQuery {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  classId?: string;
+
+  @ApiPropertyOptional({ example: '2026-27' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}$/)
+  academicYear?: string;
+
+  @ApiPropertyOptional({ enum: COURSE_STATUSES })
+  @IsOptional()
+  @IsIn(COURSE_STATUSES)
+  status?: (typeof COURSE_STATUSES)[number];
+
+  @ApiPropertyOptional({ example: 1, default: 1 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ example: 50, default: 50, maximum: 200 })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  pageSize?: number;
+}
+
+// --------------------------------------------------------------- the enrolment
+
+export class EnrolInCourse {
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Children to enrol by id. Give this or sectionId; both together is accepted and ' +
+      'de-duplicated, because "the whole class and these two from next door" is a real ' +
+      'thing a teacher does.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID('all', { each: true })
+  studentIds?: string[];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Every active child in one section, which is the "assign to 8-C" button.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sectionId?: string;
+
+  @ApiPropertyOptional({
+    enum: ENROLMENT_SOURCES,
+    default: 'section',
+    description:
+      'How they came to be enrolled. A course with forty section enrolments and no ' +
+      'self-enrolments is compulsory, and the reverse is one nobody was told to do.',
+  })
+  @IsOptional()
+  @IsIn(ENROLMENT_SOURCES)
+  source?: (typeof ENROLMENT_SOURCES)[number];
+}
+
+export class CourseEnrolmentResult {
+  @ApiProperty({ format: 'uuid' })
+  courseId!: string;
+
+  @ApiProperty({ example: 38, description: 'Children who were not enrolled and now are.' })
+  enrolled!: number;
+
+  @ApiProperty({
+    example: 2,
+    description:
+      'Children already on the course. One row per child per course, so the button pressed ' +
+      'twice on a bad connection lands here rather than duplicating anybody.',
+  })
+  alreadyEnrolled!: number;
+
+  @ApiProperty({
+    example: 1,
+    description:
+      'Withdrawn enrolments put back to active. The row is never deleted, so re-enrolling a ' +
+      'child who was taken off keeps the fact that they were on it before.',
+  })
+  reinstated!: number;
+}
+
+// ---------------------------------------------------------------- the progress
+
+export class ProgressPacket {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  studentId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  contentItemId!: string;
+
+  @ApiPropertyOptional({
+    example: 184000,
+    default: 0,
+    description:
+      'The furthest point reached, in milliseconds. A high-water mark: a packet from ' +
+      'earlier in the film than one already recorded cannot rewind a child, and a position ' +
+      'past the end of the media is clamped to it rather than refused.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  furthestPositionMs?: number;
+
+  @ApiPropertyOptional({
+    example: 201000,
+    default: 0,
+    description:
+      'Time actually spent, which is a different number and the one the dashboard reports. ' +
+      'It may exceed the media’s length: a child who watches the hard part three times has ' +
+      'spent that time. Accumulates - a device re-sending a smaller total is a device that ' +
+      'lost its local tally, not a child who un-watched a lesson.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  watchedMs?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether the lesson is finished. Once true it stays true: a stale packet from before ' +
+      'the end cannot un-complete it.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  completed?: boolean;
+
+  @ApiProperty({
+    example: '2026-10-17T19:40:00.000Z',
+    description:
+      'When the device says this happened. Recorded and never trusted - it is a phone’s ' +
+      'clock, nothing is ordered by it, and a child or a teacher disputing a record needs ' +
+      'to see what their own device claimed.',
+  })
+  @IsISO8601()
+  clientTs!: string;
+
+  @ApiProperty({
+    example: 'lesson-4b2-asha-2026-10-17T19:40',
+    description:
+      'What the device calls this packet. Stable across retries. It is not what prevents ' +
+      'the duplicate - one child, one lesson is one row whatever key arrives - it is what ' +
+      'tells "the same packet again" from "the child watched more" when somebody is ' +
+      'reading the trail during a dispute.',
+  })
+  @IsString()
+  @MaxLength(200)
+  idempotencyKey!: string;
+}
+
+export class SyncProgress {
+  @ApiProperty({
+    type: [ProgressPacket],
+    description:
+      'A queue drained in one request. One packet per child per lesson; the same pair twice ' +
+      'in one batch is refused, because which of the two is meant is the client’s question ' +
+      'and not ours.',
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => ProgressPacket)
+  packets!: ProgressPacket[];
+}
+
+export class ProgressRecord {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiProperty({ example: 184000, description: 'After clamping, which is what was stored.' })
+  furthestPositionMs!: number;
+
+  @ApiProperty({ example: 201000 })
+  watchedMs!: number;
+
+  @ApiProperty()
+  firstOpenedAt!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  completedAt?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 80 })
+  scorePercent?: number | null;
+
+  @ApiProperty({ example: 1 })
+  attempts!: number;
+}
+
+export class ProgressSyncResult {
+  @ApiProperty({
+    type: [ProgressRecord],
+    description:
+      'The row as it now stands, one per accepted packet, in the order sent. The stored ' +
+      'position is returned rather than echoed back, because the database clamps: a player ' +
+      'that reported a position past the end of the film needs to be told where it really ' +
+      'is instead of drawing 110% watched.',
+  })
+  records!: ProgressRecord[];
+
+  @ApiProperty({
+    example: 0,
+    description:
+      'Packets for children outside this caller’s reach. Dropped rather than refusing the ' +
+      'batch: a device draining a queue cannot fix a reach problem by retrying, and ' +
+      'rejecting the lot would lose the packets that were fine. The attempt is recorded.',
+  })
+  skipped!: number;
+}
+
+export class MarkCheckpoint {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  studentId!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'The checkpoint. Must be a content item of that kind.' })
+  @IsUUID()
+  contentItemId!: string;
+
+  @ApiProperty({
+    example: 80,
+    minimum: 0,
+    maximum: 100,
+    description:
+      'A percentage rather than a mark out of the paper’s total, because the total differs ' +
+      'per checkpoint and the only cross-checkpoint question anybody asks is how the child ' +
+      'did. The best attempt stands: a lower score than the one on file is kept as an ' +
+      'attempt and does not replace it.',
+  })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  scorePercent!: number;
+
+  @ApiProperty({ example: '2026-10-17T19:55:00.000Z' })
+  @IsISO8601()
+  clientTs!: string;
+
+  @ApiProperty({ example: 'checkpoint-4b2-asha-attempt-1' })
+  @IsString()
+  @MaxLength(200)
+  idempotencyKey!: string;
+}
+
+export class StudentCourseProgress {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({ example: 'Asha Menon' })
+  studentName!: string;
+
+  @ApiProperty({ enum: ['active', 'completed', 'withdrawn'] })
+  enrolmentStatus!: 'active' | 'completed' | 'withdrawn';
+
+  @ApiProperty({ example: 3, description: 'Required items with a completed progress row.' })
+  requiredComplete!: number;
+
+  @ApiProperty({ example: 4 })
+  requiredTotal!: number;
+
+  @ApiProperty({
+    example: 164000,
+    description: 'Time spent across every item in this playlist.',
+  })
+  watchedMs!: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'When the whole course was finished, or null. Computed from the join 0034 points at ' +
+      'rather than kept as a second copy: progress is keyed on the child and the lesson, ' +
+      'not on the enrolment, so completion is every required item being done.',
+  })
+  completedAt?: string | null;
+}
+
+export class CourseProgressReport {
+  @ApiProperty({ format: 'uuid' })
+  courseId!: string;
+
+  @ApiProperty({ example: 4 })
+  requiredTotal!: number;
+
+  @ApiProperty({
+    type: [StudentCourseProgress],
+    description: 'Only the children this caller reaches, which for a parent is their own.',
+  })
+  students!: StudentCourseProgress[];
+}

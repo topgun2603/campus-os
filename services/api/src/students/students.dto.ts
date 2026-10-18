@@ -97,19 +97,6 @@ export class ListStudentsQuery {
 export const STATUSES = ['enrolled', 'suspended', 'withdrawn', 'alumni'] as const;
 
 /**
- * A new student.
- *
- * `branchId` is required and `admissionNo` is the school's own format - ours to
- * keep unique within a school, theirs to decide the shape of. Neither is
- * defaulted: a student created on the wrong campus is a student the wrong
- * people can see, and an admission number we invented is a number that does not
- * match the register the office actually keeps.
- *
- * The two notes are accepted here and refused by the service for a role whose
- * field mask hides them. They are on the create DTO rather than left to a later
- * amend because an admission interview is exactly when a medical note is taken.
- */
-/**
  * One row of a spreadsheet, as loosely as a spreadsheet actually arrives.
  *
  * Deliberately not CreateStudent. That takes a branch id and a section id,
@@ -195,7 +182,15 @@ export class ImportStudents {
   dryRun?: boolean;
 }
 
-export class ImportProblem {
+/**
+ * Prefixed, because a DTO class name is the schema name in the contract.
+ *
+ * `ImportResult` was already taken by settlement recon, and two classes of that
+ * name collapse into one `#/components/schemas/ImportResult` - swagger warns
+ * and then picks one, so a generated client would hand the console a payout
+ * count where it expected a list of refused rows. The prefix is the whole fix.
+ */
+export class StudentImportProblem {
   @ApiProperty({ example: 14, description: 'The line in the file.' })
   line!: number;
 
@@ -206,11 +201,11 @@ export class ImportProblem {
   message!: string;
 }
 
-export class ImportResult {
+export class StudentImportResult {
   @ApiProperty({
     description:
       'Whether anything was written. False for a dry run, and false for a real import that ' +
-      'found a problem — the whole file is one transaction, because a spreadsheet that ' +
+      'found a problem - the whole file is one transaction, because a spreadsheet that ' +
       'half-imported is worse than one that did not: nobody can tell which half without ' +
       'reading the roster against the file.',
   })
@@ -219,10 +214,23 @@ export class ImportResult {
   @ApiProperty({ example: 412, description: 'Rows that would be, or were, created.' })
   created!: number;
 
-  @ApiProperty({ type: [ImportProblem] })
-  problems!: ImportProblem[];
+  @ApiProperty({ type: [StudentImportProblem] })
+  problems!: StudentImportProblem[];
 }
 
+/**
+ * A new student.
+ *
+ * `branchId` is required and `admissionNo` is the school's own format - ours to
+ * keep unique within a school, theirs to decide the shape of. Neither is
+ * defaulted: a student created on the wrong campus is a student the wrong
+ * people can see, and an admission number we invented is a number that does not
+ * match the register the office actually keeps.
+ *
+ * The two notes are accepted here and refused by the service for a role whose
+ * field mask hides them. They are on the create DTO rather than left to a later
+ * amend because an admission interview is exactly when a medical note is taken.
+ */
 export class CreateStudent {
   @ApiProperty({ format: 'uuid', description: 'The campus this student is admitted to.' })
   @IsUUID()

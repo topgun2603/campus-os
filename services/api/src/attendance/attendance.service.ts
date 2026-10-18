@@ -4,6 +4,8 @@ import { ScopeService } from '../authz/scope.service';
 import type {
   AttendanceBatchResult,
   AttendanceMarkResult,
+  DayRegister,
+  DayRegisterQuery,
   MarkedStudent,
   SubmitAttendanceBatch,
 } from './attendance.dto';
@@ -16,6 +18,9 @@ interface ResultRow {
   applied: boolean;
   inserted: boolean;
   changed: boolean;
+  /** Which half changed, so the audit trail can say. */
+  state_changed: boolean;
+  note_changed: boolean;
 }
 
 /**
@@ -50,58 +55,68 @@ export class AttendanceService {
   /**
    * The register as it stands, for one day.
    *
-   * This did not exist, and its absence was not obvious from the console: the
-   * screen loads a roster, marks everybody present by default, and had no way
-   * to ask what was actually recorded. So a teacher who marked three children
-   * absent on Monday, then opened the register again, was shown forty children
-   * present - and submitting would have overwritten the real marks with the
-   * default. A register you can write and cannot read is worse than one you
-   * cannot write.
+   * This did not exist, and its absence was not visible from the screen that
+   * needed it: the console loads a roster, draws everybody present by default,
+   * and had nothing to ask what was actually recorded. So a teacher who marked
+   * three children absent before lunch and opened the register again after it
+   * was shown forty present - and submitting would have written that over the
+   * real marks. A register that can be written and not read is worse than one
+   * that cannot be written.
    *
-   * Narrowed by the same scope as everything else: a class teacher gets their
-   * own sections, and a student outside their reach is simply not here.
+   * Only marks come back, never a roster. "Not marked" and "marked present"
+   * are different facts, and collapsing them here is the thing that produced
+   * the lie in the first place; the screen already knows the roll.
+   *
+   * Narrowed the same way every list is: to the school by row level security,
+   * and to the students this person reaches by their grants and guardianships.
+   * A day's register is bounded by the roll, so there is no page - the widest
+   * question anybody can ask is one school, one day.
    */
-  async forDay(
-    tenantId: string,
-    userId: string,
-    date: string,
-    sectionId?: string,
-  ): Promise<{ date: string; marks: MarkedStudent[] }> {
+  async forDay(tenantId: string, userId: string, query: DayRegisterQuery): Promise<DayRegister> {
     const scope = await this.scope.studentScope(tenantId, userId);
     const filter = this.scope.studentFilter(scope, userId, 's');
 
-    const params: unknown[] = [...filter.params, date];
-    const datePlace = `$${params.length}`;
-    let section = '';
-    if (sectionId) {
-      params.push(sectionId);
-      section = ` AND s.section_id = $${params.length}`;
-    }
+    const params: unknown[] = [...filter.params];
+    const p = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+
+    const date = p(query.date);
+    // Omitted means every student in reach, which is what the console asks for
+    // when no section is chosen. A section outside this person's reach narrows
+    // to nothing rather than widening anything: the filter still applies.
+    const section = query.sectionId ? ` AND s.section_id = ${p(query.sectionId)}` : '';
 
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const result = await client.query<{
         student_id: string;
-        state: string;
+        period_id: string | null;
+        state: MarkedStudent['state'];
         note: string | null;
-        source: string;
+        source: MarkedStudent['source'];
       }>(
-        `SELECT m.student_id, m.state, m.note, m.source
+        `SELECT m.student_id, m.period_id, m.state, m.note, m.source
            FROM attendance_mark m
            JOIN student s ON s.id = m.student_id
-          WHERE m.attendance_date = ${datePlace}
-            AND ${filter.sql}${section}`,
+          WHERE m.attendance_date = ${date}
+            AND ${filter.sql}${section}
+          -- Ordered by the database. A client that sorted its own copy would be
+          -- ordering whatever arrived rather than the register.
+          ORDER BY m.student_id, m.period_id NULLS FIRST`,
         params,
       );
       return result.rows;
     });
 
     return {
-      date,
-      marks: rows.map((r) => ({
-        studentId: r.student_id,
-        state: r.state,
-        note: r.note,
-        source: r.source,
+      date: query.date,
+      marks: rows.map((row) => ({
+        studentId: row.student_id,
+        periodId: row.period_id,
+        state: row.state,
+        note: row.note,
+        source: row.source,
       })),
     };
   }
@@ -153,14 +168,17 @@ export class AttendanceService {
     const clientTimes = p(body.marks.map((m) => m.clientTs));
     const keys = p(body.marks.map((m) => m.idempotencyKey));
     /*
-     * Absent stays absent, empty clears.
+     * A remark, or nothing at all.
      *
-     * `undefined` becomes NULL, which the upsert's coalesce reads as "leave
-     * the note alone" - so correcting a state does not wipe the reason. An
-     * empty string is a real value and overwrites, which is how a teacher
-     * deletes a remark they typed by mistake.
+     * NULL is "leave the remark alone", which the upsert's coalesce honours. A
+     * blank string becomes NULL rather than becoming an empty remark, so there
+     * is one representation of "no remark" in the column and no way for a
+     * submission to clear one. That second part is deliberate: a batch may have
+     * been sitting on a phone since this morning, and letting a blank field
+     * delete a remark typed since would be the same erasure the coalesce is
+     * there to prevent, just spelled differently.
      */
-    const notes = p(body.marks.map((m) => m.note ?? null));
+    const notes = p(body.marks.map((m) => m.note?.trim() || null));
 
     /*
      * One statement, and the shape of it is the point.
@@ -192,7 +210,7 @@ export class AttendanceService {
       -- whether anything actually changed. A second read after the write would
       -- answer neither, because it would see our own row.
       prior AS (
-        SELECT m.student_id, m.period_id, m.state
+        SELECT m.student_id, m.period_id, m.state, m.note
           FROM attendance_mark m
           JOIN incoming i
             ON i.student_id = m.student_id
@@ -213,17 +231,19 @@ export class AttendanceService {
               client_ts = excluded.client_ts,
               synced_at = now(),
               idempotency_key = excluded.idempotency_key,
-              -- coalesce, not assignment: a submission that carries no note
-              -- is correcting the state, and silently wiping the reason
-              -- somebody typed beside it would be the worse of the two
-              -- surprises. An empty string is how a note is cleared.
+              -- coalesce, not assignment. A submission that carries no remark
+              -- is correcting the state, and wiping the reason somebody typed
+              -- beside it would be the worse of the two surprises. Read from
+              -- the table rather than from the prior CTE on purpose: ON
+              -- CONFLICT sees the row as it is now, so a remark another request
+              -- committed a moment ago survives this one.
               note = coalesce(excluded.note, attendance_mark.note)
           -- The clause the schema's trigger hints at. Without it a bus feed
           -- syncing after a teacher raises, which is right for a mistake and
           -- wrong for a normal Tuesday.
           WHERE attendance_source_rank(excluded.source)
                 >= attendance_source_rank(attendance_mark.source)
-        RETURNING student_id, period_id, state
+        RETURNING student_id, period_id, state, note
       )
       SELECT a.student_id,
              a.period_id,
@@ -233,7 +253,23 @@ export class AttendanceService {
              -- trick: system columns cannot be retrieved from a partitioned
              -- table, and the prior mark answers the question more directly.
              (pr.student_id IS NULL) AS inserted,
-             coalesce(pr.student_id IS NULL OR pr.state IS DISTINCT FROM u.state, false) AS changed
+             -- Gated on the write having happened at all. A bus feed that was
+             -- outranked writes nothing, and comparing the mark on file against
+             -- the nothing it returned reads as a change - which is how an
+             -- ordinary Tuesday used to put "changed to present by bus" in the
+             -- audit trail of a mark the bus never touched.
+             (u.student_id IS NOT NULL
+              AND pr.student_id IS NOT NULL
+              AND pr.state IS DISTINCT FROM u.state) AS state_changed,
+             -- u.note is the remark after the coalesce, so this is the remark
+             -- that is now on the row against the one that was.
+             (u.student_id IS NOT NULL
+              AND pr.student_id IS NOT NULL
+              AND pr.note IS DISTINCT FROM u.note) AS note_changed,
+             (u.student_id IS NOT NULL
+              AND (pr.student_id IS NULL
+                   OR pr.state IS DISTINCT FROM u.state
+                   OR pr.note IS DISTINCT FROM u.note)) AS changed
         FROM allowed a
         LEFT JOIN upserted u
           ON u.student_id = a.student_id
@@ -264,13 +300,13 @@ export class AttendanceService {
 
         // A mark that changed is the disputable act, so it gets its own record
         // against the student a parent will ask about.
-        for (const row of rows.filter((r) => r.changed && !r.inserted)) {
+        for (const row of rows.filter((r) => r.state_changed || r.note_changed)) {
           audit({
             action: 'attendance.corrected',
             entityType: 'student',
             entityId: row.student_id,
             branchId: row.branch_id,
-            summary: `Attendance for ${body.date} changed to ${this.stateOf(body, row)} by ${source}`,
+            summary: this.correction(body, source, row),
           });
         }
 
@@ -349,6 +385,24 @@ export class AttendanceService {
       unchanged: results.filter((r) => r.outcome === 'unchanged').length,
       refused: results.filter((r) => r.outcome === 'refused').length,
     };
+  }
+
+  /**
+   * What a correction says it corrected.
+   *
+   * Which half changed, and never the remark itself. The audit trail is read
+   * through its own module by people the attendance field mask does not apply
+   * to, and a remark copied into a summary is a remark that has left the column
+   * whose permissions were written for it.
+   */
+  private correction(body: SubmitAttendanceBatch, source: string, row: ResultRow): string {
+    if (!row.state_changed) {
+      return `The remark on the attendance for ${body.date} was changed by ${source}`;
+    }
+    return (
+      `Attendance for ${body.date} changed to ${this.stateOf(body, row)} by ${source}` +
+      (row.note_changed ? '; the remark beside it was changed too' : '')
+    );
   }
 
   private stateOf(body: SubmitAttendanceBatch, row: ResultRow): string {

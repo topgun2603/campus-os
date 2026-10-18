@@ -36,7 +36,7 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { StudentsService } from './students.service';
 import {
   CreateStudent,
-  ImportResult,
+  StudentImportResult,
   ImportStudents,
   ListStudentsQuery,
   StudentAdmission,
@@ -56,21 +56,8 @@ import {
  */
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-/**
- * 5 MB, and the console shrinks before it ever gets here.
- *
- * It was 2 MB on the reasoning that a passport photograph is 40 KB, which is
- * true of a scanned one and not of anything else. A phone camera and an image
- * generator both routinely produce more, and the first real photograph anybody
- * tried was refused with "File too large" - reported by the form as "the
- * photograph did not upload", which gave the reader nothing to do next.
- *
- * The console now resizes to a long edge of 1200px before uploading, so this
- * is a backstop rather than the thing anybody meets. Raising it alone would
- * have moved the failure to the next larger file and made every roster slower
- * to paint, because these images are served to draw a 40px avatar.
- */
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+/** 2 MB. A passport photograph is 40 KB; this is room for a phone camera. */
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 @ApiTags('students')
 @Controller({ path: 'students', version: '1' })
@@ -119,8 +106,8 @@ export class StudentsController {
     summary: 'The application this child came from',
     description:
       'The other end of the join enrolment writes. `null` for a child who never had an ' +
-      'application \u2014 a school arriving with a roll already, a direct admission, a ' +
-      'spreadsheet import \u2014 which is an ordinary state and not a missing record, so it ' +
+      'application — a school arriving with a roll already, a direct admission, a ' +
+      'spreadsheet import — which is an ordinary state and not a missing record, so it ' +
       'is 200 with a null body rather than a 404. A 404 here means no such student.\n\n' +
       'Its own resource rather than a field on the student record, because that record is ' +
       'deliberately the list row plus its withheld fields and nothing else, so the two mask ' +
@@ -185,16 +172,19 @@ export class StudentsController {
     operationId: 'importStudents',
     summary: 'A spreadsheet of students, all of it or none of it',
     description:
-      'Rows carry campus, class and section by name, because that is what a school’s own ' +
+      "Rows carry campus, class and section by name, because that is what a school's own " +
       'export holds. With dryRun the same work runs and is rolled back, so a preview is the ' +
       'real validation rather than a second implementation of it that can drift. Any problem ' +
       'anywhere rolls the whole file back and every problem is returned at once: a ' +
       'half-imported spreadsheet cannot be told from a whole one without reading the roster ' +
       'against the file.',
   })
-  @ApiOkResponse({ type: ImportResult })
+  @ApiOkResponse({ type: StudentImportResult })
   @ApiForbiddenResponse({ description: 'No write access, or a field the caller may not write.' })
-  importStudents(@Body() body: ImportStudents, @Req() request: Request): Promise<ImportResult> {
+  importStudents(
+    @Body() body: ImportStudents,
+    @Req() request: Request,
+  ): Promise<StudentImportResult> {
     const { tenantId, userId } = this.caller(request);
     return this.students.importStudents(tenantId, userId, body.rows, body.dryRun ?? false);
   }

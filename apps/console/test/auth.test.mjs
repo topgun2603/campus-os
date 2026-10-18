@@ -187,7 +187,52 @@ test('the school, the email and the password are all asked for', async () => {
 });
 
 test('a code to a mobile is offered, because many staff have no email', async () => {
-  assert.match(render(), /Sign in with a code instead/);
+  // S1-WEB-31 moved it from a text link under the form to one of two choices
+  // made before anything is typed. Half the staff of an Indian school have no
+  // school email address, and their way in was the small print beneath the
+  // way in that is not theirs.
+  const html = render();
+  assert.match(html, /With a code on my phone/);
+  assert.match(html, /With a password/);
+  assert.match(html, /aria-pressed="true"[^>]*>With a password/);
+  assert.match(html, /aria-pressed="false"[^>]*>With a code on my phone/);
+});
+
+test('the last school signed into here is filled in, and nothing else is', async () => {
+  // The field a teacher is least likely to know by heart, and not a secret:
+  // it is in the address bar. The password is never prefilled and the slug is
+  // a convenience rather than a source of truth - it is still sent with every
+  // request and still the thing the server resolves.
+  reset();
+  session.setSession({ accessToken: 'a', expiresIn: 900, tenantSlug: 'greenwood-public' }, 'r');
+  assert.match(render(), /value="greenwood-public"/);
+  reset();
+  assert.ok(!render().includes('value="greenwood-public"'));
+});
+
+test('the screen says what this is before the form asks for anything', async () => {
+  // The whole reason for the item: it is the only screen anybody meets before
+  // somebody has explained anything to them, and it used to say nothing about
+  // what it was or whose it was.
+  const html = render();
+  assert.match(html, /AI School/);
+  assert.match(html, /School console/);
+  assert.match(html, /Nothing happens unseen/);
+  // The product's own rule, said to the school rather than only kept.
+  assert.match(html, /AI suggests; a person decides/);
+});
+
+test('where to go when the password is gone, which is not to us', async () => {
+  // Multi-tenant: we cannot reset a password for a school's staff and should
+  // not imply we can. Sending them to the office is the action that works.
+  assert.match(render(), /Your school office can reset it/);
+});
+
+test('nothing claims the device is offline when nothing says it is', async () => {
+  // `navigator.onLine === false`, not `!navigator.onLine`. A renderer with no
+  // browser behind it has a navigator with no onLine at all, and the negation
+  // would put a standing offline notice on a perfectly connected screen.
+  assert.ok(!render().includes('This device has no connection'));
 });
 
 test('the SSO buttons are present and disabled rather than hidden', async () => {
@@ -226,6 +271,98 @@ test('the whole screen changes language, not just its title', async () => {
   assert.match(hindi, /साइन इन करें/);
   assert.match(hindi, /पासवर्ड/);
   assert.ok(!hindi.includes('Password'));
+});
+
+// ----------------------------------------------------- what each answer means
+
+/*
+ * The failure path, one status at a time.
+ *
+ * This is the half of sign-in that is impossible to see in a screenshot and
+ * easy to get wrong: five different facts arrive as numbers, and before
+ * S1-WEB-31 three of them came out as "that school, email and password do not
+ * go together" - including the two that were nobody's mistake.
+ */
+const { outcomeFor } = await import('../dist-test/auth/outcome.js');
+const en = stringsFor('en');
+
+test('a wrong password, an unreachable API and our own fault are three sentences', async () => {
+  const wrong = outcomeFor('password', 401, en);
+  const ours = outcomeFor('password', 500, en);
+  assert.equal(wrong.text, en.signIn.wrongDetails);
+  assert.equal(ours.text, en.signIn.ourFault);
+  assert.notEqual(wrong.text, ours.text);
+  // The third is the fetch that never returned a status at all, and it is the
+  // screen's own message rather than one of these.
+  assert.notEqual(en.signIn.unreachable, wrong.text);
+  assert.notEqual(en.signIn.unreachable, ours.text);
+});
+
+test('a 500 never tells somebody their password is wrong', async () => {
+  // Ten of those is a fifteen-minute lock for a fault that was never theirs.
+  for (const step of ['password', 'verify']) {
+    for (const status of [500, 502, 503]) {
+      assert.equal(outcomeFor(step, status, en).text, en.signIn.ourFault);
+    }
+  }
+});
+
+test('an unknown school answers exactly as a known one does on the code path', async () => {
+  // The rule the whole endpoint is shaped around. An unknown school is a 401
+  // here, and reporting it would turn the login box into a way to ask which
+  // schools are on the platform - so it has to be indistinguishable from the
+  // 202 a real school gets.
+  assert.deepEqual(outcomeFor('request', 401, en), outcomeFor('request', 202, en));
+  assert.equal(outcomeFor('request', 401, en).kind, 'sent');
+  // And the person who mistyped it is left something to do, shown to everybody
+  // so that it cannot itself become the difference.
+  assert.match(en.signIn.codeLate, /Check the school name/);
+});
+
+test('a throttled number is told to wait rather than told nothing', async () => {
+  // The one refusal worth telling the truth about: codes are counted per
+  // number whether or not the number belongs to anybody, so it gives nothing
+  // away - and the screen used to say "sent, valid for five minutes" to
+  // somebody no code was ever going to reach.
+  const out = outcomeFor('request', 429, en);
+  assert.equal(out.kind, 'problem');
+  assert.equal(out.text, en.signIn.tooManyCodes);
+  assert.notEqual(out.kind, 'sent');
+});
+
+test('a login that works and opens nothing is a refusal, not a wrong password', async () => {
+  // The no-permission state, which on this screen can only take this shape.
+  for (const step of ['password', 'request', 'verify']) {
+    const out = outcomeFor(step, 403, en);
+    assert.equal(out.tone, 'noPermission');
+    assert.equal(out.text, en.signIn.noAccess);
+  }
+  assert.match(en.signIn.noAccess, /Ask your school office/);
+});
+
+test('a wrong code is about the code, not about everything already accepted', async () => {
+  assert.equal(outcomeFor('verify', 401, en).text, en.signIn.wrongCode);
+  assert.notEqual(outcomeFor('verify', 401, en).text, en.signIn.wrongDetails);
+  assert.equal(outcomeFor('password', 200, en).kind, 'in');
+  assert.equal(outcomeFor('verify', 200, en).kind, 'in');
+});
+
+test('every message on the failure path survives translation', async () => {
+  // A status that renders an English sentence to a Hindi reader is the same
+  // bug as a missing key, and it hides in the half of the screen nobody looks
+  // at twice.
+  const hi = stringsFor('hi');
+  for (const step of ['password', 'request', 'verify']) {
+    for (const status of [200, 202, 401, 403, 429, 500]) {
+      const a = outcomeFor(step, status, en);
+      const b = outcomeFor(step, status, hi);
+      assert.equal(a.kind, b.kind, `${step} ${status} changed shape between languages`);
+      if (a.kind === 'problem') {
+        assert.equal(a.tone, b.tone);
+        assert.notEqual(a.text, b.text, `${step} ${status} is English in Hindi`);
+      }
+    }
+  }
 });
 
 // ------------------------------------------------------------- the strings

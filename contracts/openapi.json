@@ -443,7 +443,7 @@
             "type": "string"
           },
           "studentId": {
-            "description": "The student this application became, once it is enrolled. Null at every earlier stage — the constraint in 0013 keeps those two facts from disagreeing.",
+            "description": "The student this application became, once it is enrolled. Null at every earlier stage — the CHECK in 0013 keeps those two facts from disagreeing.",
             "format": "uuid",
             "nullable": true,
             "type": "string"
@@ -659,8 +659,8 @@
             "type": "string"
           },
           "note": {
-            "description": "Why the mark is what it is, in the teacher's words. Absent leaves whatever note the row already had, so a correction to the state alone does not silently erase the reason somebody typed beside it. An empty string clears it.",
-            "example": "Sick — parent telephoned",
+            "description": "Why the mark is what it is, in the teacher's words - the sentence a parent rings about. Omit it to leave whatever remark the mark already carries: a correction to the state alone must not erase a reason somebody typed since, and a batch that has been queued on a phone since this morning is exactly the submission that would otherwise do it. Blank is read as omitted for the same reason, so this endpoint cannot delete a remark.",
+            "example": "Left at noon, dentist",
             "maxLength": 280,
             "type": "string"
           },
@@ -693,7 +693,7 @@
       "AttendanceMarkResult": {
         "properties": {
           "outcome": {
-            "description": "created: there was no mark. updated: there was one and it changed. unchanged: the same mark arrived again, which is what a replay is. refused: a lower-ranked source did not overrule a higher one - normal for a bus feed, not an error.",
+            "description": "created: there was no mark. updated: there was one and its state or its remark changed. unchanged: the same mark arrived again, which is what a replay is. refused: a lower-ranked source did not overrule a higher one - normal for a bus feed, not an error.",
             "enum": [
               "created",
               "updated",
@@ -1116,6 +1116,477 @@
         ],
         "type": "object"
       },
+      "ChatChannelDetail": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "section",
+              "group",
+              "announcement"
+            ],
+            "type": "string"
+          },
+          "lastMessageAt": {
+            "description": "When the last deliverable message landed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "members": {
+            "description": "The roster, including seats that have ended.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberSummary"
+            },
+            "type": "array"
+          },
+          "moderatorUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "myRole": {
+            "description": "This reader’s own seat, or null when they are watching over it rather than in it.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "pending_moderator is a channel somebody asked for and no teacher has accepted. It is visible, and it carries no messages.",
+            "enum": [
+              "pending_moderator",
+              "open",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "topic": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unreadCount": {
+            "description": "Messages after this reader’s watermark, counted the way the feed is ordered rather than by id - a badge that disagrees with the list under it is worse than no badge.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "branchId",
+          "name",
+          "status",
+          "unreadCount",
+          "members"
+        ],
+        "type": "object"
+      },
+      "ChatChannelList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChatChannelSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ChatChannelSummary": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "section",
+              "group",
+              "announcement"
+            ],
+            "type": "string"
+          },
+          "lastMessageAt": {
+            "description": "When the last deliverable message landed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "moderatorUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "myRole": {
+            "description": "This reader’s own seat, or null when they are watching over it rather than in it.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "pending_moderator is a channel somebody asked for and no teacher has accepted. It is visible, and it carries no messages.",
+            "enum": [
+              "pending_moderator",
+              "open",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "topic": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unreadCount": {
+            "description": "Messages after this reader’s watermark, counted the way the feed is ordered rather than by id - a badge that disagrees with the list under it is worse than no badge.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "branchId",
+          "name",
+          "status",
+          "unreadCount"
+        ],
+        "type": "object"
+      },
+      "ChatFeed": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messages": {
+            "description": "Newest first. Withdrawn messages are here as tombstones rather than missing: a thread with holes in it reads as a thread somebody edited.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageRecord"
+            },
+            "type": "array"
+          },
+          "nextBefore": {
+            "description": "Pass as `before` for the next page back, or null at the beginning of the thread.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "withheldFields": {
+            "description": "What this reader’s role may not see on these messages - `withdrawnBody` when withdrawn bodies are masked for them. An absent key and an empty value are different facts, and a screen should be able to say which.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channelId",
+          "messages",
+          "withheldFields"
+        ],
+        "type": "object"
+      },
+      "ChatMemberInput": {
+        "properties": {
+          "memberRole": {
+            "default": "member",
+            "description": "observer is the seat a guardian takes in their child’s thread with a teacher: they read it and may not write in it, which a trigger on the message enforces rather than a handler. moderator is the staff seat accountable for the channel.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "type": "string"
+          },
+          "onBehalfOfStudentId": {
+            "description": "The child this seat is about - themselves for a pupil, their child for a guardian, and absent for staff. It is what makes \"every channel that concerns this child\" a query, which is the first thing asked when a complaint arrives.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "partyKind": {
+            "description": "Who this is to the school: somebody it employs, a pupil, or a pupil’s guardian. The safeguarding rules are written in terms of this, so it is the most consequential field on the request. A guardian seat is checked against the child’s guardians and refused if it is not one of them. A staff seat and a pupil seat are declarations: there is no row anywhere in this schema joining a pupil to a login, so the database cannot be shown that a given account is a child.",
+            "enum": [
+              "staff",
+              "student",
+              "guardian"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "partyKind"
+        ],
+        "type": "object"
+      },
+      "ChatMemberSummary": {
+        "properties": {
+          "joinedAt": {
+            "type": "string"
+          },
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "leftAt": {
+            "description": "When their seat ended, or null while they are in it. The row is never deleted.",
+            "nullable": true,
+            "type": "string"
+          },
+          "memberRole": {
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "type": "string"
+          },
+          "onBehalfOfStudentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "partyKind": {
+            "enum": [
+              "staff",
+              "student",
+              "guardian"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "partyKind",
+          "memberRole",
+          "joinedAt"
+        ],
+        "type": "object"
+      },
+      "ChatMessageRecord": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "authorLabel": {
+            "description": "What the author was called when they sent it. Kept beside the id, not instead of it: \"message from 4f3a-…\" is not something a safeguarding panel can work with.",
+            "type": "string"
+          },
+          "authorUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "body": {
+            "description": "The text. Absent - the key is not there at all - on a withdrawn message, unless this reader’s role holds the field grant for a withdrawn body. The body is never removed from the record; what varies is who may read it. See withheldFields on the page.",
+            "type": "string"
+          },
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "clientTs": {
+            "description": "The device’s claim about when it was written.",
+            "type": "string"
+          },
+          "deliverAfter": {
+            "description": "Not before this, when the message is held for quiet hours. Null once it is deliverable, which is a read-time question rather than a job: the hold is a column, so it survives a restart and needs nobody to release it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "held": {
+            "description": "Still held. Only the author and the people accountable for the channel see a held message, so the sender can be shown that it will go out in the morning.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receivedAt": {
+            "description": "When we took delivery. Ours, and the order of the feed.",
+            "type": "string"
+          },
+          "replyToMessageId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "withdrawn": {
+            "description": "Taken back. The message stays in the thread as a tombstone.",
+            "type": "boolean"
+          },
+          "withdrawnAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "withdrawnByUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "withdrawnReason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channelId",
+          "authorUserId",
+          "authorLabel",
+          "attachments",
+          "clientTs",
+          "receivedAt",
+          "held",
+          "withdrawn"
+        ],
+        "type": "object"
+      },
+      "ChatReadResult": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastReadMessageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unreadCount": {
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "channelId",
+          "lastReadMessageId",
+          "unreadCount"
+        ],
+        "type": "object"
+      },
+      "ChatRosterResult": {
+        "properties": {
+          "added": {
+            "example": 2,
+            "type": "number"
+          },
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberSummary"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "channelId",
+          "added",
+          "removed",
+          "members"
+        ],
+        "type": "object"
+      },
+      "ChatSendResult": {
+        "properties": {
+          "held": {
+            "description": "True when quiet hours hold it. Accepted, persisted, and not delivered until the morning - which a sender is shown rather than left to wonder about.",
+            "type": "boolean"
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatMessageRecord"
+          },
+          "replayed": {
+            "description": "True when this exact send had already landed. The phone retried because it never saw our reply; it is told so it can clear its queue honestly rather than on a 200.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "replayed",
+          "held"
+        ],
+        "type": "object"
+      },
+      "ChatWithdrawnList": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messages": {
+            "description": "What has been taken back in this channel, newest first. The moderation review list, and the reason a withdrawal keeps its body: a school answering a complaint six months later cannot be told the message is gone.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageRecord"
+            },
+            "type": "array"
+          },
+          "withheldFields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channelId",
+          "messages",
+          "withheldFields"
+        ],
+        "type": "object"
+      },
       "ClassList": {
         "properties": {
           "items": {
@@ -1283,6 +1754,301 @@
         ],
         "type": "object"
       },
+      "ContentDetail": {
+        "properties": {
+          "authorName": {
+            "description": "Whose byline, or null if they have left.",
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "Null means school-wide.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "example": "2026-10-18T06:15:00.000Z",
+            "type": "string"
+          },
+          "cueCount": {
+            "description": "Transcript cues on file. Zero on a lesson nobody has captioned.",
+            "example": 0,
+            "type": "number"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "hasMedia": {
+            "description": "Whether an object has been uploaded. The key itself is never returned: it is tenant-prefixed and opaque, and a client that held one would be a client that could ask for it directly.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "networkReviewState": {
+            "enum": [
+              "not_submitted",
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "staff",
+              "student",
+              "ai",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "reviewNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedByName": {
+            "description": "Who approved or turned this down.",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolReviewState": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "usedInCourses": {
+            "description": "How many playlists this sits in. Asked before anything is retired, because 0034 refuses to delete content a course depends on.",
+            "example": 2,
+            "type": "number"
+          },
+          "visibility": {
+            "enum": [
+              "school",
+              "network",
+              "premium"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "origin",
+          "language",
+          "visibility",
+          "schoolReviewState",
+          "networkReviewState",
+          "hasMedia",
+          "createdAt",
+          "cueCount",
+          "usedInCourses"
+        ],
+        "type": "object"
+      },
+      "ContentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 50,
+            "type": "number"
+          },
+          "total": {
+            "description": "Within this caller’s campuses and filters, not the whole library.",
+            "example": 1840,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ContentReviewDecision": {
+        "properties": {
+          "decision": {
+            "description": "The named human act. 0034 refuses an approved row with no reviewer, so there is no path from a model to approved content whatever a handler believes it is doing.",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "description": "Why. Required on a rejection - the teacher whose video was turned down gets told why, and the database refuses a rejection without one.",
+            "example": "Audio drops out from 6:10; refilm the worked example.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "ContentSummary": {
+        "properties": {
+          "authorName": {
+            "description": "Whose byline, or null if they have left.",
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "Null means school-wide.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "example": "2026-10-18T06:15:00.000Z",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "hasMedia": {
+            "description": "Whether an object has been uploaded. The key itself is never returned: it is tenant-prefixed and opaque, and a client that held one would be a client that could ask for it directly.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "networkReviewState": {
+            "enum": [
+              "not_submitted",
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "staff",
+              "student",
+              "ai",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "schoolReviewState": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "school",
+              "network",
+              "premium"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "origin",
+          "language",
+          "visibility",
+          "schoolReviewState",
+          "networkReviewState",
+          "hasMedia",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "ContextBranch": {
         "properties": {
           "code": {
@@ -1374,6 +2140,227 @@
         ],
         "type": "object"
       },
+      "CourseDetail": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "activeEnrolments": {
+            "example": 38,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "example": 4,
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlaylistEntry"
+            },
+            "type": "array"
+          },
+          "ownerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "title",
+          "academicYear",
+          "status",
+          "itemCount",
+          "activeEnrolments",
+          "items"
+        ],
+        "type": "object"
+      },
+      "CourseEnrolmentResult": {
+        "properties": {
+          "alreadyEnrolled": {
+            "description": "Children already on the course. One row per child per course, so the button pressed twice on a bad connection lands here rather than duplicating anybody.",
+            "example": 2,
+            "type": "number"
+          },
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "enrolled": {
+            "description": "Children who were not enrolled and now are.",
+            "example": 38,
+            "type": "number"
+          },
+          "reinstated": {
+            "description": "Withdrawn enrolments put back to active. The row is never deleted, so re-enrolling a child who was taken off keeps the fact that they were on it before.",
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "courseId",
+          "enrolled",
+          "alreadyEnrolled",
+          "reinstated"
+        ],
+        "type": "object"
+      },
+      "CoursePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 50,
+            "type": "number"
+          },
+          "total": {
+            "example": 12,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "CourseProgressReport": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requiredTotal": {
+            "example": 4,
+            "type": "number"
+          },
+          "students": {
+            "description": "Only the children this caller reaches, which for a parent is their own.",
+            "items": {
+              "$ref": "#/components/schemas/StudentCourseProgress"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "courseId",
+          "requiredTotal",
+          "students"
+        ],
+        "type": "object"
+      },
+      "CourseSummary": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "activeEnrolments": {
+            "example": 38,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "example": 4,
+            "type": "number"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "title",
+          "academicYear",
+          "status",
+          "itemCount",
+          "activeEnrolments"
+        ],
+        "type": "object"
+      },
       "CreateApplication": {
         "properties": {
           "branchId": {
@@ -1456,6 +2443,59 @@
         ],
         "type": "object"
       },
+      "CreateChatChannel": {
+        "properties": {
+          "branchId": {
+            "description": "The campus. A conversation belongs to one, deliberately: a message visible across branches would cross the scope every grant in this system is written in terms of.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "section",
+              "group",
+              "announcement"
+            ],
+            "type": "string"
+          },
+          "members": {
+            "description": "The roster, written in the same transaction as the channel. That is not an optimisation: a channel with a child in it and nobody from the school is refused at commit, so the adult and the child have to arrive together.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberInput"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "moderatorUserId": {
+            "description": "The staff member accountable for this channel. Naming one opens the channel; omitting one leaves it waiting for a teacher, in which state it carries no messages at all.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Board practice · Class 10",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "The class group this is, for kind=section and for nothing else.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "topic": {
+            "example": "Weekend revision for the Term 2 board pattern",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "branchId",
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateClass": {
         "properties": {
           "academicYear": {
@@ -1481,6 +2521,111 @@
         },
         "required": [
           "name",
+          "academicYear"
+        ],
+        "type": "object"
+      },
+      "CreateContentItem": {
+        "properties": {
+          "branchId": {
+            "description": "The campus this belongs to. Omitted means the school: 0034 uses a null branch for content shared across every campus, the same convention role_grant.branch_id uses.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "What year group this is pitched at.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "description": "The length of the media, in seconds. Required for a video and refused for anything else: without it the player cannot draw a progress bar and there is nothing for the high-water mark to clamp against, and a page of notes with a length in seconds is a number some report will eventually average.",
+            "example": 842,
+            "minimum": 1,
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "BCP 47, lower case. English and Hindi at launch.",
+            "example": "hi",
+            "pattern": "^[a-z]{2}(-[a-z0-9]{2,8})*$",
+            "type": "string"
+          },
+          "origin": {
+            "default": "staff",
+            "description": "What kind of thing made this. Declared rather than inferred from the uploader, because the one the model wrote is the one that must never reach a child unreviewed - and it starts pending whatever this says.",
+            "enum": [
+              "staff",
+              "student",
+              "ai",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "Quadratics · completing the square",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "type": "object"
+      },
+      "CreateCourse": {
+        "properties": {
+          "academicYear": {
+            "description": "A course is a course in a year. Next July is a different set of children, and reusing the row would rewrite the progress of the ones who already finished it.",
+            "example": "2026-27",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          },
+          "branchId": {
+            "description": "A course belongs to one campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "Omitted for a course not tied to one class - a remedial track, a club.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "title": {
+            "example": "Grade 10 Maths · Quadratics",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "title",
           "academicYear"
         ],
         "type": "object"
@@ -1790,12 +2935,11 @@
       "DayRegister": {
         "properties": {
           "date": {
-            "example": "2026-09-18",
-            "format": "date",
+            "example": "2026-09-07",
             "type": "string"
           },
           "marks": {
-            "description": "Only students with a mark. A student absent from this list has not been marked, which is a different fact from being marked present.",
+            "description": "Only students who have a mark. A student missing from this list has not been marked, which is a different fact from being marked present - and drawing them as present is the lie this endpoint exists to stop.",
             "items": {
               "$ref": "#/components/schemas/MarkedStudent"
             },
@@ -1981,6 +3125,7 @@
             "description": "The school’s own number for this child. Unique across the school.",
             "example": "ADM-2026-0042",
             "maxLength": 40,
+            "minLength": 1,
             "type": "string"
           },
           "sectionId": {
@@ -1992,6 +3137,35 @@
         "required": [
           "admissionNo"
         ],
+        "type": "object"
+      },
+      "EnrolInCourse": {
+        "properties": {
+          "sectionId": {
+            "description": "Every active child in one section, which is the \"assign to 8-C\" button.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "default": "section",
+            "description": "How they came to be enrolled. A course with forty section enrolments and no self-enrolments is compulsory, and the reverse is one nobody was told to do.",
+            "enum": [
+              "section",
+              "manual",
+              "self"
+            ],
+            "type": "string"
+          },
+          "studentIds": {
+            "description": "Children to enrol by id. Give this or sectionId; both together is accepted and de-duplicated, because \"the whole class and these two from next door\" is a real thing a teacher does.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "FeeHead": {
@@ -2319,51 +3493,42 @@
         ],
         "type": "object"
       },
-      "ImportProblem": {
-        "properties": {
-          "admissionNo": {
-            "example": "ADM-0042",
-            "type": "string"
-          },
-          "line": {
-            "description": "The line in the file.",
-            "example": 14,
-            "type": "number"
-          },
-          "message": {
-            "example": "That admission number is already in use at this school.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "line",
-          "admissionNo",
-          "message"
-        ],
-        "type": "object"
-      },
       "ImportResult": {
         "properties": {
-          "committed": {
-            "description": "Whether anything was written. False for a dry run, and false for a real import that found a problem — the whole file is one transaction, because a spreadsheet that half-imported is worse than one that did not: nobody can tell which half without reading the roster against the file.",
-            "type": "boolean"
-          },
-          "created": {
-            "description": "Rows that would be, or were, created.",
-            "example": 412,
+          "fetched": {
+            "description": "Payouts the aggregator reported in the window.",
+            "example": 3,
             "type": "number"
           },
-          "problems": {
+          "matched": {
+            "description": "Payments matched into a payout and moved from held to settled.",
+            "example": 74,
+            "type": "number"
+          },
+          "needsAttention": {
+            "description": "Payouts whose total does not agree with the payments matched into them.",
             "items": {
-              "$ref": "#/components/schemas/ImportProblem"
+              "type": "string"
             },
             "type": "array"
+          },
+          "recorded": {
+            "description": "Payouts recorded here for the first time.",
+            "example": 2,
+            "type": "number"
+          },
+          "unmatched": {
+            "description": "Recon lines naming a payment this database does not have. Not an error on its own - a refund or an adjustment is not a payment - but a payment among them is money the aggregator paid out that we never recorded collecting.",
+            "example": 1,
+            "type": "number"
           }
         },
         "required": [
-          "committed",
-          "created",
-          "problems"
+          "fetched",
+          "recorded",
+          "matched",
+          "unmatched",
+          "needsAttention"
         ],
         "type": "object"
       },
@@ -2633,6 +3798,37 @@
         ],
         "type": "object"
       },
+      "LessonTranscript": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cues": {
+            "description": "In timecode order, which is the order the player seeks through.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCue"
+            },
+            "type": "array"
+          },
+          "query": {
+            "description": "The phrase these cues were matched against, or null for the whole transcript.",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalCues": {
+            "description": "Cues on file, whatever the query matched. A search that returns nothing out of four hundred is \"nothing in this lesson matches\"; out of zero it is \"this lesson has no transcript\", and the empty state the design draws is different for each.",
+            "example": 412,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "cues",
+          "totalCues"
+        ],
+        "type": "object"
+      },
       "LookupList": {
         "properties": {
           "description": {
@@ -2838,15 +4034,76 @@
         ],
         "type": "object"
       },
+      "MarkChatRead": {
+        "properties": {
+          "messageId": {
+            "description": "The last message this person has read. The watermark unread counts off.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId"
+        ],
+        "type": "object"
+      },
+      "MarkCheckpoint": {
+        "properties": {
+          "clientTs": {
+            "example": "2026-10-17T19:55:00.000Z",
+            "type": "string"
+          },
+          "contentItemId": {
+            "description": "The checkpoint. Must be a content item of that kind.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "example": "checkpoint-4b2-asha-attempt-1",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "scorePercent": {
+            "description": "A percentage rather than a mark out of the paper’s total, because the total differs per checkpoint and the only cross-checkpoint question anybody asks is how the child did. The best attempt stands: a lower score than the one on file is kept as an attempt and does not replace it.",
+            "example": 80,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "contentItemId",
+          "scorePercent",
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
       "MarkedStudent": {
         "properties": {
           "note": {
-            "description": "The remark beside the mark, or null.",
+            "description": "The remark beside the mark, or null when there is none.",
+            "nullable": true,
+            "type": "string"
+          },
+          "periodId": {
+            "description": "The period this marks, or null for the day itself.",
+            "format": "uuid",
             "nullable": true,
             "type": "string"
           },
           "source": {
-            "description": "Who recorded it. A bus feed and a teacher are not the same authority.",
+            "description": "Who recorded it. A bus reader and a teacher are not the same authority.",
+            "enum": [
+              "teacher",
+              "rfid",
+              "bus"
+            ],
             "type": "string"
           },
           "state": {
@@ -3048,6 +4305,19 @@
         "required": [
           "paise",
           "display"
+        ],
+        "type": "object"
+      },
+      "NameChatModerator": {
+        "properties": {
+          "userId": {
+            "description": "The staff member taking the channel on. They are given a moderator seat in the same transaction, so accepting a channel and being in it are one act.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId"
         ],
         "type": "object"
       },
@@ -3690,6 +4960,161 @@
         ],
         "type": "object"
       },
+      "PlaybackGrant": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "contentType": {
+            "example": "video/mp4",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "expiresAt": {
+            "description": "After this the link is refused and a fresh one must be fetched. A player that gets a 403 mid-lesson should ask again rather than stop: ten minutes is short on purpose, because a signed URL is not re-checked against permissions when it is redeemed.",
+            "example": "2026-10-18T06:25:00.000Z",
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "example": 600,
+            "type": "number"
+          },
+          "url": {
+            "description": "Where to point a <video>. Relative, because the host a school reaches this API on is the host its own console was served from and baking an absolute one in is how a staging link ends up in production.",
+            "example": "/v1/learning/media/eyJ0IjoiLi4uIn0.Zm9vYmFy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "url",
+          "expiresAt",
+          "expiresInSeconds",
+          "contentType"
+        ],
+        "type": "object"
+      },
+      "PlaylistEntry": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "lockedUntilPreviousComplete": {
+            "type": "boolean"
+          },
+          "position": {
+            "description": "One-based, and the order the player walks.",
+            "example": 1,
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contentItemId",
+          "position",
+          "title",
+          "kind",
+          "isRequired",
+          "lockedUntilPreviousComplete"
+        ],
+        "type": "object"
+      },
+      "PlaylistEntryInput": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRequired": {
+            "default": true,
+            "description": "Whether finishing the course requires finishing this.",
+            "type": "boolean"
+          },
+          "lockedUntilPreviousComplete": {
+            "default": false,
+            "description": "The playlist’s \"Locked\" badge: you do not sit the checkpoint before watching the lesson. A flag rather than a graph of prerequisites, because sequential is the only gate the design shows.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "contentItemId"
+        ],
+        "type": "object"
+      },
+      "PostChatMessage": {
+        "properties": {
+          "attachments": {
+            "description": "References to objects in the file store, never the files. A message says something or carries something: an empty body with no attachment is refused, because to a reader it looks like the other person said nothing on purpose.",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "body": {
+            "example": "Aarav has his geometry box, thank you.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "clientTs": {
+            "description": "When the device says it was written. Recorded and never trusted, exactly as on an attendance mark: it is a phone’s clock, nothing is ordered by it, and a parent disputing a thread needs to see what their own handset claimed.",
+            "example": "2026-10-18T21:40:00.000Z",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id, when the handset minted one. Offline-first: a phone writes the message into its own queue before the server has ever seen it. Not trusted for ordering - the feed sorts by when we took delivery, because a device with a wrong clock mints an id that sorts into last Tuesday.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "What the handset calls this send. The natural key of a message: unique per sender, so the same send arriving four times because the phone never saw our reply is one row and one message. Stable across retries, or it is a request id and not an idempotency key.",
+            "example": "thread-9b-bhatia-0041",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "replyToMessageId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
       "PriceableClass": {
         "properties": {
           "academicYear": {
@@ -3731,6 +5156,121 @@
           "branchName",
           "ordinal",
           "priced"
+        ],
+        "type": "object"
+      },
+      "ProgressPacket": {
+        "properties": {
+          "clientTs": {
+            "description": "When the device says this happened. Recorded and never trusted - it is a phone’s clock, nothing is ordered by it, and a child or a teacher disputing a record needs to see what their own device claimed.",
+            "example": "2026-10-17T19:40:00.000Z",
+            "type": "string"
+          },
+          "completed": {
+            "description": "Whether the lesson is finished. Once true it stays true: a stale packet from before the end cannot un-complete it.",
+            "type": "boolean"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "furthestPositionMs": {
+            "default": 0,
+            "description": "The furthest point reached, in milliseconds. A high-water mark: a packet from earlier in the film than one already recorded cannot rewind a child, and a position past the end of the media is clamped to it rather than refused.",
+            "example": 184000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "idempotencyKey": {
+            "description": "What the device calls this packet. Stable across retries. It is not what prevents the duplicate - one child, one lesson is one row whatever key arrives - it is what tells \"the same packet again\" from \"the child watched more\" when somebody is reading the trail during a dispute.",
+            "example": "lesson-4b2-asha-2026-10-17T19:40",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "watchedMs": {
+            "default": 0,
+            "description": "Time actually spent, which is a different number and the one the dashboard reports. It may exceed the media’s length: a child who watches the hard part three times has spent that time. Accumulates - a device re-sending a smaller total is a device that lost its local tally, not a child who un-watched a lesson.",
+            "example": 201000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "contentItemId",
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "ProgressRecord": {
+        "properties": {
+          "attempts": {
+            "example": 1,
+            "type": "number"
+          },
+          "completedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "firstOpenedAt": {
+            "type": "string"
+          },
+          "furthestPositionMs": {
+            "description": "After clamping, which is what was stored.",
+            "example": 184000,
+            "type": "number"
+          },
+          "scorePercent": {
+            "example": 80,
+            "nullable": true,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "watchedMs": {
+            "example": 201000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "contentItemId",
+          "furthestPositionMs",
+          "watchedMs",
+          "firstOpenedAt",
+          "attempts"
+        ],
+        "type": "object"
+      },
+      "ProgressSyncResult": {
+        "properties": {
+          "records": {
+            "description": "The row as it now stands, one per accepted packet, in the order sent. The stored position is returned rather than echoed back, because the database clamps: a player that reported a position past the end of the film needs to be told where it really is instead of drawing 110% watched.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressRecord"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Packets for children outside this caller’s reach. Dropped rather than refusing the batch: a device draining a queue cannot fix a reach problem by retrying, and rejecting the lot would lose the packets that were fine. The attempt is recorded.",
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "records",
+          "skipped"
         ],
         "type": "object"
       },
@@ -3940,6 +5480,68 @@
         },
         "required": [
           "options"
+        ],
+        "type": "object"
+      },
+      "ReplacePlaylist": {
+        "properties": {
+          "items": {
+            "description": "The playlist in order, first to last. Positions are assigned from this order rather than sent, so a reorder is a list and not arithmetic the client has to get right.",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistEntryInput"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReplaceTranscript": {
+        "properties": {
+          "cues": {
+            "description": "The whole transcript, not a patch. 0034 made these rows mutable on purpose: a transcript is a machine’s best reading of a sound file and the sound file is the thing of record, so a better model or a teacher correcting a word replaces it wholesale. Sending an empty list removes the transcript.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCueInput"
+            },
+            "maxItems": 4000,
+            "type": "array"
+          },
+          "producedBy": {
+            "description": "What produced this, for the audit record. \"Regenerated by\" is the first question when a search starts returning the wrong timecodes.",
+            "example": "whisper-large-v3",
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cues"
+        ],
+        "type": "object"
+      },
+      "RequestChatChannel": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Board practice · Class 10",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "topic": {
+            "example": "Students want a weekend board-practice group",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name"
         ],
         "type": "object"
       },
@@ -4977,6 +6579,102 @@
         ],
         "type": "object"
       },
+      "StudentCourseProgress": {
+        "properties": {
+          "completedAt": {
+            "description": "When the whole course was finished, or null. Computed from the join 0034 points at rather than kept as a second copy: progress is keyed on the child and the lesson, not on the enrolment, so completion is every required item being done.",
+            "nullable": true,
+            "type": "string"
+          },
+          "enrolmentStatus": {
+            "enum": [
+              "active",
+              "completed",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "requiredComplete": {
+            "description": "Required items with a completed progress row.",
+            "example": 3,
+            "type": "number"
+          },
+          "requiredTotal": {
+            "example": 4,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "watchedMs": {
+            "description": "Time spent across every item in this playlist.",
+            "example": 164000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "enrolmentStatus",
+          "requiredComplete",
+          "requiredTotal",
+          "watchedMs"
+        ],
+        "type": "object"
+      },
+      "StudentImportProblem": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file.",
+            "example": 14,
+            "type": "number"
+          },
+          "message": {
+            "example": "That admission number is already in use at this school.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "admissionNo",
+          "message"
+        ],
+        "type": "object"
+      },
+      "StudentImportResult": {
+        "properties": {
+          "committed": {
+            "description": "Whether anything was written. False for a dry run, and false for a real import that found a problem - the whole file is one transaction, because a spreadsheet that half-imported is worse than one that did not: nobody can tell which half without reading the roster against the file.",
+            "type": "boolean"
+          },
+          "created": {
+            "description": "Rows that would be, or were, created.",
+            "example": 412,
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/StudentImportProblem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "committed",
+          "created",
+          "problems"
+        ],
+        "type": "object"
+      },
       "StudentPage": {
         "properties": {
           "items": {
@@ -5227,6 +6925,23 @@
         ],
         "type": "object"
       },
+      "SyncProgress": {
+        "properties": {
+          "packets": {
+            "description": "A queue drained in one request. One packet per child per lesson; the same pair twice in one batch is refused, because which of the two is meant is the client’s question and not ours.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressPacket"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "packets"
+        ],
+        "type": "object"
+      },
       "Template": {
         "properties": {
           "body": {
@@ -5340,6 +7055,96 @@
         ],
         "type": "object"
       },
+      "TranscriptCue": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "confidence": {
+            "example": 0.93,
+            "nullable": true,
+            "type": "number"
+          },
+          "endsAtMs": {
+            "example": 266500,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "asr",
+              "human"
+            ],
+            "type": "string"
+          },
+          "speaker": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startsAtMs": {
+            "example": 262000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "startsAtMs",
+          "endsAtMs",
+          "body",
+          "source"
+        ],
+        "type": "object"
+      },
+      "TranscriptCueInput": {
+        "properties": {
+          "body": {
+            "example": "So the discriminant tells you how many roots there are.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "confidence": {
+            "example": 0.93,
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "endsAtMs": {
+            "example": 266500,
+            "minimum": 1,
+            "type": "number"
+          },
+          "source": {
+            "description": "asr is the model, human is somebody who typed or corrected it. A machine cue must carry a confidence, because the one place a model’s output lands in a tenant table is the one place a reader should see how much to trust it.",
+            "enum": [
+              "asr",
+              "human"
+            ],
+            "type": "string"
+          },
+          "speaker": {
+            "description": "Where diarisation produced one. Absent on a pinned note.",
+            "example": "Ms. Bhatia",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "startsAtMs": {
+            "description": "Milliseconds from the start of the media.",
+            "example": 262000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "startsAtMs",
+          "endsAtMs",
+          "body",
+          "source"
+        ],
+        "type": "object"
+      },
       "UnavailablePanel": {
         "properties": {
           "item": {
@@ -5372,6 +7177,54 @@
           "label",
           "reason"
         ],
+        "type": "object"
+      },
+      "UpdateChatRoster": {
+        "properties": {
+          "add": {
+            "description": "Seats to add, or to restore for somebody who had left.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberInput"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "remove": {
+            "description": "Users whose seat ends. The row is not deleted - leaving sets a date, because who could read a message when it was sent is part of the record. Removing the last staff member from a channel that still has a child in it is refused; name the replacement in `add` on the same request and both happen in one transaction.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateContentItem": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "language": {
+            "example": "hi",
+            "pattern": "^[a-z]{2}(-[a-z0-9]{2,8})*$",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateRoleDto": {
@@ -5616,6 +7469,21 @@
           "reason": {
             "example": "The family paid in full before the committee met.",
             "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "WithdrawChatMessage": {
+        "properties": {
+          "reason": {
+            "description": "Why it was taken back. Required, and not a formality: a withdrawal with no reason is the row a safeguarding review cannot use, and the database refuses one.",
+            "example": "Posted a parent’s phone number into a class group",
+            "maxLength": 280,
             "minLength": 1,
             "type": "string"
           }
@@ -6437,7 +8305,7 @@
     },
     "/v1/admissions/{id}/enrol": {
       "post": {
-        "description": "The last step of admissions, and the one that was missing: 0013 requires an enrolled application to name the student it created, so no stage move on its own could ever reach `enrolled`. This creates the student and moves the application in one transaction. It needs the school’s own admission number, which is the one thing the application does not already hold and the one thing nobody can invent for a school.",
+        "description": "The last step of admissions, and the one that was missing: 0013 requires an enrolled application to name the student it created, so no stage move on its own could ever reach `enrolled`. This creates the student and moves the application in one transaction - a student created without the application moving, or the reverse, is a state somebody has to reconcile by hand. It needs the school’s own admission number, which is the one thing the application does not already hold and the one thing nobody can invent for a school.",
         "operationId": "enrolApplicant",
         "parameters": [
           {
@@ -6814,22 +8682,22 @@
     },
     "/v1/attendance": {
       "get": {
-        "description": "What is actually recorded, so a screen can open onto it rather than assuming. Only students who have a mark appear: a student missing from the list has not been marked, which is a different fact from being marked present. Narrowed to the students this person reaches, like every other list.",
+        "description": "What is actually recorded, so a screen can open onto it instead of assuming. Only students who have a mark appear: a student missing from the list has not been marked, which is a different fact from being marked present, and drawing them as present is what this endpoint exists to stop. Narrowed to the students this person reaches, like every other list.",
         "operationId": "getDayRegister",
         "parameters": [
           {
-            "description": "The day to read.",
+            "description": "The day to read. The day the register is for, not the day it was sent.",
             "in": "query",
             "name": "date",
             "required": true,
             "schema": {
-              "example": "2026-09-18",
-              "format": "date",
+              "example": "2026-09-07",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
               "type": "string"
             }
           },
           {
-            "description": "One section. Omitted, every student this person reaches.",
+            "description": "One section. Omitted, every student this person reaches - which for a class teacher is their own sections and for a parent is their own children.",
             "in": "query",
             "name": "sectionId",
             "required": false,
@@ -6849,6 +8717,12 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "The date is not a YYYY-MM-DD day."
+          },
+          "403": {
+            "description": "No read access to attendance."
           }
         },
         "security": [
@@ -7462,6 +9336,571 @@
         "summary": "The document, as HTML or PDF",
         "tags": [
           "certificates"
+        ]
+      }
+    },
+    "/v1/chat/channels": {
+      "get": {
+        "description": "Current seats only, newest message first. A conversation somebody has left stays readable by id - the record does not close - but is not in the list they open every morning. Unread is counted the way the feed is ordered, so the badge and the list underneath it agree.",
+        "operationId": "listChatChannels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The conversations this person is in",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "One transaction because a channel holding a child and nobody from the school is refused at commit: the adult and the child have to be written together, so a roster is part of creating a channel rather than three requests afterwards. Naming a moderator opens the channel and seats them in it; naming none leaves it waiting for a teacher, carrying no messages. A guardian seat is refused unless that person is one of the named child’s guardians.",
+        "operationId": "createChatChannel",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatChannel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A seat or a kind the rules do not allow."
+          },
+          "409": {
+            "description": "A second child in a one-to-one channel, a channel of children with no adult, or a section that already has its group."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A conversation, with its roster, in one transaction",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/awaiting-moderator": {
+      "get": {
+        "description": "The \"needs a teacher\" queue. A requested group is visible to staff, carries no messages at all until somebody accepts it, and is the whole of this product’s \"requesting a moderator\" - the state is the channel’s own rather than a flag on a second table. Narrowed to the campuses this person works in.",
+        "operationId": "listChatChannelsAwaitingModerator",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Groups nobody from the school has taken on yet",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/requests": {
+      "post": {
+        "description": "The pupils’ half of \"requesting a moderator\". Creates a named, visible, empty channel waiting for a teacher, with the requester recorded as its creator - empty deliberately, because a group of children with no member of staff in it is refused at commit and an empty channel is not. It carries no messages until somebody from the school accepts it, which is the point of the state rather than a limitation of it.",
+        "operationId": "requestChatChannel",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestChatChannel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the school for a group",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}": {
+      "get": {
+        "description": "Including seats that have ended, because who could read a message when it was sent is part of the record. A conversation this person has no seat in and no standing over is 404 rather than 403: distinguishing them would turn this into a way of asking whether two particular people have a conversation.",
+        "operationId": "getChatChannel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such channel, or not this person’s to see."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One conversation and its roster",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/archive": {
+      "post": {
+        "description": "There is no delete. An archived channel keeps every message, stays readable, and still accepts a late sync from a phone that was offline when the term ended - because a message queued on the 30th was really sent on the 30th.",
+        "operationId": "archiveChatChannel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Finish a conversation without ending its record",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/members": {
+      "patch": {
+        "description": "One request rather than two endpoints, for the case the schema was built around: the group whose only teacher resigns. Removing them is refused while children are still in the channel, so the replacement has to be named in the same breath - which is what `add` and `remove` on one request means. A removal never deletes the row; leaving sets a date, because who could read a message when it was sent is part of the record. The refusal is recorded even though nothing was written.",
+        "operationId": "updateChatRoster",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChatRoster"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRosterResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The change would leave parents or pupils in the channel with nobody from the school, or would unseat the member of staff accountable for it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Seats added and seats ended, together",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/messages": {
+      "get": {
+        "description": "Withdrawn messages are present as tombstones rather than missing - a thread with holes in it reads as a thread somebody edited - and their text is omitted unless this reader’s role holds the field grant for a withdrawn body. A message held for quiet hours is visible to its author and to whoever is accountable for the channel, and to nobody else: the sender needs to know it is queued, and the recipient’s evening is the point of the hold. Paged by keyset on the order the feed is indexed in, so a message arriving mid-scroll cannot make a page skip or repeat one.",
+        "operationId": "getChatFeed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page backwards from this message, exclusive. Keyset rather than an offset, on the (received_at, id) the feed is indexed by, so a message arriving mid-scroll cannot make a page skip or repeat one.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatFeed"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such channel, or not this person’s to read."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The thread, newest first",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "Idempotent on the key the handset minted: the same send arriving four times because the phone never saw our reply is one row and one message, and the caller is told which it was so it can clear its queue honestly rather than on a 200. Outside the school’s waking hours a message to a channel a child or a parent can read is accepted and held until morning - a column, so the decision survives a restart - and the sender is told. Whether this person may post here at all is the database’s answer: a stranger, an observer and a channel nobody has accepted are refused on the table itself.",
+        "operationId": "postChatMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostChatMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSendResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not in this conversation, or an observer in it - a guardian reads, and does not post."
+          },
+          "409": {
+            "description": "The channel is still waiting for a teacher, or the idempotency key already belongs to a message in another conversation."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A send, from a device that may have been offline for days",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/moderator": {
+      "post": {
+        "description": "Accepting a channel and being in it are one act: the moderator is seated in the same transaction, because a channel answerable to somebody who is not in it is the state \"needs a teacher\" exists to prevent. A channel waiting for a teacher opens here; an archived one stays archived. A pupil named as moderator is refused by the database, not by this handler.",
+        "operationId": "nameChatModerator",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameChatModerator"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not this person’s conversation to administer."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A member of staff takes the conversation on",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/read": {
+      "post": {
+        "description": "Recorded like every other mutation, and the record earns its noise: \"was the parent ever shown this message\" is a question a school is asked, and a watermark with no history answers only where they are now.",
+        "operationId": "markChatRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkChatRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReadResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "Not in this conversation, or that message is not in it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How far this person has read",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/withdrawn": {
+      "get": {
+        "description": "The moderation review list, and the reason a withdrawal keeps its body: a school answering a complaint six months later cannot be told the message is gone. A role whose mask hides a withdrawn body still sees the tombstones, the reasons and who acted - most of what a review needs - and not the text.",
+        "operationId": "listWithdrawnChatMessages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatWithdrawnList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What has been taken back in this conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/messages/{id}/withdraw": {
+      "post": {
+        "description": "The body is never touched. A reason, who did it and when are a tombstone beside an intact message, and the text stays readable to a role holding the field grant for it - because \"the sender deleted it\" is not an answer to a safeguarding complaint, and a hard delete would make the person being complained about the one who decides what the evidence is. One-way: there is no reinstating, and no editing at all - a correction is a second message. Your own, or any message in a channel you moderate; a refused attempt is recorded.",
+        "operationId": "withdrawChatMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawChatMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Neither the author nor moderating this conversation."
+          },
+          "409": {
+            "description": "Already withdrawn. A withdrawal is one-way."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a message back, without taking it away",
+        "tags": [
+          "chat"
         ]
       }
     },
@@ -8372,6 +10811,946 @@
         ]
       }
     },
+    "/v1/learning/content": {
+      "get": {
+        "description": "Narrowed to the campuses this person works at, plus the school-wide items that belong to all of them. A caller with read access sees approved content only; pending and rejected items need write access, because reviewing is an authoring act - which is how a parent is kept away from the model’s unreviewed auto-notes without anything here naming a role.",
+        "operationId": "listLibrary",
+        "parameters": [
+          {
+            "description": "Free text over the title and description.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library screen’s tabs.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "video",
+                "notes",
+                "question_bank",
+                "pack",
+                "checkpoint"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One campus. School-wide content - the rows with no branch - is always included, because content that belongs to the school belongs to each of its campuses.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subjectId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to pending for the administrator’s approval queue.",
+            "in": "query",
+            "name": "reviewState",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to the content library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The content library",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "description": "Created pending review, whatever the origin says - a model’s auto-notes and a teacher’s chapter video both start here and neither can be put in front of a class until a named human approves it. A video must carry its length in seconds: the row has to exist before the bytes can be posted to it, and the player draws its progress bar against that number.",
+        "operationId": "createContentItem",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "A video without a length, or anything else with one."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add something to the library",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}": {
+      "get": {
+        "description": "The object key is never returned. It is tenant-prefixed and opaque, and a client holding one would be a client that could ask the store for it directly - fetch a playback grant instead.",
+        "operationId": "getContentItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school - which is also the answer for an unapproved item to somebody who may only see approved ones. A reply that distinguished them would confirm the row exists."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One library item",
+        "tags": [
+          "learning"
+        ]
+      },
+      "patch": {
+        "description": "Metadata only, and it does not un-approve anything: a typo in a title is not a second review. Replacing the media does, and that is a different endpoint.",
+        "operationId": "updateContentItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContentItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit the description of a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/media": {
+      "post": {
+        "description": "MP4, WebM, QuickTime, MP3, M4A or PDF. Replacing the file behind approved content sends it back to pending and clears the reviewer’s name: an approval is a person saying they watched this one, and swapping the film underneath that sentence is the exact move that would get unreviewed material in front of a class.",
+        "operationId": "uploadContentMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No file was sent."
+          },
+          "404": {
+            "description": "No such item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload or replace the media behind a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/playback": {
+      "get": {
+        "description": "A video element does not send an Authorization header - the browser issues the range requests itself, from its own media stack, with whatever is in the URL. So the permission is checked here, once, and the reply is a signed link that can fetch exactly one object for ten minutes. It is not re-checked when it is redeemed: that is the trade a signed URL is, and the short life is the whole mitigation. A player that gets a 403 mid-lesson should ask for a fresh grant rather than stop.",
+        "operationId": "getPlaybackGrant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackGrant"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item, or it has no media to play."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A short-lived URL a <video> can load",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/review": {
+      "post": {
+        "description": "The named human act. The reviewer is taken from the verified token and never from the body, so there is no field a request could set to put somebody else’s name on a decision - and the database refuses an approved row with no reviewer, so there is no path from a model to approved content whatever a handler believes it is doing. A rejection has to say why: the teacher whose video was turned down is the person who has to act on it.",
+        "operationId": "reviewContentItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already approved, or already rejected."
+          },
+          "422": {
+            "description": "A rejection with no reason."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve or turn down a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/transcript": {
+      "get": {
+        "description": "\"Search inside this lesson\". Matched by the database’s own index over the cue bodies, so clicking a hit seeks the player to its timecode. totalCues is the whole transcript whatever the query matched, because \"nothing in this lesson matches\" and \"this lesson has no transcript\" are different empty states.",
+        "operationId": "getLessonTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search inside this lesson. Matched by the database’s own index over the cue bodies, with the simple configuration 0034 chose - English stemming applied to Hindi produces tokens that match nothing while looking like it worked.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "discriminant",
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonTranscript"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The transcript, whole or searched",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "description": "PUT, not PATCH, and that is the decision the table was built around: a transcript is a machine’s best reading of a sound file, and the sound file is the thing of record. Re-running recognition with a better model, or a teacher correcting \"the discriminate\" to \"the discriminant\", replaces it - one that stayed frozen at the quality of whichever model ran first is a search index that gets worse every year while the lesson stays the same. Sending an empty list removes it. One transaction, so a job that dies halfway cannot leave half of each.",
+        "operationId": "replaceLessonTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceTranscript"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonTranscript"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Two cues at one timecode, or a backwards cue."
+          },
+          "422": {
+            "description": "A cue past the end of the media, a transcript on untimed content, or a machine cue with no confidence."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a transcript wholesale",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses": {
+      "get": {
+        "description": "Narrowed to the campuses this person works at. Published courses first, then drafts: the catalogue a teacher opens is the live ones, and work in progress belongs below them.",
+        "operationId": "listCourses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "published",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoursePage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to the LMS."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The course catalogue",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "description": "Created as a draft. A course is a course in a year: next July is a different set of children, and reusing the row would rewrite the progress of the ones who already finished it.",
+        "operationId": "createCourse",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That title is already taken for that class and year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}": {
+      "get": {
+        "description": "The playlist in position order, with each item’s \"Locked\" flag and whether finishing the course requires finishing it.",
+        "operationId": "getCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One course and its playlist",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/enrolments": {
+      "post": {
+        "description": "Idempotent: one row per child per course, so \"assign to 8-C\" pressed twice on a bad connection enrols each child once and says so. A child who was withdrawn is reinstated rather than inserted - the row is never deleted, because a child who was never enrolled and one whose row was removed would otherwise look the same. Children outside this person’s reach are not enrolled and not counted.",
+        "operationId": "enrolInCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolInCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseEnrolmentResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither a list of children nor a section."
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put children on a course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/playlist": {
+      "put": {
+        "description": "The list is the order: positions are assigned 1..n from it rather than sent, so a reorder is a list and not arithmetic every client has to get right. Unapproved content is refused by the database, not by this handler - nothing stops a teacher from asking, and nothing lets it through.",
+        "operationId": "replaceCoursePlaylist",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacePlaylist"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The same lesson appears twice."
+          },
+          "422": {
+            "description": "A lesson this school has not approved, or one that does not exist here."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the playlist, in order",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/progress": {
+      "get": {
+        "description": "Computed as a join rather than read from a column: progress is keyed on the child and the lesson, not on the enrolment, because the same video sits in two courses and \"did this child watch it\" has one answer. So finishing a course is every required item having a completed progress row - and a child who watched a lesson in another course has watched it here too. Only the children this person reaches, which for a parent is their own.",
+        "operationId": "getCourseProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressReport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How far each child got",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/publish": {
+      "post": {
+        "description": "An empty course is refused: a class would open onto an empty playlist. An archived one is refused too - last year’s completions are explained by the date it went live, so it is copied into a new course rather than republished.",
+        "operationId": "publishCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already published, or archived."
+          },
+          "422": {
+            "description": "Nothing in the playlist."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Publish a draft course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/progress": {
+      "post": {
+        "description": "Idempotent, and clamping rather than refusing. One child, one lesson is one row, so a device that retries because it never saw our reply produces no duplicates. A packet from earlier in the film than one already recorded cannot rewind a child; a smaller watched total is a device that lost its tally, not a child who un-watched a lesson; finished stays finished; and a position past the end of the media is pulled back to it. The stored row is returned rather than the submitted numbers echoed, because those are different after the clamp. This is the one write in the API that records no audit event, and the reason is in 0034: nineteen hundred children watching video would write millions of rows nobody reads. The row keeps when we heard it, what the phone claimed and which packet it was. Packets for children outside this person’s reach are dropped - a background queue cannot fix that by retrying, and refusing the batch would lose the good packets - and the attempt is recorded.",
+        "operationId": "syncLearningProgress",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncProgress"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSyncResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The same child and lesson appear twice in one batch."
+          },
+          "403": {
+            "description": "No write access to the LMS."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A queue of watch progress, from a device that may have been offline",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/progress/checkpoint": {
+      "post": {
+        "description": "One of the four auditable decisions this module has, and the reason it is audited where the watch heartbeat is not: a score is a judgement about a child somebody may dispute, and there are a handful a term rather than thousands a day. The best attempt stands and every attempt is counted, so a child who scored 40 then 80 has two attempts and an 80. A percentage, because the total differs per checkpoint. These are auto-marked questions inside a lesson, not exam marks - those are a different schema and nothing here reaches them.",
+        "operationId": "markCheckpoint",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkCheckpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "That library item is not a checkpoint."
+          },
+          "404": {
+            "description": "No such child or library item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A checkpoint result",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/mandates": {
       "get": {
         "description": "`usable` is active, in date and holding a token - all three, because any one missing is a collection run that fails at the last step.",
@@ -9181,6 +12560,33 @@
           }
         ],
         "summary": "Add a list of the school’s own",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/lists/defaults": {
+      "post": {
+        "operationId": "installDefaultLists",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupListPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add the lists the product ships with, without touching what is here",
         "tags": [
           "settings"
         ]
@@ -10662,7 +14068,7 @@
     },
     "/v1/students/import": {
       "post": {
-        "description": "Rows carry campus, class and section by name, because that is what a school’s own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.",
+        "description": "Rows carry campus, class and section by name, because that is what a school's own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.",
         "operationId": "importStudents",
         "parameters": [],
         "requestBody": {
@@ -10680,7 +14086,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportResult"
+                  "$ref": "#/components/schemas/StudentImportResult"
                 }
               }
             },

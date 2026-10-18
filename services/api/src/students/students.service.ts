@@ -9,24 +9,10 @@ import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
-
-/**
- * Carries an import's verdict back out through a rolled-back transaction.
- *
- * Thrown rather than returned, because throwing is what makes `withTenant`
- * unwind - which is the point. A dry run has to run the real inserts to find
- * out what the real inserts would say, and then must leave nothing behind.
- */
-class ImportUnwound extends Error {
-  constructor(readonly result: ImportResult) {
-    super('import unwound');
-    this.name = 'ImportUnwound';
-  }
-}
 import type {
   CreateStudent,
-  ImportProblem,
-  ImportResult,
+  StudentImportProblem,
+  StudentImportResult,
   ImportStudentRow,
   ListStudentsQuery,
   StudentAdmission,
@@ -35,6 +21,20 @@ import type {
   StudentSummary,
   UpdateStudent,
 } from './students.dto';
+
+/**
+ * Carries an import's verdict back out through a rolled-back transaction.
+ *
+ * Thrown rather than returned, because throwing is what makes `mutate` unwind -
+ * which is the point. A dry run has to run the real inserts to find out what
+ * the real inserts would say, and then must leave nothing behind.
+ */
+class ImportUnwound extends Error {
+  constructor(readonly result: StudentImportResult) {
+    super('import unwound');
+    this.name = 'ImportUnwound';
+  }
+}
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -207,6 +207,23 @@ export class StudentsService {
    * medical note that silently did not save is the kind of thing a school finds
    * out about on the day it matters.
    */
+  private async writableFields(tenantId: string, userId: string): Promise<ReadonlySet<string>> {
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
+    return new Set(access?.deniedFields ?? Object.keys(MASKABLE));
+  }
+
+  private refuseMasked(body: Record<string, unknown>, denied: ReadonlySet<string>): void {
+    const refused = Object.entries(MASKABLE)
+      .filter(([column, field]) => denied.has(column) && body[field] !== undefined)
+      .map(([, field]) => field);
+
+    if (refused.length) {
+      throw new ForbiddenException(
+        `Your role may not write ${refused.join(' or ')} on a student record.`,
+      );
+    }
+  }
+
   /**
    * A spreadsheet full of students, all of it or none of it.
    *
@@ -235,7 +252,7 @@ export class StudentsService {
     userId: string,
     rows: readonly ImportStudentRow[],
     dryRun: boolean,
-  ): Promise<ImportResult> {
+  ): Promise<StudentImportResult> {
     /*
      * The mask is checked once, for the file rather than per row.
      *
@@ -259,10 +276,16 @@ export class StudentsService {
 
     try {
       return await this.db.mutate(async (client, audit) => {
-        const problems: ImportProblem[] = [];
+        const problems: StudentImportProblem[] = [];
         const note = (row: ImportStudentRow, message: string) =>
           problems.push({ line: row.line, admissionNo: row.admissionNo, message });
 
+        /*
+         * Both of these are read inside the tenant's transaction, so row level
+         * security has already narrowed them to this school. Another school's
+         * campus is not a campus this file can name; it reads as absent, which
+         * is the same refusal a typo gets.
+         */
         const branches = (
           await client.query<{ id: string; name: string; code: string }>(
             'SELECT id, name, code FROM branch ORDER BY created_at',
@@ -396,7 +419,8 @@ export class StudentsService {
            * two-campus school even when the class already settled it, which is
            * a column somebody has to add to a file that was otherwise correct.
            */
-          const branchId = fromSection ?? named ?? (branches.length === 1 ? branches[0]?.id : undefined);
+          const branchId =
+            fromSection ?? named ?? (branches.length === 1 ? branches[0]?.id : undefined);
           if (!branchId) {
             note(
               row,
@@ -434,14 +458,7 @@ export class StudentsService {
                  (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id)
                VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
                RETURNING id`,
-              [
-                branchId,
-                admissionNo,
-                fullName,
-                dateOfBirth,
-                row.gender?.trim() || null,
-                sectionId,
-              ],
+              [branchId, admissionNo, fullName, dateOfBirth, row.gender?.trim() || null, sectionId],
             );
 
             const student = inserted[0];
@@ -468,13 +485,15 @@ export class StudentsService {
             const translated = translateStudent(error);
             note(
               row,
-              translated instanceof Error ? translated.message : 'That student could not be created.',
+              translated instanceof Error
+                ? translated.message
+                : 'That student could not be created.',
             );
             await client.query('ROLLBACK TO SAVEPOINT row_start').catch(() => undefined);
           }
         }
 
-        const result: ImportResult = {
+        const result: StudentImportResult = {
           committed: !dryRun && problems.length === 0,
           created: problems.length === 0 ? created : 0,
           problems,
@@ -489,23 +508,6 @@ export class StudentsService {
     } catch (error) {
       if (error instanceof ImportUnwound) return error.result;
       throw error;
-    }
-  }
-
-  private async writableFields(tenantId: string, userId: string): Promise<ReadonlySet<string>> {
-    const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
-    return new Set(access?.deniedFields ?? Object.keys(MASKABLE));
-  }
-
-  private refuseMasked(body: Record<string, unknown>, denied: ReadonlySet<string>): void {
-    const refused = Object.entries(MASKABLE)
-      .filter(([column, field]) => denied.has(column) && body[field] !== undefined)
-      .map(([, field]) => field);
-
-    if (refused.length) {
-      throw new ForbiddenException(
-        `Your role may not write ${refused.join(' or ')} on a student record.`,
-      );
     }
   }
 
@@ -761,7 +763,7 @@ export class StudentsService {
   /**
    * The application this child came from, if they came from one.
    *
-   * The other end of the join S2-API-10 writes. `admission_application`
+   * The other end of the join enrolment writes. `admission_application`
    * holds the pointer and `student` does not, so this is read backwards -
    * which is why 0031 exists, because without its index this is a
    * sequential scan on a page the office keeps open.

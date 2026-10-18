@@ -57,7 +57,23 @@ export function StatTile({
         className,
       )}
     >
-      <div className="flex items-start gap-3">
+      {/*
+        First, not last.
+
+        The wash and the text are both positioned, so with no z-index they
+        paint in document order - and drawn after the text it sat on top of
+        the label at 45% opacity. Nothing caught it because nothing used this
+        component until the screens moved onto it.
+      */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute -bottom-6 -right-3 h-20 w-32 rounded-tl-[100%] opacity-45',
+          TINTS[tint].split(' ')[0],
+        )}
+      />
+
+      <div className="relative flex items-start gap-3">
         <span
           className={cn(
             'relative flex size-10 shrink-0 items-center justify-center rounded-inner',
@@ -69,21 +85,21 @@ export function StatTile({
         <span className="relative min-w-0 flex-1">
           <span
             className={cn(
-              'block text-[23px] font-extrabold leading-none tracking-[-0.5px]',
+              'block text-metric font-extrabold tracking-metric',
               muted && 'text-[var(--ais-color-text-disabled)]',
             )}
           >
             {value}
           </span>
-          <span className="mt-1.5 block text-[12.5px] font-bold leading-tight">{label}</span>
+          <span className="mt-1.5 block text-row-title font-bold tracking-row-title">{label}</span>
           {note ? (
-            <span className="mt-0.5 block text-[11px] text-muted-foreground">{note}</span>
+            <span className="mt-0.5 block text-meta text-muted-foreground">{note}</span>
           ) : null}
         </span>
         {delta ? (
           <span
             className={cn(
-              'relative shrink-0 rounded-pill px-2 py-0.5 text-[11px] font-semibold',
+              'relative shrink-0 rounded-pill px-2 py-0.5 text-meta font-semibold',
               deltaTone === 'down'
                 ? 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]'
                 : 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
@@ -93,14 +109,6 @@ export function StatTile({
           </span>
         ) : null}
       </div>
-
-      <span
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute -bottom-6 -right-3 h-20 w-32 rounded-tl-[100%] opacity-45',
-          TINTS[tint].split(' ')[0],
-        )}
-      />
     </article>
   );
 }
