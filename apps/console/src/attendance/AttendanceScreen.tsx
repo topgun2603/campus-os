@@ -170,7 +170,7 @@ export function AttendanceScreen({
   loadRoster = fetchRoster,
   submit = submitBatch,
   saveNote = writeRemark,
-  online = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
+  online = browserOnline,
 }: {
   loadRoster?: (sectionId: string | null, date: string) => Promise<Roster>;
   submit?: (batch: Batch) => Promise<'sent' | 'refused' | 'unreachable'>;
@@ -231,6 +231,10 @@ export function AttendanceScreen({
     remarksRef.current = { ...remarksRef.current, [studentId]: note };
   }, []);
 
+  /** The props `saveRemark` reads, as they are now. See below for why a ref. */
+  const latest = useRef({ saveNote, online });
+  latest.current = { saveNote, online };
+
   /**
    * Saves one remark, on its own, as it is typed.
    *
@@ -248,19 +252,29 @@ export function AttendanceScreen({
    * new one replaces the old, so a one-child remark queued behind a forty-child
    * register would replace it. A remark that cannot be sent stays in its box,
    * says so, retries - and goes with the register, which does queue.
+   *
+   * Stable for the life of the screen, and that is load-bearing: this is a
+   * dependency of the columns, and the columns' identity is every cell's
+   * component type. It used to depend on `online`, whose default was an arrow
+   * written in the parameter list - a new function on every render - so every
+   * render, a mark tapped or a Submit, rebuilt the columns and remounted every
+   * box on the page. A rebuilt box forgot its tick, and one holding a remark
+   * for an unmarked child forgot it was holding it, so the remark was never
+   * sent on its own. The props are read through `latest` instead, so it does
+   * not matter what identity a caller passes.
    */
   const saveRemark = useCallback(
     async (studentId: string, note: string): Promise<SaveOutcome> => {
-      if (!online()) return 'unreachable';
-      const outcome = await saveNote(studentId, today, note).catch(
-        (): SaveOutcome => 'unreachable',
-      );
+      if (!latest.current.online()) return 'unreachable';
+      const outcome = await latest.current
+        .saveNote(studentId, today, note)
+        .catch((): SaveOutcome => 'unreachable');
       if (outcome === 'sent') {
         savedRef.current = { ...savedRef.current, [studentId]: note.trim() ? note : '' };
       }
       return outcome;
     },
-    [saveNote, today, online],
+    [today],
   );
 
   const load = useCallback(() => {
@@ -332,8 +346,12 @@ export function AttendanceScreen({
     // Queued first, sent second. If the tab closes between the two, the marks
     // are still on the device; if it were the other way round, a teacher who
     // walked away at the wrong moment would lose the register.
+    //
+    // The count on screen waits for the answer, though. The copy queued here is
+    // a register on its way, not one left on the device, and counting it put
+    // the offline banner up above the table for the length of every request
+    // that then succeeded - the screen jumping down and back on each Submit.
     const item = enqueue(batch);
-    setWaiting(queued().length);
 
     const outcome = online() ? await submit(batch) : 'unreachable';
     if (outcome === 'sent' || outcome === 'refused') dequeue(item.id);
@@ -1022,6 +1040,14 @@ export async function fetchRoster(
 }
 
 const submitBatch = (batch: Batch) => send(batch);
+
+/**
+ * Whether the browser thinks it has a network.
+ *
+ * Here rather than inline as the prop's default, so the default is one
+ * function and not a new one per render. See `saveRemark`.
+ */
+const browserOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine);
 
 /**
  * One remark, through its own endpoint: PUT to set it, DELETE when the box is
