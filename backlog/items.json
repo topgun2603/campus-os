@@ -977,6 +977,28 @@
       "notes": "Seen in every 390px screenshot since S1-WEB-30. The shell's top bar fits the campus picker, the year picker, the theme switch, the language select and the avatar into one row, and at phone width the two pickers are cramped to the point of truncating. No sideways scroll - the guard holds - but it reads as squeezed. Done when at 390 the pickers collapse into one control or a second row, nothing truncates mid-word, and the desktop bar is unchanged."
     },
     {
+      "id": "S1-WEB-36",
+      "slice": 1,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The class merger knows the radius sizes too",
+      "deps": [
+        "S1-WEB-32"
+      ],
+      "notes": "Found by S1-WEB-34. S1-WEB-32 taught tailwind-merge the design system's type steps, because without them a colour and a size on one element dropped one of the two. The radius steps theme.css names - rounded-card, rounded-chip, rounded-pill and the rest - were not taught, so cn('rounded-card', 'rounded-pill') keeps both, and which one wins is decided by the order Tailwind happens to emit them. Every override that works today works by luck. Done when cn() knows every custom radius (and any other custom scale theme.css adds - check shadows and spacing while there), read from the same list the theme defines rather than a second hand-kept copy, with a test per scale in test/class-merge.test.mjs."
+    },
+    {
+      "id": "S1-WEB-37",
+      "slice": 1,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "components.css as main had it: the indigo button and the type steps",
+      "deps": [
+        "S1-WEB-30"
+      ],
+      "notes": "Found by S1-WEB-34. The S1-WEB-23 merge kept the owner's branch's components.css, which predates S1-WEB-28/30. So the rules other screens still use came back with their older values: the old primary Button is the dark ink fill again rather than indigo, and some font sizes are fixed pixels rather than the type steps. Fees, finance, staff, certificates and the platform screens are affected. Done when those rules carry main's values again (compare with components.css at 9fc95fa), screenshots of every screen still using components.css show the indigo primary at 1600 and 390 in both themes, and nothing else moves. Converting those screens off components.css entirely is a bigger job and not this item."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
