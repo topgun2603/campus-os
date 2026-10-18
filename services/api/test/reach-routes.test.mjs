@@ -45,11 +45,6 @@ const ALLOWED = new Map([
   ['GET /v1/certificates', 'S2-API-13'],
   ['POST /v1/certificates', 'S2-API-13'],
 
-  // S2-API-14: to be fixed. Any payments reader sees every family's mandate.
-  // Registering one takes the same studentId with no reach either.
-  ['GET /v1/mandates', 'S2-API-14'],
-  ['POST /v1/mandates', 'S2-API-14'],
-
   // Not a gap. A list of children, or a whole section, rather than one id -
   // and the guard checks one. Reach is applied to every child inside the
   // query that writes the enrolments (studentFilter), and a child outside it

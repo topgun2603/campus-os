@@ -1,14 +1,27 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
-  ApiNotFoundResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { currentContext } from '../database/tenant-context';
+import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RequirePermission } from '../authz/permission.decorator';
 import { MandatesService } from './mandates.service';
 import {
@@ -36,6 +49,12 @@ import {
  * account with nobody present is the most consequential thing this API
  * does, and it should sit with whoever holds approval on money rather
  * than with everyone who can raise an invoice.
+ *
+ * A mandate is a family's bank authorisation for one child, so it is
+ * reached as the child is: registering one, or listing one child's, declares
+ * that student and the guard answers one 403 for a child out of reach, a
+ * child at another school and an id that names nobody. The list without a
+ * child named holds the reachable children's mandates only.
  */
 @ApiTags('payments')
 @Controller({ path: 'mandates', version: '1' })
@@ -43,7 +62,11 @@ export class MandatesController {
   constructor(private readonly mandates: MandatesService) {}
 
   @Post()
-  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'W',
+    row: { kind: 'student', from: 'body', key: 'studentId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'registerMandate',
@@ -56,24 +79,43 @@ export class MandatesController {
       'registration.',
   })
   @ApiCreatedResponse({ type: MandateRegistration })
-  @ApiNotFoundResponse({ description: 'No such student.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to payments, or the student is not one the caller reaches - ' +
+      'including a student who does not exist. Nothing is created and nobody is charged.',
+  })
   register(@Body() body: RegisterMandate): Promise<MandateRegistration> {
     return this.mandates.register(body);
   }
 
   @Get()
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listMandates',
     summary: 'The standing authorisations this school holds',
     description:
       '`usable` is active, in date and holding a token - all three, because any one ' +
-      'missing is a collection run that fails at the last step.',
+      'missing is a collection run that fails at the last step. Only the mandates of ' +
+      'students the caller reaches are listed; naming a student outside that reach is ' +
+      'refused.',
   })
   @ApiOkResponse({ type: [Mandate] })
-  list(@Query('studentId') studentId?: string): Promise<Mandate[]> {
-    return this.mandates.list(studentId);
+  @ApiForbiddenResponse({
+    description:
+      'No read access to payments, or the named student is not one the caller reaches - ' +
+      'the same answer for another section, another school and an id that names nobody.',
+  })
+  list(
+    @Req() request: Request,
+    @Query('studentId') studentId?: string,
+  ): Promise<Mandate[]> {
+    const { tenantId, userId } = who(request);
+    return this.mandates.list(tenantId, userId, studentId);
   }
 
   @Post(':id/revoke')
@@ -173,4 +215,11 @@ export class MandatesController {
   debit(@Param('id', ParseUUIDPipe) id: string): Promise<Debit> {
     return this.mandates.debit(id);
   }
+}
+
+function who(request: Request): { tenantId: string; userId: string } {
+  const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+  const context = currentContext();
+  if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+  return { tenantId: context.tenantId, userId: claims.sub };
 }

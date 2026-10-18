@@ -124,6 +124,7 @@ test.before(async () => {
 
   token.bursar = await signIn('bursar@autopay.example');
   token.clerk = await signIn('clerk@autopay.example');
+  token.tutor = await signIn('tutor@autopay.example');
 });
 
 test.after(async () => {
@@ -269,6 +270,97 @@ async function buildSchool() {
       [id.tenant, u.rows[0].id, r.rows[0].id],
     );
   }
+
+  await buildSections(auth);
+  await buildRival();
+}
+
+/**
+ * Two sections and a class teacher of one of them, for reach (S2-API-14).
+ *
+ * The tutor holds payments W - everything the clerk holds - but through a
+ * grant narrowed to their own sections, so the only thing that can stop
+ * them reaching section B's family is reach. Aarav, above, is in no section
+ * at all: the school-wide roles reach him and no section grant does.
+ */
+async function buildSections(auth) {
+  const u = await owner.query(
+    `INSERT INTO app_user (tenant_id, full_name, email, status)
+     VALUES ($1, 'tutor', 'tutor@autopay.example', 'active') RETURNING id`,
+    [id.tenant],
+  );
+  const tutor = u.rows[0].id;
+  await auth.setPassword(id.tenant, tutor, PASSWORD);
+
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id`,
+    [id.tenant, id.branch],
+  );
+  const section = {};
+  for (const [letter, teacher] of [
+    ['A', tutor],
+    ['B', null],
+  ]) {
+    const sec = await owner.query(
+      'INSERT INTO section (tenant_id, class_id, name, class_teacher_id) VALUES ($1, $2, $3, $4) RETURNING id',
+      [id.tenant, c.rows[0].id, letter, teacher],
+    );
+    section[letter] = sec.rows[0].id;
+  }
+  const pupil = async (admissionNo, name, sectionId) => {
+    const { rows } = await owner.query(
+      `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id, status)
+       VALUES ($1, $2, $3, $4, $5, 'enrolled') RETURNING id`,
+      [id.tenant, id.branch, admissionNo, name, sectionId],
+    );
+    return rows[0].id;
+  };
+  id.asha = await pupil('ADM-81', 'Asha Menon', section.A);
+  id.diya = await pupil('ADM-82', 'Diya Nair', section.B);
+
+  const r = await owner.query(
+    "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'tutor', 'tutor') RETURNING id",
+    [id.tenant],
+  );
+  await owner.query(
+    `INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask)
+     VALUES ($1, $2, 'invoicing_payments', 'W', NULL)`,
+    [id.tenant, r.rows[0].id],
+  );
+  await owner.query(
+    `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+     VALUES ($1, $2, $3, $4, '{"own_sections": true}')`,
+    [id.tenant, tutor, r.rows[0].id, id.branch],
+  );
+}
+
+/** A second school with one mandate of its own, for the cross-school answers. */
+async function buildRival() {
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('autopay-rival', 'Rival School') RETURNING id",
+  );
+  const tenant = t.rows[0].id;
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenant],
+  );
+  const s = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status)
+     VALUES ($1, $2, 'RIV-1', 'Rival Child', 'enrolled') RETURNING id`,
+    [tenant, b.rows[0].id],
+  );
+  id.rivalStudent = s.rows[0].id;
+  const m = await owner.query(
+    `INSERT INTO payment_mandate
+       (tenant_id, branch_id, student_id, payer_label, payer_phone, provider,
+        max_amount_paise, frequency, starts_on, status)
+     VALUES ($1, $2, $3, 'Rival Parent', '+919000000001', 'razorpay', 100000, 'monthly',
+             current_date, 'pending')
+     RETURNING id`,
+    [tenant, b.rows[0].id, id.rivalStudent],
+  );
+  id.rivalMandate = m.rows[0].id;
 }
 
 let instalment = 0;
@@ -697,4 +789,112 @@ test('reading and scheduling do not', async () => {
 test('no token, nothing', async () => {
   assert.equal((await get('mandates', undefined)).status, 401);
   assert.equal((await post('mandates/debits/charge', undefined)).status, 401);
+});
+
+// ------------------------------------------------------------------ reach
+
+/*
+ * S2-API-14. A mandate is a family's bank authorisation for one child, so it
+ * is reached as the child is. Out of reach is the guard's 403, word for word
+ * the same for a child in another section, a child at another school and an
+ * id that names nobody.
+ */
+
+const refusal = (response) => ({ status: response.status, body: response.body });
+const mandatesOf = async (studentId) =>
+  (
+    await owner.query('SELECT count(*)::int AS n FROM payment_mandate WHERE student_id = $1', [
+      studentId,
+    ])
+  ).rows[0].n;
+const auditCount = async (action) =>
+  (await owner.query('SELECT count(*)::int AS n FROM audit_event WHERE action = $1', [action]))
+    .rows[0].n;
+
+test('a class teacher cannot register a mandate for a child outside their sections', async () => {
+  const startedBefore = await auditCount('mandate.registration_started');
+  const diyaBefore = await mandatesOf(id.diya);
+  const callsBefore = stub.calls.length;
+
+  const asked = (studentId) =>
+    post('mandates', 'tutor', {
+      studentId,
+      payerName: 'Somebody Else',
+      payerPhone: '+919876543299',
+      maxAmountPaise: 5000000,
+    });
+
+  const elsewhere = refusal(await asked(id.diya));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await asked(id.rivalStudent)), elsewhere);
+  assert.deepEqual(refusal(await asked(randomUUID())), elsewhere);
+  // Unplaced Aarav is in nobody's section, including theirs.
+  assert.deepEqual(refusal(await asked(id.student)), elsewhere);
+
+  // Nothing written, nothing audited, and the gateway was never asked to
+  // charge anybody the registration rupee.
+  assert.equal(await mandatesOf(id.diya), diyaBefore);
+  assert.equal(await auditCount('mandate.registration_started'), startedBefore);
+  assert.equal(stub.calls.length, callsBefore);
+});
+
+test('the same class teacher registers one for their own section', async () => {
+  const { status, body } = await post('mandates', 'tutor', {
+    studentId: id.asha,
+    payerName: 'Lakshmi Menon',
+    payerPhone: '+919876543211',
+    maxAmountPaise: 5000000,
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  id.ashaMandate = body.mandateId;
+});
+
+test('a class teacher lists only their own sections’ mandates', async () => {
+  const diya = await post('mandates', 'bursar', {
+    studentId: id.diya,
+    payerName: 'Priya Nair',
+    payerPhone: '+919876543212',
+    maxAmountPaise: 5000000,
+  });
+  assert.equal(diya.status, 201);
+  id.diyaMandate = diya.body.mandateId;
+
+  const { status, body } = await get('mandates', 'tutor');
+  assert.equal(status, 200);
+  assert.deepEqual([...new Set(body.map((m) => m.studentId))], [id.asha]);
+  assert.ok(body.some((m) => m.id === id.ashaMandate));
+  assert.ok(!body.some((m) => m.id === id.diyaMandate), 'another section’s mandate was listed');
+
+  // Naming a child is checked, not filtered to nothing.
+  const elsewhere = refusal(await get(`mandates?studentId=${id.diya}`, 'tutor'));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await get(`mandates?studentId=${id.rivalStudent}`, 'tutor')), elsewhere);
+  assert.deepEqual(refusal(await get(`mandates?studentId=${randomUUID()}`, 'tutor')), elsewhere);
+
+  const own = await get(`mandates?studentId=${id.asha}`, 'tutor');
+  assert.equal(own.status, 200);
+  assert.deepEqual(
+    own.body.map((m) => m.id),
+    [id.ashaMandate],
+  );
+});
+
+test('a school-wide role lists every family’s mandate, and no other school’s', async () => {
+  const { status, body } = await get('mandates', 'clerk');
+  assert.equal(status, 200);
+  const listed = new Set(body.map((m) => m.id));
+  assert.ok(listed.has(id.ashaMandate));
+  assert.ok(listed.has(id.diyaMandate));
+  assert.ok(body.some((m) => m.studentId === id.student), 'unplaced Aarav’s mandates are missing');
+  assert.ok(!listed.has(id.rivalMandate));
+
+  assert.equal((await get(`mandates?studentId=${id.diya}`, 'clerk')).status, 200);
+  // Another school's child is out of reach for the school-wide role too.
+  assert.equal((await get(`mandates?studentId=${id.rivalStudent}`, 'clerk')).status, 403);
+});
+
+test('a student id that is not a uuid is a 400, not a 500', async () => {
+  assert.equal((await get('mandates?studentId=not-a-uuid', 'tutor')).status, 400);
 });
