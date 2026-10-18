@@ -12,6 +12,7 @@ import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import type {
   CreateStudent,
   ListStudentsQuery,
+  StudentAdmission,
   StudentPage,
   StudentRecord,
   StudentSummary,
@@ -453,6 +454,84 @@ export class StudentsService {
 
     if (!row) throw new NotFoundException('No such student.');
     return { ...this.present(row, denied), withheldFields: [...denied].map(apiName) };
+  }
+
+  /**
+   * The application this child came from, if they came from one.
+   *
+   * The other end of the join enrolment writes. `admission_application`
+   * holds the pointer and `student` does not, so this is read backwards -
+   * which is why 0031 exists, because without its index this is a
+   * sequential scan on a page the office keeps open.
+   *
+   * A student with no application is not an error and must not read as one.
+   * A school arriving on this product has a roll already, `POST /v1/students`
+   * and the spreadsheet import both create children who never had an enquiry
+   * form, and in the first year those are most of the school. Null, and the
+   * screen simply does not draw the line.
+   *
+   * Behind `student_records`, not `admissions`. The question being asked is
+   * about a child on the roll - somebody looking at a student record should
+   * not need the admissions module to see one sentence of provenance about
+   * the record they are already allowed to read.
+   */
+  async admission(tenantId: string, id: string): Promise<StudentAdmission | null> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        application_id: string;
+        reference: string;
+        stage: string;
+        source: string | null;
+        applied_on: Date;
+        days_to_enrol: number;
+      }>(
+        `SELECT a.id AS application_id, a.reference, a.stage, a.source,
+                a.created_at AS applied_on,
+                /*
+                 * Whole days, from the application arriving to the child
+                 * being enrolled. The enrolment is the stage event rather
+                 * than updated_at, which any later edit would move - and
+                 * "we took five days" turning into "we took ninety" because
+                 * somebody fixed a spelling is the kind of number a school
+                 * quotes to a board.
+                 */
+                greatest(
+                  0,
+                  date_part(
+                    'day',
+                    coalesce(
+                      (SELECT min(e.occurred_at) FROM admission_stage_event e
+                        WHERE e.application_id = a.id AND e.to_stage = 'enrolled'),
+                      a.updated_at
+                    ) - a.created_at
+                  )
+                )::int AS days_to_enrol
+           FROM admission_application a
+          WHERE a.student_id = $1`,
+        [id],
+      );
+
+      const row = rows[0];
+      if (!row) {
+        /*
+         * Distinguishing "no such student" from "this student did not come
+         * through admissions" needs a second query, and it is worth it: the
+         * first is a broken link and the second is an ordinary Tuesday.
+         */
+        const exists = await client.query('SELECT 1 FROM student WHERE id = $1', [id]);
+        if (exists.rowCount === 0) throw new NotFoundException('No such student.');
+        return null;
+      }
+
+      return {
+        applicationId: row.application_id,
+        reference: row.reference,
+        stage: row.stage,
+        source: row.source,
+        appliedOn: row.applied_on.toISOString(),
+        daysToEnrol: row.days_to_enrol,
+      };
+    });
   }
 }
 
