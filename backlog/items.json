@@ -943,6 +943,18 @@
       "notes": "S1-WEB-31 gave the sign-in screen its card and the owner kept it. What sits behind it is still the flat paper canvas every other screen uses, so the first page anybody sees reads as a form left on a grey desk. This changes the background only - the card, its two halves and every decision S1-WEB-04 took stay exactly as they are. The background is built from the two tokens each accent palette overrides, accent and ink, so a school that picked teal sees teal behind its sign-in without anybody writing teal down; and from the hairline token for the texture, so it holds in dark without a second set of values. No photograph: the images that exist are on an unmerged branch, a stock picture of a school is the same picture at every school, and the accent is what is actually theirs. No animation either - it is a screen opened at seven in the morning, and motion there is something to wait for."
     },
     {
+      "id": "S1-WEB-34",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "The four screens the merge kept as they were, onto the design system",
+      "deps": [
+        "S1-WEB-30",
+        "S1-WEB-23"
+      ],
+      "notes": "Merging main into the owner's working branch had two versions of the students, admissions, attendance and dashboard screens to choose between. Main's were converted to the design system's utilities by S1-WEB-30; the branch's carried the features - the student form, the import, photographs, the enrol and counter-application forms, the link between an application and the child it became, the register's notes. The features were kept, so those four screens still draw from their own stylesheets (students.css, admissions.css, dash.css, and the shared components.css) rather than from the utilities every other screen now uses. They look right today, because the stylesheets read the same tokens - but a change to the design system reaches them only where a token does, and the admissions screen test asserts the branch's class names rather than S1-WEB-30's data-part hooks. Done when the four screens use src/ui and utilities, those stylesheets are deleted, the admissions test asserts S1-WEB-30's hooks, and screenshots at 1600 and 390 in both themes match what is there now. Behaviour does not change: this is the conversion S1-WEB-30 did for main, done again on the screens that have the features."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
