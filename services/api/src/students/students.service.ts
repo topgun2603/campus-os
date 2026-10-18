@@ -7,7 +7,7 @@
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
-import { ScopeService } from '../authz/scope.service';
+import { ScopeService, placementWithin } from '../authz/scope.service';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import type {
   CreateStudent,
@@ -274,6 +274,24 @@ export class StudentsService {
      */
     if (rows.length === 0) return { committed: false, created: 0, problems: [] };
 
+    /*
+     * How far this person reaches, read once for the file.
+     *
+     * The guard cannot ask this for an import: the rows name their places in
+     * words, and only the resolution below turns "Grade 8 / B" into a
+     * section. So each row is asked here, by the same rule the guard applies
+     * to a direct admission (placementWithin), and a row outside reach is a
+     * problem on its line like a class that does not exist.
+     *
+     * A problem rather than a 403 for the file, deliberately. Either way
+     * nothing is written - one problem anywhere rolls the whole file back -
+     * but a class teacher whose forty-row file has one child typed into the
+     * wrong section needs to be told which line, and a bare refusal tells
+     * them nothing they can fix. It reveals nothing either: the sections are
+     * their own school's, named in the template this screen hands out.
+     */
+    const reach = await this.scope.studentScope(tenantId, userId);
+
     try {
       return await this.db.mutate(async (client, audit) => {
         const problems: StudentImportProblem[] = [];
@@ -367,6 +385,7 @@ export class StudentsService {
            */
           let sectionId: string | null = null;
           let fromSection: string | undefined;
+          let placedIn = '';
           if (row.className?.trim() || row.section?.trim()) {
             const inClass = sections
               .filter((s) => norm(s.class_name) === norm(row.className))
@@ -408,6 +427,7 @@ export class StudentsService {
             }
             sectionId = candidates[0]?.id ?? null;
             fromSection = candidates[0]?.branch_id;
+            placedIn = `${candidates[0]?.class_name ?? ''} ${candidates[0]?.section ?? ''}`.trim();
           }
 
           /*
@@ -425,6 +445,17 @@ export class StudentsService {
             note(
               row,
               'This school has more than one campus, so a row with no class has to name one.',
+            );
+            continue;
+          }
+
+          // Where the row puts the child, asked as a direct admission is.
+          if (!placementWithin(reach, { branchId, sectionId })) {
+            note(
+              row,
+              sectionId
+                ? `${placedIn} is not a section you may admit students to.`
+                : 'You may admit students only to your own sections, so this row needs a class and section.',
             );
             continue;
           }

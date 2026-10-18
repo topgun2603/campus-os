@@ -232,6 +232,9 @@ export interface Strings {
     photoTooBig: string;
     photoWrongType: string;
     photoNotAllowed: string;
+    /** Opening one record from the roster, when it does not open. S1-API-25. */
+    openNotAllowed: string;
+    openFailed: string;
     importChoose: string;
     importTemplate: string;
     importNoClasses: string;
@@ -1224,6 +1227,9 @@ const en: Strings = {
     photoWrongType:
       'The record saved. That file is not a JPEG, PNG or WebP, so it was not uploaded.',
     photoNotAllowed: 'The record saved. Your role may not change a student’s photograph.',
+    openNotAllowed:
+      'That student is outside the sections your role covers, so their record cannot be opened here.',
+    openFailed: 'That record could not be opened. Try again.',
     importChoose: 'Choose a file',
     importTemplate: 'Download a template',
     importNoClasses:
@@ -2289,6 +2295,9 @@ const hi: Strings = {
       'रिकॉर्ड सहेजा गया। फ़ोटो छोटा करने के बाद भी बहुत बड़ी है — 5 MB से कम की कोई फ़ोटो लें।',
     photoWrongType: 'रिकॉर्ड सहेजा गया। वह फ़ाइल JPEG, PNG या WebP नहीं है, इसलिए अपलोड नहीं हुई।',
     photoNotAllowed: 'रिकॉर्ड सहेजा गया। आपकी भूमिका विद्यार्थी की फ़ोटो नहीं बदल सकती।',
+    openNotAllowed:
+      'यह विद्यार्थी आपकी भूमिका के अनुभागों से बाहर है, इसलिए उनका रिकॉर्ड यहाँ नहीं खुल सकता।',
+    openFailed: 'वह रिकॉर्ड खुल नहीं सका। फिर से प्रयास करें।',
     importChoose: 'फ़ाइल चुनें',
     importTemplate: 'नमूना फ़ाइल लें',
     importNoClasses:

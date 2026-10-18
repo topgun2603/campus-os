@@ -528,13 +528,18 @@ test('the admission number is unique within a school', async () => {
 });
 
 test('a section that is not this school\'s is refused, not silently ignored', async () => {
+  // 403, the guard's answer for a place outside reach - and a section that
+  // names nothing is outside everyone's, a principal's included. (Until
+  // S1-API-25 this was the foreign key's 422.)
+  const before = await rollCount();
   const { status } = await send('principal', 'POST', '', {
     branchId: school.branchId,
     admissionNo: 'ADM-0101',
     fullName: 'Nobody Placed',
     sectionId: randomUUID(),
   });
-  assert.equal(status, 422);
+  assert.equal(status, 403);
+  assert.equal(await rollCount(), before);
 });
 
 test('an amendment leaves absent fields alone', async () => {
@@ -658,9 +663,11 @@ test('an unauthenticated write is refused', async () => {
 });
 
 test("another school's student is not there to amend", async () => {
-  // A real row, in a real other tenant, with a real id. Row level security is
-  // what makes this a 404 rather than a 403: the row does not exist for this
-  // caller, and saying "forbidden" would confirm that it exists somewhere.
+  // A real row, in a real other tenant, with a real id. Row level security
+  // makes it absent for this caller, so the guard's reach check finds nobody
+  // and answers 403 - exactly as it answers an id that names nobody at all,
+  // so the answer confirms nothing about whether the child exists anywhere.
+  // (Until S1-API-25 this was the service's 404, from row level security.)
   const other = await owner.query(
     "INSERT INTO tenant (slug, name) VALUES ('other-school', 'Other School') RETURNING id",
   );
@@ -676,8 +683,15 @@ test("another school's student is not there to amend", async () => {
   );
   const id = theirs.rows[0].id;
 
-  assert.equal((await send('principal', 'GET', `/${id}`)).status, 404);
-  assert.equal((await send('principal', 'PATCH', `/${id}`, { fullName: 'Taken' })).status, 404);
+  const read = await send('principal', 'GET', `/${id}`);
+  assert.equal(read.status, 403);
+  assert.deepEqual((await send('principal', 'GET', `/${randomUUID()}`)).body, read.body);
+  const write = await send('principal', 'PATCH', `/${id}`, { fullName: 'Taken' });
+  assert.equal(write.status, 403);
+  assert.deepEqual(
+    (await send('principal', 'PATCH', `/${randomUUID()}`, { fullName: 'Taken' })).body,
+    write.body,
+  );
 
   // And untouched.
   const after = await owner.query('SELECT full_name FROM student WHERE id = $1', [id]);
@@ -688,6 +702,238 @@ test('an id that is not a uuid is a 400, not a 500', async () => {
   const { status } = await send('principal', 'GET', '/not-a-uuid');
   assert.equal(status, 400);
 });
+
+// ------------------------------------------------- reach, for the record
+
+/**
+ * The record behind the roster is reached the way the roster is. S1-API-25.
+ *
+ * Section A is teacherA's (read only); section B is teacherB's (read and
+ * write). Asha and Rohan sit in A, Diya in B. A principal reaches all three.
+ * Every refusal is compared with the answer for an id that names nobody, so
+ * none of them can be used to ask whether a child exists.
+ */
+
+/** Every audit row in the database, asked of the owner so no filter flatters it. */
+const auditCount = async () =>
+  (await owner.query('SELECT count(*)::int AS n FROM audit_event')).rows[0].n;
+
+const studentRow = async (id) =>
+  (
+    await owner.query(
+      'SELECT full_name, section_id, status, updated_at FROM student WHERE id = $1',
+      [id],
+    )
+  ).rows[0];
+
+test('a class teacher cannot open the record of a child outside their sections', async () => {
+  // Diya is real and readable - the principal opens her first - so the
+  // refusal below can only mean "not yours".
+  assert.equal((await send('principal', 'GET', `/${school.students.diya}`)).status, 200);
+
+  const theirs = await send('teacherA', 'GET', `/${school.students.diya}`);
+  assert.equal(theirs.status, 403, 'the list does not show her, and nor does her id');
+  assert.ok(!JSON.stringify(theirs.body).includes('Diya'), 'and not a word of her record');
+
+  const nobody = await send('teacherA', 'GET', `/${randomUUID()}`);
+  const elsewhere = await send('teacherA', 'GET', `/${rival.student}`);
+  assert.deepEqual(nobody, theirs, 'answered as an id that names nobody');
+  assert.deepEqual(elsewhere, theirs, 'and as a child at another school');
+});
+
+test('the same class teacher still opens their own section’s records', async () => {
+  const { status, body } = await send('teacherA', 'GET', `/${school.students.asha}`);
+  assert.equal(status, 200);
+  assert.equal(body.id, school.students.asha);
+  // Still masked: reach decides whose record, the mask decides which fields.
+  assert.ok(!('medicalNotes' in body));
+
+  // And a parent, their own child's and nobody else's.
+  assert.equal((await send('parent', 'GET', `/${school.students.diya}`)).status, 200);
+  assert.equal((await send('parent', 'GET', `/${school.students.asha}`)).status, 403);
+});
+
+test('a class teacher cannot read where a child outside their sections came from', async () => {
+  const applicationId = await admitted(school.students.diya, { reference: 'APP-REACH-01' });
+  try {
+    const principal = await admissionOf(school.students.diya);
+    assert.equal(principal.status, 200);
+    assert.equal(principal.body.reference, 'APP-REACH-01', 'there is an application to find');
+
+    const theirs = await admissionOf(school.students.diya, 'teacherA');
+    assert.equal(theirs.status, 403);
+    assert.ok(!JSON.stringify(theirs.body).includes('APP-REACH-01'));
+    assert.deepEqual(await admissionOf(randomUUID(), 'teacherA'), theirs);
+
+    // Their own section's child, the same teacher, the same route.
+    assert.equal((await admissionOf(school.students.asha, 'teacherA')).status, 200);
+  } finally {
+    await owner.query('DELETE FROM admission_application WHERE id = $1', [applicationId]);
+  }
+});
+
+test('a section-scoped writer cannot amend a child outside their sections', async () => {
+  // teacherB may write records - and Asha is in section A.
+  const before = await studentRow(school.students.asha);
+  const trail = await auditCount();
+
+  const { status, body } = await send('teacherB', 'PATCH', `/${school.students.asha}`, {
+    fullName: 'Renamed From Next Door',
+  });
+  assert.equal(status, 403, 'write access to records is write access to your own students');
+
+  assert.deepEqual(await studentRow(school.students.asha), before, 'nothing was written');
+  assert.equal(await auditCount(), trail, 'and no audit row claims it was');
+  assert.deepEqual(
+    await send('teacherB', 'PATCH', `/${randomUUID()}`, { fullName: 'Renamed From Next Door' }),
+    { status, body },
+    'answered as an id that names nobody',
+  );
+});
+
+test('the same writer amends their own section’s child', async () => {
+  const { status, body } = await send('teacherB', 'PATCH', `/${school.students.diya}`, {
+    gender: 'F',
+  });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.id, school.students.diya);
+});
+
+test('a section-scoped writer cannot move their own child into another section', async () => {
+  // Diya is teacherB's, so `row` passes - only the place she is going to can
+  // refuse this, and section A is not theirs.
+  const before = await studentRow(school.students.diya);
+  const trail = await auditCount();
+
+  const moved = await send('teacherB', 'PATCH', `/${school.students.diya}`, {
+    sectionId: school.section.A,
+  });
+  assert.equal(moved.status, 403);
+  assert.deepEqual(await studentRow(school.students.diya), before, 'she is still in section B');
+  assert.equal(await auditCount(), trail);
+
+  // A section at another school, and one that was never issued, get the same.
+  const theirSection = await rivalSection();
+  for (const sectionId of [theirSection, randomUUID()]) {
+    assert.deepEqual(
+      await send('teacherB', 'PATCH', `/${school.students.diya}`, { sectionId }),
+      moved,
+    );
+  }
+  assert.deepEqual(await studentRow(school.students.diya), before);
+
+  // Nor can they pull a child of section A into their own: that is the
+  // record check, and the other end of the same move.
+  const pulled = await send('teacherB', 'PATCH', `/${school.students.asha}`, {
+    sectionId: school.section.B,
+  });
+  assert.equal(pulled.status, 403);
+  assert.equal((await studentRow(school.students.asha)).section_id, school.section.A);
+});
+
+test('the same writer may name their own section, which moves nobody anywhere new', async () => {
+  const { status } = await send('teacherB', 'PATCH', `/${school.students.diya}`, {
+    sectionId: school.section.B,
+  });
+  assert.equal(status, 200);
+});
+
+test('a section-scoped writer cannot admit a child into another section, or into none', async () => {
+  const roll = await rollCount();
+  const trail = await auditCount();
+  const admit = (over) =>
+    send('teacherB', 'POST', '', {
+      branchId: school.branchId,
+      admissionNo: `REACH-${Math.random().toString(36).slice(2, 8)}`,
+      fullName: 'Placed Next Door',
+      ...over,
+    });
+
+  const next = await admit({ sectionId: school.section.A });
+  assert.equal(next.status, 403, 'section A is not theirs');
+
+  // Unplaced is in nobody's section - theirs included - so it needs the
+  // whole campus, which a section grant is not.
+  const unplaced = await admit({});
+  assert.equal(unplaced.status, 403);
+  assert.deepEqual(unplaced.body, next.body);
+
+  // Another school's section and one never issued: the same answer.
+  assert.deepEqual(await admit({ sectionId: await rivalSection() }), next);
+  assert.deepEqual(await admit({ sectionId: randomUUID() }), next);
+
+  assert.equal(await rollCount(), roll, 'nobody was admitted');
+  assert.equal(await auditCount(), trail, 'and nothing was recorded as if they were');
+});
+
+test('the same writer admits a child into their own section', async () => {
+  const { status, body } = await send('teacherB', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'REACH-OWN-01',
+    fullName: 'Placed At Home',
+    sectionId: school.section.B,
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.sectionName, 'B');
+  assert.equal((await auditFor(body.id))[0].action, 'student.created');
+});
+
+test('a principal reaches every record, every section and the campus', async () => {
+  for (const id of Object.values(school.students)) {
+    assert.equal((await send('principal', 'GET', `/${id}`)).status, 200);
+    assert.equal((await admissionOf(id)).status, 200);
+  }
+
+  // A move across sections, and back again.
+  const there = await send('principal', 'PATCH', `/${school.students.asha}`, {
+    sectionId: school.section.B,
+  });
+  assert.equal(there.status, 200, JSON.stringify(there.body));
+  assert.equal(there.body.sectionName, 'B');
+  const back = await send('principal', 'PATCH', `/${school.students.asha}`, {
+    sectionId: school.section.A,
+  });
+  assert.equal(back.body.sectionName, 'A');
+
+  // Admitting into either section, and unplaced.
+  for (const [n, sectionId] of [
+    [1, school.section.A],
+    [2, school.section.B],
+    [3, undefined],
+  ]) {
+    const { status, body } = await send('principal', 'POST', '', {
+      branchId: school.branchId,
+      admissionNo: `REACH-PRN-0${n}`,
+      fullName: `Principal Admits ${n}`,
+      ...(sectionId ? { sectionId } : {}),
+    });
+    assert.equal(status, 201, JSON.stringify(body));
+  }
+});
+
+test('a section id that is not a uuid is a 400, not a 500', async () => {
+  const { status } = await send('teacherB', 'PATCH', `/${school.students.diya}`, {
+    sectionId: 'not-a-uuid',
+  });
+  assert.equal(status, 400);
+});
+
+/** A real section at the other school, for the place that is not ours. */
+let rivalSectionId;
+async function rivalSection() {
+  if (rivalSectionId) return rivalSectionId;
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id`,
+    [rival.tenantId, rival.branchId],
+  );
+  const s = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'B') RETURNING id",
+    [rival.tenantId, c.rows[0].id],
+  );
+  rivalSectionId = s.rows[0].id;
+  return rivalSectionId;
+}
 
 // ------------------------------------------------------------ photographs
 
@@ -1187,6 +1433,48 @@ test('importing is a write, so a parent and a class teacher cannot', async () =>
   }
 });
 
+test('a section-scoped writer’s import refuses the rows outside their sections, by line', async () => {
+  /*
+   * A problem on the line rather than a 403 for the file. Either way nothing
+   * is written, because one problem anywhere rolls the file back; this way
+   * the teacher is told which row to fix.
+   */
+  const roll = await rollCount();
+  const trail = await auditCount();
+
+  const { status, body } = await importRows('teacherB', [
+    { line: 2, admissionNo: 'TB-001', fullName: 'Mine', className: 'Grade 8', section: 'B' },
+    { line: 3, admissionNo: 'TB-002', fullName: 'Next Door', className: 'Grade 8', section: 'A' },
+    // No class: the campus, whole, which a section grant does not reach.
+    { line: 4, admissionNo: 'TB-003', fullName: 'Unplaced' },
+  ]);
+
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.committed, false);
+  assert.equal(body.created, 0);
+  assert.deepEqual(
+    body.problems.map((p) => p.line),
+    [3, 4],
+    'the out-of-reach rows, and not the one in their own section',
+  );
+  assert.match(body.problems[0].message, /Grade 8 A is not a section you may admit/);
+  assert.match(body.problems[1].message, /only to your own sections/);
+
+  assert.equal(await rollCount(), roll, 'not even the row that was fine');
+  assert.equal(await auditCount(), trail);
+});
+
+test('the same writer imports a file of their own section', async () => {
+  const roll = await rollCount();
+  const { body } = await importRows('teacherB', [
+    { line: 2, admissionNo: 'TB-101', fullName: 'Mine Too', className: 'Grade 8', section: 'B' },
+    { line: 3, admissionNo: 'TB-102', fullName: 'And Mine', className: 'Grade 8', section: 'b' },
+  ]);
+  assert.deepEqual(body.problems, []);
+  assert.equal(body.committed, true);
+  assert.equal(await rollCount(), roll + 2);
+});
+
 test("another school's campus and classes are not there for this file to name", async () => {
   /*
    * The import resolves campus, class and section by name, which makes those
@@ -1314,9 +1602,12 @@ test('a child who never applied is null, not a 404', async () => {
   assert.equal(body, null);
 });
 
-test('a student who does not exist is a 404, which is a different thing', async () => {
+test('a student who does not exist is refused, which is a different thing from null', async () => {
+  // The guard's reach refusal: an id that names nobody is outside everyone's
+  // reach, and is answered as a child in another section is. (A 404 until
+  // S1-API-25, which told a class teacher which ids were real.)
   const { status } = await admissionOf('00000000-0000-7000-8000-000000000000');
-  assert.equal(status, 404);
+  assert.equal(status, 403);
 });
 
 test('how long the school took is counted to the enrolment, not to the last edit', async () => {
@@ -1370,9 +1661,10 @@ test('another school’s admission is not there to read, even knowing the id', a
    * The join is read backwards, from `admission_application` by
    * `student_id`, so it is a second table this endpoint can get wrong -
    * and a real other tenant with a real enrolled application is the only
-   * way to prove row level security covers both of them. It is a 404 and
-   * not a 403: the student does not exist for this caller, and saying
-   * "forbidden" would confirm that the child exists somewhere.
+   * way to prove row level security covers both of them. The student does
+   * not exist for this caller, so the guard's reach check finds nobody and
+   * answers 403 - word for word what an id that names nobody gets, so it
+   * confirms nothing about whether the child exists somewhere.
    */
   const other = await owner.query(
     "INSERT INTO tenant (slug, name) VALUES ('other-admissions', 'Other Admissions') RETURNING id",
@@ -1397,7 +1689,10 @@ test('another school’s admission is not there to read, even knowing the id', a
     [otherTenant, otherBranch.rows[0].id, theirStudent.rows[0].id],
   );
 
-  assert.equal((await admissionOf(theirStudent.rows[0].id)).status, 404);
+  const theirs = await admissionOf(theirStudent.rows[0].id);
+  assert.equal(theirs.status, 403);
+  assert.ok(!JSON.stringify(theirs.body).includes('APP-NOT-OURS'));
+  assert.deepEqual(await admissionOf(randomUUID()), theirs);
 
   // Still there for the school it belongs to - the read saw nothing, it did
   // not make nothing.
