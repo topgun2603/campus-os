@@ -6,17 +6,14 @@ import {
   UserRoundX,
   Users,
 } from 'lucide-react';
-// Aliased: this screen's submit button still uses the older Button, which has
-// the done / doneLabel pair that turns a button into its own confirmation.
-import { Avatar, Button as UiButton, Input, StatTile, StatusDot } from '../ui/index.js';
+import { Avatar, Button, Input, ModuleTag, Select, StatTile, StatusDot } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { RemarkCell } from './RemarkCell.js';
 import type { SaveOutcome } from './remark-saver.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Button,
   DataTable,
   Screen,
-  Select,
   SkeletonTable,
   type Column,
   type ScreenStatus,
@@ -466,7 +463,7 @@ export function AttendanceScreen({
         id: 'index',
         header: '#',
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-meta text-muted-foreground">
             {row.original.number}
           </span>
         ),
@@ -477,7 +474,7 @@ export function AttendanceScreen({
         cell: ({ row }) => (
           <span className="flex items-center gap-3">
             <Avatar name={row.original.fullName} size="sm" />
-            <span className="text-[12.5px] font-bold leading-tight">
+            <span className="text-body font-bold leading-tight">
               {row.original.fullName}
             </span>
           </span>
@@ -488,7 +485,7 @@ export function AttendanceScreen({
         header: t.register.colAdmission,
         // Mono: "ids, codes, timestamps and section labels only."
         cell: ({ row }) => (
-          <span className="font-mono text-[11.5px] text-muted-foreground">
+          <span className="font-mono text-meta text-muted-foreground">
             {row.original.admissionNo}
           </span>
         ),
@@ -498,12 +495,12 @@ export function AttendanceScreen({
         header: t.register.colClass,
         cell: ({ row }) =>
           row.original.className ? (
-            <span className="inline-flex items-center rounded-chip bg-[var(--ais-module-academics-bg)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--ais-module-academics-ink)]">
+            <ModuleTag module="academics" className="font-mono">
               {row.original.className}
               {row.original.sectionName ? ` - ${row.original.sectionName}` : ''}
-            </span>
+            </ModuleTag>
           ) : (
-            <span className="text-[11.5px] text-muted-foreground">{t.register.notPlaced}</span>
+            <span className="text-meta text-muted-foreground">{t.register.notPlaced}</span>
           ),
       },
       {
@@ -571,13 +568,16 @@ export function AttendanceScreen({
   );
 
   return (
-    <div className="register">
+    // `register` is the hook register.css reaches into the table with: the rows
+    // are DataTable's, so there is nowhere else to hang the stripe down a
+    // marked row or the stacking on a phone.
+    <div className="register flex flex-col gap-[var(--ais-space-base)]">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="m-0 text-[25px] font-extrabold leading-tight tracking-[-0.6px]">
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
             {t.register.title}
           </h1>
-          <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{t.register.lead}</p>
+          <p className="m-0 mt-1 text-body text-muted-foreground">{t.register.lead}</p>
           {/*
             Whether this is a register or a default.
 
@@ -599,7 +599,7 @@ export function AttendanceScreen({
             teacher checks before marking forty children. Beside the button
             that starts the marking, it is read; under the heading, it was not.
           */}
-          <span className="inline-flex h-9 items-center gap-2 rounded-pill border border-border bg-card px-3 text-[12.5px] font-semibold shadow-card">
+          <span className="inline-flex h-9 items-center gap-2 rounded-pill border border-border bg-card px-3 text-body font-semibold shadow-card">
             <CalendarDays className="size-4 text-muted-foreground" />
             {today}
           </span>
@@ -659,6 +659,7 @@ export function AttendanceScreen({
         <div className="flex flex-wrap items-center gap-3">
           {roster.sections.length > 0 ? (
             <Select
+              className={FILTER}
               label={t.register.classLabel}
               value={sectionId ?? ''}
               onChange={(next) => setSectionId(next || null)}
@@ -686,6 +687,7 @@ export function AttendanceScreen({
             register actually gets.
           */}
           <Select
+            className={FILTER}
             label={t.register.showing}
             value={only ?? ''}
             onChange={(next) => setOnly((next || null) as State | null)}
@@ -698,7 +700,7 @@ export function AttendanceScreen({
           />
 
           {only || text !== '' ? (
-            <UiButton
+            <Button
               variant="ghost"
               size="sm"
               onClick={() => {
@@ -707,7 +709,7 @@ export function AttendanceScreen({
               }}
             >
               {t.register.showEveryone}
-            </UiButton>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -761,10 +763,10 @@ export function AttendanceScreen({
               means the class has nobody in it.
             */}
             {matching.length === 0 ? (
-              <p className="register-none ais-type-body">{t.register.noneMatch}</p>
+              <p className="m-0 text-body font-medium text-muted-foreground">{t.register.noneMatch}</p>
             ) : null}
 
-            <div className="register-submit">
+            <div className="flex flex-wrap items-center gap-[var(--ais-space-base)]">
               <Button
                 done={done}
                 doneLabel={t.register.sent}
@@ -780,11 +782,16 @@ export function AttendanceScreen({
                 has to answer "everyone, or just the ones I can see?"
                 before it is pressed rather than after.
               */}
-              <span className="register-sending ais-type-meta">
+              <span className="text-meta font-medium text-muted-foreground">
                 {t.register.sendingAll(roster.students.length)}
               </span>
               {waiting > 0 ? (
-                <span className="register-waiting ais-type-meta" role="status">
+                // --ais-state-offline-ink, not --ais-color-state-offline-ink:
+                // the state tokens are not under the colour namespace.
+                <span
+                  className="text-meta font-medium text-[var(--ais-state-offline-ink)]"
+                  role="status"
+                >
                   {t.register.waiting(waiting)}
                 </span>
               ) : null}
@@ -827,14 +834,39 @@ export function Toggle({
     // Labelled with the child's name: a screen reader moving through a
     // column of identical three-button groups is otherwise told "present,
     // absent, late" forty times with nothing to say whose.
-    <span className="register-toggle" role="group" aria-label={student.fullName}>
+    <span
+      /*
+       * One control, three segments - not three floating pills.
+       *
+       * Three separate pills on forty rows is a hundred and twenty objects,
+       * and the register read as a field of buttons rather than as a list of
+       * children. Joined into a single bordered group it is one object per
+       * row, and the row's content is the child again.
+       *
+       * A track with pills in it rather than a strip of segments clipped by
+       * `overflow: hidden`. Clipping put a sliver of the selected segment's
+       * ring against the container's own border, visible on every marked row
+       * in dark mode.
+       */
+      className="inline-flex flex-none gap-0.5 rounded-pill border border-border bg-background p-0.5 max-[620px]:flex-wrap max-[620px]:justify-start"
+      role="group"
+      aria-label={student.fullName}
+    >
       {STATES.map((option) => (
         <button
           key={option}
           type="button"
-          className={`register-state${state === option ? ' register-state--on' : ''}`}
-          // The stylesheet tints absent and late and leaves present
-          // quiet, so the segment has to say which one it is.
+          className={cn(
+            'cursor-pointer rounded-pill border-0 px-[var(--ais-space-base)]',
+            'min-h-7.5 text-meta font-semibold transition-colors',
+            'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+            state === option
+              ? ON[option]
+              : 'bg-transparent text-muted-foreground hover:bg-card hover:text-foreground',
+          )}
+          // Absent and late carry their own tint and present stays quiet, so
+          // the segment says which one it is - for a test, and for anything
+          // that wants to find the absentees without reading colours.
           data-state={option}
           aria-pressed={state === option}
           onClick={() => onState(option)}
@@ -846,11 +878,42 @@ export function Toggle({
   );
 }
 
+/**
+ * The colour is the meaning, not the selection.
+ *
+ * Every row used to fill its chosen segment with the darkest ink in the
+ * product, so "present" - the answer on almost every row - was the loudest
+ * thing on the screen, forty times over. The same principle the roster applies
+ * to its status column: the unremarkable answer does not get a badge, because
+ * a badge on every row hides the one that matters.
+ *
+ * So present selected is quiet - lifted onto the card surface, the way the
+ * view switch marks its choice - and absent and late carry their own semantic
+ * tint. What the eye catches going down the list is exactly the set of
+ * children the teacher has to do something about. The choice is also
+ * aria-pressed, so it is never said by colour alone.
+ */
+const ON: Record<State, string> = {
+  present: 'bg-card text-foreground shadow-card',
+  absent: 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]',
+  late: 'bg-[var(--ais-pill-pending-bg)] text-[var(--ais-pill-pending-ink)]',
+};
+
+/*
+ * A filter picker above the register: sized to its answer, and a pill like
+ * the search box beside it. "Everyone you teach" is an answer rather than a
+ * prompt, so it is not greyed as a placeholder.
+ */
+const FILTER = 'w-auto rounded-pill data-[placeholder]:text-foreground';
+
 /** What is on file for the day, in one line. */
 export function DayRecord({ marked, of }: { marked: number; of: number }) {
   const t = useStrings();
   return (
-    <p className="register-day" data-recorded={marked > 0 ? 'true' : 'false'}>
+    <p
+      className="mt-1 mb-0 text-meta font-semibold text-[var(--ais-color-text-secondary)]"
+      data-recorded={marked > 0 ? 'true' : 'false'}
+    >
       {marked === 0 ? t.register.dayNotTaken : t.register.dayRecorded(marked, of)}
     </p>
   );

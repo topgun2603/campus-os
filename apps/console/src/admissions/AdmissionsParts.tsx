@@ -152,11 +152,11 @@ export function StageTile({
 
       <span className="relative min-w-0 flex-1">
         {/* The number first and largest: this tile is a count. */}
-        <span className="block text-[22px] font-extrabold leading-none tracking-[-0.5px]">
+        <span className="block text-metric font-extrabold leading-none tracking-metric">
           {count}
         </span>
-        <span className="mt-1.5 block text-[12.5px] font-bold leading-tight">{label}</span>
-        <span className="mt-0.5 block text-[11px] text-muted-foreground">{note}</span>
+        <span className="mt-1.5 block text-body font-bold leading-tight">{label}</span>
+        <span className="mt-0.5 block text-meta text-muted-foreground">{note}</span>
       </span>
 
       {/* The curved wash, as on the roster cards - one vocabulary. */}
@@ -195,8 +195,8 @@ export function GettingStarted({
           <Lightbulb />
         </span>
         <span>
-          <h2 className="m-0 text-[15px] font-bold leading-tight">{title}</h2>
-          <p className="m-0 mt-0.5 text-[11.5px] text-muted-foreground">{lead}</p>
+          <h2 className="m-0 text-card-title font-bold tracking-card-title">{title}</h2>
+          <p className="m-0 mt-0.5 text-meta text-muted-foreground">{lead}</p>
         </span>
       </header>
 
@@ -205,12 +205,12 @@ export function GettingStarted({
           <li key={step.title} className="flex gap-3">
             {/* Numbered, because these are in order. A bullet would say they
                 are alternatives. */}
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--ais-pill-selected-bg)] text-[12px] font-bold text-[var(--ais-pill-selected-ink)]">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--ais-pill-selected-bg)] text-meta font-bold text-[var(--ais-pill-selected-ink)]">
               {index + 1}
             </span>
             <span className="min-w-0">
-              <span className="block text-[12.5px] font-bold leading-tight">{step.title}</span>
-              <span className="mt-0.5 block text-[11.5px] text-muted-foreground">
+              <span className="block text-body font-bold leading-tight">{step.title}</span>
+              <span className="mt-0.5 block text-meta text-muted-foreground">
                 {step.detail}
               </span>
             </span>

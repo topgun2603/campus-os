@@ -82,13 +82,13 @@ export function WelcomeHero({
 
       <div className="relative flex items-center gap-6 p-6 sm:p-8">
         <div className="min-w-0 max-w-[46ch]">
-          <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ais-color-text-faint)]">
+          <p className="m-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
             {eyebrow}
           </p>
-          <h1 className="m-0 mt-2 text-[28px] font-extrabold leading-[1.15] tracking-[-0.8px] sm:text-[32px]">
+          <h1 className="m-0 mt-2 text-page-title font-extrabold tracking-page-title">
             {title}
           </h1>
-          <p className="m-0 mt-2 text-[13px] text-[var(--ais-color-text-secondary)]">{tagline}</p>
+          <p className="m-0 mt-2 text-body text-[var(--ais-color-text-secondary)]">{tagline}</p>
           {/* A short rule under the tagline, in the action colour. It gives the
               block a foot so the text does not float in the gradient. */}
           <span
@@ -120,12 +120,12 @@ export function TodayCard({
           {icon}
         </span>
         <span className="flex flex-col">
-          <span className="text-[11px] text-muted-foreground">{weekday}</span>
-          <span className="text-[17px] font-extrabold leading-tight tracking-[-0.4px]">{date}</span>
+          <span className="text-meta text-muted-foreground">{weekday}</span>
+          <span className="text-card-title font-extrabold leading-tight tracking-card-title">{date}</span>
         </span>
       </div>
 
-      <p className="m-0 flex gap-2 rounded-inner bg-[var(--ais-pill-paid-bg)] p-3 text-[12px] italic text-[var(--ais-pill-paid-ink)]">
+      <p className="m-0 flex gap-2 rounded-inner bg-[var(--ais-pill-paid-bg)] p-3 text-meta italic text-[var(--ais-pill-paid-ink)]">
         <Quote className="size-3.5 shrink-0 rotate-180" />
         {quote}
       </p>
@@ -163,7 +163,7 @@ export function Panel({
       )}
     >
       <header className="flex items-center justify-between gap-3">
-        <h2 className="m-0 flex items-center gap-2 text-[15px] font-bold leading-tight">
+        <h2 className="m-0 flex items-center gap-2 text-card-title font-bold tracking-card-title">
           {icon ? <span className="text-[var(--ais-color-accent-indigo)]">{icon}</span> : null}
           {title}
         </h2>
@@ -198,8 +198,8 @@ export function PanelEmpty({
       <span className="flex size-11 items-center justify-center rounded-inner bg-card text-[var(--ais-color-accent-indigo)] shadow-card">
         {icon}
       </span>
-      <p className="m-0 mt-1 text-[13px] font-bold">{title}</p>
-      <p className="m-0 max-w-[46ch] text-[11.5px] text-muted-foreground">{lead}</p>
+      <p className="m-0 mt-1 text-body font-bold">{title}</p>
+      <p className="m-0 max-w-[46ch] text-meta text-muted-foreground">{lead}</p>
       {action ? <span className="mt-2">{action}</span> : null}
     </div>
   );
@@ -242,8 +242,8 @@ export function QuickAction({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] font-bold leading-tight">{title}</span>
-        <span className="block text-[11px] text-muted-foreground">{why}</span>
+        <span className="block text-body font-bold leading-tight">{title}</span>
+        <span className="block text-meta text-muted-foreground">{why}</span>
       </span>
       <span
         aria-hidden="true"

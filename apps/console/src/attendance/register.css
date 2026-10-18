@@ -1,13 +1,14 @@
 /*
- * The register, and the two things about it the utility layer cannot say.
+ * The register, and the things about it the utility layer cannot say.
  *
- * Everything else on this screen is written in the Tailwind layer against the
- * design tokens - S1-WEB-30 - and what is left here is the part that has to
- * reach inside a table this screen does not render: `DataTable` draws the
- * rows, so there is nowhere to hang a class on a `<td>`.
+ * Everything else on this screen - the mark control and the remark box with
+ * its saved and failed states among it - is written in the Tailwind layer
+ * against the design tokens (S1-WEB-30, S1-WEB-34). What is left here is the
+ * part that has to reach inside a table this screen does not render:
+ * `DataTable` draws the rows, so there is nowhere to hang a class on a `<td>`.
  */
 
-/* The mark column takes its natural width; the name takes the rest. */
+/* The last column - the remark - takes its natural width; the rest share. */
 .register td:last-child,
 .register th:last-child {
   width: 1%;
@@ -86,59 +87,4 @@
 
 .register tr[data-tone='late'] > td:first-child {
   color: var(--ais-color-semantic-warning);
-}
-
-/* The stripe is on the cell, so the name inside it takes its own colour
-   back rather than inheriting the stripe's. */
-.register tr[data-tone] .register-name > span:first-child {
-  color: var(--ais-color-text-primary);
-}
-
-/*
- * The remark, and what its save says.
- *
- * The line under the box appears only for the two answers a tick cannot give -
- * "not saved" and "the saved one stays" - so an ordinary row keeps its height
- * and only the row that needs attention grows.
- */
-.register-remark {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.register-remark[data-remark='failed'] input {
-  border-color: var(--ais-color-semantic-danger);
-}
-
-.register-remark-note {
-  display: block;
-  max-width: 16rem;
-  font-size: 10.5px;
-  line-height: 1.3;
-  color: var(--ais-color-text-secondary);
-  white-space: normal;
-}
-
-.register-remark-note--failed {
-  color: var(--ais-color-semantic-danger);
-  font-weight: 600;
-}
-
-.register-remark-retry {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* What the register already holds for the day, under the heading. */
-.register-day {
-  margin: 4px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ais-color-text-secondary);
 }

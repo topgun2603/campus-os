@@ -118,7 +118,7 @@ export function ApplicationForm({
 
         <form className="flex flex-col gap-5" onSubmit={submit}>
           <section className="flex flex-col gap-3">
-            <h3 className="m-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+            <h3 className="m-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
               {t.admissions.theChild}
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -179,7 +179,7 @@ export function ApplicationForm({
           </section>
 
           <section className="flex flex-col gap-3">
-            <h3 className="m-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+            <h3 className="m-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
               {t.admissions.theGuardian}
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -218,7 +218,7 @@ export function ApplicationForm({
           </section>
 
           <section className="flex flex-col gap-3">
-            <h3 className="m-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]">
+            <h3 className="m-0 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
               {t.admissions.theApplication}
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -261,7 +261,7 @@ export function ApplicationForm({
           </section>
 
           {error ? (
-            <p className="m-0 text-[12.5px] text-destructive" role="alert">
+            <p className="m-0 text-body text-destructive" role="alert">
               {error}
             </p>
           ) : null}

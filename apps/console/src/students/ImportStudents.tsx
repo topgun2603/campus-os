@@ -166,7 +166,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
         </DialogHeader>
 
         {error ? (
-          <p className="m-0 rounded-inner bg-[var(--ais-state-error-bg)] px-3 py-2 text-[12.5px] text-[var(--ais-state-error-ink)]" role="alert">
+          <p className="m-0 rounded-inner bg-[var(--ais-state-error-bg)] px-3 py-2 text-body text-[var(--ais-state-error-ink)]" role="alert">
             {error}
           </p>
         ) : null}
@@ -190,14 +190,14 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
             )}
           >
             <FileSpreadsheet className="size-8 text-[var(--ais-color-text-faint)]" />
-            <p className="m-0 text-[13.5px] font-semibold">{t.students.importDrop}</p>
+            <p className="m-0 text-row-title font-semibold">{t.students.importDrop}</p>
             {/*
               The format is said up front, not discovered by failing. .xlsx is
               not read here - that would mean a few hundred kilobytes of parser
               for a format every spreadsheet exports out of - so the sentence
               names what to do instead.
             */}
-            <p className="m-0 max-w-[52ch] text-[11.5px] text-muted-foreground">
+            <p className="m-0 max-w-[52ch] text-meta text-muted-foreground">
               {t.students.importFormats}
             </p>
             <input
@@ -227,7 +227,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
               </Button>
             </div>
             {places.length === 0 ? (
-              <p className="m-0 max-w-[52ch] text-[11.5px] text-muted-foreground">
+              <p className="m-0 max-w-[52ch] text-meta text-muted-foreground">
                 {t.students.importNoClasses}
               </p>
             ) : null}
@@ -236,7 +236,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
 
         {stage === 'map' && sheet ? (
           <div className="flex flex-col gap-4">
-            <p className="m-0 flex flex-wrap items-center gap-2 text-[12.5px]">
+            <p className="m-0 flex flex-wrap items-center gap-2 text-body">
               <Badge tone="read">{fileName}</Badge>
               <span className="text-muted-foreground">
                 {t.students.importRowCount(sheet.rows.length)}
@@ -258,7 +258,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
                         <th
                           key={head}
                           scope="col"
-                          className="sticky top-0 bg-card px-3 py-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]"
+                          className="sticky top-0 bg-card px-3 py-2 text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]"
                         >
                           {head}
                         </th>
@@ -269,8 +269,8 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
                 <tbody>
                   {sheet.headers.map((header, i) => (
                     <tr key={`${header}-${i}`} className="border-b border-border last:border-0">
-                      <td className="px-3 py-2 text-[12.5px] font-semibold">{header || '—'}</td>
-                      <td className="px-3 py-2 text-[12px] text-muted-foreground">
+                      <td className="px-3 py-2 text-body font-semibold">{header || '—'}</td>
+                      <td className="px-3 py-2 text-meta text-muted-foreground">
                         {sheet.rows[0]?.cells[i] || '—'}
                       </td>
                       <td className="px-3 py-2">
@@ -299,11 +299,11 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
             </div>
 
             {!ready ? (
-              <p className="m-0 text-[12.5px] text-muted-foreground">{t.students.importNeedsBoth}</p>
+              <p className="m-0 text-body text-muted-foreground">{t.students.importNeedsBoth}</p>
             ) : null}
 
             {clean ? (
-              <p className="m-0 flex items-center gap-2 rounded-inner bg-[var(--ais-state-empty-bg)] px-3 py-2 text-[12.5px] text-[var(--ais-state-empty-ink)]">
+              <p className="m-0 flex items-center gap-2 rounded-inner bg-[var(--ais-state-empty-bg)] px-3 py-2 text-body text-[var(--ais-state-empty-ink)]">
                 <CheckCircle2 className="size-4 shrink-0" />
                 {t.students.importClean(outcome?.created ?? 0)}
               </p>
@@ -311,7 +311,7 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
 
             {problems.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <p className="m-0 flex items-center gap-2 text-[12.5px] font-semibold text-destructive">
+                <p className="m-0 flex items-center gap-2 text-body font-semibold text-destructive">
                   <AlertTriangle className="size-4 shrink-0" />
                   {t.students.importProblems(problems.length)}
                 </p>
@@ -326,10 +326,10 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
                       key={`${problem.line}-${problem.admissionNo}`}
                       className="flex gap-3 border-b border-border px-3 py-2 last:border-0"
                     >
-                      <span className="shrink-0 font-mono text-[11.5px] text-muted-foreground">
+                      <span className="shrink-0 font-mono text-meta text-muted-foreground">
                         {t.students.importLine(problem.line)}
                       </span>
-                      <span className="text-[12.5px]">{problem.message}</span>
+                      <span className="text-body">{problem.message}</span>
                     </li>
                   ))}
                 </ul>
@@ -341,8 +341,8 @@ export function ImportStudents({ source, places, onClose, onImported }: ImportSt
         {stage === 'done' && outcome ? (
           <div className="flex flex-col items-center gap-2 py-8 text-center">
             <CheckCircle2 className="size-8 text-[var(--ais-state-empty-ink)]" />
-            <p className="m-0 text-[15px] font-bold">{t.students.importLanded(outcome.created)}</p>
-            <p className="m-0 text-[12.5px] text-muted-foreground">{t.students.importNext}</p>
+            <p className="m-0 text-card-title font-bold tracking-card-title">{t.students.importLanded(outcome.created)}</p>
+            <p className="m-0 text-body text-muted-foreground">{t.students.importNext}</p>
           </div>
         ) : null}
 
