@@ -16,12 +16,6 @@ export const PERMISSION = 'authz:permission';
 export type RefusalReason = 'branch' | 'permission' | 'reach';
 
 /**
- * What a row check's id names. Every kind resolves to the student it is
- * about, and is reached when that student is - see ScopeService.canReach.
- */
-export type RowKind = 'student' | 'certificate';
-
-/**
  * What a refusal on one route writes to the audit trail.
  *
  * Built from the request as it arrived - before any pipe has validated it -
@@ -29,6 +23,27 @@ export type RowKind = 'student' | 'certificate';
  * has nothing to leak: in particular not whether, or where, the student exists.
  */
 export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEvent;
+
+/**
+ * What a row id names, which decides how the guard asks whether it is in reach.
+ *
+ * `student` is the roster's rule: the school, a campus, a section, or one's
+ * own child. A `certificate` is a statement about a student and is reached
+ * exactly when its student is - its id is walked back to the student, and one
+ * that names no certificate is out of reach like any other. The other three
+ * are the staff rule, and they differ only in how the id is walked back to a
+ * campus - a member of staff is on one, a leave request belongs to a member
+ * of staff, and a payroll run pays one. See ScopeService.staffScope for why a
+ * campus is all a staff record is reached by.
+ */
+export type RowKind = 'student' | 'certificate' | 'staff' | 'leave_request' | 'payroll_run';
+
+/** One row a call acts on, and where in the request its id is. */
+export interface RowCheck {
+  readonly kind: RowKind;
+  readonly from: 'params' | 'query' | 'body';
+  readonly key: string;
+}
 
 export interface PermissionRequirement {
   /** A module key from authz/default-matrix.json. */
@@ -56,15 +71,13 @@ export interface PermissionRequirement {
    *     @RequirePermission({ module: 'attendance', level: 'W',
    *                          row: { kind: 'student', from: 'params', key: 'studentId' } })
    *
-   * `kind` says what the id names. A `certificate` id is not a student's, but
-   * the certificate is about one: it is reached exactly when its student is,
-   * and an id that names no certificate is refused like one out of reach.
+   * `kind` says what the id names: a `certificate` id is not a student's,
+   * but the certificate is about one, and is reached when its student is.
+   *
+   * A call that acts on two rows declares both, and both must be in reach:
+   * putting somebody on a payroll run is about the run and about the person.
    */
-  readonly row?: {
-    readonly kind: RowKind;
-    readonly from: 'params' | 'query' | 'body';
-    readonly key: string;
-  };
+  readonly row?: RowCheck | readonly RowCheck[];
 
   /**
    * Where this call puts a student, when it puts one somewhere: admitting a

@@ -168,6 +168,13 @@ permission:
                      row: { kind: 'student', from: 'params', key: 'studentId' } })
 ```
 
+Staff are reached by campus alone. `kind: 'staff'`, `'leave_request'` and
+`'payroll_run'` walk the id back to a campus, and only a grant with no scope
+covers one: the whole school, or its own branch. A grant narrowed to sections,
+classes or children reaches no staff at all, including the person's own
+record, because sections hold children and payroll is also where pay is set.
+`ScopeService.staffScope` has the reasoning.
+
 ## The console
 
 ```bash

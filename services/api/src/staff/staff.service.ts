@@ -54,7 +54,9 @@ export class StaffService {
   async list(tenantId: string, userId: string, query: StaffQuery): Promise<StaffPage> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-    const reach = await this.scope.branchReach(tenantId, userId);
+    // Whose staff, not where somebody works: a class teacher works at a
+    // campus and reaches none of its register. See ScopeService.staffScope.
+    const reach = await this.scope.staffScope(tenantId, userId);
 
     const params: unknown[] = [];
     const clauses: string[] = [];
@@ -340,13 +342,20 @@ export class StaffService {
 
   // ------------------------------------------------------------- payroll
 
-  async runs(tenantId: string, branchId?: string): Promise<PayrollRun[]> {
+  async runs(tenantId: string, userId: string, branchId?: string): Promise<PayrollRun[]> {
     const params: unknown[] = [];
-    let where = '';
+    const clauses: string[] = [];
+    const reach = await this.scope.staffScope(tenantId, userId);
+    if (!reach.everyone) {
+      if (!reach.branchIds.length) return [];
+      params.push(reach.branchIds);
+      clauses.push(`r.branch_id = ANY($${params.length}::uuid[])`);
+    }
     if (branchId) {
       params.push(branchId);
-      where = `WHERE r.branch_id = $${params.length}`;
+      clauses.push(`r.branch_id = $${params.length}`);
     }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<RunRow & { payslips: string }>(
@@ -459,6 +468,30 @@ export class StaffService {
 
   async addPayslip(tenantId: string, runId: string, body: AddPayslip): Promise<PayrollRunDetail> {
     await this.db.mutate(async (client, audit) => {
+      /*
+       * A run pays one campus, and its payslips are that campus's people.
+       *
+       * The monthly draft already only takes the run's own campus; this holds
+       * a hand-added payslip to the same rule. It is what makes reaching a
+       * run the same as reaching everybody on it - without it a principal's
+       * slip could put one campus's salary in front of another campus's
+       * clerk. The guard has already found both the run and the person in
+       * the caller's reach, so saying which campus they are on tells the
+       * caller nothing they could not read.
+       */
+      const { rows: where } = await client.query<{ same: boolean }>(
+        `SELECT r.branch_id = s.branch_id AS same
+           FROM payroll_run r, staff s
+          WHERE r.id = $1 AND s.id = $2`,
+        [runId, body.staffId],
+      );
+      if (where[0] && !where[0].same) {
+        throw new UnprocessableEntityException(
+          'That person is on another campus’s register. A run pays one campus; put them on ' +
+            'their own campus’s run.',
+        );
+      }
+
       try {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO payslip (tenant_id, run_id, staff_id, lop_days)
@@ -542,9 +575,17 @@ export class StaffService {
 
   // --------------------------------------------------------------- leave
 
-  async leave(tenantId: string, query: LeaveQuery): Promise<LeaveRequest[]> {
+  async leave(tenantId: string, userId: string, query: LeaveQuery): Promise<LeaveRequest[]> {
     const params: unknown[] = [];
     const clauses: string[] = [];
+    // Whose leave: the campuses whose staff this person reaches, the same
+    // rule as the register.
+    const reach = await this.scope.staffScope(tenantId, userId);
+    if (!reach.everyone) {
+      if (!reach.branchIds.length) return [];
+      params.push(reach.branchIds);
+      clauses.push(`s.branch_id = ANY($${params.length}::uuid[])`);
+    }
     if (query.status) {
       params.push(query.status);
       clauses.push(`l.status = $${params.length}`);
@@ -619,6 +660,7 @@ export class StaffService {
    */
   async decideLeave(
     tenantId: string,
+    userId: string,
     id: string,
     actorLabel: string | undefined,
     decision: LeaveDecision,
@@ -651,8 +693,8 @@ export class StaffService {
       });
     });
 
-    const [row] = await this.leave(tenantId, { staffId: undefined, status: undefined }).then((all) =>
-      all.filter((l) => l.id === id),
+    const [row] = await this.leave(tenantId, userId, { staffId: undefined, status: undefined }).then(
+      (all) => all.filter((l) => l.id === id),
     );
     if (!row) throw new NotFoundException('No such leave request.');
     return row;

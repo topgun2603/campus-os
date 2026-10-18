@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
-import type { RowKind } from './permission.decorator';
+
+/** The row kinds the student rule answers for: a student, or a row about one. */
+export type StudentRowKind = 'student' | 'certificate';
 
 /**
- * How each kind of row the guard is asked about finds its student, as the
- * FROM and WHERE of a query whose $2 is the id and whose student is `s`.
+ * How each kind of student row finds its student, as the FROM and WHERE of a
+ * query whose $2 is the id and whose student is `s`.
  */
-const RESOLVES_TO_STUDENT: Record<RowKind, string> = {
+const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
   student: 'student s WHERE s.id = $2',
   certificate: 'certificate c JOIN student s ON s.id = c.student_id WHERE c.id = $2',
 };
@@ -73,6 +75,59 @@ export interface StudentScope {
   /** Their own children, which no role grants and no role can take away. */
   readonly guardianOf: boolean;
 }
+
+/**
+ * Whose staff records somebody reaches: whole campuses, or the school.
+ *
+ * The student rule has four answers - the school, a campus, a section, one's
+ * own child - and only the first two mean anything for a member of staff. A
+ * teacher is employed by a campus, not enrolled in a section: `own_sections`
+ * and `class_ids` say which children a grant covers, and nobody on the
+ * register is in a section to be covered by them. So a grant that narrows to
+ * sections or classes, or to one's own children, reaches no staff at all,
+ * rather than falling back to its campus - falling back would let a class
+ * teacher's grant, written to narrow, read the payroll of everybody they work
+ * beside. Only a grant that names no scope reaches staff: across the school
+ * with no branch on it, or across its campus with one.
+ *
+ * Nor does anybody reach their own record by being on it. Every staff route
+ * sits behind staff_hr_payroll, the same module that writes salary lines, so
+ * "yourself" here would let a clerk whose grant covers nobody raise their own
+ * pay. A teacher applying for their own leave is a self-service route with
+ * its own permission when it is built, not a hole in this one.
+ *
+ * Reach, not permission: who may read or write payroll at all is still the
+ * role's cell on staff_hr_payroll. As with students, a person's reach is the
+ * union of all their live grants, whichever role carries the module.
+ */
+export interface StaffScope {
+  /** A grant with no branch and no scope: every campus. */
+  readonly everyone: boolean;
+  /** Campuses from grants that named one and narrowed no further. */
+  readonly branchIds: readonly string[];
+}
+
+/** Whether a staff record on this campus is one this scope reaches. */
+export function staffWithin(scope: StaffScope, branchId: string): boolean {
+  return scope.everyone || scope.branchIds.includes(branchId);
+}
+
+/** The row kinds the staff rule answers for. */
+export type StaffRowKind = 'staff' | 'leave_request' | 'payroll_run';
+
+/**
+ * How each kind of staff row is walked back to the campus it belongs to.
+ *
+ * Constant SQL, chosen by kind and never built from the request. Each finds
+ * nothing for an id at another school - row level security hides it - and
+ * nothing for an id that was never issued, and both read as out of reach.
+ */
+const STAFF_ROW_CAMPUS: Record<StaffRowKind, string> = {
+  staff: 'SELECT branch_id FROM staff WHERE id = $1',
+  leave_request: `SELECT s.branch_id FROM leave_request l JOIN staff s ON s.id = l.staff_id
+                   WHERE l.id = $1`,
+  payroll_run: 'SELECT branch_id FROM payroll_run WHERE id = $1',
+};
 
 @Injectable()
 export class ScopeService {
@@ -204,20 +259,24 @@ export class ScopeService {
    * database can answer this without materialising anything.
    */
   async canReachStudent(tenantId: string, userId: string, studentId: string): Promise<boolean> {
-    return this.canReach('student', tenantId, userId, studentId);
+    return this.canReachStudentRow('student', tenantId, userId, studentId);
   }
 
   /**
-   * Whether the row a route names is within reach, whatever kind of row it is.
+   * Whether a row about a student is within reach: the student, or a
+   * certificate about them.
    *
-   * The guard's one question. Every kind is a way of naming a student - a
-   * certificate is a statement about one - so every kind is answered by the
-   * same predicate, applied to the student the row resolves to. A row that
-   * resolves to nobody (an id never issued, another school's under row level
-   * security) is out of reach like any other, and the guard cannot tell the
-   * caller which it was.
+   * Every kind is answered by the same predicate, applied to the student the
+   * row resolves to. A row that resolves to nobody (an id never issued,
+   * another school's under row level security) is out of reach like any
+   * other, and the guard cannot tell the caller which it was.
    */
-  async canReach(kind: RowKind, tenantId: string, userId: string, id: string): Promise<boolean> {
+  async canReachStudentRow(
+    kind: StudentRowKind,
+    tenantId: string,
+    userId: string,
+    id: string,
+  ): Promise<boolean> {
     // Fixed fragments chosen by kind, never by the request: the id is $2.
     const subject = RESOLVES_TO_STUDENT[kind];
     return this.db.withTenant(tenantId, async (client) => {
@@ -265,6 +324,55 @@ export class ScopeService {
       );
       return rows[0]?.reachable ?? false;
     });
+  }
+
+  /**
+   * Which campuses' staff somebody reaches, from their live grants.
+   *
+   * Not branchReach, which is where somebody works: a class teacher works at
+   * a campus and reaches none of its payroll. See StaffScope for the rule.
+   */
+  async staffScope(tenantId: string, userId: string): Promise<StaffScope> {
+    // Support reaches the register of the school it opened, as it reaches
+    // the roll - bounded by the grant, and inside one school by RLS.
+    if (isSupportSession()) return { everyone: true, branchIds: [] };
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string | null }>(
+        `SELECT DISTINCT branch_id FROM role_grant
+          WHERE user_id = $1
+            AND scope IS NULL
+            AND valid_from <= now()
+            AND (valid_until IS NULL OR valid_until > now())`,
+        [userId],
+      );
+      return {
+        everyone: rows.some((r) => r.branch_id === null),
+        branchIds: rows.filter((r) => r.branch_id !== null).map((r) => r.branch_id as string),
+      };
+    });
+  }
+
+  /**
+   * Whether one staff row - a member of staff, their leave request, or a
+   * payroll run - is within reach.
+   *
+   * The row is walked back to its campus and the campus asked about. An id
+   * that names nothing here, at another school or nowhere, is out of reach,
+   * so the guard's answer for it is the one it gives another campus.
+   */
+  async canReachStaff(
+    tenantId: string,
+    userId: string,
+    kind: StaffRowKind,
+    id: string,
+  ): Promise<boolean> {
+    const campus = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string }>(STAFF_ROW_CAMPUS[kind], [id]);
+      return rows[0]?.branch_id ?? null;
+    });
+    if (!campus) return false;
+    return staffWithin(await this.staffScope(tenantId, userId), campus);
   }
 
   /**

@@ -27,6 +27,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { etagFor } from '../storage/storage.service';
@@ -180,6 +181,12 @@ export class StudentsController {
       'campus - is outside this person’s reach. A section at another school and an id that ' +
       'names nothing are answered the same way. Nothing is written or recorded.',
   })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'The section is on another campus than branchId: a student sits in a section of the ' +
+      'campus they are enrolled at, and the database refuses the pair. Asked after reach, so ' +
+      'only about a section the caller may place children in. Nothing is written or recorded.',
+  })
   create(@Body() body: CreateStudent, @Req() request: Request): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.create(tenantId, userId, body);
@@ -214,6 +221,12 @@ export class StudentsController {
       'being moved to - is outside this person’s reach. A student at another school and an ' +
       'id that names nobody are answered the same way. Nothing is written or recorded.',
   })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'The section is on another campus than the student: moving a child to another campus is ' +
+      'not a section change, and the database refuses it. Asked after reach. Nothing is ' +
+      'written or recorded.',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateStudent,
@@ -238,7 +251,8 @@ export class StudentsController {
       'against the file.\n\n' +
       'A row placed outside this person’s reach - a section that is not theirs, or no section ' +
       'at a campus they do not reach whole - is one of those problems, reported against its ' +
-      'line like any other, so the file is refused and nothing is written.',
+      'line like any other, so the file is refused and nothing is written. So is a row whose ' +
+      'campus and class disagree: a student sits in a section of the campus they are enrolled at.',
   })
   @ApiOkResponse({ type: StudentImportResult })
   @ApiForbiddenResponse({ description: 'No write access, or a field the caller may not write.' })
