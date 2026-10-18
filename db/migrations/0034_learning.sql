@@ -166,6 +166,12 @@ CREATE TABLE content_item (
     FOREIGN KEY (tenant_id, school_reviewed_by) REFERENCES app_user (tenant_id, id)
     ON DELETE SET NULL (school_reviewed_by),
 
+  -- A subject belongs to a school, and so does the thing that teaches,
+  -- examines or stores it. The composite key is what makes a reference to
+  -- another school's subject unwritable rather than merely unlikely.
+  CONSTRAINT content_item_subject_same_tenant
+    FOREIGN KEY (tenant_id, subject_id) REFERENCES subject (tenant_id, id)
+    ON DELETE RESTRICT,
   CONSTRAINT content_item_tenant_scoped_key UNIQUE (tenant_id, id),
 
   CONSTRAINT content_item_kind_known
@@ -506,6 +512,12 @@ CREATE TABLE course (
     FOREIGN KEY (tenant_id, owner_user_id) REFERENCES app_user (tenant_id, id)
     ON DELETE SET NULL (owner_user_id),
 
+  -- A subject belongs to a school, and so does the thing that teaches,
+  -- examines or stores it. The composite key is what makes a reference to
+  -- another school's subject unwritable rather than merely unlikely.
+  CONSTRAINT course_subject_same_tenant
+    FOREIGN KEY (tenant_id, subject_id) REFERENCES subject (tenant_id, id)
+    ON DELETE RESTRICT,
   CONSTRAINT course_tenant_scoped_key UNIQUE (tenant_id, id),
 
   /*
