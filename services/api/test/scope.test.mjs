@@ -360,3 +360,101 @@ test('an empty scope object is refused', async () => {
     (e) => e.constraint === 'role_grant_scope_shape',
   );
 });
+
+// ------------------------------------------------------- where a student goes
+
+/**
+ * canPlace: the roster's rule, asked of a student who is not there yet.
+ * Admitting, importing and moving all go through it. S1-API-25.
+ */
+const place = (userId, where) => scope.canPlace(school.tenantId, userId, where);
+
+const northSection = async () =>
+  (
+    await owner.query(
+      'SELECT sec.id FROM section sec JOIN class c ON c.id = sec.class_id WHERE c.branch_id = $1',
+      [school.branch.NORTH],
+    )
+  ).rows[0].id;
+
+test('a class teacher places a student in their own section and nowhere else', async () => {
+  const teacher = school.people.teacherA;
+  assert.equal(await place(teacher, { sectionId: school.section.A }), true);
+  assert.equal(await place(teacher, { sectionId: school.section.B }), false, 'the next room');
+  assert.equal(await place(teacher, { sectionId: await northSection() }), false);
+  // Unplaced at their own campus is outside their own reach afterwards, so
+  // it is outside it now.
+  assert.equal(await place(teacher, { branchId: school.branch.MAIN }), false);
+});
+
+test('a branch grant places anywhere on its campus, unplaced included, and stops there', async () => {
+  const accounts = school.people.accounts;
+  assert.equal(await place(accounts, { sectionId: school.section.A }), true);
+  assert.equal(await place(accounts, { sectionId: school.section.B }), true);
+  assert.equal(await place(accounts, { branchId: school.branch.MAIN }), true);
+  assert.equal(await place(accounts, { sectionId: await northSection() }), false);
+  assert.equal(await place(accounts, { branchId: school.branch.NORTH }), false);
+});
+
+test('a principal places anywhere in the school, and nowhere that does not exist', async () => {
+  const principal = school.people.principal;
+  for (const where of [
+    { sectionId: school.section.A },
+    { sectionId: await northSection() },
+    { branchId: school.branch.NORTH },
+  ]) {
+    assert.equal(await place(principal, where), true);
+  }
+  // A section or campus that names nothing is outside everyone's reach - the
+  // same answer as another section, so it cannot be used to ask what exists.
+  assert.equal(await place(principal, { sectionId: randomUUID() }), false);
+  assert.equal(await place(principal, { branchId: randomUUID() }), false);
+  assert.equal(await place(principal, {}), false, 'and a place that names nothing at all');
+});
+
+test('being a parent reaches a child, not the room they sit in', async () => {
+  // The parent's child is in section B. That is no grant over section B.
+  assert.equal(await place(school.people.parent, { sectionId: school.section.B }), false);
+});
+
+test('another school’s section is not a place this school can put anyone', async () => {
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('scope-elsewhere', 'Elsewhere') RETURNING id",
+  );
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [t.rows[0].id],
+  );
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id`,
+    [t.rows[0].id, b.rows[0].id],
+  );
+  const s = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
+    [t.rows[0].id, c.rows[0].id],
+  );
+  assert.equal(await place(school.people.principal, { sectionId: s.rows[0].id }), false);
+  assert.equal(await place(school.people.principal, { branchId: b.rows[0].id }), false);
+});
+
+test('placing agrees with reaching, for every person and every student', async () => {
+  // Admitting a child somewhere and then finding them on the roster must be
+  // one rule. Guardianship aside, which reaches a child and not a place.
+  const { rows } = await owner.query(
+    'SELECT id, branch_id, section_id FROM student WHERE tenant_id = $1',
+    [school.tenantId],
+  );
+  for (const person of [school.people.teacherA, school.people.accounts, school.people.principal]) {
+    for (const student of rows) {
+      const where = student.section_id
+        ? { sectionId: student.section_id }
+        : { branchId: student.branch_id };
+      assert.equal(
+        await place(person, where),
+        await reach(person, student.id),
+        `${person} and ${student.id}`,
+      );
+    }
+  }
+});

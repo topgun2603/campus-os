@@ -193,15 +193,25 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   /** The import dialog, opened from the empty state or the toolbar. */
   const [importing, setImporting] = useState(false);
 
+  /**
+   * Why a record did not open, when it did not.
+   *
+   * Its own state rather than saveError, which is drawn inside the form - and
+   * the form is exactly what failed to open, so a refusal written there was
+   * never seen: the button did nothing at all.
+   */
+  const [openError, setOpenError] = useState<string | null>(null);
+
   const openEdit = useCallback(
     (id: string) => {
       setSaveError(null);
+      setOpenError(null);
       // Fetched rather than reused from the row: the list carries a summary,
       // and the form needs the notes and the withheld list that go with them.
       source
         .get(id)
         .then(setEditing)
-        .catch(() => setSaveError(t.students.saveFailed));
+        .catch((error: unknown) => setOpenError(openRefusal(error, t)));
     },
     [source, t],
   );
@@ -664,6 +674,12 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           }}
         />
 
+        {openError ? (
+          <p className="m-0 text-body text-destructive" role="alert">
+            {openError}
+          </p>
+        ) : null}
+
         {loaded && loaded.page.withheldFields.length > 0 ? (
           <p className="m-0 text-meta font-medium text-muted-foreground">
             {t.students.withheld(readable(loaded.page.withheldFields))}
@@ -1009,6 +1025,22 @@ export function toStatus({
   }
 
   return { kind: 'ready' };
+}
+
+/**
+ * Why a student's record did not open from the roster. Exported and pure,
+ * like photoRefusal below, so it can be checked without a browser.
+ */
+export function openRefusal(error: unknown, t: Strings): string {
+  /*
+   * A 403 here is reach, not a fault: the record is a child outside the
+   * sections this person's role covers - the roster would not have listed
+   * them, but a grant can narrow while the page is open. Saying "try again"
+   * to that sends somebody round the same loop; saying why sends them to
+   * whoever assigns sections.
+   */
+  if (error instanceof StudentsError && error.status === 403) return t.students.openNotAllowed;
+  return t.students.openFailed;
 }
 
 /**

@@ -376,3 +376,39 @@ async function source23() {
   const first = await studentSource().list({ page: 1, pageSize: 200 });
   return first.items;
 }
+
+// ------------------------------------------- opening a record out of reach
+
+const { openRefusal } = await import('../dist-test/students/StudentsScreen.js');
+
+test('opening a record outside this person’s reach carries the 403 through', () => {
+  // S1-API-25: GET /v1/students/{id} answers a child outside the caller's
+  // sections with the guard's 403, and the screen has to be able to tell
+  // that from a failure.
+  const client = {
+    GET: () => Promise.resolve({ data: undefined, error: {}, response: { status: 403 } }),
+  };
+  return apiStudentSource(client)
+    .get('00000000-0000-7000-8000-000000000001')
+    .then(
+      () => assert.fail('should have thrown'),
+      (error) => {
+        assert.ok(error instanceof StudentsError);
+        assert.equal(error.status, 403);
+      },
+    );
+});
+
+test('a record that will not open says whether it is reach or a fault', () => {
+  // The real error class, so the instanceof narrowing is what is tested.
+  assert.equal(openRefusal(new StudentsError(403), t), t.students.openNotAllowed);
+  assert.match(openRefusal(new StudentsError(403), t), /outside the sections your role covers/);
+
+  // Anything else is a failure, and says to try again rather than blaming reach.
+  assert.equal(openRefusal(new StudentsError(500), t), t.students.openFailed);
+  assert.equal(openRefusal(new StudentsError(0), t), t.students.openFailed);
+  assert.equal(openRefusal(new Error('network'), t), t.students.openFailed);
+
+  // Never the save message: nothing was being saved.
+  assert.notEqual(openRefusal(new StudentsError(403), t), t.students.saveFailed);
+});
