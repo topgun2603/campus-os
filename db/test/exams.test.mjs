@@ -98,9 +98,20 @@ async function school() {
   );
   const exam = e.rows[0].id;
 
-  // A subject is a bare uuid: there is no subject table, which the migration
-  // says at length and this fixture is the proof of.
-  const subject = randomUUID();
+  /*
+   * A real subject, because `subject_id` is a real composite foreign key.
+   *
+   * This fixture used to mint a bare uuid, and the migration said at length
+   * that it had to - the branch was cut from a main that had no `subject`
+   * table. It has had one since 0029. The key is wired up now, so a made-up
+   * uuid is refused here exactly as another school's subject would be.
+   */
+  const sub = await db.query(
+    `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal)
+     VALUES ($1, $2, '2026-27', $3, 'Mathematics', 1) RETURNING id`,
+    [tenant, branch, `MATH-${stamp}`.slice(0, 20)],
+  );
+  const subject = sub.rows[0].id;
 
   const p = await db.query(
     `INSERT INTO exam_paper
@@ -1068,4 +1079,45 @@ test('the vector index is hnsw with the cosine operator class', async () => {
   assert.equal(rows.length, 1, 'the embedding index is missing');
   assert.equal(rows[0].amname, 'hnsw');
   assert.equal(rows[0].opcname, 'vector_cosine_ops');
+});
+
+test('a paper cannot be set on another school’s subject', async () => {
+  /*
+   * The whole point of the composite key. `subject_id` alone is a uuid, and
+   * a uuid is writable with any value at all - including one that names a
+   * real subject belonging to a different school. Referencing
+   * (tenant_id, subject_id) makes that unwritable rather than merely
+   * unlikely, which is what "multi-tenant by row" has to mean in a column
+   * nobody is watching.
+   */
+  const mine = await school();
+  const theirs = await school();
+
+  await assert.rejects(
+    () =>
+      db.query(
+        `INSERT INTO exam_paper
+           (tenant_id, exam_id, subject_id, total_marks, duration_minutes,
+            chapter_weightage, drafted_by_label)
+         VALUES ($1, $2, $3, 80, 180, $4, 'S. Rao')`,
+        [mine.tenant, mine.exam, theirs.subject, JSON.stringify({ Algebra: 100 })],
+      ),
+    (error) => {
+      assert.equal(error.constraint, 'exam_paper_subject_same_tenant');
+      return true;
+    },
+    'a subject from another school is refused by the database, not by a handler',
+  );
+
+  // And the same subject from its own school is accepted, so the test is
+  // about the tenant and not about the uuid being unknown.
+  await assert.doesNotReject(() =>
+    db.query(
+      `INSERT INTO exam_paper
+         (tenant_id, exam_id, subject_id, total_marks, duration_minutes,
+          chapter_weightage, drafted_by_label, set_label)
+       VALUES ($1, $2, $3, 80, 180, $4, 'S. Rao', 'B')`,
+      [mine.tenant, mine.exam, mine.subject, JSON.stringify({ Algebra: 100 })],
+    ),
+  );
 });

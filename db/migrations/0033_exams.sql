@@ -347,6 +347,12 @@ CREATE TABLE question_bank_item (
   CONSTRAINT question_bank_item_branch_same_tenant
     FOREIGN KEY (tenant_id, branch_id) REFERENCES branch (tenant_id, id) ON DELETE RESTRICT,
 
+  -- A subject belongs to a school, and so does the thing that examines it.
+  -- The composite key is what makes a reference to another school's subject
+  -- unwritable rather than merely unlikely.
+  CONSTRAINT question_bank_item_subject_same_tenant
+    FOREIGN KEY (tenant_id, subject_id) REFERENCES subject (tenant_id, id)
+    ON DELETE RESTRICT,
   CONSTRAINT question_bank_item_tenant_scoped_key UNIQUE (tenant_id, id),
 
   CONSTRAINT question_bank_item_question_type_known
@@ -579,6 +585,12 @@ CREATE TABLE exam_paper (
     FOREIGN KEY (tenant_id, supersedes_id) REFERENCES exam_paper (tenant_id, id)
     ON DELETE RESTRICT,
 
+  -- A subject belongs to a school, and so does the thing that examines it.
+  -- The composite key is what makes a reference to another school's subject
+  -- unwritable rather than merely unlikely.
+  CONSTRAINT exam_paper_subject_same_tenant
+    FOREIGN KEY (tenant_id, subject_id) REFERENCES subject (tenant_id, id)
+    ON DELETE RESTRICT,
   CONSTRAINT exam_paper_tenant_scoped_key UNIQUE (tenant_id, id),
 
   -- One version of one set of one subject's paper per exam. Without it, "set
