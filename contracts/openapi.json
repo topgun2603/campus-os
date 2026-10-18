@@ -1761,6 +1761,81 @@
         ],
         "type": "object"
       },
+      "ImportStudentRow": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "campus": {
+            "description": "By name. Omitted at a school with one campus, which is most of them.",
+            "example": "Anna Nagar Campus",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "className": {
+            "description": "By name, as the school writes it.",
+            "example": "Grade 8",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "example": "2014-06-12",
+            "format": "date",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "gender": {
+            "example": "female",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "line": {
+            "description": "The line this came from in the file, including its header. Carried through so a refusal names the row somebody can go and look at rather than an index into an array.",
+            "example": 2,
+            "minimum": 1,
+            "type": "number"
+          },
+          "section": {
+            "description": "The section within that class.",
+            "example": "B",
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "admissionNo",
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "ImportStudents": {
+        "properties": {
+          "dryRun": {
+            "default": false,
+            "description": "Validate and roll back rather than commit. What the preview runs, so the count it promises is the count that lands: a preview computed in the browser is a second implementation of these rules, and the drift shows up as an import that previewed clean and failed halfway.",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportStudentRow"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
       "IssueCertificate": {
         "properties": {
           "particulars": {
@@ -4227,6 +4302,54 @@
           "stage",
           "appliedOn",
           "daysToEnrol"
+        ],
+        "type": "object"
+      },
+      "StudentImportProblem": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-0042",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file.",
+            "example": 14,
+            "type": "number"
+          },
+          "message": {
+            "example": "That admission number is already in use at this school.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "admissionNo",
+          "message"
+        ],
+        "type": "object"
+      },
+      "StudentImportResult": {
+        "properties": {
+          "committed": {
+            "description": "Whether anything was written. False for a dry run, and false for a real import that found a problem - the whole file is one transaction, because a spreadsheet that half-imported is worse than one that did not: nobody can tell which half without reading the roster against the file.",
+            "type": "boolean"
+          },
+          "created": {
+            "description": "Rows that would be, or were, created.",
+            "example": 412,
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/StudentImportProblem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "committed",
+          "created",
+          "problems"
         ],
         "type": "object"
       },
@@ -8985,6 +9108,47 @@
           }
         ],
         "summary": "Admit a student directly",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/import": {
+      "post": {
+        "description": "Rows carry campus, class and section by name, because that is what a school's own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.",
+        "operationId": "importStudents",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportStudents"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentImportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a field the caller may not write."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A spreadsheet of students, all of it or none of it",
         "tags": [
           "students"
         ]

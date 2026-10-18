@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -11,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 
 /**
@@ -92,6 +95,128 @@ export class ListStudentsQuery {
 
 /** What `status` may be, mirroring the CHECK constraint 0006 put on the column. */
 export const STATUSES = ['enrolled', 'suspended', 'withdrawn', 'alumni'] as const;
+
+/**
+ * One row of a spreadsheet, as loosely as a spreadsheet actually arrives.
+ *
+ * Deliberately not CreateStudent. That takes a branch id and a section id,
+ * which is what a form with dropdowns can supply and a file exported from
+ * whatever the school ran before never does - it has "Anna Nagar" and "8-B" in
+ * columns, written by hand, sometimes with a trailing space. Resolving those
+ * names is the import's job, and refusing the whole file because a class is
+ * spelt "8 B" would be the product blaming the school for its own data.
+ */
+export class ImportStudentRow {
+  @ApiProperty({
+    example: 2,
+    description:
+      'The line this came from in the file, including its header. Carried through so a ' +
+      'refusal names the row somebody can go and look at rather than an index into an array.',
+  })
+  @IsInt()
+  @Min(1)
+  line!: number;
+
+  @ApiProperty({ example: 'ADM-0042' })
+  @IsString()
+  @MaxLength(40)
+  admissionNo!: string;
+
+  @ApiProperty({ example: 'Asha Menon' })
+  @IsString()
+  @MaxLength(120)
+  fullName!: string;
+
+  @ApiPropertyOptional({ example: '2014-06-12', format: 'date' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({ example: 'female' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  gender?: string;
+
+  @ApiPropertyOptional({
+    example: 'Anna Nagar Campus',
+    description: 'By name. Omitted at a school with one campus, which is most of them.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  campus?: string;
+
+  @ApiPropertyOptional({ example: 'Grade 8', description: 'By name, as the school writes it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  className?: string;
+
+  @ApiPropertyOptional({ example: 'B', description: 'The section within that class.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  section?: string;
+}
+
+export class ImportStudents {
+  @ApiProperty({ type: [ImportStudentRow] })
+  @IsArray()
+  @ArrayMaxSize(2000, { message: 'Import at most 2000 students at a time.' })
+  @ValidateNested({ each: true })
+  @Type(() => ImportStudentRow)
+  rows!: ImportStudentRow[];
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Validate and roll back rather than commit. What the preview runs, so the count it ' +
+      'promises is the count that lands: a preview computed in the browser is a second ' +
+      'implementation of these rules, and the drift shows up as an import that previewed ' +
+      'clean and failed halfway.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
+}
+
+/**
+ * Prefixed, because a DTO class name is the schema name in the contract.
+ *
+ * `ImportResult` was already taken by settlement recon, and two classes of that
+ * name collapse into one `#/components/schemas/ImportResult` - swagger warns
+ * and then picks one, so a generated client would hand the console a payout
+ * count where it expected a list of refused rows. The prefix is the whole fix.
+ */
+export class StudentImportProblem {
+  @ApiProperty({ example: 14, description: 'The line in the file.' })
+  line!: number;
+
+  @ApiProperty({ example: 'ADM-0042' })
+  admissionNo!: string;
+
+  @ApiProperty({ example: 'That admission number is already in use at this school.' })
+  message!: string;
+}
+
+export class StudentImportResult {
+  @ApiProperty({
+    description:
+      'Whether anything was written. False for a dry run, and false for a real import that ' +
+      'found a problem - the whole file is one transaction, because a spreadsheet that ' +
+      'half-imported is worse than one that did not: nobody can tell which half without ' +
+      'reading the roster against the file.',
+  })
+  committed!: boolean;
+
+  @ApiProperty({ example: 412, description: 'Rows that would be, or were, created.' })
+  created!: number;
+
+  @ApiProperty({ type: [StudentImportProblem] })
+  problems!: StudentImportProblem[];
+}
 
 /**
  * A new student.
