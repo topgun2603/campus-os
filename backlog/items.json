@@ -1527,6 +1527,17 @@
       "notes": "Found by S1-API-25's route-table test. POST /v1/admissions/{id}/enrol takes a sectionId in its body with no reach check, and with no section it does not check the application's campus either, so a section-scoped registrar can enrol a child into any section in the school. Done when it declares the same placement check POST /v1/students now does (ScopeService.canPlace, the guard's 403), the application itself is reached by its campus, its entry is removed from the route-table test's allow-list, and tests prove a scoped registrar is refused outside their reach and a school-wide one is not."
     },
     {
+      "id": "S2-API-17",
+      "slice": 2,
+      "area": "API",
+      "days": 0.5,
+      "title": "A payroll run's workflow status is reached the way the run is",
+      "deps": [
+        "S2-API-15"
+      ],
+      "notes": "Found by S2-API-15. GET /v1/workflows/payroll/{workflowId} checks only that the workflow id carries the caller's school, so a branch payroll clerk can read the status of another campus's payroll run. It sits on the payroll route check's allow-list as unregistered. Done when the workflow id resolves to its payroll run and the route declares the payroll_run row kind S2-API-15 added (same 403 for another campus, another school and an unknown id), its allow-list entry is removed, and tests prove a branch clerk is refused for another campus and a school-wide role is not."
+    },
+    {
       "id": "S2-WEB-01",
       "slice": 2,
       "area": "WEB",
@@ -1821,6 +1832,17 @@
       "deps": [
         "S1-DAT-02"
       ]
+    },
+    {
+      "id": "S3-DAT-05",
+      "slice": 3,
+      "area": "DAT",
+      "days": 0.5,
+      "title": "Timetable entries and chat channels sit on their section's campus",
+      "deps": [
+        "S1-API-26"
+      ],
+      "notes": "Found by S1-API-26. timetable_entry and chat_channel each store a branch_id and a section_id with nothing making them agree, the same gap 0036 closed for student. Done when both reference the (tenant_id, branch_id, id) key 0036 gave section, in a new migration that checks existing rows first and refuses to run - naming them - if any disagree, with RLS still forced afterwards, and db tests prove the mismatch is refused and a correct pair accepted."
     },
     {
       "id": "S3-API-01",

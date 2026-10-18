@@ -11949,7 +11949,7 @@
     },
     "/v1/mandates": {
       "get": {
-        "description": "`usable` is active, in date and holding a token - all three, because any one missing is a collection run that fails at the last step.",
+        "description": "`usable` is active, in date and holding a token - all three, because any one missing is a collection run that fails at the last step. Only the mandates of students the caller reaches are listed; naming a student outside that reach is refused.",
         "operationId": "listMandates",
         "parameters": [
           {
@@ -11974,6 +11974,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to payments, or the named student is not one the caller reaches - the same answer for another section, another school and an id that names nobody."
           }
         },
         "security": [
@@ -12011,8 +12014,8 @@
             },
             "description": ""
           },
-          "404": {
-            "description": "No such student."
+          "403": {
+            "description": "No write access to payments, or the student is not one the caller reaches - including a student who does not exist. Nothing is created and nobody is charged."
           }
         },
         "security": [
