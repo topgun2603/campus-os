@@ -45,12 +45,19 @@ const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
  */
 const THEME_KEY = 'dark';
 
+/**
+ * Also not a token group. The accents are emitted as override blocks further
+ * down; flattened here they would become --ais-accent-teal-base and friends,
+ * which is forty custom properties nothing reads.
+ */
+const ACCENT_KEY = 'accent';
+
 /** @returns {Array<[string, string]>} flattened [cssVarName, value] pairs */
 function flatten(node, path = []) {
   const out = [];
   for (const [key, value] of Object.entries(node)) {
     if (key.startsWith('$')) continue;
-    if (path.length === 0 && key === THEME_KEY) continue;
+    if (path.length === 0 && (key === THEME_KEY || key === ACCENT_KEY)) continue;
     const next = [...path, kebab(key)];
     if (typeof value === 'string') out.push([`--ais-${next.join('-')}`, value]);
     else if (value && typeof value === 'object') out.push(...flatten(value, next));
@@ -137,6 +144,99 @@ if (darkVars.length) {
   lines.push(':root[data-theme="dark"] {');
   lines.push(...block('  '));
   lines.push('}');
+}
+
+/*
+ * The accents.
+ *
+ * Not a token group either. Each one is a set of overrides for the handful of
+ * properties that carry the product's identity - the action colour, its hover,
+ * the selected tint, and the ink surface the nav rail is painted with - emitted
+ * under [data-accent="<key>"] so a school's choice is one attribute on <html>.
+ *
+ * Indigo is emitted like the rest rather than skipped as "the default": a
+ * school that chooses indigo explicitly must beat an OS in dark mode the same
+ * way any other choice does, and a missing block would let the base values
+ * through unchanged - which is right until the day the base values move.
+ *
+ * Dark is a second block per accent, under the same two selectors the theme
+ * uses, because an accent that works on white is rarely the one that works on
+ * near-black: every `dark*` value here is a re-choice, not a tint.
+ */
+if (tokens.accent) {
+  const accents = Object.entries(tokens.accent).filter(([key]) => !key.startsWith('$'));
+
+  // Which token each field overrides. The field names are short because they
+  // are written six times over; this is where they mean something.
+  const LIGHT = {
+    base: '--ais-color-accent-indigo',
+    deep: '--ais-color-accent-indigo-deep',
+    selectedBg: '--ais-pill-selected-bg',
+    selectedInk: '--ais-pill-selected-ink',
+    ink: '--ais-color-surface-ink',
+  };
+  const DARK = {
+    darkBase: '--ais-color-accent-indigo',
+    darkDeep: '--ais-color-accent-indigo-deep',
+    darkSelectedBg: '--ais-pill-selected-bg',
+    darkSelectedInk: '--ais-pill-selected-ink',
+    darkInk: '--ais-color-surface-ink',
+  };
+
+  lines.push('');
+  lines.push('/* Accents. One attribute on <html> repaints the product. */');
+
+  for (const [key, fields] of accents) {
+    const light = Object.entries(LIGHT)
+      .filter(([field]) => fields[field])
+      .map(([field, name]) => `  ${name}: ${fields[field]};`);
+
+    /*
+     * `[data-accent]`, not `:root[data-accent]`.
+     *
+     * Scoped to the root, this only ever repaints the whole document - which
+     * is the common case and was the only one considered. But the settings
+     * screen draws six swatches, each one carrying the attribute so it can
+     * show ITS palette rather than the one in force, and a nested element
+     * never matches `:root`. Every swatch came out the colour already
+     * chosen, which is the one thing a colour picker must not do.
+     *
+     * Unscoped, the same rule serves both: <html data-accent="teal"> matches
+     * it, and so does a span inside the picker.
+     */
+    lines.push('');
+    lines.push(`[data-accent="${key}"] {`);
+    lines.push(...light);
+    lines.push('}');
+
+    const dark = Object.entries(DARK)
+      .filter(([field]) => fields[field])
+      .map(([field, name]) => `${name}: ${fields[field]};`);
+    if (!dark.length) continue;
+
+    /*
+     * Dark needs the root back, and twice over.
+     *
+     * A nested swatch has no data-theme of its own, so a bare
+     * `[data-accent]:not([data-theme="light"])` would match it inside the
+     * dark media query even on a page the reader has forced to light - six
+     * dark swatches on a light screen. So each block names the root's state
+     * and then reaches for the element: once for the root itself carrying the
+     * accent, once for anything inside it that does.
+     */
+    const darkSelector = (root) => `${root}[data-accent="${key}"], ${root} [data-accent="${key}"]`;
+
+    lines.push('');
+    lines.push('@media (prefers-color-scheme: dark) {');
+    lines.push(`  ${darkSelector(':root:not([data-theme="light"])')} {`);
+    lines.push(...dark.map((d) => `    ${d}`));
+    lines.push('  }');
+    lines.push('}');
+    lines.push('');
+    lines.push(`${darkSelector(':root[data-theme="dark"]')} {`);
+    lines.push(...dark.map((d) => `  ${d}`));
+    lines.push('}');
+  }
 }
 
 // Type utilities - the four values of a type style always travel together.
