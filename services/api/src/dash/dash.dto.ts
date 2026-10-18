@@ -42,7 +42,14 @@ export class Kpi {
   })
   note!: string;
 
-  @ApiPropertyOptional({ example: '+1.8%' })
+  @ApiPropertyOptional({
+    example: '+1.8%',
+    description:
+      'The change against the span before, short enough for a pill. Attendance compares ' +
+      'with the previous day that has marks; fees compare the month so far with the same ' +
+      'days of the month before and name that month ("+12.4% vs Aug"). Null when there is ' +
+      'nothing honest to compare with.',
+  })
   delta?: string | null;
 
   @ApiPropertyOptional({
@@ -77,12 +84,14 @@ export class UnavailablePanel {
 
   @ApiProperty({
     example: 'no_data_yet',
-    enum: ['no_data_yet', 'no_permission', 'module_off'],
+    enum: ['no_data_yet', 'no_permission', 'module_off', 'not_marked_today'],
     description:
       'Why this panel is missing. A dashboard that draws a zero where a number belongs is ' +
-      'a dashboard that lies; one that says which of these three it is can be acted on.',
+      'a dashboard that lies; one that says which of these it is can be acted on. ' +
+      "not_marked_today is attendance with no register taken today in the school's " +
+      'timezone: the chart may hold earlier days, but none of them is today.',
   })
-  reason!: 'no_data_yet' | 'no_permission' | 'module_off';
+  reason!: 'no_data_yet' | 'no_permission' | 'module_off' | 'not_marked_today';
 
   @ApiPropertyOptional({
     example: 'S2-API-02',
@@ -92,7 +101,10 @@ export class UnavailablePanel {
 }
 
 export class DashSummary {
-  @ApiProperty({ example: '2026-09-07' })
+  @ApiProperty({
+    example: '2026-09-07',
+    description: "Today in the school's timezone (Asia/Kolkata). Every number is as at this day.",
+  })
   asOf!: string;
 
   @ApiProperty({
@@ -110,9 +122,9 @@ export class DashSummary {
   @ApiProperty({
     type: [UnavailablePanel],
     description:
-      'What the dashboard is not showing, and why. The design system draws four KPIs; ' +
-      'three of them need data this build does not have, and saying so is better than ' +
-      'drawing three zeros.',
+      'What the dashboard is not showing, and why: a module this person may not read, a ' +
+      'register not yet taken today, or a panel nothing in this build computes yet ' +
+      '(at-risk students). Saying so is better than drawing a zero.',
   })
   unavailable!: UnavailablePanel[];
 }
