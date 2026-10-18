@@ -730,3 +730,154 @@ test('uploading nothing is a 400 rather than a photograph of nothing', async () 
   });
   assert.equal(response.status, 400);
 });
+
+// ------------------------------------------------- where a child came from
+
+const admissionOf = async (studentId, who = 'principal') => {
+  const response = await fetch(`${base}/v1/students/${studentId}/admission`, {
+    headers: who ? { authorization: `Bearer ${token[who]}` } : {},
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+
+/** An application already enrolled, pointing at one of the roster's children. */
+async function admitted(studentId, over = {}) {
+  const { rows } = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone,
+        source, stage, student_id, created_at)
+     VALUES ($1, $2, $3, 'A Child', 'A Parent', '+919000000009', $4, 'enrolled', $5, $6)
+     RETURNING id`,
+    [
+      school.tenantId,
+      school.branchId,
+      over.reference ?? `APP-${Math.random().toString(36).slice(2, 8)}`,
+      over.source ?? 'referral',
+      studentId,
+      over.createdAt ?? new Date(Date.now() - 34 * 24 * 3600 * 1000),
+    ],
+  );
+  return rows[0].id;
+}
+
+test('a student says which application admitted them', async () => {
+  const studentId = school.students.asha;
+  const applicationId = await admitted(studentId, { reference: 'APP-2026-0117' });
+
+  const { status, body } = await admissionOf(studentId);
+  assert.equal(status, 200);
+  assert.equal(body.applicationId, applicationId);
+  assert.equal(body.reference, 'APP-2026-0117', 'the reference, which is what a family quotes');
+  assert.equal(body.stage, 'enrolled');
+  assert.equal(body.source, 'referral');
+  assert.ok(body.appliedOn, 'and when they applied');
+
+  await owner.query('DELETE FROM admission_application WHERE id = $1', [applicationId]);
+});
+
+test('a child who never applied is null, not a 404', async () => {
+  /*
+   * The ordinary case for a school arriving with a roll already: a
+   * direct admission, a spreadsheet import, a child who joined in
+   * March. A 404 would make the screen draw an error over a record
+   * that is perfectly fine.
+   */
+  const { status, body } = await admissionOf(school.students.rohan);
+  assert.equal(status, 200);
+  assert.equal(body, null);
+});
+
+test('a student who does not exist is a 404, which is a different thing', async () => {
+  const { status } = await admissionOf('00000000-0000-7000-8000-000000000000');
+  assert.equal(status, 404);
+});
+
+test('how long the school took is counted to the enrolment, not to the last edit', async () => {
+  /*
+   * `updated_at` moves whenever anybody touches the row, so a spelling
+   * corrected in November would turn "we decided in five days" into
+   * "we decided in ninety" - and this is a number a school quotes to a
+   * board. The enrolment stage event is the moment that actually
+   * happened.
+   */
+  const studentId = school.students.asha;
+  const applicationId = await admitted(studentId, {
+    createdAt: new Date(Date.now() - 40 * 24 * 3600 * 1000),
+  });
+  await owner.query(
+    `INSERT INTO admission_stage_event
+       (tenant_id, application_id, from_stage, to_stage, occurred_at)
+     VALUES ($1, $2, 'accepted', 'enrolled', $3)`,
+    [school.tenantId, applicationId, new Date(Date.now() - 35 * 24 * 3600 * 1000)],
+  );
+  // A later edit, of exactly the kind that used to poison this figure.
+  await owner.query('UPDATE admission_application SET notes = $2 WHERE id = $1', [
+    applicationId,
+    'spelling corrected',
+  ]);
+
+  const { body } = await admissionOf(studentId);
+  assert.equal(body.daysToEnrol, 5, 'forty days ago to thirty-five days ago');
+
+  await owner.query('DELETE FROM admission_stage_event WHERE application_id = $1', [applicationId]);
+  await owner.query('DELETE FROM admission_application WHERE id = $1', [applicationId]);
+});
+
+test('reading it needs the roster, not the admissions module', async () => {
+  /*
+   * Deliberate. Somebody allowed to read a student record should not
+   * need a second module to see one sentence of provenance about the
+   * record they are already reading.
+   */
+  const studentId = school.students.asha;
+  const applicationId = await admitted(studentId);
+
+  assert.equal((await admissionOf(studentId, 'teacherA')).status, 200);
+  assert.equal((await admissionOf(studentId, null)).status, 401);
+
+  await owner.query('DELETE FROM admission_application WHERE id = $1', [applicationId]);
+});
+
+test('another school’s admission is not there to read, even knowing the id', async () => {
+  /*
+   * The join is read backwards, from `admission_application` by
+   * `student_id`, so it is a second table this endpoint can get wrong -
+   * and a real other tenant with a real enrolled application is the only
+   * way to prove row level security covers both of them. It is a 404 and
+   * not a 403: the student does not exist for this caller, and saying
+   * "forbidden" would confirm that the child exists somewhere.
+   */
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('other-admissions', 'Other Admissions') RETURNING id",
+  );
+  const otherTenant = other.rows[0].id;
+  const otherBranch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [otherTenant],
+  );
+  const theirStudent = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'ADM-8888', 'Not Ours') RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id],
+  );
+  const theirApplication = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone,
+        stage, student_id)
+     VALUES ($1, $2, 'APP-NOT-OURS', 'Not Ours', 'Their Parent', '+919000000008',
+             'enrolled', $3)
+     RETURNING id`,
+    [otherTenant, otherBranch.rows[0].id, theirStudent.rows[0].id],
+  );
+
+  assert.equal((await admissionOf(theirStudent.rows[0].id)).status, 404);
+
+  // Still there for the school it belongs to - the read saw nothing, it did
+  // not make nothing.
+  const after = await owner.query(
+    'SELECT student_id FROM admission_application WHERE id = $1',
+    [theirApplication.rows[0].id],
+  );
+  assert.equal(after.rows[0].student_id, theirStudent.rows[0].id);
+});

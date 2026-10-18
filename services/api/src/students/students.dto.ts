@@ -266,6 +266,57 @@ export class StudentRecord extends StudentSummary {
   withheldFields!: string[];
 }
 
+/**
+ * Where a child came from, for a child who came through admissions.
+ *
+ * Its own resource rather than a field on StudentRecord, and that is a
+ * decision worth stating because the obvious thing was to add one. The comment
+ * above StudentRecord says the record is the summary plus `withheldFields`
+ * "rather than a richer shape", so that the list and the detail mask
+ * identically - a client must not be able to learn from one what the other
+ * refused. Hanging a joined entity off the record would start unpicking that,
+ * and the next person would hang a second one off it.
+ *
+ * It is also the honest shape. Most reads of a student do not want this, a
+ * student imported from a spreadsheet has no application at all, and `create`
+ * and `amend` return StudentRecord too - none of which should be paying for a
+ * join into the admissions pipeline.
+ */
+export class StudentAdmission {
+  @ApiProperty({ format: 'uuid', description: 'The application, to link back to.' })
+  applicationId!: string;
+
+  @ApiProperty({
+    example: 'APP-2026-0117',
+    description: 'What the family was told to quote, and what the pipeline screen shows.',
+  })
+  reference!: string;
+
+  @ApiProperty({ example: 'enrolled', description: 'Always enrolled today, since only an enrolled application has a student. Returned rather than assumed, because the pipeline may grow a stage after it.' })
+  stage!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'referral',
+    description: 'Where the family came from. Null where nobody recorded it.',
+  })
+  source!: string | null;
+
+  @ApiProperty({
+    format: 'date-time',
+    description: 'When the application was taken - the start of however long the school took.',
+  })
+  appliedOn!: string;
+
+  @ApiProperty({
+    example: 34,
+    description:
+      'Days from the application arriving to the child being enrolled. Computed here rather ' +
+      'than in three clients, each of which would get the timezone slightly differently.',
+  })
+  daysToEnrol!: number;
+}
+
 export class StudentPage {
   @ApiProperty({ type: [StudentSummary] })
   items!: StudentSummary[];

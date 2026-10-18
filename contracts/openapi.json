@@ -3993,6 +3993,49 @@
         ],
         "type": "object"
       },
+      "StudentAdmission": {
+        "properties": {
+          "applicationId": {
+            "description": "The application, to link back to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "appliedOn": {
+            "description": "When the application was taken - the start of however long the school took.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "daysToEnrol": {
+            "description": "Days from the application arriving to the child being enrolled. Computed here rather than in three clients, each of which would get the timezone slightly differently.",
+            "example": 34,
+            "type": "number"
+          },
+          "reference": {
+            "description": "What the family was told to quote, and what the pipeline screen shows.",
+            "example": "APP-2026-0117",
+            "type": "string"
+          },
+          "source": {
+            "description": "Where the family came from. Null where nobody recorded it.",
+            "example": "referral",
+            "nullable": true,
+            "type": "string"
+          },
+          "stage": {
+            "description": "Always enrolled today, since only an enrolled application has a student. Returned rather than assumed, because the pipeline may grow a stage after it.",
+            "example": "enrolled",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "reference",
+          "stage",
+          "appliedOn",
+          "daysToEnrol"
+        ],
+        "type": "object"
+      },
       "StudentPage": {
         "properties": {
           "items": {
@@ -8485,6 +8528,46 @@
           }
         ],
         "summary": "Correct a student record, or change its status",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/v1/students/{id}/admission": {
+      "get": {
+        "description": "The other end of the join enrolment writes. `null` for a child who never had an application — a school arriving with a roll already, a direct admission, a spreadsheet import — which is an ordinary state and not a missing record, so it is 200 with a null body rather than a 404. A 404 here means no such student.\n\nIts own resource rather than a field on the student record, because that record is deliberately the list row plus its withheld fields and nothing else, so the two mask identically.",
+        "operationId": "getStudentAdmission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentAdmission"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such student at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The application this child came from",
         "tags": [
           "students"
         ]
