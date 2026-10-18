@@ -33,6 +33,7 @@ import {
   ApplicantDetail,
   EnquiryAccepted,
   EnquiryIntake,
+  EnrolApplicant,
   Pipeline,
   PipelinePage,
   PipelineQuery,
@@ -103,6 +104,40 @@ export class AdmissionsController {
   ): Promise<ApplicantDetail> {
     const { tenantId } = who(request);
     return this.admissions.get(tenantId, id);
+  }
+
+  @Post(':id/enrol')
+  /*
+   * The same write permission as a stage move, and for a stronger reason:
+   * this is the press that puts a child on the roll.
+   */
+  @RequirePermission({ module: 'student_records', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'enrolApplicant',
+    summary: 'Turn an accepted application into a student',
+    description:
+      'The last step of admissions, and the one that was missing: 0013 requires an ' +
+      'enrolled application to name the student it created, so no stage move on its own ' +
+      'could ever reach `enrolled`. This creates the student and moves the application ' +
+      'in one transaction - a student created without the application moving, or the ' +
+      'reverse, is a state somebody has to reconcile by hand. It needs the school’s own ' +
+      'admission number, which is the one thing the application does not already hold ' +
+      'and the one thing nobody can invent for a school.',
+  })
+  @ApiOkResponse({ type: ApplicantDetail })
+  @ApiConflictResponse({
+    description: 'Already enrolled, the admission number is taken, or the pipeline forbids it.',
+  })
+  @ApiUnprocessableEntityResponse({ description: 'That section is not at this campus.' })
+  @ApiForbiddenResponse({ description: 'No write access to student records.' })
+  enrol(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: EnrolApplicant,
+    @Req() request: Request,
+  ): Promise<ApplicantDetail> {
+    const { tenantId, name } = who(request);
+    return this.admissions.enrol(tenantId, id, name, body);
   }
 
   @Post(':id/stage')
