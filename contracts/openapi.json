@@ -370,6 +370,12 @@
             "maxLength": 200,
             "type": "string"
           },
+          "note": {
+            "description": "Why the mark is what it is, in the teacher's words - the sentence a parent rings about. Omit it to leave whatever remark the mark already carries: a correction to the state alone must not erase a reason somebody typed since, and a batch that has been queued on a phone since this morning is exactly the submission that would otherwise do it. Blank is read as omitted for the same reason, so this endpoint cannot delete a remark.",
+            "example": "Left at noon, dentist",
+            "maxLength": 280,
+            "type": "string"
+          },
           "periodId": {
             "description": "The period this marks. Omit for the day itself, which is what the register screen submits until the timetable exists.",
             "format": "uuid",
@@ -399,7 +405,7 @@
       "AttendanceMarkResult": {
         "properties": {
           "outcome": {
-            "description": "created: there was no mark. updated: there was one and it changed. unchanged: the same mark arrived again, which is what a replay is. refused: a lower-ranked source did not overrule a higher one - normal for a bus feed, not an error.",
+            "description": "created: there was no mark. updated: there was one and its state or its remark changed. unchanged: the same mark arrived again, which is what a replay is. refused: a lower-ranked source did not overrule a higher one - normal for a bus feed, not an error.",
             "enum": [
               "created",
               "updated",
@@ -1232,6 +1238,26 @@
         ],
         "type": "object"
       },
+      "DayRegister": {
+        "properties": {
+          "date": {
+            "example": "2026-09-07",
+            "type": "string"
+          },
+          "marks": {
+            "description": "Only students who have a mark. A student missing from this list has not been marked, which is a different fact from being marked present - and drawing them as present is the lie this endpoint exists to stop.",
+            "items": {
+              "$ref": "#/components/schemas/MarkedStudent"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "marks"
+        ],
+        "type": "object"
+      },
       "Debit": {
         "properties": {
           "amount": {
@@ -2017,6 +2043,48 @@
           "customerId",
           "amountPaise",
           "keyId"
+        ],
+        "type": "object"
+      },
+      "MarkedStudent": {
+        "properties": {
+          "note": {
+            "description": "The remark beside the mark, or null when there is none.",
+            "nullable": true,
+            "type": "string"
+          },
+          "periodId": {
+            "description": "The period this marks, or null for the day itself.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "description": "Who recorded it. A bus reader and a teacher are not the same authority.",
+            "enum": [
+              "teacher",
+              "rfid",
+              "bus"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "state",
+          "source"
         ],
         "type": "object"
       },
@@ -5156,6 +5224,62 @@
         "summary": "Take a request back",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/v1/attendance": {
+      "get": {
+        "description": "What is actually recorded, so a screen can open onto it instead of assuming. Only students who have a mark appear: a student missing from the list has not been marked, which is a different fact from being marked present, and drawing them as present is what this endpoint exists to stop. Narrowed to the students this person reaches, like every other list.",
+        "operationId": "getDayRegister",
+        "parameters": [
+          {
+            "description": "The day to read. The day the register is for, not the day it was sent.",
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "example": "2026-09-07",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One section. Omitted, every student this person reaches - which for a class teacher is their own sections and for a parent is their own children.",
+            "in": "query",
+            "name": "sectionId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayRegister"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The date is not a YYYY-MM-DD day."
+          },
+          "403": {
+            "description": "No read access to attendance."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The register as it stands, for one day",
+        "tags": [
+          "attendance"
         ]
       }
     },
