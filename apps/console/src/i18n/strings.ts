@@ -41,25 +41,62 @@ export interface Strings {
   signIn: {
     title: string;
     lead: string;
+    /** The mono line under the wordmark. Says which of the three apps this is. */
+    console: string;
+    /** What the product is, in one sentence, before the form asks for anything. */
+    pitch: string;
+    /**
+     * Three things a school is owed an answer to before it types a password.
+     * Each is a lead-in phrase and the sentence that follows it, because the
+     * two are set differently and a translator must be able to move the break.
+     */
+    points: {
+      one: { lead: string; text: string };
+      two: { lead: string; text: string };
+      three: { lead: string; text: string };
+    };
     school: string;
     schoolHint: string;
     email: string;
     password: string;
     signIn: string;
     signingIn: string;
-    useCode: string;
-    usePassword: string;
+    /** The two ways in, as a choice made before typing rather than a link under the form. */
+    waysLabel: string;
+    wayPassword: string;
+    wayCode: string;
+    showPassword: string;
+    hidePassword: string;
     phone: string;
+    needPhone: string;
     sendCode: string;
     code: string;
     codeSent: string;
+    /**
+     * The line under "sent".
+     *
+     * It is also the answer to a school name nobody recognises: that case
+     * cannot be reported differently without turning this box into a way to
+     * ask which schools exist, so the same sentence has to leave a person who
+     * mistyped it something to do.
+     */
+    codeLate: string;
     verify: string;
     ssoTitle: string;
     ssoNotReady: string;
     languageLabel: string;
     wrongDetails: string;
+    wrongCode: string;
     unreachable: string;
+    /** 5xx. Ours, said as ours, and clear that nothing was sent anywhere. */
+    ourFault: string;
+    /** 429 on the code path. The one throttle worth telling the truth about. */
+    tooManyCodes: string;
+    /** 403: the details are right and the console still does not open. */
+    noAccess: string;
     needSchool: string;
+    offline: string;
+    help: string;
     resuming: string;
     contextFailed: string;
     contextFailedLead: string;
@@ -512,25 +549,52 @@ const en: Strings = {
   signIn: {
     title: 'Sign in',
     lead: 'Your school gave you a web address and a login. Use those.',
+    console: 'School console',
+    pitch: 'The school’s own system, for the people who run it.',
+    points: {
+      one: {
+        lead: 'One place.',
+        text: 'Admissions, attendance, homework, exams and fees, across every campus.',
+      },
+      two: {
+        lead: 'Works without signal.',
+        text: 'A register taken in a corridor sends itself when the phone finds a network.',
+      },
+      three: {
+        lead: 'Nothing happens unseen.',
+        text: 'Every change is kept with the name of whoever made it. AI suggests; a person decides.',
+      },
+    },
     school: 'School',
     schoolHint: 'The part before .ai-school.example',
     email: 'Email',
     password: 'Password',
     signIn: 'Sign in',
     signingIn: 'Signing in',
-    useCode: 'Sign in with a code instead',
-    usePassword: 'Sign in with a password instead',
+    waysLabel: 'How do you sign in?',
+    wayPassword: 'With a password',
+    wayCode: 'With a code on my phone',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     phone: 'Mobile number',
+    needPhone: 'Which number? The one your school has for you.',
     sendCode: 'Send me a code',
     code: 'The six digits we sent',
     codeSent: 'Sent. It is valid for five minutes.',
+    codeLate: 'Nothing after a minute? Check the school name and the number, then ask again.',
     verify: 'Continue',
     ssoTitle: 'Or use your school account',
     ssoNotReady: 'Google and Microsoft sign-in are not connected yet (S2-API-06).',
     languageLabel: 'Language',
     wrongDetails: 'That school, email and password do not go together. Nothing else is wrong.',
+    wrongCode: 'That code does not match. Ask for a new one if it has been more than five minutes.',
     unreachable: 'We cannot reach AI School from here. Your details have not been sent.',
+    ourFault: 'Something on our side did not answer. Your details have not been sent — try again in a moment.',
+    tooManyCodes: 'Several codes have gone to that number already. Wait a few minutes, then ask again.',
+    noAccess: 'These details are right, but this login does not open the console. Ask your school office to give you a role.',
     needSchool: 'Which school? Type the name from your web address.',
+    offline: 'This device has no connection. Sign-in needs one; what you have typed stays on the screen.',
+    help: 'Forgotten your password? Your school office can reset it — we cannot.',
     resuming: 'Signing you back in',
     contextFailed: 'We could not load your school',
     contextFailedLead:
@@ -1060,25 +1124,52 @@ const hi: Strings = {
   signIn: {
     title: 'साइन इन करें',
     lead: 'आपके स्कूल ने आपको एक वेब पता और लॉगिन दिया है। वही इस्तेमाल करें।',
+    console: 'स्कूल कंसोल',
+    pitch: 'स्कूल का अपना सिस्टम, उन लोगों के लिए जो उसे चलाते हैं।',
+    points: {
+      one: {
+        lead: 'सब एक जगह।',
+        text: 'प्रवेश, उपस्थिति, गृहकार्य, परीक्षाएँ और फ़ीस — हर कैंपस के लिए।',
+      },
+      two: {
+        lead: 'बिना नेटवर्क के भी चलता है।',
+        text: 'गलियारे में ली गई हाज़िरी नेटवर्क मिलते ही अपने आप पहुँच जाती है।',
+      },
+      three: {
+        lead: 'कुछ भी छिपकर नहीं होता।',
+        text: 'हर बदलाव उसे करने वाले के नाम के साथ दर्ज होता है। AI सुझाव देता है; फ़ैसला व्यक्ति करता है।',
+      },
+    },
     school: 'स्कूल',
     schoolHint: '.ai-school.example से पहले वाला हिस्सा',
     email: 'ईमेल',
     password: 'पासवर्ड',
     signIn: 'साइन इन करें',
     signingIn: 'साइन इन हो रहा है',
-    useCode: 'इसके बजाय कोड से साइन इन करें',
-    usePassword: 'इसके बजाय पासवर्ड से साइन इन करें',
+    waysLabel: 'आप कैसे साइन इन करेंगे?',
+    wayPassword: 'पासवर्ड से',
+    wayCode: 'फ़ोन पर आए कोड से',
+    showPassword: 'पासवर्ड दिखाएँ',
+    hidePassword: 'पासवर्ड छिपाएँ',
     phone: 'मोबाइल नंबर',
+    needPhone: 'कौन सा नंबर? वही जो स्कूल के पास दर्ज है।',
     sendCode: 'मुझे कोड भेजें',
     code: 'हमने जो छह अंक भेजे हैं',
     codeSent: 'भेज दिया गया। यह पाँच मिनट तक चलेगा।',
+    codeLate: 'एक मिनट में कुछ न आए? स्कूल का नाम और नंबर जाँचें, फिर दोबारा माँगें।',
     verify: 'आगे बढ़ें',
     ssoTitle: 'या अपने स्कूल खाते से',
     ssoNotReady: 'Google और Microsoft साइन-इन अभी जुड़े नहीं हैं (S2-API-06)।',
     languageLabel: 'भाषा',
     wrongDetails: 'यह स्कूल, ईमेल और पासवर्ड आपस में मेल नहीं खाते। और कुछ गलत नहीं है।',
+    wrongCode: 'यह कोड मेल नहीं खाता। पाँच मिनट से ज़्यादा हो गए हों तो नया कोड माँगें।',
     unreachable: 'यहाँ से AI School तक नहीं पहुँच पा रहे हैं। आपकी जानकारी भेजी नहीं गई है।',
+    ourFault: 'हमारी तरफ़ से कुछ जवाब नहीं आया। आपकी जानकारी भेजी नहीं गई — थोड़ी देर में फिर कोशिश करें।',
+    tooManyCodes: 'उस नंबर पर पहले ही कई कोड भेजे जा चुके हैं। कुछ मिनट रुककर दोबारा माँगें।',
+    noAccess: 'जानकारी सही है, पर इस लॉगिन से कंसोल नहीं खुलता। अपने स्कूल कार्यालय से अपनी भूमिका जुड़वाएँ।',
     needSchool: 'कौन सा स्कूल? अपने वेब पते से नाम लिखें।',
+    offline: 'इस डिवाइस पर कनेक्शन नहीं है। साइन इन के लिए कनेक्शन चाहिए; आपने जो लिखा है वह स्क्रीन पर बना रहेगा।',
+    help: 'पासवर्ड भूल गए? आपका स्कूल कार्यालय उसे बदल सकता है — हम नहीं।',
     resuming: 'आपको वापस साइन इन किया जा रहा है',
     contextFailed: 'आपका स्कूल लोड नहीं हो सका',
     contextFailedLead:
