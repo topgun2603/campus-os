@@ -1,0 +1,357 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { ScopeService } from '../authz/scope.service';
+import { translateLearning } from './library.service';
+import type {
+  MarkCheckpoint,
+  ProgressRecord,
+  ProgressSyncResult,
+  SyncProgress,
+} from './learning.dto';
+
+interface ProgressRow {
+  student_id: string;
+  content_item_id: string;
+  furthest_position_ms: string;
+  watched_ms: string;
+  first_opened_at: Date;
+  completed_at: Date | null;
+  score_percent: number | null;
+  attempts: number;
+}
+
+/**
+ * How far a child got, written from a phone that may have been offline.
+ *
+ * THE ONE DECISION IN THIS FILE THAT CONTRADICTS CLAUDE.md ON ITS FACE.
+ *
+ * `sync` writes rows through `withTenant`, not through `mutate`, so it records
+ * no `audit_event`. CLAUDE.md requires every mutation to write one in the same
+ * transaction, and `DatabaseService.mutate`'s own doc comment says to use
+ * `withTenant` only for transactions that read. This is the exception 0034
+ * argues for at length and the developer ruled on: nineteen hundred children
+ * watching video would write millions of audit rows a day describing nothing
+ * anybody will ever read, and a trail nobody can read is not a trail.
+ *
+ * The split 0034 draws, and this file keeps, is between a heartbeat and a
+ * decision. Enrolling a child, approving content, publishing a course and
+ * marking a checkpoint are decisions; they go through `mutate` here and in
+ * courses.service.ts and library.service.ts, and they are audited. A player
+ * reporting that a child is now at 4:22 is not a decision anybody made.
+ *
+ * What replaces the audit row is not nothing. The table keeps
+ * `first_opened_at`, `completed_at`, `synced_at`, `last_client_ts` and the
+ * device's own `last_idempotency_key`, so the shape of a dispute - when did we
+ * hear this, what did the phone claim, which packet was it - is still
+ * answerable from the row itself. If a heartbeat audit is ever added, the thing
+ * to add is a daily rollup, not a row per packet.
+ *
+ * A reach violation is NOT a heartbeat, and is recorded. A device sending
+ * progress for a child its holder does not reach is the one thing in this
+ * endpoint somebody would want to know about.
+ *
+ * MONOTONICITY IS THE DATABASE'S, NOT THIS FILE'S.
+ *
+ * Nothing here compares an incoming position against the stored one. The
+ * `content_progress_monotonic` trigger clamps: a late packet from earlier in
+ * the film cannot rewind a child, a smaller watched total is a device that lost
+ * its tally rather than a child who un-watched a lesson, finished stays
+ * finished, and a position past the end of the media is pulled back to it. So
+ * the upsert below assigns plainly and reads the row back to see what was
+ * actually stored. Re-implementing the clamp here would be a second copy of
+ * the rule that could disagree with the first, and the first is the one the
+ * sync queue depends on.
+ */
+@Injectable()
+export class ProgressService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly scope: ScopeService,
+  ) {}
+
+  async sync(
+    tenantId: string,
+    userId: string,
+    body: SyncProgress,
+  ): Promise<ProgressSyncResult> {
+    /*
+     * The same child and lesson twice in one batch.
+     *
+     * Postgres refuses to let ON CONFLICT DO UPDATE touch one row twice in a
+     * statement, and says so in a way nobody could act on. Which of the two
+     * packets is meant is the client's question, not ours: a queue should have
+     * collapsed them before sending. Refused with the pair named, as the
+     * attendance batch does.
+     */
+    const seen = new Set<string>();
+    for (const packet of body.packets) {
+      const key = `${packet.studentId}:${packet.contentItemId}`;
+      if (seen.has(key)) {
+        throw new BadRequestException(
+          `Two packets in this batch are for child ${packet.studentId} and lesson ` +
+            `${packet.contentItemId}. Collapse them before sending: the furthest position ` +
+            'and the largest watched total are the ones that survive anyway.',
+        );
+      }
+      seen.add(key);
+    }
+
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+
+    const params: unknown[] = [...filter.params];
+    const p = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    const tenant = p(tenantId);
+    const studentIds = p(body.packets.map((k) => k.studentId));
+    const contentIds = p(body.packets.map((k) => k.contentItemId));
+    const positions = p(body.packets.map((k) => k.furthestPositionMs ?? 0));
+    const watched = p(body.packets.map((k) => k.watchedMs ?? 0));
+    // The device's own clock decides when it finished, which is the whole point
+    // of the table: a phone in a bag all weekend reports on Monday that the
+    // lesson was done on Saturday, and the trigger moves first_opened_at back
+    // to meet it rather than calling that a contradiction.
+    const completions = p(body.packets.map((k) => (k.completed ? k.clientTs : null)));
+    const clientTimes = p(body.packets.map((k) => k.clientTs));
+    const keys = p(body.packets.map((k) => k.idempotencyKey));
+
+    /*
+     * withTenant, not mutate. See the note at the top of this class - this is
+     * the heartbeat, and it is the one write in the API that records nothing.
+     */
+    const rows = await this.db
+      .withTenant(tenantId, async (client) => {
+        const result = await client.query<ProgressRow>(
+          `WITH incoming AS (
+             SELECT * FROM unnest(
+               ${studentIds}::uuid[], ${contentIds}::uuid[], ${positions}::bigint[],
+               ${watched}::bigint[], ${completions}::timestamptz[], ${clientTimes}::timestamptz[],
+               ${keys}::text[]
+             ) AS t(student_id, content_item_id, position_ms, watched_ms, completed_at,
+                    client_ts, idempotency_key)
+           ),
+           -- Reach, in the query. A child this person does not reach is simply
+           -- not here, and the row count is what tells the caller so.
+           allowed AS (
+             SELECT i.*
+               FROM incoming i
+               JOIN student s ON s.id = i.student_id
+              WHERE ${filter.sql}
+           )
+           INSERT INTO content_progress
+             (tenant_id, student_id, content_item_id, furthest_position_ms, watched_ms,
+              completed_at, last_client_ts, last_idempotency_key)
+           SELECT ${tenant}, a.student_id, a.content_item_id, a.position_ms, a.watched_ms,
+                  a.completed_at, a.client_ts, a.idempotency_key
+             FROM allowed a
+           ON CONFLICT (tenant_id, student_id, content_item_id) DO UPDATE
+             -- Assigned plainly. content_progress_monotonic clamps every one of
+             -- these before the row lands, so there is no GREATEST here and no
+             -- second copy of the rule to disagree with it.
+             SET furthest_position_ms = excluded.furthest_position_ms,
+                 watched_ms = excluded.watched_ms,
+                 completed_at = excluded.completed_at,
+                 last_client_ts = excluded.last_client_ts,
+                 last_idempotency_key = excluded.last_idempotency_key,
+                 synced_at = now()
+           RETURNING student_id, content_item_id, furthest_position_ms, watched_ms,
+                     first_opened_at, completed_at, score_percent, attempts`,
+          params,
+        );
+        return result.rows;
+      })
+      .catch((error: unknown) => {
+        throw translateLearning(error);
+      });
+
+    const landed = new Map(rows.map((row) => [`${row.student_id}:${row.content_item_id}`, row]));
+    const skipped = body.packets.filter(
+      (k) => !landed.has(`${k.studentId}:${k.contentItemId}`),
+    );
+
+    /*
+     * The batch is not refused for the packets that were out of reach.
+     *
+     * The attendance batch refuses whole, and that is right there: a teacher is
+     * looking at the screen and can be told. This is a queue draining in the
+     * background, and a device cannot fix a reach problem by retrying - so
+     * refusing the lot would throw away the packets that were fine and the
+     * queue would resend them forever. The accepted ones are reported one by
+     * one so the device clears exactly what landed.
+     *
+     * Recorded in a transaction of its own, because the write above had none to
+     * attach to. A device sending another family's child is the one event in
+     * this endpoint worth a row.
+     */
+    if (skipped.length) {
+      await this.db.mutate((_client, audit) => {
+        audit({
+          action: 'content.progress_refused',
+          entityType: 'content_progress',
+          summary:
+            `${skipped.length} of ${body.packets.length} progress packets named children ` +
+            'outside this person’s reach and were dropped',
+          after: {
+            studentIds: [...new Set(skipped.map((k) => k.studentId))].slice(0, 20),
+            packets: skipped.length,
+          },
+        });
+        return Promise.resolve();
+      });
+    }
+
+    return {
+      records: body.packets
+        .map((k) => landed.get(`${k.studentId}:${k.contentItemId}`))
+        .filter((row): row is ProgressRow => row !== undefined)
+        .map((row) => this.record(row)),
+      skipped: skipped.length,
+    };
+  }
+
+  /**
+   * A checkpoint result, which IS one of the auditable decisions.
+   *
+   * 0034 names four: enrolling a child, approving content, publishing a course
+   * and marking a checkpoint. This is the fourth, and the reason it is on the
+   * list and the heartbeat is not: a score is a judgement about a child that
+   * somebody may dispute, and there are a handful per term rather than
+   * thousands a day.
+   *
+   * The best attempt stands - the trigger sees to that - but the attempt is
+   * always counted. A child who sat it three times and scored 40, 80 and 60 has
+   * three attempts and an 80, and the audit trail has all three.
+   *
+   * These are auto-marked multiple-choice inside a lesson, not exam marks. Exam
+   * marks are S3-DAT-02 and go nowhere near this table, which is why there is
+   * no path from here to anything a report card reads.
+   */
+  async markCheckpoint(
+    tenantId: string,
+    userId: string,
+    body: MarkCheckpoint,
+  ): Promise<ProgressRecord> {
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+
+    const params: unknown[] = [...filter.params];
+    const p = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    const tenant = p(tenantId);
+    const student = p(body.studentId);
+    const content = p(body.contentItemId);
+    const score = p(body.scorePercent);
+    const clientTs = p(body.clientTs);
+    const key = p(body.idempotencyKey);
+
+    const row = await this.db
+      .mutate(async (client, audit) => {
+        /*
+         * The kind is checked, because the column is not kind-specific and a
+         * score on a video is a number nobody can explain. 0034 constrains a
+         * score to needing an attempt and to being a percentage; what it cannot
+         * constrain is that the content is actually a checkpoint, because that
+         * lives in another table.
+         */
+        const item = await client.query<{ kind: string; title: string; branch_id: string | null }>(
+          'SELECT kind, title, branch_id FROM content_item WHERE id = $1',
+          [body.contentItemId],
+        );
+        const found = item.rows[0];
+        if (!found) throw new NotFoundException('No such library item.');
+        if (found.kind !== 'checkpoint') {
+          throw new BadRequestException(
+            `"${found.title}" is a ${found.kind}, not a checkpoint. A score against a video ` +
+              'is a number nobody can explain.',
+          );
+        }
+
+        const { rows } = await client.query<ProgressRow & { previous_score: number | null }>(
+          `WITH allowed AS (
+             SELECT s.id FROM student s WHERE s.id = ${student} AND ${filter.sql}
+           ),
+           prior AS (
+             SELECT score_percent, attempts FROM content_progress
+              WHERE student_id = ${student} AND content_item_id = ${content}
+           ),
+           written AS (
+             INSERT INTO content_progress
+               (tenant_id, student_id, content_item_id, furthest_position_ms, watched_ms,
+                completed_at, score_percent, attempts, last_client_ts, last_idempotency_key)
+             SELECT ${tenant}, a.id, ${content}, 0, 0, ${clientTs}, ${score}, 1,
+                    ${clientTs}, ${key}
+               FROM allowed a
+             ON CONFLICT (tenant_id, student_id, content_item_id) DO UPDATE
+               -- The attempt always counts; the trigger keeps the better score
+               -- and refuses to let the count go backwards.
+               SET score_percent = excluded.score_percent,
+                   attempts = content_progress.attempts + 1,
+                   completed_at = excluded.completed_at,
+                   last_client_ts = excluded.last_client_ts,
+                   last_idempotency_key = excluded.last_idempotency_key,
+                   synced_at = now()
+             RETURNING student_id, content_item_id, furthest_position_ms, watched_ms,
+                       first_opened_at, completed_at, score_percent, attempts
+           )
+           SELECT w.*, pr.score_percent AS previous_score
+             FROM written w LEFT JOIN prior pr ON TRUE`,
+          params,
+        );
+
+        const written = rows[0];
+        // Out of reach reads exactly like a child who does not exist, which is
+        // the same answer row level security gives for another school's.
+        if (!written) throw new NotFoundException('No such child at this school.');
+
+        audit({
+          action: 'content.checkpoint_marked',
+          entityType: 'student',
+          entityId: body.studentId,
+          branchId: found.branch_id ?? undefined,
+          summary:
+            `Checkpoint "${found.title}" scored ${body.scorePercent}% on attempt ` +
+            `${written.attempts}` +
+            (written.previous_score !== null && written.score_percent !== body.scorePercent
+              ? `; the best attempt on file stays at ${written.score_percent}%`
+              : ''),
+          before:
+            written.previous_score === null
+              ? undefined
+              : { scorePercent: written.previous_score, attempts: written.attempts - 1 },
+          after: {
+            contentItemId: body.contentItemId,
+            submitted: body.scorePercent,
+            scorePercent: written.score_percent,
+            attempts: written.attempts,
+          },
+        });
+
+        return written;
+      })
+      .catch((error: unknown) => {
+        throw translateLearning(error);
+      });
+
+    return this.record(row);
+  }
+
+  private record(row: ProgressRow): ProgressRecord {
+    return {
+      studentId: row.student_id,
+      contentItemId: row.content_item_id,
+      // bigint comes back as a string from pg, because 2^53 is not far enough
+      // away to be safe in general. Milliseconds of video are, so Number here
+      // is honest rather than lazy.
+      furthestPositionMs: Number(row.furthest_position_ms),
+      watchedMs: Number(row.watched_ms),
+      firstOpenedAt: row.first_opened_at.toISOString(),
+      completedAt: row.completed_at?.toISOString() ?? null,
+      scorePercent: row.score_percent,
+      attempts: row.attempts,
+    };
+  }
+}

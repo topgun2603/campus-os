@@ -1405,6 +1405,301 @@
         ],
         "type": "object"
       },
+      "ContentDetail": {
+        "properties": {
+          "authorName": {
+            "description": "Whose byline, or null if they have left.",
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "Null means school-wide.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "example": "2026-10-18T06:15:00.000Z",
+            "type": "string"
+          },
+          "cueCount": {
+            "description": "Transcript cues on file. Zero on a lesson nobody has captioned.",
+            "example": 0,
+            "type": "number"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "hasMedia": {
+            "description": "Whether an object has been uploaded. The key itself is never returned: it is tenant-prefixed and opaque, and a client that held one would be a client that could ask for it directly.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "networkReviewState": {
+            "enum": [
+              "not_submitted",
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "staff",
+              "student",
+              "ai",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "reviewNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewedByName": {
+            "description": "Who approved or turned this down.",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolReviewState": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "usedInCourses": {
+            "description": "How many playlists this sits in. Asked before anything is retired, because 0034 refuses to delete content a course depends on.",
+            "example": 2,
+            "type": "number"
+          },
+          "visibility": {
+            "enum": [
+              "school",
+              "network",
+              "premium"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "origin",
+          "language",
+          "visibility",
+          "schoolReviewState",
+          "networkReviewState",
+          "hasMedia",
+          "createdAt",
+          "cueCount",
+          "usedInCourses"
+        ],
+        "type": "object"
+      },
+      "ContentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 50,
+            "type": "number"
+          },
+          "total": {
+            "description": "Within this caller’s campuses and filters, not the whole library.",
+            "example": 1840,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "ContentReviewDecision": {
+        "properties": {
+          "decision": {
+            "description": "The named human act. 0034 refuses an approved row with no reviewer, so there is no path from a model to approved content whatever a handler believes it is doing.",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "description": "Why. Required on a rejection - the teacher whose video was turned down gets told why, and the database refuses a rejection without one.",
+            "example": "Audio drops out from 6:10; refilm the worked example.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "ContentSummary": {
+        "properties": {
+          "authorName": {
+            "description": "Whose byline, or null if they have left.",
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "Null means school-wide.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "example": "2026-10-18T06:15:00.000Z",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "hasMedia": {
+            "description": "Whether an object has been uploaded. The key itself is never returned: it is tenant-prefixed and opaque, and a client that held one would be a client that could ask for it directly.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "networkReviewState": {
+            "enum": [
+              "not_submitted",
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "staff",
+              "student",
+              "ai",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "schoolReviewState": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "school",
+              "network",
+              "premium"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "origin",
+          "language",
+          "visibility",
+          "schoolReviewState",
+          "networkReviewState",
+          "hasMedia",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "ContextBranch": {
         "properties": {
           "code": {
@@ -1496,6 +1791,227 @@
         ],
         "type": "object"
       },
+      "CourseDetail": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "activeEnrolments": {
+            "example": 38,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "example": 4,
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlaylistEntry"
+            },
+            "type": "array"
+          },
+          "ownerName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "title",
+          "academicYear",
+          "status",
+          "itemCount",
+          "activeEnrolments",
+          "items"
+        ],
+        "type": "object"
+      },
+      "CourseEnrolmentResult": {
+        "properties": {
+          "alreadyEnrolled": {
+            "description": "Children already on the course. One row per child per course, so the button pressed twice on a bad connection lands here rather than duplicating anybody.",
+            "example": 2,
+            "type": "number"
+          },
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "enrolled": {
+            "description": "Children who were not enrolled and now are.",
+            "example": 38,
+            "type": "number"
+          },
+          "reinstated": {
+            "description": "Withdrawn enrolments put back to active. The row is never deleted, so re-enrolling a child who was taken off keeps the fact that they were on it before.",
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "courseId",
+          "enrolled",
+          "alreadyEnrolled",
+          "reinstated"
+        ],
+        "type": "object"
+      },
+      "CoursePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 50,
+            "type": "number"
+          },
+          "total": {
+            "example": 12,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "CourseProgressReport": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requiredTotal": {
+            "example": 4,
+            "type": "number"
+          },
+          "students": {
+            "description": "Only the children this caller reaches, which for a parent is their own.",
+            "items": {
+              "$ref": "#/components/schemas/StudentCourseProgress"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "courseId",
+          "requiredTotal",
+          "students"
+        ],
+        "type": "object"
+      },
+      "CourseSummary": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "activeEnrolments": {
+            "example": 38,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "example": 4,
+            "type": "number"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "title",
+          "academicYear",
+          "status",
+          "itemCount",
+          "activeEnrolments"
+        ],
+        "type": "object"
+      },
       "CreateChatChannel": {
         "properties": {
           "branchId": {
@@ -1546,6 +2062,111 @@
           "kind",
           "branchId",
           "name"
+        ],
+        "type": "object"
+      },
+      "CreateContentItem": {
+        "properties": {
+          "branchId": {
+            "description": "The campus this belongs to. Omitted means the school: 0034 uses a null branch for content shared across every campus, the same convention role_grant.branch_id uses.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "What year group this is pitched at.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "description": "The length of the media, in seconds. Required for a video and refused for anything else: without it the player cannot draw a progress bar and there is nothing for the high-water mark to clamp against, and a page of notes with a length in seconds is a number some report will eventually average.",
+            "example": 842,
+            "minimum": 1,
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "description": "BCP 47, lower case. English and Hindi at launch.",
+            "example": "hi",
+            "pattern": "^[a-z]{2}(-[a-z0-9]{2,8})*$",
+            "type": "string"
+          },
+          "origin": {
+            "default": "staff",
+            "description": "What kind of thing made this. Declared rather than inferred from the uploader, because the one the model wrote is the one that must never reach a child unreviewed - and it starts pending whatever this says.",
+            "enum": [
+              "staff",
+              "student",
+              "ai",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "Quadratics · completing the square",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "type": "object"
+      },
+      "CreateCourse": {
+        "properties": {
+          "academicYear": {
+            "description": "A course is a course in a year. Next July is a different set of children, and reusing the row would rewrite the progress of the ones who already finished it.",
+            "example": "2026-27",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "type": "string"
+          },
+          "branchId": {
+            "description": "A course belongs to one campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "description": "Omitted for a course not tied to one class - a remedial track, a club.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "title": {
+            "example": "Grade 10 Maths · Quadratics",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "title",
+          "academicYear"
         ],
         "type": "object"
       },
@@ -1969,6 +2590,35 @@
         "required": [
           "admissionNo"
         ],
+        "type": "object"
+      },
+      "EnrolInCourse": {
+        "properties": {
+          "sectionId": {
+            "description": "Every active child in one section, which is the \"assign to 8-C\" button.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "default": "section",
+            "description": "How they came to be enrolled. A course with forty section enrolments and no self-enrolments is compulsory, and the reverse is one nobody was told to do.",
+            "enum": [
+              "section",
+              "manual",
+              "self"
+            ],
+            "type": "string"
+          },
+          "studentIds": {
+            "description": "Children to enrol by id. Give this or sectionId; both together is accepted and de-duplicated, because \"the whole class and these two from next door\" is a real thing a teacher does.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "FeeHead": {
@@ -2577,6 +3227,37 @@
         ],
         "type": "object"
       },
+      "LessonTranscript": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cues": {
+            "description": "In timecode order, which is the order the player seeks through.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCue"
+            },
+            "type": "array"
+          },
+          "query": {
+            "description": "The phrase these cues were matched against, or null for the whole transcript.",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalCues": {
+            "description": "Cues on file, whatever the query matched. A search that returns nothing out of four hundred is \"nothing in this lesson matches\"; out of zero it is \"this lesson has no transcript\", and the empty state the design draws is different for each.",
+            "example": 412,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "cues",
+          "totalCues"
+        ],
+        "type": "object"
+      },
       "LookupList": {
         "properties": {
           "description": {
@@ -2792,6 +3473,43 @@
         },
         "required": [
           "messageId"
+        ],
+        "type": "object"
+      },
+      "MarkCheckpoint": {
+        "properties": {
+          "clientTs": {
+            "example": "2026-10-17T19:55:00.000Z",
+            "type": "string"
+          },
+          "contentItemId": {
+            "description": "The checkpoint. Must be a content item of that kind.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "example": "checkpoint-4b2-asha-attempt-1",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "scorePercent": {
+            "description": "A percentage rather than a mark out of the paper’s total, because the total differs per checkpoint and the only cross-checkpoint question anybody asks is how the child did. The best attempt stands: a lower score than the one on file is kept as an attempt and does not replace it.",
+            "example": 80,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "contentItemId",
+          "scorePercent",
+          "clientTs",
+          "idempotencyKey"
         ],
         "type": "object"
       },
@@ -3671,6 +4389,118 @@
         ],
         "type": "object"
       },
+      "PlaybackGrant": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "contentType": {
+            "example": "video/mp4",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "expiresAt": {
+            "description": "After this the link is refused and a fresh one must be fetched. A player that gets a 403 mid-lesson should ask again rather than stop: ten minutes is short on purpose, because a signed URL is not re-checked against permissions when it is redeemed.",
+            "example": "2026-10-18T06:25:00.000Z",
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "example": 600,
+            "type": "number"
+          },
+          "url": {
+            "description": "Where to point a <video>. Relative, because the host a school reaches this API on is the host its own console was served from and baking an absolute one in is how a staging link ends up in production.",
+            "example": "/v1/learning/media/eyJ0IjoiLi4uIn0.Zm9vYmFy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "url",
+          "expiresAt",
+          "expiresInSeconds",
+          "contentType"
+        ],
+        "type": "object"
+      },
+      "PlaylistEntry": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "lockedUntilPreviousComplete": {
+            "type": "boolean"
+          },
+          "position": {
+            "description": "One-based, and the order the player walks.",
+            "example": 1,
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contentItemId",
+          "position",
+          "title",
+          "kind",
+          "isRequired",
+          "lockedUntilPreviousComplete"
+        ],
+        "type": "object"
+      },
+      "PlaylistEntryInput": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRequired": {
+            "default": true,
+            "description": "Whether finishing the course requires finishing this.",
+            "type": "boolean"
+          },
+          "lockedUntilPreviousComplete": {
+            "default": false,
+            "description": "The playlist’s \"Locked\" badge: you do not sit the checkpoint before watching the lesson. A flag rather than a graph of prerequisites, because sequential is the only gate the design shows.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "contentItemId"
+        ],
+        "type": "object"
+      },
       "PostChatMessage": {
         "properties": {
           "attachments": {
@@ -3711,6 +4541,121 @@
         "required": [
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "ProgressPacket": {
+        "properties": {
+          "clientTs": {
+            "description": "When the device says this happened. Recorded and never trusted - it is a phone’s clock, nothing is ordered by it, and a child or a teacher disputing a record needs to see what their own device claimed.",
+            "example": "2026-10-17T19:40:00.000Z",
+            "type": "string"
+          },
+          "completed": {
+            "description": "Whether the lesson is finished. Once true it stays true: a stale packet from before the end cannot un-complete it.",
+            "type": "boolean"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "furthestPositionMs": {
+            "default": 0,
+            "description": "The furthest point reached, in milliseconds. A high-water mark: a packet from earlier in the film than one already recorded cannot rewind a child, and a position past the end of the media is clamped to it rather than refused.",
+            "example": 184000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "idempotencyKey": {
+            "description": "What the device calls this packet. Stable across retries. It is not what prevents the duplicate - one child, one lesson is one row whatever key arrives - it is what tells \"the same packet again\" from \"the child watched more\" when somebody is reading the trail during a dispute.",
+            "example": "lesson-4b2-asha-2026-10-17T19:40",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "watchedMs": {
+            "default": 0,
+            "description": "Time actually spent, which is a different number and the one the dashboard reports. It may exceed the media’s length: a child who watches the hard part three times has spent that time. Accumulates - a device re-sending a smaller total is a device that lost its local tally, not a child who un-watched a lesson.",
+            "example": 201000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "contentItemId",
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "ProgressRecord": {
+        "properties": {
+          "attempts": {
+            "example": 1,
+            "type": "number"
+          },
+          "completedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "firstOpenedAt": {
+            "type": "string"
+          },
+          "furthestPositionMs": {
+            "description": "After clamping, which is what was stored.",
+            "example": 184000,
+            "type": "number"
+          },
+          "scorePercent": {
+            "example": 80,
+            "nullable": true,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "watchedMs": {
+            "example": 201000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "contentItemId",
+          "furthestPositionMs",
+          "watchedMs",
+          "firstOpenedAt",
+          "attempts"
+        ],
+        "type": "object"
+      },
+      "ProgressSyncResult": {
+        "properties": {
+          "records": {
+            "description": "The row as it now stands, one per accepted packet, in the order sent. The stored position is returned rather than echoed back, because the database clamps: a player that reported a position past the end of the film needs to be told where it really is instead of drawing 110% watched.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressRecord"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Packets for children outside this caller’s reach. Dropped rather than refusing the batch: a device draining a queue cannot fix a reach problem by retrying, and rejecting the lot would lose the packets that were fine. The attempt is recorded.",
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "records",
+          "skipped"
         ],
         "type": "object"
       },
@@ -3903,6 +4848,44 @@
         },
         "required": [
           "options"
+        ],
+        "type": "object"
+      },
+      "ReplacePlaylist": {
+        "properties": {
+          "items": {
+            "description": "The playlist in order, first to last. Positions are assigned from this order rather than sent, so a reorder is a list and not arithmetic the client has to get right.",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistEntryInput"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReplaceTranscript": {
+        "properties": {
+          "cues": {
+            "description": "The whole transcript, not a patch. 0034 made these rows mutable on purpose: a transcript is a machine’s best reading of a sound file and the sound file is the thing of record, so a better model or a teacher correcting a word replaces it wholesale. Sending an empty list removes the transcript.",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCueInput"
+            },
+            "maxItems": 4000,
+            "type": "array"
+          },
+          "producedBy": {
+            "description": "What produced this, for the audit record. \"Regenerated by\" is the first question when a search starts returning the wrong timecodes.",
+            "example": "whisper-large-v3",
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cues"
         ],
         "type": "object"
       },
@@ -4948,6 +5931,54 @@
         ],
         "type": "object"
       },
+      "StudentCourseProgress": {
+        "properties": {
+          "completedAt": {
+            "description": "When the whole course was finished, or null. Computed from the join 0034 points at rather than kept as a second copy: progress is keyed on the child and the lesson, not on the enrolment, so completion is every required item being done.",
+            "nullable": true,
+            "type": "string"
+          },
+          "enrolmentStatus": {
+            "enum": [
+              "active",
+              "completed",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "requiredComplete": {
+            "description": "Required items with a completed progress row.",
+            "example": 3,
+            "type": "number"
+          },
+          "requiredTotal": {
+            "example": 4,
+            "type": "number"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "watchedMs": {
+            "description": "Time spent across every item in this playlist.",
+            "example": 164000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "enrolmentStatus",
+          "requiredComplete",
+          "requiredTotal",
+          "watchedMs"
+        ],
+        "type": "object"
+      },
       "StudentImportProblem": {
         "properties": {
           "admissionNo": {
@@ -5246,6 +6277,23 @@
         ],
         "type": "object"
       },
+      "SyncProgress": {
+        "properties": {
+          "packets": {
+            "description": "A queue drained in one request. One packet per child per lesson; the same pair twice in one batch is refused, because which of the two is meant is the client’s question and not ours.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressPacket"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "packets"
+        ],
+        "type": "object"
+      },
       "Template": {
         "properties": {
           "body": {
@@ -5359,6 +6407,96 @@
         ],
         "type": "object"
       },
+      "TranscriptCue": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "confidence": {
+            "example": 0.93,
+            "nullable": true,
+            "type": "number"
+          },
+          "endsAtMs": {
+            "example": 266500,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "asr",
+              "human"
+            ],
+            "type": "string"
+          },
+          "speaker": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startsAtMs": {
+            "example": 262000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "startsAtMs",
+          "endsAtMs",
+          "body",
+          "source"
+        ],
+        "type": "object"
+      },
+      "TranscriptCueInput": {
+        "properties": {
+          "body": {
+            "example": "So the discriminant tells you how many roots there are.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "confidence": {
+            "example": 0.93,
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "endsAtMs": {
+            "example": 266500,
+            "minimum": 1,
+            "type": "number"
+          },
+          "source": {
+            "description": "asr is the model, human is somebody who typed or corrected it. A machine cue must carry a confidence, because the one place a model’s output lands in a tenant table is the one place a reader should see how much to trust it.",
+            "enum": [
+              "asr",
+              "human"
+            ],
+            "type": "string"
+          },
+          "speaker": {
+            "description": "Where diarisation produced one. Absent on a pinned note.",
+            "example": "Ms. Bhatia",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "startsAtMs": {
+            "description": "Milliseconds from the start of the media.",
+            "example": 262000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "startsAtMs",
+          "endsAtMs",
+          "body",
+          "source"
+        ],
+        "type": "object"
+      },
       "UnavailablePanel": {
         "properties": {
           "item": {
@@ -5411,6 +6549,32 @@
             },
             "maxItems": 200,
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateContentItem": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "language": {
+            "example": "hi",
+            "pattern": "^[a-z]{2}(-[a-z0-9]{2,8})*$",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "type": "object"
@@ -8096,6 +9260,946 @@
         "summary": "Where the money is, in the escrow sense",
         "tags": [
           "finance"
+        ]
+      }
+    },
+    "/v1/learning/content": {
+      "get": {
+        "description": "Narrowed to the campuses this person works at, plus the school-wide items that belong to all of them. A caller with read access sees approved content only; pending and rejected items need write access, because reviewing is an authoring act - which is how a parent is kept away from the model’s unreviewed auto-notes without anything here naming a role.",
+        "operationId": "listLibrary",
+        "parameters": [
+          {
+            "description": "Free text over the title and description.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library screen’s tabs.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "video",
+                "notes",
+                "question_bank",
+                "pack",
+                "checkpoint"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One campus. School-wide content - the rows with no branch - is always included, because content that belongs to the school belongs to each of its campuses.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subjectId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to pending for the administrator’s approval queue.",
+            "in": "query",
+            "name": "reviewState",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to the content library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The content library",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "description": "Created pending review, whatever the origin says - a model’s auto-notes and a teacher’s chapter video both start here and neither can be put in front of a class until a named human approves it. A video must carry its length in seconds: the row has to exist before the bytes can be posted to it, and the player draws its progress bar against that number.",
+        "operationId": "createContentItem",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContentItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "A video without a length, or anything else with one."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add something to the library",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}": {
+      "get": {
+        "description": "The object key is never returned. It is tenant-prefixed and opaque, and a client holding one would be a client that could ask the store for it directly - fetch a playback grant instead.",
+        "operationId": "getContentItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school - which is also the answer for an unapproved item to somebody who may only see approved ones. A reply that distinguished them would confirm the row exists."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One library item",
+        "tags": [
+          "learning"
+        ]
+      },
+      "patch": {
+        "description": "Metadata only, and it does not un-approve anything: a typo in a title is not a second review. Replacing the media does, and that is a different endpoint.",
+        "operationId": "updateContentItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContentItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit the description of a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/media": {
+      "post": {
+        "description": "MP4, WebM, QuickTime, MP3, M4A or PDF. Replacing the file behind approved content sends it back to pending and clears the reviewer’s name: an approval is a person saying they watched this one, and swapping the film underneath that sentence is the exact move that would get unreviewed material in front of a class.",
+        "operationId": "uploadContentMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No file was sent."
+          },
+          "404": {
+            "description": "No such item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload or replace the media behind a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/playback": {
+      "get": {
+        "description": "A video element does not send an Authorization header - the browser issues the range requests itself, from its own media stack, with whatever is in the URL. So the permission is checked here, once, and the reply is a signed link that can fetch exactly one object for ten minutes. It is not re-checked when it is redeemed: that is the trade a signed URL is, and the short life is the whole mitigation. A player that gets a 403 mid-lesson should ask for a fresh grant rather than stop.",
+        "operationId": "getPlaybackGrant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackGrant"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item, or it has no media to play."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A short-lived URL a <video> can load",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/review": {
+      "post": {
+        "description": "The named human act. The reviewer is taken from the verified token and never from the body, so there is no field a request could set to put somebody else’s name on a decision - and the database refuses an approved row with no reviewer, so there is no path from a model to approved content whatever a handler believes it is doing. A rejection has to say why: the teacher whose video was turned down is the person who has to act on it.",
+        "operationId": "reviewContentItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already approved, or already rejected."
+          },
+          "422": {
+            "description": "A rejection with no reason."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve or turn down a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/transcript": {
+      "get": {
+        "description": "\"Search inside this lesson\". Matched by the database’s own index over the cue bodies, so clicking a hit seeks the player to its timecode. totalCues is the whole transcript whatever the query matched, because \"nothing in this lesson matches\" and \"this lesson has no transcript\" are different empty states.",
+        "operationId": "getLessonTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search inside this lesson. Matched by the database’s own index over the cue bodies, with the simple configuration 0034 chose - English stemming applied to Hindi produces tokens that match nothing while looking like it worked.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "discriminant",
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonTranscript"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The transcript, whole or searched",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "description": "PUT, not PATCH, and that is the decision the table was built around: a transcript is a machine’s best reading of a sound file, and the sound file is the thing of record. Re-running recognition with a better model, or a teacher correcting \"the discriminate\" to \"the discriminant\", replaces it - one that stayed frozen at the quality of whichever model ran first is a search index that gets worse every year while the lesson stays the same. Sending an empty list removes it. One transaction, so a job that dies halfway cannot leave half of each.",
+        "operationId": "replaceLessonTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceTranscript"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonTranscript"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Two cues at one timecode, or a backwards cue."
+          },
+          "422": {
+            "description": "A cue past the end of the media, a transcript on untimed content, or a machine cue with no confidence."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a transcript wholesale",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses": {
+      "get": {
+        "description": "Narrowed to the campuses this person works at. Published courses first, then drafts: the catalogue a teacher opens is the live ones, and work in progress belongs below them.",
+        "operationId": "listCourses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "published",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoursePage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to the LMS."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The course catalogue",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "description": "Created as a draft. A course is a course in a year: next July is a different set of children, and reusing the row would rewrite the progress of the ones who already finished it.",
+        "operationId": "createCourse",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That title is already taken for that class and year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}": {
+      "get": {
+        "description": "The playlist in position order, with each item’s \"Locked\" flag and whether finishing the course requires finishing it.",
+        "operationId": "getCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One course and its playlist",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/enrolments": {
+      "post": {
+        "description": "Idempotent: one row per child per course, so \"assign to 8-C\" pressed twice on a bad connection enrols each child once and says so. A child who was withdrawn is reinstated rather than inserted - the row is never deleted, because a child who was never enrolled and one whose row was removed would otherwise look the same. Children outside this person’s reach are not enrolled and not counted.",
+        "operationId": "enrolInCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolInCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseEnrolmentResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither a list of children nor a section."
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put children on a course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/playlist": {
+      "put": {
+        "description": "The list is the order: positions are assigned 1..n from it rather than sent, so a reorder is a list and not arithmetic every client has to get right. Unapproved content is refused by the database, not by this handler - nothing stops a teacher from asking, and nothing lets it through.",
+        "operationId": "replaceCoursePlaylist",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacePlaylist"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The same lesson appears twice."
+          },
+          "422": {
+            "description": "A lesson this school has not approved, or one that does not exist here."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the playlist, in order",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/progress": {
+      "get": {
+        "description": "Computed as a join rather than read from a column: progress is keyed on the child and the lesson, not on the enrolment, because the same video sits in two courses and \"did this child watch it\" has one answer. So finishing a course is every required item having a completed progress row - and a child who watched a lesson in another course has watched it here too. Only the children this person reaches, which for a parent is their own.",
+        "operationId": "getCourseProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressReport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How far each child got",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/publish": {
+      "post": {
+        "description": "An empty course is refused: a class would open onto an empty playlist. An archived one is refused too - last year’s completions are explained by the date it went live, so it is copied into a new course rather than republished.",
+        "operationId": "publishCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already published, or archived."
+          },
+          "422": {
+            "description": "Nothing in the playlist."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Publish a draft course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/progress": {
+      "post": {
+        "description": "Idempotent, and clamping rather than refusing. One child, one lesson is one row, so a device that retries because it never saw our reply produces no duplicates. A packet from earlier in the film than one already recorded cannot rewind a child; a smaller watched total is a device that lost its tally, not a child who un-watched a lesson; finished stays finished; and a position past the end of the media is pulled back to it. The stored row is returned rather than the submitted numbers echoed, because those are different after the clamp. This is the one write in the API that records no audit event, and the reason is in 0034: nineteen hundred children watching video would write millions of rows nobody reads. The row keeps when we heard it, what the phone claimed and which packet it was. Packets for children outside this person’s reach are dropped - a background queue cannot fix that by retrying, and refusing the batch would lose the good packets - and the attempt is recorded.",
+        "operationId": "syncLearningProgress",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncProgress"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSyncResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The same child and lesson appear twice in one batch."
+          },
+          "403": {
+            "description": "No write access to the LMS."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A queue of watch progress, from a device that may have been offline",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/progress/checkpoint": {
+      "post": {
+        "description": "One of the four auditable decisions this module has, and the reason it is audited where the watch heartbeat is not: a score is a judgement about a child somebody may dispute, and there are a handful a term rather than thousands a day. The best attempt stands and every attempt is counted, so a child who scored 40 then 80 has two attempts and an 80. A percentage, because the total differs per checkpoint. These are auto-marked questions inside a lesson, not exam marks - those are a different schema and nothing here reaches them.",
+        "operationId": "markCheckpoint",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkCheckpoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "That library item is not a checkpoint."
+          },
+          "404": {
+            "description": "No such child or library item at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A checkpoint result",
+        "tags": [
+          "learning"
         ]
       }
     },

@@ -14,6 +14,7 @@ import { ExportModule } from './export/export.module';
 import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
 import { HealthModule } from './health/health.module';
+import { LearningModule } from './learning/learning.module';
 import { MeModule } from './me/me.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PlatformModule } from './platform/platform.module';
@@ -55,6 +56,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     FeesModule,
     FinanceModule,
     HealthModule,
+    LearningModule,
     MeModule,
     PaymentsModule,
     PlatformModule,
