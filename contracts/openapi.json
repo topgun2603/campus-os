@@ -14629,7 +14629,7 @@
     },
     "/v1/workflows/payroll/{workflowId}": {
       "get": {
-        "description": "RUNNING while it is drafting or waiting for approval; COMPLETED once the run is paid, cancelled, or abandoned after a month with nobody deciding.",
+        "description": "RUNNING while it is drafting or waiting for approval; COMPLETED once the run is paid, cancelled, or abandoned after a month with nobody deciding. Reached as the payroll run it drafts is: a workflow for a campus the caller does not reach, at another school, or whose run has not been drafted yet is the same 403.",
         "operationId": "getPayrollRunState",
         "parameters": [
           {
@@ -14652,8 +14652,8 @@
             },
             "description": ""
           },
-          "404": {
-            "description": "No such run, or not this school’s."
+          "403": {
+            "description": "No read access, or a run out of reach, at another school, or not drafted."
           }
         },
         "security": [
