@@ -886,6 +886,41 @@
       "notes": "S1-WEB-25 replaced twenty-year-old components with Radix and Tailwind and stopped there, which was the right size for one item: it made the console current, not distinctive. This is the pass that makes it feel like software a school chose rather than software it was given. It is a change to tokens.json and theme.css and almost nothing else - elevation that reads as depth instead of a border, a type scale with real contrast between a page title and a field label, spacing with a rhythm, surfaces that separate by light rather than by line, and motion that acknowledges a press. The constraint is the same one that governs the whole design system and it is what keeps this from being a reskin: no literal values. Every change lands in tokens.json, because tokens.json generates the Flutter ThemeExtension and a colour that exists only in CSS is a colour the three mobile apps will never have. A component that needs a tone the system has not named gets the tone added to tokens.json first. The existing token names keep their meaning so nothing downstream breaks - what changes is their values, plus any genuinely new name the refresh needs. tokens-exist.test.mjs already fails the build on a name that was never declared; the accent contrast check already holds 4.5:1 where text sits on colour, and it must still hold for every one of the six palettes afterwards. Dark mode is not an afterthought here: it is half the tokens and the half people work in after four o'clock."
     },
     {
+      "id": "S1-WEB-29",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "The design system, actually connected",
+      "deps": [
+        "S1-WEB-25"
+      ],
+      "notes": "S1-WEB-25 landed eleven Radix components and a theme.css that maps every Tailwind utility name onto a design token, and then nothing imported either. theme.css appears in the console's source only inside comments, so the @theme block never loads, Tailwind generates none of those classes, and no screen imports src/ui anyway. Nothing is broken, because nothing is connected - what misleads is that the layer looks adopted. Found by S1-WEB-28 when it moved the token values and they moved the Flutter apps and nothing on screen. This is the item that makes the layer real: import the stylesheet, prove with a screenshot that a component from src/ui renders with token-derived colour and radius rather than Tailwind's defaults, and leave a test that fails if the import is dropped again. Small, and worth its own item because every console item after it quietly assumes it."
+    },
+    {
+      "id": "S1-WEB-30",
+      "slice": 1,
+      "area": "WEB",
+      "days": 4,
+      "title": "Convert the console screens onto the design system",
+      "deps": [
+        "S1-WEB-29",
+        "S1-WEB-28"
+      ],
+      "notes": "The screens still render the hand-rolled components/ family from S1-WEB-02 while src/ui sits unused beside it. Two component families is the state that produces a console where two tables disagree about what a row looks like, so this closes it: the dashboard, the roster, attendance, admissions and settings move onto the shadcn layer, and components/ loses whatever nothing imports any more. The screens already written against src/ui - the fee structure, the student form, the academic settings - are the reference for how it is done. Converting is not redesigning: the elevation, type scale and spacing come from S1-WEB-28's tokens, so a screen that looks different afterwards should look different only in the ways those tokens changed. Anything that cannot be expressed through the layer is a tone the system has not named, and the name goes into tokens.json first."
+    },
+    {
+      "id": "S1-WEB-31",
+      "slice": 1,
+      "area": "WEB",
+      "days": 2,
+      "title": "The sign-in screen, as the first thing anybody sees",
+      "deps": [
+        "S1-WEB-29",
+        "S1-WEB-28"
+      ],
+      "notes": "S1-WEB-04 made signing in work and stopped there: a centred white card with three stacked fields, two dead SSO buttons and a language select, on a flat grey page. It is the first screen anybody meets and the only one they meet before anybody has explained anything to them, and it currently says nothing about what this is or who it belongs to. This redesigns it on the shadcn layer and S1-WEB-28's tokens. Everything S1-WEB-04 decided stays decided, because each was for a reason: the tenant slug is asked for rather than read from the hostname (one address in development, a subdomain per school in production, and a field that works in only one breaks silently in the other); both ways in stay, because a school has staff with an email and many more without; every message says what to do rather than what went wrong; and the language switch stays on this screen, because somebody who cannot read the page cannot find a setting inside it. The school's accent applies here too - this is the screen where a school should first recognise itself. All five screen states still apply, and the error path is the one that matters most: a wrong password, an unreachable API and an unknown school are three different sentences."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
