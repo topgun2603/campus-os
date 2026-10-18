@@ -13490,6 +13490,9 @@
           "201": {
             "description": ""
           },
+          "403": {
+            "description": "No write access, or a campus the caller does not work at."
+          },
           "409": {
             "description": "That employee number or login is already in use."
           }
@@ -13507,6 +13510,7 @@
     },
     "/v1/staff/leave": {
       "get": {
+        "description": "Narrowed to the campuses whose staff the caller reaches. Naming one person with staffId asks about them, and somebody out of reach is a 403 rather than an empty list.",
         "operationId": "listLeave",
         "parameters": [
           {
@@ -13546,6 +13550,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -13575,6 +13582,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "422": {
             "description": "Leave cannot end before it starts."
@@ -13658,7 +13668,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to staff, HR and payroll."
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "409": {
             "description": "Approved leave already covers some of those days."
@@ -13677,6 +13687,7 @@
     },
     "/v1/staff/payroll": {
       "get": {
+        "description": "Narrowed to the campuses whose staff the caller reaches.",
         "operationId": "listPayrollRuns",
         "parameters": [
           {
@@ -13776,6 +13787,9 @@
           "201": {
             "description": ""
           },
+          "403": {
+            "description": "No write access, or a campus the caller does not work at."
+          },
           "409": {
             "description": "That month already has a run for this campus."
           }
@@ -13815,6 +13829,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -13863,8 +13880,14 @@
             },
             "description": ""
           },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          },
           "409": {
             "description": "That person is already on this run, or the run is paid."
+          },
+          "422": {
+            "description": "That person is on another campus’s register."
           }
         },
         "security": [
@@ -13912,6 +13935,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "409": {
             "description": "A paid run cannot be changed."
@@ -13986,6 +14012,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -14034,6 +14063,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "409": {
             "description": "That component already has an amount covering those dates."
@@ -14088,6 +14120,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -14558,6 +14593,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not work at."
           },
           "503": {
             "description": "The workflow engine is unreachable. Nothing was drafted."

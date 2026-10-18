@@ -458,3 +458,116 @@ test('placing agrees with reaching, for every person and every student', async (
     }
   }
 });
+
+// ------------------------------------------------------------------- staff
+
+/**
+ * Staff at both campuses, one of them the class teacher's own record, with a
+ * leave request and a payroll run, so every staff row kind has a row on each
+ * side of a campus line.
+ */
+async function staffRows() {
+  if (school.staff) return school.staff;
+  const { tenantId, branch, people } = school;
+  const staff = async (no, branchId, userId = null) =>
+    (
+      await owner.query(
+        `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, user_id)
+         VALUES ($1, $2, $3, $3, DATE '2020-06-01', $4) RETURNING id`,
+        [tenantId, branchId, no, userId],
+      )
+    ).rows[0].id;
+  const main = await staff('S-MAIN', branch.MAIN);
+  const north = await staff('S-NORTH', branch.NORTH);
+  const teacherSelf = await staff('S-TEACHER-A', branch.MAIN, people.teacherA);
+
+  const type = await owner.query(
+    "INSERT INTO leave_type (tenant_id, key, name) VALUES ($1, 'casual', 'Casual') RETURNING id",
+    [tenantId],
+  );
+  const leave = async (staffId) =>
+    (
+      await owner.query(
+        `INSERT INTO leave_request (tenant_id, staff_id, leave_type_id, starts_on, ends_on, days)
+         VALUES ($1, $2, $3, DATE '2026-05-04', DATE '2026-05-04', 1) RETURNING id`,
+        [tenantId, staffId, type.rows[0].id],
+      )
+    ).rows[0].id;
+  const run = async (branchId) =>
+    (
+      await owner.query(
+        `INSERT INTO payroll_run (tenant_id, branch_id, period) VALUES ($1, $2, DATE '2026-04-01')
+         RETURNING id`,
+        [tenantId, branchId],
+      )
+    ).rows[0].id;
+
+  school.staff = {
+    teacherSelf,
+    rows: [
+      ['staff', main, branch.MAIN],
+      ['staff', north, branch.NORTH],
+      ['staff', teacherSelf, branch.MAIN],
+      ['leave_request', await leave(main), branch.MAIN],
+      ['leave_request', await leave(north), branch.NORTH],
+      ['payroll_run', await run(branch.MAIN), branch.MAIN],
+      ['payroll_run', await run(branch.NORTH), branch.NORTH],
+    ],
+  };
+  return school.staff;
+}
+
+const reachStaff = (userId, kind, id) => scope.canReachStaff(school.tenantId, userId, kind, id);
+
+test('staff are reached by campus: a branch grant its own campus, a school grant all', async () => {
+  const { rows } = await staffRows();
+  const { accounts, principal } = school.people;
+  for (const [kind, id, branchId] of rows) {
+    assert.equal(await reachStaff(principal, kind, id), true, `principal, ${kind}`);
+    assert.equal(
+      await reachStaff(accounts, kind, id),
+      branchId === school.branch.MAIN,
+      `accounts (MAIN), ${kind} at ${branchId === school.branch.MAIN ? 'MAIN' : 'NORTH'}`,
+    );
+  }
+  assert.deepEqual(await scope.staffScope(school.tenantId, accounts), {
+    everyone: false,
+    branchIds: [school.branch.MAIN],
+  });
+});
+
+test('a grant narrowed to sections or children reaches no staff, not even its own record', async () => {
+  const { rows, teacherSelf } = await staffRows();
+  for (const person of [school.people.teacherA, school.people.parent]) {
+    assert.deepEqual(await scope.staffScope(school.tenantId, person), {
+      everyone: false,
+      branchIds: [],
+    });
+    for (const [kind, id] of rows) {
+      assert.equal(await reachStaff(person, kind, id), false, `${kind} ${id}`);
+    }
+  }
+  // Named outright: the class teacher's own staff record is not theirs to
+  // reach through payroll, or they could set their own pay.
+  assert.equal(await reachStaff(school.people.teacherA, 'staff', teacherSelf), false);
+});
+
+test('a staff row id that names nothing is out of everyone’s reach, of every kind', async () => {
+  for (const kind of ['staff', 'leave_request', 'payroll_run']) {
+    assert.equal(await reachStaff(school.people.principal, kind, randomUUID()), false, kind);
+  }
+});
+
+test('the guard and the staff lists agree, for every person and every staff row', async () => {
+  // The guard walks one id back to its campus; the lists filter by
+  // staffScope. A row the guard lets somebody open must be one their list
+  // shows them, and the other way round.
+  const { staffWithin } = await import('../dist/authz/index.js');
+  const { rows } = await staffRows();
+  for (const person of Object.values(school.people)) {
+    const within = await scope.staffScope(school.tenantId, person);
+    for (const [kind, id, branchId] of rows) {
+      assert.equal(await reachStaff(person, kind, id), staffWithin(within, branchId), `${kind} ${id}`);
+    }
+  }
+});

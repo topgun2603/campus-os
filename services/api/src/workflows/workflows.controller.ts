@@ -10,6 +10,7 @@ import {
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -39,8 +40,15 @@ import {
 export class WorkflowsController {
   constructor(private readonly workflows: Workflows) {}
 
+  // The campus is checked against the caller's own, as opening a run by hand
+  // is: drafting a month of another campus's payslips is editing its payroll.
   @Post('payroll')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'W',
+    branchFrom: 'body',
+    branchKey: 'branchId',
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'startPayrollRun',
@@ -57,6 +65,7 @@ export class WorkflowsController {
   @ApiServiceUnavailableResponse({
     description: 'The workflow engine is unreachable. Nothing was drafted.',
   })
+  @ApiForbiddenResponse({ description: 'No write access, or a campus the caller does not work at.' })
   start(@Body() body: StartPayrollRun): Promise<PayrollRunStarted> {
     const { tenantId, actorLabel } = who();
     return this.workflows.startPayrollRun({
