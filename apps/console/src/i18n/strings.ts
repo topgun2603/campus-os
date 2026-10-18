@@ -524,6 +524,13 @@ export interface Strings {
     cancel: string;
     deciding: string;
     leaveClash: string;
+    /**
+     * A 403 on one person, leave request or run: it is on a campus the
+     * caller's role does not cover. S2-API-15.
+     */
+    outOfReach: string;
+    runOutOfReach: string;
+    runFailed: string;
   };
   admissions: {
     title: string;
@@ -1541,6 +1548,10 @@ const en: Strings = {
     cancel: 'Cancel',
     deciding: 'Recording…',
     leaveClash: 'Approved leave already covers some of those days for this person.',
+    outOfReach:
+      'That is on a campus your role does not cover, so nothing was changed. Your principal can widen the role.',
+    runOutOfReach: 'This run is for a campus your role does not cover.',
+    runFailed: 'This run could not be opened.',
   },
   admissions: {
     title: 'Admissions',
@@ -2614,6 +2625,10 @@ const hi: Strings = {
     cancel: 'रहने दें',
     deciding: 'दर्ज हो रहा है…',
     leaveClash: 'इस व्यक्ति की स्वीकृत छुट्टी उनमें से कुछ दिनों को पहले ही कवर करती है।',
+    outOfReach:
+      'यह ऐसे परिसर का है जो आपकी भूमिका में शामिल नहीं है, इसलिए कुछ नहीं बदला गया। आपके प्रधानाचार्य भूमिका का दायरा बढ़ा सकते हैं।',
+    runOutOfReach: 'यह चक्र ऐसे परिसर का है जो आपकी भूमिका में शामिल नहीं है।',
+    runFailed: 'यह चक्र खुल नहीं सका।',
   },
   admissions: {
     title: 'प्रवेश',

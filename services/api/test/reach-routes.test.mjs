@@ -50,16 +50,6 @@ const ALLOWED = new Map([
   ['GET /v1/mandates', 'S2-API-14'],
   ['POST /v1/mandates', 'S2-API-14'],
 
-  // S2-API-15: to be fixed. The guard's row check knows only students; that
-  // item teaches it a staff kind and applies it to every route that takes a
-  // staff id - salaries, leave and payslips alike.
-  ['GET /v1/staff/{id}/salary', 'S2-API-15'],
-  ['POST /v1/staff/{id}/salary', 'S2-API-15'],
-  ['DELETE /v1/staff/{id}/salary/{lineId}', 'S2-API-15'],
-  ['GET /v1/staff/leave', 'S2-API-15'],
-  ['POST /v1/staff/leave', 'S2-API-15'],
-  ['POST /v1/staff/payroll/{id}/payslips', 'S2-API-15'],
-
   // Not a gap. A list of children, or a whole section, rather than one id -
   // and the guard checks one. Reach is applied to every child inside the
   // query that writes the enrolments (studentFilter), and a child outside it
@@ -71,6 +61,18 @@ const ALLOWED = new Map([
  * Writes that put a student in a section without declaring `placement`.
  */
 const PLACEMENT_ALLOWED = new Map([]);
+
+/**
+ * Payroll routes keyed by an id that does not declare whose it is.
+ */
+const PAYROLL_ALLOWED = new Map([
+  // Found by S2-API-15, not yet registered as an item: a workflow id is not a
+  // database row, so no row kind resolves it. It carries the campus in its
+  // second field (payroll:<tenant>:<branch>:<month>) and the controller checks
+  // only the first, so a clerk can read another campus's run status.
+  ['GET /v1/workflows/payroll/{workflowId}', 'unregistered: workflow state by id, campus unchecked'],
+]);
+const STAFF_KINDS = new Set(['staff', 'leave_request', 'payroll_run']);
 
 /** A field or parameter that names a person. */
 const PERSON_KEY = /^(student|staff|guardian)Ids?$/;
@@ -241,8 +243,11 @@ test('a row or placement declaration names a key the route actually has', () => 
   const wrong = [];
   for (const route of routes) {
     const { row, placement } = route.requirement ?? {};
-    if (row && !where(route, row.from).includes(row.key)) {
-      wrong.push(`${route.key}: row ${row.from}.${row.key}`);
+    // One row, or several that must all be in reach.
+    for (const one of [].concat(row ?? [])) {
+      if (!where(route, one.from).includes(one.key)) {
+        wrong.push(`${route.key}: row ${one.from}.${one.key}`);
+      }
     }
     if (placement) {
       for (const key of [placement.sectionKey, placement.branchKey].filter(Boolean)) {
@@ -253,6 +258,37 @@ test('a row or placement declaration names a key the route actually has', () => 
     }
   }
   assert.deepEqual(wrong, []);
+});
+
+test('every payroll route keyed by an id declares whose it is, as staff', () => {
+  /*
+   * The person-naming test above sees /staff/{id} and a staffId, but not a
+   * leave request's id or a payroll run's - and a run is a whole campus's
+   * salaries. On staff_hr_payroll, any id in the path is somebody's, and the
+   * check has to be one of the staff kinds: the student rule asked of a
+   * staff id finds no student, and refuses everybody including the principal.
+   */
+  const payroll = routes.filter(
+    (r) => r.requirement?.module === 'staff_hr_payroll' && r.pathParams.length > 0,
+  );
+  assert.ok(payroll.length >= 8, `only ${payroll.length} payroll routes with an id`);
+
+  const missing = payroll
+    .filter((r) => !r.requirement.row && !PAYROLL_ALLOWED.has(r.key))
+    .map((r) => r.key);
+  assert.deepEqual(missing, []);
+
+  const wrongKind = payroll
+    .flatMap((r) => [].concat(r.requirement.row ?? []).map((row) => [r.key, row.kind]))
+    .filter(([, kind]) => !STAFF_KINDS.has(kind))
+    .map(([key, kind]) => `${key}: ${kind}`);
+  assert.deepEqual(wrongKind, []);
+
+  const byKey = new Map(payroll.map((r) => [r.key, r]));
+  const stale = [...PAYROLL_ALLOWED.keys()].filter(
+    (key) => !byKey.has(key) || byKey.get(key).requirement.row !== undefined,
+  );
+  assert.deepEqual(stale, [], 'Remove these from PAYROLL_ALLOWED - the exception is over.');
 });
 
 test('a write that places a student in a section declares where', () => {

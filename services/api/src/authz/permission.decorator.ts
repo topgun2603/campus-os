@@ -24,6 +24,24 @@ export type RefusalReason = 'branch' | 'permission' | 'reach';
  */
 export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEvent;
 
+/**
+ * What a row id names, which decides how the guard asks whether it is in reach.
+ *
+ * `student` is the roster's rule: the school, a campus, a section, or one's
+ * own child. The other three are the staff rule, and they differ only in how
+ * the id is walked back to a campus - a member of staff is on one, a leave
+ * request belongs to a member of staff, and a payroll run pays one. See
+ * ScopeService.staffScope for why a campus is all a staff record is reached by.
+ */
+export type RowKind = 'student' | 'staff' | 'leave_request' | 'payroll_run';
+
+/** One row a call acts on, and where in the request its id is. */
+export interface RowCheck {
+  readonly kind: RowKind;
+  readonly from: 'params' | 'query' | 'body';
+  readonly key: string;
+}
+
 export interface PermissionRequirement {
   /** A module key from authz/default-matrix.json. */
   readonly module: string;
@@ -49,12 +67,11 @@ export interface PermissionRequirement {
    *
    *     @RequirePermission({ module: 'attendance', level: 'W',
    *                          row: { kind: 'student', from: 'params', key: 'studentId' } })
+   *
+   * A call that acts on two rows declares both, and both must be in reach:
+   * putting somebody on a payroll run is about the run and about the person.
    */
-  readonly row?: {
-    readonly kind: 'student';
-    readonly from: 'params' | 'query' | 'body';
-    readonly key: string;
-  };
+  readonly row?: RowCheck | readonly RowCheck[];
 
   /**
    * Where this call puts a student, when it puts one somewhere: admitting a

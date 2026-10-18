@@ -13490,6 +13490,9 @@
           "201": {
             "description": ""
           },
+          "403": {
+            "description": "No write access, or a campus the caller does not work at."
+          },
           "409": {
             "description": "That employee number or login is already in use."
           }
@@ -13507,6 +13510,7 @@
     },
     "/v1/staff/leave": {
       "get": {
+        "description": "Narrowed to the campuses whose staff the caller reaches. Naming one person with staffId asks about them, and somebody out of reach is a 403 rather than an empty list.",
         "operationId": "listLeave",
         "parameters": [
           {
@@ -13546,6 +13550,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -13575,6 +13582,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "422": {
             "description": "Leave cannot end before it starts."
@@ -13658,7 +13668,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to staff, HR and payroll."
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "409": {
             "description": "Approved leave already covers some of those days."
@@ -13677,6 +13687,7 @@
     },
     "/v1/staff/payroll": {
       "get": {
+        "description": "Narrowed to the campuses whose staff the caller reaches.",
         "operationId": "listPayrollRuns",
         "parameters": [
           {
@@ -13776,6 +13787,9 @@
           "201": {
             "description": ""
           },
+          "403": {
+            "description": "No write access, or a campus the caller does not work at."
+          },
           "409": {
             "description": "That month already has a run for this campus."
           }
@@ -13815,6 +13829,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -13863,8 +13880,14 @@
             },
             "description": ""
           },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
+          },
           "409": {
             "description": "That person is already on this run, or the run is paid."
+          },
+          "422": {
+            "description": "That person is on another campus’s register."
           }
         },
         "security": [
@@ -13912,6 +13935,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "409": {
             "description": "A paid run cannot be changed."
@@ -13986,6 +14012,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -14034,6 +14063,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           },
           "409": {
             "description": "That component already has an amount covering those dates."
@@ -14088,6 +14120,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "Not permitted, or not in reach: a member of staff, leave request or payroll run on a campus the caller’s grants do not cover. The same answer for another school and for an id that names nothing."
           }
         },
         "security": [
@@ -14240,6 +14275,9 @@
           },
           "409": {
             "description": "That admission number is already in use."
+          },
+          "422": {
+            "description": "The section is on another campus than branchId: a student sits in a section of the campus they are enrolled at, and the database refuses the pair. Asked after reach, so only about a section the caller may place children in. Nothing is written or recorded."
           }
         },
         "security": [
@@ -14255,7 +14293,7 @@
     },
     "/v1/students/import": {
       "post": {
-        "description": "Rows carry campus, class and section by name, because that is what a school's own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.\n\nA row placed outside this person’s reach - a section that is not theirs, or no section at a campus they do not reach whole - is one of those problems, reported against its line like any other, so the file is refused and nothing is written.",
+        "description": "Rows carry campus, class and section by name, because that is what a school's own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.\n\nA row placed outside this person’s reach - a section that is not theirs, or no section at a campus they do not reach whole - is one of those problems, reported against its line like any other, so the file is refused and nothing is written. So is a row whose campus and class disagree: a student sits in a section of the campus they are enrolled at.",
         "operationId": "importStudents",
         "parameters": [],
         "requestBody": {
@@ -14369,6 +14407,9 @@
           },
           "403": {
             "description": "No write access, a masked field was sent, or the student - or the section they are being moved to - is outside this person’s reach. A student at another school and an id that names nobody are answered the same way. Nothing is written or recorded."
+          },
+          "422": {
+            "description": "The section is on another campus than the student: moving a child to another campus is not a section change, and the database refuses it. Asked after reach. Nothing is written or recorded."
           }
         },
         "security": [
@@ -14552,6 +14593,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not work at."
           },
           "503": {
             "description": "The workflow engine is unreachable. Nothing was drafted."
