@@ -1,7 +1,7 @@
 /*
  * Postgres 16, which is what db/migrations is written against.
  *
- * db.t4g.micro on the twelve-month free tier: 750 hours a month, which covers
+ * db.t3.micro on the twelve-month free tier: 750 hours a month, which covers
  * one instance running continuously. After twelve months it becomes about $13
  * a month, and AWS will not remind anybody.
  */

@@ -53,7 +53,8 @@ Everything below assumes a new account inside its first twelve months.
 | Secrets Manager, two secrets (database, JWT keys) | **$0.80/month** |
 | AWS Budgets | free for the first two |
 | GitHub OIDC provider and role | free |
-| ECS Fargate | **$0 while `api_desired_count = 0`** |
+| ECS Fargate | **$0 while `api_desired_count = 0`**; ~$9/month per running task |
+| Public IPv4, one per running task | **$0 while no task runs**; $3.65/month per running task |
 
 **ECR will exceed its free 500 MB.** The image is around 450 MB, mostly the
 OpenTelemetry auto-instrumentations and the Nest runtime, and the lifecycle
@@ -63,9 +64,13 @@ assumption that it is free, and it is not quite.
 
 **The API runs zero tasks by default.** The cluster, the task definition and
 the service all exist; nothing is running. Set `api_desired_count = 1` when you
-want it up, and it is roughly $9/month while it is. That one variable is the
-difference between a bill and no bill, which is why it defaults to the safe
-side rather than the useful one.
+want it up, and it is roughly $13/month per task while it is: about $9 for
+Fargate and $3.65 for the public IPv4 address the task is given, since there is
+no NAT Gateway to reach ECR through. AWS has charged for every public IPv4
+address since 2024, and the address exists only while the task does. That one
+variable is the difference between a bill and no bill, which is why it
+defaults to the safe side rather than the useful one. One running task also
+puts the month over the $10 default budget, so expect the alarm.
 
 After twelve months the free tier ends and RDS becomes about $13/month. Put a
 reminder somewhere; AWS will not.
