@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 71 items, 169 engineer-days
+Weeks 0-4 - 72 items, 170 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -102,6 +102,7 @@ Weeks 0-4 - 71 items, 169 engineer-days
 | `S1-WEB-30` | WEB | 4 | Convert the console screens onto the design system | S1-WEB-29, S1-WEB-28 |
 | `S1-WEB-31` | WEB | 2 | The sign-in screen, as the first thing anybody sees | S1-WEB-29, S1-WEB-28 |
 | `S1-WEB-32` | WEB | 1 | A colour and a size on one element, both kept | S1-WEB-29 |
+| `S1-WEB-33` | WEB | 1 | Behind the sign-in card, a place rather than a colour | S1-WEB-31 |
 | `S1-API-19` | API | 1 | Permission declarations no school can satisfy | S1-API-05 |
 
 ## Slice 2 - Money & records
