@@ -2937,6 +2937,7 @@
       "DashSummary": {
         "properties": {
           "asOf": {
+            "description": "Today in the school's timezone (Asia/Kolkata). Every number is as at this day.",
             "example": "2026-09-07",
             "type": "string"
           },
@@ -2955,7 +2956,7 @@
             "type": "array"
           },
           "unavailable": {
-            "description": "What the dashboard is not showing, and why. The design system draws four KPIs; three of them need data this build does not have, and saying so is better than drawing three zeros.",
+            "description": "What the dashboard is not showing, and why: a module this person may not read, a register not yet taken today, or a panel nothing in this build computes yet (at-risk students). Saying so is better than drawing a zero.",
             "items": {
               "$ref": "#/components/schemas/UnavailablePanel"
             },
@@ -3687,6 +3688,7 @@
       "Kpi": {
         "properties": {
           "delta": {
+            "description": "The change against the span before, short enough for a pill. Attendance compares with the previous day that has marks; fees compare the month so far with the same days of the month before and name that month (\"+12.4% vs Aug\"). Null when there is nothing honest to compare with.",
             "example": "+1.8%",
             "nullable": true,
             "type": "string"
@@ -7215,11 +7217,12 @@
             "type": "string"
           },
           "reason": {
-            "description": "Why this panel is missing. A dashboard that draws a zero where a number belongs is a dashboard that lies; one that says which of these three it is can be acted on.",
+            "description": "Why this panel is missing. A dashboard that draws a zero where a number belongs is a dashboard that lies; one that says which of these it is can be acted on. not_marked_today is attendance with no register taken today in the school's timezone: the chart may hold earlier days, but none of them is today.",
             "enum": [
               "no_data_yet",
               "no_permission",
-              "module_off"
+              "module_off",
+              "not_marked_today"
             ],
             "example": "no_data_yet",
             "type": "string"
