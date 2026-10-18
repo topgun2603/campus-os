@@ -2,12 +2,10 @@
  * The school's files. Dev's bucket, with the destroyable parts removed and
  * one rule added.
  *
- * Note that the API does not write here yet: services/api/src/storage writes
- * to STORAGE_DIR on local disk, which on Fargate is the task's own ephemeral
- * storage and is gone when the task is replaced. UPLOADS_BUCKET is passed to
- * the task, as in dev, for the change that moves storage onto S3. Until that
- * lands, production must not be offered to a school that uploads files. See
- * the README.
+ * The API writes here whenever UPLOADS_BUCKET is set, which ecs.tf does:
+ * services/api/src/storage/s3-file-store.ts, with keys that begin with the
+ * tenant id, read back through the API and never through a public or
+ * presigned URL. The task's own disk holds nothing that has to survive it.
  */
 
 data "aws_caller_identity" "current" {}

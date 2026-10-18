@@ -11,12 +11,11 @@ import { Injectable, Logger } from '@nestjs/common';
  * 0026 for why a school's nineteen hundred faces must not be in the backup of
  * its fee ledger.
  *
- * One interface, two implementations, and only the local one exists today.
- * S1-INF-03 provisions the bucket and the second implementation is a dozen
- * lines against it; the point of the interface is that nothing above this file
- * learns which one it is talking to. `infra/dev/storage.tf` already describes
- * the bucket, versioned with public access blocked, and comments it as "a
- * bucket holding children's records" - which is exactly what this is.
+ * One interface, two implementations: LocalFileStore below, on this machine's
+ * disk, and S3FileStore in s3-file-store.ts, in the uploads bucket that each
+ * Terraform root's storage.tf describes - versioned, encrypted, public access
+ * blocked. StorageModule picks one from UPLOADS_BUCKET; nothing above this
+ * file learns which one it is talking to.
  */
 export interface StoredObject {
   key: string;
@@ -55,10 +54,10 @@ export function tenantOf(key: string): string | null {
 /**
  * Files on this machine's disk.
  *
- * Development and single-node deployments. It is deliberately not clever: no
- * streaming, no ranges, no cache headers, because the thing above it is a
- * 40 KB photograph and the thing below it will be S3 before any of that
- * matters.
+ * Development only - whenever UPLOADS_BUCKET is unset. It is deliberately not
+ * clever: no streaming, no ranges, no cache headers, because the thing above
+ * it is a 40 KB photograph on a laptop. Never what a Fargate task uses: that
+ * disk is gone when the task is replaced.
  */
 @Injectable()
 export class LocalFileStore extends FileStore {

@@ -15,6 +15,7 @@
     "auth:keygen": "node dist/scripts/keygen.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1152.0",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
@@ -48,6 +49,7 @@
     "@types/multer": "^2.2.0",
     "@types/node": "^22",
     "@types/pg": "^8.11.10",
+    "aws-sdk-client-mock": "^4.1.0",
     "express": "^5",
     "typescript": "^5.7.3"
   }

@@ -143,6 +143,9 @@ data "aws_iam_policy_document" "task_uploads" {
     resources = ["${aws_s3_bucket.uploads.arn}/*"]
   }
 
+  # Not for listing. Without it S3 answers a GET for a missing key with 403
+  # rather than 404, and the API (services/api/src/storage/s3-file-store.ts)
+  # could no longer tell "no photograph" from "not allowed".
   statement {
     actions   = ["s3:ListBucket"]
     resources = [aws_s3_bucket.uploads.arn]
