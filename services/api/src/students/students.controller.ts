@@ -190,7 +190,17 @@ export class StudentsController {
   }
 
   @Post(':id/photo')
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  /*
+   * With `row`: a photograph belongs to one child, and this says whose. A
+   * class teacher who may write records may write their own sections' faces,
+   * not the school's. The guard runs before the upload is read, so a refused
+   * caller's file is never parsed, never stored, and never audited.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: { kind: 'student', from: 'params', key: 'id' },
+  })
   @UseInterceptors(
     FileInterceptor('photo', {
       // In memory, not on disk. The file store is what decides where bytes
@@ -207,9 +217,17 @@ export class StudentsController {
     summary: "Upload or replace a student's photograph",
     description:
       'JPEG, PNG or WebP, up to 2 MB. Replacing one removes the old object after the record ' +
-      'points at the new one. Write access to the record is write access to its photograph.',
+      'points at the new one. Write access to the record is write access to its photograph, ' +
+      'for the students this person reaches: a class teacher their own sections, a principal ' +
+      'the school.',
   })
   @ApiOkResponse({ type: StudentRecord })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to student records, or a student outside this person’s reach - which ' +
+      'includes a student at another school and an id that names nobody, so the answer cannot ' +
+      'be used to ask whether a child exists. Nothing is stored or recorded.',
+  })
   setPhoto(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() photo: { buffer: Buffer; mimetype: string; size: number } | undefined,
@@ -224,16 +242,32 @@ export class StudentsController {
   }
 
   @Get(':id/photo')
-  @RequirePermission({ module: 'student_records', level: 'R' })
+  /*
+   * With `row`, as the upload has: the most identifying thing the system holds
+   * about a child is as private as the child. Reading the roster is not
+   * reading every face on it.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getStudentPhoto',
     summary: "A student's photograph",
     description:
       'Served through the API rather than as a link to the store, so that every request is ' +
-      'checked again. A link would outlive the permission that produced it.',
+      'checked again, reach included: a class teacher sees their own sections’ faces, a ' +
+      'parent their own child’s. A link would outlive the permission that produced it.',
   })
-  @ApiNotFoundResponse({ description: 'No photograph, or no such student at this school.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to student records, or a student outside this person’s reach - which ' +
+      'includes a student at another school and an id that names nobody, so the answer cannot ' +
+      'be used to ask whether a child exists.',
+  })
+  @ApiNotFoundResponse({ description: 'This student has no photograph.' })
   async photo(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: Request,

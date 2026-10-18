@@ -659,7 +659,8 @@ export class StudentsService {
   ): Promise<StudentRecord> {
     // Write access to the record is write access to its photograph. It is a
     // field of the student like any other, and is not separately masked: a
-    // face is not a diagnosis.
+    // face is not a diagnosis. Whose record - reach - is the route's `row`
+    // declaration, checked by the guard before this runs.
     const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
     if (!access) throw new ForbiddenException('No access to student records.');
 
@@ -706,6 +707,8 @@ export class StudentsService {
    * Served through the API rather than as a link to the store, because a link
    * to the store is a URL that outlives the permission that produced it. Every
    * request is checked again, which is the whole reason the bucket is private.
+   * Reach is the route's `row` declaration, so the guard has already refused a
+   * child outside this person's grants before this runs.
    */
   async photo(
     tenantId: string,
