@@ -208,26 +208,27 @@ resource "aws_ecs_task_definition" "api" {
       { name = "UPLOADS_BUCKET", value = aws_s3_bucket.uploads.bucket },
 
       /*
-       * One hop: the load balancer, and nothing in front of it.
+       * Zero hops: there is no proxy in front of this task.
+       *
+       * Dev has no load balancer. A task gets a public address of its own
+       * (see the service below) and anything that reached it would be the
+       * socket peer itself, so the socket peer is the caller and that is
+       * what the audit trail should record.
        *
        * The API works out a caller's address by walking X-Forwarded-For
-       * from the right and skipping exactly this many entries. Without
-       * it the address it sees is the socket peer, which here is the
-       * ALB - so every audit_event row recorded the load balancer, and
-       * the enquiry throttle's "five per hour per address" applied to
-       * the whole deployment at once.
+       * from the right and skipping exactly this many entries. This number
+       * is the count of proxies that are ours. With nothing of ours in
+       * front, 1 would mean believing the last entry of a header the
+       * caller wrote - so any caller could put any address it liked into
+       * audit_event, and walk past the enquiry throttle by changing it.
+       * A trail that records an attacker's choice looks right; that is
+       * what makes it worse than one that is obviously wrong.
        *
-       * This number is the count of proxies that are ours, and it must
-       * go up only when one is actually added. Too high and a caller
-       * can put any address it likes into the audit trail by sending a
-       * header, which is worse than the bug it fixes: a trail that
-       * records an attacker's choice looks right, and one that records
-       * a load balancer obviously does not.
-       *
-       * If CloudFront is ever put in front of this ALB, it becomes 2 in
-       * the same commit that adds it.
+       * production/ecs.tf sets 1, because there the ALB is the socket peer
+       * and appends the real client. If dev ever gains a load balancer,
+       * this becomes 1 in the same commit that adds it - not before.
        */
-      { name = "TRUST_PROXY_HOPS", value = "1" },
+      { name = "TRUST_PROXY_HOPS", value = "0" },
     ]
 
     /*

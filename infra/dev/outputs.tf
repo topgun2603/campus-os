@@ -80,7 +80,7 @@ output "migrate_command" {
  * run-task starts a task that nothing restarts when it stops, which is what
  * you want for looking at something. Raising desired_count on the service
  * instead means the scheduler keeps it alive until you remember to put it
- * back, and forgetting is how a development account quietly bills $9 a month
+ * back, and forgetting is how a development account quietly bills $13 a month
  * forever.
  */
 output "run_api_once_command" {
@@ -98,14 +98,21 @@ output "running_tasks" {
   value       = var.api_desired_count
 }
 
+/*
+ * Two secrets, not one: the database's connection string and the JWT keys,
+ * $0.40 each. And a running task costs more than its Fargate hours, because
+ * assign_public_ip gives every one an address of its own and AWS has billed
+ * $3.65 a month for each public IPv4 address since 2024 - the same charge
+ * production's note counts for its NAT and load balancer.
+ */
 output "monthly_cost_note" {
   description = "What this shape costs, so nobody has to go and work it out."
   value = var.api_desired_count == 0 ? join(" ", [
-    "About $1/month: one Secrets Manager secret at $0.40, everything else",
-    "inside the free tier for twelve months. No task is running.",
+    "About $1/month: two Secrets Manager secrets at $0.40 each, everything else",
+    "inside the free tier for twelve months. No task is running, so no public address is billed.",
     ]) : format(
-    "About $%d/month: $0.40 for the secret plus roughly $9 per running Fargate task (%d running).",
-    1 + (9 * var.api_desired_count),
+    "About $%d/month: $0.80 for the two secrets plus roughly $13 per running Fargate task - $9 for the task and $3.65 for its public IPv4 address (%d running).",
+    ceil(0.80 + (9 + 3.65) * var.api_desired_count),
     var.api_desired_count,
   )
 }

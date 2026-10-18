@@ -10,6 +10,7 @@ alert_email = "you@example.com"
 # Warn at 80% of this, and again when the month is forecast to exceed it.
 monthly_budget_usd = 10
 
-# Fargate tasks to run. 0 costs nothing; each one is about $9/month.
+# Fargate tasks to run. 0 costs nothing; each one is about $13/month
+# ($9 for Fargate, $3.65 for the public IPv4 address it is given).
 # This is the single variable standing between this account and a bill.
 api_desired_count = 0

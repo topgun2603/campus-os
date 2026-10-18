@@ -49,12 +49,13 @@ variable "monthly_budget_usd" {
  *
  * This is the single variable that decides whether this account bills. The
  * cluster, the task definition and the service all exist at zero and cost
- * nothing; one task is roughly nine dollars a month. It defaults to the safe
- * side rather than the useful one, because the useful one is a decision and
- * the safe one is not.
+ * nothing; one task is roughly thirteen dollars a month - nine for Fargate and
+ * $3.65 for the public IPv4 address it is given. It defaults to the safe side
+ * rather than the useful one, because the useful one is a decision and the
+ * safe one is not.
  */
 variable "api_desired_count" {
-  description = "Fargate tasks to run. 0 costs nothing; each one is about $9/month."
+  description = "Fargate tasks to run. 0 costs nothing; each one is about $13/month ($9 Fargate + $3.65 public IPv4)."
   type        = number
   default     = 0
 
