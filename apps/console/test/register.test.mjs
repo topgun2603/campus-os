@@ -26,9 +26,16 @@ globalThis.window = {
 };
 
 const queue = await import('../dist-test/attendance/queue.js');
-const { AttendanceScreen, Toggle } = await import(
-  '../dist-test/attendance/AttendanceScreen.js'
-);
+const {
+  AttendanceScreen,
+  Toggle,
+  DayRecord,
+  RosterError,
+  fetchRoster,
+  localDay,
+  openingMarks,
+  tally,
+} = await import('../dist-test/attendance/AttendanceScreen.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
 
 /**
@@ -263,4 +270,143 @@ test('a register that goes out leaves the queue', async () => {
   const result = await queue.flush(clientReturning(201));
   assert.equal(result.sent, 1);
   assert.equal(queue.queued().length, 0);
+});
+
+// ------------------------------------------------- the day, as it was marked
+
+const pupil = (id, fullName = id) => ({
+  id,
+  admissionNo: `ADM-${id}`,
+  fullName,
+  status: 'enrolled',
+});
+
+test('a reopened register opens onto what was marked, not onto everyone present', async () => {
+  // Absentees recorded before lunch stay absent after it. Only a child with
+  // nothing on file takes the default.
+  const roster = {
+    sections: [],
+    students: [pupil('a'), pupil('b'), pupil('c')],
+    marks: { b: 'absent', c: 'late' },
+  };
+  assert.deepEqual(openingMarks(roster), { a: 'present', b: 'absent', c: 'late' });
+});
+
+test('a day read back with a late child counts that child in the rate', async () => {
+  /*
+   * "How many were here" does not mean "how many were punctual". Four on the
+   * roll, one absent and one late: three were in the room, so 75%, and the
+   * Present tile still says two because Late has a tile of its own.
+   */
+  const students = [pupil('a'), pupil('b'), pupil('c'), pupil('d')];
+  const marks = openingMarks({ sections: [], students, marks: { b: 'absent', c: 'late' } });
+  const counts = tally(students, marks);
+  assert.equal(counts.rate, 75);
+  assert.equal(counts.present, 2);
+  assert.equal(counts.late, 1);
+  assert.equal(counts.absent, 1);
+  assert.equal(counts.total, 4);
+});
+
+test('a register of only late children is a full room', async () => {
+  const students = [pupil('a'), pupil('b')];
+  assert.equal(tally(students, { a: 'late', b: 'late' }).rate, 100);
+});
+
+test('an empty register has a rate of nothing rather than a division by zero', async () => {
+  assert.equal(tally([], {}).rate, 0);
+});
+
+/** A client that answers each path the way a test says. */
+const reading = (answers, seen = []) => ({
+  GET: (path, init) => {
+    seen.push({ path, query: init?.params?.query });
+    const answer = answers[path];
+    if (typeof answer === 'number') {
+      return Promise.resolve({ error: { message: 'no' }, response: { status: answer } });
+    }
+    return Promise.resolve({ data: answer, response: { status: 200 } });
+  },
+});
+
+const ROLL = {
+  '/v1/classes': { items: [{ sections: [{ id: 'sec-6b', label: '6-B' }] }] },
+  '/v1/students': { items: [pupil('a', 'Asha'), pupil('b', 'Bala'), pupil('c', 'Chitra')] },
+};
+
+test('the roster carries the day’s marks and remarks, read for the day it is for', async () => {
+  const seen = [];
+  const roster = await fetchRoster(
+    'sec-6b',
+    '2026-10-18',
+    reading(
+      {
+        ...ROLL,
+        '/v1/attendance': {
+          date: '2026-10-18',
+          marks: [
+            { studentId: 'b', periodId: null, state: 'absent', note: 'fever', source: 'teacher' },
+            { studentId: 'c', periodId: null, state: 'late', note: null, source: 'teacher' },
+          ],
+        },
+      },
+      seen,
+    ),
+  );
+  assert.deepEqual(roster.marks, { b: 'absent', c: 'late' });
+  assert.deepEqual(roster.notes, { b: 'fever' });
+  const read = seen.find((s) => s.path === '/v1/attendance');
+  assert.deepEqual(read.query, { date: '2026-10-18', sectionId: 'sec-6b' });
+});
+
+test('a period’s mark is not laid over the day', async () => {
+  // A first-period absence is the timetable's fact, not the day's.
+  const roster = await fetchRoster(
+    null,
+    '2026-10-18',
+    reading({
+      ...ROLL,
+      '/v1/attendance': {
+        date: '2026-10-18',
+        marks: [{ studentId: 'a', periodId: 'p1', state: 'absent', note: null, source: 'teacher' }],
+      },
+    }),
+  );
+  assert.deepEqual(roster.marks, {});
+});
+
+test('marks that cannot be read stop the register rather than defaulting it to present', async () => {
+  /*
+   * This used to carry on with nothing on file, so a morning's absentees
+   * opened as present - one Submit away from being overwritten. Not knowing
+   * what is recorded is an error with a retry, not an empty register.
+   */
+  await assert.rejects(
+    fetchRoster(null, '2026-10-18', reading({ ...ROLL, '/v1/attendance': 503 })),
+    (error) => error instanceof RosterError && error.part === 'marks' && error.status === 503,
+  );
+});
+
+test('no permission to read the marks is a no-permission screen, not a guess', async () => {
+  await assert.rejects(
+    fetchRoster(null, '2026-10-18', reading({ ...ROLL, '/v1/attendance': 403 })),
+    (error) => error instanceof RosterError && error.status === 403,
+  );
+});
+
+test('the heading says whether the day was taken, and for how many', async () => {
+  // "38 present" means the teacher counted them, or nobody has looked yet.
+  // The screen must say which.
+  const fresh = renderToStaticMarkup(h(DayRecord, { marked: 0, of: 40 }));
+  assert.match(fresh, /Not taken yet today/);
+  const part = renderToStaticMarkup(h(DayRecord, { marked: 38, of: 40 }));
+  assert.match(part, /38 of 40/);
+  const whole = renderToStaticMarkup(h(DayRecord, { marked: 40, of: 40 }));
+  assert.match(whole, /as it was marked/);
+});
+
+test('today is the school’s day, not Greenwich’s', async () => {
+  // At two in the morning in India the ISO string is still yesterday.
+  assert.equal(localDay(new Date(2026, 9, 18, 2, 0)), '2026-10-18');
+  assert.equal(localDay(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
 });

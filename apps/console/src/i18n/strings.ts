@@ -945,6 +945,15 @@ export interface Strings {
     addRemark: string;
     remarkFor: (name: string) => string;
     remarkSaved: string;
+    /** The remark's own save, said out loud. S1-WEB-26. */
+    remarkSaving: string;
+    remarkFailed: string;
+    remarkRetry: string;
+    remarkKept: string;
+    /** What is already on file for the day, under the heading. */
+    dayNotTaken: string;
+    dayRecorded: (marked: number, of: number) => string;
+    marksUnread: string;
     noneMatch: string;
     sendingAll: (n: number) => string;
   };
@@ -1986,6 +1995,17 @@ const en: Strings = {
     addRemark: 'Add a remark…',
     remarkFor: (name) => `Remark for ${name}`,
     remarkSaved: 'Saved',
+    remarkSaving: 'Saving',
+    remarkFailed: 'Not saved yet. It goes with the register too.',
+    remarkRetry: 'Try again',
+    remarkKept: 'A remark cannot be removed here yet. The saved one stays.',
+    dayNotTaken: 'Not taken yet today. Everyone starts present.',
+    dayRecorded: (marked, of) =>
+      marked >= of
+        ? 'Taken today. This is the register as it was marked.'
+        : `Taken today for ${marked} of ${of}. The rest start present.`,
+    marksUnread:
+      'Today’s marks could not be read, so the register was not opened over them.',
     noneMatch: 'Nobody in this class matches that.',
     sendingAll: (n) =>
       n === 1 ? 'Submits 1 child, not just this page.' : `Submits all ${n} children, not just this page.`,
@@ -3054,6 +3074,16 @@ const hi: Strings = {
     addRemark: 'टिप्पणी जोड़ें…',
     remarkFor: (name) => `${name} के लिए टिप्पणी`,
     remarkSaved: 'सहेजा गया',
+    remarkSaving: 'सहेजा जा रहा है',
+    remarkFailed: 'अभी सहेजा नहीं गया। यह हाज़िरी के साथ भी जाएगा।',
+    remarkRetry: 'फिर से कोशिश करें',
+    remarkKept: 'टिप्पणी यहाँ से अभी हटाई नहीं जा सकती। सहेजी हुई बनी रहेगी।',
+    dayNotTaken: 'आज की हाज़िरी अभी नहीं ली गई। सभी उपस्थित से शुरू होते हैं।',
+    dayRecorded: (marked, of) =>
+      marked >= of
+        ? 'आज की हाज़िरी ली जा चुकी है। यह वैसी ही है जैसी दर्ज की गई थी।'
+        : `आज ${of} में से ${marked} की हाज़िरी ली गई। बाकी उपस्थित से शुरू होते हैं।`,
+    marksUnread: 'आज की हाज़िरी पढ़ी नहीं जा सकी, इसलिए रजिस्टर उसके ऊपर नहीं खोला गया।',
     noneMatch: 'इस कक्षा में इससे कोई मेल नहीं खाता।',
     sendingAll: (n) =>
       n === 1 ? '1 बच्चा भेजा जाएगा, केवल यह पृष्ठ नहीं।' : `सभी ${n} बच्चे भेजे जाएँगे, केवल यह पृष्ठ नहीं।`,
