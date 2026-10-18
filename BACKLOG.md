@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 86 items, 181 engineer-days
+Weeks 0-4 - 87 items, 181.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -110,6 +110,7 @@ Weeks 0-4 - 86 items, 181 engineer-days
 | `S1-WEB-36` | WEB | 0.5 | The class merger knows the radius sizes too | S1-WEB-32 |
 | `S1-WEB-37` | WEB | 0.5 | components.css as main had it: the indigo button and the type steps | S1-WEB-30 |
 | `S1-WEB-38` | WEB | 0.5 | Submitting the register does not rebuild every remark box | S1-API-21 |
+| `S1-WEB-39` | WEB | 0.5 | Moving around the console does not reload it | S1-WEB-10 |
 | `S1-API-19` | API | 1 | Permission declarations no school can satisfy | S1-API-05 |
 | `S1-API-20` | API | 2 | Uploads that outlive the server they were sent to | S1-INF-06 |
 | `S1-API-21` | API | 1 | A remark has its own write: clearing it deletes it, and saving one records no mark | S1-API-17, S1-WEB-26 |

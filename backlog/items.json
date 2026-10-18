@@ -1025,6 +1025,17 @@
       "notes": "Found by S1-API-21. After Submit, each remark box is remounted - most likely because the offline banner flickers and changes the screen's layout - so a box shows its text without the saved tick, and the 'save once the child is marked' path only runs when no remount happens. The data is right; the screen briefly is not. Done when Submit keeps every box mounted (prove it in a test that counts mounts), a held remark is saved after Submit in the browser, and nothing flickers."
     },
     {
+      "id": "S1-WEB-39",
+      "slice": 1,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Moving around the console does not reload it",
+      "deps": [
+        "S1-WEB-10"
+      ],
+      "notes": "Reported by the owner: clicking anything on the dashboard reloads the whole page, nav rail included. The dashboard's 'Mark attendance' link is a plain <a href>, and its buttons (mark attendance, add student, add staff, generate report, school settings) assign window.location.href; the roster's row and card clicks do the same, and the audit screen links to the role editor with a bare anchor. Each is a full page load: the app boots again, the session is re-read, the rail redraws, and anything in memory is gone. Done when every in-app move goes through the router - a helper that navigates with the router when there is one and falls back to a real link when a screen is rendered on its own in a test - modified clicks (ctrl/cmd/middle) still open a new tab, a test fails if a screen assigns window.location or renders a bare internal href, and in the browser a click from the dashboard to each destination keeps the rail mounted."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
