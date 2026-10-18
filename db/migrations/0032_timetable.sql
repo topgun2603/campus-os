@@ -261,6 +261,12 @@ CREATE TABLE timetable_entry (
     FOREIGN KEY (tenant_id, teacher_staff_id) REFERENCES staff (tenant_id, id)
     ON DELETE SET NULL (teacher_staff_id),
 
+  -- A subject belongs to a school, and so does the thing that teaches,
+  -- examines or stores it. The composite key is what makes a reference to
+  -- another school's subject unwritable rather than merely unlikely.
+  CONSTRAINT timetable_entry_subject_same_tenant
+    FOREIGN KEY (tenant_id, subject_id) REFERENCES subject (tenant_id, id)
+    ON DELETE RESTRICT,
   CONSTRAINT timetable_entry_tenant_scoped_key UNIQUE (tenant_id, id),
 
   /*
