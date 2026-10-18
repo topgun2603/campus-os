@@ -14,6 +14,20 @@ import { storeLocale, storedLocale } from './i18n/strings.js';
 import type { Locale } from './i18n/strings.js';
 import { LanguageProvider, useStrings } from './i18n/context.js';
 import { LoadingLabel, SkeletonKpi } from './components/index.js';
+/*
+ * theme.css first, and it is not optional.
+ *
+ * It carries the @theme block that gives Tailwind its utility names -
+ * bg-card, rounded-card, text-foreground - by pointing each one at a design
+ * token. Without this import Tailwind generates none of those classes, every
+ * component under src/ui renders with no colour and no radius, and nothing
+ * anywhere reports an error: a class that was never generated is a class the
+ * browser silently ignores.
+ *
+ * That is exactly what happened between S1-WEB-25 and S1-WEB-29. The layer
+ * shipped, looked adopted, and was wired to nothing.
+ */
+import './theme.css';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
