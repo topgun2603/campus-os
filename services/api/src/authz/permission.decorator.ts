@@ -1,7 +1,28 @@
 import { SetMetadata } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuditEvent } from '../database/audit';
 import type { Level } from './permission.service';
 
 export const PERMISSION = 'authz:permission';
+
+/**
+ * Why the guard turned a call away.
+ *
+ * `reach` is one answer for three situations on purpose: a student outside this
+ * person's sections, a student at another school, and an id that names nobody
+ * all fail the same check, and nothing that hears about a refusal - the
+ * caller or the audit trail - is told which of the three it was.
+ */
+export type RefusalReason = 'branch' | 'permission' | 'reach';
+
+/**
+ * What a refusal on one route writes to the audit trail.
+ *
+ * Built from the request as it arrived - before any pipe has validated it -
+ * and from the reason alone. It is handed nothing the guard looked up, so it
+ * has nothing to leak: in particular not whether, or where, the student exists.
+ */
+export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEvent;
 
 export interface PermissionRequirement {
   /** A module key from authz/default-matrix.json. */
@@ -34,6 +55,22 @@ export interface PermissionRequirement {
     readonly from: 'params' | 'query' | 'body';
     readonly key: string;
   };
+
+  /**
+   * Record a refusal of this route in the audit trail, as this describes it.
+   *
+   * Opt-in, per route, and for the routes whose service records its own
+   * refusals in the same words - the register's batch writes
+   * `attendance.refused` when it turns somebody away, so the remark routes,
+   * refused here instead, say so too. Not every guarded route: most refusals
+   * are a screen asking before it hides a button, and a trail full of those
+   * hides the attempts worth reading.
+   *
+   * Written in a transaction of its own, under the caller's tenant, because
+   * there is no other transaction - nothing was written. If that write fails
+   * the refusal still stands; the failure is logged.
+   */
+  readonly auditRefusal?: RefusalAudit;
 }
 
 /**

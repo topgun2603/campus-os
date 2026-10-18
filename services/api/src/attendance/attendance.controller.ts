@@ -24,6 +24,7 @@ import {
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
+import type { RefusalAudit } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { AttendanceService } from './attendance.service';
 import {
@@ -36,6 +37,53 @@ import {
   SetAttendanceRemark,
   SubmitAttendanceBatch,
 } from './attendance.dto';
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What a refused remark write records: `attendance.refused`, as the batch does.
+ *
+ * The guard refuses these routes before the service runs, so without this a
+ * teacher turned away from one child's remark left no trace, while the same
+ * teacher turned away from a register naming that child did.
+ *
+ * The same shape as the batch's refusal - the date, and the student ids asked
+ * about in `after.studentIds` - and the same care about what it holds. Only
+ * what the caller sent and why the guard said no: no branch, no name, nothing
+ * read from the student, so a refusal for another school's child and one for
+ * an id that names nobody are the same row with a different id in it. Never the
+ * remark either; the batch keeps remarks out of the trail and so does this.
+ *
+ * Read before validation, so a date or a period that is not shaped like one is
+ * recorded as null rather than copied into the trail.
+ */
+const remarkRefusal =
+  (operation: 'set' | 'clear'): RefusalAudit =>
+  (request, reason) => {
+    const params = request.params as Record<string, unknown>;
+    const query = request.query as Record<string, unknown>;
+    const date = typeof params['date'] === 'string' && DAY.test(params['date']) ? params['date'] : null;
+    const periodId =
+      typeof query['periodId'] === 'string' && UUID.test(query['periodId']) ? query['periodId'] : null;
+    const studentId = params['studentId'];
+    const studentIds = typeof studentId === 'string' && UUID.test(studentId) ? [studentId] : [];
+
+    const why =
+      reason === 'permission'
+        ? 'this person may not write attendance'
+        : reason === 'reach'
+          ? 'the student is outside this person’s reach'
+          : 'the branch is outside this person’s grants';
+    return {
+      action: 'attendance.refused',
+      entityType: 'attendance_remark',
+      summary:
+        `${operation === 'set' ? 'Setting' : 'Clearing'} a remark on the attendance for ` +
+        `${date ?? 'a day'} was refused: ${why}; nothing was written`,
+      after: { date, periodId, operation, reason, studentIds },
+    };
+  };
 
 @ApiTags('attendance')
 @Controller({ path: 'attendance', version: '1' })
@@ -108,11 +156,14 @@ export class AttendanceController {
    * case the guard's reach check exists for. A teacher may write attendance
    * and this says whose - their own sections, and a student of another school
    * is nobody under row level security, so it is refused the same way.
+   *
+   * A refusal is recorded as `attendance.refused`, like the batch's.
    */
   @RequirePermission({
     module: 'attendance',
     level: 'W',
     row: { kind: 'student', from: 'params', key: 'studentId' },
+    auditRefusal: remarkRefusal('set'),
   })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -131,7 +182,8 @@ export class AttendanceController {
   @ApiForbiddenResponse({
     description:
       'No write access to attendance, or a student outside this person’s reach - which ' +
-      'includes a student who is not in this school.',
+      'includes a student who is not in this school. The attempt is recorded in the audit ' +
+      'trail as attendance.refused, as a refused register is.',
   })
   @ApiConflictResponse({ description: 'No mark for this student on this day yet.' })
   setRemark(
@@ -150,6 +202,7 @@ export class AttendanceController {
     module: 'attendance',
     level: 'W',
     row: { kind: 'student', from: 'params', key: 'studentId' },
+    auditRefusal: remarkRefusal('clear'),
   })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -167,7 +220,8 @@ export class AttendanceController {
   @ApiForbiddenResponse({
     description:
       'No write access to attendance, or a student outside this person’s reach - which ' +
-      'includes a student who is not in this school.',
+      'includes a student who is not in this school. The attempt is recorded in the audit ' +
+      'trail as attendance.refused, as a refused register is.',
   })
   async clearRemark(
     @Param() target: AttendanceRemarkTarget,
