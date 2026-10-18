@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 83 items, 179 engineer-days
+Weeks 0-4 - 84 items, 179.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -115,6 +115,7 @@ Weeks 0-4 - 83 items, 179 engineer-days
 | `S1-API-21` | API | 1 | A remark has its own write: clearing it deletes it, and saving one records no mark | S1-API-17, S1-WEB-26 |
 | `S1-API-22` | API | 0.5 | The cross-school photograph test proves what it says | S1-API-20 |
 | `S1-API-23` | API | 0.5 | A refused remark is audited like a refused register | S1-API-21 |
+| `S1-API-24` | API | 0.5 | A student's photograph is as private as the student | S1-API-20 |
 
 ## Slice 2 - Money & records
 

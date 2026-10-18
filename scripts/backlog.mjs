@@ -84,19 +84,32 @@ const decisions = new Map(registry.decisions.map((d) => [d.id, d]));
 
 /** IDs whose work has landed on main, read from commit trailers. */
 function doneIds() {
-  // A CI checkout is a detached HEAD with no local `main`, and a fresh clone may
-  // have only the remote-tracking ref. Fall through rather than reporting an
-  // empty set, which would silently claim nothing had ever shipped.
-  const ref = sh('git rev-parse --verify --quiet main')
-    ? 'main'
-    : sh('git rev-parse --verify --quiet origin/main')
-      ? 'origin/main'
-      : 'HEAD';
-  const log = sh(`git log ${ref} --pretty=format:%B`, '');
+  /*
+   * Both `main` and `origin/main`, whichever exist, and the union of the two.
+   *
+   * It used to be the local `main` when there was one, and the remote-tracking
+   * ref only as a fallback. Nobody commits to a local `main` here - every change
+   * lands through a pull request - so a local `main` is only ever a copy of the
+   * remote that is as old as the last time somebody pulled it. On 2026-10-18 it
+   * was seven merges behind: items that had shipped were reported in flight,
+   * and `start` refused three unblocked items until an agent forced past it.
+   * An item that shipped is shipped on whichever ref has seen it.
+   *
+   * A CI checkout is a detached HEAD with neither ref, and falls through to
+   * HEAD rather than reporting an empty set, which would silently claim
+   * nothing had ever shipped.
+   */
+  const refs = ['main', 'origin/main'].filter((ref) =>
+    sh(`git rev-parse --verify --quiet ${ref}`),
+  );
+  if (!refs.length) refs.push('HEAD');
   const found = new Set();
-  for (const line of log.split('\n')) {
-    const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{3}-\d{2})\s*$/);
-    if (m) found.add(m[1]);
+  for (const ref of refs) {
+    const log = sh(`git log ${ref} --pretty=format:%B`, '');
+    for (const line of log.split('\n')) {
+      const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{3}-\d{2})\s*$/);
+      if (m) found.add(m[1]);
+    }
   }
   return found;
 }

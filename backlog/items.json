@@ -1312,6 +1312,17 @@
       "notes": "Found by S1-API-21. The register's batch endpoint records attendance.refused when it turns somebody away; the new remark endpoints are refused by the permission guard, which records nothing. Done when a refused remark write leaves the same kind of audit row the batch does, without leaking whether the student exists in another school, and a test proves it."
     },
     {
+      "id": "S1-API-24",
+      "slice": 1,
+      "area": "API",
+      "days": 0.5,
+      "title": "A student's photograph is as private as the student",
+      "deps": [
+        "S1-API-20"
+      ],
+      "notes": "Found by S1-API-22. StudentsService.photo() and setPhoto() check the module permission but not the caller's reach, so a class teacher who may read student records can fetch - and, with write, replace - the photograph of any child in the school by id, not only the children in their own sections. Every other per-student route uses the guard's reach check (row: { kind: 'student', ... }); these two do not. A child's photograph is the most identifying thing the system holds. Done when both routes use the same reach check as the student record itself, out-of-reach is answered exactly as the record answers it, and tests prove a teacher cannot read or replace a photograph outside their sections while a principal still can."
+    },
+    {
       "id": "S2-API-01",
       "slice": 2,
       "area": "API",

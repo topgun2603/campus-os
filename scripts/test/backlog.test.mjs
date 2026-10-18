@@ -100,3 +100,40 @@ test('no item depends on itself', async () => {
     assert.ok(!(item.deps ?? []).includes(item.id), `${item.id} depends on itself`);
   }
 });
+
+/*
+ * Shipped is read from both main and origin/main.
+ *
+ * Nobody commits to a local `main` in this repository, so it is only ever a
+ * copy of the remote as old as the last pull. On 2026-10-18 it was seven
+ * merges behind, and the tool reported shipped items as in flight and refused
+ * to start three unblocked ones. This builds a throwaway repository with the
+ * same shape: a local main one merge behind origin/main.
+ */
+test('an item that shipped on origin/main is done, however old the local main is', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ai-school-refs-'));
+  const git = (...args) =>
+    run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
+  try {
+    await git('init', '-q', '-b', 'main');
+    const { mkdir, copyFile } = await import('node:fs/promises');
+    await mkdir(join(dir, 'scripts'));
+    await mkdir(join(dir, 'backlog'));
+    await copyFile(TOOL, join(dir, 'scripts', 'backlog.mjs'));
+    await copyFile(join(ROOT, 'backlog', 'items.json'), join(dir, 'backlog', 'items.json'));
+    await git('add', '-A');
+    await git('commit', '-q', '-m', 'first\n\nItem: S1-INF-01');
+    await git('commit', '-q', '--allow-empty', '-m', 'second\n\nItem: S1-INF-02');
+    // origin/main has the second merge; the local main is put back before it.
+    await git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    await git('reset', '-q', '--hard', 'HEAD~1');
+
+    const show = async (id) =>
+      (await run(process.execPath, [join(dir, 'scripts', 'backlog.mjs'), 'show', id], { cwd: dir }))
+        .stdout;
+    assert.match(await show('S1-INF-01'), /status\s+done/);
+    assert.match(await show('S1-INF-02'), /status\s+done/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
