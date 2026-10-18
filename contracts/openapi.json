@@ -14236,7 +14236,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access, or a masked field was sent."
+            "description": "No write access, a masked field was sent, or the section - or, with no section, the campus - is outside this person’s reach. A section at another school and an id that names nothing are answered the same way. Nothing is written or recorded."
           },
           "409": {
             "description": "That admission number is already in use."
@@ -14255,7 +14255,7 @@
     },
     "/v1/students/import": {
       "post": {
-        "description": "Rows carry campus, class and section by name, because that is what a school's own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.",
+        "description": "Rows carry campus, class and section by name, because that is what a school's own export holds. With dryRun the same work runs and is rolled back, so a preview is the real validation rather than a second implementation of it that can drift. Any problem anywhere rolls the whole file back and every problem is returned at once: a half-imported spreadsheet cannot be told from a whole one without reading the roster against the file.\n\nA row placed outside this person’s reach - a section that is not theirs, or no section at a campus they do not reach whole - is one of those problems, reported against its line like any other, so the file is refused and nothing is written.",
         "operationId": "importStudents",
         "parameters": [],
         "requestBody": {
@@ -14296,7 +14296,7 @@
     },
     "/v1/students/{id}": {
       "get": {
-        "description": "Masked exactly as the list is: a field the list withholds is withheld here too.",
+        "description": "Masked exactly as the list is, and reached exactly as the list is: a field the list withholds is withheld here too, and a student the list does not show is not here either.",
         "operationId": "getStudent",
         "parameters": [
           {
@@ -14319,8 +14319,8 @@
             },
             "description": ""
           },
-          "404": {
-            "description": "No such student at this school."
+          "403": {
+            "description": "No read access to student records, or a student outside this person’s reach - which includes a student at another school and an id that names nobody, so the answer cannot be used to ask whether a child exists."
           }
         },
         "security": [
@@ -14368,10 +14368,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access, or a masked field was sent."
-          },
-          "404": {
-            "description": "No such student at this school."
+            "description": "No write access, a masked field was sent, or the student - or the section they are being moved to - is outside this person’s reach. A student at another school and an id that names nobody are answered the same way. Nothing is written or recorded."
           }
         },
         "security": [
@@ -14387,7 +14384,7 @@
     },
     "/v1/students/{id}/admission": {
       "get": {
-        "description": "The other end of the join enrolment writes. `null` for a child who never had an application — a school arriving with a roll already, a direct admission, a spreadsheet import — which is an ordinary state and not a missing record, so it is 200 with a null body rather than a 404. A 404 here means no such student.\n\nIts own resource rather than a field on the student record, because that record is deliberately the list row plus its withheld fields and nothing else, so the two mask identically.",
+        "description": "The other end of the join enrolment writes. `null` for a child who never had an application — a school arriving with a roll already, a direct admission, a spreadsheet import — which is an ordinary state and not a missing record, so it is 200 with a null body rather than an error.\n\nIts own resource rather than a field on the student record, because that record is deliberately the list row plus its withheld fields and nothing else, so the two mask identically.",
         "operationId": "getStudentAdmission",
         "parameters": [
           {
@@ -14410,8 +14407,8 @@
             },
             "description": ""
           },
-          "404": {
-            "description": "No such student at this school."
+          "403": {
+            "description": "No read access to student records, or a student outside this person’s reach - which includes a student at another school and an id that names nobody, so the answer cannot be used to ask whether a child exists."
           }
         },
         "security": [

@@ -19,6 +19,27 @@ import { currentContext } from '../database/tenant-context';
 export const isSupportSession = (): boolean => currentContext()?.impersonatedBy !== undefined;
 
 /**
+ * Whether a student placed here would be one this scope reaches.
+ *
+ * The same three answers studentFilter gives a row that exists - the school,
+ * a whole campus, a named section - so admitting a child and then finding
+ * them on the roster are one rule rather than two that can drift.
+ * Guardianship is not one of them: being somebody's parent reaches that
+ * child, not the room they sit in.
+ *
+ * `branchId` is the campus the place belongs to: the section's own when
+ * there is a section, which is the one a branch grant is asked about.
+ */
+export function placementWithin(
+  scope: StudentScope,
+  place: { branchId: string; sectionId: string | null },
+): boolean {
+  if (scope.everyone) return true;
+  if (scope.branchIds.includes(place.branchId)) return true;
+  return place.sectionId !== null && scope.sectionIds.includes(place.sectionId);
+}
+
+/**
  * Which rows, as opposed to which modules.
  *
  * PermissionService answers "may this role touch attendance at all". This
@@ -219,6 +240,50 @@ export class ScopeService {
       );
       return rows[0]?.reachable ?? false;
     });
+  }
+
+  /**
+   * Whether somebody may put a student in this place: admit one there, import
+   * one there, or move one there.
+   *
+   * The roster's own rule, asked of a row that does not exist yet. A grant
+   * that reaches a section reaches the students placed in it; only a grant
+   * that reaches the whole campus reaches a student with no section at all,
+   * so a class teacher cannot admit a child into a room that is not theirs,
+   * and cannot admit one "unplaced" and so outside every class teacher's
+   * reach including their own.
+   *
+   * A place that names nobody's section - another school's, a typo, an id
+   * that was never issued - is out of reach like any other: row level
+   * security makes another school's look exactly like one that does not
+   * exist, and the guard answers both the way it answers another section.
+   */
+  async canPlace(
+    tenantId: string,
+    userId: string,
+    place: { branchId?: string; sectionId?: string },
+  ): Promise<boolean> {
+    if (!place.sectionId && !place.branchId) return false;
+
+    const resolved = await this.db.withTenant(tenantId, async (client) => {
+      if (place.sectionId) {
+        const { rows } = await client.query<{ branch_id: string }>(
+          `SELECT c.branch_id FROM section sec JOIN class c ON c.id = sec.class_id
+            WHERE sec.id = $1`,
+          [place.sectionId],
+        );
+        const found = rows[0];
+        return found ? { branchId: found.branch_id, sectionId: place.sectionId } : null;
+      }
+      const { rows } = await client.query<{ id: string }>('SELECT id FROM branch WHERE id = $1', [
+        place.branchId,
+      ]);
+      const found = rows[0];
+      return found ? { branchId: found.id, sectionId: null } : null;
+    });
+    if (!resolved) return false;
+
+    return placementWithin(await this.studentScope(tenantId, userId), resolved);
   }
 
   /**

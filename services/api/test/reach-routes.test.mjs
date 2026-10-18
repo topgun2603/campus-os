@@ -1,0 +1,291 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+/**
+ * The route table, read for reach.
+ *
+ * A permission says which module somebody may touch; reach says whose rows.
+ * A route that takes a student's id and declares only the first lets a class
+ * teacher open any child in the school by guessing - and it looks exactly
+ * like the routes that declare both, because the missing half is an absence.
+ * S1-API-24 found four groups of routes like that by reading every controller
+ * by hand. This reads them by machine, so the next route cannot forget.
+ *
+ * Every route whose path, query or body names a student, a member of staff or
+ * a guardian by id must declare a `row:` check on @RequirePermission, or be
+ * on the allow-list below with its reason. An entry that is no longer needed
+ * fails too, so the item that fixes a route also removes its exception.
+ *
+ * Built from the real application and the contract it emits, not from a
+ * list of files: a controller nobody remembered is the case this is for.
+ */
+
+process.env.NODE_ENV ??= 'test';
+
+const { createApp } = await import('../dist/app.factory.js');
+const { buildOpenApiDocument } = await import('../dist/openapi.js');
+const { PERMISSION } = await import('../dist/authz/permission.decorator.js');
+const { ModulesContainer } = await import('@nestjs/core');
+const { RequestMethod, VERSION_NEUTRAL } = await import('@nestjs/common');
+const { PATH_METADATA, METHOD_METADATA, VERSION_METADATA } = await import(
+  '@nestjs/common/constants.js'
+);
+
+/**
+ * Routes that name a person and do not declare `row`, each with its reason.
+ *
+ * Short on purpose. An entry here is a route where a class teacher may be
+ * able to reach a child who is not theirs, so each one is either a known bug
+ * with an item registered to fix it, or a route that checks reach somewhere
+ * the guard cannot see - and says where.
+ */
+const ALLOWED = new Map([
+  // S2-API-13: to be fixed. Lists and issues certificates for any child the
+  // caller names; a certificate's own id needs resolving to its student too.
+  ['GET /v1/certificates', 'S2-API-13'],
+  ['POST /v1/certificates', 'S2-API-13'],
+
+  // S2-API-14: to be fixed. Any payments reader sees every family's mandate.
+  // Registering one takes the same studentId with no reach either.
+  ['GET /v1/mandates', 'S2-API-14'],
+  ['POST /v1/mandates', 'S2-API-14'],
+
+  // S2-API-15: to be fixed. The guard's row check knows only students; that
+  // item teaches it a staff kind and applies it to every route that takes a
+  // staff id - salaries, leave and payslips alike.
+  ['GET /v1/staff/{id}/salary', 'S2-API-15'],
+  ['POST /v1/staff/{id}/salary', 'S2-API-15'],
+  ['DELETE /v1/staff/{id}/salary/{lineId}', 'S2-API-15'],
+  ['GET /v1/staff/leave', 'S2-API-15'],
+  ['POST /v1/staff/leave', 'S2-API-15'],
+  ['POST /v1/staff/payroll/{id}/payslips', 'S2-API-15'],
+
+  // Not a gap. A list of children, or a whole section, rather than one id -
+  // and the guard checks one. Reach is applied to every child inside the
+  // query that writes the enrolments (studentFilter), and a child outside it
+  // is neither enrolled nor counted. See courses.controller.ts.
+  ['POST /v1/learning/courses/{id}/enrolments', 'reach checked per child in the query'],
+]);
+
+/**
+ * Writes that put a student in a section without declaring `placement`.
+ */
+const PLACEMENT_ALLOWED = new Map([
+  // Found by S1-API-25, not yet registered as an item: enrolling an accepted
+  // application creates a student in the section the body names, with no
+  // reach check on that section - or, unplaced, on the application's campus.
+  // The campus is the application's rather than the body's, so the fix
+  // resolves it in the service rather than declaring it here.
+  ['POST /v1/admissions/{id}/enrol', 'unregistered: enrolment places with no reach'],
+]);
+
+/** A field or parameter that names a person. */
+const PERSON_KEY = /^(student|staff|guardian)Ids?$/;
+/** A collection whose `:id` is a person's id. */
+const PERSON_COLLECTION = new Set(['students', 'staff', 'guardians']);
+
+let app;
+let routes;
+
+test.before(async () => {
+  app = await createApp();
+  const document = buildOpenApiDocument(app);
+  routes = collectRoutes(app, document);
+});
+
+test.after(async () => {
+  await app?.close();
+});
+
+/**
+ * Every route the application serves: its method, its path as the contract
+ * writes it, its parameters and body fields, and what it requires.
+ */
+function collectRoutes(nest, document) {
+  const found = [];
+  for (const module of nest.get(ModulesContainer).values()) {
+    for (const wrapper of module.controllers.values()) {
+      const controller = wrapper.metatype;
+      if (!controller?.prototype) continue;
+      const prefixes = [].concat(Reflect.getMetadata(PATH_METADATA, controller) ?? '');
+      const classVersion = Reflect.getMetadata(VERSION_METADATA, controller);
+
+      for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+        if (name === 'constructor') continue;
+        const handler = controller.prototype[name];
+        if (typeof handler !== 'function') continue;
+        const paths = Reflect.getMetadata(PATH_METADATA, handler);
+        const method = Reflect.getMetadata(METHOD_METADATA, handler);
+        if (paths === undefined || method === undefined) continue;
+
+        const version = Reflect.getMetadata(VERSION_METADATA, handler) ?? classVersion ?? '1';
+        const requirement =
+          Reflect.getMetadata(PERMISSION, handler) ?? Reflect.getMetadata(PERMISSION, controller);
+
+        for (const prefix of prefixes) {
+          for (const path of [].concat(paths)) {
+            const segments = [
+              version === VERSION_NEUTRAL ? '' : `v${[].concat(version)[0]}`,
+              prefix,
+              path,
+            ]
+              .join('/')
+              .split('/')
+              .filter(Boolean);
+            const contractPath = `/${segments
+              .map((s) => (s.startsWith(':') ? `{${s.slice(1)}}` : s))
+              .join('/')}`;
+            const verb = RequestMethod[method];
+            const operation = document.paths[contractPath]?.[verb.toLowerCase()];
+            found.push({
+              key: `${verb} ${contractPath}`,
+              handler: `${controller.name}.${name}`,
+              segments,
+              pathParams: segments.filter((s) => s.startsWith(':')).map((s) => s.slice(1)),
+              queryParams: (operation?.parameters ?? [])
+                .filter((p) => p.in === 'query')
+                .map((p) => p.name),
+              bodyFields: bodyFieldsOf(operation, document),
+              requirement,
+              documented: Boolean(operation),
+            });
+          }
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/** The top-level properties of a JSON or multipart request body. */
+function bodyFieldsOf(operation, document) {
+  const content = operation?.requestBody?.content ?? {};
+  const fields = new Set();
+  for (const media of Object.values(content)) {
+    collect(media.schema);
+  }
+  return [...fields];
+
+  function collect(schema) {
+    if (!schema) return;
+    if (schema.$ref) return collect(document.components.schemas[schema.$ref.split('/').pop()]);
+    for (const part of [...(schema.allOf ?? []), ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]) {
+      collect(part);
+    }
+    for (const field of Object.keys(schema.properties ?? {})) fields.add(field);
+  }
+}
+
+/** Why a route names a person, or null when it does not. */
+function namesAPerson(route) {
+  for (let i = 1; i < route.segments.length; i += 1) {
+    const segment = route.segments[i];
+    if (!segment.startsWith(':')) continue;
+    const name = segment.slice(1);
+    if (PERSON_KEY.test(name)) return `path :${name}`;
+    if (name === 'id' && PERSON_COLLECTION.has(route.segments[i - 1])) {
+      return `path /${route.segments[i - 1]}/:id`;
+    }
+  }
+  const query = route.queryParams.find((p) => PERSON_KEY.test(p));
+  if (query) return `query ${query}`;
+  const body = route.bodyFields.find((f) => PERSON_KEY.test(f));
+  if (body) return `body ${body}`;
+  return null;
+}
+
+test('the route table was actually read', () => {
+  // A walk that found nothing would pass every check below by default.
+  assert.ok(routes.length > 100, `only ${routes.length} routes found`);
+  const keys = new Set(routes.map((r) => r.key));
+  for (const known of ['GET /v1/students/{id}', 'PATCH /v1/students/{id}', 'POST /v1/students']) {
+    assert.ok(keys.has(known), `${known} is a route`);
+  }
+  // And the contract lookup worked, or body and query fields would be empty.
+  const undocumented = routes.filter((r) => !r.documented && !r.key.includes('healthz'));
+  assert.ok(
+    undocumented.length < routes.length / 10,
+    `most routes are in the contract; these are not: ${undocumented.map((r) => r.key).join(', ')}`,
+  );
+});
+
+test('every route that names a person declares whose row it is', () => {
+  const missing = routes
+    .filter((r) => namesAPerson(r) && !r.requirement?.row && !ALLOWED.has(r.key))
+    .map((r) => `${r.key} (${r.handler}, ${namesAPerson(r)})`);
+
+  assert.deepEqual(
+    missing,
+    [],
+    'These take a person’s id and check only the module permission, so a section-scoped role ' +
+      'reaches every person in the school through them. Declare `row:` on @RequirePermission, ' +
+      'or - if reach is checked somewhere the guard cannot see - add the route to ALLOWED in ' +
+      'this file with the reason.',
+  );
+});
+
+test('the allow-list holds only routes that still need it', () => {
+  const byKey = new Map(routes.map((r) => [r.key, r]));
+  const stale = [];
+  for (const key of ALLOWED.keys()) {
+    const route = byKey.get(key);
+    if (!route) stale.push(`${key}: no such route any more`);
+    else if (!namesAPerson(route)) stale.push(`${key}: no longer names a person`);
+    else if (route.requirement?.row) stale.push(`${key}: declares row now`);
+  }
+  assert.deepEqual(stale, [], 'Remove these entries from ALLOWED - the exception is over.');
+});
+
+test('a row or placement declaration names a key the route actually has', () => {
+  /*
+   * The guard reads the id from where the declaration says, and a key that is
+   * not there reads as "no row named" - which skips the check without a word.
+   * `row: { from: 'params', key: 'studentId' }` on a route whose parameter is
+   * `:id` would look declared in review and check nothing.
+   */
+  const where = (route, from) =>
+    from === 'params' ? route.pathParams : from === 'query' ? route.queryParams : route.bodyFields;
+  const wrong = [];
+  for (const route of routes) {
+    const { row, placement } = route.requirement ?? {};
+    if (row && !where(route, row.from).includes(row.key)) {
+      wrong.push(`${route.key}: row ${row.from}.${row.key}`);
+    }
+    if (placement) {
+      for (const key of [placement.sectionKey, placement.branchKey].filter(Boolean)) {
+        if (!where(route, placement.from).includes(key)) {
+          wrong.push(`${route.key}: placement ${placement.from}.${key}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('a write that places a student in a section declares where', () => {
+  /*
+   * The other half of reach: not whose record this is, but where a record is
+   * being put. Admitting into a section, or moving to one, without it lets a
+   * class teacher fill a room that is not theirs.
+   */
+  const places = (r) =>
+    r.requirement?.module === 'student_records' &&
+    r.requirement.level !== 'R' &&
+    r.bodyFields.includes('sectionId');
+
+  const missing = routes
+    .filter((r) => places(r) && !r.requirement.placement && !PLACEMENT_ALLOWED.has(r.key))
+    .map((r) => r.key);
+  assert.deepEqual(missing, []);
+
+  const byKey = new Map(routes.map((r) => [r.key, r]));
+  const stale = [...PLACEMENT_ALLOWED.keys()].filter((key) => {
+    const route = byKey.get(key);
+    return !route || !places(route) || route.requirement.placement;
+  });
+  assert.deepEqual(stale, [], 'Remove these from PLACEMENT_ALLOWED - the exception is over.');
+
+  // And the two that do, by name, so this cannot pass by finding neither.
+  const placing = routes.filter((r) => r.requirement?.placement).map((r) => r.key).sort();
+  assert.deepEqual(placing, ['PATCH /v1/students/{id}', 'POST /v1/students']);
+});

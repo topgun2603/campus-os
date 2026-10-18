@@ -137,6 +137,27 @@ export class PermissionGuard implements CanActivate {
       throw new ForbiddenException('Not permitted for this student.');
     }
 
+    /*
+     * Where the call puts a student, checked as the student is: shape first,
+     * then reach, and one answer for a section that is somebody else's, one
+     * at another school, and one that was never issued.
+     */
+    const place = this.placementFrom(request, requirement);
+    if (place) {
+      for (const [key, value] of [
+        [requirement.placement?.sectionKey, place.sectionId],
+        [requirement.placement?.branchKey, place.branchId],
+      ] as const) {
+        if (value !== undefined && !UUID.test(value)) {
+          throw new BadRequestException(`${key ?? 'id'} must be a UUID`);
+        }
+      }
+      if (!(await this.scope.canPlace(tenant.tenantId, claims.sub, place))) {
+        await this.recordRefusal(requirement, request, 'reach');
+        throw new ForbiddenException('Not permitted to place a student there.');
+      }
+    }
+
     if (!allowed) {
       // Logged, not returned. Telling a caller which module and level they
       // lacked maps the permission matrix for them.
@@ -185,6 +206,28 @@ export class PermissionGuard implements CanActivate {
     const source = request[row.from] as Record<string, unknown> | undefined;
     const value = source?.[row.key];
     return typeof value === 'string' ? value : undefined;
+  }
+
+  /**
+   * The section and campus a call places a student in, as sent.
+   *
+   * Only what is present is returned, and nothing at all when neither is: a
+   * PATCH that leaves the section alone moves nobody. With a section, the
+   * campus is not asked about separately - the section's own campus is the
+   * one a branch grant is checked against.
+   */
+  private placementFrom(
+    request: Request,
+    requirement: PermissionRequirement,
+  ): { sectionId?: string; branchId?: string } | undefined {
+    const placement = requirement.placement;
+    if (!placement) return undefined;
+    const source = request[placement.from] as Record<string, unknown> | undefined;
+    const section = source?.[placement.sectionKey];
+    if (typeof section === 'string') return { sectionId: section };
+    const branch = placement.branchKey ? source?.[placement.branchKey] : undefined;
+    if (typeof branch === 'string') return { branchId: branch };
+    return undefined;
   }
 
   private branchFrom(request: Request, requirement: PermissionRequirement): string | undefined {

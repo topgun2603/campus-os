@@ -57,6 +57,32 @@ export interface PermissionRequirement {
   };
 
   /**
+   * Where this call puts a student, when it puts one somewhere: admitting a
+   * child into a section, or moving one to another.
+   *
+   * `row` asks whether the student who is there is within reach; this asks
+   * whether the place they are going is. A class teacher who may write
+   * records may admit a child into their own section, not into the next
+   * room, and may not move one of theirs out into it either - so a move
+   * declares both.
+   *
+   * A section in the request is asked about as a section. Only when there
+   * is none is the campus asked about, and then it has to be reached whole:
+   * a student with no section is outside every section-scoped grant,
+   * including the one that admitted them. Neither key present means the
+   * call places nobody - an amendment that leaves the section alone.
+   *
+   *     @RequirePermission({ module: 'student_records', level: 'W',
+   *                          placement: { from: 'body', sectionKey: 'sectionId',
+   *                                       branchKey: 'branchId' } })
+   */
+  readonly placement?: {
+    readonly from: 'params' | 'query' | 'body';
+    readonly sectionKey: string;
+    readonly branchKey?: string;
+  };
+
+  /**
    * Record a refusal of this route in the audit trail, as this describes it.
    *
    * Opt-in, per route, and for the routes whose service records its own

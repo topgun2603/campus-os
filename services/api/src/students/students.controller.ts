@@ -84,22 +84,44 @@ export class StudentsController {
   }
 
   @Get(':id')
-  @RequirePermission({ module: 'student_records', level: 'R' })
+  /*
+   * With `row`: the record behind a roster row is reached the way the row
+   * is. A class teacher's list is their own sections, and so is what they
+   * can open by id - otherwise the list is a filter in front of an open door.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getStudent',
     summary: 'One student record',
-    description: 'Masked exactly as the list is: a field the list withholds is withheld here too.',
+    description:
+      'Masked exactly as the list is, and reached exactly as the list is: a field the list ' +
+      'withholds is withheld here too, and a student the list does not show is not here either.',
   })
   @ApiOkResponse({ type: StudentRecord })
-  @ApiNotFoundResponse({ description: 'No such student at this school.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to student records, or a student outside this person’s reach - which ' +
+      'includes a student at another school and an id that names nobody, so the answer cannot ' +
+      'be used to ask whether a child exists.',
+  })
   get(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.get(tenantId, userId, id);
   }
 
   @Get(':id/admission')
-  @RequirePermission({ module: 'student_records', level: 'R' })
+  // With `row`, as the record has: where a child came from is a fact about
+  // the child, and as private as they are.
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getStudentAdmission',
@@ -108,13 +130,18 @@ export class StudentsController {
       'The other end of the join enrolment writes. `null` for a child who never had an ' +
       'application — a school arriving with a roll already, a direct admission, a ' +
       'spreadsheet import — which is an ordinary state and not a missing record, so it ' +
-      'is 200 with a null body rather than a 404. A 404 here means no such student.\n\n' +
+      'is 200 with a null body rather than an error.\n\n' +
       'Its own resource rather than a field on the student record, because that record is ' +
       'deliberately the list row plus its withheld fields and nothing else, so the two mask ' +
       'identically.',
   })
   @ApiOkResponse({ type: StudentAdmission })
-  @ApiNotFoundResponse({ description: 'No such student at this school.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to student records, or a student outside this person’s reach - which ' +
+      'includes a student at another school and an id that names nobody, so the answer cannot ' +
+      'be used to ask whether a child exists.',
+  })
   admission(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: Request,
@@ -124,7 +151,18 @@ export class StudentsController {
   }
 
   @Post()
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  /*
+   * With `placement`: a class teacher who may write records may admit a child
+   * into their own section, and the guard asks before anything is written.
+   * No section means the whole campus has to be theirs, because a child
+   * admitted unplaced is in nobody's section - including the person who
+   * admitted them.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    placement: { from: 'body', sectionKey: 'sectionId', branchKey: 'branchId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'createStudent',
@@ -136,14 +174,30 @@ export class StudentsController {
   })
   @ApiCreatedResponse({ type: StudentRecord })
   @ApiConflictResponse({ description: 'That admission number is already in use.' })
-  @ApiForbiddenResponse({ description: 'No write access, or a masked field was sent.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access, a masked field was sent, or the section - or, with no section, the ' +
+      'campus - is outside this person’s reach. A section at another school and an id that ' +
+      'names nothing are answered the same way. Nothing is written or recorded.',
+  })
   create(@Body() body: CreateStudent, @Req() request: Request): Promise<StudentRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.students.create(tenantId, userId, body);
   }
 
   @Patch(':id')
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  /*
+   * Both ends of a move: the student has to be within reach where they are
+   * (`row`), and the section they are moved to has to be within reach too
+   * (`placement`). Either alone lets a class teacher hand a child to a room
+   * that is not theirs, or take one from it.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: { kind: 'student', from: 'params', key: 'id' },
+    placement: { from: 'body', sectionKey: 'sectionId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'updateStudent',
@@ -154,8 +208,12 @@ export class StudentsController {
       'that refers to them. There is no endpoint that removes the row.',
   })
   @ApiOkResponse({ type: StudentRecord })
-  @ApiNotFoundResponse({ description: 'No such student at this school.' })
-  @ApiForbiddenResponse({ description: 'No write access, or a masked field was sent.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access, a masked field was sent, or the student - or the section they are ' +
+      'being moved to - is outside this person’s reach. A student at another school and an ' +
+      'id that names nobody are answered the same way. Nothing is written or recorded.',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateStudent,
@@ -177,7 +235,10 @@ export class StudentsController {
       'real validation rather than a second implementation of it that can drift. Any problem ' +
       'anywhere rolls the whole file back and every problem is returned at once: a ' +
       'half-imported spreadsheet cannot be told from a whole one without reading the roster ' +
-      'against the file.',
+      'against the file.\n\n' +
+      'A row placed outside this person’s reach - a section that is not theirs, or no section ' +
+      'at a campus they do not reach whole - is one of those problems, reported against its ' +
+      'line like any other, so the file is refused and nothing is written.',
   })
   @ApiOkResponse({ type: StudentImportResult })
   @ApiForbiddenResponse({ description: 'No write access, or a field the caller may not write.' })
