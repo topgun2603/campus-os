@@ -15,7 +15,8 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { Button, InkPanel } from '../ui/index.js';
+import { Button, InkPanel, SectionLabel } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { KpiTile, Panel, PanelEmpty, QuickAction, TodayCard, WelcomeHero } from './DashboardParts.js';
 import { Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -92,7 +93,7 @@ export function DashboardScreen({
         };
 
   return (
-    <div className="dash">
+    <div className="flex flex-col gap-[var(--ais-space-section)]">
       {/*
         The banner and the date, side by side.
 
@@ -125,11 +126,16 @@ export function DashboardScreen({
 
       <Screen
         status={status}
+        /*
+          The skeleton is the tile row it stands in for: the same grid, so
+          the tiles land in the boxes that were waiting for them rather than
+          the row reflowing from three placeholders into five tiles.
+        */
         skeleton={
-          <div className="dash-kpis">
-            <SkeletonKpi />
-            <SkeletonKpi />
-            <SkeletonKpi />
+          <div className={KPI_GRID}>
+            {Array.from({ length: 5 }, (_, i) => (
+              <SkeletonKpi key={i} />
+            ))}
           </div>
         }
       >
@@ -142,7 +148,7 @@ export function DashboardScreen({
               which item builds them. A dashboard with three fewer cards looks
               finished; one with three zeros is read as three facts.
             */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className={KPI_GRID}>
               {data.kpis.map((k: Kpi, index: number) => (
                 <KpiTile
                   key={k.key}
@@ -176,7 +182,7 @@ export function DashboardScreen({
                   icon={<CircleDot className="size-4" />}
                   action={
                     <a
-                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
+                      className="inline-flex items-center gap-1 text-meta font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
                       href="/attendance"
                     >
                       {t.dash.markAttendance}
@@ -293,6 +299,9 @@ export function DashboardScreen({
  */
 const KPI_TINTS = ['academics', 'exams', 'finance', 'operations'] as const;
 
+/** The row of tiles, shared by the tiles and the skeleton that precedes them. */
+const KPI_GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-5';
+
 /**
  * A piece of the as-at date, in the reader's own locale.
  *
@@ -346,9 +355,17 @@ export function MissingCard({ panel }: { panel: Missing }) {
         : t.dash.notBuilt(panel.item ?? 'no item');
 
   return (
-    <article className="kpi dash-missing" data-reason={panel.reason}>
-      <span className="kpi-label ais-type-section-label">{panel.label}</span>
-      <span className="dash-missing-why ais-type-body">{why}</span>
+    /*
+     * A missing panel is a card, not a gap: the same size and border as a real
+     * one, so the grid does not reflow when the data arrives. Dashed and
+     * unfilled, so it does not pass for one.
+     */
+    <article
+      className="flex min-w-0 flex-col gap-[var(--ais-space-tight)] rounded-card border border-dashed border-border bg-transparent p-[var(--ais-space-loose)]"
+      data-reason={panel.reason}
+    >
+      <SectionLabel className="font-mono">{panel.label}</SectionLabel>
+      <span className="text-body font-medium text-[var(--ais-color-text-faint)]">{why}</span>
     </article>
   );
 }
@@ -366,21 +383,38 @@ export function AttendanceChart({ points }: { points: readonly Point[] }) {
   if (points.length === 0) {
     return (
       <InkPanel kind="live" title={t.register.title}>
-        <span className="ais-type-body">{t.dash.noRegisters}</span>
+        <span className="text-body font-medium">{t.dash.noRegisters}</span>
       </InkPanel>
     );
   }
 
   return (
-    <section className="dash-chart" aria-label={t.dash.attendanceTitle(points.length)}>
-      <h2 className="ais-type-section-label dash-chart-title">
+    // Flat, inside a panel that already has the frame and the lift - a
+    // second shadow would read as a card floating in a card.
+    <section
+      className="flex flex-col gap-[var(--ais-space-tight)] rounded-card border border-border bg-card p-[var(--ais-space-loose)]"
+      aria-label={t.dash.attendanceTitle(points.length)}
+    >
+      <h2 className="m-0 font-mono text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]">
         {t.dash.attendanceTitle(points.length)}
       </h2>
-      <div className="dash-bars">
+      <div className="flex h-35 items-end gap-1.5">
         {points.map((point) => (
           <motion.div
             key={point.date}
-            className="dash-bar"
+            className={cn(
+              'relative min-w-1.5 flex-1 rounded-t-chip rounded-b-xs',
+              /*
+               * Under 90% is worth seeing without reading the number. Not
+               * red: a single quiet day is not an emergency, and colouring
+               * it as one every winter teaches people to ignore the colour.
+               *
+               * A comparison, not the three attribute selectors this was:
+               * they matched a rate starting with 6, 7 or 8, which left a
+               * genuinely bad day at 45% in the ordinary indigo.
+               */
+              point.rate < 90 ? 'bg-warning' : 'bg-primary',
+            )}
             title={`${point.date}: ${point.present} of ${point.marked}`}
             initial={{ height: 0 }}
             animate={{ height: `${Math.max(2, point.rate)}%` }}
@@ -393,7 +427,7 @@ export function AttendanceChart({ points }: { points: readonly Point[] }) {
           </motion.div>
         ))}
       </div>
-      <div className="dash-axis ais-type-meta">
+      <div className="flex justify-between text-meta font-medium text-[var(--ais-color-text-faint)]">
         <span>{points[0]?.date}</span>
         <span>{points.at(-1)?.date}</span>
       </div>

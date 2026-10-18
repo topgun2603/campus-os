@@ -111,7 +111,7 @@ export function EnrolForm({
           ) : null}
 
           {error ? (
-            <p className="m-0 text-[12.5px] text-destructive" role="alert">
+            <p className="m-0 text-body text-destructive" role="alert">
               {error}
             </p>
           ) : null}
@@ -122,7 +122,7 @@ export function EnrolForm({
             is about to appear on the roster before pressing it, not discover
             it afterwards.
           */}
-          <p className="m-0 rounded-inner bg-[var(--ais-state-loading-bg)] px-3 py-2 text-[11.5px] text-muted-foreground">
+          <p className="m-0 rounded-inner bg-[var(--ais-state-loading-bg)] px-3 py-2 text-meta text-muted-foreground">
             {t.admissions.enrolNote}
           </p>
 

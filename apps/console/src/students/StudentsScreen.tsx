@@ -11,13 +11,13 @@ import {
   Search,
   UserRound,
 } from 'lucide-react';
-// The table, the screen states and the skeletons are still the older
-// components; the table's own chrome was restyled in components.css rather
-// than rewritten, so this screen gets the new look without the row model,
-// paging and sorting being touched.
-import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
+// The screen states, the skeletons and DataTable are composition rather than
+// appearance - src/ui has no answer to "which of the five states is this" or
+// "how does this list page" - and DataTable draws itself out of src/ui. Every
+// other piece of this screen is the design system's own.
+import { DataTable, Screen, SkeletonCards, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
-import { Button, Input, StatusDot, washFor } from '../ui/index.js';
+import { Badge, Button, Input, ModuleTag, Select, StatusDot, washFor } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { arrivingWith } from '../lib/arriving.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -61,6 +61,15 @@ const PAGE_SIZE = 10;
 
 /** What the roster offers. No "all": nineteen hundred rows is not a page. */
 const PAGE_SIZES = [10, 25, 50, 100] as const;
+
+/*
+ * A filter picker in the row above the roster.
+ *
+ * Sized to its answer, and a pill like the search box beside it. "All classes"
+ * is drawn as an answer rather than greyed as a prompt, because it is one: no
+ * class chosen is the whole school, and the list underneath says so.
+ */
+const FILTER = 'w-auto rounded-pill data-[placeholder]:text-foreground';
 
 export interface StudentsScreenProps {
   source: StudentSource;
@@ -360,11 +369,11 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
               {...(row.original.photoUpdatedAt ? { url: source.photoUrl(row.original.id) } : {})}
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-[12.5px] font-bold leading-tight text-[var(--ais-color-text-primary)]">
+              <span className="text-body font-bold leading-tight text-foreground">
                 {row.original.fullName}
               </span>
               {/* Mono: "ids, codes, timestamps and section labels only." */}
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-meta text-muted-foreground">
                 {row.original.admissionNo}
               </span>
             </span>
@@ -412,12 +421,13 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
          * a record and sometimes an editor is a row nobody trusts. The button
          * stops the click reaching the row for the same reason.
          *
-         * `row-actions` fades these in on hover - see components.css. A column
-         * of buttons shouting on every row at once competes with the names,
-         * and on touch, where there is no hover, they simply stay visible.
+         * Always visible rather than faded in on hover: a hidden control is
+         * one somebody has to discover by sweeping the mouse over the table,
+         * and a school office's tablet at the counter has no hover at all.
+         * The buttons are quiet enough to sit there permanently instead.
          */
         cell: ({ row }) => (
-          <span className="row-actions flex items-center justify-end gap-1.5">
+          <span className="flex items-center justify-end gap-1.5">
             <Button
               variant="secondary"
               size="sm"
@@ -461,11 +471,15 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   );
 
   return (
-    <div className="students">
-      <header className="students-head">
-        <div className="students-title">
-          <h1 className="ais-type-page-title">{t.students.title}</h1>
-          <p className="students-count ais-type-body">{countLine(t, loaded, page, lastPage)}</p>
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <header className="flex flex-wrap items-end gap-[var(--ais-space-loose)]">
+        <div className="min-w-60 flex-1">
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
+            {t.students.title}
+          </h1>
+          <p className="mt-1 mb-0 text-body font-medium text-muted-foreground">
+            {countLine(t, loaded, page, lastPage)}
+          </p>
         </div>
         <div className="flex items-center gap-3">
           <label className="relative">
@@ -511,7 +525,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         </div>
       </header>
 
-      <div className="students-filters">
+      <div className="flex flex-wrap items-end gap-[var(--ais-space-base)]">
         {classes.length > 0 ? (
           <>
             {/*
@@ -525,6 +539,11 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
               the second.
             */}
             <Select
+              // Auto rather than the component's own full width: these sit in
+              // a filter row beside each other, not stacked in a form. A pill,
+              // like the search box above them, because they are the same
+              // kind of control - a way of narrowing the list.
+              className={FILTER}
               label={t.students.classFilter}
               value={classId ?? ''}
               onChange={(next) => {
@@ -553,6 +572,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             */}
             {sections.length > 0 ? (
               <Select
+                className={FILTER}
                 label={t.students.sectionFilter}
                 value={sectionId ?? ''}
                 onChange={(next) => {
@@ -645,7 +665,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         />
 
         {loaded && loaded.page.withheldFields.length > 0 ? (
-          <p className="students-withheld ais-type-meta">
+          <p className="m-0 text-meta font-medium text-muted-foreground">
             {t.students.withheld(readable(loaded.page.withheldFields))}
           </p>
         ) : null}
@@ -739,7 +759,14 @@ function ViewSwitch({
   return (
     // The same shape as the theme switch in the header: two positions of one
     // setting, so a radiogroup rather than two buttons.
-    <div className="students-view" role="radiogroup" aria-label={t.students.view}>
+    //
+    // It sits at the far end of the filter row, because it changes how the
+    // answer is drawn rather than what was asked.
+    <div
+      className="ml-auto flex flex-none items-center gap-0.5 rounded-pill border border-border bg-background p-0.5"
+      role="radiogroup"
+      aria-label={t.students.view}
+    >
       {options.map((option) => {
         const on = view === option.value;
         return (
@@ -748,18 +775,26 @@ function ViewSwitch({
             type="button"
             role="radio"
             aria-checked={on}
-            className={on ? 'students-view-option students-view-option--on' : 'students-view-option'}
+            className={cn(
+              'relative flex min-h-7 cursor-pointer items-center justify-center rounded-pill',
+              'border-0 bg-transparent px-[var(--ais-space-base)] text-meta font-semibold',
+              'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+              on ? 'text-foreground' : 'text-muted-foreground',
+            )}
             onClick={() => onView(option.value)}
           >
             {on ? (
+              // The same travelling thumb as the theme switch and the nav
+              // rail's current section, so the three read as one vocabulary
+              // rather than three flourishes.
               <motion.span
                 layoutId="students-view-thumb"
-                className="students-view-thumb"
+                className="absolute inset-0 z-0 rounded-[inherit] bg-card shadow-card"
                 transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
                 aria-hidden="true"
               />
             ) : null}
-            <span className="students-view-label">{option.label}</span>
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}
@@ -790,7 +825,7 @@ export function StudentCard({
       : (student.className ?? t.students.notPlaced);
 
   return (
-    <article className="student-card group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-raised">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-raised">
       {/*
         The wash in the top-right corner: a shape, with a glow behind it.
 
@@ -829,7 +864,6 @@ export function StudentCard({
           name={student.fullName}
           size="lg"
           {...(photoUrl ? { url: photoUrl } : {})}
-          className="text-[15px]"
         />
         {/* The status, only where it is worth saying. An "enrolled" badge on
             every card in the grid is nine hundred pills saying nothing. The
@@ -844,17 +878,17 @@ export function StudentCard({
       </span>
 
       <span className="relative mt-4 flex flex-col gap-1">
-        <span className="text-[14px] font-bold leading-snug text-[var(--ais-color-text-primary)]">
+        <span className="text-row-title font-bold leading-snug tracking-row-title text-foreground">
           {student.fullName}
         </span>
-        <span className="font-mono text-[11px] text-muted-foreground">{student.admissionNo}</span>
+        <span className="font-mono text-meta text-muted-foreground">{student.admissionNo}</span>
       </span>
 
       <span className="relative mt-3 pb-4">
-        <span className="inline-flex items-center gap-1.5 rounded-chip bg-[var(--ais-module-academics-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--ais-module-academics-ink)]">
+        <ModuleTag module="academics" className="gap-1.5">
           <GraduationCap className="size-3.5" />
           {place}
-        </span>
+        </ModuleTag>
       </span>
 
       {/*
@@ -862,7 +896,7 @@ export function StudentCard({
         line their actions up. `mt-auto` rather than a fixed card height: a
         long name wraps and the card grows instead of clipping a child's name.
       */}
-      <span className="relative mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-[12px] text-muted-foreground group-hover:text-[var(--ais-color-accent-indigo)]">
+      <span className="relative mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-meta text-muted-foreground group-hover:text-primary">
         <span className="inline-flex items-center gap-1.5">
           <UserRound className="size-3.5" />
           {t.students.viewProfile}
@@ -1022,9 +1056,27 @@ export function countLine(
  */
 export function PlaceTag({ student, t }: { student: StudentSummary; t: Strings }) {
   if (!student.className) {
-    return <span className="students-unplaced ais-type-meta">{t.students.notPlaced}</span>;
+    return (
+      <span className="text-meta font-medium italic text-[var(--ais-color-text-faint)]">
+        {t.students.notPlaced}
+      </span>
+    );
   }
-  return <span className="students-place">{placeOf(student, t)}</span>;
+  /*
+   * "9-A" is a code, and the design system reserves mono for exactly that. As
+   * plain body text it sat at the same size and weight as the child's name in
+   * the cell beside it, so the row read as two pieces of prose instead of a
+   * name and a label. The academics tint is already themed: it becomes a dark
+   * indigo with a light ink in the dark theme without this knowing.
+   */
+  return (
+    <ModuleTag
+      module="academics"
+      className="py-1.25 font-mono font-medium leading-none whitespace-nowrap"
+    >
+      {placeOf(student, t)}
+    </ModuleTag>
+  );
 }
 
 /**
@@ -1044,7 +1096,7 @@ export function StatusPill({ status }: { status: StudentSummary['status'] }) {
   // badge on every row of a list of nineteen hundred.
   if (status === 'enrolled') return null;
   const tone = status === 'suspended' ? 'highRisk' : 'skipped';
-  return <Pill tone={tone}>{status}</Pill>;
+  return <Badge tone={tone}>{status}</Badge>;
 }
 
 

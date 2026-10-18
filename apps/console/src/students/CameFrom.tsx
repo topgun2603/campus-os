@@ -49,14 +49,14 @@ export function CameFrom({ source, studentId }: { source: StudentSource; student
     <Link
       to="/admissions"
       search={{ application: admission.applicationId }}
-      className="flex max-w-xl items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5 text-[12.5px] text-[var(--ais-color-text-secondary)] no-underline shadow-card hover:bg-[var(--ais-pill-selected-bg)] hover:text-[var(--ais-pill-selected-ink)]"
+      className="flex max-w-xl items-center gap-2.5 rounded-card border border-border bg-card px-3 py-2.5 text-body text-[var(--ais-color-text-secondary)] no-underline shadow-card hover:bg-[var(--ais-pill-selected-bg)] hover:text-[var(--ais-pill-selected-ink)]"
       title={t.students.openApplication}
     >
       <ClipboardList className="size-4 shrink-0" aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
         <span>{t.students.admittedVia}</span>
         <span className="font-mono font-semibold">{admission.reference}</span>
-        <span className="text-[11px] opacity-75">
+        <span className="text-meta opacity-75">
           {[
             admission.source ? t.students.cameFrom(admission.source) : null,
             t.students.tookDays(admission.daysToEnrol),

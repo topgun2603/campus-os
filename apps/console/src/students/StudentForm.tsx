@@ -241,7 +241,7 @@ export function StudentForm({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-[15px] font-bold text-[var(--ais-module-academics-ink)]">
+                <span className="text-card-title font-bold tracking-card-title text-[var(--ais-module-academics-ink)]">
                   {initials(fullName)}
                 </span>
               )}
@@ -262,7 +262,7 @@ export function StudentForm({
                 <Upload />
                 {shown ? t.students.changePhoto : t.students.addPhoto}
               </Button>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-meta text-muted-foreground">
                 {shrinking
                   ? t.students.photoResizing
                   : photo && wasBytes !== null
@@ -392,13 +392,13 @@ export function StudentForm({
           )}
 
           {withheld.size > 0 ? (
-            <p className="m-0 text-[11px] text-muted-foreground">
+            <p className="m-0 text-meta text-muted-foreground">
               {t.students.withheldFromYou([...withheld].join(', '))}
             </p>
           ) : null}
 
           {error ? (
-            <p className="m-0 text-[12.5px] text-destructive" role="alert">
+            <p className="m-0 text-body text-destructive" role="alert">
               {error}
             </p>
           ) : null}
