@@ -225,6 +225,7 @@ async function buildSchool() {
      VALUES ($1, $2, '2026-27', 'Grade 1', 1) RETURNING id`,
     [id.tenant, id.east],
   );
+  id.eastClass = eastClass.rows[0].id;
   const eastSection = await owner.query(
     "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
     [id.tenant, eastClass.rows[0].id],
@@ -385,9 +386,13 @@ test('moving somebody needs write access, not read access', async () => {
   assert.equal(readable.status, 200);
 });
 
-test('an unknown application is a 404', async () => {
-  const { status } = await get(`admissions/${randomUUID()}`, 'registrar');
-  assert.equal(status, 404);
+test('an unknown application is the guard’s 403, not a 404', async () => {
+  // Since S2-API-19 an id is reached by its campus, and one that names
+  // nothing is out of reach like another campus's - so a 404 cannot be used
+  // to ask which ids are real.
+  const { status, body } = await get(`admissions/${randomUUID()}`, 'registrar');
+  assert.equal(status, 403);
+  assert.equal(body.message, 'Not permitted for this application.');
 });
 
 test('no token reaches none of it', async () => {
@@ -925,7 +930,9 @@ test('another school’s campus is not somewhere this office can file an applica
     guardianName: 'Ravi Menon',
     guardianPhone: '+919811100004',
   });
-  assert.equal(status, 422);
+  // The guard's 403 since S2-API-19: another school's campus is out of reach,
+  // like one that names nothing.
+  assert.equal(status, 403);
 
   // Nothing written in either school, and nothing audited for a write that
   // never happened.
@@ -1086,4 +1093,207 @@ test('a section that names nothing is refused for everyone, the school-wide regi
   assert.equal(refused.status, 403);
   assert.equal(refused.body.message, PLACE_REFUSED);
   await nothingWritten(application, 'ADM-REACH-K');
+});
+
+// ------------------------------------------- reach, everywhere else (S2-API-19)
+
+/*
+ * Enrolling asked whether the application was at a campus the caller works
+ * at. Reading one, moving one, and filing a new one did not, so the east
+ * registrar could open and move the main campus's applications by id, and
+ * file one at a campus they never work at. Each now asks the rule the list
+ * applies, in the guard, and out of reach is one 403 whatever the reason:
+ * another campus, another school, or an id that names nothing.
+ */
+
+const APPLICATION_REFUSED = 'Not permitted for this application.';
+const CAMPUS_REFUSED = 'Not permitted at this campus.';
+
+let s19 = 0;
+async function appliedAt(branchId, name) {
+  s19 += 1;
+  const { rows } = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone, stage)
+     VALUES ($1, $2, $3, $4, 'Meera Sharma', '+919876500000', 'applied')
+     RETURNING id`,
+    [id.tenant, branchId, `ADM-S19-${s19}`, name],
+  );
+  return rows[0].id;
+}
+
+/** Another school, with an application and a class of its own. */
+let elsewhere;
+async function anotherSchool() {
+  if (elsewhere) return elsewhere;
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('s19-adm-school', 'S19 School') RETURNING id",
+  );
+  const tenant = t.rows[0].id;
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenant],
+  );
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 1', 1) RETURNING id`,
+    [tenant, b.rows[0].id],
+  );
+  const a = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone, stage)
+     VALUES ($1, $2, 'ADM-S19-THEIRS', 'Theirs', 'Their Parent', '+919000000019', 'applied')
+     RETURNING id`,
+    [tenant, b.rows[0].id],
+  );
+  elsewhere = { branch: b.rows[0].id, class: c.rows[0].id, application: a.rows[0].id };
+  return elsewhere;
+}
+
+const stageAudits = async (applicationId) =>
+  (
+    await owner.query(
+      `SELECT count(*)::int AS n FROM audit_event
+        WHERE action = 'admission.stage_changed' AND entity_id = $1`,
+      [applicationId],
+    )
+  ).rows[0].n;
+
+test('a campus registrar cannot open another campus’s application, another school’s, or nobody’s', async () => {
+  const main = await appliedAt(id.branch, 'Main Applicant');
+  const theirs = await anotherSchool();
+
+  const refused = refusal(await get(`admissions/${main}`, 'eastregistrar'));
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, APPLICATION_REFUSED);
+  assert.deepEqual(refusal(await get(`admissions/${theirs.application}`, 'eastregistrar')), refused);
+  assert.deepEqual(refusal(await get(`admissions/${randomUUID()}`, 'eastregistrar')), refused);
+});
+
+test('a campus registrar opens their own campus’s, and a school-wide one opens any', async () => {
+  const east = await appliedAt(id.east, 'East Applicant');
+  const main = await appliedAt(id.branch, 'Main Applicant Two');
+  assert.equal((await get(`admissions/${east}`, 'eastregistrar')).status, 200);
+  assert.equal((await get(`admissions/${east}`, 'registrar')).status, 200);
+  assert.equal((await get(`admissions/${main}`, 'registrar')).status, 200);
+  // Works at main through a grant narrowed to their own sections: the list's
+  // rule is where somebody works, so the application is theirs to open.
+  assert.equal((await get(`admissions/${main}`, 'tutor')).status, 200);
+  assert.equal((await get(`admissions/${east}`, 'tutor')).status, 403);
+});
+
+test('a campus registrar cannot move another campus’s application, and nothing is written', async () => {
+  const main = await appliedAt(id.branch, 'Main Mover');
+  const theirs = await anotherSchool();
+  const move = (applicationId, stage = 'assessment') =>
+    post(`admissions/${applicationId}/stage`, 'eastregistrar', { stage });
+
+  const refused = refusal(await move(main));
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, APPLICATION_REFUSED);
+  assert.deepEqual(refusal(await move(theirs.application)), refused);
+  assert.deepEqual(refusal(await move(randomUUID())), refused);
+  // Refused before the pipeline is asked: a move it forbids gets the same
+  // answer, not a 409 that describes the application.
+  assert.deepEqual(refusal(await move(main, 'enrolled')), refused);
+
+  for (const [whose, applicationId] of [
+    ['ours', main],
+    ['theirs', theirs.application],
+  ]) {
+    const { rows } = await owner.query('SELECT stage FROM admission_application WHERE id = $1', [
+      applicationId,
+    ]);
+    assert.equal(rows[0].stage, 'applied', `${whose} moved`);
+    assert.equal(await stageAudits(applicationId), 0, `${whose} audited`);
+  }
+  const events = await owner.query(
+    'SELECT count(*)::int AS n FROM admission_stage_event WHERE application_id = $1',
+    [main],
+  );
+  assert.equal(events.rows[0].n, 1, 'only the creation row');
+});
+
+test('a campus registrar moves their own campus’s application, and a school-wide one moves any', async () => {
+  const east = await appliedAt(id.east, 'East Mover');
+  const eastToo = await appliedAt(id.east, 'East Mover Two');
+  const moved = await post(`admissions/${east}/stage`, 'eastregistrar', { stage: 'assessment' });
+  assert.equal(moved.status, 201, JSON.stringify(moved.body));
+  const anywhere = await post(`admissions/${eastToo}/stage`, 'registrar', { stage: 'assessment' });
+  assert.equal(anywhere.status, 201, JSON.stringify(anywhere.body));
+});
+
+const intake = (name, over) => ({
+  fullName: name,
+  guardianName: 'Ravi Menon',
+  guardianPhone: '+919811100019',
+  ...over,
+});
+
+async function nothingFiled(name) {
+  const written = await owner.query(
+    'SELECT count(*)::int AS n FROM admission_application WHERE full_name = $1',
+    [name],
+  );
+  assert.equal(written.rows[0].n, 0, 'an application was written');
+  const audited = await owner.query(
+    `SELECT count(*)::int AS n FROM audit_event
+      WHERE action = 'admission.created' AND after->>'fullName' = $1`,
+    [name],
+  );
+  assert.equal(audited.rows[0].n, 0, 'an audit row was written');
+}
+
+test('a campus registrar cannot file an application at another campus, or for its class', async () => {
+  const theirs = await anotherSchool();
+  const name = 'Filed Elsewhere';
+  const file = async (over) => refusal(await post('admissions', 'eastregistrar', intake(name, over)));
+
+  const refused = await file({ branchId: id.branch });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, CAMPUS_REFUSED);
+
+  for (const over of [
+    // Their own campus, but a class at somebody else's.
+    { branchId: id.east, seekingClassId: id.class },
+    // Another school's campus and class, and ids that name nothing.
+    { branchId: theirs.branch },
+    { branchId: id.east, seekingClassId: theirs.class },
+    { branchId: randomUUID() },
+    { branchId: id.east, seekingClassId: randomUUID() },
+  ]) {
+    assert.deepEqual(await file(over), refused, JSON.stringify(over));
+  }
+  await nothingFiled(name);
+});
+
+test('a school-wide registrar is refused only a campus or class that names nothing here', async () => {
+  const theirs = await anotherSchool();
+  const name = 'Filed Nowhere';
+  for (const over of [
+    { branchId: theirs.branch },
+    { branchId: randomUUID() },
+    { branchId: id.east, seekingClassId: theirs.class },
+    { branchId: id.east, seekingClassId: randomUUID() },
+  ]) {
+    const refused = refusal(await post('admissions', 'registrar', intake(name, over)));
+    assert.equal(refused.status, 403, JSON.stringify(over));
+    assert.equal(refused.body.message, CAMPUS_REFUSED);
+  }
+  await nothingFiled(name);
+});
+
+test('a campus registrar files at their own campus, and a school-wide one at any', async () => {
+  const own = await post(
+    'admissions',
+    'eastregistrar',
+    intake('Filed East', { branchId: id.east, seekingClassId: id.eastClass }),
+  );
+  assert.equal(own.status, 201, JSON.stringify(own.body));
+  const anywhere = await post(
+    'admissions',
+    'registrar',
+    intake('Filed Anywhere', { branchId: id.east, seekingClassId: id.eastClass }),
+  );
+  assert.equal(anywhere.status, 201, JSON.stringify(anywhere.body));
 });
