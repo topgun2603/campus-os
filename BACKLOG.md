@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 73 items, 172 engineer-days
+Weeks 0-4 - 77 items, 176 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -41,6 +41,7 @@ Weeks 0-4 - 73 items, 172 engineer-days
 | `S1-INF-07` | INF | 1 | The database instance class ap-south-1 actually offers | S1-INF-02 |
 | `S1-INF-08` | INF | 2 | A container image that exists: Dockerfile, ECR push, one task that runs | S1-INF-02, S1-INF-04 |
 | `S1-INF-09` | INF | 1 | TLS to RDS, and the task that actually ran | S1-INF-08 |
+| `S1-INF-10` | INF | 0.5 | Dev infrastructure says what it is: no proxy to trust, and the real cost | S1-INF-02 |
 | `S1-DAT-01` | DAT | 3 | Core schema: tenant, branch, user, role, role_grant | S1-DAT-07 |
 | `S1-DAT-02` | DAT | 3 | Student, class, section, guardian schema with field-level ACL columns | S1-DAT-01 |
 | `S1-DAT-03` | DAT | 4 | Row-Level Security policies and per-request tenant context | S1-DAT-01 |
@@ -104,7 +105,10 @@ Weeks 0-4 - 73 items, 172 engineer-days
 | `S1-WEB-32` | WEB | 1 | A colour and a size on one element, both kept | S1-WEB-29 |
 | `S1-WEB-33` | WEB | 1 | Behind the sign-in card, a place rather than a colour | S1-WEB-31 |
 | `S1-WEB-34` | WEB | 2 | The four screens the merge kept as they were, onto the design system | S1-WEB-30, S1-WEB-23 |
+| `S1-WEB-35` | WEB | 0.5 | The top bar at phone width: campus and year without the squeeze | S1-WEB-30 |
 | `S1-API-19` | API | 1 | Permission declarations no school can satisfy | S1-API-05 |
+| `S1-API-20` | API | 2 | Uploads that outlive the server they were sent to | S1-INF-06 |
+| `S1-API-21` | API | 1 | A remark has its own write: clearing it deletes it, and saving one records no mark | S1-API-17, S1-WEB-26 |
 
 ## Slice 2 - Money & records
 

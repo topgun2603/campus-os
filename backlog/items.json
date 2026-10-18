@@ -172,7 +172,7 @@
       "deps": [
         "S1-INF-02"
       ],
-      "notes": "The half S1-INF-02 deliberately left out, and it is left out for cost rather than for difficulty: about $95 a month in ap-south-1, most of it the NAT Gateway and the load balancer. It is needed the first time a real school has data in this system and not an hour before. Keep it a separate account from development, so that a mistake in one cannot bill or break the other."
+      "notes": "The half S1-INF-02 deliberately left out, and it is left out for cost rather than for difficulty: about $125 a month in ap-south-1 as built (the $95 first quoted left out public IPv4, load balancer usage and database storage), most of it the NAT Gateway and the load balancer. It is needed the first time a real school has data in this system and not an hour before. Keep it a separate account from development, so that a mistake in one cannot bill or break the other."
     },
     {
       "id": "S1-INF-07",
@@ -207,6 +207,17 @@
         "S1-INF-08"
       ],
       "notes": "S1-INF-08 said it would start one task by hand to prove the chain end to end. It was merged before that happened, and when it did happen the chain did not work. This item is the difference, and it exists rather than being a quiet amendment because the registry now says S1-INF-08 shipped and the honest record is that its own acceptance was not met. The migration task reached Postgres and was refused: no pg_hba.conf entry for host ..., no encryption. RDS requires TLS and the connection string in Secrets Manager has no sslmode, so both the API and the migrator were offering a plaintext connection. Invisible locally because the Postgres in compose.yaml accepts plaintext happily - a difference between development and production that only the first real connection could find. The fix is sslmode=verify-full in the URL, which both consumers read, and it is written out rather than sslmode=require for a reason worth recording: pg 8.23 currently treats require as an alias for verify-full and prints a warning saying that in pg 9 it will adopt libpq semantics and stop verifying anything. A connection string that silently downgrades from authenticated to merely encrypted on a dependency bump is exactly the kind of change nobody reviews. No CA bundle is shipped: RDS certificates chain to Amazon Root CA 1, which Node already trusts, so there is nothing to rotate. Also here: the migrate_command output interpolates a space into the awsvpcConfiguration shorthand and the AWS CLI will not parse it, and CI could not assume the OIDC role on its first attempt a minute after the role was created - to be re-tested and fixed if it is not simply IAM propagation. Done means a migration task and an API task have both run against the real account, and the CloudWatch log line proving it is in the pull request."
+    },
+    {
+      "id": "S1-INF-10",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "Dev infrastructure says what it is: no proxy to trust, and the real cost",
+      "deps": [
+        "S1-INF-02"
+      ],
+      "notes": "Found while writing S1-INF-06. infra/dev/ecs.tf sets TRUST_PROXY_HOPS=1 with a comment describing a load balancer that dev does not have; if a dev task were ever reachable, any caller could write an arbitrary address into the audit trail through X-Forwarded-For. It should be 0 in dev. Also: dev's cost notes leave out the public IPv4 charge on running tasks and count one secret where there are two, and database.tf's header names db.t4g.micro where the variable is db.t3.micro."
     },
     {
       "id": "S1-DAT-01",
@@ -955,6 +966,17 @@
       "notes": "Merging main into the owner's working branch had two versions of the students, admissions, attendance and dashboard screens to choose between. Main's were converted to the design system's utilities by S1-WEB-30; the branch's carried the features - the student form, the import, photographs, the enrol and counter-application forms, the link between an application and the child it became, the register's notes. The features were kept, so those four screens still draw from their own stylesheets (students.css, admissions.css, dash.css, and the shared components.css) rather than from the utilities every other screen now uses. They look right today, because the stylesheets read the same tokens - but a change to the design system reaches them only where a token does, and the admissions screen test asserts the branch's class names rather than S1-WEB-30's data-part hooks. Done when the four screens use src/ui and utilities, those stylesheets are deleted, the admissions test asserts S1-WEB-30's hooks, and screenshots at 1600 and 390 in both themes match what is there now. Behaviour does not change: this is the conversion S1-WEB-30 did for main, done again on the screens that have the features."
     },
     {
+      "id": "S1-WEB-35",
+      "slice": 1,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The top bar at phone width: campus and year without the squeeze",
+      "deps": [
+        "S1-WEB-30"
+      ],
+      "notes": "Seen in every 390px screenshot since S1-WEB-30. The shell's top bar fits the campus picker, the year picker, the theme switch, the language select and the avatar into one row, and at phone width the two pickers are cramped to the point of truncating. No sideways scroll - the guard holds - but it reads as squeezed. Done when at 390 the pickers collapse into one control or a second row, nothing truncates mid-word, and the desktop bar is unchanged."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
@@ -1195,6 +1217,29 @@
         "S1-API-05"
       ],
       "notes": "Two defects of one kind, found by a test written for the first and then pointed at the second. A route declares the module and level it needs, both as strings, and neither is checked against anything: the guard asks role_permission, so a declaration nobody can satisfy denies everybody and says only 'Not permitted.' The endpoint is unreachable and nothing fails. First, S2-WEB-06 shipped GET /v1/support-sessions behind governance_audit, which is not one of the ten modules the matrix defines - the one endpoint a school reads to see when the platform was in their data, reachable by nobody. Second, and worse because it is older, four routes require roles_audit at A and no preset role holds A on roles_audit; the principal holds W. So out of the box no school can edit its own roles, set up SMS, or export - and the roles one is a deadlock, because granting A would itself need A. The matrix is transcribed from the handoff and is the authority, so the endpoints are what is wrong: editing roles and registering a DLT sender are writes, and W is the level a principal has. The fix is four levels and a module name; the value is the two guard tests that read every declaration in the source and refuse one the shipped matrix cannot satisfy."
+    },
+    {
+      "id": "S1-API-20",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Uploads that outlive the server they were sent to",
+      "deps": [
+        "S1-INF-06"
+      ],
+      "notes": "Found while writing the production network. StorageService writes every upload - student photographs today, documents next - to a directory on the API's own disk (STORAGE_DIR). On a developer's machine that is a folder; on Fargate it is a disk that is thrown away whenever a task is replaced, which is every deploy. A school would upload its photographs on Monday and lose them on Tuesday's release. UPLOADS_BUCKET is already handed to the task by both Terraform roots and nothing reads it. Done when the service writes to that bucket whenever it is set and to disk only when it is not, so local development needs no AWS; reads stream back through the API rather than via public URLs, because a child's photograph is not something to leave at a guessable address; the key carries the tenant so a bucket listing is still partitioned by school; and a test proves a write survives the process that made it. Until this lands, production must not take a school that uploads files."
+    },
+    {
+      "id": "S1-API-21",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "A remark has its own write: clearing it deletes it, and saving one records no mark",
+      "deps": [
+        "S1-API-17",
+        "S1-WEB-26"
+      ],
+      "notes": "Found while building S1-WEB-26. Remarks travel through the register's batch endpoint, so two things are wrong. Saving a remark also records a mark with whatever the child's state is on screen, so 'Taken today for N' counts a child whose only change was a note. And a blank remark means 'leave it alone', which is right for a queued offline register replaying over a newer note but leaves no way at all to delete one - the screen now has to say 'the saved remark stays'. Done when there is a remark endpoint of its own (PUT to set, DELETE to clear, both audited, both scoped to the tenant and the teacher's class), the batch endpoint keeps its current meaning for offline replay, the register's RemarkCell uses the new one, and clearing a box actually clears the remark."
     },
     {
       "id": "S2-API-01",
