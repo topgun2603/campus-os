@@ -921,6 +921,17 @@
       "notes": "S1-WEB-04 made signing in work and stopped there: a centred white card with three stacked fields, two dead SSO buttons and a language select, on a flat grey page. It is the first screen anybody meets and the only one they meet before anybody has explained anything to them, and it currently says nothing about what this is or who it belongs to. This redesigns it on the shadcn layer and S1-WEB-28's tokens. Everything S1-WEB-04 decided stays decided, because each was for a reason: the tenant slug is asked for rather than read from the hostname (one address in development, a subdomain per school in production, and a field that works in only one breaks silently in the other); both ways in stay, because a school has staff with an email and many more without; every message says what to do rather than what went wrong; and the language switch stays on this screen, because somebody who cannot read the page cannot find a setting inside it. The school's accent applies here too - this is the screen where a school should first recognise itself. All five screen states still apply, and the error path is the one that matters most: a wrong password, an unreachable API and an unknown school are three different sentences."
     },
     {
+      "id": "S1-WEB-32",
+      "slice": 1,
+      "area": "WEB",
+      "days": 1,
+      "title": "A colour and a size on one element, both kept",
+      "deps": [
+        "S1-WEB-29"
+      ],
+      "notes": "cn() wraps tailwind-merge, which removes a class when a later one conflicts with it. It decides what conflicts by a class's group, and it knows Tailwind's default type sizes - text-sm, text-lg - but not ours. text-body, text-meta, text-label, text-card-title, text-row-title, text-metric and text-page-title come from the @theme block in theme.css, so tailwind-merge files them under text colour, and an element carrying text-primary-foreground text-body keeps only the size. Every primary button from src/ui therefore loses its label colour and renders near 2.4:1 on its own fill, and every input loses its type size and falls back to the browser's. Found by S1-WEB-31 on the sign-in screen, which had to name the colour in its own stylesheet to get a readable button. The fix belongs in cn.ts, once, via extendTailwindMerge with the seven type steps - not as a workaround in each screen, which is what it becomes if nobody fixes the cause. Needs a test that fails when a new type step is added to theme.css without being taught to cn()."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
