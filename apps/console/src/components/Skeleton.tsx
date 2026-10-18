@@ -117,13 +117,28 @@ export function SkeletonCards({ count = 8 }: { count?: number }) {
   );
 }
 
-/** The loading state of a KPI. Label, metric, note - in their final places. */
+/**
+ * The loading state of a StatTile. Icon, metric, label, note - in their places.
+ *
+ * Mirrors `ui/stat.tsx` rather than the card this used to stand in for: the
+ * tile leads with a tinted icon square, so a skeleton without one lets the
+ * whole row of numbers shift sideways the moment the data lands, which is the
+ * exact thing the mirroring rule exists to prevent.
+ */
 export function SkeletonKpi() {
   return (
-    <div className="kpi kpi--skeleton" aria-hidden="true">
-      <Skeleton width="45%" height={10} />
-      <Skeleton width="35%" height={26} />
-      <Skeleton width="60%" height={11} />
+    <div
+      className="kpi--skeleton flex flex-col gap-3 rounded-card border border-border bg-card p-4 shadow-card"
+      aria-hidden="true"
+    >
+      <div className="flex items-start gap-3">
+        <span className="size-10 shrink-0 rounded-inner bg-muted" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Skeleton width="45%" height={26} />
+          <Skeleton width="35%" height={13} />
+          <Skeleton width="60%" height={11} />
+        </span>
+      </div>
     </div>
   );
 }

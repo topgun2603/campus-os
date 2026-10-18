@@ -217,8 +217,13 @@ test('a skeleton is the shape of the thing that is coming', () => {
   assert.match(row, /class="row-mark"/);
   assert.match(row, /class="row-text"/);
 
+  // The KPI skeleton now stands in for `ui/stat.tsx`, so it mirrors the tile:
+  // the card's own frame and the tinted icon square the number sits beside.
+  // Without the square the whole row of numbers shifts sideways on landing.
   const kpi = render(SkeletonKpi, null);
-  assert.match(kpi, /class="kpi kpi--skeleton"/);
+  assert.match(kpi, /kpi--skeleton/);
+  assert.match(kpi, /rounded-card/);
+  assert.match(kpi, /size-10/);
 });
 
 test('a skeleton is not clickable and not read aloud', () => {

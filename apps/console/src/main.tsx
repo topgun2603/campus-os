@@ -33,7 +33,6 @@ import './components/components.css';
 import './gallery.css';
 import './students/students.css';
 import './app/routes.css';
-import './dash/dash.css';
 import './approvals/queue.css';
 import './fees/fees.css';
 import './platform/ops.css';
