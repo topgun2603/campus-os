@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 79 items, 177 engineer-days
+Weeks 0-4 - 83 items, 179 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -42,6 +42,7 @@ Weeks 0-4 - 79 items, 177 engineer-days
 | `S1-INF-08` | INF | 2 | A container image that exists: Dockerfile, ECR push, one task that runs | S1-INF-02, S1-INF-04 |
 | `S1-INF-09` | INF | 1 | TLS to RDS, and the task that actually ran | S1-INF-08 |
 | `S1-INF-10` | INF | 0.5 | Dev infrastructure says what it is: no proxy to trust, and the real cost | S1-INF-02 |
+| `S1-INF-11` | INF | 0.5 | The deploy from main can sign in to AWS **(parked: Needs the owner's access to the dev AWS account (415400464575): the fix is in the account, not in this repository.)** | S1-INF-08 |
 | `S1-DAT-01` | DAT | 3 | Core schema: tenant, branch, user, role, role_grant | S1-DAT-07 |
 | `S1-DAT-02` | DAT | 3 | Student, class, section, guardian schema with field-level ACL columns | S1-DAT-01 |
 | `S1-DAT-03` | DAT | 4 | Row-Level Security policies and per-request tenant context | S1-DAT-01 |
@@ -108,13 +109,16 @@ Weeks 0-4 - 79 items, 177 engineer-days
 | `S1-WEB-35` | WEB | 0.5 | The top bar at phone width: campus and year without the squeeze | S1-WEB-30 |
 | `S1-WEB-36` | WEB | 0.5 | The class merger knows the radius sizes too | S1-WEB-32 |
 | `S1-WEB-37` | WEB | 0.5 | components.css as main had it: the indigo button and the type steps | S1-WEB-30 |
+| `S1-WEB-38` | WEB | 0.5 | Submitting the register does not rebuild every remark box | S1-API-21 |
 | `S1-API-19` | API | 1 | Permission declarations no school can satisfy | S1-API-05 |
 | `S1-API-20` | API | 2 | Uploads that outlive the server they were sent to | S1-INF-06 |
 | `S1-API-21` | API | 1 | A remark has its own write: clearing it deletes it, and saving one records no mark | S1-API-17, S1-WEB-26 |
+| `S1-API-22` | API | 0.5 | The cross-school photograph test proves what it says | S1-API-20 |
+| `S1-API-23` | API | 0.5 | A refused remark is audited like a refused register | S1-API-21 |
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 49 items, 127 engineer-days
+Weeks 4-9 - 50 items, 127.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -156,6 +160,7 @@ Weeks 4-9 - 49 items, 127 engineer-days
 | `S2-OPS-02` | OPS | 4 | Temporal workflow: settlement cycle with reconciliation | S2-PAY-03 |
 | `S2-OPS-03` | OPS | 3 | DLT template registration and SMS provider integration | - |
 | `S2-API-10` | API | 1 | Enrolling: the application becomes a student, in one transaction | S2-API-02, S1-API-14 |
+| `S2-API-12` | API | 0.5 | The payments tests pass under load, not only alone | S2-API-01 |
 | `S2-WEB-01` | WEB | 4 | Finance screen: collection donut, default risk, settlements | S2-API-01, S1-WEB-03 |
 | `S2-WEB-02` | WEB | 3 | Admissions pipeline: stage filter, advance applicant | S2-API-02, S1-WEB-03 |
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
@@ -172,7 +177,7 @@ Weeks 4-9 - 49 items, 127 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 25 items, 105 engineer-days
+Weeks 9-15 - 26 items, 107 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -196,6 +201,7 @@ Weeks 9-15 - 25 items, 105 engineer-days
 | `S3-API-02` | API | 5 | Exams and grading endpoints with HOD sign-off gate | S3-DAT-02 |
 | `S3-API-03` | API | 4 | LMS endpoints, video upload and signed playback URLs | S3-DAT-03 |
 | `S3-API-04` | API | 4 | Chat gateway over Socket.IO with quiet hours and persistence | S3-DAT-04 |
+| `S3-API-05` | API | 2 | Files served as streams, so a video is not read into memory whole | S1-API-20, S3-API-03 |
 | `S3-WEB-01` | WEB | 4 | Timetable grid, gaps, substitute ranking, re-solve | S3-API-01, S1-WEB-03 |
 | `S3-WEB-02` | WEB | 5 | AI Exam Studio: five-step wizard, lock and swap items | S3-API-02, S1-WEB-03 |
 | `S3-WEB-03` | WEB | 4 | Smart LMS library tabs and classroom channel | S3-API-03, S3-API-04, S1-WEB-03 |
