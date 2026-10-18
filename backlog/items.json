@@ -875,6 +875,17 @@
       "notes": "The empty state has claimed an Add student button and an Import from a spreadsheet button since S1-WEB-02, and neither was wired to anything - two buttons that did nothing on the first screen a new school sees. This is the item that makes them real. The import is a dialog: choose a CSV, have its columns matched to fields by their headings, see every row validated by the server before anything is written, and commit. What is worth the item is the preview, which is a server dry run rather than a browser guess, so the count it promises is the count that lands. And the empty state itself is drawn rather than stated - a school signing in for the first time is looking at a screen that is empty because they have not started, which is indistinguishable from empty because it broke, and the difference between those two is whether they ring the office or the helpdesk."
     },
     {
+      "id": "S1-WEB-28",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "The console, raised to something a school would pay for",
+      "deps": [
+        "S1-WEB-25"
+      ],
+      "notes": "S1-WEB-25 replaced twenty-year-old components with Radix and Tailwind and stopped there, which was the right size for one item: it made the console current, not distinctive. This is the pass that makes it feel like software a school chose rather than software it was given. It is a change to tokens.json and theme.css and almost nothing else - elevation that reads as depth instead of a border, a type scale with real contrast between a page title and a field label, spacing with a rhythm, surfaces that separate by light rather than by line, and motion that acknowledges a press. The constraint is the same one that governs the whole design system and it is what keeps this from being a reskin: no literal values. Every change lands in tokens.json, because tokens.json generates the Flutter ThemeExtension and a colour that exists only in CSS is a colour the three mobile apps will never have. A component that needs a tone the system has not named gets the tone added to tokens.json first. The existing token names keep their meaning so nothing downstream breaks - what changes is their values, plus any genuinely new name the refresh needs. tokens-exist.test.mjs already fails the build on a name that was never declared; the accent contrast check already holds 4.5:1 where text sits on colour, and it must still hold for every one of the six palettes afterwards. Dark mode is not an afterthought here: it is half the tokens and the half people work in after four o'clock."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
