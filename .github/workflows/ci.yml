@@ -211,11 +211,27 @@ jobs:
       # subnet is free, whether an instance class exists in ap-south-1, whether
       # a bucket name is taken. That is `terraform plan`, and plan needs
       # credentials - which arrive with OIDC rather than as a stored key.
+      #
+      # Every root under infra/, found rather than listed. This step named
+      # infra/dev alone until infra/production arrived, and a root that CI
+      # does not know about is one that can rot unnoticed.
+      #
+      # A root with a tests/ directory also runs `terraform test`. Those tests
+      # plan against mock providers, so they are as free and credential-free
+      # as validate - and they check what validate cannot: that the
+      # conditionals and for_each maps produce the shape the root promises.
       - name: Valid
-        working-directory: infra/dev
         run: |
-          terraform init -backend=false -input=false
-          terraform validate
+          for root in infra/*/; do
+            [ -f "$root/versions.tf" ] || continue
+            echo "::group::$root"
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
+            if [ -d "$root/tests" ]; then
+              terraform -chdir="$root" test
+            fi
+            echo "::endgroup::"
+          done
 
   # ---------------------------------------------------------------- the image
   #
