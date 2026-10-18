@@ -412,7 +412,9 @@ export function Document({
   t: Strings;
 }) {
   const [html, setHtml] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The status the document was refused with, or 0 for one that never
+  // reached the server; null while there is no failure.
+  const [failed, setFailed] = useState<number | null>(null);
 
   useEffect(() => {
     if (!certificate) {
@@ -421,14 +423,14 @@ export function Document({
     }
     let live = true;
     setHtml(null);
-    setFailed(false);
+    setFailed(null);
     source
       .document(certificate.id)
       .then((text) => {
         if (live) setHtml(text);
       })
-      .catch(() => {
-        if (live) setFailed(true);
+      .catch((error: unknown) => {
+        if (live) setFailed(error instanceof CertificateError ? error.status : 0);
       });
     return () => {
       live = false;
@@ -450,8 +452,10 @@ export function Document({
         {certificate.cancelled ? <Pill tone="highRisk">{t.certificates.cancelled}</Pill> : null}
       </header>
 
-      {failed ? (
-        <p className="ais-type-body">{t.certificates.documentFailed}</p>
+      {failed !== null ? (
+        <p className="ais-type-body" role="status">
+          {documentFailureWords(failed, t)}
+        </p>
       ) : html === null ? (
         <Skeleton height={220} />
       ) : (
@@ -545,7 +549,7 @@ function RegisterRow({
             </label>
             {refused !== null ? (
               <p className="cert-refused ais-type-meta" role="status">
-                {refused === 409 ? t.certificates.alreadyCancelled : t.certificates.cancelFailed}
+                {cancelRefusalWords(refused, t)}
               </p>
             ) : null}
             <div className="cert-buttons">
@@ -589,6 +593,29 @@ export function refusalWords(status: number, t: Strings): string {
   if (status === 404) return t.certificates.noSuchStudent;
   if (status === 403) return t.certificates.cannotIssue;
   return t.certificates.issueFailed;
+}
+
+/**
+ * Why a cancellation was refused, in words.
+ *
+ * A 403 is not a fault and is not worth a retry: the role reads the
+ * register only, or the certificate is about a child outside the sections
+ * it covers. The API answers both with the same status, so the sentence
+ * names both rather than guessing which.
+ */
+export function cancelRefusalWords(status: number, t: Strings): string {
+  if (status === 409) return t.certificates.alreadyCancelled;
+  if (status === 403) return t.certificates.cannotCancel;
+  return t.certificates.cancelFailed;
+}
+
+/**
+ * Why the document could not be shown. A 403 is reach - the register lists
+ * only what this role reaches, so it means the reach changed under an open
+ * screen - and says so instead of offering a fault to retry.
+ */
+export function documentFailureWords(status: number, t: Strings): string {
+  return status === 403 ? t.certificates.documentNotAllowed : t.certificates.documentFailed;
 }
 
 export function registerStatus({

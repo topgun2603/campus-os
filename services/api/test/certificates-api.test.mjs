@@ -56,7 +56,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['clerk', 'reader']) {
+  for (const who of ['clerk', 'reader', 'sectionclerk', 'parent']) {
     token[who] = await signIn(`${who.toLowerCase()}@cert.example`);
   }
 });
@@ -158,7 +158,48 @@ async function buildSchool() {
     await auth.setPassword(id.tenant, rows[0].id, PASSWORD);
     return rows[0].id;
   };
-  const people = { clerk: await user('clerk'), reader: await user('reader') };
+  const people = {
+    clerk: await user('clerk'),
+    reader: await user('reader'),
+    // Class teacher of section A, allowed to write records - so the only
+    // thing that can stop them issuing for section B is reach.
+    sectionclerk: await user('sectionclerk'),
+    // Diya's mother, with read on records through her own children only.
+    parent: await user('parent'),
+  };
+
+  // Two sections of one class, and a child in each. Aarav, above, is in
+  // neither: reached by the school-wide roles and by no section grant.
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id`,
+    [id.tenant, id.branch],
+  );
+  id.section = {};
+  for (const [letter, teacher] of [
+    ['A', people.sectionclerk],
+    ['B', null],
+  ]) {
+    const sec = await owner.query(
+      'INSERT INTO section (tenant_id, class_id, name, class_teacher_id) VALUES ($1, $2, $3, $4) RETURNING id',
+      [id.tenant, c.rows[0].id, letter, teacher],
+    );
+    id.section[letter] = sec.rows[0].id;
+  }
+  const pupil = async (admissionNo, name, sectionId) => {
+    const { rows } = await owner.query(
+      `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id, status)
+       VALUES ($1, $2, $3, $4, $5, 'enrolled') RETURNING id`,
+      [id.tenant, id.branch, admissionNo, name, sectionId],
+    );
+    return rows[0].id;
+  };
+  id.asha = await pupil('ADM-81', 'Asha Menon', id.section.A);
+  id.diya = await pupil('ADM-82', 'Diya Nair', id.section.B);
+  await owner.query(
+    "INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship) VALUES ($1, $2, $3, 'Mother')",
+    [id.tenant, id.diya, people.parent],
+  );
 
   const role = async (key) => {
     const { rows } = await owner.query(
@@ -167,7 +208,12 @@ async function buildSchool() {
     );
     return rows[0].id;
   };
-  const roles = { clerk: await role('clerk'), reader: await role('reader') };
+  const roles = {
+    clerk: await role('clerk'),
+    reader: await role('reader'),
+    form_tutor: await role('form_tutor'),
+    parent: await role('parent'),
+  };
 
   const cell = (roleId, level) =>
     owner.query(
@@ -176,14 +222,59 @@ async function buildSchool() {
     );
   await cell(roles.clerk, 'W');
   await cell(roles.reader, 'R');
+  await cell(roles.form_tutor, 'W');
+  await cell(roles.parent, 'R');
 
-  const grant = (userId, roleId) =>
+  const grant = (userId, roleId, branchId = null, scope = null) =>
     owner.query(
-      'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)',
-      [id.tenant, userId, roleId],
+      'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, $5)',
+      [id.tenant, userId, roleId, branchId, scope],
     );
   await grant(people.clerk, roles.clerk);
   await grant(people.reader, roles.reader);
+  await grant(people.sectionclerk, roles.form_tutor, id.branch, { own_sections: true });
+  await grant(people.parent, roles.parent, null, { own_children: true });
+
+  await buildRival();
+}
+
+/**
+ * A second school with one certificate of its own, so the cross-school
+ * tests have a real id to ask about rather than passing on one that names
+ * nothing anywhere.
+ */
+async function buildRival() {
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('cert-rival', 'Rival School') RETURNING id",
+  );
+  const tenant = t.rows[0].id;
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenant],
+  );
+  const branch = b.rows[0].id;
+  const s = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status)
+     VALUES ($1, $2, 'RIV-1', 'Rival Child', 'enrolled') RETURNING id`,
+    [tenant, branch],
+  );
+  id.rivalStudent = s.rows[0].id;
+  const ty = await owner.query(
+    `INSERT INTO certificate_type (tenant_id, key, name, code)
+     VALUES ($1, 'transfer', 'Transfer Certificate', 'TC') RETURNING id`,
+    [tenant],
+  );
+  const se = await owner.query(
+    `INSERT INTO certificate_series (tenant_id, branch_id, type_id, period, prefix)
+     VALUES ($1, $2, $3, '2026-27', 'RIV') RETURNING id`,
+    [tenant, branch, ty.rows[0].id],
+  );
+  const cert = await owner.query(
+    `INSERT INTO certificate (tenant_id, branch_id, type_id, series_id, student_id, serial, number)
+     VALUES ($1, $2, $3, $4, $5, 1, 'RIV/TC/2026-27/0001') RETURNING id`,
+    [tenant, branch, ty.rows[0].id, se.rows[0].id, id.rivalStudent],
+  );
+  id.rivalCertificate = cert.rows[0].id;
 }
 
 const issue = (over = {}) =>
@@ -250,12 +341,13 @@ test('a failed issue does not burn a number', async () => {
   /*
    * The number is allocated inside the same transaction that writes the
    * row, so a failure returns it. Here the failure is a student that does
-   * not exist, which is refused before the allocation - and then the next
-   * real issue takes the number that was next all along.
+   * not exist, which is refused before the allocation - by the guard since
+   * S2-API-13, as out of reach, rather than by the service as a 404 - and
+   * then the next real issue takes the number that was next all along.
    */
   const before = await issue();
   const failed = await issue({ studentId: randomUUID() });
-  assert.equal(failed.status, 404);
+  assert.equal(failed.status, 403);
 
   const after = await issue();
   assert.equal(after.body.serial, before.body.serial + 1);
@@ -384,4 +476,187 @@ test('issuing needs write; reading the register needs only read', async () => {
 test('no token reaches none of it', async () => {
   assert.equal((await get('certificates', null)).status, 401);
   assert.equal((await get(`certificates/${id.first}/document`, null)).status, 401);
+});
+
+// ------------------------------------------------------------------ reach
+
+/*
+ * S2-API-13. A certificate states facts about a child, so it is reached as
+ * the child is: a class teacher who may write records issues, cancels and
+ * reads the certificates of their own sections, and nobody else's. Out of
+ * reach is the guard's 403, word for word the same for a child in another
+ * section, a child at another school and an id that names nobody.
+ */
+
+const refusal = (response) => ({ status: response.status, body: response.body });
+const auditCount = async (action) =>
+  (
+    await owner.query('SELECT count(*)::int AS n FROM audit_event WHERE action = $1', [action])
+  ).rows[0].n;
+const certificatesOf = async (studentId) =>
+  (
+    await owner.query('SELECT count(*)::int AS n FROM certificate WHERE student_id = $1', [
+      studentId,
+    ])
+  ).rows[0].n;
+
+test('reach: the school-wide clerk issues for a child in each section', async () => {
+  const asha = await issue({ studentId: id.asha });
+  const diya = await issue({ studentId: id.diya });
+  assert.equal(asha.status, 201, asha.text);
+  assert.equal(diya.status, 201, diya.text);
+  id.ashaCert = asha.body.id;
+  id.diyaCert = diya.body.id;
+});
+
+test('a class teacher cannot issue a certificate for a child outside their sections', async () => {
+  const issuedBefore = await auditCount('certificate.issued');
+  const diyaBefore = await certificatesOf(id.diya);
+  const { body: types } = await get('certificates/types', 'reader');
+  const nextBefore = types.find((t) => t.key === 'transfer').series[0].nextNumber;
+
+  const asked = (studentId) =>
+    post('certificates', 'sectionclerk', { studentId, typeId: id.type, period: '2026-27' });
+
+  const elsewhere = refusal(await asked(id.diya));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  // Another school's child and a child who does not exist get the same
+  // answer, so the refusal cannot be used to ask who attends.
+  assert.deepEqual(refusal(await asked(id.rivalStudent)), elsewhere);
+  assert.deepEqual(refusal(await asked(randomUUID())), elsewhere);
+  // Unplaced Aarav is in nobody's section, including theirs.
+  assert.deepEqual(refusal(await asked(id.student)), elsewhere);
+
+  // Nothing written, nothing audited, no number spent.
+  assert.equal(await certificatesOf(id.diya), diyaBefore);
+  assert.equal(await auditCount('certificate.issued'), issuedBefore);
+  const { body: after } = await get('certificates/types', 'reader');
+  assert.equal(after.find((t) => t.key === 'transfer').series[0].nextNumber, nextBefore);
+});
+
+test('the same class teacher issues for their own section', async () => {
+  const { status, body } = await post('certificates', 'sectionclerk', {
+    studentId: id.asha,
+    typeId: id.type,
+    period: '2026-27',
+  });
+  assert.equal(status, 201);
+  assert.equal(body.studentId, id.asha);
+  id.ashaSecond = body.id;
+});
+
+test('a class teacher’s register lists only their own sections’ certificates', async () => {
+  const { status, body } = await get('certificates', 'sectionclerk');
+  assert.equal(status, 200);
+  assert.deepEqual([...new Set(body.map((c) => c.studentId))], [id.asha]);
+  assert.ok(body.some((c) => c.id === id.ashaCert));
+  assert.ok(!body.some((c) => c.id === id.diyaCert), 'another section’s certificate was listed');
+
+  // Naming a child is checked, not filtered to nothing: the same 403 for
+  // another section, another school and nobody at all.
+  const elsewhere = refusal(await get(`certificates?studentId=${id.diya}`, 'sectionclerk'));
+  assert.equal(elsewhere.status, 403);
+  assert.deepEqual(
+    refusal(await get(`certificates?studentId=${id.rivalStudent}`, 'sectionclerk')),
+    elsewhere,
+  );
+  assert.deepEqual(
+    refusal(await get(`certificates?studentId=${randomUUID()}`, 'sectionclerk')),
+    elsewhere,
+  );
+
+  const own = await get(`certificates?studentId=${id.asha}`, 'sectionclerk');
+  assert.equal(own.status, 200);
+  assert.ok(own.body.length >= 2);
+  assert.ok(own.body.every((c) => c.studentId === id.asha));
+});
+
+test('a parent’s register is their own child’s', async () => {
+  const { status, body } = await get('certificates', 'parent');
+  assert.equal(status, 200);
+  assert.deepEqual([...new Set(body.map((c) => c.studentId))], [id.diya]);
+  assert.equal((await get(`certificates?studentId=${id.asha}`, 'parent')).status, 403);
+});
+
+test('a class teacher cannot cancel a certificate outside their sections', async () => {
+  const cancelledBefore = await auditCount('certificate.cancelled');
+
+  const asked = (certificateId) =>
+    post(`certificates/${certificateId}/cancel`, 'sectionclerk', { reason: 'Not mine to cancel' });
+
+  const elsewhere = refusal(await asked(id.diyaCert));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await asked(id.rivalCertificate)), elsewhere);
+  assert.deepEqual(refusal(await asked(randomUUID())), elsewhere);
+
+  const { rows } = await owner.query(
+    'SELECT cancelled_at, cancelled_reason FROM certificate WHERE id = ANY($1::uuid[])',
+    [[id.diyaCert, id.rivalCertificate]],
+  );
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.cancelled_at, null);
+    assert.equal(row.cancelled_reason, null);
+  }
+  assert.equal(await auditCount('certificate.cancelled'), cancelledBefore);
+});
+
+test('the same class teacher cancels one of their own section’s', async () => {
+  const { status, body } = await post(`certificates/${id.ashaSecond}/cancel`, 'sectionclerk', {
+    reason: 'Wrong purpose',
+  });
+  assert.equal(status, 201);
+  assert.equal(body.cancelled, true);
+});
+
+test('a class teacher cannot read the document of a certificate outside their sections', async () => {
+  const diya = await get(`certificates/${id.diyaCert}/document`, 'sectionclerk');
+  assert.equal(diya.status, 403);
+  assert.ok(!diya.text.includes('Diya Nair'), 'the refusal carried the document');
+  assert.equal(diya.body.message, 'Not permitted for this student.');
+  assert.deepEqual(
+    refusal(await get(`certificates/${id.rivalCertificate}/document`, 'sectionclerk')),
+    refusal(diya),
+  );
+  assert.deepEqual(
+    refusal(await get(`certificates/${randomUUID()}/document`, 'sectionclerk')),
+    refusal(diya),
+  );
+
+  const own = await get(`certificates/${id.ashaCert}/document`, 'sectionclerk');
+  assert.equal(own.status, 200);
+  assert.match(own.text, /Asha Menon/);
+});
+
+test('a school-wide role reaches every section’s certificates, and no other school’s', async () => {
+  const { body } = await get('certificates', 'reader');
+  const listed = new Set(body.map((c) => c.id));
+  for (const certificate of [id.ashaCert, id.diyaCert, id.first]) {
+    assert.ok(listed.has(certificate), 'a certificate in the school was missing');
+  }
+  assert.ok(!listed.has(id.rivalCertificate));
+
+  assert.equal((await get(`certificates/${id.diyaCert}/document`, 'reader')).status, 200);
+  assert.equal((await get(`certificates?studentId=${id.diya}`, 'reader')).status, 200);
+
+  // Another school's certificate is out of reach for the principal too.
+  const rival = await get(`certificates/${id.rivalCertificate}/document`, 'reader');
+  assert.equal(rival.status, 403);
+  assert.ok(!rival.text.includes('Rival Child'));
+  const cancel = await post(`certificates/${id.rivalCertificate}/cancel`, 'clerk', {
+    reason: 'Not ours',
+  });
+  assert.equal(cancel.status, 403);
+
+  const diyaCancel = await post(`certificates/${id.diyaCert}/cancel`, 'clerk', {
+    reason: 'Reissued',
+  });
+  assert.equal(diyaCancel.status, 201);
+});
+
+test('a certificate id that is not a uuid is a 400, not a 500', async () => {
+  assert.equal((await get('certificates/not-a-uuid/document', 'sectionclerk')).status, 400);
+  assert.equal((await get('certificates?studentId=not-a-uuid', 'sectionclerk')).status, 400);
 });

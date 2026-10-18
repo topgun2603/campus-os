@@ -9308,7 +9308,7 @@
     },
     "/v1/certificates": {
       "get": {
-        "description": "Cancelled certificates are listed too, with their reason. They keep their numbers and are never deleted, so the paper somebody is holding still matches a row.",
+        "description": "Cancelled certificates are listed too, with their reason. They keep their numbers and are never deleted, so the paper somebody is holding still matches a row. Only the certificates of students the caller reaches are listed; naming a student outside that reach is refused.",
         "operationId": "listCertificates",
         "parameters": [
           {
@@ -9343,6 +9343,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to student records, or the named student is not one the caller reaches - the same answer for another section, another school and an id that names nobody."
           }
         },
         "security": [
@@ -9379,6 +9382,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No write access to student records, or the student is not one the caller reaches - including a student who does not exist. Nothing is allocated or written."
           },
           "422": {
             "description": "No series for that year at that campus."
@@ -9461,6 +9467,9 @@
             },
             "description": ""
           },
+          "403": {
+            "description": "No write access to student records, or the certificate is about a student the caller does not reach - the same answer as for an id that names no certificate."
+          },
           "409": {
             "description": "Already cancelled."
           }
@@ -9509,7 +9518,7 @@
             "description": ""
           },
           "403": {
-            "description": "No read access to student records."
+            "description": "No read access to student records, or the certificate is about a student the caller does not reach - the same answer as for an id that names no certificate."
           },
           "501": {
             "description": "PDF rendering is not available in this deployment."

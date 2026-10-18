@@ -437,6 +437,7 @@ export interface Strings {
     documentLabel: string;
     nothingToShow: string;
     documentFailed: string;
+    documentNotAllowed: string;
     cancelled: string;
     registerTitle: string;
     noneIssued: string;
@@ -449,6 +450,7 @@ export interface Strings {
     confirmCancel: string;
     cancel: string;
     alreadyCancelled: string;
+    cannotCancel: string;
     cancelFailed: string;
   };
   hr: {
@@ -1435,11 +1437,14 @@ const en: Strings = {
     noSeriesForYear:
       'There is no numbering series for that year at this campus. The prefix and the width are your school’s to choose.',
     noSuchStudent: 'That student could not be found.',
-    cannotIssue: 'You may read the register but not issue from it.',
+    cannotIssue:
+      'Your role cannot issue this certificate: it may only read the register, or this student is outside the sections it covers.',
     issueFailed: 'That did not reach the server.',
     documentLabel: 'The document',
     nothingToShow: 'Issue one, or open a certificate from the register, to read it here.',
     documentFailed: 'The document could not be loaded.',
+    documentNotAllowed:
+      'This certificate is about a student outside the sections your role covers, so it cannot be opened here.',
     cancelled: 'Cancelled',
     registerTitle: 'The register',
     noneIssued: 'Nothing has been issued yet.',
@@ -1452,6 +1457,8 @@ const en: Strings = {
     confirmCancel: 'Confirm cancellation',
     cancel: 'Never mind',
     alreadyCancelled: 'That certificate is already cancelled.',
+    cannotCancel:
+      'Your role cannot cancel this certificate: it may only read the register, or the student is outside the sections it covers.',
     cancelFailed: 'That did not reach the server.',
   },
   hr: {
@@ -2506,11 +2513,14 @@ const hi: Strings = {
     noSeriesForYear:
       'इस परिसर में उस वर्ष की कोई क्रमांक शृंखला नहीं है। उपसर्ग और चौड़ाई आपके स्कूल की पसंद है।',
     noSuchStudent: 'वह छात्र नहीं मिला।',
-    cannotIssue: 'आप रजिस्टर देख सकते हैं, जारी नहीं कर सकते।',
+    cannotIssue:
+      'आपकी भूमिका यह प्रमाणपत्र जारी नहीं कर सकती: वह केवल रजिस्टर देख सकती है, या यह विद्यार्थी उसके अनुभागों से बाहर है।',
     issueFailed: 'यह सर्वर तक नहीं पहुँचा।',
     documentLabel: 'दस्तावेज़',
     nothingToShow: 'कोई जारी करें, या रजिस्टर से कोई प्रमाणपत्र खोलें, तो वह यहाँ दिखेगा।',
     documentFailed: 'दस्तावेज़ लोड नहीं हो सका।',
+    documentNotAllowed:
+      'यह प्रमाणपत्र ऐसे विद्यार्थी का है जो आपकी भूमिका के अनुभागों से बाहर है, इसलिए यह यहाँ नहीं खुल सकता।',
     cancelled: 'रद्द',
     registerTitle: 'रजिस्टर',
     noneIssued: 'अभी तक कुछ जारी नहीं हुआ।',
@@ -2523,6 +2533,8 @@ const hi: Strings = {
     confirmCancel: 'रद्द करना पक्का करें',
     cancel: 'रहने दें',
     alreadyCancelled: 'यह प्रमाणपत्र पहले ही रद्द है।',
+    cannotCancel:
+      'आपकी भूमिका यह प्रमाणपत्र रद्द नहीं कर सकती: वह केवल रजिस्टर देख सकती है, या विद्यार्थी उसके अनुभागों से बाहर है।',
     cancelFailed: 'यह सर्वर तक नहीं पहुँचा।',
   },
   hr: {

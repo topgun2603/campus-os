@@ -42,6 +42,13 @@ import {
  * the child's record, and whoever may read the record is who may say what
  * it contains. Issuing is W, because issuing one consumes a number from a
  * register that can never skip and never reuse.
+ *
+ * And reached as the child is. Whoever may read records may read the
+ * records of the children their grant covers - a class teacher their own
+ * sections - so every route that names a child, or a certificate about one,
+ * declares that row, and the guard answers one 403 for a child out of reach,
+ * a child at another school and an id that names nobody. The register
+ * without a child named is the reachable children's certificates only.
  */
 @ApiTags('certificates')
 @Controller({ path: 'certificates', version: '1' })
@@ -49,7 +56,11 @@ export class CertificatesController {
   constructor(private readonly certificates: CertificatesService) {}
 
   @Get()
-  @RequirePermission({ module: 'student_records', level: 'R' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listCertificates',
@@ -57,12 +68,19 @@ export class CertificatesController {
     description:
       'Cancelled certificates are listed too, with their reason. They keep their ' +
       'numbers and are never deleted, so the paper somebody is holding still matches a ' +
-      'row.',
+      'row. Only the certificates of students the caller reaches are listed; naming a ' +
+      'student outside that reach is refused.',
   })
   @ApiOkResponse({ type: [CertificateSummary] })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to student records, or the named student is not one the caller ' +
+      'reaches - the same answer for another section, another school and an id that ' +
+      'names nobody.',
+  })
   list(@Query() query: CertificateQuery, @Req() request: Request): Promise<CertificateSummary[]> {
-    const { tenantId } = who(request);
-    return this.certificates.list(tenantId, query);
+    const { tenantId, userId } = who(request);
+    return this.certificates.list(tenantId, userId, query);
   }
 
   /*
@@ -91,7 +109,11 @@ export class CertificatesController {
   }
 
   @Post()
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: { kind: 'student', from: 'body', key: 'studentId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'issueCertificate',
@@ -105,13 +127,22 @@ export class CertificatesController {
   })
   @ApiOkResponse({ type: CertificateSummary })
   @ApiUnprocessableEntityResponse({ description: 'No series for that year at that campus.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to student records, or the student is not one the caller reaches - ' +
+      'including a student who does not exist. Nothing is allocated or written.',
+  })
   issue(@Body() body: IssueCertificate, @Req() request: Request): Promise<CertificateSummary> {
     const { name } = who(request);
     return this.certificates.issue(body, name);
   }
 
   @Post(':id/cancel')
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: { kind: 'certificate', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'cancelCertificate',
@@ -123,6 +154,11 @@ export class CertificatesController {
   })
   @ApiOkResponse({ type: CertificateSummary })
   @ApiConflictResponse({ description: 'Already cancelled.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to student records, or the certificate is about a student the ' +
+      'caller does not reach - the same answer as for an id that names no certificate.',
+  })
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: CancelCertificate,
@@ -131,7 +167,11 @@ export class CertificatesController {
   }
 
   @Get(':id/document')
-  @RequirePermission({ module: 'student_records', level: 'R' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'certificate', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiProduces('text/html', 'application/pdf')
   @ApiOperation({
@@ -145,7 +185,11 @@ export class CertificatesController {
       'pretending.',
   })
   @ApiNotImplementedResponse({ description: 'PDF rendering is not available in this deployment.' })
-  @ApiForbiddenResponse({ description: 'No read access to student records.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to student records, or the certificate is about a student the caller ' +
+      'does not reach - the same answer as for an id that names no certificate.',
+  })
   async document(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: RenderQuery,

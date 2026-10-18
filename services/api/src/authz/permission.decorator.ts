@@ -16,6 +16,12 @@ export const PERMISSION = 'authz:permission';
 export type RefusalReason = 'branch' | 'permission' | 'reach';
 
 /**
+ * What a row check's id names. Every kind resolves to the student it is
+ * about, and is reached when that student is - see ScopeService.canReach.
+ */
+export type RowKind = 'student' | 'certificate';
+
+/**
  * What a refusal on one route writes to the audit trail.
  *
  * Built from the request as it arrived - before any pipe has validated it -
@@ -49,9 +55,13 @@ export interface PermissionRequirement {
    *
    *     @RequirePermission({ module: 'attendance', level: 'W',
    *                          row: { kind: 'student', from: 'params', key: 'studentId' } })
+   *
+   * `kind` says what the id names. A `certificate` id is not a student's, but
+   * the certificate is about one: it is reached exactly when its student is,
+   * and an id that names no certificate is refused like one out of reach.
    */
   readonly row?: {
-    readonly kind: 'student';
+    readonly kind: RowKind;
     readonly from: 'params' | 'query' | 'body';
     readonly key: string;
   };

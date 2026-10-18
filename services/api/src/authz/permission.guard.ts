@@ -128,7 +128,8 @@ export class PermissionGuard implements CanActivate {
     if (rowId !== undefined && !UUID.test(rowId)) {
       throw new BadRequestException(`${requirement.row?.key ?? 'id'} must be a UUID`);
     }
-    if (rowId && !(await this.scope.canReachStudent(tenant.tenantId, claims.sub, rowId))) {
+    const kind = requirement.row?.kind ?? 'student';
+    if (rowId && !(await this.scope.canReach(kind, tenant.tenantId, claims.sub, rowId))) {
       // Deliberately the same wording whether the student is out of reach or
       // does not exist. Distinguishing them turns this into a way to ask
       // whether a given child attends the school. The audit row, where the
