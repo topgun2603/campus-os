@@ -6,7 +6,6 @@ import type { Column, ScreenStatus } from '../components/index.js';
 import {
   Badge,
   Button,
-  Card,
   CellStack,
   Input,
   SectionLabel,

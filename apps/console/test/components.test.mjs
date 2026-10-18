@@ -210,12 +210,14 @@ const { SkeletonRow, SkeletonKpi, LoadingLabel } = await import(
 
 test('a skeleton is the shape of the thing that is coming', () => {
   // "Skeletons mirror the final layout, so nothing shifts when data lands."
-  // Same classes as the loaded row and the loaded card, which is the only way
-  // the two go on agreeing once somebody edits one of them.
+  // The row skeleton stood in for the data row, which went with S1-WEB-30
+  // because no screen had rendered one since the tables arrived. What it
+  // mirrors now is a list of records in general, so what is worth asserting
+  // is the shape: the 44px floor and the mark box the text sits beside.
   const row = render(SkeletonRow, null);
-  assert.match(row, /class="row row--skeleton"/);
-  assert.match(row, /class="row-mark"/);
-  assert.match(row, /class="row-text"/);
+  assert.match(row, /row--skeleton/);
+  assert.match(row, /--ais-layout-touch-target/);
+  assert.match(row, /size-7/);
 
   // The KPI skeleton now stands in for `ui/stat.tsx`, so it mirrors the tile:
   // the card's own frame and the tinted icon square the number sits beside.
@@ -280,6 +282,9 @@ test('the touch target and the pill radius come from the tokens, not from a numb
   // pill. Both are decisions recorded in the token file, so neither is retyped
   // here where it could drift.
   assert.match(sheet, /\.btn\s*\{[^}]*min-height:\s*var\(--ais-layout-touch-target\)/s);
-  assert.match(sheet, /\.row\s*\{[^}]*min-height:\s*var\(--ais-layout-touch-target\)/s);
   assert.match(sheet, /\.btn\s*\{[^}]*border-radius:\s*var\(--ais-radius-pill\)/s);
+  // The row's own floor left this sheet with the data row. It is on the table
+  // row now, in the Tailwind layer, and still the token rather than a number.
+  const table = css('../src/components/DataTable.tsx');
+  assert.match(table, /h-\[var\(--ais-layout-touch-target\)\]/);
 });

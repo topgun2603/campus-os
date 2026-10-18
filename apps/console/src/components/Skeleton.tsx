@@ -1,6 +1,15 @@
 import { motion } from 'framer-motion';
 import { useStrings } from '../i18n/context.js';
-import { RECORD_CARD } from '../ui/index.js';
+import {
+  RECORD_CARD,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableWrapper,
+} from '../ui/index.js';
 
 /**
  * "Skeletons mirror the final layout, so nothing shifts when data lands."
@@ -29,14 +38,24 @@ export function Skeleton({ width = '100%', height = 12 }: { width?: string | num
   );
 }
 
-/** The loading state of a list. Same grid, same 44px floor, same mark box. */
+/**
+ * The loading state of a list. Same 44px floor, same mark box.
+ *
+ * It used to borrow `.row` from the data row so the two could not drift; the
+ * data row went with S1-WEB-30, because no screen had rendered one since the
+ * tables arrived. What it stands in for now is a list of records in general -
+ * the audit trail, the role cards - so it carries its own geometry.
+ */
 export function SkeletonRow() {
   return (
-    <div className="row row--skeleton" aria-hidden="true">
-      <span className="row-mark">
+    <div
+      className="row--skeleton flex min-h-[var(--ais-layout-touch-target)] cursor-default items-center gap-[var(--ais-space-base)] rounded-card border border-border bg-card px-[var(--ais-space-base)] py-[var(--ais-space-tight)]"
+      aria-hidden="true"
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-chip bg-background">
         <Skeleton width={16} height={10} />
       </span>
-      <span className="row-text">
+      <span className="flex min-w-0 flex-1 flex-col gap-[var(--ais-space-tight)]">
         <Skeleton width="42%" height={13} />
         <Skeleton width="26%" height={11} />
       </span>
@@ -66,35 +85,36 @@ export function SkeletonTable({
   rows?: number;
 }) {
   return (
-    <div className="table-wrap">
-      <div className="table-scroll">
-        <table className="table">
-          <thead>
-            <tr>
-              {columns.map((header) => (
-                <th key={header} className="ais-type-section-label" scope="col">
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody aria-hidden="true">
-            {Array.from({ length: rows }, (_, row) => (
-              <tr key={row} className="table-row">
-                {columns.map((header, column) => (
-                  <td key={header}>
-                    {/* Uneven widths, because a column of identical bars
-                        reads as a loading graphic rather than as text that
-                        is about to arrive. */}
-                    <Skeleton width={column === 0 ? '58%' : '34%'} height={12} />
-                  </td>
-                ))}
-              </tr>
+    // The same primitives DataTable draws itself out of, so the header band,
+    // the hairlines and the row height are the loaded table's by construction
+    // rather than by two files agreeing.
+    <TableWrapper>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {columns.map((header) => (
+              <TableHead key={header} className="whitespace-nowrap" scope="col">
+                {header}
+              </TableHead>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody aria-hidden="true">
+          {Array.from({ length: rows }, (_, row) => (
+            <TableRow key={row} className="h-[var(--ais-layout-touch-target)]">
+              {columns.map((header, column) => (
+                <TableCell key={header}>
+                  {/* Uneven widths, because a column of identical bars
+                      reads as a loading graphic rather than as text that
+                      is about to arrive. */}
+                  <Skeleton width={column === 0 ? '58%' : '34%'} height={12} />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableWrapper>
   );
 }
 
