@@ -1,11 +1,13 @@
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { NAV, isExactPath } from './nav.js';
 import type { NavItem } from './nav.js';
 import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, ChevronDown, MapPin } from 'lucide-react';
+import { cn } from '../lib/cn.js';
 import { THEMES, useTheme } from './theme.js';
 import type { Theme } from './theme.js';
 import { ProfileMenu } from './ProfileMenu.js';
@@ -461,69 +463,224 @@ function ThemeSwitch() {
   );
 }
 
+/**
+ * The campus and the term pickers, wherever they are drawn.
+ *
+ * One component for the wide bar and the folded one, so the two cannot drift:
+ * the same Select, the same options, the same accessible names. `stacked` only
+ * changes the width - each picker takes the row, which is what lets "Academic
+ * year 2026-27" sit on a phone without being cut.
+ */
+function ContextPickers({ stacked = false }: { stacked?: boolean }) {
+  const { branches, branch, setBranch, terms, term, setTerm } = useTenant();
+  const t = useStrings();
+  // The legacy .select-trigger rule sets no width, so a utility can give it
+  // the row without a stylesheet of its own.
+  const picker = cn('header-picker', stacked && 'w-full [&_.select-trigger]:w-full');
+
+  return (
+    <>
+      {/*
+        Each with the icon for what it narrows.
+
+        Two identical grey dropdowns side by side are two things a reader has
+        to open to tell apart. A pin and a calendar say "where" and "when"
+        before either is read, which is the whole job of these two controls.
+      */}
+      <span className={picker}>
+        <MapPin className="header-picker-icon" aria-hidden="true" />
+        <Select
+          label={t.shell.campus}
+          value={branch?.id ?? ''}
+          onChange={(next) => setBranch(next || null)}
+          // Offered as a choice, not only as placeholder text: "all campuses"
+          // is the absence of a branch, which is what a school-wide grant
+          // actually is - and somebody who narrowed has to be able to widen.
+          clearable
+          placeholder={t.shell.allCampuses}
+          options={branches.map((b) => ({ value: b.id, label: b.name, hint: b.code }))}
+        />
+      </span>
+
+      <span className={picker}>
+        <CalendarDays className="header-picker-icon" aria-hidden="true" />
+        <Select
+          label={t.shell.term}
+          value={term?.id ?? ''}
+          onChange={setTerm}
+          placeholder={t.shell.term}
+          // "No terms yet" rather than an empty menu: nothing to choose is not
+          // the same as choosing nothing, and an empty box reads as a failure
+          // to load.
+          emptyLabel={t.shell.noTerms}
+          /*
+           * The year is in the label, not in a hint.
+           *
+           * A hint is only drawn inside the open menu, and the term this
+           * school has is named "Academic year" with the year itself in a
+           * separate field - so the header read "Academic year" and the one
+           * thing it was there to say, WHICH year, could only be found by
+           * opening it. The whole point of this control is to tell somebody
+           * which year they are looking at without touching it.
+           */
+          options={terms.map((term) => ({ value: term.id, label: termLabel(term) }))}
+        />
+      </span>
+    </>
+  );
+}
+
+/**
+ * The two pickers, folded into one control for a bar too narrow to hold them.
+ *
+ * At phone width the bar has about 270px, and the theme switch, the language
+ * and the avatar take most of it. Two pickers squeezed in beside them wrapped
+ * "All campuses" onto two lines, broke "Academic year" in the middle and
+ * pushed the avatar - the only way to sign out - past the edge of the screen.
+ *
+ * So below the width the full row needs, the pickers become one button on a
+ * row of their own that says both values without being opened, and opens to
+ * the same two pickers, each the full width of the bar. A disclosure rather
+ * than a dialog: it is two dropdowns, and a modal around two dropdowns is two
+ * layers of overlay to reach one choice.
+ *
+ * Both current values are always on the button. The point of these controls
+ * is to say which campus and which year a screen is showing without anybody
+ * touching them, and a folded control that hid them behind an icon would keep
+ * the room and lose the reason.
+ */
+function ContextSummary() {
+  const { branch, terms, term } = useTenant();
+  const t = useStrings();
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const still = useReducedMotion();
+
+  // What each Select shows when closed, said the same way here.
+  const campus = branch?.name ?? t.shell.allCampuses;
+  const when = term ? termLabel(term) : terms.length === 0 ? t.shell.noTerms : t.shell.term;
+
+  return (
+    <div className="flex w-full flex-col">
+      <button
+        type="button"
+        data-header-summary=""
+        aria-expanded={open}
+        aria-controls={panel}
+        aria-label={t.shell.changeContext(campus, when)}
+        onClick={() => setOpen((was) => !was)}
+        className={cn(
+          'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-inner border border-input',
+          'bg-card px-3 py-1.5 text-left text-body font-medium text-foreground',
+          'hover:border-[var(--ais-color-text-faint)]',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+          open && 'border-primary',
+        )}
+      >
+        {/*
+          Each value is a unit that wraps as a whole: side by side when they
+          fit, the term under the campus when they do not, and a name longer
+          than the row breaks between words. Never an ellipsis, which on this
+          control would hide exactly the year it is there to show.
+        */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <MapPin className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 break-words">{campus}</span>
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <CalendarDays className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 break-words">{when}</span>
+          </span>
+        </span>
+        <motion.span
+          className="flex shrink-0 text-[var(--ais-color-text-faint)]"
+          aria-hidden="true"
+          initial={false}
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={FADE}
+        >
+          <ChevronDown className="size-4" />
+        </motion.span>
+      </button>
+
+      {/*
+        Mounted only while open, so the folded bar does not carry a second,
+        hidden copy of each picker for a screen reader to find.
+      */}
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            key="pickers"
+            id={panel}
+            className="overflow-hidden"
+            /*
+             * The panel grows open, pushing the screen down rather than
+             * landing on it. Not for a reduced-motion reader: MotionConfig
+             * in main.tsx stills transforms, but height is not one, so it is
+             * dropped here and only the fade is left.
+             */
+            initial={still ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={still ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+            exit={still ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={FADE}
+          >
+            {/* The padding is room for the focus outline, which the clip
+                above would otherwise cut. */}
+            <div className="flex flex-col gap-2 px-0.5 pb-1 pt-2">
+              <ContextPickers stacked />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function Header() {
   // The school, the person and the session left with S1-WEB-20 - ProfileMenu
   // reads them itself now. What is left here is what qualifies the screen
   // below: which campus, which term, which language.
-  const { branches, branch, setBranch, terms, term, setTerm } = useTenant();
   const t = useStrings();
   const language = useLanguage();
 
   return (
-    <header className="header">
-      <div className="header-context">
+    /*
+     * A container, so the bar folds on its own width rather than the
+     * window's: the rail is 238px or 68px depending on the screen and on
+     * whether somebody collapsed it, and the room the pickers have is what
+     * is left of the bar, not of the viewport.
+     *
+     * flex-wrap so that, folded, the pickers take a row of their own under
+     * the theme, language and avatar. At full width everything fits on one
+     * line and nothing wraps, so the desktop bar is the bar it was.
+     *
+     * The second row is made by `order`, not by moving the element, so the
+     * tab and reading order stay what they are on a desktop - campus and
+     * term first - at the cost of the folded control coming first in tab
+     * order while sitting on the lower row. Moving it in the document
+     * instead would change the desktop bar's focus order to buy a phone's.
+     */
+    <header className="header @container flex-wrap">
+      <div className="header-context order-last basis-full @2xl:order-none @2xl:basis-auto">
         {/*
           The branch and the term are in the header rather than inside each
           screen because they qualify everything below: a roster is a roster of
           a section, at a campus, in a term. Putting them on the screens would
           mean every screen deciding for itself, and two screens disagreeing.
-        */}
-        {/*
-          Each with the icon for what it narrows.
 
-          Two identical grey dropdowns side by side are two things a reader has
-          to open to tell apart. A pin and a calendar say "where" and "when"
-          before either is read, which is the whole job of these two controls.
+          42rem is the full row - both pickers, the theme switch, the language
+          and the avatar - with a campus name of ordinary length. Below it, the
+          one folded control; above it, the two pickers as they always were.
+          `display: none` on whichever is not in use, so only one of them is
+          ever in the accessibility tree.
         */}
-        <span className="header-picker">
-          <MapPin className="header-picker-icon" aria-hidden="true" />
-          <Select
-            label={t.shell.campus}
-            value={branch?.id ?? ''}
-            onChange={(next) => setBranch(next || null)}
-            // Offered as a choice, not only as placeholder text: "all campuses"
-            // is the absence of a branch, which is what a school-wide grant
-            // actually is - and somebody who narrowed has to be able to widen.
-            clearable
-            placeholder={t.shell.allCampuses}
-            options={branches.map((b) => ({ value: b.id, label: b.name, hint: b.code }))}
-          />
-        </span>
-
-        <span className="header-picker">
-          <CalendarDays className="header-picker-icon" aria-hidden="true" />
-          <Select
-            label={t.shell.term}
-            value={term?.id ?? ''}
-            onChange={setTerm}
-            placeholder={t.shell.term}
-            // "No terms yet" rather than an empty menu: nothing to choose is not
-            // the same as choosing nothing, and an empty box reads as a failure
-            // to load.
-            emptyLabel={t.shell.noTerms}
-            /*
-             * The year is in the label, not in a hint.
-             *
-             * A hint is only drawn inside the open menu, and the term this
-             * school has is named "Academic year" with the year itself in a
-             * separate field - so the header read "Academic year" and the one
-             * thing it was there to say, WHICH year, could only be found by
-             * opening it. The whole point of this control is to tell somebody
-             * which year they are looking at without touching it.
-             */
-            options={terms.map((term) => ({ value: term.id, label: termLabel(term) }))}
-          />
-        </span>
+        <div className="hidden @2xl:contents">
+          <ContextPickers />
+        </div>
+        <div className="flex w-full @2xl:hidden">
+          <ContextSummary />
+        </div>
       </div>
 
       {/*
@@ -540,7 +697,8 @@ function Header() {
         The language switch stays in the open. Somebody handed a laptop
         mid-morning should not have to find a menu to read the screen.
       */}
-      <div className="header-who">
+      {/* ml-auto keeps it at the right edge when it has the first row to itself. */}
+      <div className="header-who ml-auto">
         <ThemeSwitch />
 
         {language ? (
