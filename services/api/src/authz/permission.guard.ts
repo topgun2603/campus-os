@@ -9,11 +9,12 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
+import { DatabaseService } from '../database/database.service';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { PermissionService } from './permission.service';
 import { ScopeService } from './scope.service';
 import { PERMISSION } from './permission.decorator';
-import type { PermissionRequirement } from './permission.decorator';
+import type { PermissionRequirement, RefusalReason } from './permission.decorator';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,6 +43,7 @@ export class PermissionGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly permissions: PermissionService,
     private readonly scope: ScopeService,
+    private readonly db: DatabaseService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -105,6 +107,7 @@ export class PermissionGuard implements CanActivate {
 
     const branchId = this.branchFrom(request, requirement);
     if (branchId && !this.mayActInBranch(claims, branchId)) {
+      await this.recordRefusal(requirement, request, 'branch');
       throw new ForbiddenException('Not permitted in this branch.');
     }
 
@@ -128,7 +131,9 @@ export class PermissionGuard implements CanActivate {
     if (rowId && !(await this.scope.canReachStudent(tenant.tenantId, claims.sub, rowId))) {
       // Deliberately the same wording whether the student is out of reach or
       // does not exist. Distinguishing them turns this into a way to ask
-      // whether a given child attends the school.
+      // whether a given child attends the school. The audit row, where the
+      // route asks for one, is the same for both for the same reason.
+      await this.recordRefusal(requirement, request, 'reach');
       throw new ForbiddenException('Not permitted for this student.');
     }
 
@@ -138,10 +143,40 @@ export class PermissionGuard implements CanActivate {
       this.logger.debug(
         `Denied ${claims.sub}: ${requirement.level} on ${requirement.module} in ${tenant.tenantId}`,
       );
+      await this.recordRefusal(requirement, request, 'permission');
       throw new ForbiddenException('Not permitted.');
     }
 
     return true;
+  }
+
+  /**
+   * The audit row a route asked for when it is refused, if it asked for one.
+   *
+   * Its own transaction, under the request's context - the caller's tenant and
+   * the caller as actor - because there is no other: nothing was written. A
+   * failure to record is logged and swallowed. The refusal is the answer either
+   * way, and turning it into a 500 would tell the caller less than a 403 does
+   * while still writing nothing.
+   */
+  private async recordRefusal(
+    requirement: PermissionRequirement,
+    request: Request,
+    reason: RefusalReason,
+  ): Promise<void> {
+    const describe = requirement.auditRefusal;
+    if (!describe) return;
+    try {
+      const event = describe(request, reason);
+      await this.db.mutate((_client, audit) => {
+        audit(event);
+        return Promise.resolve();
+      });
+    } catch (error) {
+      this.logger.error(
+        `A refusal on ${requirement.module} could not be recorded: ${(error as Error).message}`,
+      );
+    }
   }
 
   private rowFrom(request: Request, requirement: PermissionRequirement): string | undefined {

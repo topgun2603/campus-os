@@ -1062,6 +1062,169 @@ test("another school's student is nobody here: refused, and their remark untouch
   assert.deepEqual(rows, [{ note: "Another school's business" }]);
 });
 
+// ------------------------------------------------ a refused remark is recorded
+
+/*
+ * The batch records `attendance.refused` when it turns somebody away. The
+ * remark routes are refused by the guard instead, before the service runs, and
+ * used to record nothing - so the same teacher trying the same child left a
+ * trace through one door and none through the other.
+ */
+const remarkRefusals = async (tenantId = school.tenantId) => {
+  const { rows } = await owner.query(
+    `SELECT tenant_id, branch_id, actor_user_id, actor_kind, action, entity_type, entity_id,
+            summary, before, after
+       FROM audit_event
+      WHERE tenant_id = $1 AND action = 'attendance.refused' AND entity_type = 'attendance_remark'
+      ORDER BY occurred_at, id`,
+    [tenantId],
+  );
+  return rows;
+};
+
+test('a remark refused for want of permission is recorded, as a refused register is', async () => {
+  const before = (await remarkRefusals()).length;
+
+  // A parent holds R on attendance; the office holds no cell on it at all.
+  assert.equal((await remark('parent', 'PUT', 'asha', { note: 'From the parent' })).status, 403);
+  assert.equal((await remark('office', 'DELETE', 'asha')).status, 403);
+
+  const rows = (await remarkRefusals()).slice(before);
+  assert.equal(rows.length, 2, JSON.stringify(rows));
+  const [parent, office] = rows;
+
+  assert.equal(parent.actor_user_id, school.people.parent, 'recorded against the person refused');
+  assert.equal(parent.actor_kind, 'user');
+  assert.deepEqual(parent.after, {
+    date: REMARK_DATE,
+    periodId: null,
+    operation: 'set',
+    reason: 'permission',
+    studentIds: [school.students.asha],
+  });
+  assert.match(parent.summary, /may not write attendance; nothing was written/);
+  // The remark that was refused is not copied into the trail either.
+  assert.ok(!JSON.stringify(parent).includes('From the parent'));
+
+  assert.equal(office.actor_user_id, school.people.office);
+  assert.equal(office.after.operation, 'clear');
+  assert.equal(office.after.reason, 'permission');
+});
+
+test('a remark refused for a child out of reach is recorded, and names only what was asked', async () => {
+  const before = (await remarkRefusals()).length;
+  const periodId = randomUUID();
+
+  assert.equal((await remark('teacherA', 'PUT', 'vikram', { note: 'Not mine' })).status, 403);
+  assert.equal((await remark('teacherA', 'DELETE', 'vikram', { periodId })).status, 403);
+
+  const rows = (await remarkRefusals()).slice(before);
+  assert.equal(rows.length, 2, JSON.stringify(rows));
+  for (const row of rows) {
+    assert.equal(row.actor_user_id, school.people.teacherA);
+    assert.equal(row.after.reason, 'reach');
+    assert.deepEqual(row.after.studentIds, [school.students.vikram]);
+    assert.match(row.summary, /outside this person’s reach/);
+    // Nothing read from the student: no branch, no entity row, no name.
+    assert.equal(row.branch_id, null);
+    assert.equal(row.entity_id, null);
+    assert.ok(!JSON.stringify(row).includes('Vikram'));
+  }
+  assert.equal(rows[0].after.operation, 'set');
+  assert.equal(rows[1].after.operation, 'clear');
+  assert.equal(rows[1].after.periodId, periodId);
+});
+
+test("another school's child is refused and recorded here, and the row cannot tell them from nobody", async () => {
+  /*
+   * The row is written under the caller's tenant - the only school whose
+   * trail this attempt belongs to - and it must not say whether the id names a
+   * child somewhere else. So the refusal for a real child at another school is
+   * set beside the refusal for an id that names nobody, and apart from the id
+   * itself the two rows have to be the same row.
+   */
+  const other = await otherSchool();
+  const nobody = randomUUID();
+  const before = (await remarkRefusals()).length;
+
+  for (const id of [other.studentId, nobody]) {
+    const { status } = await remark('principal', 'PUT', id, { date: READ_DATE, note: 'A stranger' });
+    assert.equal(status, 403);
+  }
+
+  const rows = (await remarkRefusals()).slice(before);
+  assert.equal(rows.length, 2, JSON.stringify(rows));
+  const [theirs, noone] = rows;
+  assert.deepEqual(theirs.after.studentIds, [other.studentId]);
+  assert.deepEqual(noone.after.studentIds, [nobody]);
+
+  const withoutId = ({ after, ...row }) => ({ ...row, after: { ...after, studentIds: '*' } });
+  assert.deepEqual(withoutId(theirs), withoutId(noone), 'the trail tells a real child from nobody');
+  assert.equal(theirs.tenant_id, school.tenantId);
+  assert.equal(theirs.actor_user_id, school.people.principal);
+
+  // Nothing of theirs in it: not their school, their campus, their child's
+  // name or their child's remark.
+  const { rows: branches } = await owner.query('SELECT id FROM branch WHERE tenant_id = $1', [
+    other.tenantId,
+  ]);
+  const text = JSON.stringify(theirs);
+  for (const secret of [other.tenantId, branches[0].id, 'Meera Nair', "Another school's business"]) {
+    assert.ok(!text.includes(secret), `the refusal named ${secret}`);
+  }
+
+  // And nothing was written to their trail at all.
+  assert.deepEqual(await remarkRefusals(other.tenantId), []);
+  const { rows: theirTrail } = await owner.query(
+    'SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1',
+    [other.tenantId],
+  );
+  assert.equal(theirTrail[0].n, 0);
+});
+
+test('a remark that is allowed records no refusal', async () => {
+  const before = (await remarkRefusals()).length;
+  assert.equal((await remark('teacherA', 'PUT', 'asha', { note: 'Allowed' })).status, 200);
+  assert.equal((await remark('teacherA', 'DELETE', 'asha')).status, 204);
+  // Put back as the tests below expect to find it.
+  assert.equal((await remark('teacherA', 'PUT', 'asha', { note: 'Dentist' })).status, 200);
+  // Including the 409 for a child with no mark yet: refused by the service for
+  // a reason that is not permission, and not a door anybody tried.
+  assert.equal((await remark('teacherA', 'PUT', 'asha', { date: '2026-09-28', note: 'x' })).status, 409);
+  assert.equal((await remarkRefusals()).length, before);
+});
+
+test('a refusal whose record cannot be written is still a refusal, not a 500', async () => {
+  /*
+   * Nothing was written, so there is nothing to roll back: the 403 is the
+   * answer whether or not the trail took the row. A 500 here would tell the
+   * caller less and still write nothing.
+   */
+  await owner.query(`
+    CREATE FUNCTION refuse_refusal_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.action = 'attendance.refused' THEN
+        RAISE EXCEPTION 'audit refused for the test';
+      END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER refuse_refusal_audit BEFORE INSERT ON audit_event
+      FOR EACH ROW EXECUTE FUNCTION refuse_refusal_audit();
+  `);
+  try {
+    const before = (await remarkRefusals()).length;
+    const { status, body } = await remark('teacherA', 'PUT', 'vikram', { note: 'Not mine' });
+    assert.equal(status, 403, JSON.stringify(body));
+    assert.equal((await remarkRefusals()).length, before);
+    assert.equal((await stored('vikram', REMARK_DATE))[0].note, null);
+  } finally {
+    await owner.query(`
+      DROP TRIGGER refuse_refusal_audit ON audit_event;
+      DROP FUNCTION refuse_refusal_audit();
+    `);
+  }
+});
+
 test('a student id that is not a uuid is a 400, not a database error', async () => {
   const { status } = await remark('teacherA', 'PUT', 'not-a-uuid', { note: 'x' });
   assert.equal(status, 400);

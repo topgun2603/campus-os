@@ -8877,7 +8877,7 @@
             "description": "The date or the student id is malformed."
           },
           "403": {
-            "description": "No write access to attendance, or a student outside this person’s reach - which includes a student who is not in this school."
+            "description": "No write access to attendance, or a student outside this person’s reach - which includes a student who is not in this school. The attempt is recorded in the audit trail as attendance.refused, as a refused register is."
           }
         },
         "security": [
@@ -8950,7 +8950,7 @@
             "description": "The date, the student id or the remark is malformed."
           },
           "403": {
-            "description": "No write access to attendance, or a student outside this person’s reach - which includes a student who is not in this school."
+            "description": "No write access to attendance, or a student outside this person’s reach - which includes a student who is not in this school. The attempt is recorded in the audit trail as attendance.refused, as a refused register is."
           },
           "409": {
             "description": "No mark for this student on this day yet."
