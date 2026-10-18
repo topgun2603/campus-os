@@ -1,0 +1,95 @@
+/*
+ * Tailwind, mapped onto the design tokens.
+ *
+ * shadcn components are written against Tailwind's semantic names - bg-card,
+ * text-muted-foreground, border-border - and the design system says
+ * `packages/tokens` is "the only place a design value is written down". Both
+ * can be true: nothing here holds a value, every line points at a token.
+ *
+ * That matters beyond tidiness. tokens.json also generates the Flutter
+ * ThemeExtension for the three mobile apps, so a colour invented here would be
+ * a colour the phones do not have. Changing the product's indigo still means
+ * editing tokens.json, and the console and the apps still move together.
+ *
+ * `@theme inline` rather than `@theme`: inline emits the mapping as a
+ * reference to the custom property instead of resolving it at build time,
+ * which is what lets the dark block in tokens.css keep working. Resolved, dark
+ * mode would bake the light values in and nothing would switch.
+ */
+@import 'tailwindcss';
+
+@theme inline {
+  /* --------------------------------------------------------------- surfaces */
+  --color-background: var(--ais-color-surface-paper);
+  --color-foreground: var(--ais-color-text-primary);
+  --color-card: var(--ais-color-surface-card);
+  --color-card-foreground: var(--ais-color-text-primary);
+  --color-popover: var(--ais-color-surface-card);
+  --color-popover-foreground: var(--ais-color-text-primary);
+
+  /*
+   * Ink is not one of shadcn's names, and it is the most distinctive surface
+   * the product has: "nav rail, live telemetry, AI output, platform-side -
+   * marks what is not an ordinary record". Kept under its own name so it does
+   * not get flattened into `secondary`.
+   */
+  --color-ink: var(--ais-color-surface-ink);
+  --color-ink-foreground: var(--ais-color-text-on-ink);
+  --color-ink-muted: var(--ais-color-text-on-ink-soft);
+
+  /* ----------------------------------------------------------------- action */
+  --color-primary: var(--ais-color-accent-indigo);
+  --color-primary-foreground: var(--ais-color-text-on-accent);
+  --color-secondary: var(--ais-color-surface-card);
+  --color-secondary-foreground: var(--ais-color-text-primary);
+  --color-muted: var(--ais-color-surface-paper);
+  --color-muted-foreground: var(--ais-color-text-muted);
+  --color-accent: var(--ais-pill-selected-bg);
+  --color-accent-foreground: var(--ais-pill-selected-ink);
+
+  /*
+   * Lime is reserved. "If it is lime, a human still has to confirm it" - it
+   * marks AI-proposed actions and nothing else, so it is deliberately not
+   * mapped to any shadcn role that a component might reach for by accident.
+   */
+  --color-ai: var(--ais-color-accent-lime);
+
+  /* --------------------------------------------------------------- semantic */
+  --color-destructive: var(--ais-color-semantic-danger);
+  --color-destructive-foreground: var(--ais-color-text-on-accent);
+  --color-success: var(--ais-color-semantic-success);
+  --color-warning: var(--ais-color-semantic-warning);
+
+  /* ------------------------------------------------------ borders and rings */
+  --color-border: var(--ais-color-border-hairline);
+  --color-border-strong: var(--ais-color-border-strong);
+  --color-input: var(--ais-color-border-strong);
+  --color-ring: var(--ais-color-accent-indigo);
+
+  /* ----------------------------------------------------------------- shape */
+  --radius-chip: var(--ais-radius-chip);
+  --radius-inner: var(--ais-radius-inner);
+  --radius-card: var(--ais-radius-card);
+  --radius-pill: var(--ais-radius-pill);
+  --radius-section: var(--ais-radius-section);
+
+  /* ------------------------------------------------------------------ type */
+  --font-sans: var(--ais-font-sans);
+  --font-mono: var(--ais-font-mono);
+
+  /* -------------------------------------------------------------- elevation */
+  --shadow-card: var(--ais-shadow-card);
+  --shadow-raised: var(--ais-shadow-raised);
+  --shadow-modal: var(--ais-shadow-modal);
+}
+
+/*
+ * Dark is handled by tokens.css, which redefines the --ais-* properties under
+ * both `prefers-color-scheme` and `[data-theme=dark]`. Because the mapping
+ * above is `inline`, every Tailwind colour follows without a second palette
+ * here - which is the whole reason for mapping rather than copying.
+ *
+ * This tells Tailwind's `dark:` variant to follow the same attribute, so a
+ * component that needs an explicit dark rule still works.
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
