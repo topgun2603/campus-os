@@ -356,7 +356,8 @@ function OpenRun({ source, onOpened }: { source: StaffSource; onOpened: () => vo
   const { branch } = useTenant();
   const t = useStrings();
   const [month, setMonth] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'clash' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'refused'>('idle');
+  const [refused, setRefused] = useState(0);
 
   // Without a campus there is nothing to open a run for: a payroll run
   // belongs to one campus, and "every campus" is not a campus.
@@ -379,7 +380,8 @@ function OpenRun({ source, onOpened }: { source: StaffSource; onOpened: () => vo
             onOpened();
           })
           .catch((error: unknown) => {
-            setState(error instanceof StaffError && error.status === 409 ? 'clash' : 'failed');
+            setRefused(error instanceof StaffError ? error.status : 0);
+            setState('refused');
           });
       }}
     >
@@ -398,14 +400,9 @@ function OpenRun({ source, onOpened }: { source: StaffSource; onOpened: () => vo
       <Button type="submit" disabled={!month || state === 'sending'}>
         {state === 'sending' ? t.hr.opening : t.hr.openRun}
       </Button>
-      {state === 'clash' ? (
+      {state === 'refused' ? (
         <span className="hr-refused ais-type-meta" role="status">
-          {t.hr.runExists}
-        </span>
-      ) : null}
-      {state === 'failed' ? (
-        <span className="hr-refused ais-type-meta" role="status">
-          {t.hr.decisionFailed}
+          {writeRefusal(t, refused, t.hr.runExists)}
         </span>
       ) : null}
     </form>
@@ -436,18 +433,25 @@ function RunDetail({
 }) {
   const t = useStrings();
   const [run, setRun] = useState<PayrollRunDetail | null>(null);
+  const [failure, setFailure] = useState<number | null>(null);
   const [refused, setRefused] = useState<number | null>(null);
 
   const load = useCallback(() => {
+    setFailure(null);
     source
       .run(id)
       .then(setRun)
-      .catch(() => setRun(null));
+      .catch((error: unknown) => {
+        // Not a skeleton forever: a run that will not open says why.
+        setRun(null);
+        setFailure(error instanceof StaffError ? error.status : 0);
+      });
   }, [source, id]);
 
   useEffect(load, [load]);
 
   if (!run) {
+    if (failure !== null) return <RunUnopened t={t} status={failure} onRetry={load} />;
     return (
       <div className="hr-run-body">
         <Skeleton width="50%" />
@@ -482,7 +486,7 @@ function RunDetail({
 
       {refused !== null ? (
         <p className="hr-refused ais-type-meta" role="status">
-          {refused === 409 ? t.hr.runSealed : t.hr.decisionFailed}
+          {writeRefusal(t, refused, t.hr.runSealed)}
         </p>
       ) : null}
 
@@ -670,7 +674,7 @@ export function AddToRun({
 
       {refused !== null ? (
         <p className="hr-refused ais-type-meta" role="status">
-          {refused === 409 ? t.hr.alreadyOnRun : t.hr.decisionFailed}
+          {writeRefusal(t, refused, t.hr.alreadyOnRun)}
         </p>
       ) : null}
 
@@ -737,7 +741,9 @@ type LeaveState =
   | { kind: 'asking'; verdict: LeaveVerdict; note: string }
   | { kind: 'sending' }
   | { kind: 'clash' }
-  | { kind: 'failed' };
+  | { kind: 'failed' }
+  /** A 403: the person is on a campus this role does not cover. */
+  | { kind: 'outOfReach' };
 
 function Leave({ source }: { source: StaffSource }) {
   const { user } = useTenant();
@@ -784,7 +790,10 @@ function Leave({ source }: { source: StaffSource }) {
          * the loser has to be told what actually happened rather than
          * shown a generic failure.
          */
-        set(request.id, code === 409 ? { kind: 'clash' } : { kind: 'failed' });
+        set(
+          request.id,
+          code === 409 ? { kind: 'clash' } : code === 403 ? { kind: 'outOfReach' } : { kind: 'failed' },
+        );
       });
   };
 
@@ -922,6 +931,15 @@ export function LeaveRow({
           <span className="ais-type-meta" role="status">
             {t.hr.deciding}
           </span>
+        ) : state.kind === 'outOfReach' ? (
+          /*
+           * Not offered again. Unlike a clash, pressing approve a second time
+           * asks the same question of the same grants and gets the same 403;
+           * what changes the answer is the principal widening the role.
+           */
+          <span className="hr-refused ais-type-meta" role="status">
+            {t.hr.outOfReach}
+          </span>
         ) : (
           /*
            * Refused, and still a live request.
@@ -953,6 +971,51 @@ export function LeaveRow({
 }
 
 // --------------------------------------------------------------- the states
+
+/**
+ * What a refused write says, by status.
+ *
+ * 409 is the database refusing and means something specific in each place -
+ * a sealed run, somebody already on it, a month already opened - so the
+ * caller names it. 403 on a write is reach: the person, leave or run is on a
+ * campus this role does not cover (S2-API-15). Neither is "that did not
+ * reach the server", which is what anything else is.
+ */
+export function writeRefusal(t: Strings, status: number, clash: string): string {
+  if (status === 409) return clash;
+  if (status === 403) return t.hr.outOfReach;
+  return t.hr.decisionFailed;
+}
+
+/**
+ * A run that would not open, in place of its payslips.
+ *
+ * Before S2-API-15 a failed open left the skeleton drawn forever. A 403 is a
+ * run on a campus this role does not cover, which another try will not
+ * change, so it is said and not retried; anything else offers the retry.
+ */
+export function RunUnopened({
+  t,
+  status,
+  onRetry,
+}: {
+  t: Strings;
+  status: number;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="hr-run-body">
+      <p className="hr-refused ais-type-meta" role="status">
+        {status === 403 ? t.hr.runOutOfReach : t.hr.runFailed}
+      </p>
+      {status === 403 ? null : (
+        <Button variant="secondary" onClick={onRetry}>
+          {t.hr.refresh}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /** '2026-04-01' -> 'April 2026'. A run pays a month, not a day. */
 export function monthOf(period: string): string {
