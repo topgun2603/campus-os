@@ -1,4 +1,5 @@
 import { Slot } from '@radix-ui/react-slot';
+import { AnimatePresence, motion } from 'framer-motion';
 import { cva } from 'class-variance-authority';
 import type { VariantProps } from 'class-variance-authority';
 import { forwardRef } from 'react';
@@ -88,11 +89,28 @@ export interface ButtonProps
     VariantProps<typeof button> {
   /** Render as the child element, so a link can look like a button. */
   asChild?: boolean;
+  /**
+   * The action has been carried out.
+   *
+   * "Confirmed actions become their own done state in place — no toasts."
+   * There is no toast in this product: a message that appears somewhere else
+   * and then leaves takes the answer with it, and on a phone in a corridor it
+   * is simply missed. So the button says it, where the press happened.
+   *
+   * Absent on most buttons, and then this renders exactly as it always did.
+   */
+  done?: boolean;
+  /** What the done state says. Short — it replaces the label. */
+  doneLabel?: string;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, type = 'button', ...props }, ref) => {
+  (
+    { className, variant, size, asChild = false, type = 'button', done, doneLabel, children, ...props },
+    ref,
+  ) => {
     const Component = asChild ? Slot : 'button';
+    const confirms = done !== undefined;
     return (
       <Component
         ref={ref}
@@ -100,8 +118,33 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         // and a "Cancel" that submits the form is a bug found by users.
         {...(asChild ? {} : { type })}
         className={cn(button({ variant, size }), className)}
+        {...(confirms
+          ? { disabled: props.disabled || done, 'data-done': done ? 'true' : undefined }
+          : {})}
         {...props}
-      />
+      >
+        {confirms ? (
+          /*
+            The label and the confirmation occupy the same place, so the button
+            does not resize under the cursor when it changes. Framer, like
+            everything else that moves here, so the one MotionConfig in main.tsx
+            stills it for anybody who asked for less movement.
+          */
+          <AnimatePresence initial={false} mode="wait">
+            <motion.span
+              key={done ? 'done' : 'idle'}
+              initial={{ opacity: 0, y: done ? 6 : -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: done ? -6 : 6 }}
+              transition={{ duration: 0.16 }}
+            >
+              {done ? `${doneLabel ?? 'Done'} ✓` : children}
+            </motion.span>
+          </AnimatePresence>
+        ) : (
+          children
+        )}
+      </Component>
     );
   },
 );

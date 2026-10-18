@@ -484,7 +484,12 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
   const to = from + shown - 1;
 
   return (
-    <nav className="flex items-center gap-[var(--ais-space-base)]" aria-label="Pages">
+    // Wrapping, because at 390px the row is wider than the phone and the page
+    // size select was simply off the side of it.
+    <nav
+      className="flex flex-wrap items-center gap-[var(--ais-space-base)]"
+      aria-label="Pages"
+    >
       <Button
         variant="secondary"
         size="sm"
