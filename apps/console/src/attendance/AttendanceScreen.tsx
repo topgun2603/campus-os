@@ -10,6 +10,7 @@ import {
 // the done / doneLabel pair that turns a button into its own confirmation.
 import { Avatar, Button as UiButton, Input, StatTile, StatusDot } from '../ui/index.js';
 import { RemarkCell } from './RemarkCell.js';
+import type { SaveOutcome } from './remark-saver.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
@@ -25,10 +26,23 @@ import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
 import { enqueue, dequeue, flush, queued, send } from './queue.js';
 import type { Batch } from './queue.js';
-import type { components } from '@ai-school/api-client';
+import type { ApiClient, components } from '@ai-school/api-client';
 
 type Student = components['schemas']['StudentSummary'];
 type State = 'present' | 'absent' | 'late';
+
+/**
+ * One row of the register: the child, and what they are marked as now.
+ *
+ * The mark rides on the row rather than being looked up by the cells, and that
+ * is what keeps the column definitions still. Cells that read the marks from
+ * the screen made `marks` a dependency of the columns' memo, so every tap on a
+ * mark built new cell functions - which TanStack renders as new component
+ * types - and React remounted every remark box on the page. A remark typed a
+ * moment before the tap went with it. The same bug the remark cell was written
+ * to fix, arriving by the other door.
+ */
+type Row = Student & { mark: State; number: number };
 
 const STATES: readonly State[] = ['present', 'absent', 'late'];
 
@@ -45,6 +59,13 @@ const ATTENDANCE_DOT: Record<State, string> = {
   late: 'alumni',
 };
 
+/** A mark, as a word. */
+const STATE_WORD: Record<State, (t: ReturnType<typeof useStrings>) => string> = {
+  present: (t) => t.register.statePresent,
+  absent: (t) => t.register.stateAbsent,
+  late: (t) => t.register.stateLate,
+};
+
 export interface Roster {
   sections: { id: string; label: string }[];
   students: Student[];
@@ -58,6 +79,64 @@ export interface Roster {
   marks?: Record<string, State>;
   /** The remark beside each mark, where there is one. */
   notes?: Record<string, string>;
+}
+
+/**
+ * Today, where the school is.
+ *
+ * Not `toISOString()`, which is the day in Greenwich: between midnight and
+ * half past five in the morning in India that is still yesterday, and a
+ * register opened then would read and write the wrong day.
+ */
+export function localDay(at: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+/**
+ * The marks a register opens with.
+ *
+ * What was recorded wins; present is only the default for the rest. The order
+ * matters: seeding every student present and then laying the server's marks on
+ * top is what makes an unmarked child present - the behaviour the screen is
+ * built around - while a child who was marked absent this morning stays absent
+ * when the register is reopened.
+ */
+export function openingMarks(roster: Roster): Record<string, State> {
+  return {
+    ...Object.fromEntries(roster.students.map((s): [string, State] => [s.id, 'present'])),
+    ...(roster.marks ?? {}),
+  };
+}
+
+export interface Tally {
+  present: number;
+  absent: number;
+  late: number;
+  total: number;
+  /** Per cent, to one decimal. */
+  rate: number;
+}
+
+/**
+ * The counts and the rate, always of the whole register.
+ *
+ * Never of the page: counting the rows on screen would make a teacher on page
+ * one of three read "12 present" and submit forty-two children.
+ *
+ * Late counts as present in the rate. A school asking "how many were here"
+ * does not mean "how many were punctual", and a register that called a late
+ * child absent would disagree with the one on paper. The Present tile still
+ * counts only the punctual, because Late has a tile of its own beside it.
+ */
+export function tally(students: readonly Student[], marks: Record<string, State>): Tally {
+  const of = (state: State) => students.filter((s) => (marks[s.id] ?? 'present') === state).length;
+  const present = of('present');
+  const absent = of('absent');
+  const late = of('late');
+  const total = students.length;
+  const rate = total === 0 ? 0 : Math.round(((present + late) / total) * 1000) / 10;
+  return { present, absent, late, total, rate };
 }
 
 /**
@@ -95,17 +174,25 @@ export function AttendanceScreen({
   submit = submitBatch,
   online = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
 }: {
-  loadRoster?: (sectionId: string | null) => Promise<Roster>;
+  loadRoster?: (sectionId: string | null, date: string) => Promise<Roster>;
   submit?: (batch: Batch) => Promise<'sent' | 'refused' | 'unreachable'>;
   online?: () => boolean;
 } = {}) {
   const { user } = useTenant();
   const t = useStrings();
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => localDay(), []);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [roster, setRoster] = useState<Roster | null>(null);
-  const [failure, setFailure] = useState<number | null>(null);
+  const [failure, setFailure] = useState<{ status: number; part: RosterPart } | null>(null);
   const [marks, setMarks] = useState<Record<string, State>>({});
+  /*
+   * Who has a mark on file for today.
+   *
+   * Kept apart from `marks` because the screen defaults everyone else to
+   * present, and "not marked" and "marked present" are different facts. This
+   * is what lets the heading say which of the two the teacher is looking at.
+   */
+  const [recorded, setRecorded] = useState<ReadonlySet<string>>(() => new Set());
   const [done, setDone] = useState(false);
   const [waiting, setWaiting] = useState(() => queued().length);
 
@@ -125,6 +212,17 @@ export function AttendanceScreen({
   const remarksRef = useRef<Record<string, string>>({});
 
   /**
+   * The text in a remark box, on every keystroke.
+   *
+   * Into the ref and nowhere else, so typing re-renders nothing outside the
+   * box. It is what Submit reads, which is why a remark typed a moment before
+   * pressing it is in the register even though its own save has not fired.
+   */
+  const draftRemark = useCallback((studentId: string, note: string) => {
+    remarksRef.current = { ...remarksRef.current, [studentId]: note };
+  }, []);
+
+  /**
    * Saves one remark, on its own, as it is typed.
    *
    * Through the same batch endpoint as the register: one mark, carrying this
@@ -132,11 +230,16 @@ export function AttendanceScreen({
    * student per day, so this is an update of the row the register will submit
    * later rather than a competing write - and the key is the same one, which
    * is what makes the two agree.
+   *
+   * Not through the device queue. The queue holds one register per day and a
+   * new one replaces the old, so a one-child remark queued behind a forty-child
+   * register would replace it. A remark that cannot be sent stays in its box,
+   * says so, retries - and goes with the register, which does queue.
    */
   const saveRemark = useCallback(
-    async (studentId: string, note: string) => {
-      remarksRef.current = { ...remarksRef.current, [studentId]: note };
-      const outcome = await submit({
+    async (studentId: string, note: string): Promise<SaveOutcome> => {
+      if (!online()) return 'unreachable';
+      return submit({
         date: today,
         source: 'teacher',
         marks: [
@@ -148,12 +251,9 @@ export function AttendanceScreen({
             note,
           },
         ],
-      });
-      // Thrown so the cell can leave the text alone and try again on the next
-      // keystroke. Swallowing it would show a tick for a note nobody has.
-      if (outcome !== 'sent') throw new Error(outcome);
+      }).catch((): SaveOutcome => 'unreachable');
     },
-    [submit, today, sectionId],
+    [submit, today, sectionId, online],
   );
 
   /*
@@ -170,29 +270,35 @@ export function AttendanceScreen({
 
   const load = useCallback(() => {
     setFailure(null);
-    loadRoster(sectionId)
+    loadRoster(sectionId, today)
       .then((next) => {
         setRoster(next);
-        /*
-         * What was recorded wins; present is only the default for the rest.
-         *
-         * The order matters. Seeding every student present and then laying the
-         * server's marks on top is what makes an unmarked child present - the
-         * behaviour the screen is built around - while a child who was marked
-         * absent this morning stays absent when the register is reopened.
-         */
-        setMarks({
-          ...Object.fromEntries(next.students.map((s) => [s.id, 'present'])),
-          ...(next.marks ?? {}),
-        });
-        remarksRef.current = next.notes ?? {};
+        setMarks(openingMarks(next));
+        setRecorded(new Set(Object.keys(next.marks ?? {})));
+        remarksRef.current = { ...(next.notes ?? {}) };
         setDone(false);
       })
       .catch((error: unknown) => {
         setRoster(null);
-        setFailure(error instanceof RosterError ? error.status : 0);
+        setFailure(
+          error instanceof RosterError
+            ? { status: error.status, part: error.part }
+            : { status: 0, part: 'roster' },
+        );
       });
-  }, [loadRoster, sectionId]);
+  }, [loadRoster, sectionId, today]);
+
+  /*
+   * A changed mark is an unsent register again.
+   *
+   * Without this the button stayed "Register sent", disabled, after the
+   * teacher corrected a child - so the correction could not be submitted
+   * short of reloading the page. Stable, so it does not move the columns.
+   */
+  const setMark = useCallback((studentId: string, state: State) => {
+    setMarks((m) => ({ ...m, [studentId]: state }));
+    setDone(false);
+  }, []);
 
   useEffect(load, [load]);
 
@@ -221,7 +327,9 @@ export function AttendanceScreen({
         // Stable per student per day. A retry of this register is a replay,
         // not a second submission.
         idempotencyKey: `${today}-${sectionId ?? 'all'}-${s.id}`,
-        ...(remarksRef.current[s.id] ? { note: remarksRef.current[s.id] } : {}),
+        // Blank is left out: the endpoint would read it as "leave the remark
+        // alone" anyway, and sending it would only suggest it did something.
+        ...(remarksRef.current[s.id]?.trim() ? { note: remarksRef.current[s.id] } : {}),
       })),
     };
 
@@ -235,10 +343,12 @@ export function AttendanceScreen({
     if (outcome === 'sent' || outcome === 'refused') dequeue(item.id);
     setWaiting(queued().length);
     setDone(outcome === 'sent');
+    // Everyone sent is everyone on file, which is what the heading says next.
+    if (outcome === 'sent') setRecorded(new Set(roster.students.map((s) => s.id)));
   };
 
   const status: ScreenStatus = failure
-    ? failure === 403
+    ? failure.status === 403
       ? {
           kind: 'noPermission',
           module: t.register.title.toLowerCase(),
@@ -247,7 +357,7 @@ export function AttendanceScreen({
         }
       : {
           kind: 'error',
-          what: t.register.failed,
+          what: failure.part === 'marks' ? t.register.marksUnread : t.register.failed,
           wrote: 'nothing',
           traceId: `web_${Date.now().toString(36)}`,
           onRetry: load,
@@ -269,29 +379,17 @@ export function AttendanceScreen({
    * present. Counting the rows on screen would make a teacher on page
    * one of three read "12 present" and submit forty-two children.
    */
-  const counts = roster
-    ? {
-        present: roster.students.filter((s) => (marks[s.id] ?? 'present') === 'present').length,
-        absent: roster.students.filter((s) => marks[s.id] === 'absent').length,
-        late: roster.students.filter((s) => marks[s.id] === 'late').length,
-        total: roster.students.length,
-      }
-    : { present: 0, absent: 0, late: 0, total: 0 };
-
   /*
-   * The rate, to one decimal.
-   *
-   * Of the roll on screen, not of the school: a class teacher marking 6-B is
-   * told what 6-B's attendance is, and a number that quietly widened to the
-   * whole school would be the kind of figure somebody reads out in a meeting.
-   *
-   * Late counts as present. A child who arrived is in the room, and a register
-   * that called them absent would disagree with the one on paper.
+   * The rate is of the roll on screen, not of the school: a class teacher
+   * marking 6-B is told what 6-B's attendance is, and a number that quietly
+   * widened to the whole school would be the kind of figure somebody reads out
+   * in a meeting.
    */
-  const rate =
-    counts.total === 0
-      ? 0
-      : Math.round(((counts.present + counts.late) / counts.total) * 1000) / 10;
+  const counts = tally(roster?.students ?? [], marks);
+  const rate = counts.rate;
+
+  /** How many of this register have a mark on file, for the heading. */
+  const onFile = roster ? roster.students.filter((s) => recorded.has(s.id)).length : 0;
 
   /** A whole-number share, for the two tiles that are worth one. */
   const share = (n: number, of: number): number => (of === 0 ? 0 : Math.round((n / of) * 100));
@@ -339,31 +437,37 @@ export function AttendanceScreen({
 
   // 0 is "everyone", which is the size a teacher picks when they want the
   // old single list back.
-  const shown = useMemo(() => {
-    if (pageSize <= 0) return matching;
-    const from = (page - 1) * pageSize;
-    return matching.slice(from, from + pageSize);
-  }, [matching, page, pageSize]);
+  const shown = useMemo<Row[]>(() => {
+    const from = pageSize <= 0 ? 0 : (page - 1) * pageSize;
+    const slice = pageSize <= 0 ? matching : matching.slice(from, from + pageSize);
+    /*
+     * The row number is the position in the register rather than anything
+     * about the child: a teacher reading names off a paper roll is counting
+     * down it. It follows the page and the sort, which is why it is put on the
+     * row here rather than stored.
+     */
+    return slice.map((student, i) => ({ ...student, mark: markOf(student), number: from + i + 1 }));
+  }, [matching, page, pageSize, markOf]);
 
   // A narrower list is a different list, not a different page of this one.
   useEffect(() => setPage(1), [text, only, pageSize, sectionId]);
 
-  const columns = useMemo<Column<Student>[]>(
+  /*
+   * Built once per language, and that is load-bearing.
+   *
+   * Every cell function here is a component type to TanStack, so a new array
+   * remounts every cell in the table. Nothing that changes while somebody is
+   * marking - the marks, the page, the sort - may be a dependency: they arrive
+   * on the rows instead. See `Row`.
+   */
+  const columns = useMemo<Column<Row>[]>(
     () => [
       {
         id: 'index',
         header: '#',
-        /*
-         * The row number, and it is the position in the register rather than
-         * anything about the child.
-         *
-         * A teacher reading names off a paper roll is counting down it, so the
-         * number is what they are actually on. It follows the page and the
-         * sort, which is why it is computed here rather than stored.
-         */
         cell: ({ row }) => (
           <span className="font-mono text-[11px] text-muted-foreground">
-            {(page - 1) * pageSize + row.index + 1}
+            {row.original.number}
           </span>
         ),
       },
@@ -415,8 +519,10 @@ export function AttendanceScreen({
          */
         cell: ({ row }) => (
           <StatusDot
-            status={ATTENDANCE_DOT[markOf(row.original)]}
-            label={t.register.stateName[markOf(row.original)] ?? markOf(row.original)}
+            status={ATTENDANCE_DOT[row.original.mark]}
+            // The state's own word. `stateName` is the filter's - "Only
+            // absent" - and read as a child's status it said something else.
+            label={STATE_WORD[row.original.mark](t)}
           />
         ),
       },
@@ -426,8 +532,8 @@ export function AttendanceScreen({
         cell: ({ row }) => (
           <Toggle
             student={row.original}
-            state={markOf(row.original)}
-            onState={(state) => setMarks((m) => ({ ...m, [row.original.id]: state }))}
+            state={row.original.mark}
+            onState={(state) => setMark(row.original.id, state)}
           />
         ),
       },
@@ -435,27 +541,33 @@ export function AttendanceScreen({
         id: 'remark',
         header: t.register.colRemarks,
         /*
-         * A note beside a mark.
+         * A note beside a mark, which saves itself and goes with the register.
          *
-         * Held on this screen only and NOT sent: the batch contract in
-         * queue.ts has no field for it, and inventing one here would mean a
-         * teacher typing "at the dentist" into a box that throws it away on
-         * submit. It is wired to state so the column is real, and the item
-         * that carries remarks to the API is where it starts being kept.
+         * Keyed by the student: rows are keyed by position, so without it a
+         * re-sort would hand this box - and the text being typed into it - to
+         * whichever child moved into the row.
          */
         cell: ({ row }) => (
           <RemarkCell
+            key={row.original.id}
             studentId={row.original.id}
             initial={remarksRef.current[row.original.id] ?? ''}
-            placeholder={t.register.addRemark}
-            label={t.register.remarkFor(row.original.fullName)}
-            savedLabel={t.register.remarkSaved}
+            labels={{
+              placeholder: t.register.addRemark,
+              label: t.register.remarkFor(row.original.fullName),
+              saved: t.register.remarkSaved,
+              saving: t.register.remarkSaving,
+              failed: t.register.remarkFailed,
+              retry: t.register.remarkRetry,
+              kept: t.register.remarkKept,
+            }}
             onSave={saveRemark}
+            onDraft={draftRemark}
           />
         ),
       },
     ],
-    [t, markOf, page, pageSize, saveRemark],
+    [t, setMark, saveRemark, draftRemark],
   );
 
   return (
@@ -466,6 +578,17 @@ export function AttendanceScreen({
             {t.register.title}
           </h1>
           <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{t.register.lead}</p>
+          {/*
+            Whether this is a register or a default.
+
+            The screen opens everyone present who has no mark, which is right
+            for a fresh morning and misleading on a reopened one unless it is
+            said. This line is the difference between "38 present" meaning
+            the teacher counted them and meaning nobody has looked yet.
+          */}
+          {roster && roster.students.length > 0 ? (
+            <DayRecord marked={onFile} of={roster.students.length} />
+          ) : null}
         </div>
 
         <div className="flex items-center gap-3">
@@ -609,7 +732,7 @@ export function AttendanceScreen({
                * of them. Only the exceptions are tinted; a present child
                * leaves no mark on the list, which is the point.
                */
-              rowTone={(student) => (markOf(student) === 'present' ? undefined : markOf(student))}
+              rowTone={(row) => (row.mark === 'present' ? undefined : row.mark)}
               pager={{
                 kind: 'pages',
                 page,
@@ -723,9 +846,25 @@ export function Toggle({
   );
 }
 
+/** What is on file for the day, in one line. */
+export function DayRecord({ marked, of }: { marked: number; of: number }) {
+  const t = useStrings();
+  return (
+    <p className="register-day" data-recorded={marked > 0 ? 'true' : 'false'}>
+      {marked === 0 ? t.register.dayNotTaken : t.register.dayRecorded(marked, of)}
+    </p>
+  );
+}
+
+/** Which of the reads failed: the people, or what is recorded about them. */
+export type RosterPart = 'roster' | 'marks';
+
 export class RosterError extends Error {
-  constructor(readonly status: number) {
-    super(`roster returned ${status}`);
+  constructor(
+    readonly status: number,
+    readonly part: RosterPart = 'roster',
+  ) {
+    super(`${part} returned ${status}`);
     this.name = 'RosterError';
   }
 }
@@ -737,15 +876,19 @@ export class RosterError extends Error {
  * student list narrowed to a section, and a third way to ask "whose students"
  * would be a third place for the answer to drift.
  */
-async function fetchRoster(sectionId: string | null): Promise<Roster> {
-  const classes = await api.GET('/v1/classes', {});
+export async function fetchRoster(
+  sectionId: string | null,
+  date: string,
+  client: Pick<ApiClient, 'GET'> = api,
+): Promise<Roster> {
+  const classes = await client.GET('/v1/classes', {});
   if (classes.error || !classes.data) throw new RosterError(classes.response.status);
 
   const sections = classes.data.items.flatMap((k) =>
     k.sections.map((s) => ({ id: s.id, label: s.label })),
   );
 
-  const students = await api.GET('/v1/students', {
+  const students = await client.GET('/v1/students', {
     params: {
       query: {
         ...(sectionId ? { section: sectionId } : {}),
@@ -766,20 +909,30 @@ async function fetchRoster(sectionId: string | null): Promise<Roster> {
    * shown forty present - and submitting would have overwritten the real marks
    * with the default.
    *
-   * A failure here is not a failure of the roster: an unreadable register is
-   * still a markable one, and refusing to draw the screen because yesterday's
-   * marks could not be fetched would be the worse outcome.
+   * A failure here is a failure of the screen, not something to step round.
+   * This used to carry on with an empty map - "an unreadable register is still
+   * a markable one" - which opened the morning's three absentees as present,
+   * one press of Submit away from writing that over them. The default the
+   * screen draws is only safe when we know what is on file; when we do not,
+   * the honest screen is the error, with a retry.
+   *
+   * Only the day itself: `periodId` null. Period marks are the timetable's,
+   * and laying a first-period absence over the day would be a different
+   * question answered without saying so.
    */
-  const register = await api.GET('/v1/attendance', {
+  const register = await client.GET('/v1/attendance', {
     params: {
       query: {
-        date: new Date().toISOString().slice(0, 10),
+        date,
         ...(sectionId ? { sectionId } : {}),
       },
     },
   });
+  if (register.error || !register.data) {
+    throw new RosterError(register.response.status, 'marks');
+  }
 
-  const marked = register.data?.marks ?? [];
+  const marked = register.data.marks.filter((m) => !m.periodId);
 
   return {
     sections,

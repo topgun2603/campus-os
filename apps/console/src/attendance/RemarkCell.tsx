@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle, Check, Info, Loader2 } from 'lucide-react';
 import { Input } from '../ui/index.js';
-import { cn } from '../lib/cn.js';
+import { remarkSaver, type RemarkSaver, type RemarkState, type SaveOutcome } from './remark-saver.js';
+
+export interface RemarkLabels {
+  placeholder: string;
+  /** "Remark for Asha Menon" - the box has no visible label of its own. */
+  label: string;
+  saved: string;
+  saving: string;
+  failed: string;
+  retry: string;
+  kept: string;
+}
 
 /**
  * The remark beside a mark, saving itself.
@@ -13,110 +25,162 @@ import { cn } from '../lib/cn.js';
  * went with it. One letter per focus. Holding the text in the cell keeps the
  * columns stable, which is what keeps the caret in the box.
  *
- * It also saves on its own, because a remark is not part of the register the
- * teacher submits at the end - it is a note taken while walking the room, and
- * a note that needs a separate Save is a note that is lost when somebody walks
- * away.
+ * It also saves on its own, because a remark is a note taken while walking the
+ * room, and a note that needs a separate Save is a note that is lost when
+ * somebody walks away. When and how it saves is `remark-saver.ts`; this is the
+ * box and what it says about the save.
+ *
+ * One cell is one student for its whole life. The screen keys it by student,
+ * so a re-sorted page builds a new cell rather than handing this one somebody
+ * else's name - and the old one sends what it was holding as it goes.
  */
 export function RemarkCell({
   studentId,
   initial,
-  placeholder,
-  label,
-  savedLabel,
+  labels,
   onSave,
+  onDraft,
 }: {
   studentId: string;
   initial: string;
-  placeholder: string;
-  label: string;
-  savedLabel: string;
-  /** Resolves when the server has it. Rejecting leaves the text alone. */
-  onSave: (studentId: string, note: string) => Promise<void>;
+  labels: RemarkLabels;
+  /** Saves one remark. Never rejects: the outcome says what happened. */
+  onSave: (studentId: string, note: string) => Promise<SaveOutcome>;
+  /**
+   * The text, on every keystroke, without waiting for the debounce.
+   *
+   * Into a ref on the screen, not its state, so nothing re-renders. It is what
+   * the register's own submit reads, so a remark typed a moment before Submit
+   * goes with the register even though its own save has not fired yet.
+   */
+  onDraft: (studentId: string, note: string) => void;
 }) {
   const [value, setValue] = useState(initial);
-  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [state, setState] = useState<RemarkState>('idle');
 
-  /*
-   * The last text the server was told.
-   *
-   * Without it, the effect below fires once on mount and writes the note that
-   * was just read back from the server - forty students, forty pointless
-   * round trips every time the register opens.
-   */
-  const committed = useRef(initial);
+  // The latest handlers, so the saver made once can call whatever the screen
+  // passes now.
+  const save = useRef(onSave);
+  save.current = onSave;
 
-  // A different student in the same cell - the page changed underneath it.
+  const saver = useRef<RemarkSaver | null>(null);
   useEffect(() => {
-    setValue(initial);
-    committed.current = initial;
-    setState('idle');
-  }, [studentId, initial]);
-
-  useEffect(() => {
-    if (value === committed.current) return;
-
-    /*
-     * Six hundred milliseconds after the last keystroke.
-     *
-     * Long enough that "sick" is one request rather than four, short enough
-     * that a teacher who types a note and immediately closes the tab has
-     * almost certainly had it saved. Every keystroke clears the previous
-     * timer, so a fast typist sends once.
-     */
-    const timer = setTimeout(() => {
-      const text = value;
-      setState('saving');
-      onSave(studentId, text)
-        .then(() => {
-          committed.current = text;
-          setState('saved');
-        })
-        // Left as it is, deliberately: the text stays in the box and the tick
-        // does not appear, so the next keystroke tries again. Clearing it
-        // would throw away what somebody typed because a network blinked.
-        .catch(() => setState('idle'));
-    }, 600);
-
-    return () => clearTimeout(timer);
-  }, [value, studentId, onSave]);
+    // Made here rather than during render, so StrictMode's mount, unmount,
+    // mount leaves a live saver rather than the one it just disposed.
+    const made = remarkSaver({
+      initial,
+      save: (text) => save.current(studentId, text),
+      onState: setState,
+    });
+    saver.current = made;
+    return () => made.dispose();
+    // Empty on purpose: the cell is one student and one remark for its life -
+    // see above - so there is nothing for this to follow.
+  }, []);
 
   return (
-    <span className="relative flex items-center">
-      <Input
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value);
-          setState('idle');
-        }}
-        placeholder={placeholder}
-        aria-label={label}
-        maxLength={280}
-        className="h-8 w-full min-w-40 pr-7 text-[11.5px]"
-      />
-      {/*
-        The state of the save, inside the field.
+    <span className="register-remark" data-remark={state}>
+      <span className="relative flex items-center">
+        <Input
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            onDraft(studentId, e.target.value);
+            saver.current?.change(e.target.value);
+          }}
+          // Leaving the box is "I am done with this one", so there is no reason
+          // to make the server wait out the rest of the debounce.
+          onBlur={() => saver.current?.flush()}
+          placeholder={labels.placeholder}
+          aria-label={labels.label}
+          maxLength={280}
+          className="h-8 w-full min-w-40 pr-7 text-[11.5px]"
+        />
+        {/*
+          The state of the save, inside the field.
 
-        Beside it, the column would jump wider the moment a tick appeared and
-        every row would shift. aria-live so somebody not watching the box is
-        still told it saved.
-      */}
-      <span
-        className={cn(
-          'pointer-events-none absolute right-2 flex items-center transition-opacity',
-          state === 'idle' ? 'opacity-0' : 'opacity-100',
-        )}
-        aria-live="polite"
-      >
-        {state === 'saving' ? (
-          <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
-        ) : state === 'saved' ? (
-          <>
-            <Check className="size-3.5 text-[var(--ais-color-semantic-success)]" />
-            <span className="sr-only">{savedLabel}</span>
-          </>
-        ) : null}
+          Beside it, the column would jump wider the moment a tick appeared and
+          every row would shift.
+        */}
+        <span className="pointer-events-none absolute right-2 flex items-center">
+          <RemarkMark state={state} />
+        </span>
       </span>
+      <RemarkStatus state={state} labels={labels} onRetry={() => saver.current?.retry()} />
+    </span>
+  );
+}
+
+/** The small mark inside the box. Decorative: the words are below or sr-only. */
+function RemarkMark({ state }: { state: RemarkState }) {
+  return (
+    <AnimatePresence initial={false} mode="wait">
+      {state === 'idle' || state === 'pending' ? null : (
+        <motion.span
+          key={state}
+          className="flex"
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.8 }}
+          transition={{ duration: 0.14 }}
+        >
+          {state === 'saving' ? (
+            <motion.span
+              className="flex"
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 0.9, ease: 'linear' }}
+            >
+              <Loader2 className="size-3.5 text-muted-foreground" />
+            </motion.span>
+          ) : state === 'saved' ? (
+            <Check className="size-3.5 text-[var(--ais-color-semantic-success)]" />
+          ) : state === 'failed' ? (
+            <AlertCircle className="size-3.5 text-[var(--ais-color-semantic-danger)]" />
+          ) : (
+            <Info className="size-3.5 text-muted-foreground" />
+          )}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * What the save means, in words.
+ *
+ * A tick is enough for "saved", and an icon is not enough for "not saved": a
+ * red dot in a box of forty is easy to miss, and the cost of missing it is a
+ * parent told nothing about why their child was marked late. So a failure says
+ * so in a line under the box, with the retry right there - and the text stays
+ * in the box, because clearing it would throw away what somebody typed because
+ * a network blinked.
+ *
+ * Always in the tree, so the live region exists before there is anything to
+ * announce; a region that appears with its message is often not read.
+ */
+export function RemarkStatus({
+  state,
+  labels,
+  onRetry,
+}: {
+  state: RemarkState;
+  labels: Pick<RemarkLabels, 'saved' | 'saving' | 'failed' | 'retry' | 'kept'>;
+  onRetry: () => void;
+}) {
+  return (
+    <span className="register-remark-status" role="status" aria-live="polite">
+      {state === 'saved' ? <span className="sr-only">{labels.saved}</span> : null}
+      {state === 'saving' ? <span className="sr-only">{labels.saving}</span> : null}
+      {state === 'failed' ? (
+        <span className="register-remark-note register-remark-note--failed">
+          {labels.failed}{' '}
+          <button type="button" className="register-remark-retry" onClick={onRetry}>
+            {labels.retry}
+          </button>
+        </span>
+      ) : null}
+      {state === 'kept' ? <span className="register-remark-note">{labels.kept}</span> : null}
     </span>
   );
 }
