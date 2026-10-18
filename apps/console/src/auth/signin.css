@@ -26,7 +26,62 @@
      stops the slab touching the edge, and 32px there would cost a tenth of
      the screen's width. */
   padding: var(--ais-space-section) var(--ais-space-base);
-  background: var(--ais-color-surface-paper);
+
+  /*
+   * A place behind the card rather than a colour.
+   *
+   * Two soft glows, and both are built from tokens an accent palette
+   * overrides - so a school that chose teal sees teal here, and nobody wrote
+   * teal down. The accent sits up and to the left, catching the card's top
+   * edge; the ink sits down and to the right, echoing the card's own brand
+   * half so the slab looks lit by the page it is on rather than pasted onto
+   * it. Kept faint on purpose: this is a screen people open at seven in the
+   * morning to get past, and a background that competes with the form is a
+   * background that slows them down.
+   *
+   * oklab rather than srgb for the mix, because srgb mixes a saturated colour
+   * towards transparent through a muddy grey, and oklab keeps the hue.
+   */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--ais-color-surface-paper);
+  background-image:
+    radial-gradient(
+      ellipse 62% 58% at 20% 16%,
+      color-mix(in oklab, var(--ais-color-accent-indigo) 22%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 58% 54% at 84% 90%,
+      color-mix(in oklab, var(--ais-color-surface-ink) 19%, transparent),
+      transparent 72%
+    );
+}
+
+/*
+ * An exercise book's ruled squares, faint, and fading out before the edges.
+ *
+ * The one detail here that only a school would have. It is drawn from the
+ * hairline token, so in dark it becomes faint light lines on the dark canvas
+ * without a second set of values. Masked to fade towards the edges, because a
+ * grid that runs to the screen's border reads as wallpaper - the card covers
+ * the middle, so what shows is a band of squares framing it.
+ */
+.signin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--ais-color-border-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ais-color-border-hairline) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: center;
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 46%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(ellipse 72% 68% at 50% 46%, #000 30%, transparent 80%);
 }
 
 .signin-stack {
@@ -83,6 +138,10 @@
 }
 
 .signin-pitch {
+  /* Balanced, because otherwise "for the people who run it." breaks with
+     "it." alone on the second line - a one-word orphan under the sentence
+     that is meant to say what this is. */
+  text-wrap: balance;
   /* The wordmark holds the top of the panel and this block holds the bottom,
      because the alternative - everything stacked at the top - leaves a third
      of an ink panel empty in the middle, which reads as a page that did not
