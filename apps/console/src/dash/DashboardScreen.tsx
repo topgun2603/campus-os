@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
-import { Card, SectionLabel, StatTile, type StatTint } from '../ui/index.js';
+import { Card, InkPanel, SectionLabel, StatTile, type StatTint } from '../ui/index.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import { api } from '../auth/session.js';
@@ -226,10 +226,9 @@ export function AttendanceChart({ points }: { points: readonly Point[] }) {
   const t = useStrings();
   if (points.length === 0) {
     return (
-      <Card surface="ink" className="flex flex-col gap-[var(--ais-space-base)]">
-        <SectionLabel onInk>{t.register.title} · LIVE</SectionLabel>
+      <InkPanel kind="live" title={t.register.title}>
         <span className="text-body">{t.dash.noRegisters}</span>
-      </Card>
+      </InkPanel>
     );
   }
 

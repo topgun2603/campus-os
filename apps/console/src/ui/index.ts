@@ -32,6 +32,9 @@ export type { BadgeProps } from './badge.js';
 
 export { Avatar, StatusDot, initialsOf, washFor } from './avatar.js';
 
+export { InkPanel } from './ink-panel.js';
+export type { InkPanelKind } from './ink-panel.js';
+
 export { StatTile } from './stat.js';
 
 export { ConfirmDelete } from './confirm-delete.js';

@@ -11,9 +11,8 @@ import {
 import type { ScreenStatus } from './components/index.js';
 import {
   Badge,
-  Card,
   CellStack,
-  SectionLabel,
+  InkPanel,
   StatTile,
   Table,
   TableBody,
@@ -29,11 +28,11 @@ import {
  * notice that two things meant to sit side by side do not.
  *
  * S1-WEB-30 moved the dashboard, the roster, the register, admissions and
- * roles onto `src/ui`, and deleted the four components that nothing rendered
- * any more: the KPI card, the ink panel, the data row and the module tile.
- * Those sections now show the design system's own, and the module tile has no
- * section because the layer has no tile - it was a shape only this page ever
- * drew.
+ * roles onto `src/ui`, and with them the four components in the old family
+ * that nothing rendered any more: the KPI card and the data row are the stat
+ * tile and the table now, the ink panel moved into the layer whole because
+ * the AI footer on it is a product rule rather than a style, and the module
+ * tile is gone with no replacement - it was a shape only this page ever drew.
  *
  * The button and the pill below are still the hand-rolled ones, because eight
  * screens outside that item still render them. They go the day the last of
@@ -134,22 +133,15 @@ export function Gallery() {
 
       <Section label="Ink · live, AI or platform">
         <div className="gallery-grid">
-          <Card surface="ink" className="flex flex-col gap-[var(--ais-space-base)]">
-            <SectionLabel onInk>Transport · LIVE</SectionLabel>
-            <span>
-              <span className="text-metric font-extrabold tracking-metric">18/21</span>{' '}
-              <span className="text-meta">buses en route</span>
-            </span>
-          </Card>
-          <Card surface="ink" className="flex flex-col gap-[var(--ais-space-base)]">
-            <SectionLabel onInk>Student insights · AI PROPOSAL</SectionLabel>
+          <InkPanel kind="live" title="Transport" action="Fleet map →">
+            <span className="text-metric font-extrabold tracking-metric">18/21</span>{' '}
+            <span className="text-meta">buses en route</span>
+          </InkPanel>
+          <InkPanel kind="ai" title="Student insights">
             <span className="text-body">
               Fourteen students flagged for review, each with the evidence behind the flag.
             </span>
-            <span className="text-meta">
-              Advisory. Nothing is recorded until a named person confirms it.
-            </span>
-          </Card>
+          </InkPanel>
         </div>
         <Note>
           Ink marks the three things that are not ordinary records: live telemetry, AI output and
