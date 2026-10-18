@@ -90,9 +90,9 @@ test('none is offered as a level even though it is never stored', async () => {
   // "take this away" is the commonest change a school makes, and a designer
   // that could only add would be a designer that could only widen.
   const loaded = rendered();
-  assert.match(loaded, /matrix-level[^>]*>N</);
+  assert.match(loaded, /data-level="N"/);
   for (const level of ['R', 'W', 'A']) {
-    assert.match(loaded, new RegExp(`matrix-level[^>]*>${level}<`));
+    assert.match(loaded, new RegExp(`data-level="${level}"[^>]*>${level}<`));
   }
 });
 
@@ -118,7 +118,7 @@ test('fields to hide are only offered where the role opens the module', async ()
   const html = rendered({ permissions: [{ module: 'attendance', level: 'W' }] });
   // student_records is at N for this role, so its maskable fields are not
   // offered - the dash is.
-  assert.match(html, /matrix-nothing/);
+  assert.match(html, /data-part="nothing-to-hide"/);
 });
 
 /**
