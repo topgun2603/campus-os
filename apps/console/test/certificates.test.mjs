@@ -12,9 +12,16 @@ import { createElement as h } from 'react';
  * something the register cannot give, and about the document being paper
  * rather than a page this console executes.
  */
-const { IssueForm, Document, Paper, readParticulars, refusalWords, registerStatus } = await import(
-  '../dist-test/certificates/CertificatesScreen.js'
-);
+const {
+  IssueForm,
+  Document,
+  Paper,
+  readParticulars,
+  refusalWords,
+  cancelRefusalWords,
+  documentFailureWords,
+  registerStatus,
+} = await import('../dist-test/certificates/CertificatesScreen.js');
 const { apiCertificateSource, CertificateError } = await import(
   '../dist-test/certificates/certificates.source.js'
 );
@@ -145,8 +152,35 @@ test('four refusals, four sentences, and only one is the clerk’s to fix', () =
    */
   assert.match(refusalWords(422, t), /no numbering series for that year/);
   assert.match(refusalWords(404, t), /student could not be found/);
-  assert.match(refusalWords(403, t), /not issue from it/);
+  assert.match(refusalWords(403, t), /cannot issue this certificate/);
   assert.match(refusalWords(500, t), /did not reach the server/);
+});
+
+test('a 403 names reach as well as permission, because the API answers both alike', () => {
+  /*
+   * S2-API-13: issuing, cancelling and reading a certificate are reached as
+   * the child is. The API's 403 is the same for a role that only reads the
+   * register and for a child outside the sections the role covers, so the
+   * sentence names both - and neither reads as a fault to retry.
+   */
+  assert.match(refusalWords(403, t), /outside the sections/);
+  assert.notEqual(refusalWords(403, t), t.certificates.issueFailed);
+
+  assert.match(cancelRefusalWords(403, t), /cannot cancel this certificate/);
+  assert.match(cancelRefusalWords(403, t), /outside the sections/);
+  assert.equal(cancelRefusalWords(409, t), t.certificates.alreadyCancelled);
+  assert.equal(cancelRefusalWords(500, t), t.certificates.cancelFailed);
+  assert.equal(cancelRefusalWords(0, t), t.certificates.cancelFailed);
+
+  assert.match(documentFailureWords(403, t), /outside the sections your role covers/);
+  assert.equal(documentFailureWords(500, t), t.certificates.documentFailed);
+  assert.equal(documentFailureWords(0, t), t.certificates.documentFailed);
+
+  const hi = stringsFor('hi');
+  for (const key of ['cannotCancel', 'documentNotAllowed', 'cannotIssue']) {
+    assert.ok(hi.certificates[key], `Hindi has no ${key}`);
+    assert.notEqual(hi.certificates[key], t.certificates[key]);
+  }
 });
 
 // ------------------------------------------------------------ the document

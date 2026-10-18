@@ -5,6 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { ScopeService } from '../authz/scope.service';
 import { CertificateRenderer } from './certificate-renderer';
 import type { RenderedDocument } from './certificate-renderer';
 import type {
@@ -31,11 +32,26 @@ export class CertificatesService {
   constructor(
     private readonly db: DatabaseService,
     private readonly renderer: CertificateRenderer,
+    private readonly scope: ScopeService,
   ) {}
 
-  async list(tenantId: string, query: CertificateQuery): Promise<CertificateSummary[]> {
-    const params: unknown[] = [];
-    const clauses: string[] = [];
+  /**
+   * The register, as far as this person reaches.
+   *
+   * A named student has already been checked by the guard; the filter is
+   * what keeps the register without one from being every child's in the
+   * school. studentFilter numbers its own placeholders from $1, so its
+   * parameters go first.
+   */
+  async list(
+    tenantId: string,
+    userId: string,
+    query: CertificateQuery,
+  ): Promise<CertificateSummary[]> {
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+    const params: unknown[] = [...filter.params];
+    const clauses: string[] = [filter.sql];
     if (query.studentId) {
       params.push(query.studentId);
       clauses.push(`c.student_id = $${params.length}`);
@@ -44,7 +60,7 @@ export class CertificatesService {
       params.push(query.typeId);
       clauses.push(`c.type_id = $${params.length}`);
     }
-    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = `WHERE ${clauses.join(' AND ')}`;
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<Row>(

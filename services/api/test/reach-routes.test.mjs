@@ -40,11 +40,6 @@ const { PATH_METADATA, METHOD_METADATA, VERSION_METADATA } = await import(
  * the guard cannot see - and says where.
  */
 const ALLOWED = new Map([
-  // S2-API-13: to be fixed. Lists and issues certificates for any child the
-  // caller names; a certificate's own id needs resolving to its student too.
-  ['GET /v1/certificates', 'S2-API-13'],
-  ['POST /v1/certificates', 'S2-API-13'],
-
   // Not a gap. A list of children, or a whole section, rather than one id -
   // and the guard checks one. Reach is applied to every child inside the
   // query that writes the enrolments (studentFilter), and a child outside it
@@ -80,6 +75,13 @@ const STAFF_KINDS = new Set(['staff', 'leave_request', 'payroll_run']);
 const PERSON_KEY = /^(student|staff|guardian)Ids?$/;
 /** A collection whose `:id` is a person's id. */
 const PERSON_COLLECTION = new Set(['students', 'staff', 'guardians']);
+/**
+ * A collection whose `:id` is not a person's but resolves to one - a
+ * certificate is about a student - and whose row kind says how. Its routes
+ * name a person as surely as `/students/:id` does, so they declare `row:`
+ * with this kind.
+ */
+const RESOLVES_TO_A_PERSON = new Map([['certificates', 'certificate']]);
 
 let app;
 let routes;
@@ -180,7 +182,11 @@ function namesAPerson(route) {
     if (!segment.startsWith(':')) continue;
     const name = segment.slice(1);
     if (PERSON_KEY.test(name)) return `path :${name}`;
-    if (name === 'id' && PERSON_COLLECTION.has(route.segments[i - 1])) {
+    if (
+      name === 'id' &&
+      (PERSON_COLLECTION.has(route.segments[i - 1]) ||
+        RESOLVES_TO_A_PERSON.has(route.segments[i - 1]))
+    ) {
       return `path /${route.segments[i - 1]}/:id`;
     }
   }
@@ -260,6 +266,34 @@ test('a row or placement declaration names a key the route actually has', () => 
     }
   }
   assert.deepEqual(wrong, []);
+});
+
+test('an id that is not a person’s is checked as the kind of row it is', () => {
+  /*
+   * `row: { kind: 'student', key: 'id' }` on /certificates/:id would look
+   * declared and ask whether a certificate's id is a student's - which is
+   * never, so the route would refuse everybody. The kind is what resolves
+   * the id to the student it is about.
+   */
+  const wrong = [];
+  for (const route of routes) {
+    const at = route.segments.indexOf(':id');
+    const kind = at > 0 ? RESOLVES_TO_A_PERSON.get(route.segments[at - 1]) : undefined;
+    if (!kind) continue;
+    for (const row of [].concat(route.requirement?.row ?? [])) {
+      if (row.key === 'id' && row.kind !== kind) wrong.push(`${route.key}: kind ${row.kind}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+
+  // And the certificate routes are found, so this cannot pass by finding none.
+  const certificateRows = routes.filter((r) =>
+    [].concat(r.requirement?.row ?? []).some((row) => row.kind === 'certificate'),
+  );
+  assert.deepEqual(certificateRows.map((r) => r.key).sort(), [
+    'GET /v1/certificates/{id}/document',
+    'POST /v1/certificates/{id}/cancel',
+  ]);
 });
 
 test('every payroll route keyed by an id declares whose it is, as staff', () => {

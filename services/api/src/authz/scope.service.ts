@@ -2,6 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 
+/** The row kinds the student rule answers for: a student, or a row about one. */
+export type StudentRowKind = 'student' | 'certificate';
+
+/**
+ * How each kind of student row finds its student, as the FROM and WHERE of a
+ * query whose $2 is the id and whose student is `s`.
+ */
+const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
+  student: 'student s WHERE s.id = $2',
+  certificate: 'certificate c JOIN student s ON s.id = c.student_id WHERE c.id = $2',
+};
+
 /**
  * Whether this request is a platform operator inside a school.
  *
@@ -247,6 +259,26 @@ export class ScopeService {
    * database can answer this without materialising anything.
    */
   async canReachStudent(tenantId: string, userId: string, studentId: string): Promise<boolean> {
+    return this.canReachStudentRow('student', tenantId, userId, studentId);
+  }
+
+  /**
+   * Whether a row about a student is within reach: the student, or a
+   * certificate about them.
+   *
+   * Every kind is answered by the same predicate, applied to the student the
+   * row resolves to. A row that resolves to nobody (an id never issued,
+   * another school's under row level security) is out of reach like any
+   * other, and the guard cannot tell the caller which it was.
+   */
+  async canReachStudentRow(
+    kind: StudentRowKind,
+    tenantId: string,
+    userId: string,
+    id: string,
+  ): Promise<boolean> {
+    // Fixed fragments chosen by kind, never by the request: the id is $2.
+    const subject = RESOLVES_TO_STUDENT[kind];
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ reachable: boolean }>(
         `WITH grants AS (
@@ -256,8 +288,7 @@ export class ScopeService {
               AND (valid_until IS NULL OR valid_until > now())
          )
          SELECT EXISTS (
-           SELECT 1 FROM student s
-            WHERE s.id = $2
+           SELECT 1 FROM ${subject}
               AND (
                 -- the whole school
                 EXISTS (SELECT 1 FROM grants g WHERE g.branch_id IS NULL AND g.scope IS NULL)
@@ -289,7 +320,7 @@ export class ScopeService {
                 )
               )
          ) AS reachable`,
-        [userId, studentId],
+        [userId, id],
       );
       return rows[0]?.reachable ?? false;
     });

@@ -31,6 +31,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 const REFUSED_FOR: Record<RowKind, string> = {
   student: 'Not permitted for this student.',
+  // A certificate is reached through its student, and refused in the same
+  // words: the answer for a certificate out of reach and for one that names
+  // nobody cannot differ from the student's own.
+  certificate: 'Not permitted for this student.',
   staff: 'Not permitted for this member of staff.',
   leave_request: 'Not permitted for this member of staff.',
   payroll_run: 'Not permitted for this payroll run.',
@@ -248,7 +252,9 @@ export class PermissionGuard implements CanActivate {
 
   /** Reach, asked the way this kind of row is reached. */
   private reaches(tenantId: string, userId: string, kind: RowKind, id: string): Promise<boolean> {
-    if (kind === 'student') return this.scope.canReachStudent(tenantId, userId, id);
+    if (kind === 'student' || kind === 'certificate') {
+      return this.scope.canReachStudentRow(kind, tenantId, userId, id);
+    }
     return this.scope.canReachStaff(tenantId, userId, kind, id);
   }
 

@@ -28,12 +28,15 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * What a row id names, which decides how the guard asks whether it is in reach.
  *
  * `student` is the roster's rule: the school, a campus, a section, or one's
- * own child. The other three are the staff rule, and they differ only in how
- * the id is walked back to a campus - a member of staff is on one, a leave
- * request belongs to a member of staff, and a payroll run pays one. See
- * ScopeService.staffScope for why a campus is all a staff record is reached by.
+ * own child. A `certificate` is a statement about a student and is reached
+ * exactly when its student is - its id is walked back to the student, and one
+ * that names no certificate is out of reach like any other. The other three
+ * are the staff rule, and they differ only in how the id is walked back to a
+ * campus - a member of staff is on one, a leave request belongs to a member
+ * of staff, and a payroll run pays one. See ScopeService.staffScope for why a
+ * campus is all a staff record is reached by.
  */
-export type RowKind = 'student' | 'staff' | 'leave_request' | 'payroll_run';
+export type RowKind = 'student' | 'certificate' | 'staff' | 'leave_request' | 'payroll_run';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {
@@ -67,6 +70,9 @@ export interface PermissionRequirement {
    *
    *     @RequirePermission({ module: 'attendance', level: 'W',
    *                          row: { kind: 'student', from: 'params', key: 'studentId' } })
+   *
+   * `kind` says what the id names: a `certificate` id is not a student's,
+   * but the certificate is about one, and is reached when its student is.
    *
    * A call that acts on two rows declares both, and both must be in reach:
    * putting somebody on a payroll run is about the run and about the person.
