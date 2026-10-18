@@ -94,13 +94,33 @@
       "",
       "Denial rather than an allow-list, so that a column added later is visible",
       "to whoever could already see its neighbours instead of invisible until",
-      "every role is updated."
+      "every role is updated.",
+      "",
+      "'withdrawn_body' on smart_lms is the second use of the mechanism, and it",
+      "carries the chat retention rule. A withdrawn message is never deleted and",
+      "its body is never overwritten - 0035 has no DELETE grant and a trigger",
+      "refuses any update that reaches the text - so 'who may still read what",
+      "somebody took back' has to be a permission rather than an absence. It is",
+      "this field. Denied to everybody but the principal: a school answering a",
+      "safeguarding complaint can read the message, and the people the complaint",
+      "may be about cannot. They still see the tombstone, its reason and who",
+      "withdrew it, which is most of what a review needs.",
+      "",
+      "It is named for the fact rather than the column. The column is",
+      "chat_message.body, but every member reads the bodies of the thread they",
+      "are in; what is gated is the body of a message that has been taken back,",
+      "which is a different question with a different answer."
     ],
     "class_teacher": {
       "student_records": {
         "deny": [
           "medical_notes",
           "counsellor_notes"
+        ]
+      },
+      "smart_lms": {
+        "deny": [
+          "withdrawn_body"
         ]
       }
     },
@@ -109,6 +129,11 @@
         "deny": [
           "medical_notes",
           "counsellor_notes"
+        ]
+      },
+      "smart_lms": {
+        "deny": [
+          "withdrawn_body"
         ]
       }
     },
@@ -133,6 +158,11 @@
       "student_records": {
         "deny": [
           "counsellor_notes"
+        ]
+      },
+      "smart_lms": {
+        "deny": [
+          "withdrawn_body"
         ]
       }
     }

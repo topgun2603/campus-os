@@ -1,0 +1,1476 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+import { PermissionService } from '../authz/permission.service';
+import { ScopeService } from '../authz/scope.service';
+import type { Level } from '../authz/permission.service';
+import { rethrowChatError } from './chat.constraints';
+import { holdExpression, quietHours } from './quiet-hours';
+import type {
+  ChatChannelDetail,
+  ChatChannelList,
+  ChatChannelSummary,
+  ChatFeed,
+  ChatFeedQuery,
+  ChatMemberInput,
+  ChatMemberSummary,
+  ChatMessageRecord,
+  ChatReadResult,
+  ChatRosterResult,
+  ChatSendResult,
+  ChatWithdrawnList,
+  ChannelKind,
+  CreateChatChannel,
+  MemberRole,
+  NameChatModerator,
+  PartyKind,
+  PostChatMessage,
+  RequestChatChannel,
+  UpdateChatRoster,
+} from './chat.dto';
+
+/**
+ * Chat and doubts, over the channel and message tables 0035 built.
+ *
+ * ## Where the rules are
+ *
+ * Almost nowhere in this file. Every safeguarding invariant is a constraint:
+ *
+ *   no second child in a one-to-one channel        a partial unique index
+ *   no channel of children without an adult        a deferred constraint trigger
+ *   an open channel has a moderator                a CHECK
+ *   only staff moderate                            a CHECK
+ *   a stranger or an observer cannot post           a BEFORE INSERT trigger
+ *   a channel awaiting a teacher carries nothing    the same trigger
+ *   a message is never edited or un-withdrawn       a BEFORE UPDATE trigger
+ *   a replayed send is one row                      a unique constraint
+ *   another school is invisible                     row level security
+ *
+ * This service attempts the write and translates the refusal
+ * (`chat.constraints.ts`). That is a deliberate inversion of the usual shape -
+ * check, then write - and the reason is that the usual shape races. "Is there
+ * already a pupil in this channel?" followed by an insert is two statements with
+ * a gap in the middle, and in this product that gap is two children alone in a
+ * room. A constraint has no gap.
+ *
+ * ## What is left for a handler, and why
+ *
+ * Authorisation, which no constraint can express: which module the caller holds
+ * and at what level, which campus they work in, and whether this particular
+ * conversation is theirs to see. Three decisions that are genuinely here:
+ *
+ *   **Posting requires the chat module at R, not W.** This is the one place the
+ *   ten-module matrix does not fit the product, and pretending otherwise would
+ *   break a shipped screen. Chat lives inside `smart_lms` ("Upload, moderate,
+ *   classroom chat"), where the preset cell for a parent is R and there is no
+ *   student role at all. Requiring W to post would mean no parent and no pupil
+ *   could ever reply to a teacher - and widening the parent's cell to W would
+ *   hand them the content library as well, because one cell governs both. So
+ *   the module level answers "do these people have chat", and the authority to
+ *   put a message in a particular channel is the seat on that channel, which a
+ *   trigger enforces and a handler cannot forget. Everything that moderates -
+ *   creating a channel, accepting one, changing a roster, archiving, taking
+ *   somebody else's message down - requires W, which in the presets is staff
+ *   and only staff.
+ *
+ *   **Reading somebody else's thread requires A.** A seat is the ordinary way
+ *   in. Above it, a principal or an HOD - the roles that hold `smart_lms` at A -
+ *   may read a thread they are not in, within their own campuses, because that
+ *   is what answering a safeguarding complaint is. A class teacher at W cannot:
+ *   W is for the channels they are accountable for.
+ *
+ *   **A withdrawn body is a masked field.** Taking a message back does not
+ *   delete it, and who may still read the text is `role_permission.field_mask` -
+ *   the same mechanism that gates a student's medical notes, rather than a
+ *   second one invented here.
+ */
+
+/** A implies W implies R, as the matrix says of itself. */
+const RANK: Record<Level, number> = { R: 1, W: 2, A: 3 };
+
+/**
+ * The masked field, and the name it answers to.
+ *
+ * The column is `chat_message.body`, but what is gated is not "may you read
+ * messages" - every member reads the thread they are in. What is gated is the
+ * body of a message somebody has taken back, which is a different question with
+ * a different answer, so the mask has a name of its own. `authz/default-matrix.json`
+ * denies it to every preset role but the principal.
+ */
+const WITHDRAWN_BODY = 'withdrawn_body';
+const WITHDRAWN_BODY_FIELD = 'withdrawnBody';
+
+interface ChannelRow {
+  id: string;
+  kind: ChannelKind;
+  branch_id: string;
+  section_id: string | null;
+  name: string;
+  topic: string | null;
+  status: ChatChannelSummary['status'];
+  moderator_user_id: string | null;
+  member_role: MemberRole | null;
+  left_at: Date | null;
+  last_read_message_id: string | null;
+  last_message_at: Date | null;
+  unread_count: string | null;
+}
+
+interface MessageRow {
+  id: string;
+  channel_id: string;
+  author_user_id: string;
+  author_label: string;
+  body: string | null;
+  attachments: Record<string, unknown>[];
+  reply_to_message_id: string | null;
+  client_ts: Date;
+  received_at: Date;
+  deliver_after: Date | null;
+  deleted_at: Date | null;
+  deleted_reason: string | null;
+  deleted_by_user_id: string | null;
+}
+
+interface MemberRow {
+  user_id: string;
+  label: string | null;
+  party_kind: PartyKind;
+  member_role: MemberRole;
+  on_behalf_of_student_id: string | null;
+  joined_at: Date;
+  left_at: Date | null;
+}
+
+/** What this person may do in chat, asked once per request. */
+interface Standing {
+  readonly level: Level | null;
+  /** W or better: may moderate the channels they are accountable for. */
+  readonly mayModerate: boolean;
+  /** A: may read a thread they are not in, for a safeguarding review. */
+  readonly mayReadAnyThread: boolean;
+  /** Whether a withdrawn message's body is theirs to read. */
+  readonly mayReadWithdrawnBody: boolean;
+}
+
+/** A channel this person may see, and the seat (if any) they see it from. */
+interface Visible {
+  readonly channel: ChannelRow;
+  readonly seat: MemberRole | null;
+  readonly isModerator: boolean;
+}
+
+@Injectable()
+export class ChatService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly permissions: PermissionService,
+    private readonly scope: ScopeService,
+  ) {}
+
+  // ----------------------------------------------------------------- standing
+
+  private async standing(tenantId: string, userId: string): Promise<Standing> {
+    const access = await this.permissions.accessTo({ tenantId, userId, module: 'smart_lms' });
+    const level = access?.level ?? null;
+    return {
+      level,
+      mayModerate: level !== null && RANK[level] >= RANK.W,
+      mayReadAnyThread: level === 'A',
+      // Defensive when there is no access row at all: the guard has already
+      // refused such a caller, and if it ever did not, the withdrawn body is
+      // the last thing they should be shown.
+      mayReadWithdrawnBody: access !== null && !access.deniedFields.includes(WITHDRAWN_BODY),
+    };
+  }
+
+  private withheld(standing: Standing): string[] {
+    return standing.mayReadWithdrawnBody ? [] : [WITHDRAWN_BODY_FIELD];
+  }
+
+  /**
+   * The channel, if this person may see it at all.
+   *
+   * A seat is the ordinary answer, and a seat that has ended still counts: a
+   * teacher who left the group in March can still read what was said in
+   * February, because the record of who could read a message is the record.
+   * Above that, the channel's moderator, and a role holding A within its
+   * campus.
+   *
+   * 404 rather than 403 throughout. Distinguishing "not yours" from "does not
+   * exist" turns this endpoint into a way of asking whether two particular
+   * people have a conversation, which is exactly the question a channel list is
+   * supposed to be unable to answer.
+   */
+  private async visible(
+    client: PoolClient,
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    standing: Standing,
+  ): Promise<Visible> {
+    const { rows } = await client.query<ChannelRow & { seat_exists: boolean }>(
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+              c.moderator_user_id,
+              m.member_role, m.left_at, m.last_read_message_id,
+              (m.user_id IS NOT NULL) AS seat_exists,
+              NULL::timestamptz AS last_message_at, NULL::text AS unread_count
+         FROM chat_channel c
+         LEFT JOIN chat_channel_member m
+           ON m.tenant_id = c.tenant_id AND m.channel_id = c.id AND m.user_id = $2
+        WHERE c.tenant_id = $1 AND c.id = $3`,
+      [tenantId, userId, channelId],
+    );
+
+    const row = rows[0];
+    // Row level security is what makes this a 404 for another school rather
+    // than a permission error: the channel is not hidden from the answer, it is
+    // absent from the table.
+    if (!row) throw new NotFoundException('No such channel.');
+
+    const isModerator = row.moderator_user_id === userId;
+    if (row.seat_exists || isModerator) {
+      return { channel: row, seat: row.member_role, isModerator };
+    }
+
+    if (standing.mayReadAnyThread && (await this.inReach(tenantId, userId, row.branch_id))) {
+      return { channel: row, seat: null, isModerator };
+    }
+
+    throw new NotFoundException('No such channel.');
+  }
+
+  private async inReach(tenantId: string, userId: string, branchId: string): Promise<boolean> {
+    const reach = await this.scope.branchReach(tenantId, userId);
+    return reach.everyone || reach.branchIds.includes(branchId);
+  }
+
+  // ------------------------------------------------------------- the lists
+
+  /**
+   * The thread list, on all three apps.
+   *
+   * Only current seats. A channel somebody has left is readable by id - the
+   * record does not close - but it is not in the list they open every morning.
+   */
+  async myChannels(tenantId: string, userId: string): Promise<ChatChannelList> {
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const result = await client.query<ChannelRow>(
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+                c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
+                ${LAST_MESSAGE_AT},
+                ${UNREAD_COUNT}
+           FROM chat_channel_member m
+           JOIN chat_channel c ON c.tenant_id = m.tenant_id AND c.id = m.channel_id
+          WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.left_at IS NULL
+          ORDER BY last_message_at DESC NULLS LAST, c.name`,
+        [tenantId, userId],
+      );
+      return result.rows;
+    });
+
+    return { items: rows.map((row) => this.summary(row)) };
+  }
+
+  /**
+   * The "needs a teacher" queue.
+   *
+   * The prototype's escalated doubt - "Requesting a moderator for the Class 10
+   * board group · Needs a teacher owner" - is this list. A channel in
+   * `pending_moderator` is a request that nobody has accepted; it carries no
+   * messages, by trigger, until somebody does.
+   */
+  async awaitingModerator(tenantId: string, userId: string): Promise<ChatChannelList> {
+    const reach = await this.scope.branchReach(tenantId, userId);
+
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const result = await client.query<ChannelRow>(
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+                c.moderator_user_id,
+                NULL::text AS member_role, NULL::timestamptz AS left_at,
+                NULL::uuid AS last_read_message_id,
+                NULL::timestamptz AS last_message_at, '0' AS unread_count
+           FROM chat_channel c
+          WHERE c.tenant_id = $1
+            AND c.status = 'pending_moderator'
+            AND ($2 OR c.branch_id = ANY($3::uuid[]))
+          ORDER BY c.created_at`,
+        [tenantId, reach.everyone, reach.branchIds],
+      );
+      return result.rows;
+    });
+
+    return { items: rows.map((row) => this.summary(row)) };
+  }
+
+  async channel(tenantId: string, userId: string, channelId: string): Promise<ChatChannelDetail> {
+    const standing = await this.standing(tenantId, userId);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { channel } = await this.visible(client, tenantId, userId, channelId, standing);
+      const members = await this.roster(client, tenantId, channelId);
+
+      const counted = await client.query<ChannelRow>(
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+                c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
+                ${LAST_MESSAGE_AT},
+                ${UNREAD_COUNT}
+           FROM chat_channel c
+           LEFT JOIN chat_channel_member m
+             ON m.tenant_id = c.tenant_id AND m.channel_id = c.id AND m.user_id = $2
+          WHERE c.tenant_id = $1 AND c.id = $3`,
+        [tenantId, userId, channel.id],
+      );
+
+      return { ...this.summary(counted.rows[0] ?? channel), members };
+    });
+  }
+
+  // ----------------------------------------------------------- the channels
+
+  /**
+   * A channel, with its roster, in one transaction.
+   *
+   * One transaction is not tidiness. A channel with a child in it and nobody
+   * from the school is refused at commit by a deferred trigger, so the adult
+   * and the child have to be written together; creating the channel, then the
+   * pupil, then the teacher over three requests would be refused at the second
+   * one and leave the school unable to build the thing at all.
+   *
+   * Naming a moderator opens the channel and gives them a seat in it. Naming
+   * none leaves it waiting for a teacher, which is a state the product shows.
+   */
+  async create(
+    tenantId: string,
+    userId: string,
+    body: CreateChatChannel,
+  ): Promise<ChatChannelDetail> {
+    const members = this.withModerator(body.members ?? [], body.moderatorUserId);
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const created = await client.query<{ id: string; kind: ChannelKind; status: string }>(
+          `INSERT INTO chat_channel
+             (tenant_id, branch_id, kind, section_id, name, topic, moderator_user_id,
+              status, created_by_user_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7,
+                   CASE WHEN $7::uuid IS NULL THEN 'pending_moderator' ELSE 'open' END, $8)
+           RETURNING id, kind, status`,
+          [
+            tenantId,
+            body.branchId,
+            body.kind,
+            body.sectionId ?? null,
+            body.name,
+            body.topic ?? null,
+            body.moderatorUserId ?? null,
+            userId,
+          ],
+        );
+
+        const channel = created.rows[0]!;
+        await this.addSeats(client, tenantId, channel.id, channel.kind, members);
+        await this.settleRoster(client);
+
+        const roster = await this.roster(client, tenantId, channel.id);
+
+        audit({
+          action: 'chat_channel.created',
+          entityType: 'chat_channel',
+          entityId: channel.id,
+          branchId: body.branchId,
+          summary:
+            `${body.kind} channel "${body.name}" created ${channel.status === 'open' ? 'open' : 'awaiting a moderator'}` +
+            ` with ${roster.length} member${roster.length === 1 ? '' : 's'}`,
+          after: {
+            kind: body.kind,
+            status: channel.status,
+            moderatorUserId: body.moderatorUserId ?? null,
+            members: members.map((m) => ({ userId: m.userId, partyKind: m.partyKind })),
+          },
+        });
+
+        const detail = await this.detailOf(client, tenantId, userId, channel.id);
+        return { ...detail, members: roster };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * A channel somebody has asked for, with nobody in it yet.
+   *
+   * The pupils who want a board-practice group are deliberately **not** written
+   * as members, and that is the schema talking rather than an oversight: a
+   * channel holding children and no staff is refused at commit, and an empty
+   * channel is explicitly fine. So a request is a named, visible, empty channel
+   * in `pending_moderator` with the requester recorded as its creator, and the
+   * roster is written by the member of staff who accepts it.
+   *
+   * It is also the reason this item ships no flag table. "Requesting a
+   * moderator" has a state already - the channel's own - and a second table
+   * duplicating it would be two answers to "is anybody accountable for this
+   * group yet". Flagging a *message* for review is a different thing - it has
+   * state of its own, needs a table, and therefore a migration, which is not
+   * this item's to write. Withdrawal is the moderation this item ships.
+   */
+  async request(
+    tenantId: string,
+    userId: string,
+    body: RequestChatChannel,
+  ): Promise<ChatChannelDetail> {
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const created = await client.query<{ id: string }>(
+          `INSERT INTO chat_channel
+             (tenant_id, branch_id, kind, name, topic, created_by_user_id)
+           VALUES ($1, $2, 'group', $3, $4, $5)
+           RETURNING id`,
+          [tenantId, body.branchId, body.name, body.topic ?? null, userId],
+        );
+
+        const id = created.rows[0]!.id;
+
+        audit({
+          action: 'chat_channel.requested',
+          entityType: 'chat_channel',
+          entityId: id,
+          branchId: body.branchId,
+          summary: `A group "${body.name}" was requested and is waiting for a teacher to take it on`,
+          after: { name: body.name, topic: body.topic ?? null, status: 'pending_moderator' },
+        });
+
+        const detail = await this.detailOf(client, tenantId, userId, id);
+        return { ...detail, members: [] };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * A member of staff takes the channel on, or replaces whoever had it.
+   *
+   * Accepting a channel and being in it are one act: the moderator gets a staff
+   * moderator seat in the same transaction, because a channel answerable to
+   * somebody who is not in it is the failure the "needs a teacher" state exists
+   * to prevent.
+   *
+   * A pupil named here is refused by a CHECK - only staff moderate - rather
+   * than by this method.
+   */
+  async nameModerator(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    body: NameChatModerator,
+  ): Promise<ChatChannelDetail> {
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { channel } = await this.visibleToModerator(
+          client,
+          tenantId,
+          userId,
+          channelId,
+          standing,
+        );
+
+        await client.query(
+          `INSERT INTO chat_channel_member
+             (tenant_id, channel_id, channel_kind, user_id, party_kind, member_role)
+           VALUES ($1, $2, $3, $4, 'staff', 'moderator')
+           ON CONFLICT (channel_id, user_id) DO UPDATE
+              SET member_role = 'moderator',
+                  -- Rejoining clears the leaving date, which is the schema's
+                  -- stated trade-off: one row per person per channel, and a
+                  -- teacher who comes back is the same seat.
+                  left_at = NULL`,
+          [tenantId, channel.id, channel.kind, body.userId],
+        );
+
+        const updated = await client.query<{ status: string }>(
+          `UPDATE chat_channel
+              SET moderator_user_id = $3,
+                  -- Archived stays archived: naming somebody accountable for a
+                  -- finished conversation must not reopen it.
+                  status = CASE WHEN status = 'pending_moderator' THEN 'open' ELSE status END
+            WHERE tenant_id = $1 AND id = $2
+            RETURNING status`,
+          [tenantId, channel.id, body.userId],
+        );
+
+        await this.settleRoster(client);
+
+        audit({
+          action: 'chat_channel.moderated',
+          entityType: 'chat_channel',
+          entityId: channel.id,
+          branchId: channel.branch_id,
+          summary:
+            channel.moderator_user_id === null
+              ? `"${channel.name}" was taken on by a member of staff and is now open`
+              : `The member of staff accountable for "${channel.name}" was changed`,
+          before: { moderatorUserId: channel.moderator_user_id, status: channel.status },
+          after: { moderatorUserId: body.userId, status: updated.rows[0]?.status ?? channel.status },
+        });
+
+        const detail = await this.detailOf(client, tenantId, userId, channel.id);
+        return { ...detail, members: await this.roster(client, tenantId, channel.id) };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * Seats added and seats ended, in one transaction.
+   *
+   * One request rather than two endpoints, because of the case the schema was
+   * built around: the group whose only teacher resigns. Removing them is
+   * refused while children are still in the channel, so the replacement has to
+   * be named in the same breath - and `add` and `remove` on one request is what
+   * "the same breath" means to a client.
+   *
+   * A removal does not delete the row. Leaving sets a date, because who could
+   * read a message when it was sent is part of the record a school has to keep.
+   */
+  async updateRoster(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    body: UpdateChatRoster,
+  ): Promise<ChatRosterResult> {
+    const add = body.add ?? [];
+    const remove = body.remove ?? [];
+    if (!add.length && !remove.length) {
+      throw new BadRequestException('Name somebody to add or somebody to remove.');
+    }
+
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { channel } = await this.visibleToModerator(
+          client,
+          tenantId,
+          userId,
+          channelId,
+          standing,
+        );
+
+        /*
+         * The one rule in this module that is a handler rule, and it is here
+         * because it spans two tables in a way a CHECK cannot see: the person
+         * named on the channel as accountable for it must have a seat in it.
+         * Removing their seat would leave an open channel moderated by somebody
+         * who is not in the room - which the adult trigger does not catch,
+         * because another teacher may well be present.
+         *
+         * It owes a constraint. Written as a trigger on chat_channel_member it
+         * would be enforced for every future code path rather than this one,
+         * and that belongs in a migration, which is not this item's to write.
+         */
+        if (channel.moderator_user_id && remove.includes(channel.moderator_user_id)) {
+          throw new ConflictException(
+            'That person is the member of staff accountable for this channel. Name a new ' +
+              'moderator first; a channel answerable to somebody who is not in it is the ' +
+              'state "needs a teacher" exists to prevent.',
+          );
+        }
+
+        const added = await this.addSeats(client, tenantId, channel.id, channel.kind, add);
+
+        let removed: string[] = [];
+        if (remove.length) {
+          const left = await client.query<{ user_id: string }>(
+            `UPDATE chat_channel_member
+                SET left_at = now()
+              WHERE tenant_id = $1 AND channel_id = $2
+                AND user_id = ANY($3::uuid[])
+                AND left_at IS NULL
+              RETURNING user_id`,
+            [tenantId, channel.id, remove],
+          );
+          removed = left.rows.map((row) => row.user_id);
+        }
+
+        // Fires the deferred trigger now, inside the transaction, so a channel
+        // left without an adult is refused here - with the roster rolled back -
+        // rather than at COMMIT after the audit row has been written.
+        await this.settleRoster(client);
+
+        const members = await this.roster(client, tenantId, channel.id);
+
+        audit({
+          action: 'chat_channel.roster_changed',
+          entityType: 'chat_channel',
+          entityId: channel.id,
+          branchId: channel.branch_id,
+          summary:
+            `${added.length} seat${added.length === 1 ? '' : 's'} added and ` +
+            `${removed.length} ended on "${channel.name}"`,
+          after: {
+            added: add.map((m) => ({ userId: m.userId, partyKind: m.partyKind })),
+            removed,
+          },
+        });
+
+        return { channelId: channel.id, added: added.length, removed: removed.length, members };
+      });
+    } catch (error) {
+      // A roster change refused because it would leave children without an
+      // adult is recorded, in a transaction of its own because the one that
+      // would have carried it has just rolled back. Somebody trying to walk out
+      // of a channel full of children is exactly the attempt a school should be
+      // able to find afterwards.
+      await this.recordRefusal(channelId, error, remove);
+      rethrowChatError(error);
+    }
+  }
+
+  async archive(tenantId: string, userId: string, channelId: string): Promise<ChatChannelDetail> {
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { channel } = await this.visibleToModerator(
+          client,
+          tenantId,
+          userId,
+          channelId,
+          standing,
+        );
+
+        if (channel.status === 'archived') {
+          throw new ConflictException('That conversation is already archived.');
+        }
+
+        // There is no 'deleted'. A channel is the container for a record that
+        // has to survive, so the only way out is archived - and a late sync
+        // from a phone that was offline still lands in it, deliberately.
+        await client.query(
+          `UPDATE chat_channel SET status = 'archived', archived_at = now()
+            WHERE tenant_id = $1 AND id = $2`,
+          [tenantId, channel.id],
+        );
+
+        audit({
+          action: 'chat_channel.archived',
+          entityType: 'chat_channel',
+          entityId: channel.id,
+          branchId: channel.branch_id,
+          summary: `"${channel.name}" was archived. Its messages stay readable.`,
+          before: { status: channel.status },
+          after: { status: 'archived' },
+        });
+
+        const detail = await this.detailOf(client, tenantId, userId, channel.id);
+        return { ...detail, members: await this.roster(client, tenantId, channel.id) };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  // ----------------------------------------------------------- the messages
+
+  /**
+   * The feed: one channel, newest first.
+   *
+   * Three things decided here rather than by the client.
+   *
+   * **Withdrawn messages are present as tombstones.** A thread with holes in it
+   * reads as a thread somebody edited, which is the opposite of what full
+   * retention is for. The body is omitted - the key is absent, not null - unless
+   * this reader's role holds the grant for it.
+   *
+   * **A held message is visible to its author and to the people accountable for
+   * the channel, and to nobody else.** The sender needs to see that their 21:40
+   * message is queued rather than lost; the recipient's evening is the point of
+   * the hold.
+   *
+   * **Keyset pagination on (received_at, id)**, which is the index the schema
+   * built for exactly this. An offset page would skip or repeat a message
+   * whenever one arrived mid-scroll.
+   */
+  async feed(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    query: ChatFeedQuery,
+  ): Promise<ChatFeed> {
+    const standing = await this.standing(tenantId, userId);
+    const limit = query.limit ?? 50;
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { channel, isModerator } = await this.visible(
+        client,
+        tenantId,
+        userId,
+        channelId,
+        standing,
+      );
+      const maySeeHeld = isModerator || standing.mayReadAnyThread;
+
+      const { rows } = await client.query<MessageRow>(
+        `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
+                ${bodyOrNull('$7')},
+                m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
+                m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
+           FROM chat_message m
+          WHERE m.tenant_id = $1 AND m.channel_id = $2
+            AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+                 OR m.author_user_id = $3 OR $4)
+            AND ($5::uuid IS NULL
+                 OR (m.received_at, m.id) <
+                    (SELECT b.received_at, b.id FROM chat_message b
+                      WHERE b.tenant_id = $1 AND b.id = $5))
+          ORDER BY m.received_at DESC, m.id DESC
+          LIMIT $6`,
+        [
+          tenantId,
+          channel.id,
+          userId,
+          maySeeHeld,
+          query.before ?? null,
+          // One more than asked for, and the extra row is never returned. It
+          // is how the answer knows whether there is another page: a full page
+          // alone cannot tell, so a client would always make one more request
+          // to be shown nothing.
+          limit + 1,
+          standing.mayReadWithdrawnBody,
+        ],
+      );
+
+      const page = rows.slice(0, limit);
+
+      return {
+        channelId: channel.id,
+        messages: page.map((row) => this.message(row)),
+        withheldFields: this.withheld(standing),
+        nextBefore: rows.length > limit ? (page[page.length - 1]?.id ?? null) : null,
+      };
+    });
+  }
+
+  /**
+   * A send, from a device that may have been offline for three days.
+   *
+   * The idempotency key is the natural key of a message: `(tenant, author,
+   * key)` is unique and the insert is `ON CONFLICT DO NOTHING`, so the same
+   * send arriving four times because the phone never saw our reply is one row
+   * and one message. The caller is told which it was, so it can clear its queue
+   * honestly rather than on a 200.
+   *
+   * Whether this person may post at all is the database's answer, not this
+   * method's: a stranger, an observer and a channel nobody has accepted are all
+   * refused by the trigger on the table. Attempting the write is the only
+   * version of that check with no gap in it.
+   */
+  async send(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    body: PostChatMessage,
+  ): Promise<ChatSendResult> {
+    const window = quietHours();
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const columns =
+          'id, channel_id, author_user_id, author_label, body, attachments, ' +
+          'reply_to_message_id, client_ts, received_at, deliver_after, ' +
+          'deleted_at, deleted_reason, deleted_by_user_id';
+
+        const { rows } = await client.query<MessageRow & { replayed: boolean }>(
+          `WITH sent AS (
+             INSERT INTO chat_message
+               (id, tenant_id, channel_id, author_user_id, author_label, body, attachments,
+                reply_to_message_id, client_ts, deliver_after, idempotency_key)
+             SELECT coalesce($3::uuid, uuid_generate_v7()), c.tenant_id, c.id, $4,
+                    -- The name on the record is the one in the register now, read
+                    -- here rather than taken from a token that may be fifteen
+                    -- minutes old.
+                    (SELECT u.full_name FROM app_user u
+                      WHERE u.tenant_id = c.tenant_id AND u.id = $4),
+                    $5, coalesce($6::jsonb, '[]'::jsonb), $7, $8,
+                    ${holdExpression('$10', '$11::int', '$12::int')},
+                    $9
+               FROM chat_channel c
+              WHERE c.tenant_id = $1 AND c.id = $2
+             ON CONFLICT (tenant_id, author_user_id, idempotency_key) DO NOTHING
+             RETURNING ${columns}
+           )
+           SELECT false AS replayed, ${columns} FROM sent
+           UNION ALL
+           SELECT true AS replayed, ${columns}
+             FROM chat_message m
+            WHERE m.tenant_id = $1 AND m.author_user_id = $4 AND m.idempotency_key = $9
+              AND NOT EXISTS (SELECT 1 FROM sent)`,
+          [
+            tenantId,
+            channelId,
+            body.id ?? null,
+            userId,
+            body.body ?? '',
+            body.attachments ? JSON.stringify(body.attachments) : null,
+            body.replyToMessageId ?? null,
+            body.clientTs,
+            body.idempotencyKey,
+            window.timezone,
+            window.startHour,
+            window.endHour,
+          ],
+        );
+
+        const row = rows[0];
+        // No insert and no prior row means the channel is not in this school's
+        // table at all - which is what another tenant's channel looks like from
+        // here, because row level security removed it rather than refusing it.
+        if (!row) throw new NotFoundException('No such channel.');
+
+        if (row.channel_id !== channelId) {
+          // The key is scoped to the author, deliberately not to the channel:
+          // fewer columns is a stronger guarantee, and a client that retried a
+          // send against the wrong channel must not succeed twice.
+          throw new ConflictException(
+            'That idempotency key already belongs to a message in another conversation. A ' +
+              'key is the natural key of one send.',
+          );
+        }
+
+        const held = row.deliver_after !== null && row.deliver_after.getTime() > Date.now();
+
+        audit({
+          action: row.replayed ? 'chat_message.replayed' : 'chat_message.sent',
+          entityType: 'chat_message',
+          entityId: row.id,
+          branchId: await this.branchOf(client, tenantId, row.channel_id),
+          /*
+           * Never the body, in the summary or anywhere else on this event. The
+           * audit trail is read through its own module, by people the chat
+           * field mask does not apply to; a message copied into a summary is a
+           * message that has left the column whose permissions were written for
+           * it. The same reasoning as the attendance remark.
+           */
+          summary: row.replayed
+            ? 'A device re-sent a message it had already delivered; one row, as before'
+            : `A message was sent${held ? `, held until ${row.deliver_after?.toISOString()}` : ''}`,
+          after: {
+            channelId: row.channel_id,
+            held,
+            deliverAfter: row.deliver_after?.toISOString() ?? null,
+            attachments: row.attachments.length,
+          },
+        });
+
+        return { message: this.message(row, true), replayed: row.replayed, held };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * Taking a message back, which is as far as deletion goes here.
+   *
+   * The body is not touched. `deleted_at`, who and why are a tombstone beside an
+   * intact message, and the text stays readable to a role that holds the field
+   * grant - because a school answering a safeguarding complaint six months
+   * later cannot be told the message is gone, and "the sender deleted it" is
+   * not an answer. A trigger refuses any update that reaches the body, so this
+   * is not a promise the handler makes.
+   *
+   * Who may: the author, or somebody moderating this channel. A refusal is
+   * recorded, because an attempt to take down somebody else's message in a
+   * safeguarding thread is a thing a school should be able to find.
+   */
+  async withdraw(
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    reason: string,
+  ): Promise<ChatMessageRecord> {
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const found = await client.query<{
+          channel_id: string;
+          branch_id: string;
+          channel_name: string;
+          author_user_id: string;
+          already: Date | null;
+          moderator_user_id: string | null;
+          moderates: boolean;
+        }>(
+          `SELECT m.channel_id, c.branch_id, c.name AS channel_name, m.author_user_id,
+                  m.deleted_at AS already, c.moderator_user_id,
+                  EXISTS (
+                    SELECT 1 FROM chat_channel_member x
+                     WHERE x.tenant_id = m.tenant_id AND x.channel_id = m.channel_id
+                       AND x.user_id = $3 AND x.member_role = 'moderator' AND x.left_at IS NULL
+                  ) AS moderates
+             FROM chat_message m
+             JOIN chat_channel c ON c.tenant_id = m.tenant_id AND c.id = m.channel_id
+            WHERE m.tenant_id = $1 AND m.id = $2`,
+          [tenantId, messageId, userId],
+        );
+
+        const target = found.rows[0];
+        if (!target) throw new NotFoundException('No such message.');
+        if (target.already) {
+          throw new ConflictException(
+            'That message has already been withdrawn. A withdrawal is one-way: its body is ' +
+              'intact and readable to a role holding the grant for it.',
+          );
+        }
+
+        const mine = target.author_user_id === userId;
+        const moderating =
+          standing.mayModerate &&
+          (target.moderates ||
+            target.moderator_user_id === userId ||
+            standing.mayReadAnyThread);
+
+        if (!mine && !moderating) {
+          throw new NotMine(target.channel_id, target.branch_id);
+        }
+
+        const { rows } = await client.query<MessageRow>(
+          `UPDATE chat_message
+              SET deleted_at = now(), deleted_by_user_id = $3, deleted_reason = $4
+            WHERE tenant_id = $1 AND id = $2 AND deleted_at IS NULL
+            RETURNING id, channel_id, author_user_id, author_label,
+                      ${bodyOrNull('$5', '')}, attachments, reply_to_message_id,
+                      client_ts, received_at, deliver_after,
+                      deleted_at, deleted_reason, deleted_by_user_id`,
+          [tenantId, messageId, userId, reason, standing.mayReadWithdrawnBody],
+        );
+
+        const row = rows[0];
+        if (!row) throw new ConflictException('That message has already been withdrawn.');
+
+        audit({
+          action: 'chat_message.withdrawn',
+          entityType: 'chat_message',
+          entityId: row.id,
+          branchId: target.branch_id,
+          summary: mine
+            ? `The author withdrew their own message in "${target.channel_name}". The body is retained.`
+            : `A message in "${target.channel_name}" was withdrawn by a moderator. The body is retained.`,
+          // The reason somebody typed, in the field the audit trail keeps for a
+          // judgement. Not the message.
+          reason,
+          after: { channelId: row.channel_id, authorUserId: row.author_user_id, withdrawn: true },
+        });
+
+        return this.message(row);
+      });
+    } catch (error) {
+      if (error instanceof NotMine) {
+        await this.db.mutate((_client, audit) => {
+          audit({
+            action: 'chat_message.withdrawal_refused',
+            entityType: 'chat_message',
+            entityId: messageId,
+            branchId: error.branchId,
+            summary:
+              'Somebody tried to withdraw a message that is neither theirs nor in a channel ' +
+              'they moderate. Nothing was changed.',
+            reason,
+            after: { channelId: error.channelId },
+          });
+          return Promise.resolve();
+        });
+
+        throw new ForbiddenException(
+          'You may withdraw your own messages, and any message in a channel you moderate. ' +
+            'This is neither.',
+        );
+      }
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * What has been taken back in this channel, newest first.
+   *
+   * The moderation review list, and the reason a withdrawal keeps its body.
+   * Bodies here are subject to the same field mask as the feed: a role that may
+   * not read a withdrawn body sees the tombstones, the reasons and who did it -
+   * which is most of what a review needs - and not the text.
+   */
+  async withdrawn(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+  ): Promise<ChatWithdrawnList> {
+    const standing = await this.standing(tenantId, userId);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { channel } = await this.visibleToModerator(
+        client,
+        tenantId,
+        userId,
+        channelId,
+        standing,
+      );
+
+      const { rows } = await client.query<MessageRow>(
+        `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
+                ${bodyOrNull('$3')},
+                m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
+                m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
+           FROM chat_message m
+          WHERE m.tenant_id = $1 AND m.channel_id = $2 AND m.deleted_at IS NOT NULL
+          ORDER BY m.deleted_at DESC
+          LIMIT 200`,
+        [tenantId, channel.id, standing.mayReadWithdrawnBody],
+      );
+
+      return {
+        channelId: channel.id,
+        messages: rows.map((row) => this.message(row)),
+        withheldFields: this.withheld(standing),
+      };
+    });
+  }
+
+  /**
+   * How far this person has read.
+   *
+   * A mutation, so it is recorded like every other one - and the record is
+   * worth more here than it looks. "Was the parent ever shown this message"
+   * is a question a school is asked, and a watermark with no history answers
+   * only where they are now.
+   */
+  async markRead(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    messageId: string,
+  ): Promise<ChatReadResult> {
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { rows } = await client.query<{ last_read_message_id: string }>(
+          `UPDATE chat_channel_member m
+              SET last_read_message_id = $4
+            WHERE m.tenant_id = $1 AND m.channel_id = $2 AND m.user_id = $3
+              AND m.left_at IS NULL
+              -- The foreign key proves the message is this school's; this
+              -- proves it is this conversation's. A watermark pointing into
+              -- another thread would count the wrong unread.
+              AND EXISTS (
+                SELECT 1 FROM chat_message x
+                 WHERE x.tenant_id = $1 AND x.id = $4 AND x.channel_id = $2
+              )
+            RETURNING last_read_message_id`,
+          [tenantId, channelId, userId, messageId],
+        );
+
+        if (!rows.length) {
+          throw new NotFoundException(
+            'No such conversation, or that message is not in it. A watermark points at a ' +
+              'message in the thread it belongs to.',
+          );
+        }
+
+        const counted = await client.query<{ unread_count: string; branch_id: string }>(
+          `SELECT ${UNREAD_COUNT}, c.branch_id
+             FROM chat_channel c
+             JOIN chat_channel_member m
+               ON m.tenant_id = c.tenant_id AND m.channel_id = c.id AND m.user_id = $2
+            WHERE c.tenant_id = $1 AND c.id = $3`,
+          [tenantId, userId, channelId],
+        );
+
+        audit({
+          action: 'chat_channel.read',
+          entityType: 'chat_channel',
+          entityId: channelId,
+          branchId: counted.rows[0]?.branch_id,
+          summary: 'A reader marked this conversation read up to a message',
+          after: { lastReadMessageId: messageId },
+        });
+
+        return {
+          channelId,
+          lastReadMessageId: rows[0]!.last_read_message_id,
+          unreadCount: Number(counted.rows[0]?.unread_count ?? 0),
+        };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  // ------------------------------------------------------------- the pieces
+
+  /**
+   * Visible, and this person is accountable for it rather than only in it.
+   *
+   * The module level has already been checked by the guard - every caller here
+   * holds W. What this adds is *which* channels: the ones they moderate, the
+   * ones waiting for a teacher in their campuses, and, at A, any of them. A
+   * class teacher holding W does not get to administer a counselling thread
+   * they have nothing to do with.
+   */
+  private async visibleToModerator(
+    client: PoolClient,
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    standing: Standing,
+  ): Promise<Visible> {
+    const { rows } = await client.query<ChannelRow>(
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+              c.moderator_user_id,
+              m.member_role, m.left_at, m.last_read_message_id,
+              NULL::timestamptz AS last_message_at, NULL::text AS unread_count
+         FROM chat_channel c
+         LEFT JOIN chat_channel_member m
+           ON m.tenant_id = c.tenant_id AND m.channel_id = c.id
+          AND m.user_id = $2 AND m.left_at IS NULL
+        WHERE c.tenant_id = $1 AND c.id = $3`,
+      [tenantId, userId, channelId],
+    );
+
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such channel.');
+
+    const isModerator = row.moderator_user_id === userId || row.member_role === 'moderator';
+    const unclaimed = row.status === 'pending_moderator';
+
+    if (
+      (isModerator || unclaimed || standing.mayReadAnyThread) &&
+      (await this.inReach(tenantId, userId, row.branch_id))
+    ) {
+      return { channel: row, seat: row.member_role, isModerator };
+    }
+
+    throw new ForbiddenException(
+      'You are not accountable for this conversation. A channel is administered by the ' +
+        'member of staff moderating it.',
+    );
+  }
+
+  /**
+   * Seats written in one statement, with the guardian claim checked in it.
+   *
+   * `party_kind` is a declaration the API makes and the database cannot verify -
+   * there is no row anywhere in this schema joining a pupil to a login, so
+   * "this account is a child" is unprovable and the migration says so. One of
+   * the three *is* provable: a guardian seat names the child it is about, and
+   * `student_guardian` knows whose guardian somebody is. So that one is checked,
+   * in the WHERE clause of the insert rather than before it, and a seat claiming
+   * a child who is not theirs is simply not written.
+   *
+   * 'staff' and 'student' remain declarations. A pupil declared as staff would
+   * satisfy the "a child is never alone" trigger falsely, and nothing here can
+   * tell. That is a gap in the schema, not in this method, and closing it is a
+   * change to the student table.
+   */
+  private async addSeats(
+    client: PoolClient,
+    tenantId: string,
+    channelId: string,
+    kind: ChannelKind,
+    members: readonly ChatMemberInput[],
+  ): Promise<string[]> {
+    if (!members.length) return [];
+
+    const seen = new Set<string>();
+    for (const member of members) {
+      if (seen.has(member.userId)) {
+        throw new BadRequestException(
+          `${member.userId} appears twice on this request. One seat per person per channel.`,
+        );
+      }
+      seen.add(member.userId);
+    }
+
+    const { rows } = await client.query<{ user_id: string }>(
+      `INSERT INTO chat_channel_member
+         (tenant_id, channel_id, channel_kind, user_id, party_kind, member_role,
+          on_behalf_of_student_id)
+       SELECT $1, $2, $3, i.user_id, i.party_kind, i.member_role, i.on_behalf_of_student_id
+         FROM unnest($4::uuid[], $5::text[], $6::text[], $7::uuid[])
+              AS i(user_id, party_kind, member_role, on_behalf_of_student_id)
+        WHERE i.party_kind <> 'guardian'
+           OR EXISTS (
+                SELECT 1 FROM student_guardian g
+                 WHERE g.tenant_id = $1
+                   AND g.student_id = i.on_behalf_of_student_id
+                   AND g.user_id = i.user_id
+              )
+       ON CONFLICT (channel_id, user_id) DO UPDATE
+          SET member_role = excluded.member_role,
+              party_kind = excluded.party_kind,
+              on_behalf_of_student_id = excluded.on_behalf_of_student_id,
+              left_at = NULL
+       RETURNING user_id`,
+      [
+        tenantId,
+        channelId,
+        kind,
+        members.map((m) => m.userId),
+        members.map((m) => m.partyKind),
+        members.map((m) => m.memberRole ?? 'member'),
+        members.map((m) => m.onBehalfOfStudentId ?? null),
+      ],
+    );
+
+    if (rows.length < members.length) {
+      const written = new Set(rows.map((row) => row.user_id));
+      const refused = members.filter((m) => !written.has(m.userId)).map((m) => m.userId);
+      throw new ForbiddenException(
+        `Refused ${refused.length} seat${refused.length === 1 ? '' : 's'}: ${refused.join(', ')}. ` +
+          'A guardian seat has to belong to one of that child’s guardians. Nothing was written.',
+      );
+    }
+
+    return rows.map((row) => row.user_id);
+  }
+
+  /**
+   * Makes the deferred safeguarding trigger fire now.
+   *
+   * "A channel with a child in it has an adult in it" is checked at commit,
+   * because a roster is written one row at a time and is incomplete after the
+   * first insert. Forcing it here means the refusal arrives before the audit
+   * row is written and before COMMIT, so the error can be translated into
+   * something a client can act on instead of surfacing from the commit itself.
+   * The transaction still rolls back either way; what changes is the sentence
+   * the caller gets.
+   */
+  private async settleRoster(client: PoolClient): Promise<void> {
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+  }
+
+  private async roster(
+    client: PoolClient,
+    tenantId: string,
+    channelId: string,
+  ): Promise<ChatMemberSummary[]> {
+    const { rows } = await client.query<MemberRow>(
+      `SELECT m.user_id, u.full_name AS label, m.party_kind, m.member_role,
+              m.on_behalf_of_student_id, m.joined_at, m.left_at
+         FROM chat_channel_member m
+         LEFT JOIN app_user u ON u.tenant_id = m.tenant_id AND u.id = m.user_id
+        WHERE m.tenant_id = $1 AND m.channel_id = $2
+        ORDER BY m.party_kind, m.joined_at`,
+      [tenantId, channelId],
+    );
+
+    return rows.map((row) => ({
+      userId: row.user_id,
+      label: row.label,
+      partyKind: row.party_kind,
+      memberRole: row.member_role,
+      onBehalfOfStudentId: row.on_behalf_of_student_id,
+      joinedAt: row.joined_at.toISOString(),
+      leftAt: row.left_at ? row.left_at.toISOString() : null,
+    }));
+  }
+
+  private async detailOf(
+    client: PoolClient,
+    tenantId: string,
+    userId: string,
+    channelId: string,
+  ): Promise<ChatChannelDetail> {
+    const { rows } = await client.query<ChannelRow>(
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+              c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
+              ${LAST_MESSAGE_AT},
+              ${UNREAD_COUNT}
+         FROM chat_channel c
+         LEFT JOIN chat_channel_member m
+           ON m.tenant_id = c.tenant_id AND m.channel_id = c.id AND m.user_id = $2
+        WHERE c.tenant_id = $1 AND c.id = $3`,
+      [tenantId, userId, channelId],
+    );
+
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such channel.');
+    return { ...this.summary(row), members: [] };
+  }
+
+  private async branchOf(
+    client: PoolClient,
+    tenantId: string,
+    channelId: string,
+  ): Promise<string | undefined> {
+    const { rows } = await client.query<{ branch_id: string }>(
+      'SELECT branch_id FROM chat_channel WHERE tenant_id = $1 AND id = $2',
+      [tenantId, channelId],
+    );
+    return rows[0]?.branch_id;
+  }
+
+  /** The moderator always has a seat, whether or not the caller listed one. */
+  private withModerator(
+    members: readonly ChatMemberInput[],
+    moderatorUserId: string | undefined,
+  ): ChatMemberInput[] {
+    if (!moderatorUserId) return [...members];
+    const listed = members.find((m) => m.userId === moderatorUserId);
+    if (listed) {
+      return members.map((m) =>
+        m.userId === moderatorUserId
+          ? { ...m, partyKind: 'staff', memberRole: 'moderator' }
+          : m,
+      );
+    }
+    return [...members, { userId: moderatorUserId, partyKind: 'staff', memberRole: 'moderator' }];
+  }
+
+  private async recordRefusal(
+    channelId: string,
+    error: unknown,
+    remove: readonly string[],
+  ): Promise<void> {
+    const constraint = (error as { constraint?: string }).constraint;
+    if (constraint !== 'chat_channel_needs_an_adult') return;
+
+    // mutate(), not mutateAsTenant(): the request's own context is still in
+    // scope, so the refusal is recorded against the person who attempted it
+    // rather than as a system event.
+    await this.db.mutate((_client, audit) => {
+      audit({
+        action: 'chat_channel.roster_refused',
+        entityType: 'chat_channel',
+        entityId: channelId,
+        summary:
+          'A roster change was refused: it would have left parents or pupils in this ' +
+          'channel with nobody from the school. Nothing was changed.',
+        after: { attemptedToRemove: [...remove] },
+      });
+      return Promise.resolve();
+    });
+  }
+
+  private summary(row: ChannelRow): ChatChannelSummary {
+    return {
+      id: row.id,
+      kind: row.kind,
+      branchId: row.branch_id,
+      sectionId: row.section_id,
+      name: row.name,
+      topic: row.topic,
+      status: row.status,
+      moderatorUserId: row.moderator_user_id,
+      myRole: row.left_at ? null : row.member_role,
+      unreadCount: Number(row.unread_count ?? 0),
+      lastMessageAt: row.last_message_at ? row.last_message_at.toISOString() : null,
+    };
+  }
+
+  /**
+   * One message, as a thread renders it.
+   *
+   * The withheld body is an absent key rather than a null, which is the
+   * convention the student record set: a null says "there is no text", an
+   * absent key says "the text is not yours to read", and a screen should be
+   * able to say which. `withheldFields` on the page says which one it was.
+   */
+  private message(row: MessageRow, mine = false): ChatMessageRecord {
+    const record: ChatMessageRecord = {
+      id: row.id,
+      channelId: row.channel_id,
+      authorUserId: row.author_user_id,
+      authorLabel: row.author_label,
+      attachments: row.attachments,
+      replyToMessageId: row.reply_to_message_id,
+      clientTs: row.client_ts.toISOString(),
+      receivedAt: row.received_at.toISOString(),
+      deliverAfter: row.deliver_after ? row.deliver_after.toISOString() : null,
+      held: row.deliver_after !== null && row.deliver_after.getTime() > Date.now(),
+      withdrawn: row.deleted_at !== null,
+      withdrawnAt: row.deleted_at ? row.deleted_at.toISOString() : null,
+      withdrawnReason: row.deleted_reason,
+      withdrawnByUserId: row.deleted_by_user_id,
+    };
+
+    // The author's own copy always carries its text back - they wrote it, and a
+    // send that answered without the message would be unusable to a client
+    // reconciling its queue.
+    if (row.body !== null || mine) record.body = row.body ?? '';
+    return record;
+  }
+}
+
+/**
+ * How far somebody has read, counted the way the feed is ordered.
+ *
+ * The schema suggests `id > last_read_message_id`, since a v7 id sorts by time.
+ * This counts by `(received_at, id)` instead, and the reason is the schema's own:
+ * an id minted on a handset with a wrong clock sorts into last Tuesday, so the
+ * feed deliberately orders by `received_at`. Counting unread by id would make
+ * the badge disagree with the list underneath it - a message at the top of the
+ * thread, already counted as read. Same tuple as the index, so the comparison
+ * is a range scan either way.
+ *
+ * A held message is not unread; it has not been delivered. Nor is your own.
+ */
+const UNREAD_COUNT = `(
+  SELECT count(*) FROM chat_message x
+   WHERE x.tenant_id = c.tenant_id
+     AND x.channel_id = c.id
+     AND x.author_user_id <> $2
+     AND (x.deliver_after IS NULL OR x.deliver_after <= now())
+     AND (
+       m.last_read_message_id IS NULL
+       OR (x.received_at, x.id) >
+          (SELECT w.received_at, w.id FROM chat_message w
+            WHERE w.tenant_id = c.tenant_id AND w.id = m.last_read_message_id)
+     )
+) AS unread_count`;
+
+/** When the last deliverable message landed - what a thread list sorts on. */
+const LAST_MESSAGE_AT = `(
+  SELECT max(x.received_at) FROM chat_message x
+   WHERE x.tenant_id = c.tenant_id
+     AND x.channel_id = c.id
+     AND (x.deliver_after IS NULL OR x.deliver_after <= now())
+) AS last_message_at`;
+
+/**
+ * The body, or nothing, decided in the query.
+ *
+ * The placeholder carries whether this reader's role holds the grant for a
+ * withdrawn body. A withdrawn message's text never leaves the database for a
+ * reader without it - a stronger statement than filtering it out afterwards,
+ * where a later refactor can drop the filter and nobody notices until a parent
+ * reads a retracted message.
+ */
+const bodyOrNull = (mayRead: string, prefix = 'm.'): string =>
+  `CASE WHEN ${prefix}deleted_at IS NULL OR ${mayRead} THEN ${prefix}body ELSE NULL END AS body`;
+
+/**
+ * A withdrawal somebody is not entitled to make.
+ *
+ * Thrown inside the transaction so the read is rolled back with it, and caught
+ * outside so the attempt can still be recorded. Deliberately not an
+ * HttpException: throwing one from inside a transaction answers the request
+ * before the transaction has finished failing.
+ */
+class NotMine extends Error {
+  constructor(
+    readonly channelId: string,
+    readonly branchId: string,
+  ) {
+    super('not the author and not moderating');
+    this.name = 'NotMine';
+  }
+}
