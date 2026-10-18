@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 84 items, 179.5 engineer-days
+Weeks 0-4 - 85 items, 180.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -116,10 +116,11 @@ Weeks 0-4 - 84 items, 179.5 engineer-days
 | `S1-API-22` | API | 0.5 | The cross-school photograph test proves what it says | S1-API-20 |
 | `S1-API-23` | API | 0.5 | A refused remark is audited like a refused register | S1-API-21 |
 | `S1-API-24` | API | 0.5 | A student's photograph is as private as the student | S1-API-20 |
+| `S1-API-25` | API | 1 | The student record is reached the way the roster is | S1-API-24 |
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 50 items, 127.5 engineer-days
+Weeks 4-9 - 53 items, 130.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -162,6 +163,9 @@ Weeks 4-9 - 50 items, 127.5 engineer-days
 | `S2-OPS-03` | OPS | 3 | DLT template registration and SMS provider integration | - |
 | `S2-API-10` | API | 1 | Enrolling: the application becomes a student, in one transaction | S2-API-02, S1-API-14 |
 | `S2-API-12` | API | 0.5 | The payments tests pass under load, not only alone | S2-API-01 |
+| `S2-API-13` | API | 1 | Certificates are reached the way the student is | S1-API-25 |
+| `S2-API-14` | API | 0.5 | A mandate is reached the way the student is | S1-API-25 |
+| `S2-API-15` | API | 1.5 | Salaries are reached the way staff are: the guard learns a staff kind | S1-API-25 |
 | `S2-WEB-01` | WEB | 4 | Finance screen: collection donut, default risk, settlements | S2-API-01, S1-WEB-03 |
 | `S2-WEB-02` | WEB | 3 | Admissions pipeline: stage filter, advance applicant | S2-API-02, S1-WEB-03 |
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |

@@ -1323,6 +1323,17 @@
       "notes": "Found by S1-API-22. StudentsService.photo() and setPhoto() check the module permission but not the caller's reach, so a class teacher who may read student records can fetch - and, with write, replace - the photograph of any child in the school by id, not only the children in their own sections. Every other per-student route uses the guard's reach check (row: { kind: 'student', ... }); these two do not. A child's photograph is the most identifying thing the system holds. Done when both routes use the same reach check as the student record itself, out-of-reach is answered exactly as the record answers it, and tests prove a teacher cannot read or replace a photograph outside their sections while a principal still can."
     },
     {
+      "id": "S1-API-25",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "The student record is reached the way the roster is",
+      "deps": [
+        "S1-API-24"
+      ],
+      "notes": "Found by S1-API-24. The roster list filters by the caller's reach (ScopeService.studentFilter), but the record behind each row does not: GET /v1/students/:id, PATCH /v1/students/:id and GET /v1/students/:id/admission check only the module permission, so a class teacher can open any child in the school by id, and a section-scoped role with write can change one. Creating or importing a student into a section outside the caller's reach needs the same answer. Also add a route-table test: every route whose path names a student, staff member or guardian id must declare a `row:` check or appear on a short, commented allow-list, so the next route cannot forget. A section-scoped role must reach only the people its grant covers; out of reach is the guard's 403, identical for another section, another school and an id that matches nobody, so it cannot be used to ask who exists. Done when every listed route declares its row check, tests prove a scoped role is refused on each and a school-wide role is not, and each new test is shown to fail with the declaration removed."
+    },
+    {
       "id": "S2-API-01",
       "slice": 2,
       "area": "API",
@@ -1459,6 +1470,39 @@
         "S2-API-01"
       ],
       "notes": "Found by S1-API-20: two tests in services/api/test/payments-api.test.mjs fail when the whole API suite runs and pass when the file runs alone. A flaky test in the money path is worse than none, because the day it fails for a real reason it will be re-run until it passes. Find the shared state or timing it depends on (port, clock, a global, a database name), fix the cause rather than adding retries, and run the full suite ten times clean."
+    },
+    {
+      "id": "S2-API-13",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "Certificates are reached the way the student is",
+      "deps": [
+        "S1-API-25"
+      ],
+      "notes": "Found by S1-API-24. GET /v1/certificates?studentId=, POST /v1/certificates, POST /v1/certificates/:id/cancel and GET /v1/certificates/:id/document sit on student_records with no reach check, so a class teacher can list, issue, cancel and download any child's certificate in the school. A certificate id is not a student id: the check has to resolve the certificate's student first. A section-scoped role must reach only the people its grant covers; out of reach is the guard's 403, identical for another section, another school and an id that matches nobody, so it cannot be used to ask who exists. Done when every listed route declares its row check, tests prove a scoped role is refused on each and a school-wide role is not, and each new test is shown to fail with the declaration removed."
+    },
+    {
+      "id": "S2-API-14",
+      "slice": 2,
+      "area": "API",
+      "days": 0.5,
+      "title": "A mandate is reached the way the student is",
+      "deps": [
+        "S1-API-25"
+      ],
+      "notes": "Found by S1-API-24. GET /v1/mandates?studentId= checks the payments permission only, so anybody with payments read sees every family's autopay mandate - bank, frequency, amount - whatever their scope. A section-scoped role must reach only the people its grant covers; out of reach is the guard's 403, identical for another section, another school and an id that matches nobody, so it cannot be used to ask who exists. Done when every listed route declares its row check, tests prove a scoped role is refused on each and a school-wide role is not, and each new test is shown to fail with the declaration removed."
+    },
+    {
+      "id": "S2-API-15",
+      "slice": 2,
+      "area": "API",
+      "days": 1.5,
+      "title": "Salaries are reached the way staff are: the guard learns a staff kind",
+      "deps": [
+        "S1-API-25"
+      ],
+      "notes": "Found by S1-API-24. GET and POST /v1/staff/:id/salary and DELETE /v1/staff/:id/salary/:lineId check the payroll permission only, with no branch or person scope, so a branch payroll clerk sees and edits every branch's salaries. The permission guard's row check only knows students; this teaches it a staff kind (branch scope from the staff member's branch) and applies it to every staff route that takes an id. A section-scoped role must reach only the people its grant covers; out of reach is the guard's 403, identical for another section, another school and an id that matches nobody, so it cannot be used to ask who exists. Done when every listed route declares its row check, tests prove a scoped role is refused on each and a school-wide role is not, and each new test is shown to fail with the declaration removed."
     },
     {
       "id": "S2-WEB-01",
