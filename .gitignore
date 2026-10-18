@@ -81,3 +81,7 @@ dist-test/
 # have no business in a git history either - and they are not a backup of
 # anything that matters in production.
 db/snapshots/
+
+# Claude Code: personal permission grants and agent worktrees, not team state
+.claude/settings.local.json
+.claude/worktrees/
