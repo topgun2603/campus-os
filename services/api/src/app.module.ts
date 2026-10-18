@@ -7,6 +7,7 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
 import { CertificatesModule } from './certificates/certificates.module';
+import { ChatModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
@@ -14,14 +15,15 @@ import { ExportModule } from './export/export.module';
 import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
 import { HealthModule } from './health/health.module';
+import { LearningModule } from './learning/learning.module';
 import { MeModule } from './me/me.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PlatformModule } from './platform/platform.module';
 import { RolesModule } from './roles/roles.module';
+import { SettingsModule } from './settings/settings.module';
 import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
-import { SettingsModule } from './settings/settings.module';
 import { StudentsModule } from './students/students.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
@@ -49,19 +51,21 @@ import { WorkflowsModule } from './workflows/workflows.module';
     AttendanceModule,
     AuditModule,
     CertificatesModule,
+    ChatModule,
     ClassesModule,
     DashModule,
     ExportModule,
     FeesModule,
     FinanceModule,
     HealthModule,
+    LearningModule,
     MeModule,
     PaymentsModule,
     PlatformModule,
     RolesModule,
+    SettingsModule,
     SmsModule,
     StaffModule,
-    SettingsModule,
     StorageModule,
     StudentsModule,
     WorkflowsModule,

@@ -23,7 +23,7 @@ export const SelectTrigger = forwardRef<
     ref={ref}
     className={cn(
       'flex h-9 w-full items-center justify-between gap-2 rounded-chip border border-input',
-      'bg-card px-3 text-[12.5px] text-foreground shadow-card',
+      'bg-card px-3 text-body text-foreground shadow-card',
       'data-[placeholder]:text-[var(--ais-color-text-faint)]',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
       'disabled:cursor-not-allowed disabled:opacity-50',
@@ -69,7 +69,7 @@ export const SelectItem = forwardRef<
     ref={ref}
     className={cn(
       'relative flex w-full cursor-pointer select-none items-center gap-2 rounded-chip',
-      'py-1.5 pl-2 pr-8 text-[12.5px] outline-none',
+      'py-1.5 pl-2 pr-8 text-body outline-none',
       'focus:bg-accent focus:text-accent-foreground',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className,
@@ -79,7 +79,7 @@ export const SelectItem = forwardRef<
     <span className="flex flex-col">
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
       {/* The campus, when two classes share a label. Only where it is needed. */}
-      {hint ? <span className="text-[11px] text-muted-foreground">{hint}</span> : null}
+      {hint ? <span className="text-meta text-muted-foreground">{hint}</span> : null}
     </span>
     <span className="absolute right-2 flex size-4 items-center justify-center">
       <SelectPrimitive.ItemIndicator>

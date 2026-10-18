@@ -138,7 +138,12 @@ test('only an unusual status gets a badge', () => {
   // Nineteen hundred rows each saying "enrolled" is nineteen hundred pieces of
   // noise hiding the one that says "suspended".
   assert.equal(renderToStaticMarkup(h(StatusPill, { status: 'enrolled' })), '');
-  assert.match(renderToStaticMarkup(h(StatusPill, { status: 'suspended' })), /pill--highRisk/);
+  // The design system's Badge carries its tone as a data attribute, which is
+  // the part a screen can rely on - the classes behind it are token names.
+  assert.match(
+    renderToStaticMarkup(h(StatusPill, { status: 'suspended' })),
+    /data-tone="highRisk"/,
+  );
   assert.match(renderToStaticMarkup(h(StatusPill, { status: 'withdrawn' })), /withdrawn/);
 });
 

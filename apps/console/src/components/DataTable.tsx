@@ -7,7 +7,17 @@ import {
 } from '@tanstack/react-table';
 import type { ColumnDef, RowData } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
-import { Button } from './Button.js';
+import {
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableWrapper,
+} from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 
 /*
  * TanStack Table v9 registers features explicitly rather than shipping them
@@ -30,6 +40,11 @@ const FEATURES = tableFeatures({ rowPaginationFeature, rowSortingFeature });
  * owns every pixel here - what it owns is the row model, the column
  * definitions and the pagination state, which is the part that was otherwise
  * copied per screen and drifted.
+ *
+ * Since S1-WEB-30 the pixels come from `src/ui`. The wrapper, the header cells
+ * and the rows are the shadcn layer's own, so this table and any table written
+ * straight against `ui/` cannot disagree about what a row looks like - which
+ * was the whole reason the console had two component families.
  *
  * Paging is always the server's. `manualPagination` tells the table not to
  * slice anything: it holds one page and is told the total. A table that paged
@@ -146,6 +161,9 @@ export interface DataTableProps<T extends RowData> {
   cardAction?: (row: T) => ReactNode;
 }
 
+/** Wrapper, pager and any sort control, stacked on the design system's rhythm. */
+const STACK = 'flex flex-col gap-[var(--ais-space-base)]';
+
 export function DataTable<T extends RowData>({
   columns,
   data,
@@ -199,7 +217,7 @@ export function DataTable<T extends RowData>({
     }
 
     return (
-      <div className="table-wrap">
+      <div className={STACK}>
         {sort ? <SortControl sort={sort} columns={table.getAllColumns()} /> : null}
 
         {/*
@@ -207,11 +225,30 @@ export function DataTable<T extends RowData>({
           happens to wrap; telling a screen reader it is a grid would promise
           two-dimensional navigation that does not work here.
         */}
-        <ul className="cards" role="list" aria-label={label}>
+        <ul
+          className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--ais-space-base)] p-0"
+          role="list"
+          aria-label={label}
+        >
           {table.getRowModel().rows.map((row) => (
-            <li key={row.id} className="cards-item" data-tone={rowTone?.(row.original)}>
+            <li key={row.id} className="relative min-w-0" data-tone={rowTone?.(row.original)}>
               {onRow ? (
-                <button type="button" className="cards-button" onClick={() => onRow(row.original)}>
+                <button
+                  type="button"
+                  className={cn(
+                    // `group`, so the card inside can answer the hover on the
+                    // whole target rather than only on itself.
+                    // `h-full`, so a card with one more line in it does not
+                    // leave the card beside it short: the button is what the
+                    // grid stretches, and the card can only fill what it is
+                    // given.
+                    'group block h-full w-full rounded-card border-0 bg-transparent p-0 text-left',
+                    'cursor-pointer focus-visible:outline-none focus-visible:ring-2',
+                    'focus-visible:ring-ring focus-visible:ring-offset-2',
+                    'focus-visible:ring-offset-background',
+                  )}
+                  onClick={() => onRow(row.original)}
+                >
                   {card(row.original)}
                 </button>
               ) : (
@@ -219,16 +256,14 @@ export function DataTable<T extends RowData>({
               )}
               {/*
                 The card's own action, as a SIBLING of the card button rather
-                than a child of it.
-
-                A button inside a button is invalid HTML: the browser closes
-                the outer one at the inner tag, so the card splits into two
-                elements and the second half stops being clickable. Overlaying
-                it keeps both as real buttons - the card reachable by keyboard
-                as one target, the action as the next.
+                than a child of it. A button inside a button is invalid HTML:
+                the browser closes the outer one at the inner tag, so the card
+                splits in two and the second half stops being clickable.
+                Overlaying it keeps both as real buttons - the card one
+                keyboard target, the action the next.
               */}
               {cardAction ? (
-                <span className="cards-item-action">{cardAction(row.original)}</span>
+                <span className="absolute top-3 right-3 z-[1]">{cardAction(row.original)}</span>
               ) : null}
             </li>
           ))}
@@ -240,14 +275,14 @@ export function DataTable<T extends RowData>({
   }
 
   return (
-    <div className="table-wrap">
+    <div className={STACK}>
       {/* Its own scroller: a wide table must scroll inside the content area
           rather than pushing the nav rail off the screen. */}
-      <div className="table-scroll">
-        <table className="table" aria-label={label}>
-          <thead>
+      <TableWrapper>
+        <Table aria-label={label}>
+          <TableHeader>
             {table.getHeaderGroups().map((group) => (
-              <tr key={group.id}>
+              <TableRow key={group.id}>
                 {group.headers.map((header) => {
                   const heading = header.isPlaceholder
                     ? null
@@ -256,9 +291,9 @@ export function DataTable<T extends RowData>({
                   const active = canSort && sort?.by === header.column.id;
 
                   return (
-                    <th
+                    <TableHead
                       key={header.id}
-                      className="ais-type-section-label"
+                      className="whitespace-nowrap"
                       scope="col"
                       // A screen reader is told the order as a property of the
                       // column, which is what aria-sort is for - not as a
@@ -270,31 +305,59 @@ export function DataTable<T extends RowData>({
                       {canSort && sort ? (
                         <button
                           type="button"
-                          className={`table-sort${active ? ' table-sort--on' : ''}`}
+                          className={cn(
+                            // The header's own type, restated: a <button> does
+                            // not inherit the font the <th> sets, so a sortable
+                            // column would otherwise be set in the browser's
+                            // default face beside columns that are not.
+                            'inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0',
+                            'text-label font-bold uppercase tracking-label',
+                            'focus-visible:rounded-chip focus-visible:outline-none',
+                            'focus-visible:ring-2 focus-visible:ring-ring',
+                            active ? 'text-foreground' : 'text-inherit hover:text-foreground',
+                          )}
                           onClick={() =>
                             sort.onSort(header.column.id, active ? !sort.descending : false)
                           }
                         >
                           {heading}
-                          <span className="table-arrow" aria-hidden="true">
+                          {/* Present on every sortable column, not only the
+                              sorted one: a control that appears on hover is a
+                              control nobody knows is there. */}
+                          <span
+                            className={
+                              active ? 'text-primary' : 'text-[var(--ais-color-text-disabled)]'
+                            }
+                            aria-hidden="true"
+                          >
                             {active ? (sort.descending ? '↓' : '↑') : '↕'}
                           </span>
                         </button>
                       ) : (
                         heading
                       )}
-                    </th>
+                    </TableHead>
                   );
                 })}
-              </tr>
+              </TableRow>
             ))}
-          </thead>
-          <tbody>
+          </TableHeader>
+          <TableBody>
             {table.getRowModel().rows.map((row) => (
-              <tr
+              <TableRow
                 key={row.id}
-                className={onRow ? 'table-row table-row--go' : 'table-row'}
+                // The 44px floor, on the row rather than on a control inside
+                // it: the whole row is the hit target, which is the design
+                // system's mobile rule as well as its data-row rule.
+                className={cn(
+                  'h-[var(--ais-layout-touch-target)] text-[var(--ais-color-text-secondary)]',
+                  // Inset, because a ring drawn outside a table row is clipped
+                  // by the wrapper that scrolls it.
+                  'focus-visible:outline focus-visible:outline-2',
+                  'focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                )}
                 data-tone={rowTone?.(row.original)}
+                data-clickable={onRow ? 'true' : undefined}
                 // The whole row is the target, as the design system says of a
                 // data row - so the handler is on the row rather than on a
                 // link inside the first cell.
@@ -316,15 +379,15 @@ export function DataTable<T extends RowData>({
                     feature and this table does not register it. Every column a
                     screen defines is a column it means to show. */}
                 {row.getAllCells().map((cell) => (
-                  <td key={cell.id}>
+                  <TableCell key={cell.id}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableWrapper>
 
       {pager ? <Pagination pager={pager} shown={data.length} /> : null}
     </div>
@@ -360,11 +423,11 @@ function SortControl({
   const current = sort.by ?? '';
 
   return (
-    <div className="cards-sort">
-      <label className="cards-sort-field">
-        <span className="ais-type-section-label">Sort by</span>
+    <div className="flex items-center gap-[var(--ais-space-tight)]">
+      <label className="flex items-center gap-1.5 text-muted-foreground">
+        <span className="text-label font-bold uppercase tracking-label">Sort by</span>
         <select
-          className="cards-sort-select ais-type-body"
+          className={cn(NATIVE_SELECT, 'h-8 px-[var(--ais-space-tight)] text-body')}
           value={current}
           onChange={(event) => {
             const id = event.target.value;
@@ -387,7 +450,7 @@ function SortControl({
 
       <button
         type="button"
-        className="cards-sort-dir"
+        className={cn(NATIVE_SELECT, 'flex size-8 items-center justify-center')}
         onClick={() => sort.onSort(sort.by ?? (offered[0]?.id ?? ''), !sort.descending)}
         aria-label={sort.descending ? 'Sort ascending' : 'Sort descending'}
         title={sort.descending ? 'Sort ascending' : 'Sort descending'}
@@ -399,110 +462,18 @@ function SortControl({
 }
 
 /**
- * Exported, so a list that is not a table still pages the same way.
+ * The frame a native control wears here.
  *
- * The comment at the top of this file is about the student list and the audit
- * trail each having grown their own pager. The students grid in S1-WEB-21 is
- * the third list and is not a table at all, so it takes this rather than
- * becoming the fourth.
+ * `ui/select.tsx` is the Radix dropdown and is a field with a label; these
+ * two sit inside a row of the smallest controls on the screen and would be
+ * the largest thing in it. So they stay native and borrow the input's own
+ * border, radius and ring instead.
  */
-export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
-  if (pager.kind === 'more') {
-    // Nothing at all when there is no more. A disabled "show older" at the
-    // bottom of a trail is a control that exists to be greyed out.
-    if (!pager.hasMore) return null;
-    return (
-      <div className="table-pager">
-        <Button variant="secondary" onClick={pager.onMore}>
-          {pager.label ?? 'Show older'}
-        </Button>
-      </div>
-    );
-  }
-
-  // A page size of 0 is "everything", so there is exactly one page of it.
-  const everything = pager.pageSize <= 0;
-  const last = everything ? 1 : Math.max(1, Math.ceil(pager.total / pager.pageSize));
-  const from = everything ? 1 : (pager.page - 1) * pager.pageSize + 1;
-  const to = from + shown - 1;
-
-  return (
-    <nav className="table-pager" aria-label="Pages">
-      {/*
-        The count is of everything that matches, not of what fitted here. The
-        server does the filtering, so this is the honest number - and it is the
-        one somebody checks against the register in their hand.
-      */}
-      <span className="table-where ais-type-meta">
-        {pager.total === 0
-          ? 'Nothing to show'
-          : everything
-            ? `All ${pager.total}`
-            : `Showing ${from}–${to} of ${pager.total}`}
-      </span>
-
-      <span className="table-pages">
-        <button
-          type="button"
-          className="table-arrow-step"
-          onClick={() => pager.onPage(pager.page - 1)}
-          disabled={pager.page <= 1}
-          aria-label="Previous page"
-        >
-          ‹
-        </button>
-
-        {/*
-          Numbered pages, with gaps.
-
-          Two steppers alone tell a reader they are somewhere in a list and
-          nothing else - not how far in, not how far is left, and there is no
-          way to get to page nine except by pressing Next eight times. Numbers
-          answer all three, and the window keeps the row a fixed width however
-          many pages there are.
-        */}
-        {pageWindow(pager.page, last).map((entry, index) =>
-          entry === null ? (
-            // A gap, not a button. It is the only thing here that is not
-            // somewhere you can go.
-            <span key={`gap-${index}`} className="table-gap" aria-hidden="true">
-              …
-            </span>
-          ) : (
-            <button
-              key={entry}
-              type="button"
-              className={entry === pager.page ? 'table-page table-page--on' : 'table-page'}
-              onClick={() => pager.onPage(entry)}
-              aria-label={`Page ${entry}`}
-              aria-current={entry === pager.page ? 'page' : undefined}
-            >
-              {entry}
-            </button>
-          ),
-        )}
-
-        <button
-          type="button"
-          className="table-arrow-step"
-          onClick={() => pager.onPage(pager.page + 1)}
-          disabled={pager.page >= last}
-          aria-label="Next page"
-        >
-          ›
-        </button>
-      </span>
-
-      {pager.onPageSize ? (
-        <PageSize
-          value={pager.pageSize}
-          sizes={pager.sizes ?? [10, 25, 50, 0]}
-          onChange={pager.onPageSize}
-        />
-      ) : null}
-    </nav>
-  );
-}
+const NATIVE_SELECT = cn(
+  'cursor-pointer rounded-chip border border-input bg-card text-[var(--ais-color-text-secondary)]',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  'focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+);
 
 /**
  * Which page numbers to draw, and where the gaps go.
@@ -540,12 +511,139 @@ export function pageWindow(page: number, last: number): (number | null)[] {
 }
 
 /**
+ * Exported, so a list that is not a table still pages the same way.
+ *
+ * The comment at the top of this file is about the student list and the audit
+ * trail each having grown their own pager. The students grid in S1-WEB-21 is
+ * the third list and is not a table at all, so it takes this rather than
+ * becoming the fourth.
+ */
+export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
+  if (pager.kind === 'more') {
+    // Nothing at all when there is no more. A disabled "show older" at the
+    // bottom of a trail is a control that exists to be greyed out.
+    if (!pager.hasMore) return null;
+    return (
+      <div className="flex items-center gap-[var(--ais-space-base)]">
+        <Button variant="secondary" size="sm" onClick={pager.onMore}>
+          {pager.label ?? 'Show older'}
+        </Button>
+      </div>
+    );
+  }
+
+  // A page size of 0 is "everything", so there is exactly one page of it.
+  const everything = pager.pageSize <= 0;
+  const last = everything ? 1 : Math.max(1, Math.ceil(pager.total / pager.pageSize));
+  const from = everything ? 1 : (pager.page - 1) * pager.pageSize + 1;
+  const to = from + shown - 1;
+
+  return (
+    // Wrapping, because at 390px the row is wider than the phone and the page
+    // size select was simply off the side of it.
+    <nav
+      className="flex flex-wrap items-center gap-[var(--ais-space-base)]"
+      aria-label="Pages"
+    >
+      {/*
+        The count is of everything that matches, not of what fitted here. The
+        server does the filtering, so this is the honest number - and it is the
+        one somebody checks against the register in their hand.
+
+        Tabular, so the range does not jump about as the page changes.
+      */}
+      <span className="text-meta text-muted-foreground tabular-nums">
+        {pager.total === 0
+          ? 'Nothing to show'
+          : everything
+            ? `All ${pager.total}`
+            : `${from}–${to} of ${pager.total}`}
+      </span>
+
+      <span className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          onClick={() => pager.onPage(pager.page - 1)}
+          disabled={pager.page <= 1}
+          aria-label="Previous page"
+        >
+          ‹
+        </Button>
+
+        {/*
+          Numbered pages, with gaps.
+
+          Two steppers alone tell a reader they are somewhere in a list and
+          nothing else - not how far in, not how far is left, and there is no
+          way to get to page nine except by pressing Next eight times. Numbers
+          answer all three, and the window keeps the row a fixed width however
+          many pages there are.
+        */}
+        {pageWindow(pager.page, last).map((entry, index) =>
+          entry === null ? (
+            // A gap, not a button. It is the only thing here that is not
+            // somewhere you can go.
+            <span
+              key={`gap-${index}`}
+              className="w-6 text-center text-meta text-muted-foreground"
+              aria-hidden="true"
+            >
+              …
+            </span>
+          ) : (
+            <Button
+              key={entry}
+              variant={entry === pager.page ? 'secondary' : 'ghost'}
+              size="icon"
+              className={cn(
+                'size-8 text-meta tabular-nums',
+                entry === pager.page &&
+                  'bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]',
+              )}
+              onClick={() => pager.onPage(entry)}
+              aria-label={`Page ${entry}`}
+              aria-current={entry === pager.page ? 'page' : undefined}
+            >
+              {entry}
+            </Button>
+          ),
+        )}
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          onClick={() => pager.onPage(pager.page + 1)}
+          disabled={pager.page >= last}
+          aria-label="Next page"
+        >
+          ›
+        </Button>
+      </span>
+
+      {pager.onPageSize ? (
+        <PageSize
+          value={pager.pageSize}
+          sizes={pager.sizes ?? [10, 25, 50, 0]}
+          onChange={pager.onPageSize}
+        />
+      ) : null}
+    </nav>
+  );
+}
+
+/**
  * How many rows at a time.
  *
  * A native select rather than the design system's own, because this sits
  * inside the pager beside two small steppers and the styled one is a
  * field with a label - it would be the largest control in a row of the
  * smallest.
+ *
+ * Pushed to the far end: it is a setting, and the two steppers and the range
+ * beside them are the navigation.
  */
 function PageSize({
   value,
@@ -557,10 +655,10 @@ function PageSize({
   onChange: (size: number) => void;
 }) {
   return (
-    <label className="table-size">
-      <span className="ais-type-meta">Rows per page</span>
+    <label className="ml-auto inline-flex items-center gap-1.5 text-muted-foreground">
+      <span className="text-meta">Show</span>
       <select
-        className="table-size-select ais-type-meta"
+        className={cn(NATIVE_SELECT, 'px-[var(--ais-space-tight)] py-1 text-meta')}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
       >

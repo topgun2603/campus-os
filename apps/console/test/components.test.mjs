@@ -18,10 +18,17 @@ import { createElement as h } from 'react';
  */
 const { Button } = await import('../dist-test/components/Button.js');
 const { Pill } = await import('../dist-test/components/Pill.js');
-const { ModuleTile, markFor } = await import('../dist-test/components/ModuleTile.js');
-const { KpiCard } = await import('../dist-test/components/KpiCard.js');
-const { DataRow } = await import('../dist-test/components/DataRow.js');
-const { InkPanel } = await import('../dist-test/components/InkPanel.js');
+/*
+ * The stat tile and the ink panel are `src/ui`'s now.
+ *
+ * S1-WEB-30 moved the KPI card and the ink panel onto the design system
+ * layer, so the rules they carry are tested against the components that
+ * carry them today. The module tile and the data row went with no
+ * replacement - no screen had rendered either since the tables arrived, and
+ * their tests went with them rather than guarding a shape nothing draws.
+ */
+const { StatTile } = await import('../dist-test/ui/stat.js');
+const { InkPanel } = await import('../dist-test/ui/ink-panel.js');
 
 const render = (type, props, ...children) =>
   renderToStaticMarkup(h(type, props, ...children));
@@ -88,48 +95,15 @@ test('each pill tone renders its own pair, and says which', () => {
   }
 });
 
-// ------------------------------------------------------------ module tiles
+// --------------------------------------------------------------- stat tiles
 
-test('a mark is always exactly two upper-case characters', () => {
-  assert.equal(markFor('Admissions'), 'AD');
-  assert.equal(markFor('Fee run'), 'FR');
-  assert.equal(markFor('AI Insights'), 'AI');
-  // Three words take the first two initials, not three: a three-character
-  // mark in a grid of two-character ones is the only thing anybody sees.
-  assert.equal(markFor('Board of Studies'), 'BO');
-  assert.equal(markFor('  Transport  '), 'TR');
-});
+const tile = (props) =>
+  render(StatTile, { icon: null, tint: 'academics', ...props });
 
-test('a mark survives titles that cannot give it two letters', () => {
-  // A module called "X" is not a reason to render a ragged tile.
-  assert.equal(markFor('X').length, 2);
-  assert.equal(markFor('').length, 2);
-  assert.equal(markFor('   ').length, 2);
-});
-
-test('a tile derives its mark, and lets a collision be resolved by hand', () => {
-  assert.match(render(ModuleTile, { title: 'Admissions', sub: '42 open', tone: 'academics' }), />AD</);
-  // Attendance and Admissions both derive "AD"; one of them says so instead.
-  assert.match(
-    render(ModuleTile, { title: 'Attendance', sub: 'today', tone: 'academics', mark: 'AT' }),
-    />AT</,
-  );
-});
-
-test('a tile is a button, or a link when it has somewhere to go', () => {
-  assert.match(render(ModuleTile, { title: 'Fees', sub: 'due', tone: 'finance' }), /<button/);
-  assert.match(
-    render(ModuleTile, { title: 'Fees', sub: 'due', tone: 'finance', href: '/fees' }),
-    /<a[^>]*href="\/fees"/,
-  );
-});
-
-// --------------------------------------------------------------- kpi cards
-
-test('a KPI always carries its denominator', () => {
+test('a number always carries its denominator', () => {
   // "A number alone is not a metric." 94.2% tells a principal nothing to act
   // on; 1,735 of 1,842 tells them how many children to ring about.
-  const html = render(KpiCard, {
+  const html = tile({
     label: 'Attendance today',
     value: '94.2%',
     note: '1,735 of 1,842 present',
@@ -141,44 +115,29 @@ test('a KPI always carries its denominator', () => {
 test('the tone of a delta is given, not inferred from its sign', () => {
   // Two fewer at-risk students is good news wearing a minus sign. Reading the
   // sign would have coloured it red.
-  const html = render(KpiCard, {
+  const good = tile({
     label: 'At-risk students',
     value: '14',
     note: 'AI flagged, teacher review',
     delta: '-2',
-    deltaTone: 'good',
+    deltaTone: 'up',
   });
-  assert.match(html, /kpi-delta--good/);
-  assert.ok(!html.includes('kpi-delta--bad'));
+  assert.match(good, /--ais-pill-paid-bg/);
+  assert.ok(!good.includes('--ais-pill-high-risk-bg'));
+
+  const bad = tile({ label: 'Absent', value: '31', delta: '+9', deltaTone: 'down' });
+  assert.match(bad, /--ais-pill-high-risk-bg/);
 });
 
-test('a KPI with nothing to compare against draws no delta', () => {
-  const html = render(KpiCard, { label: 'Enrolled', value: '1,842', note: 'as at today' });
-  assert.ok(!html.includes('kpi-delta'));
+test('a number with nothing to compare against draws no delta', () => {
+  const html = tile({ label: 'Enrolled', value: '1,842', note: 'as at today' });
+  assert.ok(!html.includes('--ais-pill-paid-bg'));
 });
 
-// -------------------------------------------------------------- data rows
-
-test('the whole data row is the hit target, not the name inside it', () => {
-  // A row where only the title is clickable is a row that misses on a phone,
-  // every time, for somebody holding a register in the other hand.
-  const html = render(DataRow, {
-    title: 'Aarav Khanna',
-    meta: 'Maths mastery down 22%',
-    status: h(Pill, { tone: 'highRisk' }, 'High'),
-  });
-  assert.equal((html.match(/<button|<a /g) ?? []).length, 1, 'exactly one thing is clickable');
-  assert.match(html, /^<button[^>]*class="row"/);
-  assert.match(html, /Aarav Khanna/);
-  assert.match(html, /Maths mastery down 22%/);
-  assert.match(html, /pill--highRisk/);
-});
-
-test('the mark and the chevron are hidden from a screen reader', () => {
-  // Both are there to help the eye find the row. Read aloud they are noise
-  // between the name and the reason to open it.
-  const html = render(DataRow, { title: 'Meera Nair', meta: 'Late submissions' });
-  assert.equal((html.match(/aria-hidden="true"/g) ?? []).length, 2);
+test('a panel with nothing behind it yet shows a dash, not a zero', () => {
+  // Three zeros on a dashboard are read as three facts.
+  const html = tile({ label: 'Fees collected', value: '—', muted: true });
+  assert.match(html, /--ais-color-text-disabled/);
 });
 
 // ------------------------------------------------------------- ink panels
@@ -198,8 +157,15 @@ test('a live or platform panel does not borrow the AI disclaimer', () => {
   for (const kind of ['live', 'platform']) {
     const html = render(InkPanel, { kind, title: 'Transport' }, '18/21');
     assert.ok(!html.includes('Advisory.'), `${kind} must not carry the AI footer`);
-    assert.match(html, new RegExp(`ink-panel--${kind}`));
+    assert.match(html, new RegExp(`data-kind="${kind}"`));
   }
+});
+
+test('only the kinds that owe a confirmation wear lime', () => {
+  // "If it is lime, a human still has to confirm it." A bus's real position
+  // needs no confirming, so the live panel must not borrow the colour.
+  assert.match(render(InkPanel, { kind: 'ai', title: 'Insights' }, 'x'), /text-ai/);
+  assert.ok(!render(InkPanel, { kind: 'live', title: 'Transport' }, 'x').includes('text-ai'));
 });
 
 // ------------------------------------------------------------- skeletons
@@ -210,15 +176,22 @@ const { SkeletonRow, SkeletonKpi, LoadingLabel } = await import(
 
 test('a skeleton is the shape of the thing that is coming', () => {
   // "Skeletons mirror the final layout, so nothing shifts when data lands."
-  // Same classes as the loaded row and the loaded card, which is the only way
-  // the two go on agreeing once somebody edits one of them.
+  // The row skeleton stood in for the data row, which went with S1-WEB-30
+  // because no screen had rendered one since the tables arrived. What it
+  // mirrors now is a list of records in general, so what is worth asserting
+  // is the shape: the 44px floor and the mark box the text sits beside.
   const row = render(SkeletonRow, null);
-  assert.match(row, /class="row row--skeleton"/);
-  assert.match(row, /class="row-mark"/);
-  assert.match(row, /class="row-text"/);
+  assert.match(row, /row--skeleton/);
+  assert.match(row, /--ais-layout-touch-target/);
+  assert.match(row, /size-7/);
 
+  // The KPI skeleton now stands in for `ui/stat.tsx`, so it mirrors the tile:
+  // the card's own frame and the tinted icon square the number sits beside.
+  // Without the square the whole row of numbers shifts sideways on landing.
   const kpi = render(SkeletonKpi, null);
-  assert.match(kpi, /class="kpi kpi--skeleton"/);
+  assert.match(kpi, /kpi--skeleton/);
+  assert.match(kpi, /rounded-card/);
+  assert.match(kpi, /size-10/);
 });
 
 test('a skeleton is not clickable and not read aloud', () => {
@@ -255,10 +228,11 @@ test('the components hold no colours of their own', () => {
 test('every custom property the components use actually exists', () => {
   // Nothing warns about `var(--ais-colour-danger)`; it simply renders with no
   // colour at all, which on an ink panel is invisible text.
-  const sheet =
-    css('../src/components/components.css') +
-    css('../src/gallery.css') +
-    css('../src/students/students.css');
+  // students.css is gone: S1-WEB-30 moved the roster onto the Tailwind layer
+  // and every rule in that file was either a layout the layer already names or
+  // a colour the tokens already hold. tokens-exist.test.mjs is what guards the
+  // `var(--ais-*)` names the screens now write inline.
+  const sheet = css('../src/components/components.css') + css('../src/gallery.css');
   const tokens = new Set(
     (css('../../../packages/tokens/dist/tokens.css').match(/--ais-[a-z0-9-]+(?=\s*:)/g) ?? []),
   );
@@ -274,6 +248,9 @@ test('the touch target and the pill radius come from the tokens, not from a numb
   // pill. Both are decisions recorded in the token file, so neither is retyped
   // here where it could drift.
   assert.match(sheet, /\.btn\s*\{[^}]*min-height:\s*var\(--ais-layout-touch-target\)/s);
-  assert.match(sheet, /\.row\s*\{[^}]*min-height:\s*var\(--ais-layout-touch-target\)/s);
   assert.match(sheet, /\.btn\s*\{[^}]*border-radius:\s*var\(--ais-radius-pill\)/s);
+  // The row's own floor left this sheet with the data row. It is on the table
+  // row now, in the Tailwind layer, and still the token rather than a number.
+  const table = css('../src/components/DataTable.tsx');
+  assert.match(table, /h-\[var\(--ais-layout-touch-target\)\]/);
 });

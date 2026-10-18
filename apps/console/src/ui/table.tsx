@@ -31,7 +31,7 @@ export const Table = forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTable
   ({ className, ...props }, ref) => (
     <table
       ref={ref}
-      className={cn('w-full border-collapse text-[12.5px]', className)}
+      className={cn('w-full border-collapse text-body', className)}
       {...props}
     />
   ),
@@ -68,7 +68,7 @@ export function TableRow({
   );
 }
 
-/** 10px, 600, wide tracking — the section-label type, as headers. */
+/** The section-label type, as headers: upper case, wide-tracked, recessive. */
 export function TableHead({
   className,
   ...props
@@ -80,7 +80,7 @@ export function TableHead({
         // The section-label type. A column header is a standing label for
         // everything beneath it, which is what that type is for - unlike a
         // form field's label, which is read once and belongs in sentence case.
-        'text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ais-color-text-faint)]',
+        'text-label font-bold uppercase tracking-label text-[var(--ais-color-text-faint)]',
         className,
       )}
       {...props}
@@ -107,9 +107,9 @@ export function CellStack({
 }): React.ReactElement {
   return (
     <span className={cn('flex flex-col gap-0.5', className)}>
-      <span className="text-[12.5px] font-bold leading-tight">{title}</span>
+      <span className="text-row-title font-bold tracking-row-title">{title}</span>
       {/* Mono: "ids, codes, timestamps and section labels only." */}
-      {meta ? <span className="font-mono text-[11px] text-muted-foreground">{meta}</span> : null}
+      {meta ? <span className="font-mono text-meta text-muted-foreground">{meta}</span> : null}
     </span>
   );
 }

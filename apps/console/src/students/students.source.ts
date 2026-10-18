@@ -157,7 +157,7 @@ export interface ImportRow {
   section?: string | undefined;
 }
 
-export type ImportOutcome = components['schemas']['ImportResult'];
+export type ImportOutcome = components['schemas']['StudentImportResult'];
 
 export function apiStudentSource(client: ApiClient): StudentSource {
   return {

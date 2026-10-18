@@ -87,6 +87,46 @@ async function upsertUser(
   return rows[0]!.id;
 }
 
+/**
+ * The default lookup lists, in SQL rather than through SettingsService.
+ *
+ * The seed holds a raw client and no Nest context, and `mutate()`
+ * rightly refuses to run without one. Written here rather than by
+ * booting an application context for one insert - and idempotent by
+ * `ON CONFLICT DO NOTHING` rather than by checking first, so two
+ * seeds racing cannot both decide the row is missing.
+ */
+async function installDefaultLists(client: PoolClient, tenantId: string): Promise<number> {
+  let added = 0;
+
+  for (const list of DEFAULT_LISTS) {
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO lookup_list (tenant_id, key, name, description, system)
+       VALUES ($1, $2, $3, $4, true)
+       ON CONFLICT (tenant_id, key) DO NOTHING
+       RETURNING id`,
+      [tenantId, list.key, list.name, list.description],
+    );
+
+    const id = rows[0]?.id;
+    // Already there, and whatever the school has done to it since is
+    // theirs. Nothing below should reach an existing list.
+    if (!id) continue;
+    added += 1;
+
+    for (const [ordinal, option] of list.options.entries()) {
+      await client.query(
+        `INSERT INTO lookup_option (tenant_id, list_id, value, label, ordinal)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id, list_id, value) DO NOTHING`,
+        [tenantId, id, option.value, option.label, ordinal],
+      );
+    }
+  }
+
+  return added;
+}
+
 async function seed(client: PoolClient): Promise<void> {
   const matrix = readMatrix();
   const random = rng(20260906);
@@ -148,37 +188,16 @@ async function seed(client: PoolClient): Promise<void> {
   const applied = await applyMatrix(client, tenantId, matrix);
 
   /*
-   * The lists the school picks from.
+   * The lists every dropdown reads from.
    *
-   * Written directly rather than through SettingsService, because the seed
-   * holds its own client and the service would open a second connection
-   * outside this transaction. ON CONFLICT DO NOTHING keeps it idempotent and,
-   * more importantly, keeps it from undoing a school's edits: a list that is
-   * already there has already been made theirs.
+   * Without this a fresh database gets the tables and no rows, which
+   * reads as the feature being broken rather than as a school that
+   * has not set it up - the student form offers an empty Gender. The
+   * same presets a school gets from Settings, installed the same way:
+   * add what is missing and touch nothing that is already there, so
+   * running the seed twice does not undo an edit.
    */
-  let lookupLists = 0;
-  let lookupOptions = 0;
-  for (const list of DEFAULT_LISTS) {
-    const created = await client.query<{ id: string }>(
-      `INSERT INTO lookup_list (tenant_id, key, name, description, system)
-       VALUES ($1, $2, $3, $4, true)
-       ON CONFLICT (tenant_id, key) DO NOTHING
-       RETURNING id`,
-      [tenantId, list.key, list.name, list.description],
-    );
-    const listId = created.rows[0]?.id;
-    if (!listId) continue;
-    lookupLists += 1;
-
-    for (const [index, option] of list.options.entries()) {
-      await client.query(
-        `INSERT INTO lookup_option (tenant_id, list_id, value, label, ordinal)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [tenantId, listId, option.value, option.label, index],
-      );
-      lookupOptions += 1;
-    }
-  }
+  const lists = await installDefaultLists(client, tenantId);
 
   // ----------------------------------------------------------------- staff
   const passwordHash = await hashPassword(PASSWORD);
@@ -324,8 +343,7 @@ async function seed(client: PoolClient): Promise<void> {
     `\n  Greenwood Public School (${TENANT_SLUG})\n` +
       `    branches   ${Object.keys(branches).length}\n` +
       `    roles      ${matrix.roleKeys.length}  (${applied.written} permission rows written, ${applied.removed} removed)\n` +
-      `    lists      ${lookupLists} with ${lookupOptions} options\n` +
-
+      `    lists      ${lists} installed\n` +
       `    sections   ${sections.length}\n` +
       `    students   ${students}\n` +
       `    guardians  ${guardians}\n\n` +

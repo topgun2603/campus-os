@@ -109,17 +109,23 @@ export class AdmissionsController {
   }
 
   @Post(':id/enrol')
+  /*
+   * The same write permission as a stage move, and for a stronger reason:
+   * this is the press that puts a child on the roll.
+   */
   @RequirePermission({ module: 'student_records', level: 'W' })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'enrolApplicant',
     summary: 'Turn an accepted application into a student',
     description:
-      'The last step of admissions, and the one that was missing: 0013 requires an enrolled ' +
-      'application to name the student it created, so no stage move on its own could ever ' +
-      'reach `enrolled`. This creates the student and moves the application in one ' +
-      'transaction. It needs the school’s own admission number, which is the one thing the ' +
-      'application does not already hold and the one thing nobody can invent for a school.',
+      'The last step of admissions, and the one that was missing: 0013 requires an ' +
+      'enrolled application to name the student it created, so no stage move on its own ' +
+      'could ever reach `enrolled`. This creates the student and moves the application ' +
+      'in one transaction - a student created without the application moving, or the ' +
+      'reverse, is a state somebody has to reconcile by hand. It needs the school’s own ' +
+      'admission number, which is the one thing the application does not already hold ' +
+      'and the one thing nobody can invent for a school.',
   })
   @ApiOkResponse({ type: ApplicantDetail })
   @ApiConflictResponse({
@@ -132,8 +138,8 @@ export class AdmissionsController {
     @Body() body: EnrolApplicant,
     @Req() request: Request,
   ): Promise<ApplicantDetail> {
-    const caller = who(request);
-    return this.admissions.enrol(caller.tenantId, id, caller.name, body);
+    const { tenantId, name } = who(request);
+    return this.admissions.enrol(tenantId, id, name, body);
   }
 
   @Post(':id/stage')

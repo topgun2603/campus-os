@@ -11,9 +11,9 @@ import type {
   Applicant,
   ApplicantDetail,
   EnquiryAccepted,
-  EnrolApplicant,
   CreateApplication,
   EnquiryIntake,
+  EnrolApplicant,
   Pipeline,
   PipelinePage,
   PipelineQuery,
@@ -170,8 +170,8 @@ export class AdmissionsService {
       >(
         `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
                 a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at,
-                -- The student this became, so the screen can link to them
-                -- rather than leaving somebody to find the name in the roster.
+                -- The student this became, so the screen can link to them rather
+                -- than leaving somebody to find the name in the roster.
                 a.student_id,
                 -- And what to call the link. A uuid is not something anybody
                 -- reads out; the admission number is what the school writes
@@ -260,14 +260,6 @@ export class AdmissionsService {
   }
 
   /**
-   * Moves an application, and lets the database decide whether it may.
-   *
-   * The reason travels as a transaction-local setting because that is what
-   * the trigger reads and what the history row records. Setting it here
-   * rather than passing it as a column is the schema's design: it belongs
-   * to the move, and a column would keep only the most recent one.
-   */
-  /**
    * Enrolling: the application becomes a student, in one transaction.
    *
    * This is the join between admissions and the roster, and it has been
@@ -275,19 +267,22 @@ export class AdmissionsService {
    * further, because 0013 says in a CHECK constraint that
    * `(stage = 'enrolled') = (student_id IS NOT NULL)`. Nothing could satisfy
    * both halves of that through the ordinary stage endpoint, so the last step
-   * of admissions simply did not work.
+   * of admissions, the step the whole pipeline exists for, simply did not
+   * work.
    *
    * It is a separate endpoint rather than a flag on the stage move because it
    * needs something no other move needs: the admission number the school will
    * write on everything. There is no sensible way to invent one - schools
    * number their own way, and a number we made up would be wrong on the first
-   * certificate printed.
+   * certificate printed. Everything else is carried across, because it was
+   * taken at the counter weeks ago.
    *
    * The constraint is the reason this is one transaction rather than two
    * calls, and it is a good constraint: a student created without their
    * application moving is a child on the roll who is still "accepted" in the
    * pipeline, and an application moved without a student is the reverse. Both
-   * are states somebody has to reconcile by hand later.
+   * are states somebody has to reconcile by hand later, and neither is
+   * visible until somebody goes looking.
    */
   async enrol(
     tenantId: string,
@@ -295,7 +290,21 @@ export class AdmissionsService {
     actorLabel: string | undefined,
     body: EnrolApplicant,
   ): Promise<ApplicantDetail> {
+    const admissionNo = body.admissionNo.trim();
+    if (!admissionNo) {
+      throw new UnprocessableEntityException('An admission number is required.');
+    }
+
     await this.db.mutate(async (client, audit) => {
+      /*
+       * Locked for the length of the transaction, so two registrars pressing
+       * Enrol on the same application cannot both read `accepted` and both
+       * create a child. The second waits and then finds student_id set.
+       *
+       * Row level security is what makes this the tenant's own application:
+       * another school's id reads as no rows at all, which is a 404 and not
+       * a 403 - saying "forbidden" would confirm the child exists somewhere.
+       */
       const { rows } = await client.query<{
         stage: string;
         branch_id: string;
@@ -332,10 +341,10 @@ export class AdmissionsService {
       }
 
       /*
-       * The section, checked against this school and against the class the
-       * child applied for being real. A student row with a section from
-       * another school is what RLS exists to prevent, and the composite
-       * foreign key would catch it - but as a 500 rather than a sentence.
+       * The section, checked against the campus this application belongs to.
+       * A student row with a section from another campus is something the
+       * composite foreign key would catch - but as a 500 rather than as a
+       * sentence a registrar at a counter can act on.
        */
       if (body.sectionId) {
         const section = await client.query(
@@ -350,38 +359,40 @@ export class AdmissionsService {
         }
       }
 
-      let studentId: string;
+      let created: { id: string } | undefined;
       try {
-        const created = await client.query<{ id: string }>(
+        const insert = await client.query<{ id: string }>(
           `INSERT INTO student
              (tenant_id, branch_id, admission_no, full_name, date_of_birth, gender, section_id)
            VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6)
            RETURNING id`,
           [
             application.branch_id,
-            body.admissionNo.trim(),
+            admissionNo,
             application.full_name,
             application.date_of_birth,
             application.gender,
             body.sectionId ?? null,
           ],
         );
-        studentId = created.rows[0]!.id;
+        created = insert.rows[0];
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {
           throw new ConflictException(
-            `Admission number ${body.admissionNo.trim()} is already in use at this school.`,
+            `Admission number ${admissionNo} is already in use at this school.`,
           );
         }
         throw error;
       }
+      if (!created) throw new ConflictException('The student record could not be created.');
+      const studentId = created.id;
 
       if (actorLabel) {
         await client.query('SELECT set_config($1, $2, true)', ['app.actor_label', actorLabel]);
       }
-      // No reason needed: accepted -> enrolled is not a move the pipeline
-      // asks anybody to justify. Set anyway so the trigger sees an empty one
-      // rather than whatever the last statement left behind.
+      // No reason needed: accepted -> enrolled is not a move the pipeline asks
+      // anybody to justify. Set anyway so the trigger sees an empty one rather
+      // than whatever the last statement in this transaction left behind.
       await client.query('SELECT set_config($1, $2, true)', ['app.stage_reason', '']);
 
       try {
@@ -390,6 +401,16 @@ export class AdmissionsService {
           [id, studentId],
         );
       } catch (error) {
+        if ((error as { code?: string }).code === '23505') {
+          /*
+           * The unique partial index from 0031, which the CHECK in 0013 could
+           * not express: it constrains each row on its own and cannot see the
+           * other one. Two applications pointing at the same child would mean
+           * a child admitted twice - two fee structures, two parent logins,
+           * two rows in every report that counts heads.
+           */
+          throw new ConflictException('That student is already enrolled from another application.');
+        }
         throw translate(error, application.stage, 'enrolled');
       }
 
@@ -405,8 +426,9 @@ export class AdmissionsService {
         entityType: 'student',
         entityId: studentId,
         after: {
-          admissionNo: body.admissionNo.trim(),
+          admissionNo,
           fullName: application.full_name,
+          sectionId: body.sectionId ?? null,
           via: 'admission',
         },
       });
@@ -415,13 +437,21 @@ export class AdmissionsService {
         entityType: 'admission_application',
         entityId: id,
         before: { stage: application.stage },
-        after: { stage: 'enrolled', studentId, admissionNo: body.admissionNo.trim() },
+        after: { stage: 'enrolled', studentId, admissionNo },
       });
     });
 
     return this.get(tenantId, id);
   }
 
+  /**
+   * Moves an application, and lets the database decide whether it may.
+   *
+   * The reason travels as a transaction-local setting because that is what
+   * the trigger reads and what the history row records. Setting it here
+   * rather than passing it as a column is the schema's design: it belongs
+   * to the move, and a column would keep only the most recent one.
+   */
   async advance(
     tenantId: string,
     id: string,
@@ -465,17 +495,6 @@ export class AdmissionsService {
     return this.get(tenantId, id);
   }
 
-  /**
-   * An enquiry from a school's public website.
-   *
-   * No token and no session, so there is no tenant context to inherit -
-   * mutateAsTenant is how work with no request behind it gets one, and the
-   * slug resolves through the same SECURITY DEFINER function sign-in uses.
-   *
-   * It can only ever create an application at the first stage. There is no
-   * field on the intake that chooses one, because a public form that could
-   * write 'offered' would be a public form that admits children.
-   */
   /**
    * An application entered by the office.
    *
@@ -566,6 +585,17 @@ export class AdmissionsService {
     return this.get(tenantId, id);
   }
 
+  /**
+   * An enquiry from a school's public website.
+   *
+   * No token and no session, so there is no tenant context to inherit -
+   * mutateAsTenant is how work with no request behind it gets one, and the
+   * slug resolves through the same SECURITY DEFINER function sign-in uses.
+   *
+   * It can only ever create an application at the first stage. There is no
+   * field on the intake that chooses one, because a public form that could
+   * write 'offered' would be a public form that admits children.
+   */
   async enquiry(intake: EnquiryIntake, ip: string | undefined): Promise<EnquiryAccepted> {
     const tenantId = await this.db.resolveTenantBySlug(intake.tenantSlug);
     /*

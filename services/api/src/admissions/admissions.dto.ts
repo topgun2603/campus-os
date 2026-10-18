@@ -204,6 +204,7 @@ export class EnrolApplicant {
     description: 'The school’s own number for this child. Unique across the school.',
   })
   @IsString()
+  @MinLength(1)
   @MaxLength(40)
   admissionNo!: string;
 
@@ -221,29 +222,28 @@ export class EnrolApplicant {
 export class ApplicantDetail extends Applicant {
   @ApiPropertyOptional({
     format: 'uuid',
+    nullable: true,
     description:
       'The student this application became, once it is enrolled. Null at every earlier ' +
-      'stage — the constraint in 0013 keeps those two facts from disagreeing.',
+      'stage — the CHECK in 0013 keeps those two facts from disagreeing.',
   })
-  studentId?: string | null;
+  studentId!: string | null;
 
   /*
    * The number and the name, not only the id.
    *
-   * A uuid is not something a person can read out, check against a
-   * register, or search the roster for. The admission number is the one
-   * the school writes on everything and the one a parent quotes on the
-   * phone - and it was typed into the enrolment form on this very
-   * screen, then never shown again. Joined rather than copied onto the
-   * application, so renaming a child in the roster does not leave a
-   * stale name behind in admissions.
+   * A uuid is not something a person can read out, check against a register,
+   * or search the roster for. The admission number is the one the school
+   * writes on everything and the one a parent quotes on the phone - and it was
+   * typed into the enrolment form on this very screen, then never shown again.
+   * Joined rather than copied onto the application, so renaming a child in the
+   * roster does not leave a stale name behind in admissions.
    */
   @ApiPropertyOptional({
     example: 'ADM-2026-0042',
-    description:
-      'The number the child was admitted under. Null until this application is enrolled.',
+    description: 'The number the child was admitted under. Null until this application is enrolled.',
   })
-  admissionNo?: string | null;
+  admissionNo!: string | null;
 
   @ApiPropertyOptional({
     example: 'Aarav Khanna',
@@ -251,7 +251,7 @@ export class ApplicantDetail extends Applicant {
       'The child\u2019s name as the roster holds it now, which is not always the name on the ' +
       'application \u2014 a school corrects a spelling after admitting somebody.',
   })
-  studentName?: string | null;
+  studentName!: string | null;
 
   @ApiProperty({
     type: [TimelineEntry],
@@ -271,15 +271,6 @@ export class ApplicantDetail extends Applicant {
   allowedNext!: AllowedMove[];
 }
 
-/**
- * What a parent posts from a school's public website.
- *
- * No token, no session, no account. Every field is hostile input, the whole
- * thing is rate limited by address, and it can only ever create an
- * application at the first stage - there is no field here that chooses a
- * stage, because a public form that could write 'offered' would be a public
- * form that admits children.
- */
 /**
  * An application typed at the counter.
  *
@@ -367,6 +358,15 @@ export class CreateApplication {
   notes?: string;
 }
 
+/**
+ * What a parent posts from a school's public website.
+ *
+ * No token, no session, no account. Every field is hostile input, the whole
+ * thing is rate limited by address, and it can only ever create an
+ * application at the first stage - there is no field here that chooses a
+ * stage, because a public form that could write 'offered' would be a public
+ * form that admits children.
+ */
 export class EnquiryIntake {
   @ApiProperty({
     example: 'greenwood-public',

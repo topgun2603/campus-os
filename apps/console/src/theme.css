@@ -77,10 +77,51 @@
   --font-sans: var(--ais-font-sans);
   --font-mono: var(--ais-font-mono);
 
+  /*
+   * The type scale, as Tailwind font-size names.
+   *
+   * Without these the components were the one place the design system did not
+   * reach. Every size in `ui/` was an arbitrary value - text-[12.5px],
+   * text-[15px], text-[23px] - so changing type.body in tokens.json moved the
+   * Flutter apps and moved nothing here, which is precisely the gap the
+   * no-literals rule exists to prevent, and it was invisible because the
+   * numbers happened to agree on the day they were typed.
+   *
+   * Size and line height only. Weight and tracking stay on their own
+   * utilities: a font-size utility that also sets font-weight would have to
+   * win or lose against `font-bold` on the same element depending on the
+   * order Tailwind happens to emit them in, and a heading that is bold on
+   * Tuesday is worse than one that names its weight.
+   */
+  --text-page-title: var(--ais-type-page-title-size);
+  --text-page-title--line-height: var(--ais-type-page-title-leading);
+  --text-metric: var(--ais-type-metric-size);
+  --text-metric--line-height: var(--ais-type-metric-leading);
+  --text-card-title: var(--ais-type-card-title-size);
+  --text-card-title--line-height: var(--ais-type-card-title-leading);
+  --text-row-title: var(--ais-type-row-title-size);
+  --text-row-title--line-height: var(--ais-type-row-title-leading);
+  --text-body: var(--ais-type-body-size);
+  --text-body--line-height: var(--ais-type-body-leading);
+  --text-meta: var(--ais-type-meta-size);
+  --text-meta--line-height: var(--ais-type-meta-leading);
+  --text-label: var(--ais-type-section-label-size);
+  --text-label--line-height: var(--ais-type-section-label-leading);
+
+  /* The tracking that belongs with a step, for the two that have any. */
+  --tracking-page-title: var(--ais-type-page-title-tracking);
+  --tracking-metric: var(--ais-type-metric-tracking);
+  --tracking-card-title: var(--ais-type-card-title-tracking);
+  --tracking-row-title: var(--ais-type-row-title-tracking);
+  --tracking-label: var(--ais-type-section-label-tracking);
+
   /* -------------------------------------------------------------- elevation */
   --shadow-card: var(--ais-shadow-card);
   --shadow-raised: var(--ais-shadow-raised);
   --shadow-modal: var(--ais-shadow-modal);
+
+  /* ---------------------------------------------------------------- motion */
+  --ease-press: var(--ais-motion-ease);
 }
 
 /*

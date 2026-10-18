@@ -8,7 +8,6 @@ import {
   Post,
   Put,
   Query,
-  Req,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -21,7 +20,6 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import { SettingsService } from './settings.service';
@@ -41,6 +39,31 @@ import { CreateLookupList, LookupList, LookupListPage, ReplaceOptions } from './
 export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
 
+  /**
+   * Installs the lists the product ships with, for a school that has
+   * none.
+   *
+   * The service could already do this and nothing could ask it to:
+   * the seed calls it, and a school that signs up outside the seed
+   * arrived with empty dropdowns and no way to fill them. Idempotent,
+   * because the useful shape of the request is "make sure these
+   * exist" - it adds what is missing and leaves everything a school
+   * has already renamed, reordered or retired exactly as it is.
+   */
+  @Post('defaults')
+  @RequirePermission({ module: 'roles_audit', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'installDefaultLists',
+    summary: 'Add the lists the product ships with, without touching what is here',
+  })
+  @ApiCreatedResponse({ type: LookupListPage })
+  async installDefaults(): Promise<LookupListPage> {
+    const tenantId = this.tenant();
+    await this.settings.installDefaults(tenantId);
+    return { items: await this.settings.lists(tenantId, true) };
+  }
+
   @Get()
   @RequirePermission({ module: 'student_records', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
@@ -54,8 +77,11 @@ export class SettingsController {
   })
   @ApiOkResponse({ type: LookupListPage })
   async lists(
+    // No `@Req()`: the tenant comes from the request context, which
+    // the middleware established, and an unused parameter here was
+    // the last trace of an earlier version that read it from the
+    // request itself.
     @Query('includeRetired') includeRetired: string | undefined,
-    @Req() request: Request,
   ): Promise<LookupListPage> {
     const tenantId = this.tenant();
     return { items: await this.settings.lists(tenantId, includeRetired === 'true') };

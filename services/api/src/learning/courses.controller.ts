@@ -1,0 +1,215 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
+import { currentContext } from '../database/tenant-context';
+import { RequirePermission } from '../authz/permission.decorator';
+import type { AccessTokenClaims } from '../auth/tokens.service';
+import { CoursesService } from './courses.service';
+import {
+  CourseDetail,
+  CourseEnrolmentResult,
+  CourseListQuery,
+  CoursePage,
+  CourseProgressReport,
+  CreateCourse,
+  EnrolInCourse,
+  ReplacePlaylist,
+} from './learning.dto';
+
+/** The playlist a class works through, and who is on it. */
+@ApiTags('learning')
+@Controller({ path: 'learning/courses', version: '1' })
+export class CoursesController {
+  constructor(private readonly courses: CoursesService) {}
+
+  @Get()
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listCourses',
+    summary: 'The course catalogue',
+    description:
+      'Narrowed to the campuses this person works at. Published courses first, then drafts: ' +
+      'the catalogue a teacher opens is the live ones, and work in progress belongs below ' +
+      'them.',
+  })
+  @ApiOkResponse({ type: CoursePage })
+  @ApiForbiddenResponse({ description: 'No access to the LMS.' })
+  list(@Query() query: CourseListQuery, @Req() request: Request): Promise<CoursePage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.courses.list(tenantId, userId, query);
+  }
+
+  @Post()
+  @RequirePermission({ module: 'smart_lms', level: 'W', branchFrom: 'body', branchKey: 'branchId' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'createCourse',
+    summary: 'Start a course',
+    description:
+      'Created as a draft. A course is a course in a year: next July is a different set of ' +
+      'children, and reusing the row would rewrite the progress of the ones who already ' +
+      'finished it.',
+  })
+  @ApiCreatedResponse({ type: CourseDetail })
+  @ApiConflictResponse({ description: 'That title is already taken for that class and year.' })
+  create(@Body() body: CreateCourse, @Req() request: Request): Promise<CourseDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.courses.create(tenantId, userId, body);
+  }
+
+  @Get(':id')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getCourse',
+    summary: 'One course and its playlist',
+    description:
+      'The playlist in position order, with each item’s "Locked" flag and whether finishing ' +
+      'the course requires finishing it.',
+  })
+  @ApiOkResponse({ type: CourseDetail })
+  @ApiNotFoundResponse({ description: 'No such course at this school.' })
+  get(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<CourseDetail> {
+    const { tenantId } = this.caller(request);
+    return this.courses.get(tenantId, id);
+  }
+
+  @Put(':id/playlist')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'replaceCoursePlaylist',
+    summary: 'Set the playlist, in order',
+    description:
+      'The list is the order: positions are assigned 1..n from it rather than sent, so a ' +
+      'reorder is a list and not arithmetic every client has to get right. Unapproved ' +
+      'content is refused by the database, not by this handler - nothing stops a teacher ' +
+      'from asking, and nothing lets it through.',
+  })
+  @ApiOkResponse({ type: CourseDetail })
+  @ApiBadRequestResponse({ description: 'The same lesson appears twice.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'A lesson this school has not approved, or one that does not exist here.',
+  })
+  setPlaylist(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReplacePlaylist,
+    @Req() request: Request,
+  ): Promise<CourseDetail> {
+    const { tenantId } = this.caller(request);
+    return this.courses.setPlaylist(tenantId, id, body);
+  }
+
+  @Post(':id/publish')
+  /*
+   * A, like approving content. Publishing is putting a playlist in front of a
+   * class, which is the same kind of act as approving what is in it - and the
+   * matrix gives A on smart_lms to the HOD and the principal.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'publishCourse',
+    summary: 'Publish a draft course',
+    description:
+      'An empty course is refused: a class would open onto an empty playlist. An archived ' +
+      'one is refused too - last year’s completions are explained by the date it went live, ' +
+      'so it is copied into a new course rather than republished.',
+  })
+  @ApiOkResponse({ type: CourseDetail })
+  @ApiConflictResponse({ description: 'Already published, or archived.' })
+  @ApiUnprocessableEntityResponse({ description: 'Nothing in the playlist.' })
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<CourseDetail> {
+    const { tenantId } = this.caller(request);
+    return this.courses.publish(tenantId, id);
+  }
+
+  @Post(':id/enrolments')
+  /*
+   * No `row` on the requirement, and that is deliberate rather than an
+   * omission: the guard checks one student and a section is forty. Reach is
+   * checked for every child inside the query that writes them, which is the
+   * only place it cannot drift between the check and the write.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'enrolInCourse',
+    summary: 'Put children on a course',
+    description:
+      'Idempotent: one row per child per course, so "assign to 8-C" pressed twice on a bad ' +
+      'connection enrols each child once and says so. A child who was withdrawn is ' +
+      'reinstated rather than inserted - the row is never deleted, because a child who was ' +
+      'never enrolled and one whose row was removed would otherwise look the same. ' +
+      'Children outside this person’s reach are not enrolled and not counted.',
+  })
+  @ApiCreatedResponse({ type: CourseEnrolmentResult })
+  @ApiBadRequestResponse({ description: 'Neither a list of children nor a section.' })
+  @ApiNotFoundResponse({ description: 'No such course at this school.' })
+  enrol(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: EnrolInCourse,
+    @Req() request: Request,
+  ): Promise<CourseEnrolmentResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.courses.enrol(tenantId, userId, id, body);
+  }
+
+  @Get(':id/progress')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getCourseProgress',
+    summary: 'How far each child got',
+    description:
+      'Computed as a join rather than read from a column: progress is keyed on the child ' +
+      'and the lesson, not on the enrolment, because the same video sits in two courses and ' +
+      '"did this child watch it" has one answer. So finishing a course is every required ' +
+      'item having a completed progress row - and a child who watched a lesson in another ' +
+      'course has watched it here too. Only the children this person reaches, which for a ' +
+      'parent is their own.',
+  })
+  @ApiOkResponse({ type: CourseProgressReport })
+  @ApiNotFoundResponse({ description: 'No such course at this school.' })
+  progress(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<CourseProgressReport> {
+    const { tenantId, userId } = this.caller(request);
+    return this.courses.progress(tenantId, userId, id);
+  }
+
+  /** The two things every handler here needs, refused together rather than twice. */
+  private caller(request: Request): { tenantId: string; userId: string } {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const context = currentContext();
+    if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+    return { tenantId: context.tenantId, userId: claims.sub };
+  }
+}

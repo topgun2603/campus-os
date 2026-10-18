@@ -1,107 +1,17 @@
 /*
- * The register.
+ * The register, and the two things about it the utility layer cannot say.
  *
- * Three buttons per row at the touch-target floor, because this is taken on a
- * phone with one hand while the other holds a book.
+ * Everything else on this screen is written in the Tailwind layer against the
+ * design tokens - S1-WEB-30 - and what is left here is the part that has to
+ * reach inside a table this screen does not render: `DataTable` draws the
+ * rows, so there is nowhere to hang a class on a `<td>`.
  */
 
-.register {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ais-space-base);
-}
-
-.register-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--ais-space-base);
-  flex-wrap: wrap;
-}
-
-.register-head h1 {
-  margin: 0;
-}
-
-.register-day {
-  margin: 4px 0 0;
-  color: var(--ais-color-text-muted);
-  font-family: var(--ais-font-mono);
-}
-
-.register-select {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-chip);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  font: inherit;
-  min-height: var(--ais-layout-touch-target);
-  padding: 0 var(--ais-space-tight);
-}
-
-/* The whole register, always, however the list below is narrowed. */
-.register-counts {
-  display: flex;
-  align-items: center;
-  gap: var(--ais-space-tight);
-  flex-wrap: wrap;
-}
-
-/* Appears only while something is narrowing the list, so the way back is
-   beside the counts it is contradicting. */
-.register-clear {
-  border: 0;
-  background: none;
-  color: var(--ais-color-accent-indigo);
-  font: inherit;
-  font-size: var(--ais-type-meta-size);
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: var(--ais-radius-chip);
-}
-
-.register-clear:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
-  outline-offset: 1px;
-}
-
-.register-filters {
-  display: flex;
-  gap: var(--ais-space-tight);
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.register-search-input {
-  border: 1px solid var(--ais-color-border-strong);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-  padding: var(--ais-space-tight) var(--ais-space-base);
-  min-width: 240px;
-  font: inherit;
-}
-
-.register-search-input:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
-  outline-offset: 1px;
-}
-
-.register-none {
-  margin: 0;
-  color: var(--ais-color-text-muted);
-}
-
 /* The mark column takes its natural width; the name takes the rest. */
-.register .table td:last-child,
-.register .table th:last-child {
+.register td:last-child,
+.register th:last-child {
   width: 1%;
   white-space: nowrap;
-}
-
-/* A long name wraps rather than widening the column. */
-.register-name > span {
-  overflow-wrap: anywhere;
 }
 
 /*
@@ -126,127 +36,33 @@
  * child's three buttons is the job this screen exists for.
  */
 @media (max-width: 620px) {
-  .register .table thead {
+  .register thead {
     display: none;
   }
 
-  .register .table,
-  .register .table tbody,
-  .register .table tr {
+  .register table,
+  .register tbody,
+  .register tbody tr {
     display: block;
     width: 100%;
   }
 
-  .register .table tr {
-    border-bottom: 1px solid var(--ais-color-border-hairline);
+  .register tbody tr {
+    /* The height floor is the row's on a desk; stacked, the two cells
+       inside it are each taller than it and `height` would fight them. */
+    height: auto;
     padding: var(--ais-space-tight) 0;
   }
 
-  .register .table td,
-  .register .table td:first-child,
-  .register .table td:last-child {
+  .register td,
+  .register td:first-child,
+  .register td:last-child {
     display: block;
     width: auto;
     max-width: none;
     white-space: normal;
-    border-bottom: 0;
     padding: 2px var(--ais-space-base);
   }
-
-  .register-toggle {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
-}
-
-.register-name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.register-meta {
-  color: var(--ais-color-text-faint);
-  font-family: var(--ais-font-mono);
-}
-
-/*
- * One control, three segments - not three floating pills.
- *
- * Three separate pills on forty rows is a hundred and twenty objects, and
- * the register read as a field of buttons rather than as a list of
- * children. Joined into a single bordered group it is one object per row,
- * and the row's content is the child again.
- */
-.register-toggle {
-  display: inline-flex;
-  gap: 2px;
-  flex: none;
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-pill);
-  background: var(--ais-color-surface-paper);
-  /*
-   * A track with pills in it, like the tabs on the staff screen, rather
-   * than a strip of segments clipped by `overflow: hidden`. Clipping put
-   * a sliver of the selected segment's ring against the container's own
-   * border, visible on every marked row in dark mode.
-   */
-  padding: 2px;
-}
-
-/* Not a dropdown per child: three visible states are one tap away each,
-   and a select is two taps plus a scroll before you can even see the options. */
-.register-state {
-  border: 0;
-  border-radius: var(--ais-radius-pill);
-  background: transparent;
-  color: var(--ais-color-text-muted);
-  font-family: var(--ais-font-sans);
-  font-size: 11px;
-  font-weight: var(--ais-weight-semibold);
-  min-height: 30px;
-  padding: 0 var(--ais-space-base);
-  cursor: pointer;
-  text-transform: capitalize;
-}
-
-/*
- * The colour is the meaning, not the selection.
- *
- * Every row used to fill its chosen segment with the darkest ink in the
- * product, so "present" - the answer on almost every row - was the
- * loudest thing on the screen, forty times over. The same principle the
- * roster already applies to its status column: the unremarkable answer
- * does not get a badge, because a badge on every row hides the one that
- * matters.
- *
- * So present selected is quiet, and absent and late carry their own
- * semantic tint. What the eye catches going down the list is exactly the
- * set of children the teacher has to do something about.
- */
-.register-state--on {
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-}
-
-.register-state--on[data-state='absent'] {
-  background: var(--ais-pill-high-risk-bg);
-  color: var(--ais-pill-high-risk-ink);
-}
-
-.register-state--on[data-state='late'] {
-  background: var(--ais-pill-pending-bg);
-  color: var(--ais-pill-pending-ink);
-}
-
-.register-state:hover:not(.register-state--on) {
-  background: var(--ais-color-surface-card);
-  color: var(--ais-color-text-primary);
-}
-
-.register-state:focus-visible {
-  outline: 2px solid var(--ais-color-accent-indigo);
-  outline-offset: -2px;
 }
 
 /*
@@ -255,36 +71,25 @@
  * A stripe down the left edge rather than a wash across the row: the
  * register is still a list of names and tinting whole rows would make
  * the names harder to read, which is the one thing they must not be.
+ *
+ * `data-tone` is what `DataTable` puts on a row when the screen gives it a
+ * word for one; the component assigns no colour, and this decides what the
+ * word looks like.
  */
-.register .table-row[data-tone] td:first-child {
+.register tr[data-tone] > td:first-child {
   box-shadow: inset 3px 0 0 0 currentColor;
 }
 
-.register .table-row[data-tone='absent'] td:first-child {
+.register tr[data-tone='absent'] > td:first-child {
   color: var(--ais-color-semantic-danger);
 }
 
-.register .table-row[data-tone='late'] td:first-child {
+.register tr[data-tone='late'] > td:first-child {
   color: var(--ais-color-semantic-warning);
 }
 
 /* The stripe is on the cell, so the name inside it takes its own colour
    back rather than inheriting the stripe's. */
-.register .table-row[data-tone] .register-name > span:first-child {
+.register tr[data-tone] .register-name > span:first-child {
   color: var(--ais-color-text-primary);
-}
-
-.register-submit {
-  display: flex;
-  align-items: center;
-  gap: var(--ais-space-base);
-  flex-wrap: wrap;
-}
-
-/* --ais-state-offline-ink, not --ais-color-state-offline-ink. The state
-   tokens are not under the colour namespace, so the name with `color` in
-   it resolves to nothing and the count of registers waiting on a device
-   inherited its colour instead of being marked as pending. */
-.register-waiting {
-  color: var(--ais-state-offline-ink);
 }

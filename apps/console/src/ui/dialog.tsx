@@ -86,12 +86,13 @@ export const DialogTitle = forwardRef<
     /*
      * Card-title scale, not page-title.
      *
-     * 25px/800 is the page title - one per screen, at the top, naming where
-     * you are. A dialog is a card that arrived on top of one, and setting its
-     * heading at the page scale makes the modal shout over the screen that
-     * opened it. 17px/700 sits above the fields and below the page.
+     * `type.pageTitle` is one per screen, at the top, naming where you are.
+     * A dialog is a card that arrived on top of one, and setting its heading
+     * at the page scale makes the modal shout over the screen that opened it.
+     * The card step sits above the fields and below the page, which is the
+     * rank a dialog actually holds.
      */
-    className={cn('text-[17px] font-bold leading-snug tracking-[-0.2px] m-0', className)}
+    className={cn('text-card-title font-bold tracking-card-title m-0', className)}
     {...props}
   />
 ));
@@ -103,7 +104,7 @@ export const DialogDescription = forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-[12.5px] text-muted-foreground m-0', className)}
+    className={cn('text-body text-muted-foreground m-0', className)}
     {...props}
   />
 ));

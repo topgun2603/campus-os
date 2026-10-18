@@ -15,7 +15,7 @@ import { cn } from '../lib/cn.js';
  * that says "suspended".
  */
 const badge = cva(
-  'inline-flex items-center rounded-pill px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+  'inline-flex items-center rounded-pill px-2.5 py-0.5 text-meta font-semibold whitespace-nowrap',
   {
     variants: {
       tone: {
@@ -46,7 +46,7 @@ export function Badge({ className, tone, ...props }: BadgeProps): React.ReactEle
  * operations. Used on tiles and chips that say which part of the school a
  * thing belongs to.
  */
-const moduleTint = cva('inline-flex items-center rounded-chip px-2 py-1 text-[11px] font-semibold', {
+const moduleTint = cva('inline-flex items-center rounded-chip px-2 py-1 text-meta font-semibold', {
   variants: {
     module: {
       academics: 'bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]',
