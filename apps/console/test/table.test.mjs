@@ -40,7 +40,11 @@ test('one row per record, and no more', async () => {
   // manualPagination: the server has already paged, and the table must not
   // slice what it was handed.
   const html = render({ data: rows(7) });
-  assert.equal((html.match(/class="table-row/g) ?? []).length, 7);
+  // Counted as <tr>s in the body rather than by a class name: since S1-WEB-30
+  // the row is `ui/table.tsx`'s TableRow and its classes are the design
+  // system's, not this component's to assert on.
+  const body = html.slice(html.indexOf('<tbody'));
+  assert.equal((body.match(/<tr\b/g) ?? []).length, 7);
 });
 
 test('a row can say what state it is in, and says nothing when it is ordinary', async () => {
@@ -67,14 +71,16 @@ test('a table with somewhere to go makes the whole row the target', async () => 
   // The design system's rule for a data row: "whole row is the hit target".
   // A row where only the name is clickable misses on a phone.
   const html = render({ onRow: () => {} });
-  assert.match(html, /table-row table-row--go/);
+  assert.match(html, /data-clickable="true"/);
   assert.match(html, /role="button"/);
   assert.match(html, /tabindex="0"/);
+  // The 44px floor is on the row, not on a control inside it.
+  assert.match(html, /--ais-layout-touch-target/);
 });
 
 test('a table with nowhere to go is not pretending to be clickable', async () => {
   const html = render({});
-  assert.ok(!html.includes('table-row--go'));
+  assert.ok(!html.includes('data-clickable'));
   assert.ok(!html.includes('role="button"'));
 });
 
@@ -176,7 +182,9 @@ test('only the columns the server can order by become buttons', async () => {
   // A header that sorts nothing is the filter-chip problem again, wearing a
   // caret: a control that looks like it does something and does not.
   const html = render({ sort: sortable() });
-  assert.equal((html.match(/class="table-sort/g) ?? []).length, 1);
+  // One header is a button; the other is plain text in its cell.
+  const head = html.slice(html.indexOf('<thead'), html.indexOf('</thead>'));
+  assert.equal((head.match(/<button\b/g) ?? []).length, 1);
 });
 
 test('a sortable header says which way it is sorted, as a property not a caret', async () => {
@@ -202,7 +210,7 @@ test('an unsorted column still shows it can be sorted', async () => {
 
 test('a table with no sort has no sort controls at all', async () => {
   const html = render({});
-  assert.ok(!html.includes('table-sort'));
+  assert.ok(!html.slice(0, html.indexOf('</thead>')).includes('<button'));
   assert.ok(!html.includes('aria-sort'));
 });
 
@@ -211,7 +219,9 @@ test('a table with no sort has no sort controls at all', async () => {
 test('a wide table scrolls inside itself', async () => {
   // Otherwise it pushes the 238px nav rail off the screen, which is the one
   // thing the shell grid exists to prevent.
-  assert.match(render({}), /class="table-scroll"/);
+  // `TableWrapper` from src/ui is what scrolls, and overflow-x-auto is the
+  // whole reason it exists.
+  assert.match(render({}), /class="[^"]*overflow-x-auto/);
 });
 
 // ----------------------------------------------------------- the grid view
@@ -247,7 +257,7 @@ test('the grid pages with the same pager the table uses', () => {
     pager: { kind: 'pages', page: 2, pageSize: 10, total: 156, onPage: () => {} },
   });
   assert.match(html, /11–20 of 156/);
-  assert.match(html, /class="table-pager"/);
+  assert.match(html, /aria-label="Pages"/);
 });
 
 test('the grid can be sorted, because it has no headers to click', () => {
@@ -259,7 +269,7 @@ test('the grid can be sorted, because it has no headers to click', () => {
     sort: { by: 'name', descending: false, sortable: ['name'], onSort: () => {} },
   });
 
-  assert.match(html, /class="cards-sort"/);
+  assert.match(html, /Sort by/);
   // The column's own header, not its id: "Name" is the word on the table, and
   // "name" is only what the API orders by.
   assert.match(html, /<option value="name"[^>]*>Name<\/option>/);
@@ -270,7 +280,7 @@ test('the grid can be sorted, because it has no headers to click', () => {
 
 test('a card with somewhere to go is a button, not a div that listens', () => {
   const html = render({ view: 'grid', card, onRow: () => {} });
-  assert.match(html, /<button[^>]*class="cards-button"/);
+  assert.match(html, /<button[^>]*>\s*<article class="test-card"/);
 });
 
 test('a grid with no card renderer fails loudly rather than drawing nothing', () => {

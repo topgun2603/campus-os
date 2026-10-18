@@ -31,19 +31,15 @@ import './theme.css';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
-import './students/students.css';
 import './app/routes.css';
-import './dash/dash.css';
 import './approvals/queue.css';
 import './fees/fees.css';
 import './platform/ops.css';
 import './finance/finance.css';
-import './admissions/admissions.css';
 import './staff/hr.css';
 import './certificates/certificates.css';
 import './attendance/register.css';
 import './audit/audit.css';
-import './roles/matrix.css';
 import './auth/signin.css';
 
 /**

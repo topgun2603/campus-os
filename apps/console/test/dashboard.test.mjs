@@ -47,9 +47,12 @@ const render = (props) =>
 
 // ---------------------------------------------------------------- the chart
 
+/** One bar, found by the attribute it carries rather than by a class name. */
+const bars = (html) => (html.match(/data-rate="/g) ?? []).length;
+
 test('the chart draws one bar per day and labels both ends', async () => {
   const html = chart(summary().attendance);
-  assert.equal((html.match(/class="dash-bar"/g) ?? []).length, 2);
+  assert.equal(bars(html), 2);
   assert.match(html, /2026-09-04/);
   assert.match(html, /2026-09-07/);
 });
@@ -65,7 +68,7 @@ test('a quiet day is drawn shorter, not as nothing', async () => {
   // A bar of zero height is indistinguishable from a day with no data, and the
   // two are very different facts.
   const html = chart([{ date: '2026-09-07', present: 0, marked: 40, rate: 0 }]);
-  assert.match(html, /class="dash-bar"/);
+  assert.equal(bars(html), 1);
 });
 
 test('no registers at all says so rather than drawing an empty chart', async () => {
@@ -73,7 +76,7 @@ test('no registers at all says so rather than drawing an empty chart', async () 
   // in it.
   const html = chart([]);
   assert.match(html, /No registers have been marked yet/);
-  assert.ok(!html.includes('dash-bar'));
+  assert.equal(bars(html), 0);
 });
 
 // ------------------------------------------------------- the missing panels

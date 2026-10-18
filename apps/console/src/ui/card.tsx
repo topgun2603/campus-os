@@ -38,6 +38,25 @@ export function Card({ className, surface, pad, ...props }: CardProps): React.Re
   return <div className={cn(card({ surface, pad }), className)} {...props} />;
 }
 
+/**
+ * One record drawn as a card, for the grid view of a list.
+ *
+ * A class string rather than a component, because the contents differ per
+ * list - a student card leads with a face, an invoice card with an amount -
+ * and what has to be shared is the frame: the same radius, the same hairline,
+ * the same height, and the same answer to a hover on the whole target. The
+ * skeleton that stands in for it imports this too, so the two cannot drift
+ * into different heights and settle the grid under the reader's eye.
+ *
+ * `group-hover`, because the hit target is the button wrapped around the card
+ * rather than the card itself - the design system's rule that the whole row,
+ * or here the whole card, is what you press.
+ */
+export const RECORD_CARD =
+  'grid h-full grid-cols-[auto_minmax(0,1fr)] items-center gap-[var(--ais-space-tight)] ' +
+  'rounded-card border border-border bg-card p-[var(--ais-space-base)] shadow-card ' +
+  'transition-shadow group-hover:border-primary group-hover:shadow-raised';
+
 export function CardHeader({
   className,
   ...props

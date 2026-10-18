@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Button, DataTable, Pill, Screen, Skeleton, SkeletonTable } from '../components/index.js';
+import { X } from 'lucide-react';
+import { DataTable, Screen, Skeleton, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
+import {
+  Badge,
+  Button,
+  CellStack,
+  Input,
+  SectionLabel,
+  Textarea,
+} from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -127,17 +137,14 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         id: 'name',
         header: t.admissions.colApplicant,
         cell: ({ row }) => (
-          <span className="adm-who">
-            <span className="ais-type-row-title">{row.original.fullName}</span>
-            <span className="adm-ref ais-type-meta">{row.original.reference}</span>
-          </span>
+          <CellStack title={row.original.fullName} meta={row.original.reference} />
         ),
       },
       {
         id: 'seeking',
         header: t.admissions.colSeeking,
         cell: ({ row }) => (
-          <span className="ais-type-body">
+          <span className="text-body">
             {row.original.seekingClass ?? t.admissions.noClassNamed}
           </span>
         ),
@@ -146,11 +153,13 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         id: 'guardian',
         header: t.admissions.colGuardian,
         cell: ({ row }) => (
-          <span className="adm-who">
-            <span className="ais-type-body">{row.original.guardianName}</span>
+          <span className="flex flex-col gap-px">
+            <span className="text-body">{row.original.guardianName}</span>
             {/* The number a family quotes on the telephone, set as the code
                 it is rather than as prose. */}
-            <span className="adm-phone ais-type-meta">{row.original.guardianPhone}</span>
+            <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
+              {row.original.guardianPhone}
+            </span>
           </span>
         ),
       },
@@ -158,7 +167,7 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         id: 'stage',
         header: t.admissions.colStage,
         cell: ({ row }) => (
-          <Pill tone={stageTone(row.original.stage)}>{stageLabel(row.original.stage)}</Pill>
+          <Badge tone={stageTone(row.original.stage)}>{stageLabel(row.original.stage)}</Badge>
         ),
       },
     ],
@@ -168,18 +177,19 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
   const total = listed?.total ?? 0;
 
   return (
-    <div className="adm">
-      <header className="adm-head">
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <header className="flex flex-wrap items-start justify-between gap-[var(--ais-space-base)]">
         <div>
-          <h1 className="ais-type-page-title">{t.admissions.title}</h1>
-          <p className="adm-scope ais-type-body">
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
+            {t.admissions.title}
+          </h1>
+          <p className="mt-1 mb-0 text-body text-muted-foreground">
             {pipeline ? t.admissions.inFunnel(pipeline.total) : t.admissions.loadingFunnel}
           </p>
         </div>
-        <label className="adm-search">
+        <label className="min-w-65">
           <span className="sr-only">{t.admissions.search}</span>
-          <input
-            className="adm-search-input ais-type-body"
+          <Input
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -201,8 +211,15 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         t={t}
       />
 
-      <div className="adm-body">
-        <section className="adm-list" aria-label={t.admissions.listLabel}>
+      {/*
+        One column under a laptop.
+
+        The detail moves below the list rather than squeezing beside it: a
+        280px panel holding a timeline and four buttons next to a four-column
+        table is two things neither of which can be read.
+      */}
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] items-start gap-[var(--ais-space-base)] max-[1000px]:grid-cols-1">
+        <section className="min-w-0" aria-label={t.admissions.listLabel}>
           <Screen
             status={listStatus({
               t,
@@ -267,7 +284,7 @@ export function StageStrip({
 }) {
   if (!pipeline) {
     return (
-      <div className="adm-strip adm-strip--skeleton" aria-hidden="true">
+      <div className={cn(STRIP, 'pointer-events-none')} aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} width={104} height={54} />
         ))}
@@ -278,7 +295,7 @@ export function StageStrip({
   const stages = [...pipeline.stages].sort((a, b) => a.ordinal - b.ordinal);
 
   return (
-    <div className="adm-strip" role="group" aria-label={t.admissions.stripLabel}>
+    <div className={STRIP} role="group" aria-label={t.admissions.stripLabel}>
       <StageChip
         label={t.admissions.everyStage}
         count={pipeline.total}
@@ -301,6 +318,12 @@ export function StageStrip({
   );
 }
 
+/*
+ * Scrolls sideways rather than wrapping: a funnel that wraps onto two lines
+ * stops reading as a sequence, and a school may have eight stages.
+ */
+const STRIP = 'flex gap-[var(--ais-space-tight)] overflow-x-auto pb-0.5';
+
 function StageChip({
   label,
   count,
@@ -315,20 +338,51 @@ function StageChip({
   return (
     <button
       type="button"
-      className={on ? 'adm-chip adm-chip--on' : 'adm-chip'}
+      className={cn(
+        'relative flex min-w-26 flex-none cursor-pointer flex-col items-start gap-0.5',
+        'rounded-inner border border-border bg-card text-left',
+        'px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+        'focus-visible:outline-ring',
+      )}
       aria-pressed={on}
       onClick={onClick}
     >
       {on ? (
+        // The marker travels between chips rather than each chip growing a
+        // border, which is the console's vocabulary wherever one choice of
+        // several moves.
         <motion.span
           layoutId="adm-stage-marker"
-          className="adm-chip-marker"
+          data-part="stage-marker"
+          className="absolute inset-0 rounded-inner bg-primary"
           transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
           aria-hidden="true"
         />
       ) : null}
-      <span className="adm-chip-count ais-type-metric">{count}</span>
-      <span className="adm-chip-label ais-type-meta">{label}</span>
+      {/*
+        `data-part`, because the classes here are the design system's and a
+        test that reads them is a test that fails when a token moves. The
+        name of the piece is the stable thing.
+      */}
+      <span
+        data-part="stage-count"
+        className={cn(
+          'relative text-metric font-extrabold tracking-metric tabular-nums',
+          on && 'text-primary-foreground',
+        )}
+      >
+        {count}
+      </span>
+      <span
+        data-part="stage-label"
+        className={cn(
+          'relative text-meta tabular-nums',
+          on ? 'text-primary-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {label}
+      </span>
     </button>
   );
 }
@@ -382,25 +436,25 @@ function Detail({
 
   if (!id) {
     return (
-      <aside className="adm-detail adm-detail--empty">
+      <aside className={cn(PANEL, 'border-dashed text-muted-foreground')}>
         {/* Not a blank column. A panel with nothing in it reads as a panel
             that failed to load; this says what fills it. */}
-        <p className="ais-type-body">{t.admissions.pickSomebody}</p>
+        <p className="m-0 text-body">{t.admissions.pickSomebody}</p>
       </aside>
     );
   }
 
   if (failure !== null) {
     return (
-      <aside className="adm-detail">
-        <p className="ais-type-body">{t.admissions.detailFailed}</p>
+      <aside className={PANEL}>
+        <p className="m-0 text-body">{t.admissions.detailFailed}</p>
       </aside>
     );
   }
 
   if (!detail) {
     return (
-      <aside className="adm-detail">
+      <aside className={PANEL}>
         <Skeleton width="60%" height={18} />
         <Skeleton width="40%" />
         <Skeleton width="80%" />
@@ -442,19 +496,21 @@ function Detail({
   };
 
   return (
-    <aside className="adm-detail" aria-label={t.admissions.detailLabel}>
-      <header className="adm-detail-head">
+    <aside className={PANEL} aria-label={t.admissions.detailLabel}>
+      <header className="flex items-start justify-between gap-[var(--ais-space-tight)]">
         <div>
-          <h2 className="ais-type-card-title adm-detail-name">{detail.fullName}</h2>
-          <p className="adm-ref ais-type-meta">{detail.reference}</p>
+          <h2 className="m-0 text-card-title font-bold tracking-card-title">{detail.fullName}</h2>
+          <p className="mt-0.5 mb-0 font-mono text-meta text-[var(--ais-color-text-faint)]">
+            {detail.reference}
+          </p>
         </div>
-        <button type="button" className="adm-close" onClick={onClose}>
+        <Button variant="ghost" size="icon" onClick={onClose}>
           <span className="sr-only">{t.admissions.close}</span>
-          <span aria-hidden="true">×</span>
-        </button>
+          <X aria-hidden="true" />
+        </Button>
       </header>
 
-      <dl className="adm-facts">
+      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-[var(--ais-space-tight)]">
         <Fact label={t.admissions.seeking} value={detail.seekingClass ?? t.admissions.noClassNamed} />
         <Fact label={t.admissions.guardian} value={detail.guardianName} />
         <Fact label={t.admissions.phone} value={detail.guardianPhone} />
@@ -468,11 +524,23 @@ function Detail({
   );
 }
 
+/**
+ * The detail column.
+ *
+ * Sticky, so it stays in view while somebody scrolls a long list - the
+ * decision is taken against the row they are looking at - and static again
+ * once it is stacked under the list on a laptop.
+ */
+const PANEL =
+  'sticky top-[var(--ais-space-base)] flex flex-col gap-[var(--ais-space-base)] ' +
+  'rounded-card border border-border bg-card p-[var(--ais-space-loose)] shadow-card ' +
+  'max-[1000px]:static';
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="adm-fact">
-      <dt className="ais-type-meta">{label}</dt>
-      <dd className="ais-type-body">{value}</dd>
+    <div>
+      <dt className="m-0 text-meta text-[var(--ais-color-text-faint)]">{label}</dt>
+      <dd className="mt-px mb-0 ml-0 text-body text-foreground">{value}</dd>
     </div>
   );
 }
@@ -484,6 +552,10 @@ function Fact({ label, value }: { label: string; value: string }) {
  * and the panel says so rather than drawing an empty row of buttons that
  * looks like a rendering failure.
  */
+/** The three sections inside the detail panel share one rhythm. */
+const STACK = 'flex flex-col gap-[var(--ais-space-tight)]';
+const BUTTONS = 'flex flex-wrap gap-[var(--ais-space-tight)]';
+
 export function MovePanel({
   detail,
   state,
@@ -499,7 +571,9 @@ export function MovePanel({
 }) {
   if (detail.allowedNext.length === 0) {
     return (
-      <p className="adm-terminal ais-type-body">{t.admissions.nowhereToGo(detail.stage)}</p>
+      <p className="m-0 text-body text-muted-foreground">
+        {t.admissions.nowhereToGo(detail.stage)}
+      </p>
     );
   }
 
@@ -520,20 +594,19 @@ export function MovePanel({
 
     return (
       <form
-        className="adm-move-ask"
+        className={STACK}
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) onSend(move, state.reason.trim());
         }}
       >
-        <label className="adm-reason">
-          <span className="ais-type-meta">
+        <label className="flex flex-col gap-1">
+          <span className="text-meta text-muted-foreground">
             {move.needsReason
               ? t.admissions.whyRequired(move.label)
               : t.admissions.whyOptional(move.label)}
           </span>
-          <textarea
-            className="adm-reason-input ais-type-body"
+          <Textarea
             rows={2}
             value={state.reason}
             onChange={(e) => setState({ ...state, kind: 'asking', reason: e.target.value })}
@@ -543,13 +616,22 @@ export function MovePanel({
         </label>
 
         {state.kind === 'refused' ? (
-          <p className="adm-refused ais-type-meta" role="status">
+          <p className="m-0 text-meta text-destructive" role="status">
             {refusalWords(state.status, move, t)}
           </p>
         ) : null}
 
-        <div className="adm-move-buttons">
-          <Button type="submit" disabled={!ready} destructive={move.stage === 'rejected'}>
+        <div className={BUTTONS}>
+          {/*
+            Not a red-filled button. The design system rules it out: a
+            red-filled button is the easiest one to hit by accident, so the
+            word does the warning and the colour only tints.
+          */}
+          <Button
+            type="submit"
+            disabled={!ready}
+            variant={move.stage === 'rejected' ? 'destructive' : 'default'}
+          >
             {t.admissions.confirmMove(move.label)}
           </Button>
           <Button variant="secondary" onClick={() => setState({ kind: 'idle' })}>
@@ -562,21 +644,21 @@ export function MovePanel({
 
   if (state.kind === 'sending') {
     return (
-      <p className="adm-sending ais-type-meta" role="status">
+      <p className="m-0 text-meta text-muted-foreground" role="status">
         {t.admissions.moving(state.move.label)}
       </p>
     );
   }
 
   return (
-    <div className="adm-move">
-      <span className="ais-type-section-label adm-move-title">{t.admissions.moveTo}</span>
+    <div className={STACK}>
+      <SectionLabel>{t.admissions.moveTo}</SectionLabel>
       {beaten && state.kind === 'refused' ? (
-        <p className="adm-refused ais-type-meta" role="status">
+        <p className="m-0 text-meta text-destructive" role="status">
           {refusalWords(state.status, state.move, t)}
         </p>
       ) : null}
-      <div className="adm-move-buttons">
+      <div className={BUTTONS}>
         {detail.allowedNext.map((move, i) => (
           <Button
             key={move.stage}
@@ -589,8 +671,9 @@ export function MovePanel({
              * rejecting a child the same as advancing them, which is not
              * a thing a screen should be neutral about.
              */
-            variant={i === 0 ? 'primary' : 'secondary'}
-            destructive={move.stage === 'rejected'}
+            variant={
+              move.stage === 'rejected' ? 'destructive' : i === 0 ? 'default' : 'secondary'
+            }
             onClick={() => setState({ kind: 'asking', move, reason: '' })}
           >
             {move.label}
@@ -624,20 +707,26 @@ export function refusalWords(status: number, move: AllowedMove, t: Strings): str
  */
 export function Timeline({ detail, t }: { detail: ApplicantDetail; t: Strings }) {
   return (
-    <section className="adm-timeline" aria-label={t.admissions.timelineLabel}>
-      <span className="ais-type-section-label adm-move-title">{t.admissions.timelineLabel}</span>
-      <ol className="adm-timeline-list">
+    <section className={STACK} aria-label={t.admissions.timelineLabel}>
+      <SectionLabel>{t.admissions.timelineLabel}</SectionLabel>
+      {/* One line down the side, so a history of six moves reads as a
+          sequence rather than as six unrelated sentences. */}
+      <ol className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] border-l-2 border-border py-0 pr-0 pl-[var(--ais-space-base)]">
         {detail.timeline.map((entry, i) => (
-          <li key={`${entry.occurredAt}-${i}`} className="adm-timeline-entry">
-            <span className="adm-timeline-when ais-type-meta">{onDay(entry.occurredAt)}</span>
-            <span className="adm-timeline-what ais-type-body">
+          <li key={`${entry.occurredAt}-${i}`} className="flex flex-col gap-px">
+            <span className="text-meta tabular-nums text-[var(--ais-color-text-faint)]">
+              {onDay(entry.occurredAt)}
+            </span>
+            <span className="text-body">
               {entry.fromStage
                 ? t.admissions.movedFromTo(entry.fromStage, entry.toStage)
                 : t.admissions.started(entry.toStage)}
               {entry.actor ? ` · ${entry.actor}` : ''}
             </span>
             {entry.reason ? (
-              <span className="adm-timeline-why ais-type-meta">{entry.reason}</span>
+              <span className="text-meta text-[var(--ais-color-text-secondary)]">
+                {entry.reason}
+              </span>
             ) : null}
           </li>
         ))}
