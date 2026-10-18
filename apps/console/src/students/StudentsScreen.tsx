@@ -20,6 +20,7 @@ import type { Column, ScreenStatus } from '../components/index.js';
 import { Badge, Button, Input, ModuleTag, Select, StatusDot, washFor } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { arrivingWith } from '../lib/arriving.js';
+import { useGo } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -92,9 +93,18 @@ interface Loaded {
  */
 const lookups = apiSettingsSource(api);
 
-export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}` }: StudentsScreenProps) {
+/**
+ * Where a row goes. A module-level function rather than an inline default:
+ * an arrow in the parameter list is a new function every render, and the
+ * column definitions depend on it, so every render rebuilt the columns and
+ * remounted every cell - the bug S1-WEB-38 found on the register.
+ */
+const defaultProfileHref = (s: StudentSummary): string => `/students/${s.id}`;
+
+export function StudentsScreen({ source, profileHref = defaultProfileHref }: StudentsScreenProps) {
   const { user, branches } = useTenant();
   const t = useStrings();
+  const go = useGo();
   const branchName = useCallback(
     (id: string) => branches.find((b) => b.id === id)?.name ?? 'Another campus',
     [branches],
@@ -468,7 +478,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
               aria-label={t.students.moreFor(row.original.fullName)}
               onClick={(event) => {
                 event.stopPropagation();
-                window.location.href = profileHref(row.original);
+                go(profileHref(row.original));
               }}
             >
               <MoreHorizontal />
@@ -477,7 +487,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         ),
       },
     ],
-    [t, openEdit, source, profileHref],
+    [t, openEdit, source, profileHref, go],
   );
 
   return (
@@ -656,7 +666,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             </Button>
           )}
           onRow={(s) => {
-            window.location.href = profileHref(s);
+            go(profileHref(s));
           }}
           pager={pager}
           sort={{

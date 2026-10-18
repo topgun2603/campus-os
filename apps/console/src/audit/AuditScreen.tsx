@@ -13,6 +13,7 @@ import {
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import { api, baseUrl } from '../auth/session.js';
+import { GoLink } from '../lib/go.js';
 import type { components } from '@ai-school/api-client';
 
 type Entry = components['schemas']['AuditEntry'];
@@ -267,7 +268,7 @@ function NotYet() {
   return (
     <div className="audit-notyet">
       <p className="ais-type-meta">
-        <a href="/governance/roles">Edit what each role may open</a>. Approval chains
+        <GoLink to="/governance/roles">Edit what each role may open</GoLink>. Approval chains
         (<code>S2-WEB-05</code>) are not built yet.
       </p>
     </div>

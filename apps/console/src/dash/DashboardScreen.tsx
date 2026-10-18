@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button, InkPanel, SectionLabel } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { GoLink, useGo } from '../lib/go.js';
 import { KpiTile, Panel, PanelEmpty, QuickAction, TodayCard, WelcomeHero } from './DashboardParts.js';
 import { Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
@@ -56,6 +57,7 @@ export function DashboardScreen({
 }) {
   const { user, school } = useTenant();
   const t = useStrings();
+  const go = useGo();
   const [data, setData] = useState<DashSummary | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
 
@@ -181,13 +183,13 @@ export function DashboardScreen({
                   title={t.dash.liveAttendance}
                   icon={<CircleDot className="size-4" />}
                   action={
-                    <a
+                    <GoLink
                       className="inline-flex items-center gap-1 text-meta font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
-                      href="/attendance"
+                      to="/attendance"
                     >
                       {t.dash.markAttendance}
                       <ArrowRight className="size-3.5" />
-                    </a>
+                    </GoLink>
                   }
                 >
                   {data.attendance.length > 0 ? (
@@ -199,9 +201,7 @@ export function DashboardScreen({
                       lead={t.dash.noRegistersLead}
                       action={
                         <Button
-                          onClick={() => {
-                            window.location.href = '/attendance';
-                          }}
+                          onClick={() => go('/attendance')}
                         >
                           {t.dash.markAttendance}
                         </Button>
@@ -232,36 +232,28 @@ export function DashboardScreen({
                       why={t.dash.addStudentWhy}
                       icon={<UserPlus className="size-4" />}
                       tint="academics"
-                      onClick={() => {
-                        window.location.href = '/students';
-                      }}
+                      onClick={() => go('/students')}
                     />
                     <QuickAction
                       title={t.dash.addStaff}
                       why={t.dash.addStaffWhy}
                       icon={<Users className="size-4" />}
                       tint="exams"
-                      onClick={() => {
-                        window.location.href = '/staff';
-                      }}
+                      onClick={() => go('/staff')}
                     />
                     <QuickAction
                       title={t.dash.generateReport}
                       why={t.dash.generateReportWhy}
                       icon={<FileText className="size-4" />}
                       tint="operations"
-                      onClick={() => {
-                        window.location.href = '/governance';
-                      }}
+                      onClick={() => go('/governance')}
                     />
                     <QuickAction
                       title={t.dash.schoolSettings}
                       why={t.dash.schoolSettingsWhy}
                       icon={<SlidersHorizontal className="size-4" />}
                       tint="finance"
-                      onClick={() => {
-                        window.location.href = '/settings';
-                      }}
+                      onClick={() => go('/settings')}
                     />
                   </div>
                 </Panel>
