@@ -229,12 +229,6 @@ every pull request, and nothing else.
 
 ## Known gaps — before the first school
 
-- **Uploads are not on S3 yet.** The API writes files to `STORAGE_DIR` on
-  local disk (`services/api/src/storage`). On Fargate that is the task's own
-  ephemeral storage: it is not shared between the two tasks and it is gone
-  when a task is replaced. `UPLOADS_BUCKET` is passed in, but nothing reads
-  it. Until storage moves to S3, production must not be offered to a school
-  that uploads files.
 - **No alarms beyond the budget.** Unhealthy targets, ALB 5xx, RDS CPU and
   free storage should page somebody. About $0.10 per alarm.
 - **No autoscaling.** Two tasks, fixed. The exam-result and fee-due-date
