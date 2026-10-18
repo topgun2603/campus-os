@@ -254,3 +254,31 @@ test('the touch target and the pill radius come from the tokens, not from a numb
   const table = css('../src/components/DataTable.tsx');
   assert.match(table, /h-\[var\(--ais-layout-touch-target\)\]/);
 });
+
+test('the primary button is the action colour, not the ink surface', () => {
+  /*
+   * S1-WEB-23's merge brought back the ink fill this rule had replaced. In the
+   * dark theme ink is the raised surface, so the primary button was painted
+   * the colour of the panels around it and stopped reading as a button.
+   */
+  const sheet = css('../src/components/components.css');
+  const rule = sheet.match(/\.btn--primary\s*\{([^}]*)\}/)?.[1];
+  assert.ok(rule, 'components.css has a .btn--primary rule');
+  assert.match(rule, /background:\s*var\(--ais-color-accent-indigo\)/);
+  assert.match(rule, /color:\s*var\(--ais-color-text-on-accent\)/);
+  assert.doesNotMatch(rule, /surface-ink|text-on-ink/);
+});
+
+test('every font size in components.css is a type step', () => {
+  /*
+   * The same merge put fixed pixels back - 13px, 11px, 10.5px - where the
+   * type steps had been. Some of them happened to equal a token on the day
+   * and some did not: a Pill at 10.5px beside a Badge at the meta step is two
+   * component families disagreeing about one thing.
+   */
+  const sheet = css('../src/components/components.css');
+  const sizes = [...sheet.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1].trim());
+  assert.ok(sizes.length > 3, 'expected components.css to set font sizes');
+  const literal = sizes.filter((v) => !/^var\(--ais-type-[a-z-]+-size\)$/.test(v));
+  assert.deepEqual(literal, [], 'font sizes that are not a type step');
+});
