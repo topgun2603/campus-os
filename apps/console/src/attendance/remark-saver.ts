@@ -17,22 +17,23 @@ export type RemarkState =
   /** The server does not have it. The text is still in the box. */
   | 'failed'
   /**
-   * Emptied, and the remark on file stays.
+   * The child has no mark on file yet, so the remark is waiting for one.
    *
-   * The batch endpoint reads a blank remark as "leave it alone" - deliberately,
-   * so a register queued on a phone since this morning cannot erase a remark
-   * typed since. So clearing the box deletes nothing, and a tick here would say
-   * it had.
+   * A remark is written beside a mark, and saving one no longer records a mark
+   * with it - that is what made a note count a child as taken. So a remark for
+   * a child nobody has marked stays in the box and goes with the register; when
+   * the register lands the box is told (`marked`) and saves it then.
    */
-  | 'kept';
+  | 'held';
 
 /**
  * What a save came back as.
  *
  * `unreachable` is worth trying again on its own; `refused` is the server
- * saying no to this remark, and will say it identically every time.
+ * saying no to this remark, and will say it identically every time. `held` is
+ * the server saying "not yet": there is no mark to write it beside.
  */
-export type SaveOutcome = 'sent' | 'refused' | 'unreachable';
+export type SaveOutcome = 'sent' | 'refused' | 'unreachable' | 'held';
 
 export interface RemarkSaver {
   /** The text in the box, on every keystroke. */
@@ -41,6 +42,8 @@ export interface RemarkSaver {
   flush(): void;
   /** The person asked for another try. */
   retry(): void;
+  /** The child has a mark on file now, so a remark that was held can go. */
+  marked(): void;
   /** The cell is gone. A save still waiting is sent, not dropped. */
   dispose(): void;
 }
@@ -58,6 +61,7 @@ export function remarkSaver({
 }: {
   /** The remark as it was read from the server. */
   initial: string;
+  /** Sends one remark. Blank text is a request to remove the one on file. */
   save: (text: string) => Promise<SaveOutcome>;
   onState: (state: RemarkState) => void;
   delay?: number;
@@ -98,10 +102,10 @@ export function remarkSaver({
       set(everSaved ? 'saved' : 'idle');
       return;
     }
-    if (latest.trim() === '') {
-      // Nothing to send: blank cannot delete. If there is a remark on file the
-      // person is told it stays; if there never was, there is nothing to say.
-      set(committed.trim() === '' ? 'idle' : 'kept');
+    if (latest.trim() === '' && committed.trim() === '') {
+      // Blank over blank: there is nothing on file to remove. A blank over a
+      // remark is a removal, and goes like any other save.
+      set(everSaved ? 'saved' : 'idle');
       return;
     }
     /*
@@ -134,6 +138,13 @@ export function remarkSaver({
             return;
           }
           set('saved');
+          return;
+        }
+
+        if (outcome === 'held') {
+          // Not a failure and not retried on a timer: the answer will be the
+          // same until somebody marks the child, and `marked` says when.
+          set('held');
           return;
         }
 
@@ -171,6 +182,9 @@ export function remarkSaver({
     retry() {
       retryIn = RETRY_MS;
       send();
+    },
+    marked() {
+      if (state === 'held') send();
     },
     dispose() {
       // Sent rather than dropped: the cell unmounts when the page turns, the

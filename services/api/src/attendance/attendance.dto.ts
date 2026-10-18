@@ -65,7 +65,8 @@ export class AttendanceMarkInput {
       'the state alone must not erase a reason somebody typed since, and a batch that has ' +
       'been queued on a phone since this morning is exactly the submission that would ' +
       'otherwise do it. Blank is read as omitted for the same reason, so this endpoint ' +
-      'cannot delete a remark.',
+      'cannot delete a remark - DELETE /v1/attendance/{date}/students/{studentId}/remark ' +
+      'does that, and PUT on the same path sets one without touching the mark.',
   })
   @IsOptional()
   @IsString()
@@ -186,6 +187,88 @@ export class AttendanceMarkResult {
       'did not overrule a higher one - normal for a bus feed, not an error.',
   })
   outcome!: 'created' | 'updated' | 'unchanged' | 'refused';
+}
+
+/*
+ * ------------------------------------------------------------- the remark alone
+ *
+ * A remark written on its own, without the register.
+ *
+ * It used to travel through the batch, which meant saving a remark also
+ * recorded a mark - with whatever state the child happened to have on screen -
+ * and a blank remark could never delete one, because the batch reads blank as
+ * "leave it alone" for the sake of registers queued on phones. These are the
+ * two writes the batch could not honestly be.
+ */
+
+/** Whose remark, and for which day. The path of both remark writes. */
+export class AttendanceRemarkTarget {
+  @ApiProperty({
+    example: '2026-09-07',
+    description: 'The day the mark is for, not the day the remark was typed.',
+  })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date must be YYYY-MM-DD' })
+  date!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  studentId!: string;
+}
+
+/** Which mark of the day, when the day has periods. */
+export class AttendanceRemarkPeriod {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The period whose mark this remark is beside. Omit for the day itself, which is what ' +
+      'the register screen marks until the timetable exists - the same rule the batch uses.',
+  })
+  @IsOptional()
+  @IsUUID()
+  periodId?: string;
+}
+
+export class SetAttendanceRemark {
+  @ApiProperty({
+    example: 'Left at noon, dentist',
+    maxLength: 280,
+    description:
+      "The remark, in the teacher's words. Stored trimmed. Must say something: blank is " +
+      'not a way to clear a remark here - DELETE is, so that "remove it" is always a thing ' +
+      'somebody asked for rather than an empty field that happened to be sent.',
+  })
+  @IsString()
+  @MaxLength(280)
+  @Matches(/\S/, { message: 'note must not be blank; DELETE the remark to remove it' })
+  note!: string;
+}
+
+export const REMARK_OUTCOMES = ['added', 'changed', 'unchanged'] as const;
+
+export class AttendanceRemark {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({ example: '2026-09-07' })
+  date!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The period of the mark it is beside, or null for the day itself.',
+  })
+  periodId?: string | null;
+
+  @ApiProperty({ description: 'The remark now on file, trimmed.' })
+  note!: string;
+
+  @ApiProperty({
+    enum: REMARK_OUTCOMES,
+    description:
+      'added: the mark had no remark. changed: it had a different one. unchanged: it ' +
+      'already said this, which is what a retry of a save whose reply was lost looks like - ' +
+      'nothing was written and nothing was added to the audit trail.',
+  })
+  outcome!: (typeof REMARK_OUTCOMES)[number];
 }
 
 export class AttendanceBatchResult {

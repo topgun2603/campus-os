@@ -1,8 +1,22 @@
-import { Body, Controller, Get, Post, Query, Req, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -14,8 +28,12 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { AttendanceService } from './attendance.service';
 import {
   AttendanceBatchResult,
+  AttendanceRemark,
+  AttendanceRemarkPeriod,
+  AttendanceRemarkTarget,
   DayRegister,
   DayRegisterQuery,
+  SetAttendanceRemark,
   SubmitAttendanceBatch,
 } from './attendance.dto';
 
@@ -84,7 +102,83 @@ export class AttendanceController {
     return this.attendance.submit(tenantId, userId, body);
   }
 
-  /** The two things both handlers need, refused in one place rather than two. */
+  @Put(':date/students/:studentId/remark')
+  /*
+   * With `row`, unlike the batch: this is one student, which is exactly the
+   * case the guard's reach check exists for. A teacher may write attendance
+   * and this says whose - their own sections, and a student of another school
+   * is nobody under row level security, so it is refused the same way.
+   */
+  @RequirePermission({
+    module: 'attendance',
+    level: 'W',
+    row: { kind: 'student', from: 'params', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'setAttendanceRemark',
+    summary: 'Set the remark beside a mark, without touching the mark',
+    description:
+      'The remark alone. The mark - present, absent, late, and who said so - is not ' +
+      'written, so saving a note never counts a child as marked. A remark is written ' +
+      'beside a mark, so a day this student has no mark for yet is refused with 409 and ' +
+      'nothing is recorded: the register carries the remark when it is sent. Setting the ' +
+      'text already on file is answered unchanged, writes nothing and adds nothing to ' +
+      'the audit trail; any other change is audited against the student, without the text.',
+  })
+  @ApiOkResponse({ type: AttendanceRemark })
+  @ApiBadRequestResponse({ description: 'The date, the student id or the remark is malformed.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to attendance, or a student outside this person’s reach - which ' +
+      'includes a student who is not in this school.',
+  })
+  @ApiConflictResponse({ description: 'No mark for this student on this day yet.' })
+  setRemark(
+    @Param() target: AttendanceRemarkTarget,
+    @Query() period: AttendanceRemarkPeriod,
+    @Body() body: SetAttendanceRemark,
+    @Req() request: Request,
+  ): Promise<AttendanceRemark> {
+    const { tenantId } = this.caller(request);
+    return this.attendance.setRemark(tenantId, target, period, body);
+  }
+
+  @Delete(':date/students/:studentId/remark')
+  @HttpCode(204)
+  @RequirePermission({
+    module: 'attendance',
+    level: 'W',
+    row: { kind: 'student', from: 'params', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'clearAttendanceRemark',
+    summary: 'Remove the remark beside a mark. The mark stays',
+    description:
+      'The only way to remove a remark: the batch reads a blank remark as "leave it ' +
+      'alone", so that a register queued on a phone cannot erase one typed since. ' +
+      'Idempotent - 204 whether there was a remark, no remark, or no mark at all, because ' +
+      'what was asked for is now true, and a retry whose first reply was lost must not ' +
+      'read as a failure. Only an actual removal is written and audited.',
+  })
+  @ApiNoContentResponse({ description: 'There is no remark beside this mark now.' })
+  @ApiBadRequestResponse({ description: 'The date or the student id is malformed.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to attendance, or a student outside this person’s reach - which ' +
+      'includes a student who is not in this school.',
+  })
+  async clearRemark(
+    @Param() target: AttendanceRemarkTarget,
+    @Query() period: AttendanceRemarkPeriod,
+    @Req() request: Request,
+  ): Promise<void> {
+    const { tenantId } = this.caller(request);
+    await this.attendance.clearRemark(tenantId, target, period);
+  }
+
+  /** The two things every handler needs, refused in one place rather than three. */
   private caller(request: Request): { tenantId: string; userId: string } {
     const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
     const context = currentContext();

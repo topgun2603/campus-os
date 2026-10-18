@@ -13,7 +13,8 @@ export interface RemarkLabels {
   saving: string;
   failed: string;
   retry: string;
-  kept: string;
+  /** No mark on file yet, so the remark goes with the register. */
+  held: string;
 }
 
 /**
@@ -38,14 +39,27 @@ export interface RemarkLabels {
 export function RemarkCell({
   studentId,
   initial,
+  saved = initial,
+  onFile,
   labels,
   onSave,
   onDraft,
 }: {
   studentId: string;
+  /** The text the box opens with - a draft, if one was typed before it last went away. */
   initial: string;
+  /**
+   * What the server has. When the box opens with a draft the server does not,
+   * the draft is sent again rather than the box claiming it is saved.
+   */
+  saved?: string;
+  /** Whether this child has a mark on file, which a remark is written beside. */
+  onFile: boolean;
   labels: RemarkLabels;
-  /** Saves one remark. Never rejects: the outcome says what happened. */
+  /**
+   * Saves one remark, or removes it when the text is blank. Never rejects:
+   * the outcome says what happened.
+   */
   onSave: (studentId: string, note: string) => Promise<SaveOutcome>;
   /**
    * The text, on every keystroke, without waiting for the debounce.
@@ -69,15 +83,24 @@ export function RemarkCell({
     // Made here rather than during render, so StrictMode's mount, unmount,
     // mount leaves a live saver rather than the one it just disposed.
     const made = remarkSaver({
-      initial,
+      initial: saved,
       save: (text) => save.current(studentId, text),
       onState: setState,
     });
     saver.current = made;
+    // Opened onto a draft the server never took - a save that failed, or a
+    // remark held for a child not yet marked, on a row that was paged away and
+    // back. Said and sent again, rather than shown as if it were on file.
+    if (initial !== saved) made.change(initial);
     return () => made.dispose();
     // Empty on purpose: the cell is one student and one remark for its life -
     // see above - so there is nothing for this to follow.
   }, []);
+
+  // The register landed, so a remark that was waiting for a mark can go now.
+  useEffect(() => {
+    if (onFile) saver.current?.marked();
+  }, [onFile]);
 
   return (
     <span className="flex flex-col gap-0.5" data-remark={state}>
@@ -171,7 +194,7 @@ export function RemarkStatus({
   onRetry,
 }: {
   state: RemarkState;
-  labels: Pick<RemarkLabels, 'saved' | 'saving' | 'failed' | 'retry' | 'kept'>;
+  labels: Pick<RemarkLabels, 'saved' | 'saving' | 'failed' | 'retry' | 'held'>;
   onRetry: () => void;
 }) {
   return (
@@ -190,9 +213,9 @@ export function RemarkStatus({
           </button>
         </span>
       ) : null}
-      {state === 'kept' ? (
+      {state === 'held' ? (
         <span data-part="remark-note" className={NOTE}>
-          {labels.kept}
+          {labels.held}
         </span>
       ) : null}
     </span>
@@ -201,7 +224,7 @@ export function RemarkStatus({
 
 /*
  * The line under the box, for the two answers a tick cannot give - "not saved"
- * and "the saved one stays" - so an ordinary row keeps its height and only the
+ * and "waiting for the register" - so an ordinary row keeps its height and only the
  * row that needs attention grows. It wraps inside the column rather than
  * widening it.
  */

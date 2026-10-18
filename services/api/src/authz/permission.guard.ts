@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
@@ -7,6 +14,8 @@ import { PermissionService } from './permission.service';
 import { ScopeService } from './scope.service';
 import { PERMISSION } from './permission.decorator';
 import type { PermissionRequirement } from './permission.decorator';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Two questions, in order.
@@ -107,6 +116,15 @@ export class PermissionGuard implements CanActivate {
     });
 
     const rowId = this.rowFrom(request, requirement);
+    /*
+     * Shape first. Guards run before pipes, so the route's own validation has
+     * not seen this yet - and an id that is not a uuid reaches the reach query
+     * as a cast error, which is a 500 for what is a malformed request. It names
+     * nobody, so saying so gives nothing away.
+     */
+    if (rowId !== undefined && !UUID.test(rowId)) {
+      throw new BadRequestException(`${requirement.row?.key ?? 'id'} must be a UUID`);
+    }
     if (rowId && !(await this.scope.canReachStudent(tenant.tenantId, claims.sub, rowId))) {
       // Deliberately the same wording whether the student is out of reach or
       // does not exist. Distinguishing them turns this into a way to ask

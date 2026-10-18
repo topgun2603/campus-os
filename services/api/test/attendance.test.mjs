@@ -812,6 +812,335 @@ async function otherSchool() {
   return { tenantId, studentId };
 }
 
+// ------------------------------------------------------- the remark alone
+
+/*
+ * PUT and DELETE /v1/attendance/{date}/students/{studentId}/remark.
+ *
+ * The remark used to travel through the batch, which recorded a mark with it
+ * and could never delete one. Each of these is one of the ways that went wrong,
+ * or one of the ways a write of its own could go wrong instead.
+ */
+const REMARK_DATE = '2026-09-21';
+
+const remark = async (who, method, student, { date = REMARK_DATE, periodId, note } = {}) => {
+  const id = school.students[student] ?? student;
+  const url = new URL(`${base}/v1/attendance/${date}/students/${id}/remark`);
+  if (periodId) url.searchParams.set('periodId', periodId);
+  const response = await fetch(url, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(who ? { authorization: `Bearer ${token[who]}` } : {}),
+    },
+    ...(method === 'PUT' ? { body: JSON.stringify({ note }) } : {}),
+  });
+  const body = await response.text();
+  return { status: response.status, body: body ? JSON.parse(body) : null };
+};
+
+/** A day mark for one child on the remark day, written through the batch. */
+const markOn = async (who, state, over = {}) => {
+  const { status, body } = await submit('teacherA', {
+    date: REMARK_DATE,
+    marks: [
+      {
+        studentId: school.students[who],
+        state,
+        clientTs: `${REMARK_DATE}T09:12:00.000Z`,
+        idempotencyKey: `${REMARK_DATE}-${who}${over.periodId ? `-${over.periodId}` : ''}`,
+        ...over,
+      },
+    ],
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+};
+
+const remarkEvents = async (studentId) => {
+  const { rows } = await owner.query(
+    `SELECT action, summary, after FROM audit_event
+      WHERE tenant_id = $1 AND entity_id = $2 AND action LIKE 'attendance.remark_%'
+      ORDER BY occurred_at`,
+    [school.tenantId, studentId],
+  );
+  return rows;
+};
+
+test('a remark for a child nobody has marked is refused, and records no mark', async () => {
+  /*
+   * The bug the endpoint exists for. Saving a remark through the batch marked
+   * the child with whatever the screen showed, and the register's "taken today
+   * for N" - which counts the marks the day's read returns - counted a child
+   * whose only change was a note.
+   */
+  const { status, body } = await remark('teacherA', 'PUT', 'rohan', { note: 'Bus late' });
+  assert.equal(status, 409, JSON.stringify(body));
+  assert.match(body.message, /register/);
+
+  assert.deepEqual(await stored('rohan', REMARK_DATE), [], 'a remark wrote a mark');
+  const day = await read('teacherA', { date: REMARK_DATE });
+  assert.ok(
+    !day.body.marks.some((m) => m.studentId === school.students.rohan),
+    'a child with only a remark was read back as marked',
+  );
+  assert.deepEqual(await remarkEvents(school.students.rohan), []);
+});
+
+test('a remark is set beside a mark, and the mark is not touched', async () => {
+  await markOn('asha', 'absent');
+  const [before] = await stored('asha', REMARK_DATE);
+
+  const { status, body } = await remark('teacherA', 'PUT', 'asha', { note: '  Fever, sent home  ' });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.outcome, 'added');
+  // Trimmed, the same as the batch stores it.
+  assert.equal(body.note, 'Fever, sent home');
+  assert.equal(body.periodId, null);
+
+  const [after] = await stored('asha', REMARK_DATE);
+  assert.equal(after.note, 'Fever, sent home');
+  // Everything the mark says is what it said before.
+  assert.equal(after.state, before.state);
+  assert.equal(after.source, before.source);
+  assert.equal(after.marked_by_user_id, before.marked_by_user_id);
+  assert.equal(after.idempotency_key, before.idempotency_key);
+});
+
+test('a remark set on its own is audited against the student, without its text', async () => {
+  const events = await remarkEvents(school.students.asha);
+  const set = events.filter((e) => e.action === 'attendance.remark_set');
+  assert.equal(set.length, 1, JSON.stringify(events));
+  assert.match(set[0].summary, /added/);
+  assert.doesNotMatch(set[0].summary, /Fever/);
+  assert.doesNotMatch(JSON.stringify(set[0].after), /Fever/);
+  assert.equal(set[0].after.date, REMARK_DATE);
+});
+
+test('setting the same remark twice writes nothing the second time', async () => {
+  // A save retried because its reply was lost is not a correction. Nothing is
+  // written and nothing joins the audit trail.
+  const before = (await remarkEvents(school.students.asha)).length;
+  const { rows: stamp } = await owner.query(
+    'SELECT updated_at FROM attendance_mark WHERE tenant_id = $1 AND student_id = $2 AND attendance_date = $3',
+    [school.tenantId, school.students.asha, REMARK_DATE],
+  );
+
+  const { status, body } = await remark('teacherA', 'PUT', 'asha', { note: 'Fever, sent home' });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.outcome, 'unchanged');
+
+  assert.equal((await remarkEvents(school.students.asha)).length, before);
+  const { rows: again } = await owner.query(
+    'SELECT updated_at FROM attendance_mark WHERE tenant_id = $1 AND student_id = $2 AND attendance_date = $3',
+    [school.tenantId, school.students.asha, REMARK_DATE],
+  );
+  assert.deepEqual(again[0].updated_at, stamp[0].updated_at, 'an unchanged remark rewrote the row');
+});
+
+test('a different remark is a change, and is audited as one', async () => {
+  const before = (await remarkEvents(school.students.asha)).length;
+  const { body } = await remark('teacherA', 'PUT', 'asha', { note: 'Fever, mother collected' });
+  assert.equal(body.outcome, 'changed');
+
+  const events = await remarkEvents(school.students.asha);
+  assert.equal(events.length - before, 1);
+  assert.match(events.at(-1).summary, /changed/);
+  assert.equal((await stored('asha', REMARK_DATE))[0].note, 'Fever, mother collected');
+});
+
+test('an offline register replaying with no remark leaves the one set since alone', async () => {
+  /*
+   * The batch keeps its meaning. A register queued on a phone since this
+   * morning - blank remark, or none - arrives after the remark was set on its
+   * own, and must not erase it.
+   */
+  await markOn('asha', 'absent');
+  await markOn('asha', 'absent', { note: '' });
+  await markOn('asha', 'absent', { note: '   ' });
+  assert.equal((await stored('asha', REMARK_DATE))[0].note, 'Fever, mother collected');
+});
+
+test('clearing a remark removes it, keeps the mark, and is audited', async () => {
+  const before = (await remarkEvents(school.students.asha)).length;
+
+  const { status, body } = await remark('teacherA', 'DELETE', 'asha');
+  assert.equal(status, 204, JSON.stringify(body));
+
+  const [mark] = await stored('asha', REMARK_DATE);
+  assert.equal(mark.note, null);
+  assert.equal(mark.state, 'absent', 'clearing the remark touched the mark');
+
+  const events = await remarkEvents(school.students.asha);
+  assert.equal(events.length - before, 1);
+  assert.equal(events.at(-1).action, 'attendance.remark_cleared');
+  // And read back, the register says there is none.
+  const day = await read('teacherA', { date: REMARK_DATE });
+  assert.equal(byStudent(day.body)[school.students.asha].note, null);
+});
+
+test('clearing a remark that is not there is a 204 and records nothing', async () => {
+  // Idempotent: a console retrying a delete whose reply it lost must not be
+  // told it failed. Neither the mark with no remark nor the child with no mark
+  // has anything to remove.
+  const asha = (await remarkEvents(school.students.asha)).length;
+  assert.equal((await remark('teacherA', 'DELETE', 'asha')).status, 204);
+  assert.equal((await remarkEvents(school.students.asha)).length, asha);
+
+  assert.equal((await remark('teacherA', 'DELETE', 'rohan')).status, 204);
+  assert.deepEqual(await stored('rohan', REMARK_DATE), [], 'a delete wrote a mark');
+  assert.deepEqual(await remarkEvents(school.students.rohan), []);
+});
+
+test('a blank remark is refused rather than read as a delete', async () => {
+  // Removing a remark is something somebody asks for, with DELETE.
+  await remark('teacherA', 'PUT', 'asha', { note: 'Dentist' });
+  const { status, body } = await remark('teacherA', 'PUT', 'asha', { note: '   ' });
+  assert.equal(status, 400, JSON.stringify(body));
+  assert.equal((await stored('asha', REMARK_DATE))[0].note, 'Dentist');
+});
+
+test('a remark longer than the column is refused on its own write too', async () => {
+  const { status } = await remark('teacherA', 'PUT', 'asha', { note: 'x'.repeat(281) });
+  assert.equal(status, 400);
+});
+
+test('a person who may read attendance and not write it cannot set or clear a remark', async () => {
+  // A parent reaches their own child and holds R on attendance. Reach is not
+  // permission.
+  assert.equal((await remark('parent', 'PUT', 'asha', { note: 'From the parent' })).status, 403);
+  assert.equal((await remark('parent', 'DELETE', 'asha')).status, 403);
+  // And a role with no cell on attendance at all.
+  assert.equal((await remark('office', 'PUT', 'asha', { note: 'From the office' })).status, 403);
+  assert.equal((await stored('asha', REMARK_DATE))[0].note, 'Dentist');
+});
+
+test('a teacher cannot set or clear a remark for a child in another section', async () => {
+  const { status: marked } = await submit('teacherB', {
+    date: REMARK_DATE,
+    marks: [
+      {
+        studentId: school.students.vikram,
+        state: 'late',
+        clientTs: `${REMARK_DATE}T09:12:00.000Z`,
+        idempotencyKey: `${REMARK_DATE}-vikram`,
+        note: 'Missed the bus',
+      },
+    ],
+  });
+  assert.equal(marked, 201);
+
+  assert.equal((await remark('teacherA', 'PUT', 'vikram', { note: 'Not mine' })).status, 403);
+  assert.equal((await remark('teacherA', 'DELETE', 'vikram')).status, 403);
+  assert.equal((await stored('vikram', REMARK_DATE))[0].note, 'Missed the bus');
+  assert.deepEqual(await remarkEvents(school.students.vikram), []);
+
+  // The teacher of the section may.
+  assert.equal((await remark('teacherB', 'DELETE', 'vikram')).status, 204);
+  assert.equal((await stored('vikram', REMARK_DATE))[0].note, null);
+});
+
+test("another school's student is nobody here: refused, and their remark untouched", async () => {
+  /*
+   * 403 and not 404, and the same words as a child outside the teacher's
+   * sections: the guard deliberately does not distinguish "not yours" from
+   * "not anybody's", or it would answer whether a child attends some school.
+   * Row level security is what makes the other school's child nobody.
+   */
+  const other = await otherSchool();
+  for (const method of ['PUT', 'DELETE']) {
+    const { status } = await remark('principal', method, other.studentId, {
+      date: READ_DATE,
+      note: 'Written by a stranger',
+    });
+    assert.equal(status, 403, method);
+  }
+
+  const { rows } = await owner.query(
+    'SELECT note FROM attendance_mark WHERE tenant_id = $1 AND student_id = $2',
+    [other.tenantId, other.studentId],
+  );
+  assert.deepEqual(rows, [{ note: "Another school's business" }]);
+});
+
+test('a student id that is not a uuid is a 400, not a database error', async () => {
+  const { status } = await remark('teacherA', 'PUT', 'not-a-uuid', { note: 'x' });
+  assert.equal(status, 400);
+  const day = await remark('teacherA', 'DELETE', 'asha', { date: '2026-9-21' });
+  assert.equal(day.status, 400);
+});
+
+test('an unauthenticated remark is refused', async () => {
+  assert.equal((await remark(null, 'PUT', 'asha', { note: 'x' })).status, 401);
+  assert.equal((await remark(null, 'DELETE', 'asha')).status, 401);
+});
+
+test('a remark for a period is beside that period’s mark and not the day’s', async () => {
+  // How S1-API-17 models it: period_id null is the day, a period narrows it,
+  // and the two are different marks with different remarks.
+  const periodId = randomUUID();
+  await markOn('rohan', 'present');
+  await markOn('rohan', 'absent', { periodId });
+
+  const set = await remark('teacherA', 'PUT', 'rohan', { periodId, note: 'Nurse, period one' });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  assert.equal(set.body.periodId, periodId);
+
+  const { rows } = await owner.query(
+    `SELECT period_id, note FROM attendance_mark
+      WHERE tenant_id = $1 AND student_id = $2 AND attendance_date = $3
+      ORDER BY period_id NULLS FIRST`,
+    [school.tenantId, school.students.rohan, REMARK_DATE],
+  );
+  assert.deepEqual(rows, [
+    { period_id: null, note: null },
+    { period_id: periodId, note: 'Nurse, period one' },
+  ]);
+
+  // And a period nobody marked has no mark to write beside.
+  const none = await remark('teacherA', 'PUT', 'rohan', { periodId: randomUUID(), note: 'x' });
+  assert.equal(none.status, 409);
+
+  assert.equal((await remark('teacherA', 'DELETE', 'rohan', { periodId })).status, 204);
+  const { rows: cleared } = await owner.query(
+    'SELECT note FROM attendance_mark WHERE tenant_id = $1 AND student_id = $2 AND period_id = $3',
+    [school.tenantId, school.students.rohan, periodId],
+  );
+  assert.equal(cleared[0].note, null);
+});
+
+test('a remark whose audit record cannot be written is not written either', async () => {
+  /*
+   * The guarantee, provoked rather than assumed: the audit insert is made to
+   * fail after the remark's UPDATE has run in the same transaction, and the
+   * remark must not survive it.
+   */
+  await owner.query(`
+    CREATE FUNCTION refuse_remark_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.action LIKE 'attendance.remark_%' THEN
+        RAISE EXCEPTION 'audit refused for the test';
+      END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER refuse_remark_audit BEFORE INSERT ON audit_event
+      FOR EACH ROW EXECUTE FUNCTION refuse_remark_audit();
+  `);
+  try {
+    const set = await remark('teacherA', 'PUT', 'asha', { note: 'Never recorded' });
+    assert.equal(set.status, 500, JSON.stringify(set.body));
+    assert.equal((await stored('asha', REMARK_DATE))[0].note, 'Dentist');
+
+    const cleared = await remark('teacherA', 'DELETE', 'asha');
+    assert.equal(cleared.status, 500, JSON.stringify(cleared.body));
+    assert.equal((await stored('asha', REMARK_DATE))[0].note, 'Dentist');
+  } finally {
+    await owner.query(`
+      DROP TRIGGER refuse_remark_audit ON audit_event;
+      DROP FUNCTION refuse_remark_audit();
+    `);
+  }
+});
+
 // -------------------------------------------------------------------- dates
 
 test('a register lands on the day it is for, not the day it was sent', async () => {

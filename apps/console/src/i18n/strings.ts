@@ -949,7 +949,8 @@ export interface Strings {
     remarkSaving: string;
     remarkFailed: string;
     remarkRetry: string;
-    remarkKept: string;
+    /** A remark for a child with no mark yet, waiting for the register. S1-API-21. */
+    remarkHeld: string;
     /** What is already on file for the day, under the heading. */
     dayNotTaken: string;
     dayRecorded: (marked: number, of: number) => string;
@@ -1998,7 +1999,7 @@ const en: Strings = {
     remarkSaving: 'Saving',
     remarkFailed: 'Not saved yet. It goes with the register too.',
     remarkRetry: 'Try again',
-    remarkKept: 'A remark cannot be removed here yet. The saved one stays.',
+    remarkHeld: 'Not marked yet, so this goes with the register when you submit it.',
     dayNotTaken: 'Not taken yet today. Everyone starts present.',
     dayRecorded: (marked, of) =>
       marked >= of
@@ -3077,7 +3078,7 @@ const hi: Strings = {
     remarkSaving: 'सहेजा जा रहा है',
     remarkFailed: 'अभी सहेजा नहीं गया। यह हाज़िरी के साथ भी जाएगा।',
     remarkRetry: 'फिर से कोशिश करें',
-    remarkKept: 'टिप्पणी यहाँ से अभी हटाई नहीं जा सकती। सहेजी हुई बनी रहेगी।',
+    remarkHeld: 'हाज़िरी अभी दर्ज नहीं हुई, इसलिए यह रजिस्टर जमा करने पर उसके साथ जाएगी।',
     dayNotTaken: 'आज की हाज़िरी अभी नहीं ली गई। सभी उपस्थित से शुरू होते हैं।',
     dayRecorded: (marked, of) =>
       marked >= of
