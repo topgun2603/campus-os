@@ -448,8 +448,12 @@ test('another school is never served the photograph, even with its key in hand',
   await withBucket(async () => {
     const api = await startApi();
     try {
-      // Through the API by id: row level security hides the row.
-      assert.equal((await api.getPhoto(rival, school.students.first)).status, 404);
+      // Through the API by id: row level security hides the row, so the child
+      // is outside every grant the rival holds and the guard's reach check
+      // refuses it - the same 403 an id naming nobody gets (S1-API-24).
+      const byId = await api.getPhoto(rival, school.students.first);
+      assert.equal(byId.status, 403);
+      assert.notDeepEqual(byId.bytes, PNG);
 
       /*
        * Worse: a row of the rival's that names the first school's object -

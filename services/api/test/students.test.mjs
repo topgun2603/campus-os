@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import pg from 'pg';
 import { migrate } from '@ai-school/migrate';
@@ -74,7 +74,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['principal', 'teacherA', 'accounts', 'parent', 'librarian', 'deputy']) {
+  for (const who of ['principal', 'teacherA', 'teacherB', 'accounts', 'parent', 'librarian', 'deputy']) {
     token[who] = await signIn(`${who.toLowerCase()}@roster.example`);
   }
   token.rival = await signIn('principal@rival.example', 'photo-rival');
@@ -153,6 +153,9 @@ async function buildSchool() {
   const people = {
     principal: await user('principal'),
     teacherA: await user('teacherA'),
+    // Section B's class teacher, and allowed to write records - so the only
+    // thing that can stop them writing section A's is reach.
+    teacherB: await user('teacherB'),
     accounts: await user('accounts'),
     parent: await user('parent'),
     // Holds a role with no student_records cell at all.
@@ -166,7 +169,7 @@ async function buildSchool() {
   const section = {};
   for (const [letter, teacher] of [
     ['A', people.teacherA],
-    ['B', null],
+    ['B', people.teacherB],
   ]) {
     const s = await owner.query(
       'INSERT INTO section (tenant_id, class_id, name, class_teacher_id) VALUES ($1, $2, $3, $4) RETURNING id',
@@ -208,6 +211,7 @@ async function buildSchool() {
   const roles = {
     principal: await role('principal'),
     class_teacher: await role('class_teacher'),
+    form_tutor: await role('form_tutor'),
     accounts: await role('accounts'),
     parent: await role('parent'),
     librarian: await role('librarian'),
@@ -222,6 +226,7 @@ async function buildSchool() {
 
   await cell(roles.principal, 'W', null);
   await cell(roles.class_teacher, 'R', { deny: ['medical_notes', 'counsellor_notes'] });
+  await cell(roles.form_tutor, 'W', { deny: ['medical_notes', 'counsellor_notes'] });
   await cell(roles.accounts, 'R', { deny: ['medical_notes', 'counsellor_notes'] });
   await cell(roles.parent, 'R', { deny: ['counsellor_notes'] });
   await cell(roles.deputy, 'W', { deny: ['medical_notes'] });
@@ -235,6 +240,7 @@ async function buildSchool() {
 
   await grant(people.principal, roles.principal, null, null);
   await grant(people.teacherA, roles.class_teacher, branchId, { own_sections: true });
+  await grant(people.teacherB, roles.form_tutor, branchId, { own_sections: true });
   await grant(people.accounts, roles.accounts, branchId, null);
   await grant(people.parent, roles.parent, null, { own_children: true });
   await grant(people.librarian, roles.librarian, branchId, null);
@@ -796,9 +802,10 @@ test('another school’s photograph is not there to fetch', async () => {
    * would upload it - and fetched back by them first, so the 404 below can
    * only mean "not yours", never "nobody had one".
    *
-   * 404 and not 403, like every other cross-school read in this file: the
-   * student does not exist for this caller, and "forbidden" would confirm
-   * that the child exists somewhere.
+   * 403, the guard's reach refusal, and the same 403 an id that names nobody
+   * gets - so it confirms nothing about whether the child exists anywhere.
+   * (Until S1-API-24 this was 404, from row level security alone. The reach
+   * check now answers first, and answers every outsider the same way.)
    */
   const RIVAL = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
   const up = await putPhoto('rival', rival.student, RIVAL, 'image/png');
@@ -808,13 +815,16 @@ test('another school’s photograph is not there to fetch', async () => {
   assert.deepEqual(theirs.bytes, RIVAL);
 
   const { status, bytes } = await getPhoto('principal', rival.student);
-  assert.equal(status, 404, 'zero rows must read as "no such student", never as "not yours"');
+  assert.equal(status, 403, 'another school’s child is outside every grant here');
   assert.ok(!bytes.includes(RIVAL), 'and not one byte of their photograph');
+  const nobody = await getPhoto('principal', randomUUID());
+  assert.equal(nobody.status, status, 'answered exactly as an id that names nobody');
+  assert.deepEqual(nobody.bytes, bytes, 'word for word, so the two cannot be told apart');
 
   // Nor the other way round.
   const ours = (await send('principal', 'GET', '')).body.items.find((s) => s.photoUpdatedAt);
   assert.ok(ours, 'this school has a photograph of its own to ask about');
-  assert.equal((await getPhoto('rival', ours.id)).status, 404);
+  assert.equal((await getPhoto('rival', ours.id)).status, 403);
 
   // And their upload landed in this run's own directory, under their tenant.
   assert.ok((await readdir(storageDir)).includes(rival.tenantId));
@@ -850,6 +860,105 @@ test('a key naming another school is not served, even from our own row', async (
     ]);
   }
 });
+
+/**
+ * Reach, for photographs.
+ *
+ * Section A is teacherA's (read only); section B is teacherB's (read and
+ * write). Asha and Rohan sit in A, Diya in B. A principal reaches all three.
+ */
+const DIYA = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 4, 4, 4]);
+const ASHA = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 5, 5, 5]);
+
+test('a class teacher cannot see the face of a child outside their sections', async () => {
+  // A real photograph, read back by the principal first, so the refusal below
+  // can only mean "not yours" - never "nobody uploaded one".
+  assert.equal((await putPhoto('principal', school.students.diya, DIYA, 'image/png')).status, 201);
+  const principal = await getPhoto('principal', school.students.diya);
+  assert.equal(principal.status, 200, 'a principal reaches the whole school');
+  assert.deepEqual(principal.bytes, DIYA);
+
+  // teacherA may read student records, and Diya is in section B.
+  const { status, bytes, type } = await getPhoto('teacherA', school.students.diya);
+  assert.equal(status, 403, 'reading the roster is not reading every face on it');
+  assert.ok(!bytes.includes(DIYA), 'and not one byte of her photograph');
+  assert.doesNotMatch(type ?? '', /image/);
+
+  // Answered as the guard answers every out-of-reach student, and as it
+  // answers an id that names nobody, so it cannot be used to ask who attends.
+  const nobody = await getPhoto('teacherA', randomUUID());
+  assert.equal(nobody.status, status);
+  assert.deepEqual(nobody.bytes, bytes);
+});
+
+test('the same class teacher still sees their own section’s faces', async () => {
+  assert.equal((await putPhoto('principal', school.students.asha, ASHA, 'image/png')).status, 201);
+
+  const { status, bytes } = await getPhoto('teacherA', school.students.asha);
+  assert.equal(status, 200, 'Asha is in section A, which is theirs');
+  assert.deepEqual(bytes, ASHA);
+
+  // And a parent, their own child's and nobody else's.
+  const parent = await getPhoto('parent', school.students.diya);
+  assert.equal(parent.status, 200);
+  assert.deepEqual(parent.bytes, DIYA);
+  assert.equal((await getPhoto('parent', school.students.asha)).status, 403);
+});
+
+test('a class teacher cannot replace the face of a child outside their sections', async () => {
+  const id = school.students.asha;
+  const row = async () =>
+    (
+      await owner.query(
+        'SELECT photo_key, photo_content_type, photo_updated_at FROM student WHERE id = $1',
+        [id],
+      )
+    ).rows[0];
+  const folder = join(storageDir, school.tenantId, 'student-photo', id);
+
+  const before = await row();
+  assert.ok(before.photo_key, 'Asha has a photograph to replace');
+  const file = join(storageDir, before.photo_key);
+  const stored = await readFile(file);
+  const objects = await readdir(folder);
+  const trail = await auditFor(id);
+
+  // teacherB may write student records - and section A is not theirs.
+  const FORGED = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 6, 6, 6]);
+  const { status } = await putPhoto('teacherB', id, FORGED, 'image/jpeg');
+  assert.equal(status, 403, 'write access to records is write access to your own students');
+
+  // Nothing written: not the row, not the store, not the trail.
+  assert.deepEqual(await row(), before, 'the record still points at the same photograph');
+  assert.deepEqual(await readFile(file), stored, 'the stored file is untouched');
+  assert.deepEqual(await readdir(folder), objects, 'and no second object was left beside it');
+  assert.deepEqual(await auditFor(id), trail, 'no audit row claims a change that did not happen');
+  assert.deepEqual((await getPhoto('principal', id)).bytes, ASHA, 'the face served is the old one');
+
+  // Answered as the guard answers a student who does not exist.
+  assert.equal((await putPhoto('teacherB', randomUUID(), FORGED, 'image/jpeg')).status, status);
+});
+
+test('a class teacher with write access may replace their own section’s face', async () => {
+  // The refusal above is reach, not permission: the same person, the same
+  // verb, a child in their own section.
+  const REPLACED = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 3, 3, 3]);
+  const up = await putPhoto('teacherB', school.students.diya, REPLACED, 'image/jpeg');
+  assert.equal(up.status, 201, JSON.stringify(up.body));
+  assert.deepEqual((await getPhoto('teacherB', school.students.diya)).bytes, REPLACED);
+
+  const trail = await auditFor(school.students.diya);
+  assert.equal(trail.at(-1).action, 'student.photo_replaced');
+});
+
+test('a principal still replaces any face in the school', async () => {
+  const PRINCIPAL = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 2, 2, 2]);
+  for (const id of [school.students.asha, school.students.diya]) {
+    assert.equal((await putPhoto('principal', id, PRINCIPAL, 'image/jpeg')).status, 201);
+    assert.deepEqual((await getPhoto('principal', id)).bytes, PRINCIPAL);
+  }
+});
+
 
 test('uploading nothing is a 400 rather than a photograph of nothing', async () => {
   const student = (await send('principal', 'GET', '')).body.items[0];
