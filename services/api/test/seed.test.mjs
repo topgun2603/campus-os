@@ -165,6 +165,26 @@ test('some families have two children', async () => {
   assert.ok(rows[0].c > 0, 'expected at least one family with more than one child');
 });
 
+test('and the school starts with the lists every dropdown reads from', async () => {
+  /*
+   * Without this the tables arrive empty, which is not "a school that
+   * has not set it up" - it is a student form offering an empty
+   * Gender, and it reads as the feature being broken.
+   */
+  const { rows } = await db.query(
+    `SELECT l.key, count(o.id)::int AS options
+       FROM lookup_list l
+       LEFT JOIN lookup_option o ON o.list_id = l.id
+      GROUP BY l.key ORDER BY l.key`,
+  );
+  const keys = rows.map((r) => r.key);
+  assert.ok(keys.includes('gender'), `lists installed: ${keys.join(', ') || 'none'}`);
+  assert.ok(keys.includes('blood_group'));
+  // Every one arrives with something in it. A list with no options is
+  // a dropdown with nothing in it, which is the thing this prevents.
+  assert.ok(rows.every((r) => r.options > 0), 'every list has options');
+});
+
 test('it refuses to run against production', async () => {
   // The one thing in this file that must never work.
   await assert.rejects(

@@ -1086,6 +1086,29 @@
         ],
         "type": "object"
       },
+      "CreateLookupList": {
+        "properties": {
+          "description": {
+            "maxLength": 240,
+            "type": "string"
+          },
+          "key": {
+            "example": "transport_stop_type",
+            "pattern": "^[a-z][a-z0-9_]{1,48}$",
+            "type": "string"
+          },
+          "name": {
+            "example": "Stop type",
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "type": "object"
+      },
       "CreatePayrollRun": {
         "properties": {
           "branchId": {
@@ -1926,6 +1949,94 @@
           "key",
           "name",
           "unpaid"
+        ],
+        "type": "object"
+      },
+      "LookupList": {
+        "properties": {
+          "description": {
+            "example": "Offered on the student and staff forms.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "description": "What the application asks for it by.",
+            "example": "gender",
+            "type": "string"
+          },
+          "name": {
+            "example": "Gender",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/LookupOption"
+            },
+            "type": "array"
+          },
+          "system": {
+            "description": "Shipped with the product. A system list may be relabelled, reordered and have options retired, but not deleted: a screen asks for it by key.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "system",
+          "options"
+        ],
+        "type": "object"
+      },
+      "LookupListPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupList"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "LookupOption": {
+        "properties": {
+          "active": {
+            "description": "A retired option stays on the records that already hold it and leaves the dropdown.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "description": "What a person reads.",
+            "example": "Female",
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 1,
+            "type": "number"
+          },
+          "value": {
+            "description": "What is stored on the record.",
+            "example": "female",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "value",
+          "label",
+          "ordinal",
+          "active"
         ],
         "type": "object"
       },
@@ -3083,6 +3194,21 @@
           "payerName",
           "payerPhone",
           "maxAmountPaise"
+        ],
+        "type": "object"
+      },
+      "ReplaceOptions": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/UpsertOption"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": [
+          "options"
         ],
         "type": "object"
       },
@@ -4570,6 +4696,38 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpsertOption": {
+        "properties": {
+          "active": {
+            "default": true,
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Absent for a new option. Present to amend the one it names.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "example": "Female",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "value": {
+            "example": "female",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
         "type": "object"
       },
       "UpsertTemplate": {
@@ -7254,6 +7412,272 @@
         "summary": "Replace a role’s permissions",
         "tags": [
           "roles"
+        ]
+      }
+    },
+    "/v1/settings/lists": {
+      "get": {
+        "description": "Retired options are left out unless asked for: a form offers what the school still uses, while a record already holding a retired value keeps it. The settings screen asks with includeRetired so it can show what was turned off.",
+        "operationId": "listLookupLists",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeRetired",
+            "required": false,
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupListPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every list this school picks from",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "For lists the product never thought of. Ours arrive as defaults and are marked system.",
+        "operationId": "createLookupList",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLookupList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "A list with that key already exists."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a list of the school’s own",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/lists/defaults": {
+      "post": {
+        "operationId": "installDefaultLists",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupListPage"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add the lists the product ships with, without touching what is here",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/lists/{key}": {
+      "delete": {
+        "description": "A system list is refused — a screen asks for it by key. Retire its options instead.",
+        "operationId": "deleteLookupList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "System lists cannot be deleted."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove a list the school added",
+        "tags": [
+          "settings"
+        ]
+      },
+      "get": {
+        "operationId": "getLookupList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "This school has no list with that key."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One list, by the key a screen knows it by",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/lists/{key}/options": {
+      "put": {
+        "description": "The whole list in one request, because the screen edits it as one thing. An option left out is retired rather than deleted: records hold these values, and deleting one would make it render as nothing on every record that had it.",
+        "operationId": "replaceLookupOptions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceOptions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Save a list",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/lists/{key}/options/{id}": {
+      "delete": {
+        "description": "Irreversible, and not the usual way to take an option out of a dropdown — retiring does that and keeps every record readable. This is for a row typed by mistake. Records point at options by value rather than by id, so nothing here can tell you whether the value is in use; a record that holds it will simply show the raw value afterwards. What was removed is written to the audit trail, because that becomes the only remaining explanation of it.",
+        "operationId": "deleteLookupOption",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such list, or no such option in it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove one option for good",
+        "tags": [
+          "settings"
         ]
       }
     },

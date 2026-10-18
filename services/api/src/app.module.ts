@@ -17,6 +17,7 @@ import { MeModule } from './me/me.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PlatformModule } from './platform/platform.module';
 import { RolesModule } from './roles/roles.module';
+import { SettingsModule } from './settings/settings.module';
 import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
@@ -56,6 +57,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     PaymentsModule,
     PlatformModule,
     RolesModule,
+    SettingsModule,
     SmsModule,
     StaffModule,
     StorageModule,
