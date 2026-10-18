@@ -260,10 +260,11 @@ test('the components hold no colours of their own', () => {
 test('every custom property the components use actually exists', () => {
   // Nothing warns about `var(--ais-colour-danger)`; it simply renders with no
   // colour at all, which on an ink panel is invisible text.
-  const sheet =
-    css('../src/components/components.css') +
-    css('../src/gallery.css') +
-    css('../src/students/students.css');
+  // students.css is gone: S1-WEB-30 moved the roster onto the Tailwind layer
+  // and every rule in that file was either a layout the layer already names or
+  // a colour the tokens already hold. tokens-exist.test.mjs is what guards the
+  // `var(--ais-*)` names the screens now write inline.
+  const sheet = css('../src/components/components.css') + css('../src/gallery.css');
   const tokens = new Set(
     (css('../../../packages/tokens/dist/tokens.css').match(/--ais-[a-z0-9-]+(?=\s*:)/g) ?? []),
   );

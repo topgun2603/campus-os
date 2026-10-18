@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
+import { DataTable, Screen, SkeletonCards, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
+import {
+  Avatar,
+  Badge,
+  CellStack,
+  Input,
+  ModuleTag,
+  RECORD_CARD,
+  Select,
+} from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -172,11 +182,11 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         // word.
         id: 'name',
         header: t.students.colStudent,
+        // The name and the number a parent quotes on the phone, in one cell:
+        // two columns for one identity is two columns to scan. `CellStack` is
+        // the design system's own name-over-code pairing, mono on the code.
         cell: ({ row }) => (
-          <span className="students-cell">
-            <span className="ais-type-row-title">{row.original.fullName}</span>
-            <span className="students-admission ais-type-meta">{row.original.admissionNo}</span>
-          </span>
+          <CellStack title={row.original.fullName} meta={row.original.admissionNo} />
         ),
       },
       {
@@ -200,16 +210,19 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
   );
 
   return (
-    <div className="students">
-      <header className="students-head">
-        <div className="students-title">
-          <h1 className="ais-type-page-title">{t.students.title}</h1>
-          <p className="students-count ais-type-body">{countLine(t, loaded, page, lastPage)}</p>
+    <div className="flex flex-col gap-[var(--ais-space-base)]">
+      <header className="flex flex-wrap items-end gap-[var(--ais-space-loose)]">
+        <div className="min-w-60 flex-1">
+          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
+            {t.students.title}
+          </h1>
+          <p className="mt-1 mb-0 text-body text-muted-foreground">
+            {countLine(t, loaded, page, lastPage)}
+          </p>
         </div>
-        <label className="students-search">
+        <label className="min-w-65">
           <span className="sr-only">{t.students.search}</span>
-          <input
-            className="students-search-input ais-type-body"
+          <Input
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -218,7 +231,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         </label>
       </header>
 
-      <div className="students-filters">
+      <div className="flex flex-wrap items-end gap-[var(--ais-space-base)]">
         {classes.length > 0 ? (
           <>
             {/*
@@ -232,6 +245,9 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
               the second.
             */}
             <Select
+              // Auto rather than the component's own full width: these sit in
+              // a filter row beside each other, not stacked in a form.
+              className="w-auto min-w-45"
               label={t.students.classFilter}
               value={classId ?? ''}
               onChange={(next) => {
@@ -260,6 +276,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             */}
             {sections.length > 0 ? (
               <Select
+                className="w-auto min-w-45"
                 label={t.students.sectionFilter}
                 value={sectionId ?? ''}
                 onChange={(next) => {
@@ -335,7 +352,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         />
 
         {loaded && loaded.page.withheldFields.length > 0 ? (
-          <p className="students-withheld ais-type-meta">
+          <p className="m-0 text-meta text-muted-foreground">
             {t.students.withheld(readable(loaded.page.withheldFields))}
           </p>
         ) : null}
@@ -389,7 +406,14 @@ function ViewSwitch({
   return (
     // The same shape as the theme switch in the header: two positions of one
     // setting, so a radiogroup rather than two buttons.
-    <div className="students-view" role="radiogroup" aria-label={t.students.view}>
+    //
+    // It sits at the far end of the filter row, because it changes how the
+    // answer is drawn rather than what was asked.
+    <div
+      className="ml-auto flex flex-none items-center gap-0.5 rounded-pill border border-border bg-background p-0.5"
+      role="radiogroup"
+      aria-label={t.students.view}
+    >
       {options.map((option) => {
         const on = view === option.value;
         return (
@@ -398,18 +422,27 @@ function ViewSwitch({
             type="button"
             role="radio"
             aria-checked={on}
-            className={on ? 'students-view-option students-view-option--on' : 'students-view-option'}
+            className={cn(
+              'relative flex h-7 cursor-pointer items-center justify-center rounded-pill',
+              'border-0 bg-transparent px-[var(--ais-space-base)] text-meta font-semibold',
+              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1',
+              'focus-visible:outline-ring',
+              on ? 'text-foreground' : 'text-muted-foreground',
+            )}
             onClick={() => onView(option.value)}
           >
             {on ? (
+              // The same travelling thumb as the theme switch and the nav
+              // rail's current section, so the three read as one vocabulary
+              // rather than three flourishes.
               <motion.span
                 layoutId="students-view-thumb"
-                className="students-view-thumb"
+                className="absolute inset-0 z-0 rounded-[inherit] bg-card shadow-card"
                 transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
                 aria-hidden="true"
               />
             ) : null}
-            <span className="students-view-label">{option.label}</span>
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}
@@ -427,15 +460,24 @@ function ViewSwitch({
  */
 export function StudentCard({ student, t }: { student: StudentSummary; t: Strings }) {
   return (
-    <article className="student-card">
-      <span className="student-card-mark" aria-hidden="true">
-        {initialsOf(student.fullName)}
+    <article className={RECORD_CARD}>
+      {/*
+        The design system's Avatar, which derives its own initials and its own
+        tint from the name. Nineteen hundred identical placeholder heads is a
+        roster nobody can scan; two letters in a tinted circle are different
+        for almost every row.
+      */}
+      <Avatar name={student.fullName} />
+      {/* Truncating, so a long name does not push the card out of its column. */}
+      <span className="flex min-w-0 flex-col gap-px [&>*]:truncate">
+        <span className="text-row-title font-bold tracking-row-title">{student.fullName}</span>
+        <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
+          {student.admissionNo}
+        </span>
       </span>
-      <span className="student-card-who">
-        <span className="ais-type-row-title">{student.fullName}</span>
-        <span className="students-admission ais-type-meta">{student.admissionNo}</span>
-      </span>
-      <span className="student-card-place">
+      {/* Spans both columns, under the name, so a long class name does not
+          squeeze the name it belongs to. */}
+      <span className="col-span-full text-muted-foreground">
         <PlaceTag student={student} t={t} />
       </span>
       <StatusPill status={student.status} />
@@ -443,13 +485,6 @@ export function StudentCard({ student, t }: { student: StudentSummary; t: String
   );
 }
 
-/** "Aarav Sharma" -> "AS". Shared shape with the header's avatar. */
-export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const first = parts.at(0)?.charAt(0) ?? '';
-  const last = parts.length > 1 ? (parts.at(-1)?.charAt(0) ?? '') : '';
-  return `${first}${last}`.toUpperCase() || '?';
-}
 
 /**
  * Which of the five states this screen is in.
@@ -546,9 +581,19 @@ export function countLine(
  */
 export function PlaceTag({ student, t }: { student: StudentSummary; t: Strings }) {
   if (!student.className) {
-    return <span className="students-unplaced ais-type-meta">{t.students.notPlaced}</span>;
+    return (
+      <span className="text-meta italic text-[var(--ais-color-text-faint)]">
+        {t.students.notPlaced}
+      </span>
+    );
   }
-  return <span className="students-place">{placeOf(student, t)}</span>;
+  // The academics module tint, which is already themed: it becomes a dark
+  // indigo with a light ink in the dark theme without this knowing.
+  return (
+    <ModuleTag module="academics" className="font-mono font-medium whitespace-nowrap">
+      {placeOf(student, t)}
+    </ModuleTag>
+  );
 }
 
 /**
@@ -568,7 +613,7 @@ export function StatusPill({ status }: { status: StudentSummary['status'] }) {
   // badge on every row of a list of nineteen hundred.
   if (status === 'enrolled') return null;
   const tone = status === 'suspended' ? 'highRisk' : 'skipped';
-  return <Pill tone={tone}>{status}</Pill>;
+  return <Badge tone={tone}>{status}</Badge>;
 }
 
 

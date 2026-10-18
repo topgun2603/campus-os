@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useStrings } from '../i18n/context.js';
+import { RECORD_CARD } from '../ui/index.js';
 
 /**
  * "Skeletons mirror the final layout, so nothing shifts when data lands."
@@ -97,19 +98,31 @@ export function SkeletonTable({
   );
 }
 
-/** The loading state of the same list drawn as cards. */
+/**
+ * The loading state of the same list drawn as cards.
+ *
+ * The card's own class string, imported rather than copied: the two agree by
+ * construction and go on agreeing when one of them changes. The avatar's place
+ * is the same circle at the same size, so the card does not change height when
+ * the name arrives.
+ */
 export function SkeletonCards({ count = 8 }: { count?: number }) {
   return (
-    <ul className="cards" aria-hidden="true">
+    <ul
+      className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-[var(--ais-space-base)] p-0"
+      aria-hidden="true"
+    >
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="cards-item">
-          <article className="student-card">
-            <span className="student-card-mark student-card-mark--skeleton" />
-            <span className="student-card-who">
+        <li key={i} className="min-w-0">
+          <article className={RECORD_CARD}>
+            <span className="size-9 shrink-0 rounded-full border border-border bg-background" />
+            <span className="flex min-w-0 flex-col gap-px">
               <Skeleton width="72%" height={13} />
               <Skeleton width="44%" height={11} />
             </span>
-            <Skeleton width="38%" height={11} />
+            <span className="col-span-full">
+              <Skeleton width="38%" height={11} />
+            </span>
           </article>
         </li>
       ))}
