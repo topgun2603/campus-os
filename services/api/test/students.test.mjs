@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import pg from 'pg';
 import { migrate } from '@ai-school/migrate';
 
@@ -32,6 +34,9 @@ let owner;
 let app;
 let base;
 let school;
+let rival;
+let storageDir;
+const saved = {};
 const token = {};
 
 test.before(async () => {
@@ -44,11 +49,26 @@ test.before(async () => {
   owner = new pg.Client({ connectionString: ownerUrl.toString() });
   await owner.connect();
 
+  /*
+   * A disk of its own, removed afterwards.
+   *
+   * Photographs are real bytes, and without this they land in
+   * services/api/.storage - inside the repository, outliving the run, and
+   * mixed in with whatever the developer's own server wrote there.
+   * UPLOADS_BUCKET is cleared for the same reason in the other direction: this
+   * file is about reach, not about S3, and must never write to a real bucket.
+   */
+  storageDir = await mkdtemp(join(tmpdir(), 'ai-school-students-'));
+  for (const name of ['DATABASE_URL', 'NODE_ENV', 'STORAGE_DIR', 'UPLOADS_BUCKET']) {
+    saved[name] = process.env[name];
+  }
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
+  process.env.STORAGE_DIR = storageDir;
+  delete process.env.UPLOADS_BUCKET;
 
   school = await buildSchool();
-
+  rival = await buildRival();
   const { createApp } = await import('../dist/app.factory.js');
   app = await createApp();
   await app.listen(0, '127.0.0.1');
@@ -57,22 +77,28 @@ test.before(async () => {
   for (const who of ['principal', 'teacherA', 'accounts', 'parent', 'librarian', 'deputy']) {
     token[who] = await signIn(`${who.toLowerCase()}@roster.example`);
   }
+  token.rival = await signIn('principal@rival.example', 'photo-rival');
 });
 
 test.after(async () => {
   await app?.close();
   await owner?.end();
+  if (storageDir) await rm(storageDir, { recursive: true, force: true });
+  for (const [name, value] of Object.entries(saved)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
   const admin = new pg.Client({ connectionString: ADMIN });
   await admin.connect();
   await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
   await admin.end();
 });
 
-async function signIn(email) {
+async function signIn(email, tenantSlug = 'roster-school') {
   const response = await fetch(`${base}/v1/auth/password`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tenantSlug: 'roster-school', email, password: PASSWORD }),
+    body: JSON.stringify({ tenantSlug, email, password: PASSWORD }),
   });
   const body = await response.text();
   assert.equal(response.status, 200, body);
@@ -215,6 +241,58 @@ async function buildSchool() {
   await grant(people.deputy, roles.deputy, null, null);
 
   return { tenantId, branchId, classId, section, students, people, roles };
+}
+
+/**
+ * A second school: one principal and one student, whose photograph the
+ * cross-school test uploads through the API like any school would.
+ *
+ * Built with the fixture rather than borrowed from whichever earlier test
+ * happened to insert another tenant, so the cross-school test cannot find
+ * nobody to ask about and pass by default.
+ */
+async function buildRival() {
+  const t = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('photo-rival', 'Photo Rival') RETURNING id",
+  );
+  const tenantId = t.rows[0].id;
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenantId],
+  );
+  const branchId = b.rows[0].id;
+  const s = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'RIV-0001', 'Their Child') RETURNING id`,
+    [tenantId, branchId],
+  );
+
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), {
+    send: () => Promise.resolve(),
+  });
+  const u = await owner.query(
+    `INSERT INTO app_user (tenant_id, full_name, email, status)
+     VALUES ($1, 'Their Principal', 'principal@rival.example', 'active') RETURNING id`,
+    [tenantId],
+  );
+  await auth.setPassword(tenantId, u.rows[0].id, PASSWORD);
+  const r = await owner.query(
+    "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'principal', 'principal') RETURNING id",
+    [tenantId],
+  );
+  await owner.query(
+    "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'student_records', 'W')",
+    [tenantId, r.rows[0].id],
+  );
+  await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id) VALUES ($1, $2, $3)', [
+    tenantId,
+    u.rows[0].id,
+    r.rows[0].id,
+  ]);
+
+  return { tenantId, branchId, student: s.rows[0].id };
 }
 
 // -------------------------------------------------------------------- reach
@@ -713,12 +791,64 @@ test('reading a record is not permission to write its face', async () => {
 });
 
 test('another school’s photograph is not there to fetch', async () => {
-  const theirs = await owner.query(
-    `SELECT s.id FROM student s JOIN tenant t ON t.id = s.tenant_id WHERE t.slug <> 'roster-school' LIMIT 1`,
-  );
-  if (!theirs.rows[0]) return; // no neighbouring tenant in this fixture
-  const { status } = await getPhoto('principal', theirs.rows[0].id);
+  /*
+   * A real photograph at a real other school, uploaded the way that school
+   * would upload it - and fetched back by them first, so the 404 below can
+   * only mean "not yours", never "nobody had one".
+   *
+   * 404 and not 403, like every other cross-school read in this file: the
+   * student does not exist for this caller, and "forbidden" would confirm
+   * that the child exists somewhere.
+   */
+  const RIVAL = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
+  const up = await putPhoto('rival', rival.student, RIVAL, 'image/png');
+  assert.equal(up.status, 201, JSON.stringify(up.body));
+  const theirs = await getPhoto('rival', rival.student);
+  assert.equal(theirs.status, 200, 'their own principal can see it, so it is there to find');
+  assert.deepEqual(theirs.bytes, RIVAL);
+
+  const { status, bytes } = await getPhoto('principal', rival.student);
   assert.equal(status, 404, 'zero rows must read as "no such student", never as "not yours"');
+  assert.ok(!bytes.includes(RIVAL), 'and not one byte of their photograph');
+
+  // Nor the other way round.
+  const ours = (await send('principal', 'GET', '')).body.items.find((s) => s.photoUpdatedAt);
+  assert.ok(ours, 'this school has a photograph of its own to ask about');
+  assert.equal((await getPhoto('rival', ours.id)).status, 404);
+
+  // And their upload landed in this run's own directory, under their tenant.
+  assert.ok((await readdir(storageDir)).includes(rival.tenantId));
+});
+
+test('a key naming another school is not served, even from our own row', async () => {
+  /*
+   * The second lock, tested on its own. Row level security keeps their row
+   * out of our query; this is the check behind it, for the day a row of ours
+   * names their object - a bad migration, a hand-run UPDATE, a copied key.
+   * The object is real and readable, so only the key's tenant can stop it.
+   */
+  const { rows } = await owner.query('SELECT photo_key FROM student WHERE id = $1', [rival.student]);
+  const theirKey = rows[0].photo_key;
+  assert.ok(theirKey?.startsWith(`${rival.tenantId}/`), 'their photograph is stored under their tenant');
+
+  const ours = school.students.rohan;
+  const before = await owner.query(
+    'SELECT photo_key, photo_content_type FROM student WHERE id = $1',
+    [ours],
+  );
+  await owner.query(
+    "UPDATE student SET photo_key = $2, photo_content_type = 'image/png' WHERE id = $1",
+    [ours, theirKey],
+  );
+  try {
+    assert.equal((await getPhoto('principal', ours)).status, 404);
+  } finally {
+    await owner.query('UPDATE student SET photo_key = $2, photo_content_type = $3 WHERE id = $1', [
+      ours,
+      before.rows[0].photo_key,
+      before.rows[0].photo_content_type,
+    ]);
+  }
 });
 
 test('uploading nothing is a 400 rather than a photograph of nothing', async () => {
