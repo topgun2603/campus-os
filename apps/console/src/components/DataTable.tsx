@@ -151,6 +151,14 @@ export interface DataTableProps<T extends RowData> {
    * one.
    */
   card?: (row: T) => ReactNode;
+  /**
+   * A control that sits on the card without being inside its button.
+   *
+   * Rendered as a sibling and positioned over the card's top-right corner,
+   * because a button nested in a button is invalid HTML and the browser
+   * silently splits the outer one in two.
+   */
+  cardAction?: (row: T) => ReactNode;
 }
 
 /** Wrapper, pager and any sort control, stacked on the design system's rhythm. */
@@ -166,6 +174,7 @@ export function DataTable<T extends RowData>({
   view = 'table',
   card,
   rowTone,
+  cardAction,
 }: DataTableProps<T>) {
   /*
    * Always given, never spread conditionally.
@@ -222,7 +231,7 @@ export function DataTable<T extends RowData>({
           aria-label={label}
         >
           {table.getRowModel().rows.map((row) => (
-            <li key={row.id} className="min-w-0" data-tone={rowTone?.(row.original)}>
+            <li key={row.id} className="relative min-w-0" data-tone={rowTone?.(row.original)}>
               {onRow ? (
                 <button
                   type="button"
@@ -245,6 +254,17 @@ export function DataTable<T extends RowData>({
               ) : (
                 card(row.original)
               )}
+              {/*
+                The card's own action, as a SIBLING of the card button rather
+                than a child of it. A button inside a button is invalid HTML:
+                the browser closes the outer one at the inner tag, so the card
+                splits in two and the second half stops being clickable.
+                Overlaying it keeps both as real buttons - the card one
+                keyboard target, the action the next.
+              */}
+              {cardAction ? (
+                <span className="absolute top-3 right-3 z-[1]">{cardAction(row.original)}</span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -456,6 +476,41 @@ const NATIVE_SELECT = cn(
 );
 
 /**
+ * Which page numbers to draw, and where the gaps go.
+ *
+ * Always the first and the last, always the current with one either side, and
+ * an ellipsis for whatever is skipped. That gives a row of a fixed width - at
+ * most seven entries - whether the list has four pages or four hundred, so the
+ * pager does not reflow as somebody moves through it.
+ *
+ * `null` is a gap. A number that is not adjacent to its neighbour would be a
+ * lie about what pressing it does.
+ */
+export function pageWindow(page: number, last: number): (number | null)[] {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+
+  const wanted = new Set([1, last, page, page - 1, page + 1]);
+  // Near either end the window would otherwise collapse to four entries and
+  // the row would visibly shrink; these keep it the same width throughout.
+  if (page <= 3) [2, 3, 4].forEach((n) => wanted.add(n));
+  if (page >= last - 2) [last - 3, last - 2, last - 1].forEach((n) => wanted.add(n));
+
+  const pages = [...wanted].filter((n) => n >= 1 && n <= last).sort((a, b) => a - b);
+
+  const out: (number | null)[] = [];
+  let previous = 0;
+  for (const n of pages) {
+    // A gap of exactly one is drawn as the number itself: "… 5 …" is wider
+    // than the page it hides.
+    if (n - previous === 2) out.push(previous + 1);
+    else if (n - previous > 2) out.push(null);
+    out.push(n);
+    previous = n;
+  }
+  return out;
+}
+
+/**
  * Exported, so a list that is not a table still pages the same way.
  *
  * The comment at the top of this file is about the student list and the audit
@@ -490,14 +545,6 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
       className="flex flex-wrap items-center gap-[var(--ais-space-base)]"
       aria-label="Pages"
     >
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => pager.onPage(pager.page - 1)}
-        disabled={pager.page <= 1}
-      >
-        ‹ Previous
-      </Button>
       {/*
         The count is of everything that matches, not of what fitted here. The
         server does the filtering, so this is the honest number - and it is the
@@ -512,14 +559,69 @@ export function Pagination({ pager, shown }: { pager: Pager; shown: number }) {
             ? `All ${pager.total}`
             : `${from}–${to} of ${pager.total}`}
       </span>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => pager.onPage(pager.page + 1)}
-        disabled={pager.page >= last}
-      >
-        Next ›
-      </Button>
+
+      <span className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          onClick={() => pager.onPage(pager.page - 1)}
+          disabled={pager.page <= 1}
+          aria-label="Previous page"
+        >
+          ‹
+        </Button>
+
+        {/*
+          Numbered pages, with gaps.
+
+          Two steppers alone tell a reader they are somewhere in a list and
+          nothing else - not how far in, not how far is left, and there is no
+          way to get to page nine except by pressing Next eight times. Numbers
+          answer all three, and the window keeps the row a fixed width however
+          many pages there are.
+        */}
+        {pageWindow(pager.page, last).map((entry, index) =>
+          entry === null ? (
+            // A gap, not a button. It is the only thing here that is not
+            // somewhere you can go.
+            <span
+              key={`gap-${index}`}
+              className="w-6 text-center text-meta text-muted-foreground"
+              aria-hidden="true"
+            >
+              …
+            </span>
+          ) : (
+            <Button
+              key={entry}
+              variant={entry === pager.page ? 'secondary' : 'ghost'}
+              size="icon"
+              className={cn(
+                'size-8 text-meta tabular-nums',
+                entry === pager.page &&
+                  'bg-[var(--ais-pill-selected-bg)] text-[var(--ais-pill-selected-ink)]',
+              )}
+              onClick={() => pager.onPage(entry)}
+              aria-label={`Page ${entry}`}
+              aria-current={entry === pager.page ? 'page' : undefined}
+            >
+              {entry}
+            </Button>
+          ),
+        )}
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          onClick={() => pager.onPage(pager.page + 1)}
+          disabled={pager.page >= last}
+          aria-label="Next page"
+        >
+          ›
+        </Button>
+      </span>
 
       {pager.onPageSize ? (
         <PageSize

@@ -242,8 +242,12 @@ test('the pickers get a class with its sections under it', () => {
           id: 'c1',
           label: 'Grade 2',
           sections: [
-            { id: 'sec-a', label: 'Grade 2 A' },
-            { id: 'sec-b', label: 'Grade 2 B' },
+            // Both the joined label a picker shows and the bare name, because
+            // a spreadsheet has Class and Section as two columns and the
+            // import template has to write "A" into one of them, not
+            // "Grade 2 A".
+            { id: 'sec-a', label: 'Grade 2 A', name: 'A' },
+            { id: 'sec-b', label: 'Grade 2 B', name: 'B' },
           ],
         },
       ]),

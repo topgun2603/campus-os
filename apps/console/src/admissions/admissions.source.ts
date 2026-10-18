@@ -25,12 +25,33 @@ export interface PipelineQuery {
   pageSize?: number | undefined;
 }
 
+/** What the office types at the counter. See CreateApplication in the API. */
+export type NewApplication = components['schemas']['CreateApplication'];
+
 export interface AdmissionsSource {
+  /**
+   * Enters an application.
+   *
+   * The staff door, not the public enquiry form: that one is rate limited to
+   * five an hour by address, which is right against the open internet and
+   * stops a registrar on their fifth entry of the morning.
+   */
+  create(application: NewApplication): Promise<ApplicantDetail>;
   /** Counts per stage, for the strip. Never narrowed by the stage filter. */
   pipeline(scope: { branchId?: string | undefined }): Promise<Pipeline>;
   list(query: PipelineQuery): Promise<PipelinePage>;
   get(id: string): Promise<ApplicantDetail>;
   advance(id: string, stage: string, reason?: string): Promise<ApplicantDetail>;
+  /**
+   * The last step: the application becomes a student.
+   *
+   * Separate from `advance` because it is the one move that needs something
+   * the application does not already hold - the school's own admission number.
+   * No stage move on its own can reach `enrolled`: the database requires an
+   * enrolled application to name the student it created, so the two have to
+   * happen in one transaction or neither does.
+   */
+  enrol(id: string, body: { admissionNo: string; sectionId?: string }): Promise<ApplicantDetail>;
 }
 
 export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
@@ -67,12 +88,68 @@ export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
       return data;
     },
 
+    async create(application) {
+      const { data, error, response } = await client.POST('/v1/admissions', {
+        body: application as never,
+      });
+      /*
+       * The server's own sentence, carried through.
+       *
+       * "That campus or class does not exist at this school" is something the
+       * person at the counter can act on; a status code is not. Same reasoning
+       * as the student form - a refusal that names the field beats one that
+       * names a number.
+       */
+      if (!response.ok || !data) {
+        const body = error as { message?: string | string[] } | undefined;
+        const message = Array.isArray(body?.message)
+          ? body.message.join('. ')
+          : (body?.message ?? '');
+        throw new AdmissionsWriteError(response.status, message);
+      }
+      return data;
+    },
+
+    async enrol(id, body) {
+      const { data, error, response } = await client.POST('/v1/admissions/{id}/enrol', {
+        params: { path: { id } },
+        body: body as never,
+      });
+      // The server's own sentence: "ADM-0042 is already in use at this school"
+      // is something a registrar can act on, and a status code is not.
+      if (!response.ok || !data) {
+        const body = error as { message?: string | string[] } | undefined;
+        const said = Array.isArray(body?.message)
+          ? body.message.join('. ')
+          : (body?.message ?? '');
+        throw new AdmissionsWriteError(response.status, said);
+      }
+      return data;
+    },
+
     async advance(id, stage, reason) {
-      const { data, response } = await client.POST('/v1/admissions/{id}/stage', {
+      const { data, error, response } = await client.POST('/v1/admissions/{id}/stage', {
         params: { path: { id } },
         body: { stage, ...(reason ? { reason } : {}) },
       });
-      if (!response.ok || !data) throw new AdmissionsError(response.status);
+      /*
+       * The server's own sentence, carried through - for the same reason as
+       * create(), and because of a bug this fixes.
+       *
+       * The screen used to read only the status, and 422 there meant one
+       * thing: the move needs a reason. But the pipeline refuses a second
+       * thing with 422 - enrolling without the student record that enrolment
+       * creates - so somebody who had typed a perfectly good reason was told
+       * to give a reason. A refusal that argues with what the reader just
+       * did is worse than no refusal at all.
+       */
+      if (!response.ok || !data) {
+        const body = error as { message?: string | string[] } | undefined;
+        const said = Array.isArray(body?.message)
+          ? body.message.join('. ')
+          : (body?.message ?? '');
+        throw new AdmissionsWriteError(response.status, said);
+      }
       return data;
     },
   };
@@ -90,5 +167,29 @@ export class AdmissionsError extends Error {
   constructor(readonly status: number) {
     super(`The admissions API returned ${status}`);
     this.name = 'AdmissionsError';
+  }
+}
+
+/**
+ * A write that was refused, carrying what the server said about it.
+ *
+ * Separate from the error above because a failed list is a screen state and a
+ * failed save is a sentence beside the field somebody just typed in.
+ */
+export class AdmissionsWriteError extends AdmissionsError {
+  /**
+   * What the server actually said, or `''` when it said nothing useful.
+   *
+   * Kept apart from `message`, which falls back to the status line so the
+   * error still reads in a log. A caller deciding whether to show the
+   * server's words needs to know whether there are any.
+   */
+  readonly said: string;
+
+  constructor(status: number, said: string) {
+    super(status);
+    this.name = 'AdmissionsWriteError';
+    this.said = said;
+    if (said) this.message = said;
   }
 }

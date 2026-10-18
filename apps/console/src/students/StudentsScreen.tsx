@@ -1,22 +1,44 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { DataTable, Screen, SkeletonCards, SkeletonTable } from '../components/index.js';
-import type { Column, ScreenStatus } from '../components/index.js';
 import {
-  Avatar,
-  Badge,
-  CellStack,
-  Input,
-  ModuleTag,
-  RECORD_CARD,
-  Select,
-} from '../ui/index.js';
+  ArrowRight,
+  Upload,
+  GraduationCap,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  UserRound,
+} from 'lucide-react';
+// The table, the screen states and the skeletons are still the older
+// components; the table's own chrome was restyled in components.css rather
+// than rewritten, so this screen gets the new look without the row model,
+// paging and sorting being touched.
+import { DataTable, Pill, Screen, Select, SkeletonCards, SkeletonTable } from '../components/index.js';
+import type { Column, ScreenStatus } from '../components/index.js';
+import { Button, Input, StatusDot, washFor } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { arrivingWith } from '../lib/arriving.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { StudentsError } from './students.source.js';
-import type { ClassOption, StudentPage, StudentSource, StudentSummary } from './students.source.js';
+import { StudentForm } from './StudentForm.js';
+import { EmptyRoll } from './EmptyRoll.js';
+import { StudentPhoto } from './StudentPhoto.js';
+import { forgetPhoto } from './photo-src.js';
+import { ImportStudents } from './ImportStudents.js';
+import { apiSettingsSource } from '../settings/settings.source.js';
+import { api } from '../auth/session.js';
+import { StudentsError, StudentWriteError } from './students.source.js';
+import type {
+  ClassOption,
+  StudentDraft,
+  StudentPage,
+  StudentRecord,
+  StudentSource,
+  StudentSummary,
+} from './students.source.js';
 
 /**
  * Student records.
@@ -37,6 +59,9 @@ import type { ClassOption, StudentPage, StudentSource, StudentSummary } from './
  */
 const PAGE_SIZE = 10;
 
+/** What the roster offers. No "all": nineteen hundred rows is not a page. */
+const PAGE_SIZES = [10, 25, 50, 100] as const;
+
 export interface StudentsScreenProps {
   source: StudentSource;
   /** Where a row goes. The profile screen is not built yet; the link is real anyway. */
@@ -49,6 +74,15 @@ interface Loaded {
   token: number;
 }
 
+/**
+ * The school's own lists, for the dropdowns the form offers.
+ *
+ * Built once at module level rather than per render: it holds no state, and a
+ * new object every render would restart the form's fetch on every keystroke in
+ * the roster search.
+ */
+const lookups = apiSettingsSource(api);
+
 export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}` }: StudentsScreenProps) {
   const { user, branches } = useTenant();
   const t = useStrings();
@@ -56,8 +90,18 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     (id: string) => branches.find((b) => b.id === id)?.name ?? 'Another campus',
     [branches],
   );
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
+  /*
+   * Arriving from somewhere else with a child in mind.
+   *
+   * `/students?q=ADM-2026-0042` is what an enrolled admission record links
+   * to, and it has to land on the child rather than on nineteen hundred of
+   * them. Seeded into the search box rather than applied invisibly, so the
+   * reason the list is short is visible and one backspace undoes it - a
+   * filter somebody cannot see is a roster that looks broken.
+   */
+  const [arriving] = useState(() => arrivingWith('q') ?? '');
+  const [text, setText] = useState(arriving);
+  const [q, setQ] = useState(arriving);
   const [classId, setClassId] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [view, setView] = useState<StudentsView>(readView);
@@ -68,6 +112,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
     descending: false,
   });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failure, setFailure] = useState<{ status: number } | null>(null);
@@ -109,7 +154,7 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         classId: classId ?? undefined,
         sectionId: sectionId ?? undefined,
         page,
-        pageSize: PAGE_SIZE,
+        pageSize,
         sort: sort.by ?? undefined,
         desc: sort.descending || undefined,
       })
@@ -121,9 +166,100 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         setLoaded(null);
         setFailure({ status: error instanceof StudentsError ? error.status : 0 });
       });
-  }, [source, q, classId, sectionId, page, sort]);
+  }, [source, q, classId, sectionId, page, pageSize, sort]);
 
   useEffect(load, [load]);
+
+  /*
+   * The form, and what it is editing.
+   *
+   * `null` is closed, `'new'` is admitting, and a record is correcting that
+   * one. One piece of state rather than an `open` flag beside a `student`,
+   * because the two can disagree and the disagreement renders as an empty
+   * form over somebody's record.
+   */
+  const [editing, setEditing] = useState<'new' | StudentRecord | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  /** The import dialog, opened from the empty state or the toolbar. */
+  const [importing, setImporting] = useState(false);
+
+  const openEdit = useCallback(
+    (id: string) => {
+      setSaveError(null);
+      // Fetched rather than reused from the row: the list carries a summary,
+      // and the form needs the notes and the withheld list that go with them.
+      source
+        .get(id)
+        .then(setEditing)
+        .catch(() => setSaveError(t.students.saveFailed));
+    },
+    [source, t],
+  );
+
+  const save = useCallback(
+    async (draft: StudentDraft, photo: File | null) => {
+      setSaving(true);
+      setSaveError(null);
+      try {
+        const saved =
+          editing === 'new'
+            ? await source.create(draft)
+            : editing
+              ? await source.update(editing.id, draft)
+              : null;
+
+        /*
+         * The photograph goes second, and its failure is reported on its own.
+         *
+         * There is no id to hang a file on until the record exists. If the
+         * upload then fails, the student is still admitted - saying "that did
+         * not save" would have somebody type the whole record in again and
+         * meet a duplicate admission number for their trouble.
+         */
+        if (saved && photo) {
+          try {
+            await source.setPhoto(saved.id, photo);
+            /*
+             * The endpoint is the same URL as before, so the browser and the
+             * cache both still hold the previous face against it. Without
+             * this, replacing a photograph appears to do nothing at all.
+             */
+            forgetPhoto(source.photoUrl(saved.id));
+          } catch (photoError: unknown) {
+            /*
+             * Why, not just that.
+             *
+             * "The record saved, but the photograph did not upload" is true
+             * and useless - it gives somebody nothing to do next, so they try
+             * the same file again and meet the same sentence. The server says
+             * 413 for a file over the limit and 415 for a format it will not
+             * take, and both of those are things a person can act on.
+             */
+            setSaveError(photoRefusal(photoError, t));
+            setSaving(false);
+            load();
+            return;
+          }
+        }
+
+        setEditing(null);
+        // The roster is what the person is looking at, so it reloads rather
+        // than the screen patching its own copy: a created student belongs on
+        // whichever page the current sort and filters put them.
+        load();
+      } catch (error: unknown) {
+        setSaveError(
+          error instanceof StudentWriteError && error.message
+            ? error.message
+            : t.students.saveFailed,
+        );
+      } finally {
+        setSaving(false);
+      }
+    },
+    [editing, source, load, t],
+  );
 
   const status = toStatus({
     t,
@@ -142,11 +278,14 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       setSectionId(null);
       setPage(1);
     },
+    onAdd: () => setEditing('new'),
+    onImport: () => setImporting(true),
+    art: <EmptyRoll />,
   });
 
   const items = loaded?.page.items ?? [];
   const total = loaded?.page.total ?? 0;
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
 
   /** The sections of the chosen class, and none at all until one is chosen. */
   const sections = useMemo(
@@ -156,9 +295,32 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
 
   // One pager object for both views, so the table and the grid cannot drift
   // into paging differently.
+  /*
+   * How many at a time, in both views.
+   *
+   * The roster is the one list where this is worth offering: nineteen hundred
+   * students is a lot of Next, and what somebody wants per page differs
+   * between a clerk checking one child and a head of year reading a whole
+   * section. Ten is the default because it is what fits above the fold in the
+   * card view without scrolling.
+   *
+   * Changing it returns to page one. Staying on page four of a list that has
+   * just been re-cut into fifties shows an arbitrary slice.
+   */
   const pager = useMemo(
-    () => ({ kind: 'pages' as const, page, pageSize: PAGE_SIZE, total, onPage: setPage }),
-    [page, total],
+    () => ({
+      kind: 'pages' as const,
+      page,
+      pageSize,
+      total,
+      onPage: setPage,
+      onPageSize: (size: number) => {
+        setPageSize(size);
+        setPage(1);
+      },
+      sizes: PAGE_SIZES,
+    }),
+    [page, pageSize, total],
   );
 
   useEffect(() => {
@@ -182,11 +344,31 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         // word.
         id: 'name',
         header: t.students.colStudent,
-        // The name and the number a parent quotes on the phone, in one cell:
-        // two columns for one identity is two columns to scan. `CellStack` is
-        // the design system's own name-over-code pairing, mono on the code.
+        /*
+         * The face first, then the name over the number.
+         *
+         * A class teacher checking who is in 6-B is doing recognition rather
+         * than lookup - the same argument the card view rests on - so the
+         * photograph earns its place in the densest view too. Where there is
+         * none, initials in a tinted circle still differ from row to row,
+         * which a grey silhouette would not.
+         */
         cell: ({ row }) => (
-          <CellStack title={row.original.fullName} meta={row.original.admissionNo} />
+          <span className="flex items-center gap-3">
+            <StudentPhoto
+              name={row.original.fullName}
+              {...(row.original.photoUpdatedAt ? { url: source.photoUrl(row.original.id) } : {})}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[12.5px] font-bold leading-tight text-[var(--ais-color-text-primary)]">
+                {row.original.fullName}
+              </span>
+              {/* Mono: "ids, codes, timestamps and section labels only." */}
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {row.original.admissionNo}
+              </span>
+            </span>
+          </span>
         ),
       },
       {
@@ -201,37 +383,135 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
       {
         id: 'status',
         header: t.students.colStatus,
-        // Only an unusual status gets a badge. Nineteen hundred rows each
-        // saying "enrolled" hides the one that says "suspended".
-        cell: ({ row }) => <StatusPill status={row.original.status} />,
+        /*
+         * A dot and a word, not a filled pill on every row.
+         *
+         * The system's rule is that only an unusual status gets a badge -
+         * nineteen hundred tinted "enrolled" pills hide the one that says
+         * "suspended". A dot carries the same colour at a tenth of the weight,
+         * so the column is readable and the odd one out is still the thing the
+         * eye lands on.
+         */
+        cell: ({ row }) => (
+          <StatusDot
+            status={row.original.status}
+            // A status the strings do not know is shown as the word the API
+            // sent. Blank would be worse: the column would read as "no status"
+            // for a value that exists.
+            label={statusLabel(t, row.original.status)}
+          />
+        ),
+      },
+      {
+        id: 'actions',
+        header: t.students.colActions,
+        /*
+         * Its own column rather than the row click.
+         *
+         * The row already goes to the profile, and a row that sometimes opens
+         * a record and sometimes an editor is a row nobody trusts. The button
+         * stops the click reaching the row for the same reason.
+         *
+         * `row-actions` fades these in on hover - see components.css. A column
+         * of buttons shouting on every row at once competes with the names,
+         * and on touch, where there is no hover, they simply stay visible.
+         */
+        cell: ({ row }) => (
+          <span className="row-actions flex items-center justify-end gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={t.students.editStudent(row.original.fullName)}
+              onClick={(event) => {
+                event.stopPropagation();
+                openEdit(row.original.id);
+              }}
+            >
+              <Pencil />
+              {t.students.edit}
+            </Button>
+            {/*
+              The overflow.
+
+              Deliberately empty of destructive options: there is no "delete
+              student", because a student who leaves becomes withdrawn and
+              keeps every mark, invoice and attendance row. What belongs here
+              is the profile, the fee account and the transfer certificate -
+              each of which arrives with the screen that owns it, so for now
+              it opens the profile and says so rather than opening an empty
+              menu.
+            */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label={t.students.moreFor(row.original.fullName)}
+              onClick={(event) => {
+                event.stopPropagation();
+                window.location.href = profileHref(row.original);
+              }}
+            >
+              <MoreHorizontal />
+            </Button>
+          </span>
+        ),
       },
     ],
-    [t],
+    [t, openEdit, source, profileHref],
   );
 
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
-      <header className="flex flex-wrap items-end gap-[var(--ais-space-loose)]">
-        <div className="min-w-60 flex-1">
-          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
-            {t.students.title}
-          </h1>
-          <p className="mt-1 mb-0 text-body text-muted-foreground">
-            {countLine(t, loaded, page, lastPage)}
-          </p>
+    <div className="students">
+      <header className="students-head">
+        <div className="students-title">
+          <h1 className="ais-type-page-title">{t.students.title}</h1>
+          <p className="students-count ais-type-body">{countLine(t, loaded, page, lastPage)}</p>
         </div>
-        <label className="min-w-65">
-          <span className="sr-only">{t.students.search}</span>
-          <Input
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.students.search}
-          />
-        </label>
+        <div className="flex items-center gap-3">
+          <label className="relative">
+            <span className="sr-only">{t.students.search}</span>
+            {/* The icon inside the field, not a label beside it: a search box
+                is recognised by the glyph before the placeholder is read. */}
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.students.search}
+              className="w-72 rounded-pill pl-9"
+            />
+          </label>
+          {/*
+            Offered to everyone and refused by the server.
+
+            Hiding it for a role without write access would need the console to
+            know the permission matrix, which is the thing the handoff says it
+            must not do - permissions are rows, not `if (role === …)`. A refusal
+            arrives as a sentence in the form instead.
+          */}
+          {/*
+            Import sits beside Add rather than only on the empty state. The
+            first import is not the only one - a school takes in a whole year
+            group every June - and hiding it once there is one student on the
+            roster would make the second import unfindable.
+          */}
+          <Button variant="secondary" onClick={() => setImporting(true)}>
+            <Upload />
+            {t.students.importShort}
+          </Button>
+          <Button
+            onClick={() => {
+              setSaveError(null);
+              setEditing('new');
+            }}
+          >
+            <Plus />
+            {t.students.addStudent}
+          </Button>
+        </div>
       </header>
 
-      <div className="flex flex-wrap items-end gap-[var(--ais-space-base)]">
+      <div className="students-filters">
         {classes.length > 0 ? (
           <>
             {/*
@@ -245,9 +525,6 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
               the second.
             */}
             <Select
-              // Auto rather than the component's own full width: these sit in
-              // a filter row beside each other, not stacked in a form.
-              className="w-auto min-w-45"
               label={t.students.classFilter}
               value={classId ?? ''}
               onChange={(next) => {
@@ -276,7 +553,6 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
             */}
             {sections.length > 0 ? (
               <Select
-                className="w-auto min-w-45"
                 label={t.students.sectionFilter}
                 value={sectionId ?? ''}
                 onChange={(next) => {
@@ -311,9 +587,9 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         */
         skeleton={
           view === 'table' ? (
-            <SkeletonTable columns={columns.map((c) => String(c.header))} rows={PAGE_SIZE} />
+            <SkeletonTable columns={columns.map((c) => String(c.header))} rows={Math.min(pageSize, 10)} />
           ) : (
-            <SkeletonCards count={PAGE_SIZE} />
+            <SkeletonCards count={Math.min(pageSize, 10)} />
           )
         }
       >
@@ -331,7 +607,24 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
           columns={columns}
           data={items}
           view={view}
-          card={(s) => <StudentCard student={s} t={t} />}
+          card={(s) => (
+            <StudentCard
+              student={s}
+              t={t}
+              {...(s.photoUpdatedAt ? { photoUrl: source.photoUrl(s.id) } : {})}
+            />
+          )}
+          cardAction={(s) => (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 bg-card/80 backdrop-blur-sm"
+              aria-label={t.students.moreFor(s.fullName)}
+              onClick={() => openEdit(s.id)}
+            >
+              <MoreHorizontal />
+            </Button>
+          )}
           onRow={(s) => {
             window.location.href = profileHref(s);
           }}
@@ -352,12 +645,52 @@ export function StudentsScreen({ source, profileHref = (s) => `/students/${s.id}
         />
 
         {loaded && loaded.page.withheldFields.length > 0 ? (
-          <p className="m-0 text-meta text-muted-foreground">
+          <p className="students-withheld ais-type-meta">
             {t.students.withheld(readable(loaded.page.withheldFields))}
           </p>
         ) : null}
 
       </Screen>
+
+      {editing ? (
+        <StudentForm
+          {...(editing === 'new' ? {} : { student: editing })}
+          classes={classes}
+          branches={branches.map((b) => ({ id: b.id, label: b.name }))}
+          lookups={lookups}
+          onSave={save}
+          {...(editing !== 'new' && editing.photoUpdatedAt
+            ? { photoUrl: source.photoUrl(editing.id) }
+            : {})}
+          onClose={() => {
+            setEditing(null);
+            setSaveError(null);
+          }}
+          error={saveError}
+          busy={saving}
+        />
+      ) : null}
+
+      {importing ? (
+        <ImportStudents
+          source={source}
+          /*
+           * Real class and section names for the template, so the file it
+           * hands over is one this school can actually import. The chips
+           * endpoint only returns classes that hold a student, so an empty
+           * roster gives none - and the dialog says so rather than inventing
+           * a "Grade 6" that would be refused on the first attempt.
+           */
+          places={classes.flatMap((c) =>
+            c.sections.map((s) => ({ className: c.label, section: s.name })),
+          )}
+          onClose={() => setImporting(false)}
+          // Reloaded rather than spliced: the roster is paged, sorted and
+          // filtered by the server, and four hundred new rows do not belong
+          // anywhere a client could put them.
+          onImported={load}
+        />
+      ) : null}
     </div>
   );
 }
@@ -406,14 +739,7 @@ function ViewSwitch({
   return (
     // The same shape as the theme switch in the header: two positions of one
     // setting, so a radiogroup rather than two buttons.
-    //
-    // It sits at the far end of the filter row, because it changes how the
-    // answer is drawn rather than what was asked.
-    <div
-      className="ml-auto flex flex-none items-center gap-0.5 rounded-pill border border-border bg-background p-0.5"
-      role="radiogroup"
-      aria-label={t.students.view}
-    >
+    <div className="students-view" role="radiogroup" aria-label={t.students.view}>
       {options.map((option) => {
         const on = view === option.value;
         return (
@@ -422,27 +748,18 @@ function ViewSwitch({
             type="button"
             role="radio"
             aria-checked={on}
-            className={cn(
-              'relative flex h-7 cursor-pointer items-center justify-center rounded-pill',
-              'border-0 bg-transparent px-[var(--ais-space-base)] text-meta font-semibold',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1',
-              'focus-visible:outline-ring',
-              on ? 'text-foreground' : 'text-muted-foreground',
-            )}
+            className={on ? 'students-view-option students-view-option--on' : 'students-view-option'}
             onClick={() => onView(option.value)}
           >
             {on ? (
-              // The same travelling thumb as the theme switch and the nav
-              // rail's current section, so the three read as one vocabulary
-              // rather than three flourishes.
               <motion.span
                 layoutId="students-view-thumb"
-                className="absolute inset-0 z-0 rounded-[inherit] bg-card shadow-card"
+                className="students-view-thumb"
                 transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
                 aria-hidden="true"
               />
             ) : null}
-            <span className="relative z-10">{option.label}</span>
+            <span className="students-view-label">{option.label}</span>
           </button>
         );
       })}
@@ -458,33 +775,117 @@ function ViewSwitch({
  * initials, which is the thing a card is for: a class teacher checking who is
  * in 6-B is recognising people, not looking them up.
  */
-export function StudentCard({ student, t }: { student: StudentSummary; t: Strings }) {
+export function StudentCard({
+  student,
+  t,
+  photoUrl,
+}: {
+  student: StudentSummary;
+  t: Strings;
+  photoUrl?: string | undefined;
+}) {
+  const place =
+    student.className && student.sectionName
+      ? `${student.className} ${student.sectionName}`
+      : (student.className ?? t.students.notPlaced);
+
   return (
-    <article className={RECORD_CARD}>
+    <article className="student-card group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-card p-4 shadow-card transition-shadow hover:shadow-raised">
       {/*
-        The design system's Avatar, which derives its own initials and its own
-        tint from the name. Nineteen hundred identical placeholder heads is a
-        roster nobody can scan; two letters in a tinted circle are different
-        for almost every row.
+        The wash in the top-right corner: a shape, with a glow behind it.
+
+        Two layers, because one alone reads as neither. A blurred circle by
+        itself is a smudge with no edge; a hard shape by itself is a flat
+        triangle of colour. So a quarter-ellipse anchored to the corner -
+        square against the card's top and right, sweeping away along its inner
+        edge - and a soft bloom behind it that bleeds past the corner.
+
+        `rounded-bl-[100%]` is what draws that inner curve: a bottom-left
+        radius of the element's own size turns the box into a quarter of an
+        ellipse, so the two outer sides stay flush with the card's corner while
+        the inside curves.
+
+        The tint is the student's own, the same hue as the face below it, so a
+        card is one piece of decoration rather than two. It carries no meaning:
+        nothing about a child is encoded in which colour they get.
       */}
-      <Avatar name={student.fullName} />
-      {/* Truncating, so a long name does not push the card out of its column. */}
-      <span className="flex min-w-0 flex-col gap-px [&>*]:truncate">
-        <span className="text-row-title font-bold tracking-row-title">{student.fullName}</span>
-        <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
-          {student.admissionNo}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute -right-8 -top-10 size-32 rounded-full opacity-50 blur-2xl',
+          washFor(student.fullName),
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute right-0 top-0 h-24 w-28 rounded-bl-[100%] opacity-60',
+          washFor(student.fullName),
+        )}
+      />
+
+      <span className="relative flex items-start justify-between gap-2">
+        <StudentPhoto
+          name={student.fullName}
+          size="lg"
+          {...(photoUrl ? { url: photoUrl } : {})}
+          className="text-[15px]"
+        />
+        {/* The status, only where it is worth saying. An "enrolled" badge on
+            every card in the grid is nine hundred pills saying nothing. The
+            gap on the right is left clear for the overlaid ⋯ button. */}
+        {student.status === 'enrolled' ? null : (
+          <StatusDot
+            status={student.status}
+            label={statusLabel(t, student.status)}
+            className="mr-9 mt-1"
+          />
+        )}
+      </span>
+
+      <span className="relative mt-4 flex flex-col gap-1">
+        <span className="text-[14px] font-bold leading-snug text-[var(--ais-color-text-primary)]">
+          {student.fullName}
+        </span>
+        <span className="font-mono text-[11px] text-muted-foreground">{student.admissionNo}</span>
+      </span>
+
+      <span className="relative mt-3 pb-4">
+        <span className="inline-flex items-center gap-1.5 rounded-chip bg-[var(--ais-module-academics-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--ais-module-academics-ink)]">
+          <GraduationCap className="size-3.5" />
+          {place}
         </span>
       </span>
-      {/* Spans both columns, under the name, so a long class name does not
-          squeeze the name it belongs to. */}
-      <span className="col-span-full text-muted-foreground">
-        <PlaceTag student={student} t={t} />
+
+      {/*
+        The footer, pushed to the bottom so cards of different heights still
+        line their actions up. `mt-auto` rather than a fixed card height: a
+        long name wraps and the card grows instead of clipping a child's name.
+      */}
+      <span className="relative mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-[12px] text-muted-foreground group-hover:text-[var(--ais-color-accent-indigo)]">
+        <span className="inline-flex items-center gap-1.5">
+          <UserRound className="size-3.5" />
+          {t.students.viewProfile}
+        </span>
+        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
-      <StatusPill status={student.status} />
     </article>
   );
 }
 
+/** The word for a status, falling back to whatever the API sent. */
+function statusLabel(t: Strings, status: string): string {
+  const known = t.students.statuses as Record<string, string | undefined>;
+  return known[status] ?? status;
+}
+
+/** "Aarav Sharma" -> "AS". Shared shape with the header's avatar. */
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts.at(0)?.charAt(0) ?? '';
+  const last = parts.length > 1 ? (parts.at(-1)?.charAt(0) ?? '') : '';
+  return `${first}${last}`.toUpperCase() || '?';
+}
 
 /**
  * Which of the five states this screen is in.
@@ -502,6 +903,9 @@ export function toStatus({
   roles,
   onRetry,
   onClear,
+  onAdd,
+  onImport,
+  art,
 }: {
   t: Strings;
   loaded: Loaded | null;
@@ -512,6 +916,18 @@ export function toStatus({
   roles: readonly string[];
   onRetry: () => void;
   onClear: () => void;
+  /**
+   * The two buttons on an empty roster.
+   *
+   * Optional only so the exported function stays callable from a test that is
+   * asking which sentence appears. In the screen they are always passed: they
+   * have been drawn since S1-WEB-02 and wired to nothing, which is two dead
+   * controls on the first screen a new school ever sees.
+   */
+  onAdd?: (() => void) | undefined;
+  onImport?: (() => void) | undefined;
+  /** The drawing for a roster nobody is on yet. */
+  art?: ReactNode;
 }): ScreenStatus {
   if (failure) {
     // A refusal is not a failure. Sending somebody to the helpdesk when their
@@ -550,11 +966,31 @@ export function toStatus({
           kind: 'empty',
           what: t.students.emptyRoll,
           action: t.students.addStudent,
+          onAction: onAdd,
           importPath: t.states.importFrom,
+          onImport,
+          art,
+          note: t.students.emptyRollNote,
         };
   }
 
   return { kind: 'ready' };
+}
+
+/**
+ * Why a photograph was refused, in words somebody can act on.
+ *
+ * Exported and pure so the three sentences can be checked without a browser.
+ * The record is already saved by the time any of these is shown, which is why
+ * every one of them says so - otherwise the obvious move is to type the whole
+ * student in again and meet a duplicate admission number for the trouble.
+ */
+export function photoRefusal(error: unknown, t: Strings): string {
+  const status = error instanceof StudentWriteError ? error.status : 0;
+  if (status === 413) return t.students.photoTooBig;
+  if (status === 415) return t.students.photoWrongType;
+  if (status === 403) return t.students.photoNotAllowed;
+  return t.students.photoFailed;
 }
 
 export function countLine(
@@ -562,11 +998,16 @@ export function countLine(
   loaded: Loaded | null,
   page: number,
   lastPage: number,
+  // Taken from the page the server answered with rather than from the screen's
+  // own state: the two are the same until somebody changes the size, and for
+  // the one render between the change and the response they are not - which
+  // is exactly when this line would lie about which students are on screen.
+  size = loaded?.page.pageSize ?? PAGE_SIZE,
 ): string {
   if (!loaded) return t.students.loadingRoll;
   const { items, total } = loaded.page;
   if (total === 0) return t.students.nothingToShow;
-  const from = (page - 1) * PAGE_SIZE + 1;
+  const from = (page - 1) * size + 1;
   const to = from + items.length - 1;
   return lastPage > 1 ? t.students.counted(from, to, total) : t.students.countedAll(total);
 }
@@ -581,19 +1022,9 @@ export function countLine(
  */
 export function PlaceTag({ student, t }: { student: StudentSummary; t: Strings }) {
   if (!student.className) {
-    return (
-      <span className="text-meta italic text-[var(--ais-color-text-faint)]">
-        {t.students.notPlaced}
-      </span>
-    );
+    return <span className="students-unplaced ais-type-meta">{t.students.notPlaced}</span>;
   }
-  // The academics module tint, which is already themed: it becomes a dark
-  // indigo with a light ink in the dark theme without this knowing.
-  return (
-    <ModuleTag module="academics" className="font-mono font-medium whitespace-nowrap">
-      {placeOf(student, t)}
-    </ModuleTag>
-  );
+  return <span className="students-place">{placeOf(student, t)}</span>;
 }
 
 /**
@@ -613,7 +1044,7 @@ export function StatusPill({ status }: { status: StudentSummary['status'] }) {
   // badge on every row of a list of nineteen hundred.
   if (status === 'enrolled') return null;
   const tone = status === 'suspended' ? 'highRisk' : 'skipped';
-  return <Badge tone={tone}>{status}</Badge>;
+  return <Pill tone={tone}>{status}</Pill>;
 }
 
 
@@ -639,3 +1070,4 @@ export function readable(fields: string[]): string {
 function traceId(): string {
   return `web_${Date.now().toString(36)}`;
 }
+

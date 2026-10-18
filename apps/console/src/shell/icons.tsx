@@ -146,10 +146,38 @@ const PATHS = {
   /* A shield with a mark. Roles and audit are both about what was allowed and
      by whom, which is a shield rather than a padlock - a padlock says
      "locked", and most of what this screen does is grant. */
+  // Sliders rather than the usual cog: this screen sets the lists a school
+  // chooses from, and a row of adjustable settings says that better than a
+  // gear, which everywhere else means "machinery".
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h8M16 17h4" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="14" cy="17" r="2" />
+    </>
+  ),
   governance: (
     <>
       <path d="M12 3.2 4.8 6v5.6c0 4.3 2.9 8.3 7.2 9.2 4.3-.9 7.2-4.9 7.2-9.2V6Z" />
       <path d="m9.2 12.2 2 2 3.6-3.6" />
+    </>
+  ),
+  /*
+   * A building with its rooms marked out.
+   *
+   * Not the open book that Learning uses, and not the calendar that Attendance
+   * uses: this screen is not about what is taught or when, it is about the
+   * shape of the school - which classes exist, how they divide into sections.
+   * The row of openings along the front is the part that carries "rooms rather
+   * than one hall", and it is what keeps this distinguishable from Governance's
+   * shield at 20px.
+   */
+  academic: (
+    <>
+      <path d="M12 3.4 3.6 7.6h16.8L12 3.4Z" />
+      <path d="M5.2 7.6v10.8M9.7 7.6v10.8M14.3 7.6v10.8M18.8 7.6v10.8" />
+      <path d="M3.2 18.4h17.6M4.6 20.8h14.8" />
     </>
   ),
 } as const;

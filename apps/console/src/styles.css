@@ -49,6 +49,62 @@ body {
   background: var(--ais-color-surface-paper);
   color: var(--ais-color-text-primary);
   font-family: var(--ais-font-sans);
+  /*
+   * Type rendering, which the console never set.
+   *
+   * Plus Jakarta Sans is a geometric face and at 12.5px body size the default
+   * hinting on Windows thickens it unevenly - the reason the interface read as
+   * slightly muddy next to the same screens on a Mac. These three are what a
+   * type-led interface turns on:
+   *
+   *   antialiased, so glyph edges are not snapped to the subpixel grid
+   *   optimizeLegibility, for the kerning pairs and ligatures the face carries
+   *   'cv11' and 'ss01', which give the single-storey 'a' and the straight 'l'
+   *   this face was drawn with - without them the digits and the lowercase l
+   *   are hard to tell apart in an admission number.
+   */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss01';
+  /* Tabular figures everywhere by default: a column of money or attendance
+     percentages must line up, and proportional digits make 1 narrower than 8
+     so the decimal points wander. */
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The page scrollbar, where one appears inside the content.
+ *
+ * Thin and in the product's own greys rather than the operating system's,
+ * which on Windows is a 17px light-grey channel that frames every screen and
+ * is most of why this looked like software from 2005.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ais-color-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--ais-color-border-strong);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--ais-color-text-faint);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 /* ------------------------------------------------------------------ shell */
@@ -65,13 +121,31 @@ body {
      can scroll instead of pushing the rail off screen.
   */
   grid-template-columns: auto minmax(0, 1fr);
-  min-height: 100vh;
+  /*
+   * The shell is exactly the viewport and never scrolls itself.
+   *
+   * It was `min-height`, so the document grew with the content and the page
+   * scrolled behind a sticky rail. That gave two scrollbars whenever the rail
+   * was also full - the document's and the rail's - and on a short laptop the
+   * rail's appeared the moment a thirteenth nav item was added. One scroller,
+   * on the content, is what every console of this shape does.
+   *
+   * dvh rather than vh: on a phone, vh is the tallest the viewport ever gets,
+   * so the last row sits under the browser's own chrome until you scroll.
+   */
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .shell-body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* The only scroller. `min-height: 0` because a flex child will not shrink
+     below its content without it, and the overflow would move back up to the
+     grid. */
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .shell-main {
@@ -116,16 +190,38 @@ body {
   flex-direction: column;
   gap: var(--ais-space-section);
   padding: var(--ais-space-loose) var(--ais-space-base);
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  /* No longer sticky: the shell no longer scrolls, so there is nothing for
+     the rail to stick to. It simply is the full height. */
+  height: 100dvh;
   overflow-y: auto;
+  /*
+   * A thin, quiet scrollbar for the rail.
+   *
+   * Thirteen sections fit on a laptop and will not on a netbook, and the
+   * default scrollbar on a dark surface is a bright grey slab that reads as
+   * damage. This is the one place the rail may scroll and it should barely be
+   * visible when it does.
+   */
+  scrollbar-width: thin;
+  scrollbar-color: var(--ais-color-border-on-ink) transparent;
   /* The width is animated by Framer between the two layout tokens. This is
      the value before any script runs and the value a reduced-motion reader
      stays at, so it is the expanded one. */
   width: var(--ais-layout-nav-rail);
   /* Nothing here may be squeezed by the grid: the rail is the fixed side. */
   flex: none;
+  /*
+   * The rail sits above the content, and says so.
+   *
+   * Cast to the right only - `4px 0` with no vertical offset - because the
+   * rail runs the full height and a shadow that spread upward and downward
+   * would bleed past the top and bottom edges of the viewport. The z-index is
+   * what lets it fall ON the content rather than under it; without it the
+   * content's own cards paint over the shadow and the edge goes flat again.
+   */
+  position: relative;
+  z-index: 2;
+  box-shadow: 4px 0 24px rgb(15 18 24 / 6%);
   /* Labels are removed from the document rather than clipped, but during the
      16ms they are leaving they must not push the rail wider than it is. */
   overflow-x: hidden;
@@ -498,6 +594,16 @@ body {
   position: sticky;
   top: 0;
   z-index: 1;
+  /*
+   * The header floats over the content that scrolls under it.
+   *
+   * Downward only, for the same reason the rail's is rightward only: it spans
+   * the full width, so a shadow with spread on every side shows at the edges.
+   * Softer than the rail's, because this bar is 1px from the content and the
+   * rail is a different surface entirely - a heavy shadow here would read as a
+   * gap rather than as a layer.
+   */
+  box-shadow: 0 2px 16px rgb(15 18 24 / 5%);
 }
 
 .header-context {
@@ -637,4 +743,35 @@ body {
 .profile-item[data-highlighted] {
   background: var(--ais-color-surface-ink);
   color: var(--ais-color-text-on-ink);
+}
+
+/* ------------------------------------------------ the header's two pickers */
+
+/*
+ * The campus and the term, each behind the icon for what it narrows.
+ *
+ * The icon sits inside the control rather than beside it: beside it, the two
+ * pickers drift apart as the labels change length and the header stops
+ * reading as one row of chips.
+ */
+.header-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-picker-icon {
+  position: absolute;
+  left: 12px;
+  width: 15px;
+  height: 15px;
+  color: var(--ais-color-text-muted);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Room for the icon, and the pill shape the rest of the chrome now uses. */
+.header-picker .select-trigger {
+  padding-left: 33px;
+  border-radius: var(--ais-radius-pill);
 }

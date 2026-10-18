@@ -6,8 +6,17 @@
     <title>AI School</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      800 matters, and was missing.
+
+      The design system sets page titles and every KPI number at weight 800
+      with -0.5px tracking. Only 400-700 was requested, so the browser
+      synthesised the extra weight by smearing the 700 outlines - which is why
+      the headings looked soft without it being obvious why. A synthesised
+      weight is never as good as a drawn one.
+    -->
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <!--
@@ -27,6 +36,11 @@
       try {
         var t = localStorage.getItem('ais.theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        // The school's accent, for the same reason and in the same breath.
+        var a = localStorage.getItem('ais.accent');
+        if (a && a !== 'indigo' && /^[a-z]+$/.test(a)) {
+          document.documentElement.setAttribute('data-accent', a);
+        }
       } catch (e) {
         /* Private windows throw on access. A default theme is a fine outcome. */
       }

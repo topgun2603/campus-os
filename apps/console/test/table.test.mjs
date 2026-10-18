@@ -117,7 +117,10 @@ test('the ends of the range are dead ends, not wrapping ones', async () => {
   const first = render({
     pager: { kind: 'pages', page: 1, pageSize: 10, total: 23, onPage: () => {} },
   });
-  assert.match(first, /‹ Previous<\/button>/);
+  // The steppers are arrows with their names in aria-label since the pager
+  // gained numbered pages: the word "Previous" beside "1 2 3 … 16" is the
+  // widest thing in the row and says least.
+  assert.match(first, /aria-label="Previous page"/);
   assert.equal((first.match(/disabled=""/g) ?? []).length, 1);
 
   const last = render({

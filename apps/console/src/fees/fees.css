@@ -1,113 +1,13 @@
 /*
- * Fee structure.
+ * The fee grid.
  *
- * A list of plans beside the grid that prices one. Two columns on a
- * desk, stacked on a phone - a bursar checks a structure on a laptop
- * and a head approves one from a car.
+ * Heads down, instalments across - the shape a fee structure has on
+ * paper. Everything around it (the list, the figures, the tabs) is
+ * Tailwind over the shadcn layer; the grid keeps its own stylesheet
+ * because a numeric matrix with a frozen first column and totals in
+ * two directions is one layout, and expressing it as forty utility
+ * classes per cell would hide that.
  */
-
-.fees {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ais-space-section);
-}
-
-.fees-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ais-space-tight);
-}
-
-.fees-lead {
-  margin: 0;
-  color: var(--ais-color-text-muted);
-  max-width: 62ch;
-}
-
-.fees-body {
-  display: grid;
-  /* The list is a fixed column and the grid takes what is left: the
-     grid grows with a school's instalments, and a list of plan names
-     does not. */
-  grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
-  gap: var(--ais-space-loose);
-  align-items: start;
-}
-
-.fees-panel-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--ais-space-base);
-  margin-bottom: var(--ais-space-base);
-}
-
-.fees-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ais-space-tight);
-}
-
-.fees-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ais-space-base);
-  padding: var(--ais-space-base);
-  border: 1px solid var(--ais-color-border-hairline);
-  border-radius: var(--ais-radius-card);
-  background: var(--ais-color-surface-card);
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-  font: inherit;
-}
-
-.fees-item:hover {
-  border-color: var(--ais-color-border-strong);
-}
-
-/* The chosen plan, marked on the edge rather than by a fill: the grid
-   beside it is already the loud half of the screen. */
-.fees-item--on {
-  border-color: var(--ais-color-accent-indigo);
-  box-shadow: inset 3px 0 0 0 var(--ais-color-accent-indigo);
-}
-
-.fees-item-name {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.fees-item-sub {
-  color: var(--ais-color-text-faint);
-}
-
-.fees-item-right {
-  display: flex;
-  align-items: center;
-  gap: var(--ais-space-base);
-  flex-shrink: 0;
-}
-
-.fees-item-total {
-  font-variant-numeric: tabular-nums;
-}
-
-.fees-detail {
-  min-width: 0;
-}
-
-.fees-hint {
-  margin: var(--ais-space-base) 0 0;
-  color: var(--ais-color-text-faint);
-}
 
 .fees-grid-wrap {
   display: flex;

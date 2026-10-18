@@ -745,3 +745,143 @@ test('the detail carries studentId at every stage, null until it is enrolled', a
   const enrolled = await get(`admissions/${id.accepted}`, 'registrar');
   assert.equal(enrolled.body.studentId, id.student);
 });
+
+// ------------------------------------------------ the join, read from admissions
+//
+// The admissions half of S2-API-11. It waited on S2-API-10, because the join
+// sits beside studentId and only enrolling writes studentId. These run last:
+// the second renames the enrolled child, and nothing after it should see that.
+
+test('the enrolled application says what the child is on the roll as', async () => {
+  /*
+   * The number was typed into the enrolment form on this screen, and
+   * until now it vanished the moment it was used - the application kept
+   * a uuid, which nobody can read out to a parent or search the roster
+   * for.
+   */
+  const { body } = await get(`admissions/${id.accepted}`, 'registrar');
+  assert.equal(body.admissionNo, 'ADM-ENROL-1');
+  assert.ok(body.studentId);
+  assert.ok(body.studentName, 'and who it is, so the link has a name on it');
+});
+
+test('the name comes from the roster, not from a copy taken at enrolment', async () => {
+  /*
+   * Joined rather than copied onto the application. A school correcting
+   * a spelling on the roll a week later should not leave admissions
+   * quoting the wrong name forever - and a copy is exactly how that
+   * happens.
+   */
+  const { body: before } = await get(`admissions/${id.accepted}`, 'registrar');
+  await owner.query('UPDATE student SET full_name = $2 WHERE id = $1', [
+    before.studentId,
+    'Corrected Spelling',
+  ]);
+
+  const { body: after } = await get(`admissions/${id.accepted}`, 'registrar');
+  assert.equal(after.studentName, 'Corrected Spelling');
+  assert.notEqual(after.studentName, before.studentName);
+  // The application's own record of the name it was given is untouched.
+  assert.equal(after.fullName, before.fullName);
+});
+
+test('an application nobody has enrolled carries no number and no name', async () => {
+  const { body } = await get(`admissions/${id.enquiry}`, 'registrar');
+  assert.equal(body.studentId, null);
+  assert.equal(body.admissionNo, null);
+  assert.equal(body.studentName, null);
+});
+
+// ------------------------------------------------- the office's own door
+
+test('the office enters an application, audited under the person who typed it', async () => {
+  const { status, body } = await post('admissions', 'registrar', {
+    branchId: id.branch,
+    fullName: 'Counter Child',
+    seekingClassId: id.class,
+    guardianName: 'Kavya Iyer',
+    guardianPhone: '+919811100000',
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.stage, 'enquiry');
+  // The same series the public form draws from, not a second one.
+  assert.match(body.reference, /^ADM-\d{4}-\d{4}$/);
+
+  const written = await owner.query(
+    'SELECT source, stage FROM admission_application WHERE id = $1',
+    [body.id],
+  );
+  // Typed at a counter, so a walk-in unless somebody says otherwise.
+  assert.equal(written.rows[0].source, 'walk_in');
+
+  const audited = await owner.query(
+    "SELECT actor_label FROM audit_event WHERE action = 'admission.created' AND entity_id = $1",
+    [body.id],
+  );
+  assert.equal(audited.rows.length, 1);
+  assert.notEqual(audited.rows[0].actor_label, 'Public enquiry form');
+});
+
+test('a form that came in the post may be entered as applied', async () => {
+  const { status, body } = await post('admissions', 'registrar', {
+    branchId: id.branch,
+    fullName: 'Posted Form',
+    guardianName: 'Ravi Menon',
+    guardianPhone: '+919811100001',
+    stage: 'applied',
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.stage, 'applied');
+});
+
+test('the office cannot create somebody straight into an offer', async () => {
+  // Past 'applied' is a decision, and decisions go through the stage
+  // endpoint where they are recorded with who made them and why.
+  const { status } = await post('admissions', 'registrar', {
+    branchId: id.branch,
+    fullName: 'Shortcut Child',
+    guardianName: 'Ravi Menon',
+    guardianPhone: '+919811100002',
+    stage: 'offered',
+  });
+  assert.equal(status, 400);
+  const written = await owner.query(
+    "SELECT count(*)::int AS n FROM admission_application WHERE full_name = 'Shortcut Child'",
+  );
+  assert.equal(written.rows[0].n, 0);
+});
+
+test('entering an application is a write, so a reader cannot', async () => {
+  const { status } = await post('admissions', 'reader', {
+    branchId: id.branch,
+    fullName: 'Read Only Child',
+    guardianName: 'Ravi Menon',
+    guardianPhone: '+919811100003',
+  });
+  assert.equal(status, 403);
+});
+
+test('another school’s campus is not somewhere this office can file an application', async () => {
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('third-adm-school', 'Third School') RETURNING id",
+  );
+  const theirBranch = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [other.rows[0].id],
+  );
+
+  const { status } = await post('admissions', 'registrar', {
+    branchId: theirBranch.rows[0].id,
+    fullName: 'Wrong School Child',
+    guardianName: 'Ravi Menon',
+    guardianPhone: '+919811100004',
+  });
+  assert.equal(status, 422);
+
+  // Nothing written in either school, and nothing audited for a write that
+  // never happened.
+  const written = await owner.query(
+    "SELECT count(*)::int AS n FROM admission_application WHERE full_name = 'Wrong School Child'",
+  );
+  assert.equal(written.rows[0].n, 0);
+});

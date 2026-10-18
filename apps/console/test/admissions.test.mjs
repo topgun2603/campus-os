@@ -99,7 +99,7 @@ test('the strip is the server’s stages, in the server’s order, with its word
       { stage: 'applied', label: 'Applied', count: 24, ordinal: 20 },
     ],
   });
-  const order = [...html.matchAll(/data-part="stage-label"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  const order = [...html.matchAll(/adm-chip-label[^>]*>([^<]+)</g)].map((m) => m[1]);
   assert.deepEqual(order, ['Every stage', 'Enquiry', 'Applied', 'Offered']);
 });
 
@@ -108,7 +108,7 @@ test('an empty stage is still a stage', () => {
   // vanishes when it empties makes the pipeline change shape week to week.
   const html = strip();
   assert.match(html, /Waitlisted/);
-  assert.match(html, /data-part="stage-count"[^>]*>0</);
+  assert.match(html, /adm-chip-count[^>]*>0</);
 });
 
 test('the chosen stage is said in a property, not only in a colour', () => {
@@ -119,13 +119,13 @@ test('the chosen stage is said in a property, not only in a colour', () => {
 
 test('the marker travels rather than each chip growing a border', () => {
   // The console's vocabulary wherever one choice of several moves.
-  assert.match(strip('applied'), /data-part="stage-marker"/);
-  assert.equal((strip('applied').match(/data-part="stage-marker"/g) ?? []).length, 1);
+  assert.match(strip('applied'), /adm-chip-marker/);
+  assert.equal((strip('applied').match(/adm-chip-marker/g) ?? []).length, 1);
 });
 
 test('every stage is a chip too, and it carries the whole funnel', () => {
   assert.match(strip(), /Every stage/);
-  assert.match(strip(), /data-part="stage-count"[^>]*>87</);
+  assert.match(strip(), /adm-chip-count[^>]*>87</);
 });
 
 // -------------------------------------------------------------- the moves
@@ -148,12 +148,9 @@ test('one button is primary, and it is the natural next step', () => {
   // Three filled buttons side by side would weigh rejecting a child the
   // same as advancing them, which is not a thing a screen is neutral about.
   const html = panel({ kind: 'idle' });
-  // `bg-primary` is the design system's one filled button, and the
-  // destructive variant is deliberately not a filled red - the word does the
-  // warning and the colour only tints.
-  assert.equal((html.match(/\bbg-primary\b/g) ?? []).length, 1);
-  assert.match(html, /bg-primary[^]*?Assessment/);
-  assert.match(html, /border-destructive[^]*?Rejected/);
+  assert.equal((html.match(/btn--primary/g) ?? []).length, 1);
+  assert.match(html, /btn--primary[^]*?Assessment/);
+  assert.match(html, /btn--destructive[^]*?Rejected/);
 });
 
 test('a terminal stage says so rather than drawing an empty row of buttons', () => {
@@ -225,6 +222,20 @@ test('three refusals, three sentences', () => {
   assert.match(refusalWords(422, MOVES[0], t), /needs a reason/);
   assert.match(refusalWords(403, MOVES[0], t), /not move anybody along/);
   assert.match(refusalWords(500, MOVES[0], t), /did not reach the server/);
+});
+
+test('when the server says why, the screen does not guess', () => {
+  /*
+   * 422 used to mean exactly one thing to this screen: "you have to say
+   * why". It does not. Enrolment is also refused with 422, because an
+   * application can only be enrolled alongside the student record it
+   * creates - and somebody who had written a reason was then told to
+   * write a reason, by a screen arguing with what they had just typed.
+   */
+  const said = 'An application can only be enrolled together with the student record it creates.';
+  assert.equal(refusalWords(422, MOVES[0], t, said), said);
+  // With nothing said, the old sentences stand.
+  assert.match(refusalWords(422, MOVES[0], t, ''), /needs a reason/);
 });
 
 // ----------------------------------------------------------- the timeline

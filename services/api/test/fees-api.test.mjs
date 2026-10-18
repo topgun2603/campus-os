@@ -94,6 +94,7 @@ const call = async (method, path, who, payload) => {
 };
 const get = (p, w) => call('GET', p, w);
 const post = (p, w, b) => call('POST', p, w, b);
+const put = (p, w, b) => call('PUT', p, w, b);
 
 async function buildSchool() {
   const t = await owner.query(
@@ -327,6 +328,255 @@ test('it can be reopened if nothing has been billed, and the trail says so', asy
   assert.equal(rows[0].action, 'fee.structure_draft');
   assert.equal(rows[0].before.status, 'active');
   assert.equal(rows[0].after.status, 'draft');
+});
+
+// ----------------------------------------------------------- duplicate
+
+test('a structure copies onto another class, as a draft', async () => {
+  /*
+   * How a school prices ten classes without typing ten grids. The
+   * copy is a draft whatever the original was, because a duplicate
+   * nobody has looked at is not a price anybody agreed to.
+   */
+  const other = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Class 7', 7) RETURNING id`,
+    [id.tenant, id.branch],
+  );
+  id.class7 = other.rows[0].id;
+
+  // Price the original first so there is something to copy.
+  await post(`fees/structures/${id.structure}/lines`, 'clerk', {
+    lines: [
+      { feeHeadId: id.tuition, instalmentNo: 1, amountPaise: 1600000 },
+      { feeHeadId: id.tuition, instalmentNo: 2, amountPaise: 1600000 },
+      { feeHeadId: id.exam, instalmentNo: 1, amountPaise: 250000 },
+    ],
+  });
+
+  const { status, body } = await post(`fees/structures/${id.structure}/duplicate`, 'clerk', {
+    classId: id.class7,
+    name: 'Class 7 - standard',
+  });
+
+  assert.equal(status, 201);
+  assert.equal(body.status, 'draft');
+  assert.equal(body.className, 'Class 7');
+  assert.equal(body.lines.length, 3);
+  assert.equal(body.totalPaise, 3450000, 'the same money as the original');
+  id.copy = body.id;
+});
+
+test('and can add a percentage on the way, rounded to the rupee', async () => {
+  /*
+   * Grade 2 is Grade 1 plus a bit. Rounding to the rupee because a
+   * fee with paise in it is a fee somebody has to explain - 16,000
+   * plus five per cent is 16,800, not 16,800.00.
+   */
+  const other = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Class 8', 8) RETURNING id`,
+    [id.tenant, id.branch],
+  );
+
+  const { body } = await post(`fees/structures/${id.structure}/duplicate`, 'clerk', {
+    classId: other.rows[0].id,
+    name: 'Class 8 - standard',
+    upliftPercent: 5,
+  });
+
+  const tuition = body.lines.filter((l) => l.head === 'tuition');
+  assert.equal(tuition[0].amountPaise, 1680000, '16,000 + 5% = 16,800');
+  assert.ok(body.lines.every((l) => l.amountPaise % 100 === 0), 'no paise anywhere');
+});
+
+test('a copy onto a class that already has one of that name is refused', async () => {
+  const { status, body } = await post(`fees/structures/${id.structure}/duplicate`, 'clerk', {
+    classId: id.class7,
+    name: 'Class 7 - standard',
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /own name/);
+});
+
+// -------------------------------------------------------------- delete
+
+test('a draft can be deleted outright', async () => {
+  // Nothing has been billed from it, so nothing becomes unexplainable.
+  assert.equal((await call('DELETE', `fees/structures/${id.copy}`, 'clerk')).status, 204);
+  assert.equal((await get(`fees/structures/${id.copy}`, 'clerk')).status, 404);
+});
+
+test('but one in force is archived instead, and says so', async () => {
+  await post(`fees/structures/${id.structure}/status`, 'head', { status: 'active' });
+  const { status, body } = await call('DELETE', `fees/structures/${id.structure}`, 'clerk');
+  assert.equal(status, 409);
+  assert.match(body.message, /archived rather than deleted/);
+  await post(`fees/structures/${id.structure}/status`, 'head', { status: 'draft' });
+});
+
+// ------------------------------------------- discounts and scholarships
+
+test('a school offers a discount, by percentage or by amount', async () => {
+  const percent = await post('fees/schemes', 'clerk', {
+    name: 'Sibling discount',
+    kind: 'sibling',
+    percent: 10,
+    description: 'Second and subsequent children.',
+  });
+  assert.equal(percent.status, 201);
+
+  const { status, body } = await post('fees/schemes', 'clerk', {
+    name: 'Staff ward',
+    kind: 'staff_ward',
+    amountPaise: 400000,
+  });
+  assert.equal(status, 201);
+
+  const sibling = body.find((s) => s.name === 'Sibling discount');
+  const staff = body.find((s) => s.name === 'Staff ward');
+  // One string the screen prints without deciding which column is real.
+  assert.equal(sibling.value, '10%');
+  assert.equal(staff.value, '₹4,000');
+  assert.equal(sibling.granted, 0);
+  id.sibling = sibling.id;
+});
+
+test('never both and never neither, said in a sentence', async () => {
+  const both = await post('fees/schemes', 'clerk', {
+    name: 'Both',
+    kind: 'x',
+    percent: 10,
+    amountPaise: 400000,
+  });
+  assert.equal(both.status, 409);
+  assert.match(both.body.message, /not both/);
+
+  const neither = await post('fees/schemes', 'clerk', { name: 'Neither', kind: 'x' });
+  assert.equal(neither.status, 409);
+  assert.match(neither.body.message, /take something off/);
+});
+
+test('two of one name is two answers to one question', async () => {
+  const { status, body } = await post('fees/schemes', 'clerk', {
+    name: 'Sibling discount',
+    kind: 'sibling',
+    percent: 15,
+  });
+  assert.equal(status, 409);
+  assert.match(body.message, /already a scheme called/);
+});
+
+test('retiring one stops it being offered and keeps it readable', async () => {
+  const { status, body } = await put(`fees/schemes/${id.sibling}`, 'clerk', {
+    name: 'Sibling discount',
+    kind: 'sibling',
+    percent: 10,
+    active: false,
+  });
+  assert.equal(status, 200);
+  const sibling = body.find((s) => s.id === id.sibling);
+  assert.equal(sibling.active, false);
+  assert.equal(sibling.name, 'Sibling discount');
+});
+
+test('one nobody has been given can be deleted', async () => {
+  const { body } = await call('DELETE', `fees/schemes/${id.sibling}`, 'clerk');
+  assert.ok(!body.some((s) => s.id === id.sibling));
+});
+
+test('reading the schemes needs only read, changing them needs write', async () => {
+  assert.equal((await get('fees/schemes', 'clerk')).status, 200);
+  assert.equal((await get('fees/schemes', null)).status, 401);
+});
+
+// --------------------------------------------- what the screen needs
+
+test('the list says what each structure charges FOR, not only how much', async () => {
+  /*
+   * The screen's own row: a class, a total, and the heads that make it
+   * up. Without this the console would fetch each structure to draw one
+   * table, which is fifteen requests for one screen.
+   */
+  const { body } = await get('fees/structures', 'clerk');
+  const priced = body.find((s) => s.id === id.structure);
+  assert.deepEqual(priced.heads, ['Tuition', 'Board examination fee'], 'in the school\u2019s own order');
+
+  // A structure nobody has priced has no heads, and an empty array is
+  // the honest answer rather than a null the screen has to guard.
+  const bare = await post('fees/structures', 'clerk', {
+    branchId: id.branch,
+    academicYear: '2026-27',
+    name: 'Nothing priced',
+  });
+  const again = await get('fees/structures', 'clerk');
+  assert.deepEqual(again.body.find((s) => s.id === bare.body.id).heads, []);
+  await call('DELETE', `fees/structures/${bare.body.id}`, 'clerk');
+});
+
+test('the classes a structure can be written for come from fees, not students', async () => {
+  /*
+   * A bursar prices Class 6 without being allowed to read one child in
+   * it. `GET /v1/classes` is behind `student_records` and narrowed to
+   * the classes holding a child the caller can see, which for this
+   * clerk is none of them - so pricing has its own list.
+   */
+  const { status, body } = await get('fees/classes', 'clerk');
+  assert.equal(status, 200);
+
+  const six = body.find((c) => c.id === id.class);
+  assert.equal(six.name, 'Class 6');
+  assert.equal(six.branchName, 'Main');
+  assert.equal(six.academicYear, '2026-27');
+  assert.equal(six.priced, true, 'Class 6 has a structure, so a picker should say so');
+
+  // And the student list refuses the same person, which is the whole
+  // reason this endpoint exists.
+  assert.equal((await get('classes', 'clerk')).status, 403);
+});
+
+test('a class with no structure is offered, and one with no permission is not', async () => {
+  const free = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Class 11', 11) RETURNING id`,
+    [id.tenant, id.branch],
+  );
+  const { body } = await get('fees/classes', 'clerk');
+  assert.equal(body.find((c) => c.id === free.rows[0].id).priced, false);
+
+  assert.equal((await get('fees/classes', null)).status, 401);
+});
+
+test('the list is in the school’s order, not the alphabet', async () => {
+  /*
+   * Class 10 sorts before Class 2, and no school lists them that way -
+   * which is the whole reason `class` carries an ordinal. Found by
+   * running the screen against a real register: Class 1, 10, 11, 12, 2.
+   */
+  const rows = [];
+  for (const [name, ordinal] of [['Class 2', 2], ['Class 10', 10]]) {
+    const c = await owner.query(
+      `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+       VALUES ($1, $2, '2027-28', $3, $4) RETURNING id`,
+      [id.tenant, id.branch, name, ordinal],
+    );
+    const made = await post('fees/structures', 'clerk', {
+      branchId: id.branch,
+      academicYear: '2027-28',
+      name: `${name} plan`,
+      classId: c.rows[0].id,
+    });
+    rows.push(made.body.id);
+  }
+
+  const { body } = await get('fees/structures?academicYear=2027-28', 'clerk');
+  assert.deepEqual(
+    body.map((s) => s.className),
+    ['Class 2', 'Class 10'],
+    'the ordinal decides, so 2 comes before 10',
+  );
+
+  for (const structureId of rows) await call('DELETE', `fees/structures/${structureId}`, 'clerk');
 });
 
 // ---------------------------------------------------------- permission

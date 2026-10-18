@@ -1,8 +1,9 @@
-import { Outlet, createRootRoute, createRoute, useParams } from '@tanstack/react-router';
+﻿import { Outlet, createRootRoute, createRoute, useParams } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
+import { CameFrom } from '../students/CameFrom.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
@@ -19,6 +20,10 @@ import { DashboardScreen } from '../dash/DashboardScreen.js';
 import { AttendanceScreen } from '../attendance/AttendanceScreen.js';
 import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
+import { SettingsScreen } from '../settings/SettingsScreen.js';
+import { apiSettingsSource } from '../settings/settings.source.js';
+import { AcademicScreen } from '../settings/AcademicScreen.js';
+import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
@@ -56,8 +61,14 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
   '/transport': { title: 'Transport', item: 'S4-WEB-03' },
 };
 
-/** Every path the rail can reach, so a link that goes nowhere is a test failure. */
-export const NAV_PATHS: readonly string[] = NAV.flatMap((g) => g.items.map((i) => i.to));
+/**
+ * Every path the rail can reach, so a link that goes nowhere is a test failure.
+ *
+ * Re-exported rather than recomputed: the rail derives its exact-match rule
+ * from the same list, and two copies of it would eventually disagree about
+ * which paths exist.
+ */
+export { NAV_PATHS } from '../shell/nav.js';
 
 /** The module each path reads, from the same table the rail is built from. */
 const MODULE_OF: Record<string, string> = Object.fromEntries(
@@ -157,9 +168,24 @@ function NotFound() {
 // there is a token now, so there is nothing left for it to stand in for.
 const source = apiStudentSource(api);
 
+/*
+ * Both of these take a search parameter now, and that is the whole of
+ * S2-WEB-15 on the router's side.
+ *
+ * A link between two screens is only a link if the destination can be
+ * arrived at. Until now neither screen read the URL at all, so "open this
+ * child on the roster" had nowhere to point and the admissions record could
+ * only ever print the number for somebody to retype into a search box.
+ *
+ * `validateSearch` rather than reading location.search by hand: TanStack
+ * gives the parameter a type, keeps it through navigation, and drops a
+ * malformed one instead of handing a screen a value it never expected.
+ */
 const studentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/students',
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search['q'] === 'string' && search['q'] !== '' ? { q: search['q'] } : {},
   component: () => (
     <Gated path="/students">
       <StudentsScreen source={source} />
@@ -186,6 +212,17 @@ function StudentProfile() {
   return (
     <div className="notbuilt">
       <h1 className="ais-type-page-title">Student profile</h1>
+
+      {/*
+        One real thing on a page that is otherwise an apology.
+
+        Where this child came from is the other end of the link an enrolled
+        application points with, and this is where that link lands. It draws
+        nothing for a child who never applied, so the page is unchanged for
+        the roll a school arrived with.
+      */}
+      <CameFrom source={source} studentId={studentId} />
+
       <p className="ais-type-body">
         The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}
         <code className="notbuilt-item">S4-WEB-01</code>, and it waits on the risk model in{' '}
@@ -223,6 +260,10 @@ const admissions = apiAdmissionsSource(api);
 const admissionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admissions',
+  validateSearch: (search: Record<string, unknown>): { application?: string } =>
+    typeof search['application'] === 'string' && search['application'] !== ''
+      ? { application: search['application'] }
+      : {},
   component: () => (
     <Gated path="/admissions">
       <AdmissionsScreen source={admissions} />
@@ -301,6 +342,36 @@ const rolesRoute = createRoute({
     // apart two halves of the same question.
     <Gated path="/governance">
       <PermissionDesigner />
+    </Gated>
+  ),
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: () => (
+    <Gated path="/settings">
+      <SettingsScreen source={apiSettingsSource(api)} />
+    </Gated>
+  ),
+});
+
+/**
+ * Academic settings: a route of its own, not a tab.
+ *
+ * Gated on student_records rather than on roles_audit, which is what the rail
+ * says and what the API's GET says. Reading the shape of the school is open to
+ * everybody who works here; authoring it needs roles_audit at W, and the screen
+ * checks that for itself and draws read-only without it. Gating the route on
+ * the write would shut a class teacher out of a page they may perfectly well
+ * look at - and `Gated` is not the security boundary anyway, the API is.
+ */
+const academicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/academic',
+  component: () => (
+    <Gated path="/settings/academic">
+      <AcademicScreen source={apiAcademicSource(api)} />
     </Gated>
   ),
 });
@@ -400,5 +471,8 @@ export const routeTree = rootRoute.addChildren([
   rolesRoute,
   studentsRoute,
   studentRoute,
+  settingsRoute,
+  academicRoute,
   galleryRoute,
 ]);
+

@@ -229,6 +229,30 @@ export class ApplicantDetail extends Applicant {
   })
   studentId!: string | null;
 
+  /*
+   * The number and the name, not only the id.
+   *
+   * A uuid is not something a person can read out, check against a register,
+   * or search the roster for. The admission number is the one the school
+   * writes on everything and the one a parent quotes on the phone - and it was
+   * typed into the enrolment form on this very screen, then never shown again.
+   * Joined rather than copied onto the application, so renaming a child in the
+   * roster does not leave a stale name behind in admissions.
+   */
+  @ApiPropertyOptional({
+    example: 'ADM-2026-0042',
+    description: 'The number the child was admitted under. Null until this application is enrolled.',
+  })
+  admissionNo!: string | null;
+
+  @ApiPropertyOptional({
+    example: 'Aarav Khanna',
+    description:
+      'The child\u2019s name as the roster holds it now, which is not always the name on the ' +
+      'application \u2014 a school corrects a spelling after admitting somebody.',
+  })
+  studentName!: string | null;
+
   @ApiProperty({
     type: [TimelineEntry],
     description:
@@ -245,6 +269,93 @@ export class ApplicantDetail extends Applicant {
       'refuse.',
   })
   allowedNext!: AllowedMove[];
+}
+
+/**
+ * An application typed at the counter.
+ *
+ * Deliberately close to EnquiryIntake below, and deliberately not the same
+ * class. That one is filled in by a parent on the open internet and carries a
+ * tenant slug because nobody is signed in; this one is filled in by the office
+ * and takes its school from the session. Sharing a class would mean one of the
+ * two carrying a field that makes no sense for it.
+ */
+export class CreateApplication {
+  @ApiProperty({ format: 'uuid', description: 'The campus this child is applying to.' })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiProperty({ example: 'Aarav Sharma' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  fullName!: string;
+
+  @ApiPropertyOptional({ example: '2015-04-18', format: 'date' })
+  @IsOptional()
+  @IsISO8601()
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({
+    example: 'male',
+    description: 'From the school’s own gender list in Settings, not a fixed set.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  gender?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'The class being applied for.' })
+  @IsOptional()
+  @IsUUID()
+  seekingClassId?: string;
+
+  @ApiProperty({ example: 'Meera Sharma' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  guardianName!: string;
+
+  @ApiProperty({
+    example: '+919876500000',
+    description: 'E.164. Indian mobiles arrive written a dozen ways; one of them is stored.',
+  })
+  @IsString()
+  @Matches(/^\+[1-9][0-9]{7,14}$/, { message: 'guardianPhone must be in +91… form.' })
+  guardianPhone!: string;
+
+  @ApiPropertyOptional({ example: 'meera@example.com' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(160)
+  guardianEmail?: string;
+
+  @ApiPropertyOptional({
+    enum: ['walk_in', 'phone', 'website', 'referral', 'event'],
+    default: 'walk_in',
+    description: 'How the school heard from this family.',
+  })
+  @IsOptional()
+  @IsIn(['walk_in', 'phone', 'website', 'referral', 'event'])
+  source?: string;
+
+  @ApiPropertyOptional({
+    enum: ['enquiry', 'applied'],
+    default: 'enquiry',
+    description:
+      'Only the first two. A registrar typing up a form that came in the post has genuinely ' +
+      'received an application, so "applied" is honest — anything past that is a decision the ' +
+      'school has not made yet, and the stage endpoint is where decisions are made and recorded.',
+  })
+  @IsOptional()
+  @IsIn(['enquiry', 'applied'])
+  stage?: string;
+
+  @ApiPropertyOptional({ description: 'Anything the office wants on the record.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
 }
 
 /**

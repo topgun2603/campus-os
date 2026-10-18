@@ -38,7 +38,10 @@ test('every link in the nav rail resolves to a route', async () => {
   // The rail is the product's table of contents. A link in it that 404s is
   // worse than a missing section, because the reader concludes the software is
   // broken rather than unfinished.
-  assert.equal(NAV_PATHS.length, 12, 'every destination in the rail');
+  // Fourteen since Academic settings joined Governance: the classes, sections
+  // and subjects a school runs are a section of the product with an address of
+  // their own, not a tab inside Settings that nobody can link to.
+  assert.equal(NAV_PATHS.length, 14, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);
@@ -92,7 +95,32 @@ test('the gallery is reachable but is not a section of the product', async () =>
   assert.ok(!NAV_PATHS.includes('/gallery'));
 });
 
+test('academic settings has an address of its own', async () => {
+  /*
+   * It was a tab inside Settings first, which meant it had no address: the one
+   * screen somebody gets sent to ("add 11-C before Monday") was the one screen
+   * nobody could link to.
+   */
+  const html = await at('/settings/academic');
+  assert.match(html, /Academic/);
+  assert.match(html, /class="rail"/);
+  // And it is the academic screen rather than the lists, which share a prefix.
+  assert.ok(
+    !html.includes('The lists your school picks from'),
+    '/settings/academic must not render the lookup lists screen',
+  );
+});
+
 // ------------------------------------------------------- which one is current
+
+test('a path under /settings lights its own rail entry, not Settings', async () => {
+  // The hazard of nesting the path: a prefix match would light both, and a rail
+  // claiming the reader is in two sections at once is worse than one that is
+  // wrong, because there is nothing to correct it against.
+  const html = await at('/settings/academic');
+  assert.equal(currentHref(html), '/settings/academic');
+  assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
+});
 
 test('the rail marks the section the reader is actually on', async () => {
   // This is the half that was quietly broken. The rail read

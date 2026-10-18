@@ -11,6 +11,7 @@ import type {
   Applicant,
   ApplicantDetail,
   EnquiryAccepted,
+  CreateApplication,
   EnquiryIntake,
   EnrolApplicant,
   Pipeline,
@@ -160,14 +161,25 @@ export class AdmissionsService {
 
   async get(tenantId: string, id: string): Promise<ApplicantDetail> {
     return this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<ApplicantRow & { student_id: string | null }>(
+      const { rows } = await client.query<
+        ApplicantRow & {
+          student_id: string | null;
+          admission_no: string | null;
+          student_name: string | null;
+        }
+      >(
         `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
                 a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at,
                 -- The student this became, so the screen can link to them rather
                 -- than leaving somebody to find the name in the roster.
-                a.student_id
+                a.student_id,
+                -- And what to call the link. A uuid is not something anybody
+                -- reads out; the admission number is what the school writes
+                -- on everything, and it was typed on this screen.
+                st.admission_no, st.full_name AS student_name
            FROM admission_application a
            LEFT JOIN class c ON c.id = a.seeking_class_id
+           LEFT JOIN student st ON st.id = a.student_id
           WHERE a.id = $1`,
         [id],
       );
@@ -228,6 +240,8 @@ export class AdmissionsService {
       return {
         ...toApplicant(row),
         studentId: row.student_id,
+        admissionNo: row.admission_no,
+        studentName: row.student_name,
         timeline: timeline.rows.map((t) => ({
           fromStage: t.from_stage,
           toStage: t.to_stage,
@@ -476,6 +490,96 @@ export class AdmissionsService {
         before: { stage: from },
         after: { stage: move.stage, reason: move.reason ?? null },
       });
+    });
+
+    return this.get(tenantId, id);
+  }
+
+  /**
+   * An application entered by the office.
+   *
+   * The public form beside this one exists for a parent filling it in from the
+   * school's website. It cannot serve a registrar: it is rate limited to five
+   * an hour by address, which is correct against the open internet and stops
+   * the office on its fifth entry of the morning. It is also unauthenticated,
+   * so nothing it writes can name who wrote it.
+   *
+   * So: same table, same reference series, different door. This one is signed
+   * in, permission-gated, records the actual person in the audit trail, and
+   * has no rate limit.
+   *
+   * `stage` is limited to the first two. A registrar typing up a form that
+   * arrived in the post has genuinely received an application, so 'applied' is
+   * honest; anything beyond that is a decision the school has not made yet,
+   * and the stage machine in `advance` is where decisions get made and
+   * recorded. Creating an applicant at 'offered' would be an offer nobody can
+   * point at.
+   */
+  async create(
+    tenantId: string,
+    userId: string,
+    actorLabel: string | undefined,
+    body: CreateApplication,
+  ): Promise<ApplicantDetail> {
+    const year = new Date().getUTCFullYear();
+
+    const id = await this.db.mutate(async (client, audit) => {
+      const { rows: counted } = await client.query<{ next: string }>(
+        // The same counting the public form does, so both doors draw from one
+        // series and a school sees ADM-2026-0001..n however it arrived.
+        `SELECT coalesce(max(substring(reference from '[0-9]+$')::int), 0) + 1 AS next
+           FROM admission_application
+          WHERE reference LIKE $1`,
+        [`ADM-${year}-%`],
+      );
+
+      const ref = reference(year, Number(counted[0]?.next ?? 1));
+      const stage = body.stage ?? 'enquiry';
+
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO admission_application
+           (tenant_id, branch_id, reference, full_name, date_of_birth, gender,
+            seeking_class_id, guardian_name, guardian_phone, guardian_email,
+            source, stage, notes)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         RETURNING id`,
+        [
+          body.branchId,
+          ref,
+          body.fullName,
+          body.dateOfBirth ?? null,
+          body.gender ?? null,
+          body.seekingClassId ?? null,
+          body.guardianName,
+          body.guardianPhone,
+          body.guardianEmail ?? null,
+          // Where it came from, and 'walk_in' is the honest default for
+          // something typed at a counter.
+          body.source ?? 'walk_in',
+          stage,
+          body.notes ?? null,
+        ],
+      ).catch((error: unknown) => {
+        if ((error as { code?: string }).code === '23503') {
+          throw new UnprocessableEntityException(
+            'That campus or class does not exist at this school.',
+          );
+        }
+        throw error;
+      });
+
+      const created = rows[0];
+      if (!created) throw new ConflictException('The application could not be created.');
+
+      audit({
+        action: 'admission.created',
+        entityType: 'admission_application',
+        entityId: created.id,
+        after: { reference: ref, stage, fullName: body.fullName, source: body.source ?? 'walk_in' },
+        summary: `${body.fullName} entered at ${stage} by ${actorLabel ?? 'the office'}`,
+      });
+
+      return created.id;
     });
 
     return this.get(tenantId, id);

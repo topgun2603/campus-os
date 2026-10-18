@@ -5,6 +5,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
+import { AccentProvider } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
 import { SignInScreen } from './auth/SignInScreen.js';
 import { couldResume, ensureSession, signOut } from './auth/session.js';
@@ -31,11 +32,14 @@ import './theme.css';
 import './styles.css';
 import './components/components.css';
 import './gallery.css';
+import './students/students.css';
 import './app/routes.css';
+import './dash/dash.css';
 import './approvals/queue.css';
 import './fees/fees.css';
 import './platform/ops.css';
 import './finance/finance.css';
+import './admissions/admissions.css';
 import './staff/hr.css';
 import './certificates/certificates.css';
 import './attendance/register.css';
@@ -203,8 +207,19 @@ createRoot(root).render(
         this provider owns changing it, not applying it the first time.
       */}
       <ThemeProvider>
-        <App />
+        {/*
+          The accent sits inside the theme, and outside App for the same
+          reason the theme does: it survives signing out. It is the school's
+          colour rather than the reader's, so a clerk signing out and a
+          teacher signing in should meet the same product.
+        */}
+        <AccentProvider>
+          <App />
+        </AccentProvider>
       </ThemeProvider>
     </MotionConfig>
   </StrictMode>,
 );
+
+
+

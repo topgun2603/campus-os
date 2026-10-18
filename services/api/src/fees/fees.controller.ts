@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -11,14 +22,19 @@ import {
 } from '@nestjs/swagger';
 import { RequirePermission } from '../authz/permission.decorator';
 import { FeesService } from './fees.service';
+import { FeeSchemesService } from './fees.extra';
 import {
+  ConcessionScheme,
   CreateFeeHead,
+  DuplicateStructure,
+  UpsertScheme,
   CreateFeeStructure,
   FeeHead,
   FeeStructure,
   FeeStructureDecision,
   FeeStructureDetail,
   FeeStructureQuery,
+  PriceableClass,
   SetLines,
 } from './fees.dto';
 
@@ -35,7 +51,10 @@ import {
 @ApiTags('fees')
 @Controller({ path: 'fees', version: '1' })
 export class FeesController {
-  constructor(private readonly fees: FeesService) {}
+  constructor(
+    private readonly fees: FeesService,
+    private readonly schemes: FeeSchemesService,
+  ) {}
 
   @Get('heads')
   @RequirePermission({ module: 'fee_structure', level: 'R' })
@@ -52,6 +71,23 @@ export class FeesController {
   @ApiOkResponse({ type: [FeeHead] })
   heads(): Promise<FeeHead[]> {
     return this.fees.heads();
+  }
+
+  @Get('classes')
+  @RequirePermission({ module: 'fee_structure', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listPriceableClasses',
+    summary: 'The classes a structure can be written for',
+    description:
+      'Not `GET /v1/classes`, which answers which classes hold a child the caller may ' +
+      'read and is behind `student_records` for that reason. A bursar may read no child ' +
+      'at all and still has to price Grade 6. `priced` says a structure already names ' +
+      'the class, so a picker can stop offering what would only come back a 409.',
+  })
+  @ApiOkResponse({ type: [PriceableClass] })
+  classes(): Promise<PriceableClass[]> {
+    return this.fees.classes();
   }
 
   @Post('heads')
@@ -152,5 +188,109 @@ export class FeesController {
     @Body() decision: FeeStructureDecision,
   ): Promise<FeeStructureDetail> {
     return this.fees.decide(id, decision);
+  }
+
+  @Post('structures/:id/duplicate')
+  @RequirePermission({ module: 'fee_structure', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'duplicateFeeStructure',
+    summary: 'Copy a structure onto another class',
+    description:
+      'How a school prices ten classes without typing ten grids. The copy is always a ' +
+      'draft, because a duplicate nobody has looked at is not a price anybody agreed to, ' +
+      'and `upliftPercent` adds a flat percentage to every amount - rounded to the rupee, ' +
+      'since a fee with paise in it is a fee somebody has to explain.',
+  })
+  @ApiCreatedResponse({ type: FeeStructureDetail })
+  @ApiConflictResponse({ description: 'That class already has a structure of this name.' })
+  duplicate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: DuplicateStructure,
+  ): Promise<FeeStructureDetail> {
+    return this.fees.duplicate(id, body);
+  }
+
+  @Delete('structures/:id')
+  @HttpCode(204)
+  @RequirePermission({ module: 'fee_structure', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'deleteFeeStructure',
+    summary: 'Delete a draft outright',
+    description:
+      'Only a draft: a draft has never been billed from, so nothing points at it and ' +
+      'nothing becomes unexplainable. Anything in force or archived is refused, because ' +
+      'invoices raised from it have to stay readable.',
+  })
+  @ApiConflictResponse({ description: 'Not a draft. Archive it instead.' })
+  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.fees.remove(id);
+  }
+
+  // ---------------------------------------- discounts and scholarships
+
+  @Get('schemes')
+  @RequirePermission({ module: 'fee_structure', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listConcessionSchemes',
+    summary: 'The discounts and scholarships this school offers',
+    description:
+      'The offer, not the grant: `invoice_concession` records a particular child being ' +
+      'given one. `granted` counts how many have been, which is the difference between ' +
+      'a scheme that can be deleted and one that can only be retired.',
+  })
+  @ApiOkResponse({ type: [ConcessionScheme] })
+  schemeList(): Promise<ConcessionScheme[]> {
+    return this.schemes.schemes();
+  }
+
+  @Post('schemes')
+  @RequirePermission({ module: 'fee_structure', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'addConcessionScheme',
+    summary: 'Offer a discount or a scholarship',
+    description: 'A percentage or an amount, never both and never neither.',
+  })
+  @ApiCreatedResponse({ type: [ConcessionScheme] })
+  @ApiConflictResponse({ description: 'That name is taken, or neither measure was given.' })
+  addScheme(@Body() body: UpsertScheme): Promise<ConcessionScheme[]> {
+    return this.schemes.addScheme(body);
+  }
+
+  @Put('schemes/:id')
+  @RequirePermission({ module: 'fee_structure', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'updateConcessionScheme',
+    summary: 'Change one, or retire it',
+    description:
+      'Retiring is `active: false`. It stops being offered and keeps explaining every ' +
+      'waiver already granted from it.',
+  })
+  @ApiOkResponse({ type: [ConcessionScheme] })
+  updateScheme(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpsertScheme,
+  ): Promise<ConcessionScheme[]> {
+    return this.schemes.updateScheme(id, body);
+  }
+
+  @Delete('schemes/:id')
+  @RequirePermission({ module: 'fee_structure', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'removeConcessionScheme',
+    summary: 'Delete one nobody has been given',
+    description:
+      'Refused once anybody has: those records point back at it, and "why was this child ' +
+      'given four thousand rupees" has to keep having an answer. Retire it instead.',
+  })
+  @ApiOkResponse({ type: [ConcessionScheme] })
+  @ApiConflictResponse({ description: 'It has been granted. Retire it instead.' })
+  removeScheme(@Param('id', ParseUUIDPipe) id: string): Promise<ConcessionScheme[]> {
+    return this.schemes.removeScheme(id);
   }
 }

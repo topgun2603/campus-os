@@ -21,6 +21,16 @@ export type ScreenStatus =
       onAction?: (() => void) | undefined;
       importPath?: string | undefined;
       onImport?: (() => void) | undefined;
+      /**
+       * A drawing, where empty is the first thing a school sees.
+       *
+       * Not on every empty state: most of them answer a filter that matched
+       * nothing, and a picture in front of an answer is decoration. It earns
+       * its place on the ones that greet somebody on their first morning.
+       */
+      art?: ReactNode;
+      /** One line under the buttons: what the school will need to hand. */
+      note?: string | undefined;
     }
   | {
       kind: 'error';
@@ -89,6 +99,8 @@ function body(status: ScreenStatus, skeleton: ReactNode, children: ReactNode): R
           onAction={status.onAction}
           importPath={status.importPath}
           onImport={status.onImport}
+          art={status.art}
+          note={status.note}
         />
       );
     case 'error':

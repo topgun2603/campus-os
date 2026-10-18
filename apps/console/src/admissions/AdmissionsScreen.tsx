@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Plus, Search, UserCheck, Users } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+// Aliased: the Detail panel below still uses the older Button, which has a
+// destructive prop and a primary variant this one deliberately does not.
+import { Button as UiButton, Input } from '../ui/index.js';
+import { GettingStarted, StageTile } from './AdmissionsParts.js';
+import { ApplicationForm } from './ApplicationForm.js';
+import { apiSettingsSource } from '../settings/settings.source.js';
+import { api } from '../auth/session.js';
 import { motion } from 'framer-motion';
-import { X } from 'lucide-react';
-import { DataTable, Screen, Skeleton, SkeletonTable } from '../components/index.js';
+import { Button, DataTable, Pill, Screen, Skeleton, SkeletonTable } from '../components/index.js';
 import type { Column, ScreenStatus } from '../components/index.js';
-import {
-  Badge,
-  Button,
-  CellStack,
-  Input,
-  SectionLabel,
-  Textarea,
-} from '../ui/index.js';
-import { cn } from '../lib/cn.js';
+import { arrivingWith } from '../lib/arriving.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
-import { AdmissionsError } from './admissions.source.js';
+import { AdmissionsError, AdmissionsWriteError } from './admissions.source.js';
+import { EnrolForm } from './EnrolForm.js';
 import type {
   AdmissionsSource,
   AllowedMove,
@@ -23,6 +24,7 @@ import type {
   ApplicantDetail,
   Pipeline,
   PipelinePage,
+  StageCount,
 } from './admissions.source.js';
 
 /**
@@ -53,19 +55,46 @@ export interface AdmissionsScreenProps {
   source: AdmissionsSource;
 }
 
+/**
+ * The school's own lists, for the form's dropdowns.
+ *
+ * At module level rather than per render: it holds no state, and a new object
+ * each render would restart the form's fetch on every keystroke in the search
+ * box above it.
+ */
+const lookups = apiSettingsSource(api);
+
 export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
-  const { user, branch } = useTenant();
+  const { user, branch, branches } = useTenant();
   const t = useStrings();
   const branchId = branch?.id;
 
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
+  /*
+   * The new-application form.
+   *
+   * creating is the dialog, saving is the request it is waiting on, and
+   * createError is what the server said when it refused. Three pieces
+   * rather than one union, because unlike the settings screen's delete there
+   * is only ever one thing being created.
+   */
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [stage, setStage] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [listed, setListed] = useState<PipelinePage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  /*
+   * `/admissions?application=<id>` opens straight onto that record.
+   *
+   * The link a student record points back with. Without it the reverse
+   * direction could only say the reference and leave somebody to search the
+   * pipeline for it, which is the manual step this item exists to remove.
+   */
+  const [selected, setSelected] = useState<string | null>(() => arrivingWith('application'));
 
   // Typing is not a request per keystroke: eight queries behind "Aarav"
   // and the answer to "Aara" on screen.
@@ -137,14 +166,17 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         id: 'name',
         header: t.admissions.colApplicant,
         cell: ({ row }) => (
-          <CellStack title={row.original.fullName} meta={row.original.reference} />
+          <span className="adm-who">
+            <span className="ais-type-row-title">{row.original.fullName}</span>
+            <span className="adm-ref ais-type-meta">{row.original.reference}</span>
+          </span>
         ),
       },
       {
         id: 'seeking',
         header: t.admissions.colSeeking,
         cell: ({ row }) => (
-          <span className="text-body">
+          <span className="ais-type-body">
             {row.original.seekingClass ?? t.admissions.noClassNamed}
           </span>
         ),
@@ -153,13 +185,11 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         id: 'guardian',
         header: t.admissions.colGuardian,
         cell: ({ row }) => (
-          <span className="flex flex-col gap-px">
-            <span className="text-body">{row.original.guardianName}</span>
+          <span className="adm-who">
+            <span className="ais-type-body">{row.original.guardianName}</span>
             {/* The number a family quotes on the telephone, set as the code
                 it is rather than as prose. */}
-            <span className="font-mono text-meta text-[var(--ais-color-text-faint)]">
-              {row.original.guardianPhone}
-            </span>
+            <span className="adm-phone ais-type-meta">{row.original.guardianPhone}</span>
           </span>
         ),
       },
@@ -167,7 +197,7 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
         id: 'stage',
         header: t.admissions.colStage,
         cell: ({ row }) => (
-          <Badge tone={stageTone(row.original.stage)}>{stageLabel(row.original.stage)}</Badge>
+          <Pill tone={stageTone(row.original.stage)}>{stageLabel(row.original.stage)}</Pill>
         ),
       },
     ],
@@ -176,50 +206,159 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
 
   const total = listed?.total ?? 0;
 
+  /*
+   * The classes the form can offer, from the academic structure.
+   *
+   * NOT from GET /v1/classes, which is what this used and why "Applying for"
+   * was empty at a school with fifteen classes. That endpoint inner-joins
+   * student to answer "which classes hold a child I may see" - correct for the
+   * roster's filter chips, where a chip opening onto nothing reads as a broken
+   * screen, and exactly wrong here. An admissions form asks which class a
+   * child wants to JOIN, and a class with nobody in it yet is precisely the
+   * one a new school is admitting into.
+   *
+   * Loaded here rather than in the form so opening and closing the dialog does
+   * not refetch them. A school with genuinely no classes still gets a form
+   * that does not ask: the field is optional, and an empty picker would be a
+   * question with no answers.
+   */
+  const [classOptions, setClassOptions] = useState<{ id: string; label: string }[]>([]);
+  /** Rooms a child can be put in once they enrol, as "Grade 6 A". */
+  const [sections, setSections] = useState<{ id: string; label: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void api
+      .GET('/v1/academic', {})
+      .then(({ data }) => {
+        if (!live || !data) return;
+        // A retired class is not one a child can be admitted into, or placed in.
+        const open = data.classes.filter((k) => k.active);
+        setClassOptions(open.map((k) => ({ id: k.id, label: k.name })));
+        setSections(
+          open.flatMap((k) =>
+            k.sections
+              .filter((s) => s.active)
+              .map((s) => ({ id: s.id, label: `${k.name} ${s.name}` })),
+          ),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
   return (
-    <div className="flex flex-col gap-[var(--ais-space-base)]">
-      <header className="flex flex-wrap items-start justify-between gap-[var(--ais-space-base)]">
-        <div>
-          <h1 className="m-0 text-page-title font-extrabold tracking-page-title">
+    <div className="adm">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="m-0 text-[25px] font-extrabold leading-tight tracking-[-0.6px]">
             {t.admissions.title}
           </h1>
-          <p className="mt-1 mb-0 text-body text-muted-foreground">
-            {pipeline ? t.admissions.inFunnel(pipeline.total) : t.admissions.loadingFunnel}
-          </p>
+          <p className="m-0 mt-1 text-[12.5px] text-muted-foreground">{t.admissions.lead}</p>
         </div>
-        <label className="min-w-65">
-          <span className="sr-only">{t.admissions.search}</span>
-          <Input
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.admissions.search}
-          />
-        </label>
+
+        <div className="flex items-center gap-3">
+          <label className="relative">
+            <span className="sr-only">{t.admissions.search}</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.admissions.search}
+              className="w-72 rounded-pill pl-9"
+            />
+          </label>
+          {/*
+            Offered to everyone and refused by the server, as everywhere else:
+            the console must not carry a copy of the permission matrix.
+          */}
+          <UiButton
+            onClick={() => {
+              setCreateError(null);
+              setCreating(true);
+            }}
+          >
+            <Plus />
+            {t.admissions.newApplication}
+          </UiButton>
+        </div>
       </header>
 
-      <StageStrip
-        pipeline={pipeline}
-        selected={stage}
-        onSelect={(next) => {
-          setStage(next);
-          setPage(1);
-          // The chosen applicant may not be in the new slice; keeping the
-          // panel open beside a list they are not in reads as a bug.
-          setSelected(null);
-        }}
-        t={t}
-      />
-
       {/*
-        One column under a laptop.
+        The funnel as ten tiles: every stage, then the server's own nine.
 
-        The detail moves below the list rather than squeezing beside it: a
-        280px panel holding a timeline and four buttons next to a four-column
-        table is two things neither of which can be read.
+        Nothing here names or orders them - a school that adds a stage gets a
+        tile without a deploy, and an unknown key gets the default icon rather
+        than no tile at all.
       */}
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] items-start gap-[var(--ais-space-base)] max-[1000px]:grid-cols-1">
-        <section className="min-w-0" aria-label={t.admissions.listLabel}>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StageTile
+          stage="all"
+          label={t.admissions.everyStage}
+          note={t.admissions.everyStageNote}
+          count={pipeline?.total ?? 0}
+          selected={stage === null}
+          onSelect={() => {
+            setStage(null);
+            setPage(1);
+            setSelected(null);
+          }}
+        />
+        {(pipeline?.stages ?? []).map((s: StageCount) => (
+          <StageTile
+            key={s.stage}
+            stage={s.stage}
+            label={s.label}
+            note={t.admissions.stageNotes[s.stage] ?? ''}
+            count={s.count}
+            selected={stage === s.stage}
+            onSelect={() => {
+              setStage(s.stage);
+              setPage(1);
+              // The chosen applicant may not be in the new slice; a panel open
+              // beside a list they are not in reads as a bug.
+              setSelected(null);
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section
+          className="flex min-w-0 flex-col gap-4 rounded-section border border-border bg-card p-5"
+          aria-label={t.admissions.listLabel}
+        >
+          <header className="flex items-start justify-between gap-3">
+            <span className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-inner bg-[var(--ais-module-academics-bg)] text-[var(--ais-module-academics-ink)]">
+                <Users className="size-5" />
+              </span>
+              <span>
+                <h2 className="m-0 text-[15px] font-bold leading-tight">
+                  {t.admissions.applications}
+                </h2>
+                <p className="m-0 mt-0.5 text-[11.5px] text-muted-foreground">
+                  {t.admissions.applicationsLead}
+                </p>
+              </span>
+            </span>
+            {total > 0 ? (
+              <UiButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setStage(null);
+                  setPage(1);
+                }}
+              >
+                {t.admissions.viewAll}
+                <ArrowRight />
+              </UiButton>
+            ) : null}
+          </header>
+
           <Screen
             status={listStatus({
               t,
@@ -249,14 +388,72 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
           </Screen>
         </section>
 
-        {/*
-          The detail sits beside the list rather than on a page of its own.
-          Moving a child along is a decision taken while looking at the
-          queue - the same argument the approvals queue makes - and a
-          round trip through a detail route loses the reader's place.
-        */}
-        <Detail id={selected} source={source} onMoved={onMoved} onClose={() => setSelected(null)} />
+        <GettingStarted
+          title={t.admissions.startedTitle}
+          lead={t.admissions.startedLead}
+          steps={[
+            { title: t.admissions.step1, detail: t.admissions.step1Detail },
+            { title: t.admissions.step2, detail: t.admissions.step2Detail },
+            { title: t.admissions.step3, detail: t.admissions.step3Detail },
+            { title: t.admissions.step4, detail: t.admissions.step4Detail },
+          ]}
+        />
       </div>
+
+      {/*
+        The detail sits beside the list rather than on a page of its own.
+        Moving a child along is a decision taken while looking at the queue -
+        the same argument the approvals queue makes - and a round trip through
+        a detail route loses the reader's place.
+      */}
+      <Detail
+        id={selected}
+        source={source}
+        sections={sections}
+        onMoved={onMoved}
+        onClose={() => setSelected(null)}
+      />
+
+      {creating ? (
+        <ApplicationForm
+          branches={branches.map((b) => ({ id: b.id, label: b.name }))}
+          classes={classOptions}
+          lookups={lookups}
+          error={createError}
+          busy={saving}
+          onClose={() => setCreating(false)}
+          onSave={async (application) => {
+            setSaving(true);
+            setCreateError(null);
+            try {
+              const made = await source.create(application);
+              setCreating(false);
+              /*
+               * Straight into the panel for the applicant just created.
+               *
+               * The flow does not end at "saved". What the office does next is
+               * move this child along, and the panel is where that happens -
+               * with the moves the pipeline actually allows, and a reason box
+               * on the two that need one. Closing to a list and making them
+               * find the row again is a step that exists only because the
+               * screen forgot what it had just done.
+               */
+              setSelected(made.id);
+              // Both halves reload: the tiles are counts and one of them just
+              // changed, and the list is ordered newest-first so the new row
+              // belongs at the top of it.
+              loadPipeline();
+              loadList();
+            } catch (e: unknown) {
+              setCreateError(
+                e instanceof AdmissionsError && e.message ? e.message : t.admissions.createFailed,
+              );
+            } finally {
+              setSaving(false);
+            }
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -284,7 +481,7 @@ export function StageStrip({
 }) {
   if (!pipeline) {
     return (
-      <div className={cn(STRIP, 'pointer-events-none')} aria-hidden="true">
+      <div className="adm-strip adm-strip--skeleton" aria-hidden="true">
         {Array.from({ length: 5 }, (_, i) => (
           <Skeleton key={i} width={104} height={54} />
         ))}
@@ -295,7 +492,7 @@ export function StageStrip({
   const stages = [...pipeline.stages].sort((a, b) => a.ordinal - b.ordinal);
 
   return (
-    <div className={STRIP} role="group" aria-label={t.admissions.stripLabel}>
+    <div className="adm-strip" role="group" aria-label={t.admissions.stripLabel}>
       <StageChip
         label={t.admissions.everyStage}
         count={pipeline.total}
@@ -318,12 +515,6 @@ export function StageStrip({
   );
 }
 
-/*
- * Scrolls sideways rather than wrapping: a funnel that wraps onto two lines
- * stops reading as a sequence, and a school may have eight stages.
- */
-const STRIP = 'flex gap-[var(--ais-space-tight)] overflow-x-auto pb-0.5';
-
 function StageChip({
   label,
   count,
@@ -338,51 +529,20 @@ function StageChip({
   return (
     <button
       type="button"
-      className={cn(
-        'relative flex min-w-26 flex-none cursor-pointer flex-col items-start gap-0.5',
-        'rounded-inner border border-border bg-card text-left',
-        'px-[var(--ais-space-base)] py-[var(--ais-space-tight)]',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
-        'focus-visible:outline-ring',
-      )}
+      className={on ? 'adm-chip adm-chip--on' : 'adm-chip'}
       aria-pressed={on}
       onClick={onClick}
     >
       {on ? (
-        // The marker travels between chips rather than each chip growing a
-        // border, which is the console's vocabulary wherever one choice of
-        // several moves.
         <motion.span
           layoutId="adm-stage-marker"
-          data-part="stage-marker"
-          className="absolute inset-0 rounded-inner bg-primary"
+          className="adm-chip-marker"
           transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
           aria-hidden="true"
         />
       ) : null}
-      {/*
-        `data-part`, because the classes here are the design system's and a
-        test that reads them is a test that fails when a token moves. The
-        name of the piece is the stable thing.
-      */}
-      <span
-        data-part="stage-count"
-        className={cn(
-          'relative text-metric font-extrabold tracking-metric tabular-nums',
-          on && 'text-primary-foreground',
-        )}
-      >
-        {count}
-      </span>
-      <span
-        data-part="stage-label"
-        className={cn(
-          'relative text-meta tabular-nums',
-          on ? 'text-primary-foreground' : 'text-muted-foreground',
-        )}
-      >
-        {label}
-      </span>
+      <span className="adm-chip-count ais-type-metric">{count}</span>
+      <span className="adm-chip-label ais-type-meta">{label}</span>
     </button>
   );
 }
@@ -394,16 +554,19 @@ type MoveState =
   | { kind: 'idle' }
   | { kind: 'asking'; move: AllowedMove; reason: string }
   | { kind: 'sending'; move: AllowedMove }
-  | { kind: 'refused'; move: AllowedMove; reason: string; status: number };
+  | { kind: 'refused'; move: AllowedMove; reason: string; status: number; said: string };
 
 function Detail({
   id,
   source,
+  sections,
   onMoved,
   onClose,
 }: {
   id: string | null;
   source: AdmissionsSource;
+  /** Where an enrolled child can be placed, for the enrolment form. */
+  sections: readonly { id: string; label: string }[];
   onMoved: () => void;
   onClose: () => void;
 }) {
@@ -411,6 +574,9 @@ function Detail({
   const [detail, setDetail] = useState<ApplicantDetail | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
   const [move, setMove] = useState<MoveState>({ kind: 'idle' });
+  const [enrolling, setEnrolling] = useState(false);
+  const [enrolBusy, setEnrolBusy] = useState(false);
+  const [enrolError, setEnrolError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -421,6 +587,10 @@ function Detail({
     setDetail(null);
     setFailure(null);
     setMove({ kind: 'idle' });
+    // A dialog left open across a change of applicant would be about to enrol
+    // the wrong child.
+    setEnrolling(false);
+    setEnrolError(null);
     source
       .get(id)
       .then((d) => {
@@ -436,25 +606,25 @@ function Detail({
 
   if (!id) {
     return (
-      <aside className={cn(PANEL, 'border-dashed text-muted-foreground')}>
+      <aside className="adm-detail adm-detail--empty">
         {/* Not a blank column. A panel with nothing in it reads as a panel
             that failed to load; this says what fills it. */}
-        <p className="m-0 text-body">{t.admissions.pickSomebody}</p>
+        <p className="ais-type-body">{t.admissions.pickSomebody}</p>
       </aside>
     );
   }
 
   if (failure !== null) {
     return (
-      <aside className={PANEL}>
-        <p className="m-0 text-body">{t.admissions.detailFailed}</p>
+      <aside className="adm-detail">
+        <p className="ais-type-body">{t.admissions.detailFailed}</p>
       </aside>
     );
   }
 
   if (!detail) {
     return (
-      <aside className={PANEL}>
+      <aside className="adm-detail">
         <Skeleton width="60%" height={18} />
         <Skeleton width="40%" />
         <Skeleton width="80%" />
@@ -474,7 +644,8 @@ function Detail({
       })
       .catch((error: unknown) => {
         const status = error instanceof AdmissionsError ? error.status : 0;
-        setMove({ kind: 'refused', move: chosen, reason, status });
+        const said = error instanceof AdmissionsWriteError ? error.said : '';
+        setMove({ kind: 'refused', move: chosen, reason, status, said });
 
         /*
          * A 409 means the pipeline moved under them - somebody else
@@ -496,51 +667,112 @@ function Detail({
   };
 
   return (
-    <aside className={PANEL} aria-label={t.admissions.detailLabel}>
-      <header className="flex items-start justify-between gap-[var(--ais-space-tight)]">
+    <aside className="adm-detail" aria-label={t.admissions.detailLabel}>
+      <header className="adm-detail-head">
         <div>
-          <h2 className="m-0 text-card-title font-bold tracking-card-title">{detail.fullName}</h2>
-          <p className="mt-0.5 mb-0 font-mono text-meta text-[var(--ais-color-text-faint)]">
-            {detail.reference}
-          </p>
+          <h2 className="ais-type-card-title adm-detail-name">{detail.fullName}</h2>
+          <p className="adm-ref ais-type-meta">{detail.reference}</p>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose}>
+        <button type="button" className="adm-close" onClick={onClose}>
           <span className="sr-only">{t.admissions.close}</span>
-          <X aria-hidden="true" />
-        </Button>
+          <span aria-hidden="true">×</span>
+        </button>
       </header>
 
-      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-[var(--ais-space-tight)]">
+      <dl className="adm-facts">
         <Fact label={t.admissions.seeking} value={detail.seekingClass ?? t.admissions.noClassNamed} />
         <Fact label={t.admissions.guardian} value={detail.guardianName} />
         <Fact label={t.admissions.phone} value={detail.guardianPhone} />
         <Fact label={t.admissions.source} value={detail.source ?? t.admissions.unknownSource} />
       </dl>
 
-      <MovePanel detail={detail} state={move} setState={setMove} onSend={send} t={t} />
+      {/*
+        Where this application ended up.
+
+        The admission number was typed into the enrolment form on this very
+        panel and then never shown again, so the one fact somebody comes back
+        for - "what is this child's number?" - was the one the screen had
+        thrown away. It links to the roster filtered to that number rather
+        than to a profile page, because the profile is S4-WEB-01 and a link
+        to a stub is worse than no link.
+      */}
+      {detail.studentId && detail.admissionNo ? (
+        <Link
+          to="/students"
+          search={{ q: detail.admissionNo }}
+          className="adm-enrolled"
+          title={t.admissions.openOnRoster}
+        >
+          <UserCheck className="size-4 shrink-0" aria-hidden="true" />
+          <span className="adm-enrolled-text">
+            <span className="ais-type-section-label">{t.admissions.onTheRoll}</span>
+            <span className="adm-enrolled-no">{detail.admissionNo}</span>
+            {detail.studentName && detail.studentName !== detail.fullName ? (
+              // Shown only when it differs: a school that corrected a
+              // spelling after admitting somebody, which is the case where
+              // the two records disagreeing is worth noticing.
+              <span className="adm-enrolled-name ais-type-meta">{detail.studentName}</span>
+            ) : null}
+          </span>
+          <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
+
+      <MovePanel
+        detail={detail}
+        state={move}
+        setState={setMove}
+        onSend={send}
+        onEnrol={() => {
+          setEnrolError(null);
+          setEnrolling(true);
+        }}
+        t={t}
+      />
 
       <Timeline detail={detail} t={t} />
+
+      {enrolling ? (
+        <EnrolForm
+          name={detail.fullName}
+          seekingClass={detail.seekingClass}
+          sections={sections}
+          busy={enrolBusy}
+          error={enrolError}
+          onEnrol={(body) => {
+            setEnrolBusy(true);
+            setEnrolError(null);
+            source
+              .enrol(detail.id, body)
+              .then((updated) => {
+                setDetail(updated);
+                setEnrolling(false);
+                // The board's counts moved: one fewer accepted, one more
+                // enrolled. Reloaded rather than adjusted here, because the
+                // strip is the server's arithmetic and not the panel's.
+                onMoved();
+              })
+              .catch((error: unknown) => {
+                setEnrolError(
+                  error instanceof AdmissionsWriteError && error.said
+                    ? error.said
+                    : t.admissions.enrolFailed,
+                );
+              })
+              .finally(() => setEnrolBusy(false));
+          }}
+          onClose={() => setEnrolling(false)}
+        />
+      ) : null}
     </aside>
   );
 }
 
-/**
- * The detail column.
- *
- * Sticky, so it stays in view while somebody scrolls a long list - the
- * decision is taken against the row they are looking at - and static again
- * once it is stacked under the list on a laptop.
- */
-const PANEL =
-  'sticky top-[var(--ais-space-base)] flex flex-col gap-[var(--ais-space-base)] ' +
-  'rounded-card border border-border bg-card p-[var(--ais-space-loose)] shadow-card ' +
-  'max-[1000px]:static';
-
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="m-0 text-meta text-[var(--ais-color-text-faint)]">{label}</dt>
-      <dd className="mt-px mb-0 ml-0 text-body text-foreground">{value}</dd>
+    <div className="adm-fact">
+      <dt className="ais-type-meta">{label}</dt>
+      <dd className="ais-type-body">{value}</dd>
     </div>
   );
 }
@@ -552,28 +784,25 @@ function Fact({ label, value }: { label: string; value: string }) {
  * and the panel says so rather than drawing an empty row of buttons that
  * looks like a rendering failure.
  */
-/** The three sections inside the detail panel share one rhythm. */
-const STACK = 'flex flex-col gap-[var(--ais-space-tight)]';
-const BUTTONS = 'flex flex-wrap gap-[var(--ais-space-tight)]';
-
 export function MovePanel({
   detail,
   state,
   setState,
   onSend,
+  onEnrol,
   t,
 }: {
   detail: ApplicantDetail;
   state: MoveState;
   setState: (next: MoveState) => void;
   onSend: (move: AllowedMove, reason: string) => void;
+  /** Opens the enrolment form, which is a different thing from a stage move. */
+  onEnrol: () => void;
   t: Strings;
 }) {
   if (detail.allowedNext.length === 0) {
     return (
-      <p className="m-0 text-body text-muted-foreground">
-        {t.admissions.nowhereToGo(detail.stage)}
-      </p>
+      <p className="adm-terminal ais-type-body">{t.admissions.nowhereToGo(detail.stage)}</p>
     );
   }
 
@@ -594,19 +823,20 @@ export function MovePanel({
 
     return (
       <form
-        className={STACK}
+        className="adm-move-ask"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) onSend(move, state.reason.trim());
         }}
       >
-        <label className="flex flex-col gap-1">
-          <span className="text-meta text-muted-foreground">
+        <label className="adm-reason">
+          <span className="ais-type-meta">
             {move.needsReason
               ? t.admissions.whyRequired(move.label)
               : t.admissions.whyOptional(move.label)}
           </span>
-          <Textarea
+          <textarea
+            className="adm-reason-input ais-type-body"
             rows={2}
             value={state.reason}
             onChange={(e) => setState({ ...state, kind: 'asking', reason: e.target.value })}
@@ -616,22 +846,13 @@ export function MovePanel({
         </label>
 
         {state.kind === 'refused' ? (
-          <p className="m-0 text-meta text-destructive" role="status">
-            {refusalWords(state.status, move, t)}
+          <p className="adm-refused ais-type-meta" role="status">
+            {refusalWords(state.status, move, t, state.said)}
           </p>
         ) : null}
 
-        <div className={BUTTONS}>
-          {/*
-            Not a red-filled button. The design system rules it out: a
-            red-filled button is the easiest one to hit by accident, so the
-            word does the warning and the colour only tints.
-          */}
-          <Button
-            type="submit"
-            disabled={!ready}
-            variant={move.stage === 'rejected' ? 'destructive' : 'default'}
-          >
+        <div className="adm-move-buttons">
+          <Button type="submit" disabled={!ready} destructive={move.stage === 'rejected'}>
             {t.admissions.confirmMove(move.label)}
           </Button>
           <Button variant="secondary" onClick={() => setState({ kind: 'idle' })}>
@@ -644,21 +865,21 @@ export function MovePanel({
 
   if (state.kind === 'sending') {
     return (
-      <p className="m-0 text-meta text-muted-foreground" role="status">
+      <p className="adm-sending ais-type-meta" role="status">
         {t.admissions.moving(state.move.label)}
       </p>
     );
   }
 
   return (
-    <div className={STACK}>
-      <SectionLabel>{t.admissions.moveTo}</SectionLabel>
+    <div className="adm-move">
+      <span className="ais-type-section-label adm-move-title">{t.admissions.moveTo}</span>
       {beaten && state.kind === 'refused' ? (
-        <p className="m-0 text-meta text-destructive" role="status">
-          {refusalWords(state.status, state.move, t)}
+        <p className="adm-refused ais-type-meta" role="status">
+          {refusalWords(state.status, state.move, t, state.said)}
         </p>
       ) : null}
-      <div className={BUTTONS}>
+      <div className="adm-move-buttons">
         {detail.allowedNext.map((move, i) => (
           <Button
             key={move.stage}
@@ -671,10 +892,19 @@ export function MovePanel({
              * rejecting a child the same as advancing them, which is not
              * a thing a screen should be neutral about.
              */
-            variant={
-              move.stage === 'rejected' ? 'destructive' : i === 0 ? 'default' : 'secondary'
+            variant={i === 0 ? 'primary' : 'secondary'}
+            destructive={move.stage === 'rejected'}
+            /*
+             * Enrolling is not a stage move, so it does not go through the
+             * reason form. It creates a student, and it needs the school's own
+             * admission number to do it - the one thing the application does
+             * not already hold.
+             */
+            onClick={() =>
+              move.stage === 'enrolled'
+                ? onEnrol()
+                : setState({ kind: 'asking', move, reason: '' })
             }
-            onClick={() => setState({ kind: 'asking', move, reason: '' })}
           >
             {move.label}
           </Button>
@@ -691,7 +921,22 @@ export function MovePanel({
  * only one of them is the reader's to fix. A 409 means the pipeline moved
  * under them - somebody else advanced this child while the panel was open.
  */
-export function refusalWords(status: number, move: AllowedMove, t: Strings): string {
+export function refusalWords(
+  status: number,
+  move: AllowedMove,
+  t: Strings,
+  said = '',
+): string {
+  /*
+   * The server's sentence wins, when there is one.
+   *
+   * 422 is not one refusal but two: a move that needs a reason, and a move
+   * the pipeline will not make on its own - enrolment, which has to create
+   * the student record in the same breath. Guessing from the number told a
+   * reader who had written a reason that they needed to write a reason.
+   * The server already says which; this stops second-guessing it.
+   */
+  if (said) return said;
   if (status === 409) return t.admissions.noLongerAllowed(move.label);
   if (status === 422) return t.admissions.reasonRequired;
   if (status === 403) return t.admissions.cannotMove;
@@ -707,26 +952,20 @@ export function refusalWords(status: number, move: AllowedMove, t: Strings): str
  */
 export function Timeline({ detail, t }: { detail: ApplicantDetail; t: Strings }) {
   return (
-    <section className={STACK} aria-label={t.admissions.timelineLabel}>
-      <SectionLabel>{t.admissions.timelineLabel}</SectionLabel>
-      {/* One line down the side, so a history of six moves reads as a
-          sequence rather than as six unrelated sentences. */}
-      <ol className="m-0 flex list-none flex-col gap-[var(--ais-space-tight)] border-l-2 border-border py-0 pr-0 pl-[var(--ais-space-base)]">
+    <section className="adm-timeline" aria-label={t.admissions.timelineLabel}>
+      <span className="ais-type-section-label adm-move-title">{t.admissions.timelineLabel}</span>
+      <ol className="adm-timeline-list">
         {detail.timeline.map((entry, i) => (
-          <li key={`${entry.occurredAt}-${i}`} className="flex flex-col gap-px">
-            <span className="text-meta tabular-nums text-[var(--ais-color-text-faint)]">
-              {onDay(entry.occurredAt)}
-            </span>
-            <span className="text-body">
+          <li key={`${entry.occurredAt}-${i}`} className="adm-timeline-entry">
+            <span className="adm-timeline-when ais-type-meta">{onDay(entry.occurredAt)}</span>
+            <span className="adm-timeline-what ais-type-body">
               {entry.fromStage
                 ? t.admissions.movedFromTo(entry.fromStage, entry.toStage)
                 : t.admissions.started(entry.toStage)}
               {entry.actor ? ` · ${entry.actor}` : ''}
             </span>
             {entry.reason ? (
-              <span className="text-meta text-[var(--ais-color-text-secondary)]">
-                {entry.reason}
-              </span>
+              <span className="adm-timeline-why ais-type-meta">{entry.reason}</span>
             ) : null}
           </li>
         ))}

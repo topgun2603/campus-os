@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+﻿import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
 import { hashPassword } from '../auth/password';
 import { applyMatrix, readMatrix } from '../authz/matrix';
@@ -381,3 +381,5 @@ main().catch((error: unknown) => {
   process.stderr.write(`\n  ${(error as Error).message}\n\n`);
   process.exit(1);
 });
+
+

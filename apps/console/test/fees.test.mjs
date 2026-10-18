@@ -19,6 +19,9 @@ import { createElement as h } from 'react';
 const { Grid, plansStatus, statusWord, toneOf } = await import(
   '../dist-test/fees/FeeStructureScreen.js'
 );
+const { FeeStats, HeadChips, SchemeRow, StructureRow } = await import(
+  '../dist-test/fees/FeesParts.js'
+);
 const { FeesError } = await import('../dist-test/fees/fees.source.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
 
@@ -206,4 +209,210 @@ test('the three statuses are told apart by tone', () => {
   assert.equal(toneOf('active'), 'paid');
   assert.equal(toneOf('draft'), 'pending');
   assert.equal(toneOf('archived'), 'skipped');
+});
+
+// ------------------------------------------------------------ the list
+
+const row = (over = {}) => ({
+  id: 'str-1',
+  branchId: 'b-1',
+  academicYear: '2026-27',
+  name: 'Class 6 - standard',
+  classId: 'c-1',
+  className: 'Class 6',
+  instalments: 3,
+  status: 'active',
+  totalPaise: 5050000,
+  total: '\u20b950,500',
+  heads: ['Tuition', 'Board exam'],
+  editable: false,
+  ...over,
+});
+
+const scheme = (over = {}) => ({
+  id: 'sch-1',
+  name: 'Sibling discount',
+  kind: 'sibling',
+  description: 'Second and subsequent children.',
+  percent: 10,
+  amountPaise: null,
+  value: '10%',
+  feeHeadId: null,
+  head: null,
+  active: true,
+  granted: 0,
+  ...over,
+});
+
+const listRow = (over = {}, props = {}) =>
+  renderToStaticMarkup(
+    h('table', null, h('tbody', null, h(StructureRow, {
+      index: 1,
+      structure: row(over),
+      t,
+      canWrite: true,
+      onOpen: () => {},
+      onDuplicate: () => {},
+      onDelete: () => {},
+      ...props,
+    }))),
+  );
+
+test('a row leads with the class, because that is the question somebody arrived with', () => {
+  /*
+   * "What does Grade 6 cost?" is the question. A structure's own name -
+   * "Class 6 - standard" - is an answer to a question nobody asked, so it
+   * goes underneath as the subtitle rather than in the class column.
+   */
+  const html = listRow();
+  assert.match(html, /Class 6</, 'the class is the heading of the row');
+  assert.match(html, /Class 6 - standard/, 'and the plan it comes from is still there');
+  assert.match(html, /\u20b950,500/);
+  assert.match(html, /3 instalments/);
+});
+
+test('a structure with no amounts shows a dash, not \u20b90', () => {
+  // \u20b90 reads as a decision somebody made. A dash is a question nobody
+  // has answered, which is what an unpriced draft actually is.
+  const html = listRow({ totalPaise: 0, total: '\u20b90', heads: [], status: 'draft' });
+  assert.match(html, /\u2014/);
+  assert.match(html, /No amounts yet/);
+});
+
+test('the campus default is named, not left blank', () => {
+  const html = listRow({ classId: null, className: null });
+  assert.match(html, /Campus default/);
+});
+
+test('a reader who may not write is offered no copy and no delete', () => {
+  /*
+   * The server refuses either way; this only decides whether somebody is
+   * shown a button that is going to refuse them. Editing stays, because
+   * opening a structure to read its grid is a read.
+   */
+  const html = listRow({}, { canWrite: false });
+  assert.match(html, /Edit amounts/);
+  assert.doesNotMatch(html, /Copy to another class/);
+  assert.doesNotMatch(html, /aria-label="Delete"/);
+});
+
+test('the heads a class is charged fit in a cell, and the rest are counted', () => {
+  const many = renderToStaticMarkup(
+    h(HeadChips, { heads: ['Tuition', 'Transport', 'Lab', 'Library', 'Exam'], t }),
+  );
+  assert.match(many, /Tuition/);
+  assert.match(many, /\+2/, 'the overflow is a count, so somebody can decide whether to open it');
+  // And the ones not shown are still reachable without opening the row.
+  assert.match(many, /title="Library, Exam"/);
+});
+
+// --------------------------------------------------------- the figures
+
+const stats = (structures, over = {}) =>
+  renderToStaticMarkup(
+    h(FeeStats, {
+      t,
+      structures,
+      classCount: 10,
+      schemes: [],
+      academicYear: '2026-27',
+      ...over,
+    }),
+  );
+
+test('the figures count what is in force, not what is drafted', () => {
+  /*
+   * A draft is a proposal. Adding it to "charged for the year" would make
+   * the school's own total change every time somebody opened a structure
+   * to experiment, which is the one number here nobody could then trust.
+   */
+  const html = stats([
+    row({ id: 'a', classId: 'c-1', status: 'active', totalPaise: 4000000 }),
+    row({ id: 'b', classId: 'c-2', status: 'draft', totalPaise: 9900000 }),
+  ]);
+  assert.match(html, /\u20b940,000/, 'the year is the active structure alone');
+  assert.doesNotMatch(html, /\u20b9139,000/);
+  assert.match(html, /1 of 10 in the register/);
+});
+
+test('a school that has priced nothing gets dashes, not a confident zero', () => {
+  const html = stats([row({ status: 'draft' })]);
+  assert.match(html, /\u2014/);
+  assert.doesNotMatch(html, /\u20b90</);
+});
+
+test('the average divides by priced classes, not by the register', () => {
+  // Dividing by classes nobody has priced makes the average fall every
+  // time the school adds a class, which is the opposite of what it looks
+  // like it means.
+  const html = stats([
+    row({ id: 'a', classId: 'c-1', totalPaise: 4000000 }),
+    row({ id: 'b', classId: 'c-2', totalPaise: 6000000 }),
+  ]);
+  assert.match(html, /\u20b950,000/, 'the average of two, not of ten');
+  assert.match(html, /Across 2 priced classes/);
+});
+
+// ------------------------------------------------------- the discounts
+
+const schemeRow = (over = {}, props = {}) =>
+  renderToStaticMarkup(
+    h('table', null, h('tbody', null, h(SchemeRow, {
+      scheme: scheme(over),
+      t,
+      canWrite: true,
+      onEdit: () => {},
+      onDelete: () => {},
+      ...props,
+    }))),
+  );
+
+test('a discount says what it takes off and what it comes off', () => {
+  const html = schemeRow();
+  assert.match(html, /Sibling discount/);
+  assert.match(html, /10%/);
+  assert.match(html, /The whole bill/, 'no head means the whole bill, said in words');
+});
+
+test('one nobody has been given says so; one that has been, counts', () => {
+  assert.match(schemeRow(), /Nobody yet/);
+  assert.match(schemeRow({ granted: 4 }), /4 families/);
+});
+
+test('a retired discount is the one that gets a badge', () => {
+  /*
+   * The design system's rule: only an unusual status gets a badge.
+   * Nineteen rows each saying "Offered" would hide the one that does not.
+   */
+  const offered = schemeRow();
+  const retired = schemeRow({ active: false });
+  assert.doesNotMatch(offered, /data-tone/);
+  assert.match(retired, /data-tone="skipped"/);
+});
+
+test('deleting a granted discount is refused in the button, not after a round trip', () => {
+  // The server refuses it, and says why in a sentence. Saying the same
+  // thing as the tooltip saves somebody finding out by being refused.
+  assert.match(schemeRow({ granted: 3 }), /title="Retire it instead/);
+});
+
+// ---------------------------------------------- an empty search is not an empty school
+
+test('a filter that matches nothing says so, rather than "no structures yet"', () => {
+  /*
+   * The same blank table under a search box with words in it reads as
+   * data loss. Which of the two happened is the difference between
+   * clearing a filter and ringing somebody.
+   */
+  const state = plansStatus({
+    t,
+    structures: [row()],
+    failure: null,
+    roles: [],
+    onRetry: () => {},
+    filtered: true,
+  });
+  assert.equal(state.kind, 'empty');
+  assert.match(state.what, /Nothing matches/);
+  assert.match(state.action, /Clear the search/);
 });

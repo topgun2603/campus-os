@@ -37,6 +37,30 @@ export interface NavGroup {
   readonly items: readonly NavItem[];
 }
 
+/**
+ * Whether the rail should light this item only on its exact path.
+ *
+ * The rail matches by prefix so that a sub-page keeps its section lit: a
+ * student profile at /students/student-003 belongs to Students, and a rail that
+ * went dark there would be telling the reader they had left the section they
+ * are plainly still in.
+ *
+ * That breaks the moment one nav path is a prefix of another. /settings is a
+ * prefix of /settings/academic, so standing on Academic settings lit Settings
+ * as well - the rail claiming the reader was in two sections at once, which is
+ * worse than being wrong, because there is nothing to correct it against.
+ *
+ * So: exact exactly when another nav item lives underneath this one. Derived
+ * from the table rather than listed by hand, because a hand-kept list of this
+ * is a list that goes stale the next time a section gains a sub-page. It
+ * subsumes the special case the rail used to carry for "/" - every path starts
+ * with "/", so the dashboard has always needed this.
+ */
+export function isExactPath(to: string, all: readonly string[] = NAV_PATHS): boolean {
+  const under = to.endsWith('/') ? to : `${to}/`;
+  return all.some((other) => other !== to && other.startsWith(under));
+}
+
 export const NAV: readonly NavGroup[] = [
   {
     pillar: 'Today',
@@ -45,18 +69,20 @@ export const NAV: readonly NavGroup[] = [
   {
     pillar: 'People',
     items: [
-      { label: 'Students', to: '/students', module: 'student_records', icon: 'students' },
       /*
-       * Admissions reads student_records, the same module the roster does.
+       * Admissions before Students, because that is the order a child
+       * arrives in: an application becomes a student, and a school's year
+       * starts at the enquiry rather than at the roll.
        *
-       * Not a module of its own: an application becomes a student, and a
-       * school that let somebody run admissions without seeing the roll
-       * would have a registrar who cannot check whether a sibling is
-       * already enrolled. The API agrees - every admissions route is
-       * gated on student_records.
+       * It also puts the section that can carry a badge at the top of the
+       * pillar, which is where an eye goes looking for one - an application
+       * sitting at "offered" is waiting on a human, and that is the whole
+       * point of the badge rule.
        *
-       * It can carry a badge: an application sitting at "offered" is
-       * waiting on a human, which is what the badge rule means.
+       * It reads student_records, the same module the roster does, rather
+       * than one of its own: a registrar who cannot see the roll cannot
+       * check whether a sibling is already enrolled. The API agrees - every
+       * admissions route is gated on student_records.
        */
       {
         label: 'Admissions',
@@ -65,6 +91,7 @@ export const NAV: readonly NavGroup[] = [
         icon: 'admissions',
         canAwait: true,
       },
+      { label: 'Students', to: '/students', module: 'student_records', icon: 'students' },
       /*
        * Under People rather than under Money, although payroll is money
        * going out.
@@ -108,6 +135,33 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance' },
       { label: 'Exams', to: '/exams', module: 'exams_grading', icon: 'exams', canAwait: true },
       { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning' },
+      /*
+       * Academic settings: the classes, sections and subjects a school runs.
+       *
+       * Under Academics, last, because it is the structure the three above are
+       * done inside - you need a class before you can mark its attendance. It
+       * sat under Governance for an afternoon on the argument that configuring
+       * the school is administration, which is true of the lookup lists and
+       * wrong here: somebody hunting for "where do I add 11-C" looks under the
+       * word Academics, and a rail is a table of contents rather than an
+       * argument about what counts as administration.
+       *
+       * student_records rather than roles_audit, deliberately, and it does not
+       * match the write. Reading is open to everybody who may read a student -
+       * the shape of the school is not a secret from the people running it, and
+       * the API gates the GET exactly this way. Authoring needs roles_audit at
+       * W, which the screen checks for itself and draws read-only without. A
+       * rail entry gated on the write would hide the screen from a class
+       * teacher who is perfectly entitled to look at it.
+       *
+       * No badge: nothing here waits on a human.
+       */
+      {
+        label: 'Academic settings',
+        to: '/settings/academic',
+        module: 'student_records',
+        icon: 'academic',
+      },
     ],
   },
   {
@@ -129,6 +183,20 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Governance',
-    items: [{ label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' }],
+    items: [
+      { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' },
+      /*
+       * Settings is the lists the school picks from.
+       *
+       * Under Governance rather than a pillar of its own: deciding what
+       * everybody in the school may choose from is administration, and it
+       * belongs beside roles for the same reason - both are a school
+       * configuring itself rather than recording anything.
+       */
+      { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
+    ],
   },
 ];
+
+/** Every destination in the rail, which is what `isExactPath` reads. */
+export const NAV_PATHS: readonly string[] = NAV.flatMap((g) => g.items.map((i) => i.to));
