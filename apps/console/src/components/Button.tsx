@@ -1,5 +1,23 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { tokens } from '@ai-school/tokens';
 import type { ReactNode } from 'react';
+
+/*
+ * The press, from the tokens rather than from here.
+ *
+ * Framer needs numbers, not CSS custom properties, so this is one of the
+ * places the design system's own note allows reaching for the TypeScript
+ * export: "where CSS cannot go". The values are still written down once, and
+ * the Flutter apps read the same three.
+ */
+const PRESS = {
+  whileTap: { scale: Number(tokens.motion.pressScale) },
+  transition: {
+    type: 'spring' as const,
+    stiffness: Number(tokens.motion.pressStiffness),
+    damping: Number(tokens.motion.pressDamping),
+  },
+};
 
 /**
  * From the design system:
@@ -74,8 +92,8 @@ export function Button({
       // Motion is on the press, not on arrival: a button that animates itself
       // into existence delays the person who came to press it. A button that
       // cannot be pressed does not answer to a press either.
-      {...(disabled || done ? {} : { whileTap: { scale: 0.97 } })}
-      transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+      {...(disabled || done ? {} : { whileTap: PRESS.whileTap })}
+      transition={PRESS.transition}
     >
       {/*
         The label and the confirmation occupy the same place, so the button

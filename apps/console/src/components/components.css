@@ -16,7 +16,7 @@
   min-height: var(--ais-layout-touch-target);
   padding: 0 var(--ais-space-loose);
   font-family: var(--ais-font-sans);
-  font-size: 13px;
+  font-size: var(--ais-type-body-size);
   font-weight: var(--ais-weight-semibold);
   cursor: pointer;
   display: inline-flex;
@@ -33,9 +33,24 @@
   outline-offset: 2px;
 }
 
+/*
+ * The action colour, not the ink surface.
+ *
+ * This filled with surface.ink, and in the light theme the two are close
+ * enough that nobody noticed the difference. The dark theme is where it broke:
+ * surface.ink is the RAISED surface there - it has to be, because in a dark
+ * interface the lighter surface is the nearer one - so the primary button was
+ * painted the same colour as the panels around it and stopped reading as a
+ * button at all.
+ *
+ * accent.indigo is what a primary action is, it is what the shadcn Button in
+ * ui/ has always used, and text.onAccent exists precisely so that the pair
+ * works in both themes: white on indigo at 6.3:1 in light, and near-black on
+ * the lightened indigo at 5.8:1 in dark.
+ */
 .btn--primary {
-  background: var(--ais-color-surface-ink);
-  color: var(--ais-color-text-on-ink);
+  background: var(--ais-color-accent-indigo);
+  color: var(--ais-color-text-on-accent);
 }
 
 .btn--secondary {
@@ -88,7 +103,9 @@
   border-radius: var(--ais-radius-pill);
   padding: 2px var(--ais-space-tight);
   font-family: var(--ais-font-sans);
-  font-size: 10.5px;
+  /* The same step the shadcn Badge uses, so the two component families do not
+     disagree about how big a status pill is. */
+  font-size: var(--ais-type-meta-size);
   font-weight: var(--ais-weight-semibold);
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -426,7 +443,7 @@ textarea::placeholder {
    clipboard must still let somebody read it out. */
 .trace-id {
   font-family: var(--ais-font-mono);
-  font-size: 11px;
+  font-size: var(--ais-type-meta-size);
   color: var(--ais-color-text-muted);
   background: var(--ais-color-surface-paper);
   border-radius: var(--ais-radius-chip);
@@ -539,7 +556,7 @@ textarea::placeholder {
   background: var(--ais-color-surface-card);
   color: var(--ais-color-text-secondary);
   font-family: var(--ais-font-sans);
-  font-size: 11.5px;
+  font-size: var(--ais-type-meta-size);
   font-weight: var(--ais-weight-semibold);
   min-height: 32px;
   padding: 0 var(--ais-space-base);
@@ -608,7 +625,7 @@ textarea::placeholder {
   background: var(--ais-color-surface-card);
   color: var(--ais-color-text-primary);
   font-family: var(--ais-font-sans);
-  font-size: 13px;
+  font-size: var(--ais-type-body-size);
   font-weight: var(--ais-weight-medium);
   cursor: pointer;
 }
@@ -670,7 +687,7 @@ textarea::placeholder {
   border-radius: var(--ais-radius-chip);
   color: var(--ais-color-text-secondary);
   font-family: var(--ais-font-sans);
-  font-size: 13px;
+  font-size: var(--ais-type-body-size);
   cursor: pointer;
   outline: none;
   user-select: none;

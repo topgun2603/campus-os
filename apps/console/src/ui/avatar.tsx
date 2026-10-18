@@ -82,9 +82,9 @@ export function Avatar({
   const [failed, setFailed] = useState(false);
 
   const box = {
-    sm: 'size-7 text-[10px]',
-    default: 'size-9 text-[11px]',
-    lg: 'size-12 text-[15px]',
+    sm: 'size-7 text-label',
+    default: 'size-9 text-meta',
+    lg: 'size-12 text-card-title',
   }[size];
 
   return (
@@ -137,7 +137,7 @@ export function StatusDot({
   className?: string;
 }): React.ReactElement {
   return (
-    <span className={cn('inline-flex items-center gap-2 text-[12.5px]', className)}>
+    <span className={cn('inline-flex items-center gap-2 text-body', className)}>
       <span
         className={cn('size-1.5 shrink-0 rounded-full', DOT[status] ?? DOT['withdrawn'])}
         aria-hidden="true"

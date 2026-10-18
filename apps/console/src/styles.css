@@ -11,6 +11,39 @@
   box-sizing: border-box;
 }
 
+/*
+ * Reduced motion, honoured once.
+ *
+ * CLAUDE.md says animation is Framer Motion so that motion is one vocabulary
+ * with one place to honour prefers-reduced-motion, and for Framer that place
+ * is MotionConfig reducedMotion="user" in main.tsx. But Framer does not own
+ * every moving thing: a hover that fades a background, a button that takes a
+ * press, a card whose shadow lifts are CSS transitions, and until this block
+ * existed they ran for everybody - the rule was being kept in the half of the
+ * console it was written for and quietly broken in the other half.
+ *
+ * So this is the CSS counterpart, and there are two places rather than one
+ * only because there are two engines. Both are here in the shell, both say
+ * why, and neither is a rule inside a component - which is the thing that
+ * actually goes wrong, because a component that opts itself out is a
+ * component nobody finds when the setting stops working.
+ *
+ * Not `animation: none`: a spinner that stops spinning is a spinner that
+ * looks broken. 0.01ms runs the animation to completion in a frame, which
+ * ends it without removing it, and keeps any JavaScript waiting on
+ * animationend from waiting forever.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 body {
   margin: 0;
   background: var(--ais-color-surface-paper);
@@ -140,7 +173,7 @@ body {
 
 .rail-brand-name {
   font-weight: var(--ais-weight-semibold);
-  font-size: 14px;
+  font-size: var(--ais-type-row-title-size);
   line-height: 1.3;
   /* Takes the space between the mark and the toggle, so the toggle is on the
      trailing edge without anything being positioned absolutely. */
@@ -231,7 +264,7 @@ body {
      between; the pillar only says which kind of thing they are. */
   color: var(--ais-color-text-on-ink-soft);
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: var(--ais-type-body-size);
   font-weight: var(--ais-weight-medium);
 }
 
@@ -352,7 +385,7 @@ body {
   color: var(--ais-color-surface-ink);
   border-radius: var(--ais-radius-pill);
   font-family: var(--ais-font-mono);
-  font-size: 11px;
+  font-size: var(--ais-type-meta-size);
   font-weight: var(--ais-weight-semibold);
   padding: 1px 7px;
   flex: none;
@@ -533,7 +566,7 @@ body {
   background: var(--ais-color-surface-ink);
   color: var(--ais-color-text-on-ink);
   font-family: var(--ais-font-mono);
-  font-size: 11px;
+  font-size: var(--ais-type-meta-size);
   font-weight: var(--ais-weight-semibold);
   /* Two capitals in mono are wider than they look at this size. */
   letter-spacing: -0.02em;
@@ -559,7 +592,7 @@ body {
 }
 
 .profile-who-name {
-  font-size: 13.5px;
+  font-size: var(--ais-type-row-title-size);
   font-weight: var(--ais-weight-semibold);
   color: var(--ais-color-text-primary);
 }
@@ -570,7 +603,7 @@ body {
 
 .profile-who-school {
   font-family: var(--ais-font-mono);
-  font-size: 10.5px;
+  font-size: var(--ais-type-section-label-size);
   color: var(--ais-color-text-faint);
 }
 
@@ -593,7 +626,7 @@ body {
   padding: 0 var(--ais-space-tight);
   border-radius: var(--ais-radius-chip);
   color: var(--ais-color-text-secondary);
-  font-size: 13px;
+  font-size: var(--ais-type-body-size);
   font-weight: var(--ais-weight-semibold);
   cursor: pointer;
   /* Radix manages focus itself and draws the highlight below; a second ring

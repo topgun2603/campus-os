@@ -22,9 +22,9 @@ const card = cva('rounded-card border transition-shadow', {
     },
     pad: {
       none: '',
-      sm: 'p-3',
-      default: 'p-[18px]',
-      lg: 'p-6',
+      sm: 'p-[var(--ais-space-base)]',
+      default: 'p-[var(--ais-space-loose)]',
+      lg: 'p-[var(--ais-space-section)]',
     },
   },
   defaultVariants: { surface: 'default', pad: 'default' },
@@ -45,23 +45,23 @@ export function CardHeader({
   return <div className={cn('flex items-start justify-between gap-4 pb-3', className)} {...props} />;
 }
 
-/** 15px / 700, the design system's card title. */
+/** The design system's card title — `type.cardTitle`, whatever it is worth today. */
 export function CardTitle({
   className,
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement>): React.ReactElement {
-  return <h2 className={cn('text-[15px] font-bold leading-tight m-0', className)} {...props} />;
+  return <h2 className={cn('text-card-title font-bold tracking-card-title m-0', className)} {...props} />;
 }
 
 export function CardDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>): React.ReactElement {
-  return <p className={cn('text-[11px] text-muted-foreground m-0', className)} {...props} />;
+  return <p className={cn('text-meta text-muted-foreground m-0', className)} {...props} />;
 }
 
 /**
- * The section label above a group: 10px, 600, wide tracking.
+ * The section label above a group: `type.sectionLabel`, upper case and wide.
  *
  * On ink it goes lime, because that is where the label sits on the panels the
  * tokens reserve lime for - and the same component is used for both.
@@ -74,7 +74,7 @@ export function SectionLabel({
   return (
     <span
       className={cn(
-        'text-[10px] font-semibold uppercase tracking-[0.08em]',
+        'text-label font-bold uppercase tracking-label',
         onInk ? 'text-ai' : 'text-[var(--ais-color-text-faint)]',
         className,
       )}
