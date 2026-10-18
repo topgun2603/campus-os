@@ -15,6 +15,11 @@
 *.tfvars
 !*.tfvars.example
 
+# The production backend's bucket name, which carries the production account
+# id. Not a secret, but the account id is kept out of the repository on
+# purpose; the example is committed.
+backend.hcl
+
 # Saved plans. A plan file contains every value the plan resolved, secrets
 # included.
 *.tfplan
