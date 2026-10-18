@@ -19,17 +19,24 @@ NAT Gateway and the load balancer, and neither is in the free tier.
 
 A development account with no school on it needs neither. So:
 
-| | Here | Production (`S1-INF-06`) |
+| | Here | Production ([`production/`](production/README.md)) |
 | --- | --- | --- |
-| Subnets | Public, locked by security group | Private behind NAT (~$41/mo) |
-| Ingress | Task public IP | Load balancer with TLS (~$18/mo) |
-| Database | `db.t3.micro`, single AZ — free tier | Multi-AZ (~$26/mo) |
-| API tasks | **0 by default** | 2+ |
-| Monthly | **≈ $1** | **≈ $95** |
+| Account | `415400464575` | A separate account; Terraform refuses this one |
+| Subnets | Public, locked by security group | Private behind NAT (~$41/mo), database tier with no route out |
+| Ingress | Task public IP | Load balancer with TLS (~$20/mo) |
+| Database | `db.t3.micro`, single AZ — free tier | Multi-AZ, deletion-protected (~$26/mo + storage) |
+| API tasks | **0 by default** | 2, one per zone |
+| Monthly | **≈ $1** | **≈ $125** |
 
 A development account and a production account should not be the same account
 in any case. That is what makes this an honest split rather than a corner cut —
-and it is why the production shape is its own item rather than a `TODO` here.
+and it is why the production shape is its own root, `infra/production`, built
+for a different account rather than a `TODO` here. It has not been applied;
+its README has the cost line by line and the steps the owner takes first.
+
+The production figure was quoted as $95 until the root was actually written.
+The $95 left out the public IPv4 charge (about $11 for the NAT's address and
+the load balancer's two), the load balancer's LCUs and the database storage.
 
 ## What it costs, item by item
 
@@ -188,4 +195,4 @@ terraform destroy
 Everything here is built to be destroyable: no deletion protection, no final
 snapshot, no retained volumes. That is right for development and would be
 wrong for production, where each of those three is a safety net rather than an
-obstacle. `S1-INF-06` inverts all three.
+obstacle. `infra/production` inverts all three.

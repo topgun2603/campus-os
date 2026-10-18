@@ -1,0 +1,35 @@
+# Copy to terraform.tfvars, which is not committed.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+
+# The production account's 12-digit id. Terraform refuses to run against any
+# other account, the development one included.
+aws_account_id = "000000000000"
+
+# Optional: a role to assume into the production account. Leave commented out
+# to use the shell's credentials (AWS_PROFILE=ai-school-production).
+# assume_role_arn = "arn:aws:iam::000000000000:role/OrganizationAccountAccessRole"
+
+# Where the budget alarm notifies. Required.
+alert_email = "you@example.com"
+
+# Warn at 80% of this, and when the month is forecast to exceed it.
+monthly_budget_usd = 150
+
+# The hostname the API answers on. ACM issues the certificate for it.
+api_domain = "api.example.in"
+
+# If the domain's DNS is a Route 53 hosted zone in this account, its id -
+# and the certificate validation and the API record are written for you.
+# Otherwise leave it out and follow the two-step apply in README.md.
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"
+
+# The commit to run. A full 40-character sha, pushed by the production-image
+# workflow. Production never runs `latest`.
+api_image_tag = "0000000000000000000000000000000000000000"
+
+# 0 for the very first apply (the repository is empty), then 2.
+api_desired_count = 0
+
+# One NAT Gateway (~$41/month) or one per zone (~$82 for two). See variables.tf.
+nat_gateway_per_az = false

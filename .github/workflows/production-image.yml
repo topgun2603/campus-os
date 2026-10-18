@@ -1,0 +1,88 @@
+name: Production image
+
+# Pushes the API image into the production account's ECR. Nothing else.
+#
+# Run by hand only - never on push, never on merge. The job runs in the
+# `production` GitHub environment, and the IAM role in
+# infra/production/github-oidc.tf trusts that environment and nothing else:
+# GitHub only issues a token with `sub = ...:environment:production` once the
+# environment's required reviewers have approved the run. So the gate is two
+# people-shaped steps, starting the run and approving it, and a merge to main
+# can do neither.
+#
+# Pushing deploys nothing. Production's task definition names one commit sha,
+# and changing it is `terraform apply -var api_image_tag=<sha>` in
+# infra/production - an owner's decision, with a plan in front of them.
+#
+# Until the production account exists this cannot do anything: the
+# PRODUCTION_AWS_ROLE_ARN and PRODUCTION_ECR_REPOSITORY repository variables
+# are unset, and the first step stops the run saying so.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: production-image
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Build and push to production ECR
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # Values reach the shell through env rather than being pasted into the
+      # script, so a branch name cannot become a command.
+      - name: Production is configured, and this is main
+        env:
+          ROLE_ARN: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          REPOSITORY: ${{ vars.PRODUCTION_ECR_REPOSITORY }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ -z "$ROLE_ARN" ] || [ -z "$REPOSITORY" ]; then
+            echo "::error::PRODUCTION_AWS_ROLE_ARN and PRODUCTION_ECR_REPOSITORY are not set. They are outputs of infra/production, which has not been applied. See infra/production/README.md."
+            exit 1
+          fi
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Production images are built from main only. This run is on $REF."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Sign in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # The sha tag only. The repository's tags are immutable, so there is no
+      # `latest` to move: what runs is whatever sha the task definition names.
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ vars.PRODUCTION_ECR_REPOSITORY }}:${{ github.sha }}
+          cache-from: type=gha
+
+      - name: What to do next
+        env:
+          REPOSITORY: ${{ vars.PRODUCTION_ECR_REPOSITORY }}
+          SHA: ${{ github.sha }}
+        run: |
+          echo "Pushed $REPOSITORY:$SHA"
+          echo "Nothing is running it yet. To deploy, in infra/production:"
+          echo "  terraform plan  -var api_image_tag=$SHA"
+          echo "  terraform apply -var api_image_tag=$SHA"

@@ -1,0 +1,10 @@
+# Copy to backend.hcl, which is not committed, and put the production
+# account's id in the bucket name:
+#
+#   cp backend.hcl.example backend.hcl
+#   terraform init -backend-config=backend.hcl
+#
+# The bucket is made by hand, in the production account, before the first
+# init. README.md has the four commands. Everything else about the backend -
+# key, region, encryption, locking - is fixed in versions.tf.
+bucket = "ai-school-tfstate-000000000000"
