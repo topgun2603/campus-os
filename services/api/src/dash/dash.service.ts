@@ -1,31 +1,37 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
-import { ScopeService } from '../authz/scope.service';
+import { ScopeService, type StaffScope } from '../authz/scope.service';
+import { rupees } from '../finance/finance.service';
 import type { AttendancePoint, DashQuery, DashSummary, Kpi, UnavailablePanel } from './dash.dto';
 
 const DEFAULT_DAYS = 14;
 
 /**
- * The panels the design system draws, and the reason three of them are not
- * here.
+ * Where "today" is decided.
  *
- * The prototype's dashboard has four KPIs: attendance today, fees collected,
- * staff on leave, at-risk students. Exactly one of them has anything behind it
- * in this build - fees arrive in slice two, staff and leave with S2-DAT-04,
- * and the risk score is a model nobody has written (S4-AI-03).
+ * The school's day, not the server's and not Greenwich's. A container in UTC
+ * thinks it is still yesterday until half past five in the morning here, which
+ * is exactly when a principal opens the dashboard before assembly - and the
+ * register (S1-WEB-26) already marks the day the device is in, which in this
+ * market is this one. ap-south-1 serves Indian schools; when a school settings
+ * table carries a timezone, this constant is the one place that changes.
+ */
+export const SCHOOL_TIMEZONE = 'Asia/Kolkata';
+
+/**
+ * The panel this build still has nothing behind.
  *
- * They are declared rather than dropped. A dashboard that quietly draws three
- * fewer cards looks finished and is not; one that draws three zeros is worse,
- * because somebody will read a zero as a fact. Saying "not built yet, and here
- * is the item" is the only version a person can act on - and the same field
- * carries "you may not see this" and "your school has not bought this", which
- * are the other two reasons a panel is missing and are not the same reason at
- * all.
+ * Fees (S2-API-02) and staff leave (S2-DAT-04) shipped in slice two and are
+ * real numbers below. The risk score is a model nobody has written (S4-AI-03).
+ *
+ * Declared rather than dropped. A dashboard that quietly draws one fewer card
+ * looks finished and is not; one that draws a zero is worse, because somebody
+ * will read a zero as a fact. Saying "not built yet, and here is the item" is
+ * the only version a person can act on - and the same field carries "you may
+ * not see this", which is a different reason altogether.
  */
 const PLANNED: readonly { key: string; label: string; module: string; item: string }[] = [
-  { key: 'fees_collected', label: 'Fees collected', module: 'invoicing_payments', item: 'S2-API-02' },
-  { key: 'staff_on_leave', label: 'Staff on leave', module: 'staff_hr_payroll', item: 'S2-DAT-04' },
   { key: 'at_risk_students', label: 'At-risk students', module: 'ai_student_insights', item: 'S4-AI-03' },
 ];
 
@@ -39,6 +45,19 @@ interface RollRow {
   enrolled: string;
 }
 
+interface FeesRow {
+  today: string;
+  month: string;
+  previous: string;
+}
+
+interface LeaveRow {
+  on_leave: string;
+  staff: string;
+}
+
+type Filter = { sql: string; params: unknown[] };
+
 @Injectable()
 export class DashService {
   constructor(
@@ -47,22 +66,38 @@ export class DashService {
     private readonly scope: ScopeService,
   ) {}
 
+  /**
+   * Today, in the school's timezone, as an ISO date.
+   *
+   * A method rather than a call inline so that the tests can stand the
+   * dashboard on a known day: every number here is "as at today", and a test
+   * that depends on the day it happens to run is a test that fails on the
+   * first of the month.
+   */
+  today(): string {
+    return schoolDay(new Date());
+  }
+
   async summary(tenantId: string, userId: string, query: DashQuery): Promise<DashSummary> {
     const days = query.days ?? DEFAULT_DAYS;
-    const [attendanceAccess, studentAccess, studentScope] = await Promise.all([
-      this.permissions.accessTo({ tenantId, userId, module: 'attendance' }),
-      this.permissions.accessTo({ tenantId, userId, module: 'student_records' }),
-      this.scope.studentScope(tenantId, userId),
-    ]);
+    const today = this.today();
+    const [attendanceAccess, studentAccess, feesAccess, staffAccess, studentScope] =
+      await Promise.all([
+        this.permissions.accessTo({ tenantId, userId, module: 'attendance' }),
+        this.permissions.accessTo({ tenantId, userId, module: 'student_records' }),
+        this.permissions.accessTo({ tenantId, userId, module: 'invoicing_payments' }),
+        this.permissions.accessTo({ tenantId, userId, module: 'staff_hr_payroll' }),
+        this.scope.studentScope(tenantId, userId),
+      ]);
 
     const filter = this.scope.studentFilter(studentScope, userId, 's');
     const unavailable: UnavailablePanel[] = [];
     const kpis: Kpi[] = [];
     let attendance: AttendancePoint[] = [];
-    let asOf = new Date().toISOString().slice(0, 10);
+    let todays: AttendancePoint | undefined;
 
     if (attendanceAccess) {
-      const rows = await this.attendanceByDay(tenantId, filter, query.branchId, days);
+      const rows = await this.attendanceByDay(tenantId, filter, query.branchId, days, today);
       attendance = rows.map((row) => ({
         date: row.day,
         present: Number(row.present),
@@ -70,28 +105,37 @@ export class DashService {
         rate: Number(row.marked) ? round1((Number(row.present) / Number(row.marked)) * 100) : 0,
       }));
 
-      const today = attendance.at(-1);
-      const yesterday = attendance.at(-2);
-      if (today) {
-        asOf = today.date;
+      /*
+       * Today's register, and only today's.
+       *
+       * This used to take the last day with marks as "today", so on a morning
+       * before anybody had marked - or a whole week after the last register -
+       * the tile showed Friday's rate under the word "today". The chart keeps
+       * the older days, because that is what a chart is for; the tile says
+       * today has not been marked, which is the true sentence and the one the
+       * head of department needs at nine o'clock.
+       */
+      todays = attendance.find((point) => point.date === today);
+      const previous = attendance.filter((point) => point.date < today).at(-1);
+      if (todays) {
         kpis.push({
           key: 'attendance_today',
           label: 'Attendance today',
-          value: `${today.rate.toFixed(1)}%`,
+          value: `${todays.rate.toFixed(1)}%`,
           // The denominator is the marks recorded, not the roll. A register
           // half filled in reads as an attendance collapse otherwise, and the
           // number a head of department needs is the unmarked one below.
-          note: `${fmt(today.present)} of ${fmt(today.marked)} marked present`,
-          ...delta(today.rate, yesterday?.rate),
+          note: `${fmt(todays.present)} of ${fmt(todays.marked)} marked present`,
+          ...delta(todays.rate, previous?.rate),
         });
       } else {
-        // No marks at all is a real state, and it is not zero per cent
-        // attendance - it is a register nobody has filled in.
+        // Not zero per cent: a register nobody has filled in yet is not a
+        // school with nobody in it. And not "not built" either - it is.
         unavailable.push({
           key: 'attendance_today',
           label: 'Attendance today',
-          reason: 'no_data_yet',
-          item: 'S1-WEB-07',
+          reason: 'not_marked_today',
+          item: null,
         });
       }
     } else {
@@ -117,9 +161,10 @@ export class DashService {
         deltaTone: null,
       });
 
-      const today = attendance.at(-1);
-      if (attendanceAccess && today) {
-        const unmarked = Math.max(0, enrolled - today.marked);
+      if (attendanceAccess) {
+        // Before the first register, every child is unmarked - which is the
+        // useful number at nine in the morning, not a missing one.
+        const unmarked = Math.max(0, enrolled - (todays?.marked ?? 0));
         kpis.push({
           key: 'registers_unmarked',
           label: 'Not yet marked',
@@ -141,23 +186,47 @@ export class DashService {
       });
     }
 
+    if (feesAccess) {
+      kpis.push(await this.feesCollected(tenantId, filter, query.branchId, today));
+    } else {
+      unavailable.push({
+        key: 'fees_collected',
+        label: 'Fees collected',
+        reason: 'no_permission',
+        item: null,
+      });
+    }
+
+    if (staffAccess) {
+      const reach = await this.scope.staffScope(tenantId, userId);
+      kpis.push(await this.staffOnLeave(tenantId, reach, query.branchId, today));
+    } else {
+      unavailable.push({
+        key: 'staff_on_leave',
+        label: 'Staff on leave',
+        reason: 'no_permission',
+        item: null,
+      });
+    }
+
     for (const panel of PLANNED) {
       const access = await this.permissions.accessTo({ tenantId, userId, module: panel.module });
       unavailable.push({
         key: panel.key,
         label: panel.label,
-        // A person who may not see fees and a build that has no fees are two
+        // A person who may not see it and a build that has none of it are two
         // different sentences, and the dashboard should say the right one.
         reason: access ? 'no_data_yet' : 'no_permission',
         item: access ? panel.item : null,
       });
     }
 
-    return { asOf, kpis, attendance, unavailable };
+    return { asOf: today, kpis, attendance, unavailable };
   }
 
   /**
-   * One row per day that has any marks, oldest first.
+   * One row per day that has any marks, oldest first, up to and including
+   * today.
    *
    * Days with no marks are absent rather than zero. A Sunday is not a day with
    * nobody present, and a chart that plots it as one makes every school week
@@ -165,9 +234,10 @@ export class DashService {
    */
   private attendanceByDay(
     tenantId: string,
-    filter: { sql: string; params: unknown[] },
+    filter: Filter,
     branchId: string | undefined,
     days: number,
+    today: string,
   ): Promise<DayRow[]> {
     const params: unknown[] = [...filter.params];
     const p = (v: unknown) => {
@@ -175,6 +245,7 @@ export class DashService {
       return `$${params.length}`;
     };
     const limit = p(days);
+    const until = p(today);
     const branch = branchId ? `AND m.branch_id = ${p(branchId)}` : '';
 
     return this.db.withTenant(tenantId, async (client) => {
@@ -188,6 +259,7 @@ export class DashService {
                FROM attendance_mark m
                JOIN student s ON s.id = m.student_id
               WHERE ${filter.sql} ${branch}
+                AND m.attendance_date <= ${until}::date
                 -- A daily mark and a period mark are different claims; the
                 -- chart is of days, so period-level marks are not counted
                 -- twice into it.
@@ -205,7 +277,7 @@ export class DashService {
 
   private async enrolled(
     tenantId: string,
-    filter: { sql: string; params: unknown[] },
+    filter: Filter,
     branchId: string | undefined,
   ): Promise<number> {
     const params: unknown[] = [...filter.params];
@@ -224,12 +296,190 @@ export class DashService {
       return Number(rows[0]?.enrolled ?? 0);
     });
   }
+
+  /**
+   * Money received today, with the month so far as the note.
+   *
+   * "Received" is `payment.status = 'succeeded'`: the state the capture
+   * webhook writes, the state invoice_recompute credits a bill from, and the
+   * only state that may settle. Escrow is not the test - money held for
+   * settlement has still been paid by a family, and a principal asking what
+   * came in today means that. Pending is an order nobody has paid, failed is
+   * nothing, and refunded is money that went back.
+   *
+   * Against an invoice, because that is what makes it a fee and what reaches
+   * a student: the AutoPay registration rupee has no bill and is not fee
+   * income, and the reader's reach is the invoice's student - the same rule
+   * as every other row about a child.
+   *
+   * The day is the school's day of `paid_at`, so a payment at one in the
+   * morning here is today's and not Greenwich's yesterday's.
+   *
+   * The delta is the month so far against the same days of last month: the
+   * first to the seventh of September against the first to the seventh of
+   * August. A day against the day before is noise - fees fall due on dates,
+   * not evenly - and would colour every quiet Tuesday red.
+   */
+  private async feesCollected(
+    tenantId: string,
+    filter: Filter,
+    branchId: string | undefined,
+    today: string,
+  ): Promise<Kpi> {
+    const span = monthSpans(today);
+    const params: unknown[] = [...filter.params];
+    const p = (v: unknown) => {
+      params.push(v);
+      return `$${params.length}`;
+    };
+    const tz = p(SCHOOL_TIMEZONE);
+    const day = p(today);
+    const monthStart = p(span.monthStart);
+    const previousStart = p(span.previousStart);
+    const previousEnd = p(span.previousEnd);
+    const branch = branchId ? `AND p.branch_id = ${p(branchId)}` : '';
+
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<FeesRow>(
+        `SELECT coalesce(sum(p.amount_paise) FILTER (WHERE d.day = ${day}::date), 0) AS today,
+                coalesce(sum(p.amount_paise)
+                  FILTER (WHERE d.day BETWEEN ${monthStart}::date AND ${day}::date), 0) AS month,
+                coalesce(sum(p.amount_paise)
+                  FILTER (WHERE d.day BETWEEN ${previousStart}::date AND ${previousEnd}::date), 0)
+                  AS previous
+           FROM payment p
+           JOIN invoice i ON i.id = p.invoice_id
+           JOIN student s ON s.id = i.student_id
+           CROSS JOIN LATERAL (SELECT (p.paid_at AT TIME ZONE ${tz})::date AS day) d
+          WHERE ${filter.sql} ${branch}
+            AND p.status = 'succeeded'
+            AND p.paid_at >= (${previousStart}::date::timestamp AT TIME ZONE ${tz})
+            AND p.paid_at < ((${day}::date + 1)::timestamp AT TIME ZONE ${tz})`,
+        params,
+      );
+      return rows[0];
+    });
+
+    const todayPaise = Number(row?.today ?? 0);
+    const monthPaise = Number(row?.month ?? 0);
+    const previousPaise = Number(row?.previous ?? 0);
+
+    return {
+      key: 'fees_collected',
+      label: 'Fees collected today',
+      value: rupees(todayPaise),
+      note: `${rupees(monthPaise)} this month`,
+      ...moneyDelta(monthPaise, previousPaise, span.previousMonth),
+    };
+  }
+
+  /**
+   * Staff on approved leave that covers today, of the staff this person
+   * reaches.
+   *
+   * Approved only. A pending request is a question, and a rejected or
+   * cancelled one is an answer that says they are in. Both ends of the leave
+   * are inclusive, the way a person says it and the way the table stores it.
+   *
+   * The reach is the staff rule (S2-API-15), not the student one: a class
+   * teacher's grant narrows to sections, and reaches nobody on the register.
+   * Somebody who has left is not on leave and not staff, so is in neither
+   * number.
+   */
+  private async staffOnLeave(
+    tenantId: string,
+    reach: StaffScope,
+    branchId: string | undefined,
+    today: string,
+  ): Promise<Kpi> {
+    const params: unknown[] = [];
+    const p = (v: unknown) => {
+      params.push(v);
+      return `$${params.length}`;
+    };
+    const day = p(today);
+    const clauses = [`s.status <> 'left'`];
+    if (!reach.everyone) clauses.push(`s.branch_id = ANY(${p(reach.branchIds)}::uuid[])`);
+    if (branchId) clauses.push(`s.branch_id = ${p(branchId)}`);
+
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<LeaveRow>(
+        `SELECT count(*) FILTER (WHERE EXISTS (
+                  SELECT 1 FROM leave_request l
+                   WHERE l.staff_id = s.id
+                     AND l.status = 'approved'
+                     AND ${day}::date BETWEEN l.starts_on AND l.ends_on
+                )) AS on_leave,
+                count(*) AS staff
+           FROM staff s
+          WHERE ${clauses.join(' AND ')}`,
+        params,
+      );
+      return rows[0];
+    });
+
+    const onLeave = Number(row?.on_leave ?? 0);
+    const staff = Number(row?.staff ?? 0);
+    return {
+      key: 'staff_on_leave',
+      label: 'Staff on leave today',
+      value: fmt(onLeave),
+      note: staff === 0 ? 'Nobody on the register you reach' : `of ${fmt(staff)} staff`,
+      delta: null,
+      // Leave is neither good news nor bad; it is who needs covering.
+      deltaTone: null,
+    };
+  }
 }
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-/** 1,842 - the Indian grouping is a formatting decision the console makes. */
+/** 1,842 - the Indian grouping, which en-IN gives and en-US does not. */
 const fmt = (n: number): string => n.toLocaleString('en-IN');
+
+/**
+ * The calendar day at the school, as YYYY-MM-DD.
+ *
+ * en-CA because it is the locale whose short date is already ISO-shaped; the
+ * locale is only a formatting trick here, the timezone is the point.
+ */
+export function schoolDay(at: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: SCHOOL_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at);
+}
+
+/**
+ * This month so far, and the same days of the month before.
+ *
+ * "The same days" is clamped to that month's length: on 31 March the span
+ * before is 1-28 February, not a February 31st that Postgres would roll into
+ * March.
+ */
+export function monthSpans(today: string): {
+  monthStart: string;
+  previousStart: string;
+  previousEnd: string;
+  previousMonth: string;
+} {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  const iso = (date: Date) => date.toISOString().slice(0, 10);
+  const previousStart = new Date(Date.UTC(y, m - 2, 1));
+  // Day zero of this month is the last day of the one before.
+  const previousLast = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const previousEnd = new Date(Date.UTC(y, m - 2, Math.min(d, previousLast)));
+  return {
+    monthStart: iso(new Date(Date.UTC(y, m - 1, 1))),
+    previousStart: iso(previousStart),
+    previousEnd: iso(previousEnd),
+    previousMonth: new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(
+      previousStart,
+    ),
+  };
+}
 
 /**
  * The change since the previous day with marks, and whether it is good news.
@@ -243,6 +493,28 @@ function delta(today: number, previous: number | undefined): Pick<Kpi, 'delta' |
   if (change === 0) return { delta: 'no change', deltaTone: 'neutral' };
   return {
     delta: `${change > 0 ? '+' : ''}${change.toFixed(1)}%`,
+    deltaTone: change > 0 ? 'good' : 'bad',
+  };
+}
+
+/**
+ * The month so far against the same days of the month before, as a percentage
+ * that names the month it is against.
+ *
+ * Nothing at all last month is no comparison rather than "+∞%": a school in
+ * its first month has no history, and a delta invented from a zero is the
+ * trend these screens refuse to draw.
+ */
+function moneyDelta(
+  current: number,
+  previous: number,
+  previousMonth: string,
+): Pick<Kpi, 'delta' | 'deltaTone'> {
+  if (previous === 0) return { delta: null, deltaTone: null };
+  const change = round1(((current - previous) / previous) * 100);
+  if (change === 0) return { delta: `same as ${previousMonth}`, deltaTone: 'neutral' };
+  return {
+    delta: `${change > 0 ? '+' : ''}${change.toFixed(1)}% vs ${previousMonth}`,
     deltaTone: change > 0 ? 'good' : 'bad',
   };
 }

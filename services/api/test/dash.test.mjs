@@ -9,10 +9,15 @@ import { migrate } from '@ai-school/migrate';
 /**
  * GET /v1/dash/summary.
  *
- * The design system draws four KPIs and this build has data for one of them,
- * so most of these tests are about the three that are missing: that they are
- * named rather than dropped, and that "nobody has built this" and "you may not
- * see this" come back as different answers.
+ * The design system draws four KPIs and this build has data for three of
+ * them: attendance, fees and staff leave. These tests pin each number against
+ * fixtures that are built to be wrong in every direction a query can be wrong
+ * - another school, another campus, a reader without the module, a payment
+ * that never arrived, a leave that is not today's - and the one panel still
+ * missing to being named rather than dropped.
+ *
+ * The dashboard is stood on a known day. Everything on it is "as at today",
+ * and a test that depends on the day it runs fails on the first of the month.
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
@@ -28,12 +33,17 @@ appUrl.username = 'ai_school_app';
 appUrl.password = 'ai_school_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
+// A Monday, so the previous school day is a Friday.
 const TODAY = '2026-09-07';
 const YESTERDAY = '2026-09-04';
+// The last day the north campus took a register.
+const NORTH_LAST_MARKED = '2026-09-01';
 
 let owner;
 let app;
 let base;
+let dash;
+let school;
 const token = {};
 
 test.before(async () => {
@@ -49,14 +59,19 @@ test.before(async () => {
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
 
-  await buildSchool();
+  school = await buildSchool();
+  await buildOtherSchool();
 
   const { createApp } = await import('../dist/app.factory.js');
+  const { DashService } = await import('../dist/dash/dash.service.js');
   app = await createApp();
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['principal', 'teacherA', 'accounts']) {
+  dash = app.get(DashService);
+  dash.today = () => TODAY;
+
+  for (const who of ['principal', 'teacherA', 'teacherB', 'accounts', 'hrNorth']) {
     token[who] = await signIn(`${who.toLowerCase()}@dash.example`);
   }
 });
@@ -92,22 +107,44 @@ const summary = async (who, query = '') => {
 const kpi = (body, key) => body.kpis.find((k) => k.key === key);
 const missing = (body, key) => body.unavailable.find((u) => u.key === key);
 
+/** Stands the dashboard on another day for one test, and puts it back. */
+async function on(day, fn) {
+  dash.today = () => day;
+  try {
+    return await fn();
+  } finally {
+    dash.today = () => TODAY;
+  }
+}
+
 async function buildSchool() {
   const t = await owner.query(
     "INSERT INTO tenant (slug, name) VALUES ('dash-school', 'Dash School') RETURNING id",
   );
   const tenantId = t.rows[0].id;
 
-  const b = await owner.query(
-    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
-    [tenantId],
-  );
-  const branchId = b.rows[0].id;
+  const campus = async (code) => {
+    const { rows } = await owner.query(
+      'INSERT INTO branch (tenant_id, code, name) VALUES ($1, $2, $2) RETURNING id',
+      [tenantId, code],
+    );
+    return rows[0].id;
+  };
+  const branchId = await campus('MAIN');
+  const northId = await campus('NORTH');
+  // A campus with nobody and nothing on it: the empty case.
+  const eastId = await campus('EAST');
 
-  const c = await owner.query(
-    "INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal) VALUES ($1, $2, '2026-27', 'Grade 8', 8) RETURNING id",
-    [tenantId, branchId],
-  );
+  const klass = async (branch, name, ordinal) => {
+    const { rows } = await owner.query(
+      `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+       VALUES ($1, $2, '2026-27', $3, $4) RETURNING id`,
+      [tenantId, branch, name, ordinal],
+    );
+    return rows[0].id;
+  };
+  const grade8 = await klass(branchId, 'Grade 8', 8);
+  const grade5 = await klass(northId, 'Grade 5', 5);
 
   const { AuthService, TokensService } = await import('../dist/auth/index.js');
   const { DatabaseService } = await import('../dist/database/index.js');
@@ -126,38 +163,43 @@ async function buildSchool() {
   const people = {
     principal: await user('principal'),
     teacherA: await user('teacherA'),
+    teacherB: await user('teacherB'),
     accounts: await user('accounts'),
+    hrNorth: await user('hrNorth'),
   };
 
   const section = {};
-  for (const [letter, teacher] of [
-    ['A', people.teacherA],
-    ['B', null],
+  for (const [letter, classId, teacher] of [
+    ['A', grade8, people.teacherA],
+    ['B', grade8, people.teacherB],
+    ['N', grade5, null],
   ]) {
     const s = await owner.query(
       'INSERT INTO section (tenant_id, class_id, name, class_teacher_id) VALUES ($1, $2, $3, $4) RETURNING id',
-      [tenantId, c.rows[0].id, letter, teacher],
+      [tenantId, classId, letter, teacher],
     );
     section[letter] = s.rows[0].id;
   }
 
   let n = 0;
-  const student = async (sectionId, status = 'enrolled') => {
+  const student = async (sectionId, status = 'enrolled', branch = branchId) => {
     n += 1;
     const { rows } = await owner.query(
       `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id, status)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [tenantId, branchId, `ADM-${n}`, `Child ${n}`, sectionId, status],
+      [tenantId, branch, `ADM-${n}`, `Child ${n}`, sectionId, status],
     );
     return rows[0].id;
   };
 
-  // Four in A, two in B, and one who has left.
+  // Four in A, two in B, and one who has left - all on the main campus. Two
+  // more in the north.
   const inA = [await student(section.A), await student(section.A), await student(section.A), await student(section.A)];
   const inB = [await student(section.B), await student(section.B)];
   await student(section.B, 'alumni');
+  const inNorth = [await student(section.N, 'enrolled', northId), await student(section.N, 'enrolled', northId)];
 
-  const mark = (studentId, date, state, periodId = null) =>
+  const mark = (studentId, date, state, periodId = null, branch = branchId) =>
     owner.query(
       `INSERT INTO attendance_mark
          (tenant_id, branch_id, student_id, attendance_date, period_id, state, source,
@@ -165,7 +207,7 @@ async function buildSchool() {
        VALUES ($1, $2, $3, $4, $5, $6, 'teacher', $7, $8, $9)`,
       [
         tenantId,
-        branchId,
+        branch,
         studentId,
         date,
         periodId,
@@ -194,6 +236,126 @@ async function buildSchool() {
   // counted into the chart.
   await mark(inA[0], TODAY, 'absent', randomUUID());
 
+  // The north campus last took a register a week ago, and not since.
+  await mark(inNorth[0], NORTH_LAST_MARKED, 'present', null, northId);
+  await mark(inNorth[1], NORTH_LAST_MARKED, 'absent', null, northId);
+
+  // ------------------------------------------------------------------ money
+
+  let invoices = 0;
+  const invoice = async (studentId, branch = branchId) => {
+    invoices += 1;
+    const { rows } = await owner.query(
+      `INSERT INTO invoice (tenant_id, branch_id, student_id, number, academic_year, due_on, status)
+       VALUES ($1, $2, $3, $4, '2026-27', '2026-09-30', 'issued') RETURNING id`,
+      [tenantId, branch, studentId, `INV-${invoices}`],
+    );
+    return rows[0].id;
+  };
+
+  let payments = 0;
+  const pay = async (invoiceId, rupees, paidAt, status = 'succeeded', branch = branchId, settled = false) => {
+    payments += 1;
+    await owner.query(
+      `INSERT INTO payment
+         (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
+          paid_at, settled_at, idempotency_key)
+       VALUES ($1, $2, $3, $4, 'cash', $5, $6, $7, $8, $9)`,
+      [
+        tenantId,
+        branch,
+        invoiceId,
+        rupees * 100,
+        status,
+        settled ? 'settled' : 'held',
+        paidAt,
+        settled ? paidAt : null,
+        `dash-pay-${payments}`,
+      ],
+    );
+  };
+
+  const a0 = await invoice(inA[0]);
+  const a1 = await invoice(inA[1]);
+  const a2 = await invoice(inA[2]);
+  const a3 = await invoice(inA[3]);
+  const b0 = await invoice(inB[0]);
+  const north0 = await invoice(inNorth[0], northId);
+
+  // Today, received. One of them already settled: escrow is not the test of
+  // whether a family paid.
+  await pay(a0, 1500, `${TODAY}T10:00:00+05:30`, 'succeeded', branchId, true);
+  await pay(b0, 2000, `${TODAY}T11:00:00+05:30`);
+  // Half past one in the morning here, which is still yesterday in Greenwich.
+  await pay(a2, 300, '2026-09-06T20:00:00Z');
+  // Today, and not received: an order nobody paid, a card that was declined.
+  await pay(a1, 9999, `${TODAY}T09:00:00+05:30`, 'pending');
+  await pay(a1, 7777, `${TODAY}T09:30:00+05:30`, 'failed');
+  // Earlier this month: in the month, not in today. And one that went back.
+  await pay(a2, 10000, '2026-09-02T10:00:00+05:30');
+  await pay(a1, 4444, '2026-09-03T10:00:00+05:30', 'refunded');
+  // Half past midnight tomorrow here, though still today in Greenwich.
+  await pay(a2, 600, `${TODAY}T19:00:00Z`);
+  // The same days of last month, and later in last month.
+  await pay(a3, 50000, '2026-08-03T10:00:00+05:30');
+  await pay(a3, 99000, '2026-08-20T10:00:00+05:30');
+  // The north campus, today.
+  await pay(north0, 123456, `${TODAY}T12:00:00+05:30`, 'succeeded', northId);
+
+  // ------------------------------------------------------------------ staff
+
+  let employees = 0;
+  const staff = async (branch, status = 'active') => {
+    employees += 1;
+    const { rows } = await owner.query(
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, status, left_on)
+       VALUES ($1, $2, $3, $4, '2020-06-01', $5, $6) RETURNING id`,
+      [tenantId, branch, `EMP-${employees}`, `Staff ${employees}`, status, status === 'left' ? '2026-08-31' : null],
+    );
+    return rows[0].id;
+  };
+  const m1 = await staff(branchId);
+  const m2 = await staff(branchId);
+  const m3 = await staff(branchId);
+  const gone = await staff(branchId, 'left');
+  const n1 = await staff(northId);
+  await staff(northId);
+
+  const { rows: types } = await owner.query(
+    "INSERT INTO leave_type (tenant_id, key, name) VALUES ($1, 'casual', 'Casual') RETURNING id",
+    [tenantId],
+  );
+  const leave = (staffId, startsOn, endsOn, status) =>
+    owner.query(
+      `INSERT INTO leave_request
+         (tenant_id, staff_id, leave_type_id, starts_on, ends_on, days, status, decided_at, decided_by_label)
+       VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $8)`,
+      [
+        tenantId,
+        staffId,
+        types[0].id,
+        startsOn,
+        endsOn,
+        status,
+        ['approved', 'rejected'].includes(status) ? '2026-08-30T10:00:00Z' : null,
+        ['approved', 'rejected'].includes(status) ? 'Principal' : null,
+      ],
+    );
+  // On leave today: one on each campus.
+  await leave(m1, TODAY, '2026-09-09', 'approved');
+  await leave(n1, TODAY, TODAY, 'approved');
+  // Asked for and not granted, refused, or withdrawn.
+  await leave(m2, '2026-09-06', '2026-09-08', 'pending');
+  await leave(m3, TODAY, TODAY, 'rejected');
+  await leave(m3, '2026-09-05', TODAY, 'cancelled');
+  // Approved, but ended before today or starting tomorrow.
+  await leave(m3, '2026-09-01', YESTERDAY, 'approved');
+  await leave(m3, '2026-09-08', '2026-09-10', 'approved');
+  // Approved and covering today, for somebody who has since left.
+  await leave(gone, TODAY, TODAY, 'approved');
+
+  // ------------------------------------------------------------------ roles
+
   const role = async (key) => {
     const { rows } = await owner.query(
       'INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id',
@@ -204,7 +366,9 @@ async function buildSchool() {
   const roles = {
     principal: await role('principal'),
     class_teacher: await role('class_teacher'),
+    fee_teacher: await role('fee_teacher'),
     accounts: await role('accounts'),
+    hr: await role('hr'),
   };
 
   const cell = (roleId, module, level) =>
@@ -216,8 +380,7 @@ async function buildSchool() {
   await cell(roles.principal, 'student_records', 'W');
   await cell(roles.principal, 'attendance', 'W');
   // The principal's row from the matrix: they may see money, staff and the AI
-  // insights. There is simply none of any of it to see yet, which is the whole
-  // distinction these tests are about.
+  // insights. Money and staff exist now; the insights still do not.
   await cell(roles.principal, 'invoicing_payments', 'A');
   await cell(roles.principal, 'staff_hr_payroll', 'A');
   await cell(roles.principal, 'ai_student_insights', 'W');
@@ -225,9 +388,16 @@ async function buildSchool() {
   await cell(roles.class_teacher, 'student_records', 'R');
   await cell(roles.class_teacher, 'attendance', 'W');
 
+  // A class teacher who may read fees, for their own section only.
+  await cell(roles.fee_teacher, 'student_records', 'R');
+  await cell(roles.fee_teacher, 'invoicing_payments', 'R');
+
   // Accounts reads students and never attendance, which is the matrix's row.
   await cell(roles.accounts, 'student_records', 'R');
   await cell(roles.accounts, 'invoicing_payments', 'W');
+
+  await cell(roles.hr, 'student_records', 'R');
+  await cell(roles.hr, 'staff_hr_payroll', 'R');
 
   const grant = (userId, roleId, branch, scope) =>
     owner.query(
@@ -236,12 +406,64 @@ async function buildSchool() {
     );
   await grant(people.principal, roles.principal, null, null);
   await grant(people.teacherA, roles.class_teacher, branchId, { own_sections: true });
+  await grant(people.teacherB, roles.fee_teacher, branchId, { own_sections: true });
   await grant(people.accounts, roles.accounts, branchId, null);
+  await grant(people.hrNorth, roles.hr, northId, null);
 
-  return { tenantId, branchId, section, people, inA, inB };
+  return { tenantId, branchId, northId, eastId, section, people, inA, inB };
 }
 
-// --------------------------------------------------------------------- kpis
+/**
+ * Another school, with money arriving and staff on leave today.
+ *
+ * None of it may reach Dash School's dashboard. Every expected figure below is
+ * Dash School's own, so a query that forgot the tenant would be off by
+ * ₹77,777 or by one person.
+ */
+async function buildOtherSchool() {
+  const { rows: t } = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('other-school', 'Other School') RETURNING id",
+  );
+  const tenantId = t[0].id;
+  const { rows: b } = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenantId],
+  );
+  const branchId = b[0].id;
+  const { rows: s } = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status)
+     VALUES ($1, $2, 'O-1', 'Other child', 'enrolled') RETURNING id`,
+    [tenantId, branchId],
+  );
+  const { rows: i } = await owner.query(
+    `INSERT INTO invoice (tenant_id, branch_id, student_id, number, academic_year, due_on, status)
+     VALUES ($1, $2, $3, 'O-INV-1', '2026-27', '2026-09-30', 'issued') RETURNING id`,
+    [tenantId, branchId, s[0].id],
+  );
+  await owner.query(
+    `INSERT INTO payment
+       (tenant_id, branch_id, invoice_id, amount_paise, method, status, paid_at, idempotency_key)
+     VALUES ($1, $2, $3, 7777700, 'cash', 'succeeded', $4, 'other-pay-1')`,
+    [tenantId, branchId, i[0].id, `${TODAY}T10:00:00+05:30`],
+  );
+  const { rows: st } = await owner.query(
+    `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on)
+     VALUES ($1, $2, 'O-EMP-1', 'Other staff', '2020-06-01') RETURNING id`,
+    [tenantId, branchId],
+  );
+  const { rows: lt } = await owner.query(
+    "INSERT INTO leave_type (tenant_id, key, name) VALUES ($1, 'casual', 'Casual') RETURNING id",
+    [tenantId],
+  );
+  await owner.query(
+    `INSERT INTO leave_request
+       (tenant_id, staff_id, leave_type_id, starts_on, ends_on, days, status, decided_at, decided_by_label)
+     VALUES ($1, $2, $3, $4, $4, 1, 'approved', now(), 'Principal')`,
+    [tenantId, st[0].id, lt[0].id, TODAY],
+  );
+}
+
+// --------------------------------------------------------------- attendance
 
 test('attendance today is a rate with its denominator', async () => {
   // "A number alone is not a metric." The note carries what the percentage is
@@ -264,11 +486,47 @@ test('the delta compares with the previous day that has marks', async () => {
   assert.equal(attendance.deltaTone, 'bad');
 });
 
+test('the dashboard is as at today, in the school’s day', async () => {
+  const { body } = await summary('principal');
+  assert.equal(body.asOf, TODAY);
+});
+
+test('a campus whose last register was a week ago is not marked today', async () => {
+  // The bug this replaces: the last day with marks was presented as today, so
+  // the north campus read "50.0% attendance today" a week after anybody took
+  // a register there.
+  const { body } = await summary('principal', `?branchId=${school.northId}`);
+  assert.equal(kpi(body, 'attendance_today'), undefined);
+  const panel = missing(body, 'attendance_today');
+  assert.equal(panel.reason, 'not_marked_today');
+  // Nothing to wait for: it is built, it has simply not been done yet.
+  assert.equal(panel.item, null);
+  // The chart still shows the day that was marked. That is history, not today.
+  assert.deepEqual(
+    body.attendance.map((p) => p.date),
+    [NORTH_LAST_MARKED],
+  );
+  // And everybody on the campus is unmarked today.
+  assert.equal(kpi(body, 'registers_unmarked').value, '2');
+});
+
+test('the morning after, yesterday’s register is not today’s', async () => {
+  await on('2026-09-08', async () => {
+    const { body } = await summary('principal');
+    assert.equal(body.asOf, '2026-09-08');
+    assert.equal(kpi(body, 'attendance_today'), undefined);
+    assert.equal(missing(body, 'attendance_today').reason, 'not_marked_today');
+    // The series is unchanged: the last point is still Monday's.
+    assert.equal(body.attendance.at(-1).date, TODAY);
+    assert.equal(kpi(body, 'registers_unmarked').value, '8');
+  });
+});
+
 test('the roll counts the students this person reaches', async () => {
   // A class teacher's dashboard counting nineteen hundred children they cannot
   // open is a dashboard about somebody else.
   const principal = await summary('principal');
-  assert.equal(kpi(principal.body, 'students_enrolled').value, '6');
+  assert.equal(kpi(principal.body, 'students_enrolled').value, '8');
 
   const teacher = await summary('teacherA');
   assert.equal(kpi(teacher.body, 'students_enrolled').value, '4');
@@ -276,7 +534,7 @@ test('the roll counts the students this person reaches', async () => {
 });
 
 test('a student who has left is not on the roll', async () => {
-  const { body } = await summary('principal');
+  const { body } = await summary('principal', `?branchId=${school.branchId}`);
   assert.equal(kpi(body, 'students_enrolled').value, '6');
 });
 
@@ -285,7 +543,8 @@ test('the unmarked count is neutral, not an alarm', async () => {
   // that red every morning teaches people to ignore the colour.
   const { body } = await summary('principal');
   const unmarked = kpi(body, 'registers_unmarked');
-  assert.equal(unmarked.value, '1');
+  // One on the main campus, both in the north.
+  assert.equal(unmarked.value, '3');
   assert.equal(unmarked.deltaTone, 'neutral');
 });
 
@@ -295,7 +554,7 @@ test('the chart has one point per day that has marks, oldest first', async () =>
   const { body } = await summary('principal');
   assert.deepEqual(
     body.attendance.map((p) => p.date),
-    [YESTERDAY, TODAY],
+    [NORTH_LAST_MARKED, YESTERDAY, TODAY],
   );
 });
 
@@ -326,27 +585,186 @@ test('a window nobody could want is refused', async () => {
   assert.equal(status, 400);
 });
 
-// ------------------------------------------------------- what is not there
+// --------------------------------------------------------------------- fees
 
-test('the three panels with nothing behind them are named, not dropped', async () => {
-  // A dashboard that quietly draws three fewer cards looks finished and is
-  // not; one that draws three zeros is worse, because somebody reads a zero as
-  // a fact.
+test('fees collected is today’s money received, in rupees with Indian grouping', async () => {
+  // ₹1,500 + ₹2,000 + ₹300 on the main campus and ₹1,23,456 in the north.
+  // Not the ₹9,999 order nobody paid, the ₹7,777 that was declined, or the
+  // ₹600 that arrived after midnight here.
   const { body } = await summary('principal');
-  for (const key of ['fees_collected', 'staff_on_leave', 'at_risk_students']) {
-    const panel = missing(body, key);
-    assert.ok(panel, `${key} was silently dropped`);
-    assert.equal(panel.reason, 'no_data_yet');
-    assert.match(panel.item, /^S[0-9]-/);
+  const fees = kpi(body, 'fees_collected');
+  assert.ok(fees, 'fees collected was not drawn');
+  assert.equal(fees.value, '₹1,27,256');
+  assert.equal(missing(body, 'fees_collected'), undefined);
+});
+
+test('the note is the month so far, and the delta is against the same days of last month', async () => {
+  // September so far adds the ₹10,000 of the 2nd and not the ₹4,444 refunded
+  // on the 3rd. 1-7 August had ₹50,000; the ₹99,000 of the 20th is outside
+  // the span and does not count.
+  const { body } = await summary('principal');
+  const fees = kpi(body, 'fees_collected');
+  assert.equal(fees.note, '₹1,37,256 this month');
+  assert.equal(fees.delta, '+174.5% vs Aug');
+  assert.equal(fees.deltaTone, 'good');
+});
+
+test('a payment not yet received is not fees collected', async () => {
+  // Pending, failed and refunded payments all carry a paid_at in these
+  // fixtures, so the status is the only thing keeping them out.
+  const { body } = await summary('principal', `?branchId=${school.branchId}`);
+  const fees = kpi(body, 'fees_collected');
+  assert.equal(fees.value, '₹3,800');
+  assert.equal(fees.note, '₹13,800 this month');
+  // Less than the same days of August, so this one is bad news.
+  assert.equal(fees.delta, '-72.4% vs Aug');
+  assert.equal(fees.deltaTone, 'bad');
+});
+
+test('fees are the school’s day, not Greenwich’s', async () => {
+  // The ₹300 paid at 01:30 here is today's; the ₹600 paid at 00:30 tomorrow
+  // here is tomorrow's, though both are the other day in UTC.
+  const tomorrow = await on('2026-09-08', () => summary('principal', `?branchId=${school.branchId}`));
+  assert.equal(kpi(tomorrow.body, 'fees_collected').value, '₹600');
+});
+
+test('fees are filtered to the campus asked for', async () => {
+  const north = await summary('principal', `?branchId=${school.northId}`);
+  const fees = kpi(north.body, 'fees_collected');
+  assert.equal(fees.value, '₹1,23,456');
+  assert.equal(fees.note, '₹1,23,456 this month');
+  // Nothing in the north last August, so there is nothing to compare with -
+  // not "+∞%".
+  assert.equal(fees.delta, null);
+  assert.equal(fees.deltaTone, null);
+});
+
+test('fees are the money for the students this person reaches', async () => {
+  // Accounts holds the main campus and not the north.
+  const accounts = await summary('accounts');
+  assert.equal(kpi(accounts.body, 'fees_collected').value, '₹3,800');
+
+  // A class teacher who may read fees sees their own section's: ₹2,000 for
+  // the one child in B who paid today, and nothing of A's.
+  const teacher = await summary('teacherB');
+  assert.equal(kpi(teacher.body, 'fees_collected').value, '₹2,000');
+  assert.equal(kpi(teacher.body, 'fees_collected').note, '₹2,000 this month');
+});
+
+test('another school’s money is not this school’s fees', async () => {
+  // Other School took ₹77,777 today. Every Dash School figure is exact, so a
+  // query that leaked it would be off by exactly that.
+  const { body } = await summary('principal');
+  assert.equal(kpi(body, 'fees_collected').value, '₹1,27,256');
+});
+
+test('with the module and no payments, fees collected is ₹0, not unavailable', async () => {
+  const { body } = await summary('principal', `?branchId=${school.eastId}`);
+  const fees = kpi(body, 'fees_collected');
+  assert.equal(fees.value, '₹0');
+  assert.equal(fees.note, '₹0 this month');
+  assert.equal(fees.delta, null);
+  assert.equal(missing(body, 'fees_collected'), undefined);
+});
+
+test('without invoicing_payments, fees are not yours to see', async () => {
+  const { body } = await summary('teacherA');
+  assert.equal(kpi(body, 'fees_collected'), undefined);
+  const panel = missing(body, 'fees_collected');
+  assert.equal(panel.reason, 'no_permission');
+  assert.equal(panel.item, null);
+});
+
+// -------------------------------------------------------------------- staff
+
+test('staff on leave is approved leave covering today, of the staff reached', async () => {
+  // One on each campus. Not the pending request, the rejected one, the
+  // cancelled one, the leave that ended on Friday, the one starting tomorrow,
+  // or the approved leave of somebody who has left - who is not staff either.
+  const { body } = await summary('principal');
+  const leave = kpi(body, 'staff_on_leave');
+  assert.ok(leave, 'staff on leave was not drawn');
+  assert.equal(leave.value, '2');
+  assert.equal(leave.note, 'of 5 staff');
+  assert.equal(leave.delta, null);
+  assert.equal(missing(body, 'staff_on_leave'), undefined);
+});
+
+test('leave that does not cover today is not on leave today', async () => {
+  // The day after: m1's leave runs to the 9th and m3's approved leave starts
+  // on the 8th. n1's single day was the 7th.
+  const { body } = await on('2026-09-08', () => summary('principal'));
+  assert.equal(kpi(body, 'staff_on_leave').value, '2');
+  const later = await on('2026-09-11', () => summary('principal'));
+  assert.equal(kpi(later.body, 'staff_on_leave').value, '0');
+});
+
+test('staff on leave is filtered to the campus asked for', async () => {
+  const main = await summary('principal', `?branchId=${school.branchId}`);
+  assert.equal(kpi(main.body, 'staff_on_leave').value, '1');
+  assert.equal(kpi(main.body, 'staff_on_leave').note, 'of 3 staff');
+
+  const north = await summary('principal', `?branchId=${school.northId}`);
+  assert.equal(kpi(north.body, 'staff_on_leave').value, '1');
+  assert.equal(kpi(north.body, 'staff_on_leave').note, 'of 2 staff');
+});
+
+test('staff on leave is the staff this person reaches', async () => {
+  // HR for the north campus reaches the north's register and nobody else's,
+  // even when they ask for the main campus by name.
+  const own = await summary('hrNorth');
+  assert.equal(kpi(own.body, 'staff_on_leave').value, '1');
+  assert.equal(kpi(own.body, 'staff_on_leave').note, 'of 2 staff');
+
+  const asked = await summary('hrNorth', `?branchId=${school.branchId}`);
+  assert.equal(kpi(asked.body, 'staff_on_leave').value, '0');
+});
+
+test('another school’s staff are not on this school’s leave', async () => {
+  // Other School has one person on approved leave today.
+  const { body } = await summary('principal');
+  assert.equal(kpi(body, 'staff_on_leave').value, '2');
+  assert.equal(kpi(body, 'staff_on_leave').note, 'of 5 staff');
+});
+
+test('with the module and nobody on leave, staff on leave is 0, not unavailable', async () => {
+  const { body } = await summary('principal', `?branchId=${school.eastId}`);
+  const leave = kpi(body, 'staff_on_leave');
+  assert.equal(leave.value, '0');
+  assert.match(leave.note, /Nobody on the register/);
+});
+
+test('without staff_hr_payroll, staff on leave is not yours to see', async () => {
+  for (const who of ['teacherA', 'accounts', 'teacherB']) {
+    const { body } = await summary(who);
+    assert.equal(kpi(body, 'staff_on_leave'), undefined, who);
+    assert.equal(missing(body, 'staff_on_leave').reason, 'no_permission', who);
   }
 });
 
+// ------------------------------------------------------- what is not there
+
+test('the panel with nothing behind it is named, not dropped', async () => {
+  // A dashboard that quietly draws a card fewer looks finished and is not;
+  // one that draws a zero is worse, because somebody reads a zero as a fact.
+  const { body } = await summary('principal');
+  const panel = missing(body, 'at_risk_students');
+  assert.ok(panel, 'at_risk_students was silently dropped');
+  assert.equal(panel.reason, 'no_data_yet');
+  assert.equal(panel.item, 'S4-AI-03');
+  // And it is the only one: fees and leave are built.
+  assert.deepEqual(
+    body.unavailable.map((u) => u.key),
+    ['at_risk_students'],
+  );
+});
+
 test('"not built yet" and "not yours to see" are different answers', async () => {
-  // The principal may see money and there is none. Accounts may not see
-  // attendance at all. A dashboard that said the same thing to both would be
-  // telling one of them a lie.
+  // The principal may see the AI insights and there are none. Accounts may not
+  // see attendance at all. A dashboard that said the same thing to both would
+  // be telling one of them a lie.
   const principal = await summary('principal');
-  assert.equal(missing(principal.body, 'fees_collected').reason, 'no_data_yet');
+  assert.equal(missing(principal.body, 'at_risk_students').reason, 'no_data_yet');
 
   const accounts = await summary('accounts');
   const attendance = missing(accounts.body, 'attendance_today');
@@ -354,6 +772,7 @@ test('"not built yet" and "not yours to see" are different answers', async () =>
   // No item id: there is nothing for them to wait for, only somebody to ask.
   assert.equal(attendance.item, null);
   assert.equal(kpi(accounts.body, 'attendance_today'), undefined);
+  assert.equal(missing(accounts.body, 'at_risk_students').reason, 'no_permission');
 });
 
 test('somebody who cannot see students at all is refused the dashboard', async () => {
@@ -366,4 +785,24 @@ test('a teacher sees their own attendance, not the school’s', async () => {
   const { body } = await summary('teacherA');
   assert.equal(kpi(body, 'attendance_today').value, '75.0%');
   assert.match(kpi(body, 'attendance_today').note, /3 of 4/);
+});
+
+// ------------------------------------------------------------- the calendar
+
+test('the school day and the month spans are computed in India', async () => {
+  const { schoolDay, monthSpans } = await import('../dist/dash/dash.service.js');
+  // 23:00 UTC on the 6th is 04:30 on the 7th here.
+  assert.equal(schoolDay(new Date('2026-09-06T23:00:00Z')), '2026-09-07');
+  assert.equal(schoolDay(new Date('2026-09-06T18:00:00Z')), '2026-09-06');
+
+  assert.deepEqual(monthSpans('2026-09-07'), {
+    monthStart: '2026-09-01',
+    previousStart: '2026-08-01',
+    previousEnd: '2026-08-07',
+    previousMonth: 'Aug',
+  });
+  // The 31st of March against the whole of February, not a 31st February.
+  assert.equal(monthSpans('2027-03-31').previousEnd, '2027-02-28');
+  // January against December of the year before.
+  assert.equal(monthSpans('2027-01-15').previousStart, '2026-12-01');
 });
