@@ -52,7 +52,8 @@ const render = async (props = {}, context = {}, at = '/') => {
 test('the shell renders a rail, a header and the screen', async () => {
   const html = await render();
   assert.match(html, /class="rail"/);
-  assert.match(html, /class="header"/);
+  // The bar is also a container now (S1-WEB-35), so it carries more classes.
+  assert.match(html, /<header class="header[\s"]/);
   assert.match(html, /the screen/);
 });
 
@@ -170,6 +171,67 @@ test('the header names the person, now on the control rather than in the bar', a
   // And the bar no longer spells any of it out.
   assert.ok(!html.includes('header-user-name'));
   assert.ok(!html.includes('header-user-school'));
+});
+
+// ---------------------------------------------------- the bar at phone width
+
+/** The folded control's opening tag, and everything up to its own </button>. */
+const summaryOf = (html) => {
+  const match = html.match(/<button[^>]*data-header-summary[^>]*>[\s\S]*?<\/button>/);
+  assert.ok(match, 'no folded campus-and-term control in the header');
+  return match[0];
+};
+
+test('folded, the campus and term control still says both values', async () => {
+  /*
+   * S1-WEB-35. At phone width the two pickers fold into one button, and the
+   * failure that matters is a button that kept the room and lost the reason:
+   * an icon, or one value, where somebody needed to read which campus and
+   * which year the screen is showing without opening anything.
+   */
+  const summary = summaryOf(await render());
+  assert.match(summary, />All campuses</);
+  assert.match(summary, />Term 1 2026-27</);
+  // Its name carries both, because the pin and the calendar that say which
+  // value is which are hidden from a screen reader.
+  assert.match(summary, /aria-label="Campus: All campuses\. Term: Term 1 2026-27\. Change"/);
+
+  const narrowed = summaryOf(
+    await render({}, { branch: { id: 'branch-north', code: 'NORTH', name: 'Mogappair Campus' } }),
+  );
+  assert.match(narrowed, />Mogappair Campus</);
+
+  const noTerms = summaryOf(await render({}, { terms: [], term: null }));
+  assert.match(noTerms, />No terms yet</);
+});
+
+test('and it is a disclosure, closed until pressed, with nothing behind it yet', async () => {
+  const html = await render();
+  const summary = summaryOf(html);
+  assert.match(summary, /aria-expanded="false"/);
+
+  // It points at the panel it opens. The panel is mounted only while open, so
+  // the folded bar carries one copy of each picker - the wide one, hidden by
+  // CSS at this width - and not a second for a screen reader to trip over.
+  const controls = summary.match(/aria-controls="([^"]+)"/);
+  assert.ok(controls, 'the control does not say what it opens');
+  assert.ok(!html.includes(`id="${controls[1]}"`), 'the panel is in the document while closed');
+  assert.equal(html.match(/aria-label="Campus"/g)?.length, 1);
+  assert.equal(html.match(/aria-label="Term"/g)?.length, 1);
+});
+
+test('the wide pickers and the folded control are switched by the bar, not the window', async () => {
+  /*
+   * Which one shows is a container query on the header, because the room the
+   * pickers have is the bar's width - and the bar is 238px or 68px narrower
+   * than the window depending on the rail. A string render cannot measure,
+   * so what is pinned here is the wiring: the bar is the container, and the
+   * two halves hide on opposite sides of the same breakpoint.
+   */
+  const html = await render();
+  assert.match(html, /<header class="[^"]*@container/);
+  assert.match(html, /class="hidden @2xl:contents"/);
+  assert.match(html, /class="flex w-full @2xl:hidden"/);
 });
 
 // ----------------------------------------------------------------- context

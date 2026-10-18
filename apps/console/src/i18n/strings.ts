@@ -107,6 +107,12 @@ export interface Strings {
     allCampuses: string;
     term: string;
     noTerms: string;
+    /**
+     * The one control the campus and term pickers fold into on a narrow bar.
+     * Its name carries both values, because the icons beside them say
+     * "where" and "when" only to somebody who can see them.
+     */
+    changeContext: (campus: string, term: string) => string;
     signOut: string;
     language: string;
     noRole: string;
@@ -1076,6 +1082,7 @@ const en: Strings = {
     allCampuses: 'All campuses',
     term: 'Term',
     noTerms: 'No terms yet',
+    changeContext: (campus, term) => `Campus: ${campus}. Term: ${term}. Change`,
     signOut: 'Sign out',
     language: 'Language',
     noRole: 'No role',
@@ -2143,6 +2150,7 @@ const hi: Strings = {
     allCampuses: 'सभी कैंपस',
     term: 'सत्र',
     noTerms: 'अभी कोई सत्र नहीं',
+    changeContext: (campus, term) => `कैंपस: ${campus}। सत्र: ${term}। बदलें`,
     signOut: 'साइन आउट',
     language: 'भाषा',
     noRole: 'कोई भूमिका नहीं',
