@@ -834,6 +834,477 @@
         ],
         "type": "object"
       },
+      "ChatChannelDetail": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "section",
+              "group",
+              "announcement"
+            ],
+            "type": "string"
+          },
+          "lastMessageAt": {
+            "description": "When the last deliverable message landed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "members": {
+            "description": "The roster, including seats that have ended.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberSummary"
+            },
+            "type": "array"
+          },
+          "moderatorUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "myRole": {
+            "description": "This reader’s own seat, or null when they are watching over it rather than in it.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "pending_moderator is a channel somebody asked for and no teacher has accepted. It is visible, and it carries no messages.",
+            "enum": [
+              "pending_moderator",
+              "open",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "topic": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unreadCount": {
+            "description": "Messages after this reader’s watermark, counted the way the feed is ordered rather than by id - a badge that disagrees with the list under it is worse than no badge.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "branchId",
+          "name",
+          "status",
+          "unreadCount",
+          "members"
+        ],
+        "type": "object"
+      },
+      "ChatChannelList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChatChannelSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "ChatChannelSummary": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "section",
+              "group",
+              "announcement"
+            ],
+            "type": "string"
+          },
+          "lastMessageAt": {
+            "description": "When the last deliverable message landed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "moderatorUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "myRole": {
+            "description": "This reader’s own seat, or null when they are watching over it rather than in it.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "pending_moderator is a channel somebody asked for and no teacher has accepted. It is visible, and it carries no messages.",
+            "enum": [
+              "pending_moderator",
+              "open",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "topic": {
+            "nullable": true,
+            "type": "string"
+          },
+          "unreadCount": {
+            "description": "Messages after this reader’s watermark, counted the way the feed is ordered rather than by id - a badge that disagrees with the list under it is worse than no badge.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "branchId",
+          "name",
+          "status",
+          "unreadCount"
+        ],
+        "type": "object"
+      },
+      "ChatFeed": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messages": {
+            "description": "Newest first. Withdrawn messages are here as tombstones rather than missing: a thread with holes in it reads as a thread somebody edited.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageRecord"
+            },
+            "type": "array"
+          },
+          "nextBefore": {
+            "description": "Pass as `before` for the next page back, or null at the beginning of the thread.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "withheldFields": {
+            "description": "What this reader’s role may not see on these messages - `withdrawnBody` when withdrawn bodies are masked for them. An absent key and an empty value are different facts, and a screen should be able to say which.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channelId",
+          "messages",
+          "withheldFields"
+        ],
+        "type": "object"
+      },
+      "ChatMemberInput": {
+        "properties": {
+          "memberRole": {
+            "default": "member",
+            "description": "observer is the seat a guardian takes in their child’s thread with a teacher: they read it and may not write in it, which a trigger on the message enforces rather than a handler. moderator is the staff seat accountable for the channel.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "type": "string"
+          },
+          "onBehalfOfStudentId": {
+            "description": "The child this seat is about - themselves for a pupil, their child for a guardian, and absent for staff. It is what makes \"every channel that concerns this child\" a query, which is the first thing asked when a complaint arrives.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "partyKind": {
+            "description": "Who this is to the school: somebody it employs, a pupil, or a pupil’s guardian. The safeguarding rules are written in terms of this, so it is the most consequential field on the request. A guardian seat is checked against the child’s guardians and refused if it is not one of them. A staff seat and a pupil seat are declarations: there is no row anywhere in this schema joining a pupil to a login, so the database cannot be shown that a given account is a child.",
+            "enum": [
+              "staff",
+              "student",
+              "guardian"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "partyKind"
+        ],
+        "type": "object"
+      },
+      "ChatMemberSummary": {
+        "properties": {
+          "joinedAt": {
+            "type": "string"
+          },
+          "label": {
+            "nullable": true,
+            "type": "string"
+          },
+          "leftAt": {
+            "description": "When their seat ended, or null while they are in it. The row is never deleted.",
+            "nullable": true,
+            "type": "string"
+          },
+          "memberRole": {
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "type": "string"
+          },
+          "onBehalfOfStudentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "partyKind": {
+            "enum": [
+              "staff",
+              "student",
+              "guardian"
+            ],
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "partyKind",
+          "memberRole",
+          "joinedAt"
+        ],
+        "type": "object"
+      },
+      "ChatMessageRecord": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "authorLabel": {
+            "description": "What the author was called when they sent it. Kept beside the id, not instead of it: \"message from 4f3a-…\" is not something a safeguarding panel can work with.",
+            "type": "string"
+          },
+          "authorUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "body": {
+            "description": "The text. Absent - the key is not there at all - on a withdrawn message, unless this reader’s role holds the field grant for a withdrawn body. The body is never removed from the record; what varies is who may read it. See withheldFields on the page.",
+            "type": "string"
+          },
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "clientTs": {
+            "description": "The device’s claim about when it was written.",
+            "type": "string"
+          },
+          "deliverAfter": {
+            "description": "Not before this, when the message is held for quiet hours. Null once it is deliverable, which is a read-time question rather than a job: the hold is a column, so it survives a restart and needs nobody to release it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "held": {
+            "description": "Still held. Only the author and the people accountable for the channel see a held message, so the sender can be shown that it will go out in the morning.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receivedAt": {
+            "description": "When we took delivery. Ours, and the order of the feed.",
+            "type": "string"
+          },
+          "replyToMessageId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "withdrawn": {
+            "description": "Taken back. The message stays in the thread as a tombstone.",
+            "type": "boolean"
+          },
+          "withdrawnAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "withdrawnByUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "withdrawnReason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channelId",
+          "authorUserId",
+          "authorLabel",
+          "attachments",
+          "clientTs",
+          "receivedAt",
+          "held",
+          "withdrawn"
+        ],
+        "type": "object"
+      },
+      "ChatReadResult": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastReadMessageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unreadCount": {
+            "example": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "channelId",
+          "lastReadMessageId",
+          "unreadCount"
+        ],
+        "type": "object"
+      },
+      "ChatRosterResult": {
+        "properties": {
+          "added": {
+            "example": 2,
+            "type": "number"
+          },
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberSummary"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "channelId",
+          "added",
+          "removed",
+          "members"
+        ],
+        "type": "object"
+      },
+      "ChatSendResult": {
+        "properties": {
+          "held": {
+            "description": "True when quiet hours hold it. Accepted, persisted, and not delivered until the morning - which a sender is shown rather than left to wonder about.",
+            "type": "boolean"
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatMessageRecord"
+          },
+          "replayed": {
+            "description": "True when this exact send had already landed. The phone retried because it never saw our reply; it is told so it can clear its queue honestly rather than on a 200.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "replayed",
+          "held"
+        ],
+        "type": "object"
+      },
+      "ChatWithdrawnList": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messages": {
+            "description": "What has been taken back in this channel, newest first. The moderation review list, and the reason a withdrawal keeps its body: a school answering a complaint six months later cannot be told the message is gone.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageRecord"
+            },
+            "type": "array"
+          },
+          "withheldFields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channelId",
+          "messages",
+          "withheldFields"
+        ],
+        "type": "object"
+      },
       "ClassList": {
         "properties": {
           "items": {
@@ -1022,6 +1493,59 @@
           "id",
           "name",
           "academicYear"
+        ],
+        "type": "object"
+      },
+      "CreateChatChannel": {
+        "properties": {
+          "branchId": {
+            "description": "The campus. A conversation belongs to one, deliberately: a message visible across branches would cross the scope every grant in this system is written in terms of.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "direct",
+              "section",
+              "group",
+              "announcement"
+            ],
+            "type": "string"
+          },
+          "members": {
+            "description": "The roster, written in the same transaction as the channel. That is not an optimisation: a channel with a child in it and nobody from the school is refused at commit, so the adult and the child have to arrive together.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberInput"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "moderatorUserId": {
+            "description": "The staff member accountable for this channel. Naming one opens the channel; omitting one leaves it waiting for a teacher, in which state it carries no messages at all.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Board practice · Class 10",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "The class group this is, for kind=section and for nothing else.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "topic": {
+            "example": "Weekend revision for the Term 2 board pattern",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "branchId",
+          "name"
         ],
         "type": "object"
       },
@@ -2258,6 +2782,19 @@
         ],
         "type": "object"
       },
+      "MarkChatRead": {
+        "properties": {
+          "messageId": {
+            "description": "The last message this person has read. The watermark unread counts off.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId"
+        ],
+        "type": "object"
+      },
       "MarkedStudent": {
         "properties": {
           "note": {
@@ -2479,6 +3016,19 @@
         "required": [
           "paise",
           "display"
+        ],
+        "type": "object"
+      },
+      "NameChatModerator": {
+        "properties": {
+          "userId": {
+            "description": "The staff member taking the channel on. They are given a moderator seat in the same transaction, so accepting a channel and being in it are one act.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId"
         ],
         "type": "object"
       },
@@ -3121,6 +3671,49 @@
         ],
         "type": "object"
       },
+      "PostChatMessage": {
+        "properties": {
+          "attachments": {
+            "description": "References to objects in the file store, never the files. A message says something or carries something: an empty body with no attachment is refused, because to a reader it looks like the other person said nothing on purpose.",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "body": {
+            "example": "Aarav has his geometry box, thank you.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "clientTs": {
+            "description": "When the device says it was written. Recorded and never trusted, exactly as on an attendance mark: it is a phone’s clock, nothing is ordered by it, and a parent disputing a thread needs to see what their own handset claimed.",
+            "example": "2026-10-18T21:40:00.000Z",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id, when the handset minted one. Offline-first: a phone writes the message into its own queue before the server has ever seen it. Not trusted for ordering - the feed sorts by when we took delivery, because a device with a wrong clock mints an id that sorts into last Tuesday.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "What the handset calls this send. The natural key of a message: unique per sender, so the same send arriving four times because the phone never saw our reply is one row and one message. Stable across retries, or it is a request id and not an idempotency key.",
+            "example": "thread-9b-bhatia-0041",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "replyToMessageId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
       "RaiseApproval": {
         "properties": {
           "amountPaise": {
@@ -3310,6 +3903,30 @@
         },
         "required": [
           "options"
+        ],
+        "type": "object"
+      },
+      "RequestChatChannel": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Board practice · Class 10",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "topic": {
+            "example": "Students want a weekend board-practice group",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name"
         ],
         "type": "object"
       },
@@ -4776,6 +5393,28 @@
         ],
         "type": "object"
       },
+      "UpdateChatRoster": {
+        "properties": {
+          "add": {
+            "description": "Seats to add, or to restore for somebody who had left.",
+            "items": {
+              "$ref": "#/components/schemas/ChatMemberInput"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "remove": {
+            "description": "Users whose seat ends. The row is not deleted - leaving sets a date, because who could read a message when it was sent is part of the record. Removing the last staff member from a channel that still has a child in it is refused; name the replacement in `add` on the same request and both happen in one transaction.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "UpdateRoleDto": {
         "properties": {
           "name": {
@@ -4970,6 +5609,21 @@
           "reason": {
             "example": "The family paid in full before the committee met.",
             "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "WithdrawChatMessage": {
+        "properties": {
+          "reason": {
+            "description": "Why it was taken back. Required, and not a formality: a withdrawal with no reason is the row a safeguarding review cannot use, and the database refuses one.",
+            "example": "Posted a parent’s phone number into a class group",
+            "maxLength": 280,
             "minLength": 1,
             "type": "string"
           }
@@ -6246,6 +6900,571 @@
         "summary": "The document, as HTML or PDF",
         "tags": [
           "certificates"
+        ]
+      }
+    },
+    "/v1/chat/channels": {
+      "get": {
+        "description": "Current seats only, newest message first. A conversation somebody has left stays readable by id - the record does not close - but is not in the list they open every morning. Unread is counted the way the feed is ordered, so the badge and the list underneath it agree.",
+        "operationId": "listChatChannels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The conversations this person is in",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "One transaction because a channel holding a child and nobody from the school is refused at commit: the adult and the child have to be written together, so a roster is part of creating a channel rather than three requests afterwards. Naming a moderator opens the channel and seats them in it; naming none leaves it waiting for a teacher, carrying no messages. A guardian seat is refused unless that person is one of the named child’s guardians.",
+        "operationId": "createChatChannel",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatChannel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A seat or a kind the rules do not allow."
+          },
+          "409": {
+            "description": "A second child in a one-to-one channel, a channel of children with no adult, or a section that already has its group."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A conversation, with its roster, in one transaction",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/awaiting-moderator": {
+      "get": {
+        "description": "The \"needs a teacher\" queue. A requested group is visible to staff, carries no messages at all until somebody accepts it, and is the whole of this product’s \"requesting a moderator\" - the state is the channel’s own rather than a flag on a second table. Narrowed to the campuses this person works in.",
+        "operationId": "listChatChannelsAwaitingModerator",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Groups nobody from the school has taken on yet",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/requests": {
+      "post": {
+        "description": "The pupils’ half of \"requesting a moderator\". Creates a named, visible, empty channel waiting for a teacher, with the requester recorded as its creator - empty deliberately, because a group of children with no member of staff in it is refused at commit and an empty channel is not. It carries no messages until somebody from the school accepts it, which is the point of the state rather than a limitation of it.",
+        "operationId": "requestChatChannel",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestChatChannel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the school for a group",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}": {
+      "get": {
+        "description": "Including seats that have ended, because who could read a message when it was sent is part of the record. A conversation this person has no seat in and no standing over is 404 rather than 403: distinguishing them would turn this into a way of asking whether two particular people have a conversation.",
+        "operationId": "getChatChannel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such channel, or not this person’s to see."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One conversation and its roster",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/archive": {
+      "post": {
+        "description": "There is no delete. An archived channel keeps every message, stays readable, and still accepts a late sync from a phone that was offline when the term ended - because a message queued on the 30th was really sent on the 30th.",
+        "operationId": "archiveChatChannel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Finish a conversation without ending its record",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/members": {
+      "patch": {
+        "description": "One request rather than two endpoints, for the case the schema was built around: the group whose only teacher resigns. Removing them is refused while children are still in the channel, so the replacement has to be named in the same breath - which is what `add` and `remove` on one request means. A removal never deletes the row; leaving sets a date, because who could read a message when it was sent is part of the record. The refusal is recorded even though nothing was written.",
+        "operationId": "updateChatRoster",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChatRoster"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatRosterResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The change would leave parents or pupils in the channel with nobody from the school, or would unseat the member of staff accountable for it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Seats added and seats ended, together",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/messages": {
+      "get": {
+        "description": "Withdrawn messages are present as tombstones rather than missing - a thread with holes in it reads as a thread somebody edited - and their text is omitted unless this reader’s role holds the field grant for a withdrawn body. A message held for quiet hours is visible to its author and to whoever is accountable for the channel, and to nobody else: the sender needs to know it is queued, and the recipient’s evening is the point of the hold. Paged by keyset on the order the feed is indexed in, so a message arriving mid-scroll cannot make a page skip or repeat one.",
+        "operationId": "getChatFeed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page backwards from this message, exclusive. Keyset rather than an offset, on the (received_at, id) the feed is indexed by, so a message arriving mid-scroll cannot make a page skip or repeat one.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatFeed"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such channel, or not this person’s to read."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The thread, newest first",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "Idempotent on the key the handset minted: the same send arriving four times because the phone never saw our reply is one row and one message, and the caller is told which it was so it can clear its queue honestly rather than on a 200. Outside the school’s waking hours a message to a channel a child or a parent can read is accepted and held until morning - a column, so the decision survives a restart - and the sender is told. Whether this person may post here at all is the database’s answer: a stranger, an observer and a channel nobody has accepted are refused on the table itself.",
+        "operationId": "postChatMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostChatMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSendResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not in this conversation, or an observer in it - a guardian reads, and does not post."
+          },
+          "409": {
+            "description": "The channel is still waiting for a teacher, or the idempotency key already belongs to a message in another conversation."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A send, from a device that may have been offline for days",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/moderator": {
+      "post": {
+        "description": "Accepting a channel and being in it are one act: the moderator is seated in the same transaction, because a channel answerable to somebody who is not in it is the state \"needs a teacher\" exists to prevent. A channel waiting for a teacher opens here; an archived one stays archived. A pupil named as moderator is refused by the database, not by this handler.",
+        "operationId": "nameChatModerator",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameChatModerator"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not this person’s conversation to administer."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A member of staff takes the conversation on",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/read": {
+      "post": {
+        "description": "Recorded like every other mutation, and the record earns its noise: \"was the parent ever shown this message\" is a question a school is asked, and a watermark with no history answers only where they are now.",
+        "operationId": "markChatRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkChatRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReadResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "Not in this conversation, or that message is not in it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How far this person has read",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/channels/{id}/withdrawn": {
+      "get": {
+        "description": "The moderation review list, and the reason a withdrawal keeps its body: a school answering a complaint six months later cannot be told the message is gone. A role whose mask hides a withdrawn body still sees the tombstones, the reasons and who acted - most of what a review needs - and not the text.",
+        "operationId": "listWithdrawnChatMessages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatWithdrawnList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What has been taken back in this conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/messages/{id}/withdraw": {
+      "post": {
+        "description": "The body is never touched. A reason, who did it and when are a tombstone beside an intact message, and the text stays readable to a role holding the field grant for it - because \"the sender deleted it\" is not an answer to a safeguarding complaint, and a hard delete would make the person being complained about the one who decides what the evidence is. One-way: there is no reinstating, and no editing at all - a correction is a second message. Your own, or any message in a channel you moderate; a refused attempt is recorded.",
+        "operationId": "withdrawChatMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawChatMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Neither the author nor moderating this conversation."
+          },
+          "409": {
+            "description": "Already withdrawn. A withdrawal is one-way."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a message back, without taking it away",
+        "tags": [
+          "chat"
         ]
       }
     },

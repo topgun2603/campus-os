@@ -6,6 +6,7 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
 import { CertificatesModule } from './certificates/certificates.module';
+import { ChatModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
@@ -47,6 +48,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     AttendanceModule,
     AuditModule,
     CertificatesModule,
+    ChatModule,
     ClassesModule,
     DashModule,
     ExportModule,
