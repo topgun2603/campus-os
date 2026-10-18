@@ -121,7 +121,7 @@ Weeks 0-4 - 86 items, 181 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 55 items, 131.5 engineer-days
+Weeks 4-9 - 59 items, 134.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -169,6 +169,9 @@ Weeks 4-9 - 55 items, 131.5 engineer-days
 | `S2-API-15` | API | 1.5 | Salaries are reached the way staff are: the guard learns a staff kind | S1-API-25 |
 | `S2-API-16` | API | 0.5 | Enrolling from admissions is reached the way placing a student is | S1-API-25 |
 | `S2-API-17` | API | 0.5 | A payroll run's workflow status is reached the way the run is | S2-API-15 |
+| `S2-API-18` | API | 1 | Mandate revoke and debits are reached the way the mandate's student is | S2-API-14 |
+| `S2-API-19` | API | 1 | An application is reached by its campus everywhere, not only at enrolment | S2-API-16 |
+| `S2-API-20` | API | 0.5 | A replacement certificate replaces the same child's certificate | S2-API-13 |
 | `S2-WEB-01` | WEB | 4 | Finance screen: collection donut, default risk, settlements | S2-API-01, S1-WEB-03 |
 | `S2-WEB-02` | WEB | 3 | Admissions pipeline: stage filter, advance applicant | S2-API-02, S1-WEB-03 |
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
@@ -182,6 +185,7 @@ Weeks 4-9 - 55 items, 131.5 engineer-days
 | `S2-PUB-01` | PUB | 3 | Next.js scaffold with per-tenant subdomain routing and ISR | S1-INF-01 |
 | `S2-PUB-02` | PUB | 3 | Public admissions enquiry page feeding Admissions stage 1 | S2-PUB-01, S2-API-02 |
 | `S2-WEB-13` | WEB | 1 | The Enrol button, and the roster it lands a child on | S2-API-10, S1-WEB-25 |
+| `S2-WEB-16` | WEB | 0.5 | The enrol form offers only the sections the registrar can place into | S2-API-16 |
 
 ## Slice 3 - Classroom & mobile
 

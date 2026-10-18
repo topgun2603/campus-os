@@ -1538,6 +1538,39 @@
       "notes": "Found by S2-API-15. GET /v1/workflows/payroll/{workflowId} checks only that the workflow id carries the caller's school, so a branch payroll clerk can read the status of another campus's payroll run. It sits on the payroll route check's allow-list as unregistered. Done when the workflow id resolves to its payroll run and the route declares the payroll_run row kind S2-API-15 added (same 403 for another campus, another school and an unknown id), its allow-list entry is removed, and tests prove a branch clerk is refused for another campus and a school-wide role is not."
     },
     {
+      "id": "S2-API-18",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "Mandate revoke and debits are reached the way the mandate's student is",
+      "deps": [
+        "S2-API-14"
+      ],
+      "notes": "Found by S2-API-14. Registering and listing mandates now check reach, but revoking a mandate, scheduling a debit and listing or reading debits still check only the payments permission. Needs a mandate row kind resolving to its student, and the debits list filtered by reach the way the mandates list now is. Out of reach is the guard's 403, identical for another section or campus, another school and an id that names nothing; nothing is written and no audit row on refusal. Done when every route listed declares its check, tests prove a scoped role is refused and a school-wide one is not, and each test is shown to fail with its declaration removed."
+    },
+    {
+      "id": "S2-API-19",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "An application is reached by its campus everywhere, not only at enrolment",
+      "deps": [
+        "S2-API-16"
+      ],
+      "notes": "Found by S2-API-16. Enrolling now checks the application's campus, but GET /v1/admissions/:id and POST /v1/admissions/:id/stage do not, and POST /v1/admissions (the office's create) does not check its branchId or class against the caller's campuses. Needs an application row kind resolving to its campus, and a placement-style check on create. Out of reach is the guard's 403, identical for another section or campus, another school and an id that names nothing; nothing is written and no audit row on refusal. Done when every route listed declares its check, tests prove a scoped role is refused and a school-wide one is not, and each test is shown to fail with its declaration removed."
+    },
+    {
+      "id": "S2-API-20",
+      "slice": 2,
+      "area": "API",
+      "days": 0.5,
+      "title": "A replacement certificate replaces the same child's certificate",
+      "deps": [
+        "S2-API-13"
+      ],
+      "notes": "Found by S2-API-13. POST /v1/certificates accepts supersedesId without checking that the certificate it replaces belongs to the same student, or is one the caller reaches - so a certificate can be issued as the replacement for another child's. Done when the superseded certificate must be the same student's (422 otherwise) and in reach (403), with tests for both and for the honest case. Out of reach is the guard's 403, identical for another section or campus, another school and an id that names nothing; nothing is written and no audit row on refusal. Done when every route listed declares its check, tests prove a scoped role is refused and a school-wide one is not, and each test is shown to fail with its declaration removed."
+    },
+    {
       "id": "S2-WEB-01",
       "slice": 2,
       "area": "WEB",
@@ -1792,6 +1825,17 @@
         "S1-WEB-25"
       ],
       "notes": "The Enrol button was on the stage strip all along and every press of it failed, because enrolling is not a stage move - it creates a record in another module. It now opens a form instead: the admission number, and a section to place them in, which is offered from the real academic structure and is optional because a child can be enrolled in August before anyone decides which room they sit in. The refusals are the server's own words rather than a status code, since \"ADM-0042 is already in use at this school\" is something a registrar can act on at the counter and a 409 is not. Worth recording as the moment the two halves of the product met: until this, Admissions and Students were two screens that knew nothing about each other, and a school would have run the pipeline and then typed every child in a second time."
+    },
+    {
+      "id": "S2-WEB-16",
+      "slice": 2,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The enrol form offers only the sections the registrar can place into",
+      "deps": [
+        "S2-API-16"
+      ],
+      "notes": "Found by S2-API-16. The enrol dialog lists every section in the school, and the server now refuses the ones outside the caller's reach at that application's campus - so the form offers choices that can only fail. Done when the dialog lists only the application's campus's sections the caller can place into (from an endpoint or a filtered lookup that uses the same canPlace rule), says so when there are none, and a console test covers both."
     },
     {
       "id": "S3-DAT-01",
