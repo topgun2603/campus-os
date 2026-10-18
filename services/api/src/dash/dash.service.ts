@@ -54,6 +54,7 @@ interface FeesRow {
 interface LeaveRow {
   on_leave: string;
   staff: string;
+  school_staff: string;
 }
 
 type Filter = { sql: string; params: unknown[] };
@@ -410,7 +411,10 @@ export class DashService {
                      AND l.status = 'approved'
                      AND ${day}::date BETWEEN l.starts_on AND l.ends_on
                 )) AS on_leave,
-                count(*) AS staff
+                count(*) AS staff,
+                -- The whole school's register, under row level security, so
+                -- an empty answer can say which kind of empty it is.
+                (SELECT count(*) FROM staff a WHERE a.status <> 'left') AS school_staff
            FROM staff s
           WHERE ${clauses.join(' AND ')}`,
         params,
@@ -420,11 +424,23 @@ export class DashService {
 
     const onLeave = Number(row?.on_leave ?? 0);
     const staff = Number(row?.staff ?? 0);
+    const schoolStaff = Number(row?.school_staff ?? 0);
     return {
       key: 'staff_on_leave',
       label: 'Staff on leave today',
       value: fmt(onLeave),
-      note: staff === 0 ? 'Nobody on the register you reach' : `of ${fmt(staff)} staff`,
+      /*
+       * Two different empties. A school that has not put anybody on the staff
+       * register yet should be told that plainly - it is the next thing to do,
+       * not a fact about this reader. A school with staff, none of whom this
+       * person reaches (another campus, a narrower grant), is the other one.
+       */
+      note:
+        staff > 0
+          ? `of ${fmt(staff)} staff`
+          : schoolStaff === 0
+            ? 'No staff on the register yet'
+            : 'Nobody on the register you reach',
       delta: null,
       // Leave is neither good news nor bad; it is who needs covering.
       deltaTone: null,

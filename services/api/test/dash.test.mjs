@@ -61,6 +61,7 @@ test.before(async () => {
 
   school = await buildSchool();
   await buildOtherSchool();
+  await buildEmptySchool();
 
   const { createApp } = await import('../dist/app.factory.js');
   const { DashService } = await import('../dist/dash/dash.service.js');
@@ -74,6 +75,7 @@ test.before(async () => {
   for (const who of ['principal', 'teacherA', 'teacherB', 'accounts', 'hrNorth']) {
     token[who] = await signIn(`${who.toLowerCase()}@dash.example`);
   }
+  token.newHead = await signIn('newhead@empty.example', 'empty-school');
 });
 
 test.after(async () => {
@@ -85,11 +87,11 @@ test.after(async () => {
   await admin.end();
 });
 
-async function signIn(email) {
+async function signIn(email, tenantSlug = 'dash-school') {
   const response = await fetch(`${base}/v1/auth/password`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tenantSlug: 'dash-school', email, password: PASSWORD }),
+    body: JSON.stringify({ tenantSlug, email, password: PASSWORD }),
   });
   const body = await response.text();
   assert.equal(response.status, 200, body);
@@ -463,6 +465,42 @@ async function buildOtherSchool() {
   );
 }
 
+/**
+ * A school on its first day: a head who may read staff, and nobody on the
+ * staff register at all.
+ */
+async function buildEmptySchool() {
+  const { rows: t } = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('empty-school', 'Empty School') RETURNING id",
+  );
+  const tenantId = t[0].id;
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), {
+    send: () => Promise.resolve(),
+  });
+  const { rows: u } = await owner.query(
+    `INSERT INTO app_user (tenant_id, full_name, email, status)
+     VALUES ($1, 'New Head', 'newhead@empty.example', 'active') RETURNING id`,
+    [tenantId],
+  );
+  await auth.setPassword(tenantId, u[0].id, PASSWORD);
+  const { rows: r } = await owner.query(
+    "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'head', 'head') RETURNING id",
+    [tenantId],
+  );
+  for (const module of ['student_records', 'staff_hr_payroll']) {
+    await owner.query(
+      'INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, $3, $4, NULL)',
+      [tenantId, r[0].id, module, 'R'],
+    );
+  }
+  await owner.query(
+    'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)',
+    [tenantId, u[0].id, r[0].id],
+  );
+}
+
 // --------------------------------------------------------------- attendance
 
 test('attendance today is a rate with its denominator', async () => {
@@ -731,7 +769,18 @@ test('with the module and nobody on leave, staff on leave is 0, not unavailable'
   const { body } = await summary('principal', `?branchId=${school.eastId}`);
   const leave = kpi(body, 'staff_on_leave');
   assert.equal(leave.value, '0');
-  assert.match(leave.note, /Nobody on the register/);
+  // The school has staff; none of them is on this campus.
+  assert.equal(leave.note, 'Nobody on the register you reach');
+});
+
+test('a school with nobody on the staff register says so plainly', async () => {
+  // Reported by the owner: "nobody you reach" reads like a permissions
+  // problem to a school that simply has not added its staff yet.
+  const { status, body } = await summary('newHead');
+  assert.equal(status, 200);
+  const leave = kpi(body, 'staff_on_leave');
+  assert.equal(leave.value, '0');
+  assert.equal(leave.note, 'No staff on the register yet');
 });
 
 test('without staff_hr_payroll, staff on leave is not yours to see', async () => {
