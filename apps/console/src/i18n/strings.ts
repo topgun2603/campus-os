@@ -922,6 +922,16 @@ export interface Strings {
     recentActivity: string;
     noActivity: string;
     noActivityLead: string;
+    /** Attendance with no register taken today, and the last day that was. S1-WEB-40. */
+    notMarkedToday: (lastMarked: string | null) => string;
+    /** A panel nobody has built, when the API names no item for it. */
+    notYet: string;
+    /** Recent activity, from the audit trail. S1-WEB-40. */
+    activityFailed: string;
+    activityOffline: string;
+    activityRefresh: string;
+    activityOpen: (what: string, who: string) => string;
+    someone: string;
   };
   register: {
     title: string;
@@ -1981,8 +1991,16 @@ const en: Strings = {
     createAnnouncement: 'Create announcement',
     viewAll: 'View all',
     recentActivity: 'Recent activity',
-    noActivity: 'No recent activity',
-    noActivityLead: 'Updates appear here as things are done.',
+    noActivity: 'Nothing has happened yet',
+    noActivityLead: 'Every change anybody makes appears here, newest first.',
+    notMarkedToday: (last) =>
+      last ? `Not marked yet today. Last register: ${last}.` : 'Not marked yet today.',
+    notYet: 'Not built yet.',
+    activityFailed: 'Recent activity could not be loaded.',
+    activityOffline: 'You are offline. Recent activity loads again when you are back.',
+    activityRefresh: 'Check again',
+    activityOpen: (what, who) => `${what}, by ${who}. Open the audit trail.`,
+    someone: 'Someone',
   },
   register: {
     title: 'Attendance',
@@ -3075,8 +3093,18 @@ const hi: Strings = {
     createAnnouncement: 'घोषणा बनाएँ',
     viewAll: 'सभी देखें',
     recentActivity: 'हाल की गतिविधि',
-    noActivity: 'हाल में कोई गतिविधि नहीं',
-    noActivityLead: 'जैसे-जैसे काम होंगे, वे यहाँ दिखेंगे।',
+    noActivity: 'अभी कुछ नहीं हुआ',
+    noActivityLead: 'कोई भी जो बदलाव करता है, वह यहाँ सबसे नया पहले दिखता है।',
+    notMarkedToday: (last) =>
+      last
+        ? `आज की उपस्थिति अभी नहीं लगी। पिछला रजिस्टर: ${last}।`
+        : 'आज की उपस्थिति अभी नहीं लगी।',
+    notYet: 'अभी बना नहीं है।',
+    activityFailed: 'हाल की गतिविधि लोड नहीं हो सकी।',
+    activityOffline: 'आप ऑफ़लाइन हैं। वापस जुड़ते ही हाल की गतिविधि फिर लोड होगी।',
+    activityRefresh: 'फिर देखें',
+    activityOpen: (what, who) => `${what}, ${who} द्वारा। ऑडिट ट्रेल खोलें।`,
+    someone: 'कोई',
   },
   register: {
     title: 'उपस्थिति',

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  Banknote,
   CalendarCheck,
+  CalendarOff,
   CircleDot,
   ClipboardList,
   Clock,
   FileText,
+  GraduationCap,
+  IndianRupee,
   Megaphone,
   SlidersHorizontal,
   TriangleAlert,
@@ -15,7 +17,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { Button, InkPanel, SectionLabel } from '../ui/index.js';
+import { Button, InkPanel, SectionLabel, type StatTint } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { GoLink, useGo } from '../lib/go.js';
 import { KpiTile, Panel, PanelEmpty, QuickAction, TodayCard, WelcomeHero } from './DashboardParts.js';
@@ -27,6 +29,8 @@ import { api } from '../auth/session.js';
 import { ApprovalsQueue } from '../approvals/ApprovalsQueue.js';
 import { apiApprovalSource } from '../approvals/approvals.source.js';
 import type { ApprovalSource } from '../approvals/approvals.source.js';
+import { RecentActivity, AUDIT_PATH } from './RecentActivity.js';
+import { apiActivitySource, type ActivitySource } from './activity.source.js';
 import type { components } from '@ai-school/api-client';
 
 export type DashSummary = components['schemas']['DashSummary'];
@@ -37,23 +41,27 @@ type Missing = components['schemas']['UnavailablePanel'];
 /**
  * The dashboard.
  *
- * The design system draws four KPIs and an attendance-versus-fees chart. One
- * KPI and half the chart exist; the API says so panel by panel rather than
- * leaving this screen to guess, and this screen draws what it is told rather
- * than deciding for itself which numbers are real.
+ * The design system draws four KPIs: attendance, fees collected, staff on
+ * leave and at-risk students. The first three are real (S1-API-27); the risk
+ * score is a model nobody has written. The API says so panel by panel rather
+ * than leaving this screen to guess, and this screen draws what it is told
+ * rather than deciding for itself which numbers are real.
  *
- * The missing panels are drawn as cards that say what they are and which item
- * builds them. That is the same choice the routes made for unbuilt screens,
- * for the same reason: a dashboard with three fewer cards looks finished, and
- * one with three zeros is read as three facts.
+ * A missing panel is drawn as a card that says why: not part of your role,
+ * not switched on, not built yet (with the item), or - for attendance - not
+ * marked yet today. A dashboard with a card fewer looks finished, and one
+ * with a zero is read as a fact.
  */
 export function DashboardScreen({
   load = fetchSummary,
   approvals = defaultApprovals,
+  activity = defaultActivity,
 }: {
   load?: () => Promise<DashSummary>;
   /** The approval queue's own source. Separate, because it fails separately. */
   approvals?: ApprovalSource;
+  /** Recent activity's own source, the audit trail. Separate for the same reason. */
+  activity?: ActivitySource;
 }) {
   const { user, school } = useTenant();
   const t = useStrings();
@@ -131,11 +139,11 @@ export function DashboardScreen({
         /*
           The skeleton is the tile row it stands in for: the same grid, so
           the tiles land in the boxes that were waiting for them rather than
-          the row reflowing from three placeholders into five tiles.
+          the row reflowing from three placeholders into six tiles.
         */
         skeleton={
           <div className={KPI_GRID}>
-            {Array.from({ length: 5 }, (_, i) => (
+            {Array.from({ length: 6 }, (_, i) => (
               <SkeletonKpi key={i} />
             ))}
           </div>
@@ -144,14 +152,14 @@ export function DashboardScreen({
         {data ? (
           <div className="flex flex-col gap-5">
             {/*
-              Five tiles: what exists, then what does not.
+              The tiles: what exists, then what does not.
 
               The unavailable ones are drawn rather than left out, and they say
-              which item builds them. A dashboard with three fewer cards looks
-              finished; one with three zeros is read as three facts.
+              why. A dashboard with a card fewer looks finished; one with a zero
+              is read as a fact.
             */}
             <div className={KPI_GRID}>
-              {data.kpis.map((k: Kpi, index: number) => (
+              {data.kpis.map((k: Kpi) => (
                 <KpiTile
                   key={k.key}
                   label={k.label}
@@ -159,8 +167,8 @@ export function DashboardScreen({
                   note={k.note}
                   delta={k.delta}
                   deltaTone={k.deltaTone}
-                  icon={<Users className="size-5" />}
-                  tint={KPI_TINTS[index % KPI_TINTS.length] ?? 'academics'}
+                  icon={lookOf(k.key).icon}
+                  tint={lookOf(k.key).tint}
                 />
               ))}
               {data.unavailable.map((panel: Missing) => (
@@ -169,9 +177,20 @@ export function DashboardScreen({
                   label={panel.label}
                   // A dash, not a zero. Zero is a number somebody will act on.
                   value="–"
-                  note={reasonFor(t, panel)}
-                  icon={MISSING_ICONS[panel.key] ?? <Users className="size-5" />}
-                  tint={MISSING_TINTS[panel.key] ?? 'operations'}
+                  note={reasonFor(t, panel, data.attendance.at(-1)?.date ?? null)}
+                  action={
+                    panel.reason === 'not_marked_today' ? (
+                      <GoLink
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
+                        to="/attendance"
+                      >
+                        {t.dash.markAttendance}
+                        <ArrowRight className="size-3.5" />
+                      </GoLink>
+                    ) : undefined
+                  }
+                  icon={lookOf(panel.key).icon}
+                  tint={lookOf(panel.key).tint}
                   muted
                 />
               ))}
@@ -210,17 +229,25 @@ export function DashboardScreen({
                   )}
                 </Panel>
 
-                <Panel title={t.dash.recentActivity} icon={<Clock className="size-4" />}>
+                <Panel
+                  title={t.dash.recentActivity}
+                  icon={<Clock className="size-4" />}
+                  action={
+                    <GoLink
+                      className="inline-flex items-center gap-1 text-meta font-semibold text-[var(--ais-color-accent-indigo)] hover:underline"
+                      to={AUDIT_PATH}
+                    >
+                      {t.dash.viewAll}
+                      <ArrowRight className="size-3.5" />
+                    </GoLink>
+                  }
+                >
                   {/*
-                    The audit trail is the source for this, and it is a screen
-                    of its own (S1-WEB-08). Until this panel reads from it, an
-                    empty state that says so beats a list of invented rows.
+                    The audit trail, newest first. It loads and fails on its
+                    own: a trail that cannot be read takes this panel's body
+                    and nothing else.
                   */}
-                  <PanelEmpty
-                    icon={<FileText className="size-5" />}
-                    title={t.dash.noActivity}
-                    lead={t.dash.noActivityLead}
-                  />
+                  <RecentActivity source={activity} />
                 </Panel>
               </div>
 
@@ -275,24 +302,33 @@ export function DashboardScreen({
 }
 
 /**
- * A panel with nothing behind it.
+ * The icon and tint each KPI wears, by key.
  *
- * Three reasons and three different sentences. "Nobody has built this yet" is
- * a fact about us; "your role does not include it" is a fact about them; "your
- * school has not bought it" is a fact about their school. Collapsing them into
- * one grey card would send every reader to the wrong person.
+ * By key and the same whether the number is there or not, so a tile keeps its
+ * face when it changes from "not marked yet today" to a rate at half past
+ * nine. It used to be by position for the real ones, which gave fees and
+ * leave the students' people icon the day they became real.
  */
-/**
- * Which tint each KPI wears.
- *
- * By position for the real ones and by key for the unavailable ones, because
- * the first list grows as items ship and the second shrinks - so keying both
- * would mean editing this table every time a panel arrives.
- */
-const KPI_TINTS = ['academics', 'exams', 'finance', 'operations'] as const;
+export const KPI_LOOK: Record<string, { icon: React.ReactElement; tint: StatTint }> = {
+  attendance_today: { icon: <CalendarCheck className="size-5" />, tint: 'academics' },
+  students_enrolled: { icon: <GraduationCap className="size-5" />, tint: 'exams' },
+  registers_unmarked: { icon: <ClipboardList className="size-5" />, tint: 'operations' },
+  fees_collected: { icon: <IndianRupee className="size-5" />, tint: 'finance' },
+  staff_on_leave: { icon: <CalendarOff className="size-5" />, tint: 'exams' },
+  at_risk_students: { icon: <TriangleAlert className="size-5" />, tint: 'danger' },
+};
 
-/** The row of tiles, shared by the tiles and the skeleton that precedes them. */
-const KPI_GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-5';
+/** A key this screen has not met yet still gets a tile, in a quiet face. */
+const lookOf = (key: string) =>
+  KPI_LOOK[key] ?? { icon: <Users className="size-5" />, tint: 'operations' as StatTint };
+
+/**
+ * The row of tiles, shared by the tiles and the skeleton that precedes them.
+ *
+ * Three across on a wide screen: six tiles make two full rows, where five
+ * columns left the sixth alone on a second.
+ */
+const KPI_GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
 
 /**
  * A piece of the as-at date, in the reader's own locale.
@@ -309,42 +345,32 @@ function partOfDate(iso: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(date);
 }
 
-const MISSING_ICONS: Record<string, React.ReactElement> = {
-  attendance_today: <CalendarCheck className="size-5" />,
-  fees_collected: <Banknote className="size-5" />,
-  staff_on_leave: <Users className="size-5" />,
-  at_risk_students: <TriangleAlert className="size-5" />,
-};
-
-const MISSING_TINTS: Record<string, 'academics' | 'exams' | 'finance' | 'operations' | 'danger'> = {
-  attendance_today: 'exams',
-  fees_collected: 'finance',
-  staff_on_leave: 'operations',
-  at_risk_students: 'danger',
-};
-
 /**
  * Why a panel is empty, in the words that send the reader to the right person.
  *
- * Three reasons and three different sentences. "Nobody has built this yet" is
- * a fact about us; "your role does not include it" is a fact about them; "your
- * school has not bought it" is a fact about their school. Collapsing them into
- * one grey card would send every reader to the wrong person.
+ * Four reasons and four different sentences. "Nobody has built this yet" is a
+ * fact about us; "your role does not include it" is a fact about them; "your
+ * school has not bought it" is a fact about their school; and "not marked yet
+ * today" is a fact about this morning, with the last day that was. Collapsing
+ * them into one grey card would send every reader to the wrong person.
+ *
+ * `lastMarked` is the newest day in the chart, which on a morning nobody has
+ * marked is the last register there was.
  */
-function reasonFor(t: Strings, panel: Missing): string {
+export function reasonFor(t: Strings, panel: Missing, lastMarked: string | null = null): string {
   if (panel.reason === 'no_permission') return t.dash.notYours;
   if (panel.reason === 'module_off') return t.dash.notBought;
-  return t.dash.notBuilt(panel.item ?? 'no item');
+  if (panel.reason === 'not_marked_today') {
+    return t.dash.notMarkedToday(
+      lastMarked ? partOfDate(lastMarked, { day: 'numeric', month: 'short' }) : null,
+    );
+  }
+  return panel.item ? t.dash.notBuilt(panel.item) : t.dash.notYet;
 }
 
 export function MissingCard({ panel }: { panel: Missing }) {
   const t = useStrings();
-  const why =
-    panel.reason === 'no_permission'
-      ? t.dash.notYours
-      : panel.reason === 'module_off'
-        ? t.dash.notBought
-        : t.dash.notBuilt(panel.item ?? 'no item');
+  const why = reasonFor(t, panel);
 
   return (
     /*
@@ -435,6 +461,7 @@ export class DashError extends Error {
 }
 
 const defaultApprovals = apiApprovalSource(api);
+const defaultActivity = apiActivitySource(api);
 
 async function fetchSummary(): Promise<DashSummary> {
   const { data, error, response } = await api.GET('/v1/dash/summary', {});
