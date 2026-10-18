@@ -69,7 +69,7 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['registrar', 'reader']) {
+  for (const who of ['registrar', 'reader', 'tutor', 'eastregistrar']) {
     token[who] = await signIn(`${who.toLowerCase()}@adm.example`);
   }
 });
@@ -197,6 +197,47 @@ async function buildSchool() {
     [id.tenant, id.class],
   );
   id.section = s.rows[0].id;
+
+  /*
+   * S2-API-16: who may enrol whom, where.
+   *
+   * The tutor is class teacher of Grade 1 B at the main campus and may write
+   * records, through a grant narrowed to their own sections - so the only
+   * thing that can stop them enrolling a child into Grade 1 A, or into no
+   * section, is reach. The east registrar may write records across the east
+   * campus and nowhere else.
+   */
+  const tutor = await user('tutor');
+  const eastRegistrar = await user('eastregistrar');
+  const tutorSection = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name, class_teacher_id) VALUES ($1, $2, 'B', $3) RETURNING id",
+    [id.tenant, id.class, tutor],
+  );
+  id.tutorSection = tutorSection.rows[0].id;
+
+  const east = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'EAST', 'East') RETURNING id",
+    [id.tenant],
+  );
+  id.east = east.rows[0].id;
+  const eastClass = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 1', 1) RETURNING id`,
+    [id.tenant, id.east],
+  );
+  const eastSection = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
+    [id.tenant, eastClass.rows[0].id],
+  );
+  id.eastSection = eastSection.rows[0].id;
+
+  const writer = await role('writer');
+  await cell(writer, 'student_records', 'W');
+  await owner.query(
+    `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+     VALUES ($1, $2, $3, $4, '{"own_sections": true}'), ($1, $5, $3, $6, NULL)`,
+    [id.tenant, tutor, writer, id.branch, eastRegistrar, id.east],
+  );
 }
 
 /** One more accepted application, for the cases that consume one. */
@@ -697,8 +738,9 @@ test('another school’s application is not there to enrol, even knowing the id'
   /*
    * The cross-tenant case for the one endpoint that writes two tables. Row
    * level security means the locking read sees zero rows rather than somebody
-   * else's application, which is a 404 and not a 403 - "forbidden" would
-   * confirm that the child exists somewhere.
+   * else's application. Since S2-API-16 that is the guard's 403 for a place
+   * out of reach, word for word the answer for an id that names nothing - so
+   * the refusal still cannot confirm that the child exists somewhere.
    */
   const other = await owner.query(
     "INSERT INTO tenant (slug, name) VALUES ('other-adm-school', 'Other School') RETURNING id",
@@ -716,10 +758,17 @@ test('another school’s application is not there to enrol, even knowing the id'
     [otherTenant, otherBranch.rows[0].id],
   );
 
-  const { status } = await post(`admissions/${theirs.rows[0].id}/enrol`, 'registrar', {
+  const theirsRefused = await post(`admissions/${theirs.rows[0].id}/enrol`, 'registrar', {
     admissionNo: 'ADM-ENROL-7',
   });
-  assert.equal(status, 404);
+  assert.equal(theirsRefused.status, 403);
+  const nobody = await post(`admissions/${randomUUID()}/enrol`, 'registrar', {
+    admissionNo: 'ADM-ENROL-7',
+  });
+  assert.deepEqual(
+    { status: theirsRefused.status, body: theirsRefused.body },
+    { status: nobody.status, body: nobody.body },
+  );
 
   // Untouched, and no child invented in either school: the read saw nothing,
   // it did not make nothing.
@@ -884,4 +933,157 @@ test('another school’s campus is not somewhere this office can file an applica
     "SELECT count(*)::int AS n FROM admission_application WHERE full_name = 'Wrong School Child'",
   );
   assert.equal(written.rows[0].n, 0);
+});
+
+// ------------------------------------------------------------------ reach
+
+/*
+ * S2-API-16. Enrolling puts a child on the roll somewhere, so it asks what
+ * admitting one directly asks (POST /v1/students): a named section has to be
+ * one the caller may place a student in, and with no section the campus has
+ * to be reached whole. And the application itself has to be at a campus the
+ * caller works at, the rule the pipeline and the list already apply. Out of
+ * reach is one 403, in the guard's words, and nothing is written.
+ */
+
+const PLACE_REFUSED = 'Not permitted to place a student there.';
+const refusal = (response) => ({ status: response.status, body: response.body });
+
+let reachSeed = 0;
+async function acceptedAt(branchId, name) {
+  reachSeed += 1;
+  const { rows } = await owner.query(
+    `INSERT INTO admission_application
+       (tenant_id, branch_id, reference, full_name, guardian_name, guardian_phone, stage)
+     VALUES ($1, $2, $3, $4, 'Meera Sharma', '+919876500000', 'accepted')
+     RETURNING id`,
+    [id.tenant, branchId, `ADM-REACH-${reachSeed}`, name],
+  );
+  return rows[0].id;
+}
+
+const enrol = (who, applicationId, admissionNo, sectionId) =>
+  post(`admissions/${applicationId}/enrol`, who, {
+    admissionNo,
+    ...(sectionId ? { sectionId } : {}),
+  });
+
+/** The application did not move, no child was created, and nothing was audited. */
+async function nothingWritten(applicationId, admissionNo) {
+  const application = await owner.query(
+    'SELECT stage, student_id FROM admission_application WHERE id = $1',
+    [applicationId],
+  );
+  assert.equal(application.rows[0].stage, 'accepted');
+  assert.equal(application.rows[0].student_id, null);
+  const students = await owner.query(
+    'SELECT count(*)::int AS n FROM student WHERE admission_no = $1',
+    [admissionNo],
+  );
+  assert.equal(students.rows[0].n, 0, 'a student was created');
+  const audits = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE after->>'admissionNo' = $1",
+    [admissionNo],
+  );
+  assert.equal(audits.rows[0].n, 0, 'an audit row was written');
+}
+
+test('a section-scoped registrar cannot enrol a child into another section', async () => {
+  const application = await acceptedAt(id.branch, 'Wrong Room');
+  const refused = await enrol('tutor', application, 'ADM-REACH-A', id.section);
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, PLACE_REFUSED);
+  await nothingWritten(application, 'ADM-REACH-A');
+});
+
+test('nor into no section at all, which is outside their sections too', async () => {
+  /*
+   * A child enrolled unplaced is in nobody's section - including the tutor's
+   * own - so a section grant cannot create one. The same 403 as the section
+   * above, word for word: the caller cannot tell which check refused them.
+   */
+  const application = await acceptedAt(id.branch, 'No Room');
+  const unplaced = refusal(await enrol('tutor', application, 'ADM-REACH-B'));
+  const elsewhere = refusal(await enrol('tutor', application, 'ADM-REACH-B', id.section));
+  assert.equal(unplaced.status, 403);
+  assert.deepEqual(unplaced, elsewhere);
+  await nothingWritten(application, 'ADM-REACH-B');
+});
+
+test('nor an application at a campus they do not work at, even into their own section', async () => {
+  /*
+   * Refused for reach rather than answered with the 422 that says the
+   * section is not at that campus - which would describe an application the
+   * tutor could never have found in their own list.
+   */
+  const application = await acceptedAt(id.east, 'Other Campus');
+  const refused = refusal(await enrol('tutor', application, 'ADM-REACH-C', id.tutorSection));
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, PLACE_REFUSED);
+  await nothingWritten(application, 'ADM-REACH-C');
+});
+
+test('an application that names nothing is refused in the same words', async () => {
+  const mine = await acceptedAt(id.branch, 'Somebody Real');
+  const real = refusal(await enrol('tutor', mine, 'ADM-REACH-D', id.section));
+  const nobody = refusal(await enrol('tutor', randomUUID(), 'ADM-REACH-D', id.tutorSection));
+  assert.deepEqual(nobody, real);
+  // And for the school-wide registrar, with and without a section.
+  assert.deepEqual(refusal(await enrol('registrar', randomUUID(), 'ADM-REACH-D')), real);
+  assert.deepEqual(
+    refusal(await enrol('registrar', randomUUID(), 'ADM-REACH-D', id.section)),
+    real,
+  );
+  await nothingWritten(mine, 'ADM-REACH-D');
+});
+
+test('the same registrar enrols a child into their own section', async () => {
+  const application = await acceptedAt(id.branch, 'Right Room');
+  const { status, body } = await enrol('tutor', application, 'ADM-REACH-E', id.tutorSection);
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.stage, 'enrolled');
+  const student = await owner.query(
+    "SELECT section_id, branch_id FROM student WHERE admission_no = 'ADM-REACH-E'",
+  );
+  assert.equal(student.rows[0].section_id, id.tutorSection);
+  assert.equal(student.rows[0].branch_id, id.branch);
+});
+
+test('a campus registrar enrols at their own campus, placed or not, and nowhere else', async () => {
+  const eastUnplaced = await acceptedAt(id.east, 'East Unplaced');
+  const placedEast = await acceptedAt(id.east, 'East Placed');
+  const main = await acceptedAt(id.branch, 'Main Child');
+
+  assert.equal((await enrol('eastregistrar', eastUnplaced, 'ADM-REACH-F')).status, 201);
+  assert.equal(
+    (await enrol('eastregistrar', placedEast, 'ADM-REACH-G', id.eastSection)).status,
+    201,
+  );
+
+  const unplaced = refusal(await enrol('eastregistrar', main, 'ADM-REACH-H'));
+  assert.equal(unplaced.status, 403);
+  assert.equal(unplaced.body.message, PLACE_REFUSED);
+  assert.deepEqual(refusal(await enrol('eastregistrar', main, 'ADM-REACH-H', id.section)), unplaced);
+  await nothingWritten(main, 'ADM-REACH-H');
+});
+
+test('a school-wide registrar enrols at any campus, placed or not', async () => {
+  const placed = await acceptedAt(id.east, 'Anywhere Placed');
+  const unplaced = await acceptedAt(id.east, 'Anywhere Unplaced');
+  assert.equal((await enrol('registrar', placed, 'ADM-REACH-I', id.eastSection)).status, 201);
+  assert.equal((await enrol('registrar', unplaced, 'ADM-REACH-J')).status, 201);
+});
+
+test('a section that names nothing is refused for everyone, the school-wide registrar included', async () => {
+  /*
+   * It used to reach the service's campus check and come back 422. A place
+   * that does not exist is out of reach like any other - the rule
+   * POST /v1/students follows - and the answer is the one another section
+   * gets, so it cannot be used to ask which section ids are real.
+   */
+  const application = await acceptedAt(id.branch, 'Phantom Room');
+  const refused = refusal(await enrol('registrar', application, 'ADM-REACH-K', randomUUID()));
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, PLACE_REFUSED);
+  await nothingWritten(application, 'ADM-REACH-K');
 });

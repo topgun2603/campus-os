@@ -3167,7 +3167,7 @@
             "type": "string"
           },
           "sectionId": {
-            "description": "Where they will sit. Omitted for a child who is enrolled before anyone has decided, which is an ordinary state and not a mistake.",
+            "description": "Where they will sit. Omitted for a child who is enrolled before anyone has decided, which is an ordinary state and not a mistake - and which only somebody who reaches the whole campus may do, because a child in no section is in nobody’s section.",
             "format": "uuid",
             "type": "string"
           }
@@ -8392,7 +8392,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records."
+            "description": "No write access to student records, or not a place the caller may put a student: a section outside their reach, an application at a campus they do not work at, or - with no section - a campus they do not reach as a whole. The same answer for an application or a section that names nothing, or another school’s. Nothing is written."
           },
           "409": {
             "description": "Already enrolled, the admission number is taken, or the pipeline forbids it."

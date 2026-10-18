@@ -808,9 +808,11 @@ function Detail({
               })
               .catch((error: unknown) => {
                 setEnrolError(
-                  error instanceof AdmissionsWriteError && error.said
-                    ? error.said
-                    : t.admissions.enrolFailed,
+                  enrolRefusalWords(
+                    error instanceof AdmissionsError ? error.status : 0,
+                    error instanceof AdmissionsWriteError ? error.said : '',
+                    t,
+                  ),
                 );
               })
               .finally(() => setEnrolBusy(false));
@@ -1029,6 +1031,21 @@ export function refusalWords(
   if (status === 422) return t.admissions.reasonRequired;
   if (status === 403) return t.admissions.cannotMove;
   return t.admissions.moveFailed;
+}
+
+/**
+ * Why an enrolment was refused, in words.
+ *
+ * The server's own sentence for everything a registrar can act on - an
+ * admission number already taken, a section at another campus. A 403 is
+ * different: it is reach, not a fault, and "Not permitted to place a student
+ * there." is the guard's answer for a section out of reach and for a campus
+ * out of reach alike, so the sentence here says which choices are left
+ * rather than repeating it.
+ */
+export function enrolRefusalWords(status: number, said: string, t: Strings): string {
+  if (status === 403) return t.admissions.enrolNotAllowed;
+  return said || t.admissions.enrolFailed;
 }
 
 /**

@@ -14,8 +14,16 @@ import { createElement as h } from 'react';
  * Effects do not run under react-dom/server, so the strip, the move panel,
  * the timeline and the state machine are exported and exercised directly.
  */
-const { StageStrip, MovePanel, Timeline, listStatus, refusalWords, stageTone, onDay } =
-  await import('../dist-test/admissions/AdmissionsScreen.js');
+const {
+  StageStrip,
+  MovePanel,
+  Timeline,
+  listStatus,
+  refusalWords,
+  enrolRefusalWords,
+  stageTone,
+  onDay,
+} = await import('../dist-test/admissions/AdmissionsScreen.js');
 const { apiAdmissionsSource, AdmissionsError } = await import(
   '../dist-test/admissions/admissions.source.js'
 );
@@ -403,4 +411,26 @@ test('Hindi has every key English has', () => {
   assert.notEqual(hi.admissions.title, t.admissions.title);
   assert.match(hi.admissions.confirmMove('अस्वीकृत'), /अस्वीकृत/);
   assert.match(hi.admissions.inFunnel(1), /1/);
+});
+
+test('an enrolment refused for reach says so, rather than repeating the guard', () => {
+  /*
+   * S2-API-16: enrolling into a section, or at a campus, outside the role's
+   * reach is the guard's 403 - one sentence for both, so the screen names
+   * what is left to do instead of echoing it. Everything else keeps the
+   * server's own words, which a registrar can act on.
+   */
+  const refused = enrolRefusalWords(403, 'Not permitted to place a student there.', t);
+  assert.equal(refused, t.admissions.enrolNotAllowed);
+  assert.match(refused, /outside what it covers/);
+  assert.notEqual(refused, t.admissions.enrolFailed);
+
+  const taken = 'Admission number ADM-1 is already in use at this school.';
+  assert.equal(enrolRefusalWords(409, taken, t), taken);
+  assert.equal(enrolRefusalWords(500, '', t), t.admissions.enrolFailed);
+  assert.equal(enrolRefusalWords(0, '', t), t.admissions.enrolFailed);
+
+  const hi = stringsFor('hi');
+  assert.ok(hi.admissions.enrolNotAllowed);
+  assert.notEqual(hi.admissions.enrolNotAllowed, t.admissions.enrolNotAllowed);
 });
