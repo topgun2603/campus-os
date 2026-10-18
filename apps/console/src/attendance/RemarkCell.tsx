@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Check, Info, Loader2 } from 'lucide-react';
 import { Input } from '../ui/index.js';
+import { cn } from '../lib/cn.js';
 import { remarkSaver, type RemarkSaver, type RemarkState, type SaveOutcome } from './remark-saver.js';
 
 export interface RemarkLabels {
@@ -79,7 +80,7 @@ export function RemarkCell({
   }, []);
 
   return (
-    <span className="register-remark" data-remark={state}>
+    <span className="flex flex-col gap-0.5" data-remark={state}>
       <span className="relative flex items-center">
         <Input
           value={value}
@@ -94,7 +95,12 @@ export function RemarkCell({
           placeholder={labels.placeholder}
           aria-label={labels.label}
           maxLength={280}
-          className="h-8 w-full min-w-40 pr-7 text-[11.5px]"
+          className={cn(
+            'h-8 w-full min-w-40 pr-7 text-meta',
+            // A save that did not land is the one row in forty that needs
+            // somebody, so its box says so before the line under it is read.
+            state === 'failed' && 'border-destructive',
+          )}
         />
         {/*
           The state of the save, inside the field.
@@ -169,18 +175,35 @@ export function RemarkStatus({
   onRetry: () => void;
 }) {
   return (
-    <span className="register-remark-status" role="status" aria-live="polite">
+    <span role="status" aria-live="polite">
       {state === 'saved' ? <span className="sr-only">{labels.saved}</span> : null}
       {state === 'saving' ? <span className="sr-only">{labels.saving}</span> : null}
       {state === 'failed' ? (
-        <span className="register-remark-note register-remark-note--failed">
+        <span data-part="remark-note" className={cn(NOTE, 'font-semibold text-destructive')}>
           {labels.failed}{' '}
-          <button type="button" className="register-remark-retry" onClick={onRetry}>
+          <button
+            type="button"
+            className="cursor-pointer border-0 bg-transparent p-0 text-inherit underline [font:inherit]"
+            onClick={onRetry}
+          >
             {labels.retry}
           </button>
         </span>
       ) : null}
-      {state === 'kept' ? <span className="register-remark-note">{labels.kept}</span> : null}
+      {state === 'kept' ? (
+        <span data-part="remark-note" className={NOTE}>
+          {labels.kept}
+        </span>
+      ) : null}
     </span>
   );
 }
+
+/*
+ * The line under the box, for the two answers a tick cannot give - "not saved"
+ * and "the saved one stays" - so an ordinary row keeps its height and only the
+ * row that needs attention grows. It wraps inside the column rather than
+ * widening it.
+ */
+const NOTE =
+  'block max-w-64 whitespace-normal text-label leading-snug text-[var(--ais-color-text-secondary)]';

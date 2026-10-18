@@ -165,7 +165,8 @@ test('a row shows all three states, not a dropdown', async () => {
 test('exactly one state is pressed at a time', async () => {
   const html = row('absent');
   assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
-  assert.match(html, /register-state--on[^>]*aria-pressed="true"|aria-pressed="true"/);
+  // And it is the one asked for, said in a property rather than a colour.
+  assert.match(html, /data-state="absent"[^>]*aria-pressed="true"/);
 });
 
 test('the colour is the meaning, so each segment says which one it is', async () => {

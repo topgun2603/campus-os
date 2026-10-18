@@ -275,6 +275,11 @@ test('a cleared remark says the saved one stays', async () => {
 
 test('an ordinary row carries no line under its box', async () => {
   // Only the two answers a tick cannot give grow the row.
-  assert.ok(!/register-remark-note/.test(status('idle')));
-  assert.ok(!/register-remark-note/.test(status('saved')));
+  // `data-part`, because the classes are the design system's: a test that
+  // reads them passes vacuously the day a class is renamed.
+  assert.ok(!/data-part="remark-note"/.test(status('idle')));
+  assert.ok(!/data-part="remark-note"/.test(status('saved')));
+  // And the two that do grow it say so, so the negatives above mean something.
+  assert.match(status('failed'), /data-part="remark-note"/);
+  assert.match(status('kept'), /data-part="remark-note"/);
 });
