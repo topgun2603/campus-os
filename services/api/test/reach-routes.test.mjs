@@ -45,11 +45,6 @@ const ALLOWED = new Map([
   ['GET /v1/certificates', 'S2-API-13'],
   ['POST /v1/certificates', 'S2-API-13'],
 
-  // S2-API-14: to be fixed. Any payments reader sees every family's mandate.
-  // Registering one takes the same studentId with no reach either.
-  ['GET /v1/mandates', 'S2-API-14'],
-  ['POST /v1/mandates', 'S2-API-14'],
-
   // S2-API-15: to be fixed. The guard's row check knows only students; that
   // item teaches it a staff kind and applies it to every route that takes a
   // staff id - salaries, leave and payslips alike.
