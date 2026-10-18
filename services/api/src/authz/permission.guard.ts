@@ -14,9 +14,30 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { PermissionService } from './permission.service';
 import { ScopeService } from './scope.service';
 import { PERMISSION } from './permission.decorator';
-import type { PermissionRequirement, RefusalReason } from './permission.decorator';
+import type {
+  PermissionRequirement,
+  RefusalReason,
+  RowCheck,
+  RowKind,
+} from './permission.decorator';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The refusal for a row out of reach, one sentence per kind.
+ *
+ * Per kind rather than per cause: another campus, another school and an id
+ * that names nothing all get the kind's one sentence.
+ */
+const REFUSED_FOR: Record<RowKind, string> = {
+  student: 'Not permitted for this student.',
+  staff: 'Not permitted for this member of staff.',
+  leave_request: 'Not permitted for this member of staff.',
+  payroll_run: 'Not permitted for this payroll run.',
+};
+
+const isRowList = (row: RowCheck | readonly RowCheck[]): row is readonly RowCheck[] =>
+  Array.isArray(row);
 
 /**
  * Two questions, in order.
@@ -29,7 +50,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *
  *   Is the row it names within their reach? ScopeService answers that, from
  *   live grants and guardianship - a class teacher's own sections, a parent's
- *   own children.
+ *   own children, a payroll clerk's own campus.
  *
  * They are separate because they fail for different reasons and a caller
  * deserves to know which: "you may not do this" is not the same answer as
@@ -118,23 +139,25 @@ export class PermissionGuard implements CanActivate {
       level: requirement.level,
     });
 
-    const rowId = this.rowFrom(request, requirement);
+    const rows = this.rowsFrom(request, requirement);
     /*
      * Shape first. Guards run before pipes, so the route's own validation has
      * not seen this yet - and an id that is not a uuid reaches the reach query
      * as a cast error, which is a 500 for what is a malformed request. It names
      * nobody, so saying so gives nothing away.
      */
-    if (rowId !== undefined && !UUID.test(rowId)) {
-      throw new BadRequestException(`${requirement.row?.key ?? 'id'} must be a UUID`);
+    for (const { check, id } of rows) {
+      if (!UUID.test(id)) throw new BadRequestException(`${check.key} must be a UUID`);
     }
-    if (rowId && !(await this.scope.canReachStudent(tenant.tenantId, claims.sub, rowId))) {
-      // Deliberately the same wording whether the student is out of reach or
+    for (const { check, id } of rows) {
+      if (await this.reaches(tenant.tenantId, claims.sub, check.kind, id)) continue;
+      // Deliberately the same wording whether the row is out of reach or
       // does not exist. Distinguishing them turns this into a way to ask
-      // whether a given child attends the school. The audit row, where the
-      // route asks for one, is the same for both for the same reason.
+      // whether a given child attends the school, or who is on the payroll.
+      // The audit row, where the route asks for one, is the same for both
+      // for the same reason.
       await this.recordRefusal(requirement, request, 'reach');
-      throw new ForbiddenException('Not permitted for this student.');
+      throw new ForbiddenException(REFUSED_FOR[check.kind]);
     }
 
     /*
@@ -200,12 +223,33 @@ export class PermissionGuard implements CanActivate {
     }
   }
 
-  private rowFrom(request: Request, requirement: PermissionRequirement): string | undefined {
-    const row = requirement.row;
-    if (!row) return undefined;
-    const source = request[row.from] as Record<string, unknown> | undefined;
-    const value = source?.[row.key];
-    return typeof value === 'string' ? value : undefined;
+  /**
+   * The rows a call names, each with the id it was sent.
+   *
+   * A declared row whose key is absent from this request names nobody and is
+   * left out - the leave list's `staffId` filter is optional, and a list
+   * without one is narrowed by the service instead.
+   */
+  private rowsFrom(
+    request: Request,
+    requirement: PermissionRequirement,
+  ): { check: RowCheck; id: string }[] {
+    const declared = requirement.row;
+    if (!declared) return [];
+    const checks: readonly RowCheck[] = isRowList(declared) ? declared : [declared];
+    const found: { check: RowCheck; id: string }[] = [];
+    for (const check of checks) {
+      const source = request[check.from] as Record<string, unknown> | undefined;
+      const value = source?.[check.key];
+      if (typeof value === 'string') found.push({ check, id: value });
+    }
+    return found;
+  }
+
+  /** Reach, asked the way this kind of row is reached. */
+  private reaches(tenantId: string, userId: string, kind: RowKind, id: string): Promise<boolean> {
+    if (kind === 'student') return this.scope.canReachStudent(tenantId, userId, id);
+    return this.scope.canReachStaff(tenantId, userId, kind, id);
   }
 
   /**

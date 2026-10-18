@@ -13,9 +13,16 @@ import { createElement as h } from 'react';
  * which means two heads of department can both see no conflict and both
  * press approve - so the loser has to be told what actually happened.
  */
-const { PayslipTable, LeaveRow, RunStatus, monthOf, registerStatus, panelStatus } = await import(
-  '../dist-test/staff/StaffScreen.js'
-);
+const {
+  PayslipTable,
+  LeaveRow,
+  RunStatus,
+  RunUnopened,
+  monthOf,
+  registerStatus,
+  panelStatus,
+  writeRefusal,
+} = await import('../dist-test/staff/StaffScreen.js');
 const { apiStaffSource, StaffError } = await import('../dist-test/staff/staff.source.js');
 const { rupees } = await import('../dist-test/money.js');
 const { stringsFor } = await import('../dist-test/i18n/strings.js');
@@ -192,6 +199,46 @@ test('the note is offered and never demanded', () => {
   const html = leaveRow({ kind: 'asking', verdict: 'approved', note: '' });
   assert.match(html, /A note, if you want one/);
   assert.ok(!html.includes('disabled=""'));
+});
+
+// ------------------------------------------------------- out of reach (S2-API-15)
+
+test('leave on a campus the role does not cover says so, and offers nothing to press again', () => {
+  const html = leaveRow({ kind: 'outOfReach' });
+  assert.match(html, /a campus your role does not cover/);
+  assert.match(html, /role="status"/);
+  // Approving again asks the same grants the same question.
+  assert.ok(!html.includes('<button'));
+  assert.doesNotMatch(html, /did not reach the server/);
+});
+
+test('a refused write is told apart by status: reach, the database, or the wire', () => {
+  assert.equal(writeRefusal(t, 403, t.hr.runSealed), t.hr.outOfReach);
+  assert.equal(writeRefusal(t, 409, t.hr.runSealed), t.hr.runSealed);
+  assert.equal(writeRefusal(t, 409, t.hr.alreadyOnRun), t.hr.alreadyOnRun);
+  assert.equal(writeRefusal(t, 0, t.hr.runSealed), t.hr.decisionFailed);
+  assert.equal(writeRefusal(t, 500, t.hr.runExists), t.hr.decisionFailed);
+});
+
+test('a run on another campus says so instead of loading forever', () => {
+  const html = renderToStaticMarkup(h(RunUnopened, { t, status: 403, onRetry: noop }));
+  assert.match(html, /This run is for a campus your role does not cover/);
+  // Another try changes nothing; the role has to.
+  assert.ok(!html.includes('<button'));
+});
+
+test('a run that failed to open for any other reason offers another try', () => {
+  const html = renderToStaticMarkup(h(RunUnopened, { t, status: 500, onRetry: noop }));
+  assert.match(html, /could not be opened/);
+  assert.match(html, /Check again/);
+  assert.doesNotMatch(html, /campus your role/);
+});
+
+test('a 403 on a run is carried through the source as a 403', async () => {
+  const source = apiStaffSource({
+    GET: async () => ({ data: undefined, response: { ok: false, status: 403 } }),
+  });
+  await assert.rejects(source.run('r1'), (error) => error instanceof StaffError && error.status === 403);
 });
 
 // -------------------------------------------------------------- the states

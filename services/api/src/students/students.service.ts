@@ -387,14 +387,27 @@ export class StudentsService {
           let fromSection: string | undefined;
           let placedIn = '';
           if (row.className?.trim() || row.section?.trim()) {
-            const inClass = sections
-              .filter((s) => norm(s.class_name) === norm(row.className))
-              // Narrowed by the campus only when the file named one. A class
-              // that exists at both campuses is ambiguous without it, and one
-              // that exists at a single campus is not ambiguous at all.
-              .filter((s) => !named || s.branch_id === named);
+            const anywhere = sections.filter((s) => norm(s.class_name) === norm(row.className));
+            // Narrowed by the campus only when the file named one. A class
+            // that exists at both campuses is ambiguous without it, and one
+            // that exists at a single campus is not ambiguous at all.
+            const inClass = anywhere.filter((s) => !named || s.branch_id === named);
             if (row.className?.trim() && inClass.length === 0) {
-              note(row, `There is no class called "${row.className.trim()}" this year.`);
+              /*
+               * A class the school has, at a campus the row did not name.
+               * Said as the disagreement it is, rather than as "no such
+               * class": the school can see Grade 9 on its own screen, and
+               * the line to fix is either column. S1-API-26.
+               */
+              const elsewhere = [...new Set(anywhere.map((s) => s.branch_id))]
+                .map((id) => branches.find((b) => b.id === id)?.name)
+                .filter((name): name is string => Boolean(name));
+              note(
+                row,
+                elsewhere.length > 0
+                  ? `${row.className.trim()} is not at ${row.campus?.trim()}; this school has it at ${elsewhere.join(', ')}. A student's section has to be on the campus they are enrolled at.`
+                  : `There is no class called "${row.className.trim()}" this year.`,
+              );
               continue;
             }
 
@@ -884,12 +897,31 @@ const apiName = (column: string): string => MASKABLE[column as keyof typeof MASK
  * an unknown fault sends somebody looking at their own request for a bug that
  * is ours.
  */
+/**
+ * The database's refusal of a section on another campus, in words. S1-API-26.
+ *
+ * student_section_on_its_campus (migration 0036) is the guard; reach is asked
+ * before it by the route, so a caller only ever reads this about a section
+ * they may place children in.
+ */
+const CAMPUS_MISMATCH =
+  "That section is on another campus than the student's. A student sits in a section of the campus they are enrolled at.";
+
 function translateStudent(error: unknown): unknown {
   const code = (error as { code?: string }).code;
   const constraint = (error as { constraint?: string }).constraint;
 
   if (code === '23505') {
     return new ConflictException('That admission number is already in use at this school.');
+  }
+  /*
+   * Asked before the general foreign key case, because it is one: the
+   * section exists, at this school, on another campus. A section at another
+   * school breaks this key too, and the sentence is still true of it - so the
+   * answer does not depend on which of the two keys Postgres reports first.
+   */
+  if (code === '23503' && constraint === 'student_section_on_its_campus') {
+    return new UnprocessableEntityException(CAMPUS_MISMATCH);
   }
   if (code === '23503') {
     return new UnprocessableEntityException(
