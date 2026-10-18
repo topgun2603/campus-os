@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -54,6 +55,14 @@ interface ApplicantRow {
   source: string | null;
   created_at: Date;
 }
+
+/**
+ * The guard's words for a place out of reach, word for word: enrolling into
+ * a section out of reach is refused there, and enrolling at a campus out of
+ * reach is refused here, and a caller should not be able to tell which of
+ * the two turned them away.
+ */
+const PLACEMENT_REFUSED = 'Not permitted to place a student there.';
 
 @Injectable()
 export class AdmissionsService {
@@ -286,6 +295,7 @@ export class AdmissionsService {
    */
   async enrol(
     tenantId: string,
+    userId: string,
     id: string,
     actorLabel: string | undefined,
     body: EnrolApplicant,
@@ -295,6 +305,10 @@ export class AdmissionsService {
       throw new UnprocessableEntityException('An admission number is required.');
     }
 
+    // Read before the transaction: it is the caller's live grants, not
+    // anything this transaction locks or writes.
+    const reach = await this.scope.branchReach(tenantId, userId);
+
     await this.db.mutate(async (client, audit) => {
       /*
        * Locked for the length of the transaction, so two registrars pressing
@@ -302,8 +316,7 @@ export class AdmissionsService {
        * create a child. The second waits and then finds student_id set.
        *
        * Row level security is what makes this the tenant's own application:
-       * another school's id reads as no rows at all, which is a 404 and not
-       * a 403 - saying "forbidden" would confirm the child exists somewhere.
+       * another school's id reads as no rows at all.
        */
       const { rows } = await client.query<{
         stage: string;
@@ -318,7 +331,38 @@ export class AdmissionsService {
         [id],
       );
       const application = rows[0];
-      if (!application) throw new NotFoundException('No such application.');
+
+      /*
+       * Reach, before anything that would describe the application.
+       *
+       * The application has to be at a campus the caller works at - the rule
+       * the pipeline and the list already apply, so a registrar cannot enrol
+       * a child they could never have found. An id that names nothing and
+       * another school's id get the same answer, in the guard's own words
+       * for a place out of reach: one answer for all three, so it cannot be
+       * used to ask whether an application exists. And it comes before the
+       * 409s and the 422 below, which would each say something about it.
+       */
+      if (
+        !application ||
+        !(reach.everyone || reach.branchIds.includes(application.branch_id))
+      ) {
+        throw new ForbiddenException(PLACEMENT_REFUSED);
+      }
+
+      /*
+       * No section, so the place is the campus - and a campus has to be
+       * reached whole, the same rule POST /v1/students applies through the
+       * guard. A child enrolled into no section is outside every
+       * section-scoped grant, including the one that enrolled them. A named
+       * section was checked by the guard before this method ran.
+       */
+      if (
+        !body.sectionId &&
+        !(await this.scope.canPlace(tenantId, userId, { branchId: application.branch_id }))
+      ) {
+        throw new ForbiddenException(PLACEMENT_REFUSED);
+      }
 
       if (application.student_id) {
         throw new ConflictException('That application has already been enrolled.');

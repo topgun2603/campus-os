@@ -618,6 +618,8 @@ export interface Strings {
     enrolAction: string;
     enrolNote: string;
     enrolFailed: string;
+    /** A 403 on enrolling: the section or the campus is outside the role's reach. */
+    enrolNotAllowed: string;
     admissionNo: string;
     admissionNoHint: string;
     placeIn: string;
@@ -1650,6 +1652,8 @@ const en: Strings = {
     enrolNote:
       'This creates their student record. They appear on the roster straight away, and the application keeps its history.',
     enrolFailed: 'That enrolment did not go through.',
+    enrolNotAllowed:
+      'Your role cannot enrol this child there: the section, or this application’s campus, is outside what it covers. Choose one of your own sections, or ask somebody who covers the whole campus.',
     admissionNo: 'Admission number',
     admissionNoHint: 'Your school’s own number. It has to be one nobody else has.',
     placeIn: 'Place in',
@@ -2730,6 +2734,8 @@ const hi: Strings = {
     enrolNote:
       'इससे उनका विद्यार्थी रिकॉर्ड बनता है। वे तुरंत सूची में दिखेंगे, और आवेदन का इतिहास बना रहता है।',
     enrolFailed: 'प्रवेश पूरा नहीं हो सका।',
+    enrolNotAllowed:
+      'आपकी भूमिका इस बच्चे का प्रवेश वहाँ नहीं कर सकती: वह अनुभाग, या इस आवेदन का परिसर, उसके दायरे से बाहर है। अपना कोई अनुभाग चुनें, या पूरे परिसर वाले किसी व्यक्ति से कहें।',
     admissionNo: 'प्रवेश संख्या',
     admissionNoHint: 'आपके विद्यालय की अपनी संख्या। यह किसी और की न हो।',
     placeIn: 'कहाँ रखें',

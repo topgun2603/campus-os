@@ -112,8 +112,19 @@ export class AdmissionsController {
   /*
    * The same write permission as a stage move, and for a stronger reason:
    * this is the press that puts a child on the roll.
+   *
+   * And the same placement check as admitting a child directly
+   * (POST /v1/students): a section in the body has to be one the caller may
+   * place a student in. With no section the place is the application's own
+   * campus, which only the service can read, so it asks the same question
+   * there - and first asks whether the application is at a campus the caller
+   * works at, the rule the pipeline and the list already apply.
    */
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    placement: { from: 'body', sectionKey: 'sectionId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'enrolApplicant',
@@ -132,14 +143,20 @@ export class AdmissionsController {
     description: 'Already enrolled, the admission number is taken, or the pipeline forbids it.',
   })
   @ApiUnprocessableEntityResponse({ description: 'That section is not at this campus.' })
-  @ApiForbiddenResponse({ description: 'No write access to student records.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to student records, or not a place the caller may put a student: a ' +
+      'section outside their reach, an application at a campus they do not work at, or - ' +
+      'with no section - a campus they do not reach as a whole. The same answer for an ' +
+      'application or a section that names nothing, or another school’s. Nothing is written.',
+  })
   enrol(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: EnrolApplicant,
     @Req() request: Request,
   ): Promise<ApplicantDetail> {
-    const { tenantId, name } = who(request);
-    return this.admissions.enrol(tenantId, id, name, body);
+    const { tenantId, userId, name } = who(request);
+    return this.admissions.enrol(tenantId, userId, id, name, body);
   }
 
   @Post(':id/stage')

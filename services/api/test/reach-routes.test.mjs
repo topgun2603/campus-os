@@ -50,14 +50,7 @@ const ALLOWED = new Map([
 /**
  * Writes that put a student in a section without declaring `placement`.
  */
-const PLACEMENT_ALLOWED = new Map([
-  // Found by S1-API-25, not yet registered as an item: enrolling an accepted
-  // application creates a student in the section the body names, with no
-  // reach check on that section - or, unplaced, on the application's campus.
-  // The campus is the application's rather than the body's, so the fix
-  // resolves it in the service rather than declaring it here.
-  ['POST /v1/admissions/{id}/enrol', 'unregistered: enrolment places with no reach'],
-]);
+const PLACEMENT_ALLOWED = new Map([]);
 
 /**
  * Payroll routes keyed by an id that does not declare whose it is.
@@ -352,5 +345,9 @@ test('a write that places a student in a section declares where', () => {
 
   // And the two that do, by name, so this cannot pass by finding neither.
   const placing = routes.filter((r) => r.requirement?.placement).map((r) => r.key).sort();
-  assert.deepEqual(placing, ['PATCH /v1/students/{id}', 'POST /v1/students']);
+  assert.deepEqual(placing, [
+    'PATCH /v1/students/{id}',
+    'POST /v1/admissions/{id}/enrol',
+    'POST /v1/students',
+  ]);
 });

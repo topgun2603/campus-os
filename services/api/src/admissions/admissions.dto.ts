@@ -212,7 +212,8 @@ export class EnrolApplicant {
     format: 'uuid',
     description:
       'Where they will sit. Omitted for a child who is enrolled before anyone has decided, ' +
-      'which is an ordinary state and not a mistake.',
+      'which is an ordinary state and not a mistake - and which only somebody who reaches ' +
+      'the whole campus may do, because a child in no section is in nobody’s section.',
   })
   @IsOptional()
   @IsUUID()
