@@ -39,7 +39,7 @@ type State = 'present' | 'absent' | 'late';
  * moment before the tap went with it. The same bug the remark cell was written
  * to fix, arriving by the other door.
  */
-type Row = Student & { mark: State; number: number };
+type Row = Student & { mark: State; number: number; onFile: boolean };
 
 const STATES: readonly State[] = ['present', 'absent', 'late'];
 
@@ -169,10 +169,13 @@ type Sorting = { by: string | null; descending: boolean };
 export function AttendanceScreen({
   loadRoster = fetchRoster,
   submit = submitBatch,
+  saveNote = writeRemark,
   online = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
 }: {
   loadRoster?: (sectionId: string | null, date: string) => Promise<Roster>;
   submit?: (batch: Batch) => Promise<'sent' | 'refused' | 'unreachable'>;
+  /** One remark on its own: set, or removed when blank. See `writeRemark`. */
+  saveNote?: (studentId: string, date: string, note: string) => Promise<SaveOutcome>;
   online?: () => boolean;
 } = {}) {
   const { user } = useTenant();
@@ -207,6 +210,15 @@ export function AttendanceScreen({
    * appears, and building the batch on submit.
    */
   const remarksRef = useRef<Record<string, string>>({});
+  /*
+   * What the server has, per child, beside the drafts above.
+   *
+   * The two differ while a save is failing or a remark is held for a child not
+   * yet marked. A box that is paged away and back opens on the draft, and this
+   * is what tells it the draft is not on file - so it sends it again instead of
+   * sitting there as if it were saved.
+   */
+  const savedRef = useRef<Record<string, string>>({});
 
   /**
    * The text in a remark box, on every keystroke.
@@ -222,11 +234,15 @@ export function AttendanceScreen({
   /**
    * Saves one remark, on its own, as it is typed.
    *
-   * Through the same batch endpoint as the register: one mark, carrying this
-   * child's current state and the new note. The endpoint is idempotent per
-   * student per day, so this is an update of the row the register will submit
-   * later rather than a competing write - and the key is the same one, which
-   * is what makes the two agree.
+   * Through the remark's own endpoint, which writes the remark and nothing
+   * else. It used to go through the register's batch as a one-child register,
+   * and that recorded a mark too - whatever the child showed on screen - so a
+   * note typed beside a child nobody had marked yet made the heading count
+   * them as taken. A blank box is a removal now, which the batch could never
+   * be: it reads blank as "leave it alone", for registers queued on phones.
+   *
+   * A child with no mark yet has nothing to write a remark beside, and the
+   * server says so; the box holds the text and it goes with the register.
    *
    * Not through the device queue. The queue holds one register per day and a
    * new one replaces the old, so a one-child remark queued behind a forty-child
@@ -236,34 +252,16 @@ export function AttendanceScreen({
   const saveRemark = useCallback(
     async (studentId: string, note: string): Promise<SaveOutcome> => {
       if (!online()) return 'unreachable';
-      return submit({
-        date: today,
-        source: 'teacher',
-        marks: [
-          {
-            studentId,
-            state: marksRef.current[studentId] ?? 'present',
-            clientTs: new Date().toISOString(),
-            idempotencyKey: `${today}-${sectionId ?? 'all'}-${studentId}`,
-            note,
-          },
-        ],
-      }).catch((): SaveOutcome => 'unreachable');
+      const outcome = await saveNote(studentId, today, note).catch(
+        (): SaveOutcome => 'unreachable',
+      );
+      if (outcome === 'sent') {
+        savedRef.current = { ...savedRef.current, [studentId]: note.trim() ? note : '' };
+      }
+      return outcome;
     },
-    [submit, today, sectionId, online],
+    [saveNote, today, online],
   );
-
-  /*
-   * The marks, for the saver above.
-   *
-   * `saveRemark` must not depend on `marks` - it is in the columns' memo, and
-   * a new function on every mark would rebuild the columns and take the caret
-   * out of the remark box, which is the bug this whole cell exists to fix.
-   */
-  const marksRef = useRef<Record<string, State>>({});
-  useEffect(() => {
-    marksRef.current = marks;
-  }, [marks]);
 
   const load = useCallback(() => {
     setFailure(null);
@@ -273,6 +271,7 @@ export function AttendanceScreen({
         setMarks(openingMarks(next));
         setRecorded(new Set(Object.keys(next.marks ?? {})));
         remarksRef.current = { ...(next.notes ?? {}) };
+        savedRef.current = { ...(next.notes ?? {}) };
         setDone(false);
       })
       .catch((error: unknown) => {
@@ -340,8 +339,16 @@ export function AttendanceScreen({
     if (outcome === 'sent' || outcome === 'refused') dequeue(item.id);
     setWaiting(queued().length);
     setDone(outcome === 'sent');
-    // Everyone sent is everyone on file, which is what the heading says next.
-    if (outcome === 'sent') setRecorded(new Set(roster.students.map((s) => s.id)));
+    if (outcome === 'sent') {
+      // The remarks it carried are on file now; the blank ones left whatever
+      // was there alone, so they change nothing here either.
+      for (const mark of batch.marks) {
+        if (mark.note) savedRef.current = { ...savedRef.current, [mark.studentId]: mark.note };
+      }
+      // Everyone sent is everyone on file, which is what the heading says next
+      // - and what tells a remark held for want of a mark that it has one.
+      setRecorded(new Set(roster.students.map((s) => s.id)));
+    }
   };
 
   const status: ScreenStatus = failure
@@ -443,8 +450,13 @@ export function AttendanceScreen({
      * down it. It follows the page and the sort, which is why it is put on the
      * row here rather than stored.
      */
-    return slice.map((student, i) => ({ ...student, mark: markOf(student), number: from + i + 1 }));
-  }, [matching, page, pageSize, markOf]);
+    return slice.map((student, i) => ({
+      ...student,
+      mark: markOf(student),
+      number: from + i + 1,
+      onFile: recorded.has(student.id),
+    }));
+  }, [matching, page, pageSize, markOf, recorded]);
 
   // A narrower list is a different list, not a different page of this one.
   useEffect(() => setPage(1), [text, only, pageSize, sectionId]);
@@ -549,6 +561,8 @@ export function AttendanceScreen({
             key={row.original.id}
             studentId={row.original.id}
             initial={remarksRef.current[row.original.id] ?? ''}
+            saved={savedRef.current[row.original.id] ?? ''}
+            onFile={row.original.onFile}
             labels={{
               placeholder: t.register.addRemark,
               label: t.register.remarkFor(row.original.fullName),
@@ -556,7 +570,7 @@ export function AttendanceScreen({
               saving: t.register.remarkSaving,
               failed: t.register.remarkFailed,
               retry: t.register.remarkRetry,
-              kept: t.register.remarkKept,
+              held: t.register.remarkHeld,
             }}
             onSave={saveRemark}
             onDraft={draftRemark}
@@ -1008,3 +1022,36 @@ export async function fetchRoster(
 }
 
 const submitBatch = (batch: Batch) => send(batch);
+
+/**
+ * One remark, through its own endpoint: PUT to set it, DELETE when the box is
+ * blank. The mark beside it is not written either way.
+ *
+ * 409 is the server saying the child has no mark yet - not a failure, and
+ * not worth retrying until somebody marks them, so it is `held`. The other
+ * statuses are read the way the register's are: 5xx is ours and worth trying
+ * again, any other 4xx will be refused identically forever.
+ */
+export async function writeRemark(
+  studentId: string,
+  date: string,
+  note: string,
+  client: Pick<ApiClient, 'PUT' | 'DELETE'> = api,
+): Promise<SaveOutcome> {
+  const path = { date, studentId };
+  try {
+    const { response } = note.trim()
+      ? await client.PUT('/v1/attendance/{date}/students/{studentId}/remark', {
+          params: { path },
+          body: { note },
+        })
+      : await client.DELETE('/v1/attendance/{date}/students/{studentId}/remark', {
+          params: { path },
+        });
+    if (response.ok) return 'sent';
+    if (response.status === 409) return 'held';
+    return response.status >= 500 ? 'unreachable' : 'refused';
+  } catch {
+    return 'unreachable';
+  }
+}

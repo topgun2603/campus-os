@@ -1,9 +1,19 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import type {
   AttendanceBatchResult,
   AttendanceMarkResult,
+  AttendanceRemark,
+  AttendanceRemarkPeriod,
+  AttendanceRemarkTarget,
+  SetAttendanceRemark,
   DayRegister,
   DayRegisterQuery,
   MarkedStudent,
@@ -356,6 +366,154 @@ export class AttendanceService {
     return { date: body.date, ...written.counts, results: written.outcomes };
   }
 
+  /**
+   * Sets the remark beside one mark, and touches nothing else on it.
+   *
+   * Not the batch with one child in it, which is what it used to be: that
+   * recorded a mark too, with whatever state the child had on screen, so a
+   * teacher who typed "dentist" beside a child they had not marked yet had
+   * marked them - and the register's "taken for N" counted them.
+   *
+   * **A remark needs a mark.** It is the margin of the register (0028), and the
+   * column it lives in is on the mark: a row with a remark and no state would
+   * be a mark that says nothing about whether the child was in the room, and
+   * every count of the register would have to learn to skip it. So a remark on
+   * a day nobody has marked is refused with a 409 rather than quietly creating
+   * the mark it would need. The register carries it instead, when it is sent.
+   *
+   * **Saving the same text twice writes nothing.** A retry after a lost reply
+   * is not a correction, so it neither updates the row nor adds to the audit
+   * trail - the same judgement the batch makes about a replay, without the
+   * batch's "a device synced" event, which is about devices and not about a box
+   * being saved again.
+   *
+   * Reach is the guard's: the route declares the student, so a teacher may set
+   * a remark for their own sections and no further, and a student in another
+   * school is out of reach the same way - row level security makes it nobody.
+   */
+  async setRemark(
+    tenantId: string,
+    target: AttendanceRemarkTarget,
+    period: AttendanceRemarkPeriod,
+    body: SetAttendanceRemark,
+  ): Promise<AttendanceRemark> {
+    const note = body.note.trim();
+    const periodId = period.periodId ?? null;
+    const answer = (outcome: AttendanceRemark['outcome']): AttendanceRemark => ({
+      studentId: target.studentId,
+      date: target.date,
+      periodId,
+      note,
+      outcome,
+    });
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const mark = await this.markFor(client, tenantId, target, periodId);
+        if (!mark) throw new NoMark();
+        if (mark.note === note) throw new Unchanged();
+
+        await client.query(
+          `UPDATE attendance_mark SET note = $1
+            WHERE id = $2 AND attendance_date = $3`,
+          [note, mark.id, target.date],
+        );
+
+        const outcome = mark.note === null ? 'added' : 'changed';
+        audit({
+          action: 'attendance.remark_set',
+          entityType: 'student',
+          entityId: target.studentId,
+          branchId: mark.branch_id,
+          // What happened, never what it says - the same rule as a correction.
+          // The audit trail is read by people the attendance mask does not
+          // cover, and a remark copied here has left the column written for it.
+          summary:
+            outcome === 'added'
+              ? `A remark was added to the attendance for ${target.date}`
+              : `The remark on the attendance for ${target.date} was changed`,
+          after: { date: target.date, periodId, outcome },
+        });
+        return answer(outcome);
+      });
+    } catch (error) {
+      if (error instanceof Unchanged) return answer('unchanged');
+      if (error instanceof NoMark) {
+        throw new ConflictException(
+          `There is no mark for this student on ${target.date} yet, and a remark is written ` +
+            'beside a mark. Send it with the register; nothing was recorded.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Removes the remark beside one mark. The mark stays.
+   *
+   * Idempotent, and answered the same way whether there was a remark or not:
+   * what was asked for is "no remark here", and that is now true. A console
+   * that retries a delete whose reply it lost must not be told it failed, and
+   * a mark with no remark - or no mark at all - has nothing to remove, so
+   * nothing is written and nothing is audited.
+   */
+  async clearRemark(
+    tenantId: string,
+    target: AttendanceRemarkTarget,
+    period: AttendanceRemarkPeriod,
+  ): Promise<void> {
+    const periodId = period.periodId ?? null;
+    try {
+      await this.db.mutate(async (client, audit) => {
+        const mark = await this.markFor(client, tenantId, target, periodId);
+        if (!mark || mark.note === null) throw new Unchanged();
+
+        await client.query(
+          `UPDATE attendance_mark SET note = NULL
+            WHERE id = $1 AND attendance_date = $2`,
+          [mark.id, target.date],
+        );
+        audit({
+          action: 'attendance.remark_cleared',
+          entityType: 'student',
+          entityId: target.studentId,
+          branchId: mark.branch_id,
+          summary: `The remark on the attendance for ${target.date} was removed`,
+          after: { date: target.date, periodId },
+        });
+      });
+    } catch (error) {
+      if (error instanceof Unchanged) return;
+      throw error;
+    }
+  }
+
+  /**
+   * The one mark a remark is beside, locked for the rest of the transaction.
+   *
+   * FOR UPDATE so a register arriving at the same moment waits for this rather
+   * than reading the remark from before it. Row level security is what keeps
+   * it to this school; the tenant is in the WHERE as well because the natural
+   * key's index leads with it.
+   */
+  private async markFor(
+    client: PoolClient,
+    tenantId: string,
+    target: AttendanceRemarkTarget,
+    periodId: string | null,
+  ): Promise<{ id: string; branch_id: string; note: string | null } | undefined> {
+    const { rows } = await client.query<{ id: string; branch_id: string; note: string | null }>(
+      `SELECT id, branch_id, note FROM attendance_mark
+        WHERE tenant_id = $1
+          AND student_id = $2
+          AND attendance_date = $3
+          AND period_id IS NOT DISTINCT FROM $4::uuid
+        FOR UPDATE`,
+      [tenantId, target.studentId, target.date, periodId],
+    );
+    return rows[0];
+  }
+
   /** One result per submitted mark, in the order submitted. */
   private outcomes(body: SubmitAttendanceBatch, rows: readonly ResultRow[]): AttendanceMarkResult[] {
     const byKey = new Map(rows.map((row) => [`${row.student_id}:${row.period_id ?? ''}`, row]));
@@ -432,5 +590,28 @@ class OutOfReach extends Error {
   constructor(readonly studentIds: readonly string[]) {
     super(`${studentIds.length} students out of reach`);
     this.name = 'OutOfReach';
+  }
+}
+
+/**
+ * A remark write that would change nothing.
+ *
+ * Thrown rather than returned because mutate() refuses a transaction that
+ * records nothing - rightly, for every write that happened. This one did not
+ * happen, and the way to say so is to leave the transaction without a write in
+ * it, not to invent an event for it.
+ */
+class Unchanged extends Error {
+  constructor() {
+    super('the remark already says this');
+    this.name = 'Unchanged';
+  }
+}
+
+/** A remark for a day with no mark to put it beside. */
+class NoMark extends Error {
+  constructor() {
+    super('no mark to write a remark beside');
+    this.name = 'NoMark';
   }
 }

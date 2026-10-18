@@ -659,7 +659,7 @@
             "type": "string"
           },
           "note": {
-            "description": "Why the mark is what it is, in the teacher's words - the sentence a parent rings about. Omit it to leave whatever remark the mark already carries: a correction to the state alone must not erase a reason somebody typed since, and a batch that has been queued on a phone since this morning is exactly the submission that would otherwise do it. Blank is read as omitted for the same reason, so this endpoint cannot delete a remark.",
+            "description": "Why the mark is what it is, in the teacher's words - the sentence a parent rings about. Omit it to leave whatever remark the mark already carries: a correction to the state alone must not erase a reason somebody typed since, and a batch that has been queued on a phone since this morning is exactly the submission that would otherwise do it. Blank is read as omitted for the same reason, so this endpoint cannot delete a remark - DELETE /v1/attendance/{date}/students/{studentId}/remark does that, and PUT on the same path sets one without touching the mark.",
             "example": "Left at noon, dentist",
             "maxLength": 280,
             "type": "string"
@@ -744,6 +744,44 @@
           "present",
           "marked",
           "rate"
+        ],
+        "type": "object"
+      },
+      "AttendanceRemark": {
+        "properties": {
+          "date": {
+            "example": "2026-09-07",
+            "type": "string"
+          },
+          "note": {
+            "description": "The remark now on file, trimmed.",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "added: the mark had no remark. changed: it had a different one. unchanged: it already said this, which is what a retry of a save whose reply was lost looks like - nothing was written and nothing was added to the audit trail.",
+            "enum": [
+              "added",
+              "changed",
+              "unchanged"
+            ],
+            "type": "string"
+          },
+          "periodId": {
+            "description": "The period of the mark it is beside, or null for the day itself.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "date",
+          "note",
+          "outcome"
         ],
         "type": "object"
       },
@@ -6078,6 +6116,21 @@
         ],
         "type": "object"
       },
+      "SetAttendanceRemark": {
+        "properties": {
+          "note": {
+            "description": "The remark, in the teacher's words. Stored trimmed. Must say something: blank is not a way to clear a remark here - DELETE is, so that \"remove it\" is always a thing somebody asked for rather than an empty field that happened to be sent.",
+            "example": "Left at noon, dentist",
+            "maxLength": 280,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "type": "object"
+      },
       "SetLine": {
         "properties": {
           "amountPaise": {
@@ -8775,6 +8828,140 @@
           }
         ],
         "summary": "A register, from a device that may have been offline",
+        "tags": [
+          "attendance"
+        ]
+      }
+    },
+    "/v1/attendance/{date}/students/{studentId}/remark": {
+      "delete": {
+        "description": "The only way to remove a remark: the batch reads a blank remark as \"leave it alone\", so that a register queued on a phone cannot erase one typed since. Idempotent - 204 whether there was a remark, no remark, or no mark at all, because what was asked for is now true, and a retry whose first reply was lost must not read as a failure. Only an actual removal is written and audited.",
+        "operationId": "clearAttendanceRemark",
+        "parameters": [
+          {
+            "description": "The day the mark is for, not the day the remark was typed.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "example": "2026-09-07",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The period whose mark this remark is beside. Omit for the day itself, which is what the register screen marks until the timetable exists - the same rule the batch uses.",
+            "in": "query",
+            "name": "periodId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "There is no remark beside this mark now."
+          },
+          "400": {
+            "description": "The date or the student id is malformed."
+          },
+          "403": {
+            "description": "No write access to attendance, or a student outside this person’s reach - which includes a student who is not in this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Remove the remark beside a mark. The mark stays",
+        "tags": [
+          "attendance"
+        ]
+      },
+      "put": {
+        "description": "The remark alone. The mark - present, absent, late, and who said so - is not written, so saving a note never counts a child as marked. A remark is written beside a mark, so a day this student has no mark for yet is refused with 409 and nothing is recorded: the register carries the remark when it is sent. Setting the text already on file is answered unchanged, writes nothing and adds nothing to the audit trail; any other change is audited against the student, without the text.",
+        "operationId": "setAttendanceRemark",
+        "parameters": [
+          {
+            "description": "The day the mark is for, not the day the remark was typed.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "example": "2026-09-07",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The period whose mark this remark is beside. Omit for the day itself, which is what the register screen marks until the timetable exists - the same rule the batch uses.",
+            "in": "query",
+            "name": "periodId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAttendanceRemark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceRemark"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The date, the student id or the remark is malformed."
+          },
+          "403": {
+            "description": "No write access to attendance, or a student outside this person’s reach - which includes a student who is not in this school."
+          },
+          "409": {
+            "description": "No mark for this student on this day yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set the remark beside a mark, without touching the mark",
         "tags": [
           "attendance"
         ]

@@ -9,8 +9,8 @@ import { createElement as h } from 'react';
  * Every test here is a way a teacher's words could be lost without anybody
  * seeing it go: a debounce that drops the last letters when the row goes away,
  * a failed save that looks like a successful one, two saves that cross on the
- * wire and leave the shorter text on file, a cleared box that claims to have
- * deleted something the server kept.
+ * wire and leave the shorter text on file, a cleared box that leaves the remark
+ * on file, a remark for an unmarked child that quietly marks them.
  *
  * The clock is mocked, so these are about the order of events rather than
  * about how fast the machine running them is.
@@ -22,6 +22,7 @@ const { remarkSaver, DEBOUNCE_MS, RETRY_MS } = await import(
   '../dist-test/attendance/remark-saver.js'
 );
 const { RemarkStatus } = await import('../dist-test/attendance/RemarkCell.js');
+const { writeRemark } = await import('../dist-test/attendance/AttendanceScreen.js');
 
 /** Let settled promises run their callbacks. setImmediate is not mocked. */
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -206,17 +207,75 @@ test('typing back to what is on file sends nothing', async () => {
   assert.equal(last(), 'idle');
 });
 
-test('emptying the box does not claim to have deleted the remark', async () => {
+test('emptying the box deletes the remark', async () => {
   /*
-   * The batch endpoint reads a blank remark as "leave it alone", on purpose,
-   * so the box cannot delete one. Sending the blank would come back 200 and
-   * draw a tick beside an empty box while the remark stayed on file.
+   * It used to say "the saved one stays", because the batch reads a blank
+   * remark as "leave it alone" and the box had no other way to the server.
+   * The remark has its own write now, and a blank one is a removal - sent like
+   * any other save, and ticked only once the server has done it.
    */
   const { s, api, last } = saver({ initial: 'dentist' });
   s.change('');
   mock.timers.tick(DEBOUNCE_MS);
-  assert.deepEqual(api.calls, []);
-  assert.equal(last(), 'kept');
+  assert.deepEqual(api.calls, ['']);
+  assert.equal(last(), 'saving');
+  await api.answer('sent');
+  assert.equal(last(), 'saved');
+
+  // And it stays deleted: an empty box over an empty remark sends nothing.
+  s.change(' ');
+  mock.timers.tick(DEBOUNCE_MS);
+  assert.deepEqual(api.calls, ['']);
+});
+
+test('a removal that fails says so and keeps trying, like any other save', async () => {
+  const { s, api, last } = saver({ initial: 'dentist' });
+  s.change('');
+  s.flush();
+  await api.answer('unreachable');
+  assert.equal(last(), 'failed');
+  mock.timers.tick(RETRY_MS);
+  assert.deepEqual(api.calls, ['', '']);
+});
+
+test('a remark for a child with no mark is held for the register, not failed', async () => {
+  /*
+   * A remark is written beside a mark, and saving one no longer marks the
+   * child - that is what made a note count them as taken. The server says
+   * "not yet", the box keeps the text and says it goes with the register, and
+   * nothing retries on a timer: the answer is the same until somebody marks.
+   */
+  const { s, api, last } = saver();
+  s.change('Bus late');
+  mock.timers.tick(DEBOUNCE_MS);
+  await api.answer('held');
+  assert.equal(last(), 'held');
+  mock.timers.tick(RETRY_MS * 20);
+  assert.deepEqual(api.calls, ['Bus late']);
+});
+
+test('a held remark is saved once the child is marked', async () => {
+  // The register landed. The register carried the text, so this save comes
+  // back unchanged - and it is what puts a tick in the box.
+  const { s, api, last } = saver();
+  s.change('Bus late');
+  s.flush();
+  await api.answer('held');
+
+  s.marked();
+  assert.deepEqual(api.calls, ['Bus late', 'Bus late']);
+  await api.answer('sent');
+  assert.equal(last(), 'saved');
+});
+
+test('being marked sends nothing from a box that was not waiting for it', async () => {
+  const { s, api } = saver({ initial: 'dentist' });
+  s.marked();
+  s.change('dentist, then home');
+  s.flush();
+  await api.answer('sent');
+  s.marked();
+  assert.deepEqual(api.calls, ['dentist, then home']);
 });
 
 test('emptying a box that never had a remark says nothing at all', async () => {
@@ -246,7 +305,7 @@ const LABELS = {
   saving: 'Saving',
   failed: 'Not saved yet.',
   retry: 'Try again',
-  kept: 'The saved one stays.',
+  held: 'Not marked yet, so this goes with the register.',
 };
 
 const status = (state) =>
@@ -262,15 +321,26 @@ test('the save is announced to somebody not watching the box', async () => {
   // The live region is there in every state, so it exists before there is
   // anything to announce - a region that arrives with its message often is
   // not read.
-  for (const state of ['idle', 'pending', 'saving', 'saved', 'failed', 'kept']) {
+  for (const state of ['idle', 'pending', 'saving', 'saved', 'failed', 'held']) {
     assert.match(status(state), /aria-live="polite"/, state);
   }
   assert.match(status('saved'), /Saved/);
 });
 
-test('a cleared remark says the saved one stays', async () => {
-  assert.match(status('kept'), /The saved one stays\./);
-  assert.ok(!/Saved</.test(status('kept')));
+test('a held remark says it goes with the register, and does not say saved', async () => {
+  assert.match(status('held'), /goes with the register/);
+  assert.ok(!/Saved</.test(status('held')));
+});
+
+test('nothing on the screen says a cleared remark stays any more', async () => {
+  // The line S1-WEB-26 had to show, because a blank box could not delete. It
+  // can now, so the words have gone from both languages.
+  const { LOCALES, stringsFor } = await import('../dist-test/i18n/strings.js');
+  for (const language of LOCALES) {
+    const table = stringsFor(language);
+    assert.equal(table.register.remarkKept, undefined, language);
+    assert.ok(table.register.remarkHeld, language);
+  }
 });
 
 test('an ordinary row carries no line under its box', async () => {
@@ -281,5 +351,61 @@ test('an ordinary row carries no line under its box', async () => {
   assert.ok(!/data-part="remark-note"/.test(status('saved')));
   // And the two that do grow it say so, so the negatives above mean something.
   assert.match(status('failed'), /data-part="remark-note"/);
-  assert.match(status('kept'), /data-part="remark-note"/);
+  assert.match(status('held'), /data-part="remark-note"/);
+});
+
+// ------------------------------------------------------------- the request
+
+/** A client that answers PUT and DELETE with one status, and remembers the calls. */
+const remarkClient = (status) => {
+  const calls = [];
+  const answer = (method) => (path, init) => {
+    calls.push({ method, path, params: init.params, body: init.body });
+    if (status === 0) return Promise.reject(new Error('offline'));
+    return Promise.resolve({ response: { ok: status < 400, status } });
+  };
+  return { calls, client: { PUT: answer('PUT'), DELETE: answer('DELETE') } };
+};
+
+const PATH = '/v1/attendance/{date}/students/{studentId}/remark';
+
+test('a remark goes to its own endpoint, and never through the register', async () => {
+  /*
+   * Through the batch, a remark recorded a mark with it - whatever the screen
+   * showed - and the heading's "taken today for N" counted a child whose only
+   * change was a note. The client is given no POST at all, so a remark that
+   * reached for the batch would throw rather than pass.
+   */
+  const { calls, client } = remarkClient(200);
+  assert.equal(await writeRemark('s1', '2026-10-18', 'Fever', client), 'sent');
+  assert.deepEqual(calls, [
+    {
+      method: 'PUT',
+      path: PATH,
+      params: { path: { date: '2026-10-18', studentId: 's1' } },
+      body: { note: 'Fever' },
+    },
+  ]);
+});
+
+test('an empty box is a DELETE, which is what clears the remark', async () => {
+  const { calls, client } = remarkClient(204);
+  assert.equal(await writeRemark('s1', '2026-10-18', '  ', client), 'sent');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].method, 'DELETE');
+  assert.equal(calls[0].path, PATH);
+  assert.equal(calls[0].body, undefined);
+});
+
+test('the server’s answers are read the way the register reads them', async () => {
+  const outcome = async (status) => writeRemark('s1', '2026-10-18', 'x', remarkClient(status).client);
+  // No mark yet: held for the register, not a failure.
+  assert.equal(await outcome(409), 'held');
+  // Ours to fix, worth another try.
+  assert.equal(await outcome(503), 'unreachable');
+  // About this remark, and the same every time.
+  assert.equal(await outcome(403), 'refused');
+  assert.equal(await outcome(400), 'refused');
+  // No answer at all.
+  assert.equal(await outcome(0), 'unreachable');
 });
