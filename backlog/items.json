@@ -1036,6 +1036,18 @@
       "notes": "Reported by the owner: clicking anything on the dashboard reloads the whole page, nav rail included. The dashboard's 'Mark attendance' link is a plain <a href>, and its buttons (mark attendance, add student, add staff, generate report, school settings) assign window.location.href; the roster's row and card clicks do the same, and the audit screen links to the role editor with a bare anchor. Each is a full page load: the app boots again, the session is re-read, the rail redraws, and anything in memory is gone. Done when every in-app move goes through the router - a helper that navigates with the router when there is one and falls back to a real link when a screen is rendered on its own in a test - modified clicks (ctrl/cmd/middle) still open a new tab, a test fails if a screen assigns window.location or renders a bare internal href, and in the browser a click from the dashboard to each destination keeps the rail mounted."
     },
     {
+      "id": "S1-WEB-40",
+      "slice": 1,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Recent activity on the dashboard is the audit trail",
+      "deps": [
+        "S1-API-07",
+        "S1-API-27"
+      ],
+      "notes": "Reported by the owner alongside the KPIs. The dashboard's Recent activity panel is a placeholder that says the audit trail is a screen of its own; GET /v1/audit exists (S1-API-07) and is masked per field (S1-API-10). Done when the panel shows the latest few audit events the person may see - who, what, when, in words, with the masking the audit screen applies - links each to the audit screen through the router, shows its own loading, empty, error and no-permission states without taking the rest of the dashboard down with it, and the new KPIs from the API render with their icons and tints."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
@@ -1354,6 +1366,19 @@
         "S1-API-25"
       ],
       "notes": "Found by S1-API-25. POST /v1/students (and PATCH, and the import) accept a sectionId and a branchId without checking that the section belongs to that campus, and no constraint in the database says so either, so a child can be saved on one campus in another campus's section - and every branch-scoped filter then answers differently from every section-scoped one. Done when the database refuses the combination (a composite foreign key or a trigger, in a new migration with RLS intact), the API turns that refusal into a 422 that names the mismatch, existing rows are checked by the migration (fail loudly if any are inconsistent rather than rewriting them), and tests cover create, amend, import and the migration's check."
+    },
+    {
+      "id": "S1-API-27",
+      "slice": 1,
+      "area": "API",
+      "days": 1,
+      "title": "The dashboard reads what is built: fees collected and staff on leave",
+      "deps": [
+        "S1-API-04",
+        "S2-API-02",
+        "S2-DAT-04"
+      ],
+      "notes": "Reported by the owner: most dashboard KPIs say 'not built yet' when the thing behind them is built. DashService still declares fees_collected (S2-API-02) and staff_on_leave (S2-DAT-04) as planned panels, though both shipped in slice 2; only at_risk_students (S4-AI-03) is truly unbuilt. Done when: fees collected is a real KPI - money actually received (payment.status succeeded/settled, whichever the payments code treats as received; never pending), in rupees with Indian grouping, for today and this month with the change against the same span before, scoped to the caller's reach and the branch filter, and only for people with invoicing_payments read; staff on leave today is a real KPI - approved leave_request rows covering today, scoped by the staff reach S2-API-15 added, only with staff_hr_payroll read; 'attendance today' is today's register and says so - when the last marked day is not today it reports today as not yet marked rather than presenting an older day as today; at_risk_students stays declared as not built. Every new number is tested against fixtures including another school (zero), another campus (filtered), a reader without the module (no_permission), and the empty case (zero, not unavailable, once the module exists)."
     },
     {
       "id": "S2-API-01",

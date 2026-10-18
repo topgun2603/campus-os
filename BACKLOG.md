@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 87 items, 181.5 engineer-days
+Weeks 0-4 - 89 items, 183 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -111,6 +111,7 @@ Weeks 0-4 - 87 items, 181.5 engineer-days
 | `S1-WEB-37` | WEB | 0.5 | components.css as main had it: the indigo button and the type steps | S1-WEB-30 |
 | `S1-WEB-38` | WEB | 0.5 | Submitting the register does not rebuild every remark box | S1-API-21 |
 | `S1-WEB-39` | WEB | 0.5 | Moving around the console does not reload it | S1-WEB-10 |
+| `S1-WEB-40` | WEB | 0.5 | Recent activity on the dashboard is the audit trail | S1-API-07, S1-API-27 |
 | `S1-API-19` | API | 1 | Permission declarations no school can satisfy | S1-API-05 |
 | `S1-API-20` | API | 2 | Uploads that outlive the server they were sent to | S1-INF-06 |
 | `S1-API-21` | API | 1 | A remark has its own write: clearing it deletes it, and saving one records no mark | S1-API-17, S1-WEB-26 |
@@ -119,6 +120,7 @@ Weeks 0-4 - 87 items, 181.5 engineer-days
 | `S1-API-24` | API | 0.5 | A student's photograph is as private as the student | S1-API-20 |
 | `S1-API-25` | API | 1 | The student record is reached the way the roster is | S1-API-24 |
 | `S1-API-26` | API | 0.5 | A student's section is on the student's campus | S1-API-25 |
+| `S1-API-27` | API | 1 | The dashboard reads what is built: fees collected and staff on leave | S1-API-04, S2-API-02, S2-DAT-04 |
 
 ## Slice 2 - Money & records
 
