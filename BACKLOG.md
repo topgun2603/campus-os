@@ -121,7 +121,7 @@ Weeks 0-4 - 86 items, 181 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 54 items, 131 engineer-days
+Weeks 4-9 - 55 items, 131.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -168,6 +168,7 @@ Weeks 4-9 - 54 items, 131 engineer-days
 | `S2-API-14` | API | 0.5 | Mandates are reached the way the student is | S1-API-25 |
 | `S2-API-15` | API | 1.5 | Salaries are reached the way staff are: the guard learns a staff kind | S1-API-25 |
 | `S2-API-16` | API | 0.5 | Enrolling from admissions is reached the way placing a student is | S1-API-25 |
+| `S2-API-17` | API | 0.5 | A payroll run's workflow status is reached the way the run is | S2-API-15 |
 | `S2-WEB-01` | WEB | 4 | Finance screen: collection donut, default risk, settlements | S2-API-01, S1-WEB-03 |
 | `S2-WEB-02` | WEB | 3 | Admissions pipeline: stage filter, advance applicant | S2-API-02, S1-WEB-03 |
 | `S2-WEB-03` | WEB | 4 | Staff, HR and payroll: register, run payroll, leave approvals | S2-API-03, S1-WEB-03 |
@@ -184,7 +185,7 @@ Weeks 4-9 - 54 items, 131 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 26 items, 107 engineer-days
+Weeks 9-15 - 27 items, 107.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -204,6 +205,7 @@ Weeks 9-15 - 26 items, 107 engineer-days
 | `S3-DAT-02` | DAT | 4 | Exam, paper and question_bank schema with pgvector embeddings | S1-DAT-02 |
 | `S3-DAT-03` | DAT | 3 | LMS content, enrolment progress and transcript schema | S1-DAT-02 |
 | `S3-DAT-04` | DAT | 3 | Chat channel and message schema with full retention | S1-DAT-02 |
+| `S3-DAT-05` | DAT | 0.5 | Timetable entries and chat channels sit on their section's campus | S1-API-26 |
 | `S3-API-01` | API | 6 | Timetable endpoints and OR-Tools CP-SAT solver service | S3-DAT-01 |
 | `S3-API-02` | API | 5 | Exams and grading endpoints with HOD sign-off gate | S3-DAT-02 |
 | `S3-API-03` | API | 4 | LMS endpoints, video upload and signed playback URLs | S3-DAT-03 |
