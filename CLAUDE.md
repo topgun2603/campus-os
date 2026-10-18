@@ -36,6 +36,14 @@ writing it down.
    shipped. No trailer, and `status` will keep reporting it as not started.
 3. **One item per PR.** If the work grows past the item's scope, stop and add a
    new item to `backlog/items.json` rather than widening the branch.
+
+   A newly found item is registered **in the same PR that builds it**: add it to
+   `backlog/items.json`, re-render `BACKLOG.md`, then `start` it. The
+   traceability check reads the PR's own registry, so it passes. A separate
+   `META` PR is for changing the plan without building anything - parking,
+   unparking, re-scoping, or registering work nobody is starting yet. Splitting
+   registration from the fix cost a full CI cycle per bug and bought nothing:
+   the item and its first commit land together either way.
 4. **Never use `--no-verify` or `--admin` to bypass a failing check.** The
    checks exist because nobody else is looking.
 

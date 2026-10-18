@@ -366,7 +366,7 @@ function cmdCheck(argBranch, argTitle) {
   if (!bm) {
     errors.push(`Branch "${branch}" does not start with a work-item ID (e.g. S1-DAT-03-rls-tenant-policies, or META-01-... for repo and tooling changes).`);
   } else if (!isMeta(bm[1]) && !byId.has(bm[1])) {
-    errors.push(`Branch references "${bm[1]}", which is not in backlog/items.json. Add the item first, in its own PR.`);
+    errors.push(`Branch references "${bm[1]}", which is not in backlog/items.json. Add it to backlog/items.json - in this PR is fine.`);
   }
 
   if (argTitle) {
