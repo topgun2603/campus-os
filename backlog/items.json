@@ -520,6 +520,17 @@
       "notes": "POST /attendance/batch has existed since S1-API-08 and nothing reads it back. The console's attendance screen therefore opened every day blank and drew every child as Present, which is not a bug in the screen: there was no endpoint to ask. Anybody reopening a day they had already marked was shown a lie and, worse, could submit it. So: GET /v1/attendance for a section and a date. The second half is a remark per child - \"left at noon, dentist\" - which is the sentence a parent actually rings about and which the batch had nowhere to put. It rides the same idempotency key as the mark, and a replay that carries no note must not erase one typed since, which is coalesce(excluded.note, attendance_mark.note) rather than a plain overwrite."
     },
     {
+      "id": "S1-API-18",
+      "slice": 1,
+      "area": "API",
+      "days": 2,
+      "title": "Students from a spreadsheet, checked before anything is written",
+      "deps": [
+        "S1-API-14"
+      ],
+      "notes": "A school does not type nineteen hundred children in one at a time. They arrive as a spreadsheet from whatever the school ran before, and the first import is the moment the product either works or is abandoned - which is why the interesting half of this is not the writing but the refusing. The endpoint takes rows and a dryRun flag, and the console's preview IS a dry run: the same validation, the same tenant scope, the same duplicate checks, run inside a transaction that is rolled back. A preview computed separately in the browser is a second implementation of the rules that drifts from the first, and the drift shows up as an import that previewed clean and failed halfway. Errors come back per row with the row number the file had, because \"admission number already exists\" is useless without knowing which of four hundred rows it means. The whole import is one transaction: a spreadsheet that half-imported is worse than one that did not, since nobody can tell which half without reading the roster against the file. Every created student writes its own audit_event - that is one act per child, not one per upload, because the trail is asked \"who added this child\" far more often than \"what happened on Tuesday\"."
+    },
+    {
       "id": "S1-WEB-01",
       "slice": 1,
       "area": "WEB",
@@ -852,6 +863,18 @@
       "notes": "S2-WEB-02 could walk an application along the pipeline and could not start one. The public enquiry form is a parent filling in the least the school can get away with; this is somebody in the office with the family in front of them and the answers to hand, so it asks for more and marks only what the pipeline needs. The refusal half is a bug worth writing down. The screen read only the status code, and 422 meant one thing to it: \"that move needs a reason\". It means two - the other is that enrolment cannot happen without the student record it creates - so somebody who had typed a perfectly good reason was told to give a reason, by a screen arguing with what they had just done. The server already says which; the console now carries its sentence through instead of guessing from a number. Enrolment itself still cannot be completed from this screen, and now says so honestly rather than in a circle."
     },
     {
+      "id": "S1-WEB-27",
+      "slice": 1,
+      "area": "WEB",
+      "days": 3,
+      "title": "A roster with nobody on it: add one, or bring the spreadsheet",
+      "deps": [
+        "S1-API-18",
+        "S1-WEB-23"
+      ],
+      "notes": "The empty state has claimed an Add student button and an Import from a spreadsheet button since S1-WEB-02, and neither was wired to anything - two buttons that did nothing on the first screen a new school sees. This is the item that makes them real. The import is a dialog: choose a CSV, have its columns matched to fields by their headings, see every row validated by the server before anything is written, and commit. What is worth the item is the preview, which is a server dry run rather than a browser guess, so the count it promises is the count that lands. And the empty state itself is drawn rather than stated - a school signing in for the first time is looking at a screen that is empty because they have not started, which is indistinguishable from empty because it broke, and the difference between those two is whether they ring the office or the helpdesk."
+    },
+    {
       "id": "S2-DAT-01",
       "slice": 2,
       "area": "DAT",
@@ -989,6 +1012,54 @@
         "S1-DAT-01"
       ],
       "notes": "Found on starting S2-WEB-06, which needs a platform operator and there is no such thing. The cheap answer is a second identity system - an operators table, its own passwords, its own sessions - and it would be a second copy of the most security-sensitive code in the repository. Instead the platform is a tenant: `tenant.kind` distinguishes a school from the one tenant that is us, operators are ordinary app_users in it, and every property that already holds - password hashing, OTP, sessions, row level security, the permission matrix - holds for them unchanged. What is genuinely new is one table. `impersonation_grant` records that an operator opened a school: who, which school, why, when it started, when it expires and when it ended. Time-boxed to an hour per the handoff, and a row rather than a claim in a token so that revoking it is an UPDATE rather than waiting for an expiry. The school sees it in its own audit trail, which is the point: a support session nobody can see is indistinguishable from a breach."
+    },
+    {
+      "id": "S2-DAT-14",
+      "slice": 2,
+      "area": "DAT",
+      "days": 1,
+      "title": "The discounts and scholarships a school offers, before anybody is given one",
+      "deps": [
+        "S2-DAT-01"
+      ],
+      "notes": "Found on building S2-WEB-14, whose third tab has nothing behind it. 0011 has invoice_concession, which is one waiver on one invoice with a free-text kind - the record that a particular child was given something. What does not exist is the offer itself: the sibling discount a school advertises, the staff ward concession, the merit scholarship with a name and a value. So every concession today is typed from memory at the moment it is granted, kinds drift ('sibling', 'Sibling', 'sib'), and nobody can answer what a school offers or what it costs across a year. fee_concession_scheme is that catalogue: a name, a kind, either a percentage or an amount but never both, whether it applies to one head or the whole bill, and whether it is still offered. Retired rather than deleted, for the same reason a lookup option is - invoice_concession rows point back at it by id and a deleted scheme makes every one of them unexplainable."
+    },
+    {
+      "id": "S2-WEB-14",
+      "slice": 2,
+      "area": "WEB",
+      "days": 3,
+      "title": "Fee structure, as the screen a bursar actually works in",
+      "deps": [
+        "S2-WEB-07",
+        "S1-WEB-25",
+        "S2-DAT-14"
+      ],
+      "notes": "S2-WEB-07 shipped the fee structure screen on the hand-rolled components and as one list beside one grid. The design the owner supplied is a different shape and a better one: four figures across the top, three tabs, and a class-per-row table carrying the total, the instalment count, the heads that make it up, and a status - which is what somebody setting fees for a year actually scans. Classes, fee heads and discounts are three tabs rather than three screens because they are one job done in one sitting. It also asks for two things the API does not have: duplicating a structure onto another class, which is how a school prices ten classes without typing ten grids, and deleting one outright, which S2-WEB-07 deliberately left out when the only safe answer was archiving. Both are endpoints here. The third tab is S2-DAT-14."
+    },
+    {
+      "id": "S2-API-11",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "The join between an application and the child it became, readable from both ends",
+      "deps": [
+        "S2-API-10"
+      ],
+      "notes": "S2-API-10 made enrolment work: one transaction writes the student and moves the application, and 0013's CHECK keeps the two facts from disagreeing. What it did not do is let anybody read that join afterwards. ApplicantDetail returns studentId as a bare uuid - no admission number, no name - and the student side knows nothing at all, because student has no application_id and the students service never looks. So the number a clerk types at the counter vanishes from the admissions record the moment it is used, and from a child on the roll there is no way back to where they came from, who applied for them, or how long it took. This joins the admission number and name onto ApplicantDetail, and adds an admission block to GET /v1/students/:id carrying the application's reference, stage, source and applied-on date. The index on (tenant_id, student_id) ships here rather than as its own DAT item because it exists only to serve the reverse lookup this adds - without it that lookup is a sequential scan, and 0013 indexed the pipeline and the guardian phone but never this direction."
+    },
+    {
+      "id": "S2-WEB-15",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "Admissions and the roster, as two ends of one path a person can walk",
+      "deps": [
+        "S2-API-11",
+        "S2-WEB-13",
+        "S1-WEB-23"
+      ],
+      "notes": "Two screens that describe the same child and neither mentions the other. On an enrolled application the console shows no admission number, though a clerk typed one into the enrolment form a minute earlier; on a student it shows no application, though the row that admitted them is one join away. The question this answers is asked at a counter with a parent standing there - 'is this the child who applied in June?' - and today it is answered by searching the other screen by name and hoping there is only one. An enrolled application gains a line reading what the child is on the roll as, linking to them; a student gains the application they came from, with its reference, its source and its timeline, linking back. Both are links rather than embedded copies, because the two records are maintained separately and a copy would go stale."
     },
     {
       "id": "S2-PAY-01",
@@ -1159,6 +1230,18 @@
       "title": "DLT template registration and SMS provider integration",
       "deps": [],
       "notes": "AWS End User Messaging, per ADR-0008. The DLT registration is paperwork with a telecom operator and blocks sending rather than building: the template registry and the sender can be built against a fake, and no message is delivered until an entity, a header and each template are registered and their ids brought into AWS."
+    },
+    {
+      "id": "S2-API-10",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "Enrolling: the application becomes a student, in one transaction",
+      "deps": [
+        "S2-API-02",
+        "S1-API-14"
+      ],
+      "notes": "Admissions ran to `accepted` and stopped. 0013 says in a CHECK constraint that `(stage = 'enrolled') = (student_id IS NOT NULL)`, so no stage move on its own could ever reach enrolled - the UPDATE satisfied one half of that and broke the other, and the database refused it with a sentence nobody could act on. The last step of the pipeline, the one the whole pipeline exists for, simply did not work, and the console had no way to put a child on the roll except to type them in again from the application on the screen beside it. This is a separate endpoint rather than a flag on the stage move because it needs the one thing the application does not already hold: the school's own admission number. Nothing can invent one - schools number their own way, and a number we made up would be wrong on the first certificate printed. Everything else is carried across: name, date of birth, gender and campus were taken at the counter weeks ago. The constraint is a good one and it is the reason this is a single transaction: a student created without the application moving is a child on the roll who is still 'accepted' in the pipeline, and the reverse is an application pointing at nobody. Both have to be reconciled by hand, and neither is visible until somebody goes looking."
     },
     {
       "id": "S2-WEB-01",
@@ -1403,6 +1486,18 @@
         "S3-MOB-06",
         "S2-OPS-03"
       ]
+    },
+    {
+      "id": "S2-WEB-13",
+      "slice": 2,
+      "area": "WEB",
+      "days": 1,
+      "title": "The Enrol button, and the roster it lands a child on",
+      "deps": [
+        "S2-API-10",
+        "S1-WEB-25"
+      ],
+      "notes": "The Enrol button was on the stage strip all along and every press of it failed, because enrolling is not a stage move - it creates a record in another module. It now opens a form instead: the admission number, and a section to place them in, which is offered from the real academic structure and is optional because a child can be enrolled in August before anyone decides which room they sit in. The refusals are the server's own words rather than a status code, since \"ADM-0042 is already in use at this school\" is something a registrar can act on at the counter and a 409 is not. Worth recording as the moment the two halves of the product met: until this, Admissions and Students were two screens that knew nothing about each other, and a school would have run the pipeline and then typed every child in a second time."
     },
     {
       "id": "S3-DAT-01",
