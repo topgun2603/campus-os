@@ -43,6 +43,24 @@ import {
   StaffQuery,
 } from './staff.dto';
 
+/*
+ * Whose row each route is about.
+ *
+ * Every route that names a member of staff, their leave or a payroll run
+ * declares it, and the guard walks it back to a campus: a payroll clerk
+ * granted one campus reaches that campus's people and runs and no other's.
+ * Another campus, another school and an id that names nothing are the same
+ * 403. The rule itself - why a campus, and why a section-scoped grant reaches
+ * nobody - is ScopeService.staffScope's.
+ */
+const STAFF_IN_PATH = { kind: 'staff', from: 'params', key: 'id' } as const;
+const RUN_IN_PATH = { kind: 'payroll_run', from: 'params', key: 'id' } as const;
+const OUT_OF_REACH =
+  'Not permitted, or not in reach: a member of staff, leave request or payroll run on a ' +
+  'campus the caller’s grants do not cover. The same answer for another school and for an ' +
+  'id that names nothing.';
+const NOT_THIS_CAMPUS = 'No write access, or a campus the caller does not work at.';
+
 /**
  * Staff, payroll and leave.
  *
@@ -79,7 +97,12 @@ export class StaffController {
   }
 
   @Post()
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'W',
+    branchFrom: 'body',
+    branchKey: 'branchId',
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'addStaff',
@@ -87,6 +110,7 @@ export class StaffController {
     description: 'A login is optional. A cook and a driver are on the payroll and never sign in.',
   })
   @ApiConflictResponse({ description: 'That employee number or login is already in use.' })
+  @ApiForbiddenResponse({ description: NOT_THIS_CAMPUS })
   add(@Body() body: CreateStaff): Promise<{ id: string }> {
     return this.staff.create(body);
   }
@@ -120,7 +144,7 @@ export class StaffController {
   // ------------------------------------------------------ standing salary
 
   @Get(':id/salary')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'R', row: STAFF_IN_PATH })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getStaffSalary',
@@ -131,13 +155,14 @@ export class StaffController {
       'says which apply today.',
   })
   @ApiOkResponse({ type: [SalaryLine] })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   salary(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<SalaryLine[]> {
     const { tenantId } = who(request);
     return this.staff.salary(tenantId, id);
   }
 
   @Post(':id/salary')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W', row: STAFF_IN_PATH })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'setStaffSalary',
@@ -150,6 +175,7 @@ export class StaffController {
   @ApiOkResponse({ type: [SalaryLine] })
   @ApiConflictResponse({ description: 'That component already has an amount covering those dates.' })
   @ApiUnprocessableEntityResponse({ description: 'The period ends before it starts.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   setSalary(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SetSalaryLine,
@@ -159,8 +185,14 @@ export class StaffController {
     return this.staff.setSalary(tenantId, id, body);
   }
 
+  /*
+   * The line is reached through the person: the guard checks the member of
+   * staff in the path, and the delete only matches a line that is theirs. A
+   * line id borrowed from somebody out of reach, put under somebody in reach,
+   * removes nothing and is a 404.
+   */
   @Delete(':id/salary/:lineId')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W', row: STAFF_IN_PATH })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'removeStaffSalary',
@@ -172,6 +204,7 @@ export class StaffController {
       'deleted at all.',
   })
   @ApiOkResponse({ type: [SalaryLine] })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   removeSalary(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('lineId', ParseUUIDPipe) lineId: string,
@@ -202,15 +235,19 @@ export class StaffController {
   @Get('payroll')
   @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
-  @ApiOperation({ operationId: 'listPayrollRuns', summary: 'Payroll runs, newest month first' })
+  @ApiOperation({
+    operationId: 'listPayrollRuns',
+    summary: 'Payroll runs, newest month first',
+    description: 'Narrowed to the campuses whose staff the caller reaches.',
+  })
   @ApiOkResponse({ type: [PayrollRun] })
   runs(@Query() query: StaffQuery, @Req() request: Request): Promise<PayrollRun[]> {
-    const { tenantId } = who(request);
-    return this.staff.runs(tenantId, query.branchId);
+    const { tenantId, userId } = who(request);
+    return this.staff.runs(tenantId, userId, query.branchId);
   }
 
   @Get('payroll/:id')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'R', row: RUN_IN_PATH })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getPayrollRun',
@@ -220,13 +257,19 @@ export class StaffController {
       'a run as the sum of its payslips. Nothing here adds anything up.',
   })
   @ApiOkResponse({ type: PayrollRunDetail })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   run(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<PayrollRunDetail> {
     const { tenantId } = who(request);
     return this.staff.run(tenantId, id);
   }
 
   @Post('payroll')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'W',
+    branchFrom: 'body',
+    branchKey: 'branchId',
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'openPayrollRun',
@@ -234,12 +277,22 @@ export class StaffController {
     description: 'One run per campus per month; a second is a 409 rather than a duplicate.',
   })
   @ApiConflictResponse({ description: 'That month already has a run for this campus.' })
+  @ApiForbiddenResponse({ description: NOT_THIS_CAMPUS })
   open(@Body() body: CreatePayrollRun): Promise<{ id: string }> {
     return this.staff.openRun(body);
   }
 
+  /*
+   * Two rows, both in reach: the run, and the person being put on it. The
+   * service then refuses a person from another campus's register, because a
+   * run pays one campus and every reach check on a run trusts that it does.
+   */
   @Post('payroll/:id/payslips')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'W',
+    row: [RUN_IN_PATH, { kind: 'staff', from: 'body', key: 'staffId' }],
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'addPayslip',
@@ -250,6 +303,8 @@ export class StaffController {
   })
   @ApiOkResponse({ type: PayrollRunDetail })
   @ApiConflictResponse({ description: 'That person is already on this run, or the run is paid.' })
+  @ApiUnprocessableEntityResponse({ description: 'That person is on another campus’s register.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   addPayslip(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AddPayslip,
@@ -260,7 +315,7 @@ export class StaffController {
   }
 
   @Post('payroll/:id/status')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({ module: 'staff_hr_payroll', level: 'W', row: RUN_IN_PATH })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'decidePayrollRun',
@@ -272,6 +327,7 @@ export class StaffController {
   })
   @ApiOkResponse({ type: PayrollRunDetail })
   @ApiConflictResponse({ description: 'A paid run cannot be changed.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   decideRun(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() decision: PayrollDecision,
@@ -284,17 +340,32 @@ export class StaffController {
   // --------------------------------------------------------------- leave
 
   @Get('leave')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'R',
+    row: { kind: 'staff', from: 'query', key: 'staffId' },
+  })
   @ApiBearerAuth('tenant-jwt')
-  @ApiOperation({ operationId: 'listLeave', summary: 'Leave requests, newest first' })
+  @ApiOperation({
+    operationId: 'listLeave',
+    summary: 'Leave requests, newest first',
+    description:
+      'Narrowed to the campuses whose staff the caller reaches. Naming one person with ' +
+      'staffId asks about them, and somebody out of reach is a 403 rather than an empty list.',
+  })
   @ApiOkResponse({ type: [LeaveRequest] })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   leave(@Query() query: LeaveQuery, @Req() request: Request): Promise<LeaveRequest[]> {
-    const { tenantId } = who(request);
-    return this.staff.leave(tenantId, query);
+    const { tenantId, userId } = who(request);
+    return this.staff.leave(tenantId, userId, query);
   }
 
   @Post('leave')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'W',
+    row: { kind: 'staff', from: 'body', key: 'staffId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'requestLeave',
@@ -305,12 +376,17 @@ export class StaffController {
       'two - which reaches payroll as the wrong deduction.',
   })
   @ApiUnprocessableEntityResponse({ description: 'Leave cannot end before it starts.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   request(@Body() body: RequestLeave): Promise<{ id: string }> {
     return this.staff.requestLeave(body);
   }
 
   @Post('leave/:id/decision')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'W' })
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'W',
+    row: { kind: 'leave_request', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'decideLeave',
@@ -323,14 +399,14 @@ export class StaffController {
   })
   @ApiOkResponse({ type: LeaveRequest })
   @ApiConflictResponse({ description: 'Approved leave already covers some of those days.' })
-  @ApiForbiddenResponse({ description: 'No write access to staff, HR and payroll.' })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
   decideLeave(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() decision: LeaveDecision,
     @Req() request: Request,
   ): Promise<LeaveRequest> {
-    const { tenantId, name } = who(request);
-    return this.staff.decideLeave(tenantId, id, name, decision);
+    const { tenantId, userId, name } = who(request);
+    return this.staff.decideLeave(tenantId, userId, id, name, decision);
   }
 }
 
