@@ -74,7 +74,18 @@ const PERSON_COLLECTION = new Set(['students', 'staff', 'guardians']);
  * name a person as surely as `/students/:id` does, so they declare `row:`
  * with this kind.
  */
-const RESOLVES_TO_A_PERSON = new Map([['certificates', 'certificate']]);
+const RESOLVES_TO_A_PERSON = new Map([
+  ['certificates', 'certificate'],
+  // A UPI AutoPay mandate is one family's authorisation for one child, and a
+  // debit is taken under one (S2-API-18).
+  ['mandates', 'mandate'],
+  ['debits', 'debit'],
+]);
+/**
+ * A field or parameter whose id resolves to a person, and the row kind that
+ * says how: scheduling a debit, or listing them, names a mandate.
+ */
+const RESOLVING_KEY = new Map([['mandateId', 'mandate']]);
 
 let app;
 let routes;
@@ -183,9 +194,10 @@ function namesAPerson(route) {
       return `path /${route.segments[i - 1]}/:id`;
     }
   }
-  const query = route.queryParams.find((p) => PERSON_KEY.test(p));
+  const names = (key) => PERSON_KEY.test(key) || RESOLVING_KEY.has(key);
+  const query = route.queryParams.find(names);
   if (query) return `query ${query}`;
-  const body = route.bodyFields.find((f) => PERSON_KEY.test(f));
+  const body = route.bodyFields.find(names);
   if (body) return `body ${body}`;
   return null;
 }
@@ -277,7 +289,28 @@ test('an id that is not a person’s is checked as the kind of row it is', () =>
       if (row.key === 'id' && row.kind !== kind) wrong.push(`${route.key}: kind ${row.kind}`);
     }
   }
+  // The same for a field that names such a row: a mandateId is a mandate's.
+  for (const route of routes) {
+    for (const row of [].concat(route.requirement?.row ?? [])) {
+      const kind = RESOLVING_KEY.get(row.key);
+      if (kind && row.kind !== kind) wrong.push(`${route.key}: ${row.key} as ${row.kind}`);
+    }
+  }
   assert.deepEqual(wrong, []);
+
+  // And the mandate routes are found, so the walk cannot pass by finding none.
+  const mandateRows = routes
+    .filter((r) =>
+      [].concat(r.requirement?.row ?? []).some((row) => ['mandate', 'debit'].includes(row.kind)),
+    )
+    .map((r) => r.key)
+    .sort();
+  assert.deepEqual(mandateRows, [
+    'GET /v1/mandates/debits',
+    'GET /v1/mandates/debits/{id}',
+    'POST /v1/mandates/debits',
+    'POST /v1/mandates/{id}/revoke',
+  ]);
 
   // And the certificate routes are found, so this cannot pass by finding none.
   const certificateRows = routes.filter((r) =>

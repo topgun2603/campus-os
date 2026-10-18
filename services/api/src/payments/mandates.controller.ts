@@ -55,6 +55,12 @@ import {
  * that student and the guard answers one 403 for a child out of reach, a
  * child at another school and an id that names nobody. The list without a
  * child named holds the reachable children's mandates only.
+ *
+ * Revoking one, scheduling a debit under one, and reading a debit name a
+ * mandate or a debit rather than a child; the guard walks each back to the
+ * mandate's student and asks the same question, with the same 403. The
+ * debits list is narrowed to the reachable children's, as the mandates list
+ * is. The notice and charge passes name nobody and stay school-wide.
  */
 @ApiTags('payments')
 @Controller({ path: 'mandates', version: '1' })
@@ -119,7 +125,11 @@ export class MandatesController {
   }
 
   @Post(':id/revoke')
-  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'W',
+    row: { kind: 'mandate', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'revokeMandate',
@@ -131,6 +141,12 @@ export class MandatesController {
   })
   @ApiCreatedResponse({ type: Mandate })
   @ApiConflictResponse({ description: 'Already revoked.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to payments, or the mandate’s student is not one the caller ' +
+      'reaches - the same answer for another section, another school and an id that ' +
+      'names nothing. Nothing is revoked or cancelled.',
+  })
   revoke(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RevokeMandate,
@@ -139,7 +155,11 @@ export class MandatesController {
   }
 
   @Post('debits')
-  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'W',
+    row: { kind: 'mandate', from: 'body', key: 'mandateId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'scheduleDebit',
@@ -153,6 +173,11 @@ export class MandatesController {
   @ApiCreatedResponse({ type: Debit })
   @ApiUnprocessableEntityResponse({
     description: 'Not active, past the cap, or after the mandate lapses.',
+  })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to payments, or the mandate’s student is not one the caller ' +
+      'reaches - including a mandate that does not exist. Nothing is scheduled.',
   })
   schedule(@Body() body: ScheduleDebit): Promise<Debit> {
     return this.mandates.schedule(body);
@@ -196,22 +221,45 @@ export class MandatesController {
   }
 
   @Get('debits')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'mandate', from: 'query', key: 'mandateId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listDebits',
     summary: 'What is scheduled, notified, taken or failed',
+    description:
+      'Only debits under the mandates of students the caller reaches are listed; naming ' +
+      'a mandate outside that reach is refused.',
   })
   @ApiOkResponse({ type: [Debit] })
-  debits(@Query() query: DebitQuery): Promise<Debit[]> {
-    return this.mandates.debits(query);
+  @ApiForbiddenResponse({
+    description:
+      'No read access to payments, or the named mandate’s student is not one the caller ' +
+      'reaches - the same answer for another section, another school and an id that ' +
+      'names nothing.',
+  })
+  debits(@Req() request: Request, @Query() query: DebitQuery): Promise<Debit[]> {
+    const { tenantId, userId } = who(request);
+    return this.mandates.debits(tenantId, userId, query);
   }
 
   @Get('debits/:id')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'debit', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({ operationId: 'getDebit', summary: 'One intended or taken debit' })
   @ApiOkResponse({ type: Debit })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to payments, or the debit’s student is not one the caller reaches - ' +
+      'the same answer for another section, another school and an id that names nothing.',
+  })
   debit(@Param('id', ParseUUIDPipe) id: string): Promise<Debit> {
     return this.mandates.debit(id);
   }

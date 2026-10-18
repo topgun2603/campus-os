@@ -3,7 +3,7 @@ import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 
 /** The row kinds the student rule answers for: a student, or a row about one. */
-export type StudentRowKind = 'student' | 'certificate';
+export type StudentRowKind = 'student' | 'certificate' | 'mandate' | 'debit';
 
 /**
  * How each kind of student row finds its student, as the FROM and WHERE of a
@@ -12,6 +12,13 @@ export type StudentRowKind = 'student' | 'certificate';
 const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
   student: 'student s WHERE s.id = $2',
   certificate: 'certificate c JOIN student s ON s.id = c.student_id WHERE c.id = $2',
+  // A UPI AutoPay mandate is one family's authorisation for one child.
+  mandate: 'payment_mandate m JOIN student s ON s.id = m.student_id WHERE m.id = $2',
+  // A debit is taken under a mandate, so it is that child's too.
+  debit: `mandate_debit d
+            JOIN payment_mandate m ON m.id = d.mandate_id
+            JOIN student s ON s.id = m.student_id
+           WHERE d.id = $2`,
 };
 
 /**

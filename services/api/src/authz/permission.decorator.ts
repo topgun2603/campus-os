@@ -30,13 +30,22 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * `student` is the roster's rule: the school, a campus, a section, or one's
  * own child. A `certificate` is a statement about a student and is reached
  * exactly when its student is - its id is walked back to the student, and one
- * that names no certificate is out of reach like any other. The other three
- * are the staff rule, and they differ only in how the id is walked back to a
- * campus - a member of staff is on one, a leave request belongs to a member
- * of staff, and a payroll run pays one. See ScopeService.staffScope for why a
- * campus is all a staff record is reached by.
+ * that names no certificate is out of reach like any other. A `mandate` (a
+ * family's UPI AutoPay authorisation for one child) and a `debit` taken under
+ * one are reached the same way, walked back to the mandate's student. The
+ * other three are the staff rule, and they differ only in how the id is walked
+ * back to a campus - a member of staff is on one, a leave request belongs to a
+ * member of staff, and a payroll run pays one. See ScopeService.staffScope for
+ * why a campus is all a staff record is reached by.
  */
-export type RowKind = 'student' | 'certificate' | 'staff' | 'leave_request' | 'payroll_run';
+export type RowKind =
+  | 'student'
+  | 'certificate'
+  | 'mandate'
+  | 'debit'
+  | 'staff'
+  | 'leave_request'
+  | 'payroll_run';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {

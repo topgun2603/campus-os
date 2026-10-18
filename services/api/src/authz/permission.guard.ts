@@ -35,6 +35,10 @@ const REFUSED_FOR: Record<RowKind, string> = {
   // words: the answer for a certificate out of reach and for one that names
   // nobody cannot differ from the student's own.
   certificate: 'Not permitted for this student.',
+  // Likewise a mandate and a debit under one: both are the child's family's,
+  // and the answer cannot be a way to ask which families pay by AutoPay.
+  mandate: 'Not permitted for this student.',
+  debit: 'Not permitted for this student.',
   staff: 'Not permitted for this member of staff.',
   leave_request: 'Not permitted for this member of staff.',
   payroll_run: 'Not permitted for this payroll run.',
@@ -252,7 +256,7 @@ export class PermissionGuard implements CanActivate {
 
   /** Reach, asked the way this kind of row is reached. */
   private reaches(tenantId: string, userId: string, kind: RowKind, id: string): Promise<boolean> {
-    if (kind === 'student' || kind === 'certificate') {
+    if (kind === 'student' || kind === 'certificate' || kind === 'mandate' || kind === 'debit') {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id);
     }
     return this.scope.canReachStaff(tenantId, userId, kind, id);
