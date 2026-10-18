@@ -1702,3 +1702,183 @@ test('another school’s admission is not there to read, even knowing the id', a
   );
   assert.equal(after.rows[0].student_id, theirStudent.rows[0].id);
 });
+
+// ------------------------------------------- a section on another campus
+
+/**
+ * A student's section is on the student's campus. S1-API-26.
+ *
+ * The school gains a second campus here, at the end of the file, because
+ * every import test above relies on there being one: a row with no class is
+ * placed at "the" campus. South has a Grade 9 with one section, S.
+ *
+ * The database refuses the pair (migration 0036); these are about what the
+ * caller is told, that reach is still asked first, and that a refusal writes
+ * nothing - no student and no audit row.
+ */
+let southCampus;
+async function south() {
+  if (southCampus) return southCampus;
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'SOUTH', 'South Campus') RETURNING id",
+    [school.tenantId],
+  );
+  const c = await owner.query(
+    `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+     VALUES ($1, $2, '2026-27', 'Grade 9', 9) RETURNING id`,
+    [school.tenantId, b.rows[0].id],
+  );
+  const s = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'S') RETURNING id",
+    [school.tenantId, c.rows[0].id],
+  );
+  southCampus = { branchId: b.rows[0].id, sectionId: s.rows[0].id };
+  return southCampus;
+}
+
+const CAMPUS = /That section is on another campus than the student's/;
+
+test("admitting at one campus into another campus's section is a 422 that says so", async () => {
+  const { sectionId } = await south();
+  const roll = await rollCount();
+  const trail = await auditCount();
+
+  const { status, body } = await send('principal', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'CAMPUS-001',
+    fullName: 'Wrong Campus',
+    sectionId,
+  });
+
+  assert.equal(status, 422, JSON.stringify(body));
+  assert.match(body.message, CAMPUS);
+  assert.equal(await rollCount(), roll, 'nobody was admitted');
+  assert.equal(await auditCount(), trail, 'and nothing was recorded as if they were');
+});
+
+test('the same section with its own campus admits', async () => {
+  const { branchId, sectionId } = await south();
+  const { status, body } = await send('principal', 'POST', '', {
+    branchId,
+    admissionNo: 'CAMPUS-002',
+    fullName: 'Right Campus',
+    sectionId,
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.sectionName, 'S');
+  assert.equal(body.className, 'Grade 9');
+  assert.equal((await auditFor(body.id))[0].action, 'student.created');
+});
+
+test('moving a child into a section on another campus is a 422, and moves nobody', async () => {
+  const { sectionId } = await south();
+  const before = await studentRow(school.students.asha);
+  const trail = await auditCount();
+
+  const { status, body } = await send('principal', 'PATCH', `/${school.students.asha}`, {
+    sectionId,
+  });
+
+  assert.equal(status, 422, JSON.stringify(body));
+  assert.match(body.message, CAMPUS);
+  assert.deepEqual(await studentRow(school.students.asha), before, 'she is where she was');
+  assert.equal(await auditCount(), trail);
+});
+
+test('reach is asked first: out of reach is a 403 whatever the campus', async () => {
+  // teacherB reaches section B and nothing at South. A 422 here would tell
+  // them where a section they cannot see is.
+  const { branchId, sectionId } = await south();
+  const roll = await rollCount();
+  const trail = await auditCount();
+
+  const admitted = await send('teacherB', 'POST', '', {
+    branchId: school.branchId,
+    admissionNo: 'CAMPUS-003',
+    fullName: 'Out Of Reach',
+    sectionId,
+  });
+  assert.equal(admitted.status, 403);
+  const consistent = await send('teacherB', 'POST', '', {
+    branchId,
+    admissionNo: 'CAMPUS-004',
+    fullName: 'Out Of Reach',
+    sectionId,
+  });
+  assert.deepEqual(consistent, admitted, 'the same answer for a matched pair');
+
+  const moved = await send('teacherB', 'PATCH', `/${school.students.diya}`, { sectionId });
+  assert.equal(moved.status, 403);
+
+  assert.equal(await rollCount(), roll);
+  assert.equal(await auditCount(), trail);
+});
+
+test('an import row whose campus and class disagree is a problem on its line', async () => {
+  await south();
+  const roll = await rollCount();
+  const trail = await auditCount();
+
+  const { status, body } = await importRows('principal', [
+    { line: 2, admissionNo: 'CI-001', fullName: 'Fine', campus: 'Main', className: 'Grade 8', section: 'A' },
+    { line: 3, admissionNo: 'CI-002', fullName: 'Disagrees', campus: 'Main', className: 'Grade 9', section: 'S' },
+  ]);
+
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.equal(body.committed, false);
+  assert.equal(body.created, 0);
+  assert.deepEqual(body.problems.map((p) => p.line), [3]);
+  assert.match(body.problems[0].message, /Grade 9 is not at Main; this school has it at South Campus/);
+  assert.equal(await rollCount(), roll, 'not even the row that was fine');
+  assert.equal(await auditCount(), trail);
+
+  // Named at its own campus - or not named, since Grade 9 settles it - it imports.
+  const ok = await importRows('principal', [
+    { line: 2, admissionNo: 'CI-003', fullName: 'At South', campus: 'South Campus', className: 'Grade 9', section: 'S' },
+    { line: 3, admissionNo: 'CI-004', fullName: 'Also South', className: 'Grade 9', section: 'S' },
+  ]);
+  assert.deepEqual(ok.body.problems, []);
+  assert.equal(ok.body.committed, true);
+  assert.equal(await rollCount(), roll + 2);
+});
+
+test("the database's refusal reaches an import as a problem on the line, not a 500", async () => {
+  /*
+   * The import takes a row's campus from its section, so its own resolution
+   * cannot produce the pair 0036 refuses - and the database is there for the
+   * day it does. Simulated with a trigger that rewrites one row's campus on
+   * its way in, which is the bug the constraint exists to catch: the file
+   * resolves correctly, the insert disagrees, and the refusal has to come
+   * back as this line's problem with the whole file rolled back.
+   */
+  await south();
+  await owner.query(`
+    CREATE FUNCTION test_drift_campus() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.admission_no LIKE 'DRIFT-%' THEN NEW.branch_id := '${school.branchId}'; END IF;
+      RETURN NEW;
+    END $$`);
+  await owner.query(
+    'CREATE TRIGGER test_drift_campus BEFORE INSERT ON student FOR EACH ROW EXECUTE FUNCTION test_drift_campus()',
+  );
+  try {
+    const roll = await rollCount();
+    const trail = await auditCount();
+
+    const { status, body } = await importRows('principal', [
+      { line: 2, admissionNo: 'CI-101', fullName: 'Fine', className: 'Grade 9', section: 'S' },
+      { line: 3, admissionNo: 'DRIFT-1', fullName: 'Drifted', className: 'Grade 9', section: 'S' },
+    ]);
+
+    assert.equal(status, 201, JSON.stringify(body));
+    assert.equal(body.committed, false);
+    assert.equal(body.created, 0);
+    assert.deepEqual(body.problems.map((p) => p.line), [3]);
+    assert.match(body.problems[0].message, CAMPUS);
+    assert.equal(await rollCount(), roll);
+    assert.equal(await auditCount(), trail);
+  } finally {
+    await owner.query('DROP TRIGGER test_drift_campus ON student');
+    await owner.query('DROP FUNCTION test_drift_campus()');
+  }
+});
