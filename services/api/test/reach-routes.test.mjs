@@ -55,13 +55,7 @@ const PLACEMENT_ALLOWED = new Map([]);
 /**
  * Payroll routes keyed by an id that does not declare whose it is.
  */
-const PAYROLL_ALLOWED = new Map([
-  // Found by S2-API-15, not yet registered as an item: a workflow id is not a
-  // database row, so no row kind resolves it. It carries the campus in its
-  // second field (payroll:<tenant>:<branch>:<month>) and the controller checks
-  // only the first, so a clerk can read another campus's run status.
-  ['GET /v1/workflows/payroll/{workflowId}', 'unregistered: workflow state by id, campus unchecked'],
-]);
+const PAYROLL_ALLOWED = new Map([]);
 const STAFF_KINDS = new Set(['staff', 'leave_request', 'payroll_run']);
 
 /** A field or parameter that names a person. */
@@ -285,6 +279,8 @@ test('an id that is not a person’s is checked as the kind of row it is', () =>
   );
   assert.deepEqual(certificateRows.map((r) => r.key).sort(), [
     'GET /v1/certificates/{id}/document',
+    // The certificate a replacement supersedes (S2-API-20).
+    'POST /v1/certificates',
     'POST /v1/certificates/{id}/cancel',
   ]);
 });

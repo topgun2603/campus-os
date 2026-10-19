@@ -34,6 +34,7 @@ export function StatTile({
   icon,
   tint,
   muted = false,
+  action,
   className,
 }: {
   label: string;
@@ -43,7 +44,14 @@ export function StatTile({
   // props object conditionally to say "there may not be one".
   note?: string | null | undefined;
   delta?: string | null | undefined;
+  /**
+   * Whether the delta is good news. The dashboard's API says good, bad or
+   * neutral; the gallery and the register say up or down. Bad and down are
+   * the one red pill, neutral is grey, and anything else is good news.
+   */
   deltaTone?: string | null | undefined;
+  /** One link under the note: the next thing to do about this number. */
+  action?: ReactNode;
   icon: ReactNode;
   tint: StatTint;
   /** A panel with nothing behind it yet: the number is a dash, not a zero. */
@@ -95,15 +103,24 @@ export function StatTile({
           {note ? (
             <span className="mt-0.5 block text-meta text-muted-foreground">{note}</span>
           ) : null}
+          {action ? <span className="mt-1.5 block text-meta">{action}</span> : null}
         </span>
         {delta ? (
           <span
             className={cn(
               'relative shrink-0 rounded-pill px-2 py-0.5 text-meta font-semibold',
-              deltaTone === 'down'
+              /*
+               * The API says "bad"; this used to test only for "down", so
+               * every falling attendance rate on the dashboard wore the green
+               * pill of good news.
+               */
+              deltaTone === 'down' || deltaTone === 'bad'
                 ? 'bg-[var(--ais-pill-high-risk-bg)] text-[var(--ais-pill-high-risk-ink)]'
-                : 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
+                : deltaTone === 'neutral'
+                  ? 'bg-muted text-muted-foreground'
+                  : 'bg-[var(--ais-pill-paid-bg)] text-[var(--ais-pill-paid-ink)]',
             )}
+            data-tone={deltaTone ?? undefined}
           >
             {delta}
           </span>

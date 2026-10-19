@@ -626,6 +626,11 @@ export interface Strings {
     placeInHint: string;
     appliedForHint: (klass: string) => string;
     decideLater: string;
+    /** The enrol form while it asks which sections the caller may place into. */
+    placeLoading: string;
+    /** None at this campus the caller may place into (S2-WEB-16). */
+    placeNone: string;
+    placeFailed: string;
     nowhereToGo: (stage: string) => string;
     whyRequired: (stage: string) => string;
     whyOptional: (stage: string) => string;
@@ -922,6 +927,16 @@ export interface Strings {
     recentActivity: string;
     noActivity: string;
     noActivityLead: string;
+    /** Attendance with no register taken today, and the last day that was. S1-WEB-40. */
+    notMarkedToday: (lastMarked: string | null) => string;
+    /** A panel nobody has built, when the API names no item for it. */
+    notYet: string;
+    /** Recent activity, from the audit trail. S1-WEB-40. */
+    activityFailed: string;
+    activityOffline: string;
+    activityRefresh: string;
+    activityOpen: (what: string, who: string) => string;
+    someone: string;
   };
   register: {
     title: string;
@@ -1660,6 +1675,10 @@ const en: Strings = {
     placeInHint: 'Optional — a child can be enrolled before anyone decides where they sit.',
     appliedForHint: (klass) => `They applied for ${klass}.`,
     decideLater: 'Decide later',
+    placeLoading: 'Finding the sections you can place a child in…',
+    placeNone:
+      'No section at this campus is one your role can place a child in. Enrol them without a section if your role covers the whole campus, or ask somebody who does.',
+    placeFailed: 'The sections could not be loaded. You can enrol now and place them later.',
     nowhereToGo: (stage) => `Nothing moves out of ${stage}.`,
     // The stage's label is the server's word and may be anything a school
     // writes, so every sentence sets it rather than bending it into
@@ -1981,8 +2000,16 @@ const en: Strings = {
     createAnnouncement: 'Create announcement',
     viewAll: 'View all',
     recentActivity: 'Recent activity',
-    noActivity: 'No recent activity',
-    noActivityLead: 'Updates appear here as things are done.',
+    noActivity: 'Nothing has happened yet',
+    noActivityLead: 'Every change anybody makes appears here, newest first.',
+    notMarkedToday: (last) =>
+      last ? `Not marked yet today. Last register: ${last}.` : 'Not marked yet today.',
+    notYet: 'Not built yet.',
+    activityFailed: 'Recent activity could not be loaded.',
+    activityOffline: 'You are offline. Recent activity loads again when you are back.',
+    activityRefresh: 'Check again',
+    activityOpen: (what, who) => `${what}, by ${who}. Open the audit trail.`,
+    someone: 'Someone',
   },
   register: {
     title: 'Attendance',
@@ -2742,6 +2769,10 @@ const hi: Strings = {
     placeInHint: 'वैकल्पिक — कहाँ बैठेंगे यह तय होने से पहले भी प्रवेश हो सकता है।',
     appliedForHint: (klass) => `उन्होंने ${klass} के लिए आवेदन किया था।`,
     decideLater: 'बाद में तय करें',
+    placeLoading: 'वे सेक्शन खोजे जा रहे हैं जिनमें आप बच्चे को रख सकते हैं…',
+    placeNone:
+      'इस परिसर का कोई भी सेक्शन ऐसा नहीं है जिसमें आपकी भूमिका बच्चे को रख सके। अगर आपकी भूमिका पूरे परिसर को कवर करती है तो बिना सेक्शन के प्रवेश दें, या किसी ऐसे व्यक्ति से कहें जिसकी करती हो।',
+    placeFailed: 'सेक्शन लोड नहीं हो सके। आप अभी प्रवेश देकर बाद में सेक्शन तय कर सकते हैं।',
     nowhereToGo: (stage) => `${stage} से आगे कुछ नहीं है।`,
     whyRequired: (stage) => `कारण — ${stage} के लिए ज़रूरी`,
     whyOptional: (stage) => `कारण — ${stage} के लिए वैकल्पिक`,
@@ -3075,8 +3106,18 @@ const hi: Strings = {
     createAnnouncement: 'घोषणा बनाएँ',
     viewAll: 'सभी देखें',
     recentActivity: 'हाल की गतिविधि',
-    noActivity: 'हाल में कोई गतिविधि नहीं',
-    noActivityLead: 'जैसे-जैसे काम होंगे, वे यहाँ दिखेंगे।',
+    noActivity: 'अभी कुछ नहीं हुआ',
+    noActivityLead: 'कोई भी जो बदलाव करता है, वह यहाँ सबसे नया पहले दिखता है।',
+    notMarkedToday: (last) =>
+      last
+        ? `आज की उपस्थिति अभी नहीं लगी। पिछला रजिस्टर: ${last}।`
+        : 'आज की उपस्थिति अभी नहीं लगी।',
+    notYet: 'अभी बना नहीं है।',
+    activityFailed: 'हाल की गतिविधि लोड नहीं हो सकी।',
+    activityOffline: 'आप ऑफ़लाइन हैं। वापस जुड़ते ही हाल की गतिविधि फिर लोड होगी।',
+    activityRefresh: 'फिर देखें',
+    activityOpen: (what, who) => `${what}, ${who} द्वारा। ऑडिट ट्रेल खोलें।`,
+    someone: 'कोई',
   },
   register: {
     title: 'उपस्थिति',
