@@ -35,8 +35,22 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * campus - a member of staff is on one, a leave request belongs to a member
  * of staff, and a payroll run pays one. See ScopeService.staffScope for why a
  * campus is all a staff record is reached by.
+ *
+ * The last three are the campus rule, the one the admissions pipeline and
+ * list apply: somebody reaches a row at a campus they work at, whatever their
+ * grant there narrows to. An `application` is at its campus; a `branch` is
+ * the campus itself, and a `class` is at its own - which is how an office's
+ * new application is asked about before it exists.
  */
-export type RowKind = 'student' | 'certificate' | 'staff' | 'leave_request' | 'payroll_run';
+export type RowKind =
+  | 'student'
+  | 'certificate'
+  | 'staff'
+  | 'leave_request'
+  | 'payroll_run'
+  | 'application'
+  | 'branch'
+  | 'class';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {

@@ -8241,10 +8241,10 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records."
+            "description": "No write access to student records, or a campus or class the caller does not work at. The same answer for another school’s and for an id that names nothing. Nothing is written."
           },
           "422": {
-            "description": "No such campus or class at this school."
+            "description": "No such campus or class at this school - reached only by a support session, which the guard does not narrow."
           }
         },
         "security": [
@@ -8361,6 +8361,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to student records, or an application at a campus the caller does not work at. The same answer for another school’s and for an id that names nothing."
           }
         },
         "security": [
@@ -8466,7 +8469,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records."
+            "description": "No write access to student records, or an application at a campus the caller does not work at. The same answer for another school’s and for an id that names nothing. Nothing is written."
           },
           "409": {
             "description": "The pipeline does not allow that move."

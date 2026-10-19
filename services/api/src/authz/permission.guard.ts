@@ -38,6 +38,11 @@ const REFUSED_FOR: Record<RowKind, string> = {
   staff: 'Not permitted for this member of staff.',
   leave_request: 'Not permitted for this member of staff.',
   payroll_run: 'Not permitted for this payroll run.',
+  application: 'Not permitted for this application.',
+  // A campus and a class are refused in one sentence, so a new application
+  // cannot be used to ask which of the two named somewhere real.
+  branch: 'Not permitted at this campus.',
+  class: 'Not permitted at this campus.',
 };
 
 const isRowList = (row: RowCheck | readonly RowCheck[]): row is readonly RowCheck[] =>
@@ -272,6 +277,9 @@ export class PermissionGuard implements CanActivate {
     const kind = check.kind;
     if (kind === 'student' || kind === 'certificate') {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id);
+    }
+    if (kind === 'application' || kind === 'branch' || kind === 'class') {
+      return this.scope.canReachCampusRow(tenantId, userId, kind, id);
     }
     return this.scope.canReachStaff(tenantId, userId, kind, id);
   }

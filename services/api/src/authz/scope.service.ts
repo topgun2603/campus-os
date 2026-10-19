@@ -129,6 +129,19 @@ const STAFF_ROW_CAMPUS: Record<StaffRowKind, string> = {
   payroll_run: 'SELECT branch_id FROM payroll_run WHERE id = $1',
 };
 
+/** The row kinds the campus rule answers for. */
+export type CampusRowKind = 'application' | 'branch' | 'class';
+
+/**
+ * How each kind of campus row is walked back to its campus. Constant SQL, as
+ * above, and as above an id at another school or nowhere finds nothing.
+ */
+const CAMPUS_ROW_CAMPUS: Record<CampusRowKind, string> = {
+  application: 'SELECT branch_id FROM admission_application WHERE id = $1',
+  branch: 'SELECT id AS branch_id FROM branch WHERE id = $1',
+  class: 'SELECT branch_id FROM class WHERE id = $1',
+};
+
 /**
  * A payroll workflow's id: `payroll:<tenant>:<campus>:<YYYY-MM>`, as
  * Workflows.startPayrollRun builds it. The month is checked here so that a
@@ -410,6 +423,31 @@ export class ScopeService {
     });
     if (!campus) return false;
     return staffWithin(await this.staffScope(tenantId, userId), campus);
+  }
+
+  /**
+   * Whether a row reached by its campus - an admission application, or the
+   * campus or class a new one names - is at a campus somebody works at.
+   *
+   * branchReach, not the student or staff rule: it is the question the
+   * admissions pipeline and list already ask, so a registrar can open, move
+   * and file exactly the applications they can find. An id that names
+   * nothing here is out of reach, so the guard's answer for it is the one it
+   * gives another campus.
+   */
+  async canReachCampusRow(
+    tenantId: string,
+    userId: string,
+    kind: CampusRowKind,
+    id: string,
+  ): Promise<boolean> {
+    const campus = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string }>(CAMPUS_ROW_CAMPUS[kind], [id]);
+      return rows[0]?.branch_id ?? null;
+    });
+    if (!campus) return false;
+    const reach = await this.branchReach(tenantId, userId);
+    return reach.everyone || reach.branchIds.includes(campus);
   }
 
   /**

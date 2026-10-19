@@ -316,6 +316,46 @@ test('every payroll route keyed by an id declares whose it is, as staff', () => 
   assert.deepEqual(stale, [], 'Remove these from PAYROLL_ALLOWED - the exception is over.');
 });
 
+/**
+ * Admissions routes keyed by an application's id that do not declare it.
+ */
+const APPLICATION_ALLOWED = new Map([
+  // Not a gap. Checked in the service (S2-API-16), after the guard's
+  // placement check, so that an application at another campus and a section
+  // out of reach are refused in the same words.
+  ['POST /v1/admissions/{id}/enrol', 'campus checked in AdmissionsService.enrol'],
+]);
+
+test('every admissions route keyed by an id declares it as an application', () => {
+  /*
+   * S2-API-19. An application is reached by its campus. Enrolling checked
+   * it; reading one and moving one did not, so a campus registrar could open
+   * and move another campus's applications by id.
+   */
+  const keyed = routes.filter(
+    (r) => r.segments.includes('admissions') && r.pathParams.includes('id'),
+  );
+  assert.ok(keyed.length >= 3, `only ${keyed.length} admissions routes with an id`);
+
+  const declares = (r) =>
+    [].concat(r.requirement?.row ?? []).some((row) => row.kind === 'application' && row.key === 'id');
+  const missing = keyed.filter((r) => !declares(r) && !APPLICATION_ALLOWED.has(r.key)).map((r) => r.key);
+  assert.deepEqual(missing, []);
+
+  const byKey = new Map(keyed.map((r) => [r.key, r]));
+  const stale = [...APPLICATION_ALLOWED.keys()].filter(
+    (key) => !byKey.has(key) || declares(byKey.get(key)),
+  );
+  assert.deepEqual(stale, [], 'Remove these from APPLICATION_ALLOWED - the exception is over.');
+
+  // And the office's own door asks about the campus and class it files at.
+  const create = routes.find((r) => r.key === 'POST /v1/admissions');
+  assert.deepEqual(
+    [].concat(create?.requirement?.row ?? []).map((row) => `${row.kind}:${row.from}.${row.key}`),
+    ['branch:body.branchId', 'class:body.seekingClassId'],
+  );
+});
+
 test('a write that places a student in a section declares where', () => {
   /*
    * The other half of reach: not whose record this is, but where a record is
