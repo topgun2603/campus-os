@@ -135,6 +135,13 @@ const ANSWERS: Record<string, () => HttpException> = {
         'class would appear in that class’s thread list and be governed by none of its rules.',
     ),
   chat_channel_kind_known: () => new BadRequestException('That is not a kind of channel.'),
+  // 0037. Reached only for a section of this school on another campus; another
+  // school's section is chat_channel_section_same_tenant, which fires first.
+  chat_channel_section_on_its_campus: () =>
+    new BadRequestException(
+      'That section is on another campus. A class group belongs to its section’s campus, ' +
+        'so name that campus or a section on this one.',
+    ),
 
   // ------------------------------------------------------------ the mechanics
   chat_message_says_something: () =>
