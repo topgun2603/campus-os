@@ -23,7 +23,7 @@ import { GoLink, useGo } from '../lib/go.js';
 import { KpiTile, Panel, PanelEmpty, QuickAction, TodayCard, WelcomeHero } from './DashboardParts.js';
 import { Screen, SkeletonKpi, type ScreenStatus } from '../components/index.js';
 import { useTenant } from '../shell/tenant-context.js';
-import { useStrings } from '../i18n/context.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { api } from '../auth/session.js';
 import { ApprovalsQueue } from '../approvals/ApprovalsQueue.js';
@@ -65,6 +65,7 @@ export function DashboardScreen({
 }) {
   const { user, school } = useTenant();
   const t = useStrings();
+  const dateLocale = DATE_LOCALE[useLanguage()?.locale ?? 'en'] ?? EN_IN;
   const go = useGo();
   const [data, setData] = useState<DashSummary | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
@@ -117,8 +118,8 @@ export function DashboardScreen({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <WelcomeHero eyebrow={t.dash.welcomeBack} title={school.name} tagline={t.dash.tagline} />
         <TodayCard
-          weekday={data ? partOfDate(data.asOf, { weekday: 'long' }) : t.dash.today}
-          date={data ? partOfDate(data.asOf, { day: 'numeric', month: 'short', year: 'numeric' }) : t.dash.today}
+          weekday={data ? partOfDate(data.asOf, { weekday: 'long' }, dateLocale) : t.dash.today}
+          date={data ? partOfDate(data.asOf, { day: 'numeric', month: 'short', year: 'numeric' }, dateLocale) : t.dash.today}
           quote={t.dash.quote}
           icon={<CalendarCheck className="size-5" />}
         />
@@ -177,7 +178,7 @@ export function DashboardScreen({
                   label={panel.label}
                   // A dash, not a zero. Zero is a number somebody will act on.
                   value="–"
-                  note={reasonFor(t, panel, data.attendance.at(-1)?.date ?? null)}
+                  note={reasonFor(t, panel, data.attendance.at(-1)?.date ?? null, dateLocale)}
                   action={
                     panel.reason === 'not_marked_today' ? (
                       <GoLink
@@ -330,6 +331,15 @@ const lookOf = (key: string) =>
  */
 const KPI_GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
 
+/*
+ * The school's way of writing a date, not the browser's. With no locale named,
+ * a browser set to US English printed "Sep 4" beside a sentence that reads
+ * "4 Sep" everywhere else in an Indian school - and CI, which runs as en-US,
+ * caught it before a school did.
+ */
+const EN_IN = 'en-IN';
+const DATE_LOCALE: Record<string, string> = { en: EN_IN, hi: 'hi-IN' };
+
 /**
  * A piece of the as-at date, in the reader's own locale.
  *
@@ -339,10 +349,14 @@ const KPI_GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
  * morning, which is exactly the window when somebody checks the dashboard
  * before assembly.
  */
-function partOfDate(iso: string, options: Intl.DateTimeFormatOptions): string {
+function partOfDate(
+  iso: string,
+  options: Intl.DateTimeFormatOptions,
+  locale: string = EN_IN,
+): string {
   const date = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(date);
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date);
 }
 
 /**
@@ -357,12 +371,17 @@ function partOfDate(iso: string, options: Intl.DateTimeFormatOptions): string {
  * `lastMarked` is the newest day in the chart, which on a morning nobody has
  * marked is the last register there was.
  */
-export function reasonFor(t: Strings, panel: Missing, lastMarked: string | null = null): string {
+export function reasonFor(
+  t: Strings,
+  panel: Missing,
+  lastMarked: string | null = null,
+  locale: string = EN_IN,
+): string {
   if (panel.reason === 'no_permission') return t.dash.notYours;
   if (panel.reason === 'module_off') return t.dash.notBought;
   if (panel.reason === 'not_marked_today') {
     return t.dash.notMarkedToday(
-      lastMarked ? partOfDate(lastMarked, { day: 'numeric', month: 'short' }) : null,
+      lastMarked ? partOfDate(lastMarked, { day: 'numeric', month: 'short' }, locale) : null,
     );
   }
   return panel.item ? t.dash.notBuilt(panel.item) : t.dash.notYet;
