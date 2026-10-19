@@ -26,7 +26,7 @@ class OutOfReach extends Error {}
  * A teacher enters and submits. The HOD for the subject signs off - or
  * returns the sheet with a reason - and publishes. Nothing short of
  * published is visible to a parent. After sign-off the marks are locked, by
- * trigger (0037) as well as here; changing one is a reopen, which needs the
+ * trigger (0038) as well as here; changing one is a reopen, which needs the
  * HOD, a reason, and a fresh sign-off, and takes the results off the
  * parents' screens until then.
  *

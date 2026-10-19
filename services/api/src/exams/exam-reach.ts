@@ -15,7 +15,7 @@ import { isSupportSession } from '../authz/scope.service';
  *   a `timetable_entry` naming them, the section and the subject.
  *
  *   An HOD signs off for their department. A department is a set of
- *   subjects, written on the grant as {"subject_ids": [...]} (0037).
+ *   subjects, written on the grant as {"subject_ids": [...]} (0038).
  *
  * And above both, a grant with no narrowing - a principal's, a campus
  * head's - reaches every paper at its campus, as it reaches every child.

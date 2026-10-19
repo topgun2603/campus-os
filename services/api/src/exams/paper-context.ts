@@ -90,7 +90,7 @@ export function actorLabel(): string {
 /**
  * What a refusal from the database means to the person who caused it.
  *
- * The triggers in 0033 and 0037 say why in words, and those words are for
+ * The triggers in 0033 and 0038 say why in words, and those words are for
  * the person: "the paper's questions come to 74 marks and the blueprint says
  * 80" is exactly what the teacher needs to fix it. Anything this does not
  * recognise is rethrown, and becomes a 500 somebody looks at.
