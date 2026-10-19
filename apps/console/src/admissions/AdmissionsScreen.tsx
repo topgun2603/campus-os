@@ -15,7 +15,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { AdmissionsError, AdmissionsWriteError } from './admissions.source.js';
-import { EnrolForm } from './EnrolForm.js';
+import { EnrolForm, type Places } from './EnrolForm.js';
 import type {
   AdmissionsSource,
   AllowedMove,
@@ -226,24 +226,15 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
    * question with no answers.
    */
   const [classOptions, setClassOptions] = useState<{ id: string; label: string }[]>([]);
-  /** Rooms a child can be put in once they enrol, as "Grade 6 A". */
-  const [sections, setSections] = useState<{ id: string; label: string }[]>([]);
   useEffect(() => {
     let live = true;
     void api
       .GET('/v1/academic', {})
       .then(({ data }) => {
         if (!live || !data) return;
-        // A retired class is not one a child can be admitted into, or placed in.
+        // A retired class is not one a child can be admitted into.
         const open = data.classes.filter((k) => k.active);
         setClassOptions(open.map((k) => ({ id: k.id, label: k.name })));
-        setSections(
-          open.flatMap((k) =>
-            k.sections
-              .filter((s) => s.active)
-              .map((s) => ({ id: s.id, label: `${k.name} ${s.name}` })),
-          ),
-        );
       })
       .catch(() => undefined);
     return () => {
@@ -412,7 +403,6 @@ export function AdmissionsScreen({ source }: AdmissionsScreenProps) {
       <Detail
         id={selected}
         source={source}
-        sections={sections}
         onMoved={onMoved}
         onClose={() => setSelected(null)}
       />
@@ -598,14 +588,11 @@ type MoveState =
 function Detail({
   id,
   source,
-  sections,
   onMoved,
   onClose,
 }: {
   id: string | null;
   source: AdmissionsSource;
-  /** Where an enrolled child can be placed, for the enrolment form. */
-  sections: readonly { id: string; label: string }[];
   onMoved: () => void;
   onClose: () => void;
 }) {
@@ -616,6 +603,29 @@ function Detail({
   const [enrolling, setEnrolling] = useState(false);
   const [enrolBusy, setEnrolBusy] = useState(false);
   const [enrolError, setEnrolError] = useState<string | null>(null);
+  /*
+   * Where the child can sit: this application's campus, narrowed to the
+   * sections the caller may place into - asked when the form opens, because
+   * it depends on both the application and who is looking.
+   */
+  const [places, setPlaces] = useState<Places>({ kind: 'loading' });
+  const campus = enrolling ? (detail?.branchId ?? null) : null;
+  useEffect(() => {
+    if (!campus) return;
+    let live = true;
+    setPlaces({ kind: 'loading' });
+    source
+      .placeableSections(campus)
+      .then((sections) => {
+        if (live) setPlaces({ kind: 'ready', sections });
+      })
+      .catch(() => {
+        if (live) setPlaces({ kind: 'failed' });
+      });
+    return () => {
+      live = false;
+    };
+  }, [campus, source]);
 
   useEffect(() => {
     if (!id) {
@@ -790,7 +800,7 @@ function Detail({
         <EnrolForm
           name={detail.fullName}
           seekingClass={detail.seekingClass}
-          sections={sections}
+          places={places}
           busy={enrolBusy}
           error={enrolError}
           onEnrol={(body) => {
