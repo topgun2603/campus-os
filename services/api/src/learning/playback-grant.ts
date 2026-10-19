@@ -162,8 +162,14 @@ export function readPlaybackGrant(
   if (dot <= 0 || dot === grant.length - 1) return { refused: 'malformed' };
 
   const payload = grant.slice(0, dot);
-  const given = Buffer.from(grant.slice(dot + 1), 'base64url');
-  const expected = Buffer.from(sign(payload, secret), 'base64url');
+  /*
+   * Compared as written, not as decoded (S3-API-07). Unpadded base64url gives
+   * a 32-byte HMAC 43 characters, and the last one carries two bits no byte
+   * uses - so 'A' and 'B' there decode to the same signature. Decoding first
+   * accepted a grant whose last character had been changed.
+   */
+  const given = Buffer.from(grant.slice(dot + 1), 'utf8');
+  const expected = Buffer.from(sign(payload, secret), 'utf8');
 
   // timingSafeEqual throws on a length mismatch, and a signature of the wrong
   // length is not a signature. Same reasoning as the Razorpay webhook check.
