@@ -361,6 +361,12 @@ async function buildRival() {
     [tenant, b.rows[0].id, id.rivalStudent],
   );
   id.rivalMandate = m.rows[0].id;
+  const d = await owner.query(
+    `INSERT INTO mandate_debit (tenant_id, mandate_id, amount_paise, due_on, status, idempotency_key)
+     VALUES ($1, $2, 50000, current_date + 5, 'scheduled', 'rival-debit') RETURNING id`,
+    [tenant, id.rivalMandate],
+  );
+  id.rivalDebit = d.rows[0].id;
 }
 
 let instalment = 0;
@@ -897,4 +903,198 @@ test('a school-wide role lists every family’s mandate, and no other school’s
 
 test('a student id that is not a uuid is a 400, not a 500', async () => {
   assert.equal((await get('mandates?studentId=not-a-uuid', 'tutor')).status, 400);
+});
+
+/*
+ * S2-API-18. Revoking a mandate, scheduling a debit under one, and listing or
+ * reading debits name a mandate or a debit rather than a child. The guard
+ * walks each back to the mandate's student and answers as it does for the
+ * child: one 403 for another section, another school and an id that names
+ * nothing, before anything is written.
+ */
+
+/** An active mandate straight into the table, so these tests need no webhook. */
+async function activeMandateFor(studentId) {
+  const { rows } = await owner.query(
+    `INSERT INTO payment_mandate
+       (tenant_id, branch_id, student_id, payer_label, payer_phone, provider,
+        provider_token_ref, max_amount_paise, frequency, starts_on, status)
+     VALUES ($1, $2, $3, 'A Parent', '+919000000002', 'razorpay', $4, 5000000, 'monthly',
+             current_date, 'active')
+     RETURNING id`,
+    [id.tenant, id.branch, studentId, `tok_${randomUUID().slice(0, 12)}`],
+  );
+  return rows[0].id;
+}
+
+async function debitUnder(mandateId) {
+  const { rows } = await owner.query(
+    `INSERT INTO mandate_debit (tenant_id, mandate_id, amount_paise, due_on, status, idempotency_key)
+     VALUES ($1, $2, 250000, current_date + 30, 'scheduled', $3) RETURNING id`,
+    [id.tenant, mandateId, `reach-${randomUUID()}`],
+  );
+  return rows[0].id;
+}
+
+const debitsUnder = async (mandateId) =>
+  (
+    await owner.query('SELECT count(*)::int AS n FROM mandate_debit WHERE mandate_id = $1', [
+      mandateId,
+    ])
+  ).rows[0].n;
+
+test('reach fixture: an active mandate and a debit for each family', async () => {
+  id.ashaActive = await activeMandateFor(id.asha);
+  id.diyaActive = await activeMandateFor(id.diya);
+  id.aaravActive = await activeMandateFor(id.student);
+  id.ashaDebit = await debitUnder(id.ashaActive);
+  id.diyaDebit = await debitUnder(id.diyaActive);
+  id.aaravDebit = await debitUnder(id.aaravActive);
+});
+
+test('a class teacher cannot revoke a mandate outside their sections', async () => {
+  const revokedBefore = await auditCount('mandate.revoked');
+  const asked = (mandateId) =>
+    post(`mandates/${mandateId}/revoke`, 'tutor', { reason: 'Not theirs to end.' });
+
+  const elsewhere = refusal(await asked(id.diyaActive));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await asked(id.rivalMandate)), elsewhere);
+  assert.deepEqual(refusal(await asked(randomUUID())), elsewhere);
+  assert.deepEqual(refusal(await asked(id.aaravActive)), elsewhere);
+
+  // Nothing revoked, nothing queued cancelled, nothing audited.
+  assert.equal((await mandateRow(id.diyaActive)).status, 'active');
+  assert.equal((await mandateRow(id.aaravActive)).status, 'active');
+  assert.equal((await mandateRow(id.rivalMandate)).status, 'pending');
+  assert.equal((await debitRow(id.diyaDebit)).status, 'scheduled');
+  assert.equal((await debitRow(id.rivalDebit)).status, 'scheduled');
+  assert.equal(await auditCount('mandate.revoked'), revokedBefore);
+});
+
+test('a class teacher cannot schedule a debit outside their sections', async () => {
+  const scheduledBefore = await auditCount('mandate.debit_scheduled');
+  const diyaBefore = await debitsUnder(id.diyaActive);
+  const rivalBefore = await debitsUnder(id.rivalMandate);
+  const asked = (mandateId) =>
+    post('mandates/debits', 'tutor', {
+      mandateId,
+      amountPaise: 100000,
+      dueOn: new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10),
+      idempotencyKey: `tutor-${randomUUID()}`,
+    });
+
+  const elsewhere = refusal(await asked(id.diyaActive));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await asked(id.rivalMandate)), elsewhere);
+  assert.deepEqual(refusal(await asked(randomUUID())), elsewhere);
+
+  assert.equal(await debitsUnder(id.diyaActive), diyaBefore);
+  assert.equal(await debitsUnder(id.rivalMandate), rivalBefore);
+  assert.equal(await auditCount('mandate.debit_scheduled'), scheduledBefore);
+});
+
+test('the same class teacher schedules under, and revokes, their own section’s mandate', async () => {
+  const scheduled = await post('mandates/debits', 'tutor', {
+    mandateId: id.ashaActive,
+    amountPaise: 100000,
+    dueOn: new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10),
+    idempotencyKey: `tutor-own-${randomUUID()}`,
+  });
+  assert.equal(scheduled.status, 201, JSON.stringify(scheduled.body));
+  id.ashaScheduled = scheduled.body.id;
+
+  const own = await activeMandateFor(id.asha);
+  const revoked = await post(`mandates/${own}/revoke`, 'tutor', { reason: 'Family asked.' });
+  assert.equal(revoked.status, 201, JSON.stringify(revoked.body));
+  assert.equal(revoked.body.status, 'revoked');
+});
+
+test('a class teacher lists only their own sections’ debits', async () => {
+  const { status, body } = await get('mandates/debits', 'tutor');
+  assert.equal(status, 200);
+  const listed = new Set(body.map((d) => d.id));
+  assert.ok(listed.has(id.ashaDebit));
+  assert.ok(listed.has(id.ashaScheduled));
+  assert.ok(!listed.has(id.diyaDebit), 'another section’s debit was listed');
+  assert.ok(!listed.has(id.aaravDebit), 'an unplaced child’s debit was listed');
+  assert.ok(!listed.has(id.rivalDebit));
+  // Every debit listed is under a mandate of Asha's.
+  const { rows } = await owner.query(
+    'SELECT id FROM payment_mandate WHERE student_id = $1',
+    [id.asha],
+  );
+  const ashas = new Set(rows.map((r) => r.id));
+  assert.ok(body.every((d) => ashas.has(d.mandateId)));
+
+  // Naming a mandate is checked, not filtered to nothing.
+  const elsewhere = refusal(await get(`mandates/debits?mandateId=${id.diyaActive}`, 'tutor'));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(
+    refusal(await get(`mandates/debits?mandateId=${id.rivalMandate}`, 'tutor')),
+    elsewhere,
+  );
+  assert.deepEqual(refusal(await get(`mandates/debits?mandateId=${randomUUID()}`, 'tutor')), elsewhere);
+
+  const named = await get(`mandates/debits?mandateId=${id.ashaActive}`, 'tutor');
+  assert.equal(named.status, 200);
+  assert.deepEqual(
+    named.body.map((d) => d.id).sort(),
+    [id.ashaDebit, id.ashaScheduled].sort(),
+  );
+});
+
+test('a class teacher cannot read a debit outside their sections', async () => {
+  const elsewhere = refusal(await get(`mandates/debits/${id.diyaDebit}`, 'tutor'));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await get(`mandates/debits/${id.rivalDebit}`, 'tutor')), elsewhere);
+  assert.deepEqual(refusal(await get(`mandates/debits/${randomUUID()}`, 'tutor')), elsewhere);
+  assert.deepEqual(refusal(await get(`mandates/debits/${id.aaravDebit}`, 'tutor')), elsewhere);
+
+  const own = await get(`mandates/debits/${id.ashaDebit}`, 'tutor');
+  assert.equal(own.status, 200);
+  assert.equal(own.body.id, id.ashaDebit);
+});
+
+test('a school-wide role reaches every family’s debits, and no other school’s', async () => {
+  const { status, body } = await get('mandates/debits', 'clerk');
+  assert.equal(status, 200);
+  const listed = new Set(body.map((d) => d.id));
+  for (const debit of [id.ashaDebit, id.diyaDebit, id.aaravDebit]) assert.ok(listed.has(debit));
+  assert.ok(!listed.has(id.rivalDebit));
+
+  assert.equal((await get(`mandates/debits/${id.diyaDebit}`, 'clerk')).status, 200);
+  assert.equal((await get(`mandates/debits?mandateId=${id.diyaActive}`, 'clerk')).status, 200);
+  // Another school's rows are out of reach for the school-wide role too.
+  assert.equal((await get(`mandates/debits/${id.rivalDebit}`, 'clerk')).status, 403);
+  assert.equal((await get(`mandates/debits?mandateId=${id.rivalMandate}`, 'clerk')).status, 403);
+  assert.equal(
+    (await post(`mandates/${id.rivalMandate}/revoke`, 'clerk', { reason: 'Not ours.' })).status,
+    403,
+  );
+
+  // And what the class teacher was refused, the clerk may do.
+  const scheduled = await post('mandates/debits', 'clerk', {
+    mandateId: id.diyaActive,
+    amountPaise: 100000,
+    dueOn: new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10),
+    idempotencyKey: `clerk-diya-${randomUUID()}`,
+  });
+  assert.equal(scheduled.status, 201);
+  const revoked = await post(`mandates/${id.diyaActive}/revoke`, 'clerk', { reason: 'Left.' });
+  assert.equal(revoked.status, 201);
+  assert.equal((await debitRow(id.diyaDebit)).status, 'cancelled');
+});
+
+test('a mandate or debit id that is not a uuid is a 400, not a 500', async () => {
+  assert.equal((await get('mandates/debits?mandateId=not-a-uuid', 'tutor')).status, 400);
+  assert.equal((await get('mandates/debits/not-a-uuid', 'tutor')).status, 400);
+  assert.equal(
+    (await post('mandates/not-a-uuid/revoke', 'tutor', { reason: 'x' })).status,
+    400,
+  );
 });

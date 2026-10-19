@@ -258,11 +258,10 @@ export class MandatesService {
   }
 
   /**
-   * One mandate by id, for this service's own reads after a write.
+   * One mandate by id, for this service's own reads around a write.
    *
-   * Not narrowed by reach: revoking and scheduling are school-wide
-   * operations today, and they used to find the mandate by reading the
-   * whole list - which is now the caller's reach, not the school's.
+   * Not narrowed by reach here: the guard has already checked the mandate's
+   * student on the routes that call this (S2-API-18), before anything ran.
    */
   private async find(id: string): Promise<Mandate | undefined> {
     return this.db.withCurrentTenant(async (client) => {
@@ -660,9 +659,24 @@ export class MandatesService {
     return toDebit(row);
   }
 
-  async debits(query: DebitQuery): Promise<Debit[]> {
-    const params: unknown[] = [];
-    const clauses: string[] = [];
+  /**
+   * The debits, as far as this person reaches.
+   *
+   * A named mandate has already been checked by the guard; the filter keeps
+   * the list without one to the children this person reaches, as the
+   * mandates list does. studentFilter numbers its own placeholders from $1,
+   * so its parameters go first.
+   */
+  async debits(tenantId: string, userId: string, query: DebitQuery): Promise<Debit[]> {
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+    const params: unknown[] = [...filter.params];
+    const clauses: string[] = [
+      `EXISTS (
+         SELECT 1 FROM payment_mandate m JOIN student s ON s.id = m.student_id
+          WHERE m.id = mandate_debit.mandate_id AND ${filter.sql}
+       )`,
+    ];
     if (query.status) {
       params.push(query.status);
       clauses.push(`status = $${params.length}`);
@@ -675,9 +689,9 @@ export class MandatesService {
       params.push(query.dueBy);
       clauses.push(`due_on <= $${params.length}`);
     }
-    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const where = `WHERE ${clauses.join(' AND ')}`;
 
-    return this.db.withCurrentTenant(async (client) => {
+    return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<DebitRow>(
         `SELECT ${DEBIT_COLUMNS} FROM mandate_debit ${where} ORDER BY due_on DESC LIMIT 500`,
         params,

@@ -12052,6 +12052,7 @@
     },
     "/v1/mandates/debits": {
       "get": {
+        "description": "Only debits under the mandates of students the caller reaches are listed; naming a mandate outside that reach is refused.",
         "operationId": "listDebits",
         "parameters": [
           {
@@ -12101,6 +12102,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to payments, or the named mandate’s student is not one the caller reaches - the same answer for another section, another school and an id that names nothing."
           }
         },
         "security": [
@@ -12137,6 +12141,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No write access to payments, or the mandate’s student is not one the caller reaches - including a mandate that does not exist. Nothing is scheduled."
           },
           "422": {
             "description": "Not active, past the cap, or after the mandate lapses."
@@ -12253,6 +12260,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to payments, or the debit’s student is not one the caller reaches - the same answer for another section, another school and an id that names nothing."
           }
         },
         "security": [
@@ -12300,6 +12310,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No write access to payments, or the mandate’s student is not one the caller reaches - the same answer for another section, another school and an id that names nothing. Nothing is revoked or cancelled."
           },
           "409": {
             "description": "Already revoked."
