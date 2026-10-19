@@ -46,6 +46,21 @@ export interface LmsSource {
   send(channelId: string, message: OutgoingMessage): Promise<ChatSendResult>;
   withdraw(messageId: string, reason: string): Promise<ChatMessage>;
   markRead(channelId: string, messageId: string): Promise<void>;
+  /** Groups somebody asked for that no member of staff has taken on. Needs W. */
+  awaitingModerator(): Promise<ChatChannel[]>;
+  /** A member of staff takes a conversation on, and is seated in it in the same act. */
+  nameModerator(channelId: string, userId: string): Promise<ChatChannelDetail>;
+  /** Finish a group without ending its record. */
+  archive(channelId: string): Promise<ChatChannelDetail>;
+  /** A teacher-created study group: it opens with its moderator already named. */
+  createGroup(group: NewStudyGroup): Promise<ChatChannelDetail>;
+}
+
+export interface NewStudyGroup {
+  branchId: string;
+  name: string;
+  topic?: string | undefined;
+  moderatorUserId: string;
 }
 
 export function apiLmsSource(client: ApiClient): LmsSource {
@@ -126,6 +141,41 @@ export function apiLmsSource(client: ApiClient): LmsSource {
         }),
       );
       if (!response.ok) throw new LmsError(response.status);
+    },
+
+    async awaitingModerator() {
+      const { data, response } = await reach(() => client.GET('/v1/chat/channels/awaiting-moderator'));
+      if (!response.ok || !data) throw new LmsError(response.status);
+      return data.items;
+    },
+
+    async nameModerator(channelId, userId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/chat/channels/{id}/moderator', {
+          params: { path: { id: channelId } },
+          body: { userId },
+        }),
+      );
+      if (!response.ok || !data) throw new LmsWriteError(response.status, said(error));
+      return data;
+    },
+
+    async archive(channelId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/chat/channels/{id}/archive', { params: { path: { id: channelId } } }),
+      );
+      if (!response.ok || !data) throw new LmsWriteError(response.status, said(error));
+      return data;
+    },
+
+    async createGroup({ branchId, name, topic, moderatorUserId }) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/chat/channels', {
+          body: { kind: 'group', branchId, name, moderatorUserId, ...(topic ? { topic } : {}) },
+        }),
+      );
+      if (!response.ok || !data) throw new LmsWriteError(response.status, said(error));
+      return data;
     },
   };
 }

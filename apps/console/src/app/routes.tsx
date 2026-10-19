@@ -26,6 +26,7 @@ import { AcademicScreen } from '../settings/AcademicScreen.js';
 import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
 import { LmsScreen } from '../lms/LmsScreen.js';
+import { DoubtsScreen } from '../lms/DoubtsScreen.js';
 import { apiLmsSource } from '../lms/lms.source.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
@@ -455,6 +456,17 @@ const lmsRoute = createRoute({
   ),
 });
 
+/** Doubts and study groups, over the same chat API as the classroom channel (S3-WEB-05). */
+const doubtsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lms/doubts',
+  component: () => (
+    <Gated path="/lms/doubts">
+      <DoubtsScreen source={lms} />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -493,6 +505,7 @@ export const routeTree = rootRoute.addChildren([
   settingsRoute,
   academicRoute,
   lmsRoute,
+  doubtsRoute,
   galleryRoute,
 ]);
 

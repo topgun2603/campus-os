@@ -108,7 +108,6 @@ export function ChannelThread({
   const [withheld, setWithheld] = useState<string[]>([]);
   const [failure, setFailure] = useState<number | null>(null);
   const [offline, setOffline] = useState(isOffline);
-  const [outbox, setOutbox] = useState<Outgoing[]>([]);
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
 
@@ -139,58 +138,29 @@ export function ChannelThread({
   }, [source, channel.id, channel.unreadCount]);
 
   useEffect(() => {
-    setOutbox([]);
     setWithdrawing(null);
     load();
   }, [load]);
 
-  const deliver = useCallback(
-    (item: Outgoing) => {
-      setOutbox((box) => box.map((o) => (o.key === item.key ? { ...o, state: 'sending', said: undefined } : o)));
-      source
-        .send(channel.id, {
-          body: item.body,
-          idempotencyKey: item.key,
-          clientTs: item.clientTs,
-          replyToMessageId: item.replyToMessageId,
-        })
-        .then((result) => {
-          setOutbox((box) => box.filter((o) => o.key !== item.key));
-          // A replay answers with the message that already landed, so this
-          // is keyed by its id and a retry never draws it twice.
-          setMessages((list) =>
-            list && !list.some((m) => m.id === result.message.id) ? [...list, result.message] : list,
-          );
-          onSent?.();
-        })
-        .catch((error: unknown) => {
-          const status = error instanceof LmsError ? error.status : 0;
-          setOutbox((box) =>
-            box.map((o) =>
-              o.key === item.key
-                ? status === 0
-                  ? { ...o, state: 'queued' }
-                  : { ...o, state: 'failed', said: error instanceof LmsWriteError ? error.said : '' }
-                : o,
-            ),
-          );
-          if (status === 0) setOffline(isOffline());
-        });
+  // A replay answers with the message that already landed, so this is keyed
+  // by its id and a retry never draws it twice.
+  const landed = useCallback(
+    (message: ChatMessage) => {
+      setMessages((list) => (list && !list.some((m) => m.id === message.id) ? [...list, message] : list));
+      onSent?.();
     },
-    [source, channel.id, onSent],
+    [onSent],
   );
+  const { outbox, send, retry, offline: sendOffline } = useOutbox(source, channel.id, landed);
 
-  // Back online: the queue goes out, each with the key it was written with,
-  // and the thread is read again if it was what failed.
-  const outboxRef = useRef(outbox);
-  outboxRef.current = outbox;
+  // Back online: the thread is read again if it was what failed. The queue
+  // replays itself, in useOutbox.
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const down = () => setOffline(true);
     const back = () => {
       setOffline(false);
       if (failure !== null) load();
-      outboxRef.current.filter((o) => o.state === 'queued').forEach(deliver);
     };
     window.addEventListener('offline', down);
     window.addEventListener('online', back);
@@ -198,18 +168,7 @@ export function ChannelThread({
       window.removeEventListener('offline', down);
       window.removeEventListener('online', back);
     };
-  }, [failure, load, deliver]);
-
-  const send = (body: string) => {
-    const item: Outgoing = { key: mintKey(), body, clientTs: new Date().toISOString(), state: 'sending' };
-    setOutbox((box) => [...box, item]);
-    if (isOffline()) {
-      setOutbox((box) => box.map((o) => (o.key === item.key ? { ...o, state: 'queued' } : o)));
-      setOffline(true);
-      return;
-    }
-    deliver(item);
-  };
+  }, [failure, load]);
 
   // The newest message is at the bottom, and that is where a thread opens and
   // where it follows a send to.
@@ -221,6 +180,7 @@ export function ChannelThread({
   }, [count]);
 
   const status = threadStatus({ t, messages, failure, offline, onRetry: load });
+  const shownOffline = offline || sendOffline;
   const queued = outbox.filter((o) => o.state === 'queued').length;
   const closed = composerClosed(channel);
 
@@ -229,7 +189,7 @@ export function ChannelThread({
       <div ref={scroller} className="max-h-[460px] min-h-0 flex-1 overflow-y-auto pr-1">
       <Screen
         status={status}
-        {...(offline && loadedAt ? { offline: { since: loadedAt, queued } } : {})}
+        {...(shownOffline && loadedAt ? { offline: { since: loadedAt, queued } } : {})}
         skeleton={<ThreadSkeleton />}
       >
         {messages ? (
@@ -273,7 +233,7 @@ export function ChannelThread({
               ))}
               {outbox.map((item) => (
                 <motion.li key={item.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-                  <PendingBubble item={item} t={t} onRetry={() => deliver(item)} />
+                  <PendingBubble item={item} t={t} onRetry={() => retry(item)} />
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -289,6 +249,101 @@ export function ChannelThread({
       )}
     </div>
   );
+}
+
+/**
+ * Sends that have not been acknowledged yet, for one conversation.
+ *
+ * The key is minted when the message is written and kept across every retry,
+ * so a send that reached the server on a corridor's last bar of signal and
+ * came back on the next is one message. Status 0 - the request never reached
+ * the server - queues it on this device; coming back online sends the queue,
+ * each with the key it was written with. Anything else is the server
+ * refusing, and its sentence is kept to show beside the words.
+ */
+export function useOutbox(
+  source: LmsSource,
+  channelId: string,
+  onLanded: (message: ChatMessage) => void,
+): {
+  outbox: Outgoing[];
+  send: (body: string, replyToMessageId?: string) => void;
+  retry: (item: Outgoing) => void;
+  offline: boolean;
+} {
+  const [outbox, setOutbox] = useState<Outgoing[]>([]);
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => setOutbox([]), [channelId]);
+
+  const deliver = useCallback(
+    (item: Outgoing) => {
+      setOutbox((box) => box.map((o) => (o.key === item.key ? { ...o, state: 'sending', said: undefined } : o)));
+      source
+        .send(channelId, {
+          body: item.body,
+          idempotencyKey: item.key,
+          clientTs: item.clientTs,
+          replyToMessageId: item.replyToMessageId,
+        })
+        .then((result) => {
+          setOutbox((box) => box.filter((o) => o.key !== item.key));
+          onLanded(result.message);
+        })
+        .catch((error: unknown) => {
+          const status = error instanceof LmsError ? error.status : 0;
+          setOutbox((box) =>
+            box.map((o) =>
+              o.key === item.key
+                ? status === 0
+                  ? { ...o, state: 'queued' }
+                  : { ...o, state: 'failed', said: error instanceof LmsWriteError ? error.said : '' }
+                : o,
+            ),
+          );
+          if (status === 0) setOffline(true);
+        });
+    },
+    [source, channelId, onLanded],
+  );
+
+  const outboxRef = useRef(outbox);
+  outboxRef.current = outbox;
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const down = () => setOffline(true);
+    const back = () => {
+      setOffline(false);
+      outboxRef.current.filter((o) => o.state === 'queued').forEach(deliver);
+    };
+    window.addEventListener('offline', down);
+    window.addEventListener('online', back);
+    return () => {
+      window.removeEventListener('offline', down);
+      window.removeEventListener('online', back);
+    };
+  }, [deliver]);
+
+  const send = useCallback(
+    (body: string, replyToMessageId?: string) => {
+      const item: Outgoing = {
+        key: mintKey(),
+        body,
+        clientTs: new Date().toISOString(),
+        replyToMessageId,
+        state: isOffline() ? 'queued' : 'sending',
+      };
+      setOutbox((box) => [...box, item]);
+      if (item.state === 'queued') {
+        setOffline(true);
+        return;
+      }
+      deliver(item);
+    },
+    [deliver],
+  );
+
+  return { outbox, send, retry: deliver, offline };
 }
 
 const BUBBLE = 'max-w-[82%] rounded-card px-3 py-2';
@@ -371,7 +426,7 @@ export function MessageBubble({
 }
 
 /** A send the server has not acknowledged: sending, queued on this device, or refused. */
-function PendingBubble({ item, t, onRetry }: { item: Outgoing; t: Strings; onRetry: () => void }) {
+export function PendingBubble({ item, t, onRetry }: { item: Outgoing; t: Strings; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-end gap-1" data-outgoing={item.state}>
       <div className={cn(BUBBLE, 'bg-primary text-primary-foreground opacity-70')}>
