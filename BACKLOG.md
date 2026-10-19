@@ -18,7 +18,7 @@ node scripts/backlog.mjs status
 | DEC-01 | Slice 1 | NestJS or Django for the API? | **NestJS - see docs/adr/0001-api-framework.md** | Gowtham |
 | DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | **Razorpay Route - see docs/adr/0007-payment-aggregator.md. The split limits half is now DEC-08.** | Gowtham |
 | DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | **undefined** | owner |
-| DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | open - assumed Shorebird from launch | TBD |
+| DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | **undefined** | owner |
 | DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
@@ -192,28 +192,30 @@ Weeks 4-9 - 59 items, 134.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 30 items, 115 engineer-days
+Weeks 9-15 - 37 items, 133 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
 | ID | Area | Days | Item | Depends on |
 | --- | --- | --- | --- | --- |
 | `S3-MOB-01` | MOB | 4 | Flutter scaffold: three flavors, ThemeExtension generated from packages/tokens | S1-WEB-02, DEC-03 |
-| `S3-MOB-02` | MOB | 5 | Drift schema and the sync client: pull, apply, resume from a cursor | S3-MOB-01 |
-| `S3-MOB-03` | MOB | 8 | The change feed: rows changed since a cursor, through RLS and the reach guard | S3-MOB-02, S1-DAT-03 |
+| `S3-MOB-02` | MOB | 5 | Drift schema and the sync client: pull, apply, resume from a cursor | S3-MOB-01, S3-MOB-03 |
+| `S3-MOB-03` | MOB | 8 | The change feed: rows changed since a cursor, through RLS and the reach guard | S1-DAT-03, S1-API-25 |
 | `S3-MOB-04` | MOB | 5 | Offline outbox: idempotency keys, client timestamps, conflict rule | S3-MOB-03, S1-API-08 |
 | `S3-MOB-05` | MOB | 3 | Mobile auth: phone OTP flow and multi-child switcher | S3-MOB-01, S1-API-02 |
 | `S3-MOB-06` | MOB | 6 | Parent app: home, bus, fees, learn, messages | S3-MOB-04, S3-MOB-05 |
 | `S3-MOB-07` | MOB | 6 | Student app: today, homework, practice, learn, class | S3-MOB-04, S3-MOB-05 |
 | `S3-MOB-08` | MOB | 6 | Teacher app: today, attendance, homework, library, class | S3-MOB-04, S3-MOB-05 |
-| `S3-MOB-09` | MOB | 3 | Shorebird code push and API-side forced-upgrade gate | S3-MOB-01, DEC-04 |
+| `S3-MOB-09` | MOB | 1 | API-side forced-upgrade gate: a build too old to be safe is told to update | S3-MOB-01 |
 | `S3-MOB-10` | MOB | 4 | Push notifications and WhatsApp Business templates | S3-MOB-06, S2-OPS-03 |
 | `S3-MOB-11` | MOB | 1 | iOS flavors: an Xcode scheme, bundle id and display name per app | S3-MOB-01 |
+| `S3-MOB-12` | MOB | 4 | The course store in the student and parent apps: browse, buy, learn | S3-API-11, S3-MOB-05 |
 | `S3-DAT-01` | DAT | 3 | Timetable, period and substitution schema | S1-DAT-02 |
 | `S3-DAT-02` | DAT | 4 | Exam, paper and question_bank schema with pgvector embeddings | S1-DAT-02 |
 | `S3-DAT-03` | DAT | 3 | LMS content, enrolment progress and transcript schema | S1-DAT-02 |
 | `S3-DAT-04` | DAT | 3 | Chat channel and message schema with full retention | S1-DAT-02 |
 | `S3-DAT-05` | DAT | 0.5 | Timetable entries and chat channels sit on their section's campus | S1-API-26 |
+| `S3-DAT-06` | DAT | 2 | Learners without a school: the open learning tenant | S1-DAT-03 |
 | `S3-API-01` | API | 6 | Timetable endpoints and OR-Tools CP-SAT solver service | S3-DAT-01 |
 | `S3-API-02` | API | 5 | Exams and grading endpoints with HOD sign-off gate | S3-DAT-02 |
 | `S3-API-03` | API | 4 | LMS endpoints, video upload and signed playback URLs | S3-DAT-03 |
@@ -221,11 +223,16 @@ Weeks 9-15 - 30 items, 115 engineer-days
 | `S3-API-05` | API | 2 | Files served as streams, so a video is not read into memory whole | S1-API-20, S3-API-03 |
 | `S3-API-07` | API | 0.5 | A playback grant's signature is compared as written, not as decoded | S3-API-03 |
 | `S3-API-06` | API | 2 | Grading scale: the bands a school names, and the grade a published result reads | S3-API-02 |
+| `S3-API-09` | API | 3 | Sign up without a school: phone OTP into the open learning tenant | S3-DAT-06, S1-API-02 |
+| `S3-API-10` | API | 3 | Link a family to a school: a code from the school, consent from the parent | S3-API-09 |
+| `S3-API-11` | API | 4 | Courses that can be bought: price, purchase, entitlement, payouts to their makers | S3-API-03, S2-API-01 |
+| `S3-API-12` | API | 1 | Chat that is safe for children: no private line between an adult and a child who are not linked | S3-API-04 |
 | `S3-WEB-01` | WEB | 4 | Timetable grid, gaps, substitute ranking, re-solve | S3-API-01, S1-WEB-03 |
 | `S3-WEB-02` | WEB | 5 | AI Exam Studio: five-step wizard, lock and swap items | S3-API-02, S1-WEB-03 |
 | `S3-WEB-03` | WEB | 4 | Smart LMS library tabs and classroom channel | S3-API-03, S3-API-04, S1-WEB-03 |
 | `S3-WEB-04` | WEB | 4 | Lesson player with chapters and transcript search | S3-API-03, S3-OPS-01 |
 | `S3-WEB-05` | WEB | 3 | Doubts and study groups, teacher-moderated | S3-API-04, S1-WEB-03 |
+| `S3-WEB-06` | WEB | 3 | Course authoring: sections, lessons, price and review, for teachers and creators | S3-API-11, S3-OPS-01 |
 | `S3-OPS-01` | OPS | 4 | Mux or Cloudflare Stream integration and transcript pipeline | S3-DAT-03 |
 | `S3-OPS-02` | OPS | 3 | k6 load model for results day and fee deadline (50x normal) | S2-API-01, S3-API-02 |
 
