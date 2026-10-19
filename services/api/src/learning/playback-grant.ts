@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Logger } from '@nestjs/common';
+import { type ByteRange, parseRange, resolveRange } from '../storage/range';
 import { tenantOf } from '../storage/storage.service';
 
 /**
@@ -214,39 +215,22 @@ export function readPlaybackGrant(
 }
 
 /**
- * The `Range` header, as a half-open pair, or null for "all of it".
+ * The `Range` header against an object of `size` bytes: inclusive offsets,
+ * 'unsatisfiable', or null for "all of it".
  *
  * Only the single-range `bytes=` forms a media element actually sends. A
  * multipart range response is three pages of boundary handling for a case no
  * browser produces while seeking a video, and answering 200 with the whole
  * object is a correct reply to a range we decline to honour.
+ *
+ * The playback route no longer calls this - it hands the parsed request to the
+ * store, which knows the length (S3-API-05). It stays as the one statement of
+ * what a header means, which both drivers are tested against.
  */
 export function byteRange(
   header: string | undefined,
   size: number,
-): { start: number; end: number } | null | 'unsatisfiable' {
-  if (!header) return null;
-
-  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-  if (!match) return null;
-
-  const [, rawStart, rawEnd] = match;
-  if (!rawStart && !rawEnd) return null;
-
-  let start: number;
-  let end: number;
-  if (!rawStart) {
-    // `bytes=-500`: the last 500 bytes. A player asking for the trailing
-    // metadata of an MP4 before it will play anything sends exactly this.
-    const length = Number(rawEnd);
-    if (length <= 0) return 'unsatisfiable';
-    start = Math.max(0, size - length);
-    end = size - 1;
-  } else {
-    start = Number(rawStart);
-    end = rawEnd ? Number(rawEnd) : size - 1;
-  }
-
-  if (start >= size || start > end) return 'unsatisfiable';
-  return { start, end: Math.min(end, size - 1) };
+): ByteRange | null | 'unsatisfiable' {
+  const request = parseRange(header);
+  return request ? resolveRange(request, size) : null;
 }

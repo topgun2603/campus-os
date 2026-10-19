@@ -991,6 +991,19 @@ test('a photograph goes up and comes back as itself', async () => {
    */
   assert.match(down.cache, /private/);
   assert.ok(down.etag, 'an etag, so a roster of 1,900 faces is not re-fetched on every paint');
+
+  // And it is honoured: a browser holding this face is told so, with no body.
+  // Cache-Control named, because fetch otherwise adds `no-cache` to a request
+  // carrying If-None-Match - which a browser revalidating its cache does not.
+  const again = await fetch(`${base}/v1/students/${student.id}/photo`, {
+    headers: {
+      authorization: `Bearer ${token.principal}`,
+      'if-none-match': down.etag,
+      'cache-control': 'max-age=0',
+    },
+  });
+  assert.equal(again.status, 304);
+  assert.equal((await again.arrayBuffer()).byteLength, 0);
 });
 
 test('the list says who has a photograph, so a roster does not fire 1,900 requests', async () => {

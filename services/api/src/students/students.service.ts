@@ -8,7 +8,7 @@
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
-import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/storage.service';
 import type {
   CreateStudent,
   StudentImportProblem,
@@ -758,7 +758,7 @@ export class StudentsService {
     tenantId: string,
     userId: string,
     id: string,
-  ): Promise<{ body: Buffer; contentType: string }> {
+  ): Promise<ObjectStream> {
     const access = await this.permissions.accessTo({ tenantId, userId, module: 'student_records' });
     if (!access) throw new ForbiddenException('No access to student records.');
 
@@ -781,7 +781,7 @@ export class StudentsService {
       throw new NotFoundException('No photograph.');
     }
 
-    const object = await this.files.get(row.photo_key);
+    const object = await this.files.open(row.photo_key);
     if (!object) throw new NotFoundException('No photograph.');
     return object;
   }
