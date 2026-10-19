@@ -10,7 +10,7 @@ import type { HttpException } from '@nestjs/common';
  * Turning the database's refusals into answers a client can act on.
  *
  * This file is the whole of the chat module's position on where the rules live:
- * **the rules are in 0035, and nothing here re-states them.** Every safeguarding
+ * **the rules are in 0035 and 0044, and nothing here re-states them.** Every safeguarding
  * invariant - no second child in a one-to-one channel, no channel of children
  * without an adult, no posting by an observer or a stranger, no message in a
  * channel nobody has accepted, no edit, no un-withdrawal - is an index, a CHECK
@@ -67,6 +67,47 @@ const ANSWERS: Record<string, () => HttpException> = {
         'school. Name a replacement member of staff on the same request - both happen in ' +
         'one transaction - or remove the children first. Nothing was changed.',
     ),
+  // 0044: every seat proves what it claims, and a child's one-to-one is with
+  // people linked to that child. 403, because each of these is somebody being
+  // put where they are not entitled to be rather than a malformed request.
+  chat_seat_staff_is_on_the_register: () =>
+    new ForbiddenException(
+      'A staff seat belongs to somebody on this school’s staff register - not suspended, ' +
+        'not left, and never a pupil’s own login. Nothing was changed.',
+    ),
+  chat_seat_student_is_that_child: () =>
+    new ForbiddenException(
+      'A pupil seat belongs to that pupil’s own login. Nobody else sits in a channel as a ' +
+        'child. Nothing was changed.',
+    ),
+  chat_seat_guardian_is_linked: () =>
+    new ForbiddenException(
+      'A guardian seat has to belong to one of that child’s guardians. Nothing was changed.',
+    ),
+  chat_direct_is_between_linked_people: () =>
+    new ForbiddenException(
+      'A one-to-one conversation with a child is only with their own teacher, with their own ' +
+        'guardian watching. Anybody else talks to them in a moderated group.',
+    ),
+  chat_channel_moderator_is_staff: () =>
+    new ForbiddenException(
+      'Only a member of staff on this school’s register moderates a channel.',
+    ),
+  chat_message_author_seat_holds: () =>
+    new ForbiddenException(
+      'Your seat in this conversation no longer holds - you are no longer on the staff ' +
+        'register, or no longer linked to the child it is about - so you cannot post in it.',
+    ),
+  chat_message_room_has_an_adult: () =>
+    new ConflictException(
+      'This conversation has parents or pupils in it and no current member of staff, so it ' +
+        'carries no messages until the school seats one.',
+    ),
+  chat_message_report_reporter_was_there: () =>
+    new ForbiddenException('Only somebody who was in this conversation can report a message in it.'),
+  chat_message_report_reason_present: () =>
+    new BadRequestException('A report says what was wrong, in 500 characters or fewer.'),
+
   chat_channel_member_only_staff_moderate: () =>
     new BadRequestException(
       'Only a member of staff moderates a channel. A parent or a pupil in that seat is ' +
@@ -179,7 +220,22 @@ const FOREIGN_KEYS: Record<string, () => HttpException> = {
   chat_message_reply_same_tenant: () =>
     new NotFoundException('The message being replied to is not in this school.'),
   chat_channel_member_last_read_same_tenant: () => new NotFoundException('No such message.'),
+  chat_message_report_message_same_tenant: () => new NotFoundException('No such message.'),
 };
+
+/**
+ * The refusals worth a record even though nothing was written: somebody tried
+ * to put a person where a child is and the database said no. Who tried, and
+ * when, is what a safeguarding lead asks first.
+ */
+export const SAFEGUARDING_REFUSALS: ReadonlySet<string> = new Set([
+  'chat_channel_needs_an_adult',
+  'chat_seat_staff_is_on_the_register',
+  'chat_seat_student_is_that_child',
+  'chat_seat_guardian_is_linked',
+  'chat_direct_is_between_linked_people',
+  'chat_channel_moderator_is_staff',
+]);
 
 /**
  * The exception this refusal deserves, or null when it is not one of ours.

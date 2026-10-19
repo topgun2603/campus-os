@@ -88,6 +88,30 @@ async function upsertUser(
 }
 
 /**
+ * A staff-register row for a seeded login.
+ *
+ * Chat (0044) only seats somebody as staff, or lets them moderate, when their
+ * login is on the register - so a seed whose teachers had no staff record
+ * would have no teacher able to open a class group. Idempotent on the
+ * employee number; an existing row is left as the school has it.
+ */
+async function registerStaff(
+  client: PoolClient,
+  tenantId: string,
+  branchId: string,
+  employeeNo: string,
+  fullName: string,
+  userId: string,
+): Promise<void> {
+  await client.query(
+    `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, user_id, joined_on)
+     VALUES ($1, $2, $3, $4, $5, DATE '2020-06-01')
+     ON CONFLICT DO NOTHING`,
+    [tenantId, branchId, employeeNo, fullName, userId],
+  );
+}
+
+/**
  * The default lookup lists, in SQL rather than through SettingsService.
  *
  * The seed holds a raw client and no Nest context, and `mutate()`
@@ -215,6 +239,14 @@ async function seed(client: PoolClient): Promise<void> {
        ON CONFLICT DO NOTHING`,
       [tenantId, userId, roleIds[person.key]],
     );
+    await registerStaff(
+      client,
+      tenantId,
+      branches['MAIN']!,
+      `GW-${person.key.toUpperCase()}`,
+      person.name,
+      userId,
+    );
   }
 
   // ------------------------------------------------- classes and sections
@@ -239,10 +271,11 @@ async function seed(client: PoolClient): Promise<void> {
       for (const letter of code === 'MAIN' ? ['A', 'B'] : ['A']) {
         // A class teacher per section, which is what S1-API-06's scope points
         // at - a seed with no class teachers cannot exercise it.
+        const teacherName = `${FIRST_NAMES[(grade + letter.charCodeAt(0)) % FIRST_NAMES.length]} ${
+          SURNAMES[(grade * 2 + letter.charCodeAt(0)) % SURNAMES.length]
+        }`;
         const teacherId = await upsertUser(client, tenantId, {
-          name: `${FIRST_NAMES[(grade + letter.charCodeAt(0)) % FIRST_NAMES.length]} ${
-            SURNAMES[(grade * 2 + letter.charCodeAt(0)) % SURNAMES.length]
-          }`,
+          name: teacherName,
           email: `teacher.${code.toLowerCase()}.${grade}${letter.toLowerCase()}@greenwood.example`,
         });
         await client.query(
@@ -259,6 +292,14 @@ async function seed(client: PoolClient): Promise<void> {
            VALUES ($1, $2, $3, $4, '{"own_sections": true}'::jsonb)
            ON CONFLICT DO NOTHING`,
           [tenantId, teacherId, roleIds['class_teacher'], branches[code]],
+        );
+        await registerStaff(
+          client,
+          tenantId,
+          branches[code]!,
+          `GW-T-${code}-${grade}${letter}`,
+          teacherName,
+          teacherId,
         );
 
         await client.query(

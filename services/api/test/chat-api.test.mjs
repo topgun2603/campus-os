@@ -230,6 +230,27 @@ async function buildSchool(auth, slug, name) {
     [tenantId, students.aarav, people.parent],
   );
 
+  // 0044: seats prove what they claim. The principal and both teachers are on
+  // the staff register; the teacher is 9-B's class teacher and teacherB teaches
+  // neither child; each pupil login is that child's own. The stranger is on no
+  // register and linked to nobody.
+  for (const key of ['principal', 'teacher', 'teacherB']) {
+    await owner.query(
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, user_id, joined_on)
+       VALUES ($1, $2, $3, $3, $4, '2024-06-01')`,
+      [tenantId, branchId, key, people[key]],
+    );
+  }
+  await owner.query('UPDATE section SET class_teacher_id = $2 WHERE id = $1', [
+    sectionId,
+    people.teacher,
+  ]);
+  await owner.query('UPDATE student SET user_id = $2 WHERE id = $1', [students.aarav, people.pupil]);
+  await owner.query('UPDATE student SET user_id = $2 WHERE id = $1', [
+    students.diya,
+    people.classmate,
+  ]);
+
   const role = async (key, cells) => {
     const { rows } = await owner.query(
       'INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id',
@@ -1042,4 +1063,178 @@ test('a safeguarding review reads a thread nobody put it in', async () => {
   // whether it exists.
   const nosy = await get(`/v1/chat/channels/${channel.id}/messages`, 'teacherB');
   assert.equal(nosy.status, 404);
+});
+
+// ------------------------------------------------- safe for children (0044)
+
+/** A group with a teacher and Aarav in it - a children's room. */
+const childrenGroup = async (name) => {
+  const { status, body } = await post('/v1/chat/channels', 'teacher', {
+    kind: 'group',
+    branchId: school.branchId,
+    name,
+    moderatorUserId: school.people.teacher,
+    members: [
+      { userId: school.people.pupil, partyKind: 'student', onBehalfOfStudentId: school.students.aarav },
+    ],
+  });
+  assert.equal(status, 201, JSON.stringify(body));
+  return body;
+};
+
+test('an adult the school does not employ cannot be put in a children’s group as staff', async () => {
+  const channel = await childrenGroup(`Group ${randomUUID().slice(0, 6)}`);
+  const { status, body } = await patch(`/v1/chat/channels/${channel.id}/members`, 'teacher', {
+    add: [{ userId: school.people.stranger, partyKind: 'staff' }],
+  });
+
+  assert.equal(status, 403, JSON.stringify(body));
+  assert.match(body.message, /staff register/);
+  assert.ok(!(await seats(channel.id)).some((s) => s.user_id === school.people.stranger));
+
+  // The attempt is on the record, with who was tried.
+  const refusals = await events('chat_channel.roster_refused');
+  const mine = refusals.find((r) => r.entity_id === channel.id);
+  assert.ok(mine, 'the refusal was not recorded');
+  assert.equal(mine.reason, 'chat_seat_staff_is_on_the_register');
+  assert.equal(mine.after.attemptedToAdd[0].userId, school.people.stranger);
+});
+
+test('an adult cannot join a children’s group by claiming to be a pupil', async () => {
+  const channel = await childrenGroup(`Group ${randomUUID().slice(0, 6)}`);
+  const { status, body } = await patch(`/v1/chat/channels/${channel.id}/members`, 'teacher', {
+    add: [
+      { userId: school.people.stranger, partyKind: 'student', onBehalfOfStudentId: school.students.aarav },
+    ],
+  });
+  assert.equal(status, 403, JSON.stringify(body));
+  assert.match(body.message, /pupil’s own login/);
+});
+
+test('a teacher who does not teach the child cannot open a one-to-one with them', async () => {
+  const name = `Private ${randomUUID().slice(0, 6)}`;
+  const { status, body } = await post('/v1/chat/channels', 'teacherB', {
+    kind: 'direct',
+    branchId: school.branchId,
+    name,
+    moderatorUserId: school.people.teacherB,
+    members: [
+      { userId: school.people.pupil, partyKind: 'student', onBehalfOfStudentId: school.students.aarav },
+    ],
+  });
+
+  assert.equal(status, 403, JSON.stringify(body));
+  assert.match(body.message, /own teacher/);
+  const { rows } = await owner.query(
+    'SELECT count(*)::int AS n FROM chat_channel WHERE tenant_id = $1 AND name = $2',
+    [school.tenantId, name],
+  );
+  assert.equal(rows[0].n, 0, 'the channel was written');
+
+  const refusals = await events('chat_channel.roster_refused');
+  assert.ok(
+    refusals.some((r) => r.reason === 'chat_direct_is_between_linked_people'),
+    'the attempt was not recorded',
+  );
+});
+
+test('nor can they be added to a child’s existing one-to-one', async () => {
+  const channel = await directChannel();
+  const { status, body } = await patch(`/v1/chat/channels/${channel.id}/members`, 'teacher', {
+    add: [{ userId: school.people.teacherB, partyKind: 'staff' }],
+  });
+  assert.equal(status, 403, JSON.stringify(body));
+  assert.equal((await seats(channel.id)).length, 3);
+});
+
+test('somebody the school does not employ cannot be named a moderator', async () => {
+  const requested = await post('/v1/chat/channels/requests', 'pupil', {
+    branchId: school.branchId,
+    name: `Asked for ${randomUUID().slice(0, 6)}`,
+  });
+  const { status, body } = await post(
+    `/v1/chat/channels/${requested.body.id}/moderator`,
+    'teacher',
+    { userId: school.people.parent },
+  );
+  assert.equal(status, 403, JSON.stringify(body));
+  assert.match(body.message, /staff/);
+});
+
+test('a teacher who has left the school can no longer message the child', async () => {
+  const channel = await directChannel();
+  await owner.query(
+    "UPDATE staff SET status = 'left', left_on = '2026-10-01' WHERE tenant_id = $1 AND user_id = $2",
+    [school.tenantId, school.people.teacher],
+  );
+  try {
+    const { status, body } = await post(
+      `/v1/chat/channels/${channel.id}/messages`,
+      'teacher',
+      message('Still here?', `left-${randomUUID()}`),
+    );
+    assert.equal(status, 403, JSON.stringify(body));
+    assert.match(body.message, /no longer holds/);
+    assert.equal((await messageRows(channel.id)).length, 0);
+  } finally {
+    await owner.query(
+      "UPDATE staff SET status = 'active', left_on = NULL WHERE tenant_id = $1 AND user_id = $2",
+      [school.tenantId, school.people.teacher],
+    );
+  }
+});
+
+test('a child reports a message, once, and the report is audited without the message', async () => {
+  const channel = await directChannel();
+  const sent = await post(
+    `/v1/chat/channels/${channel.id}/messages`,
+    'teacher',
+    message('Message me on my own number instead.', `reported-${randomUUID()}`),
+  );
+  const id = sent.body.message.id;
+
+  const first = await post(`/v1/chat/messages/${id}/report`, 'pupil', {
+    reason: 'Asked me to talk somewhere else',
+  });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal(first.body.replayed, false);
+  assert.equal(first.body.report.reason, 'Asked me to talk somewhere else');
+
+  const again = await post(`/v1/chat/messages/${id}/report`, 'pupil', { reason: 'Again' });
+  assert.equal(again.status, 201);
+  assert.equal(again.body.replayed, true);
+  assert.equal(again.body.report.id, first.body.report.id);
+
+  const reported = (await events('chat_message.reported')).filter((e) => e.entity_id === id);
+  assert.equal(reported.length, 1, 'one report, one event');
+  assert.equal(reported[0].reason, 'Asked me to talk somewhere else');
+  assert.doesNotMatch(JSON.stringify(reported[0]), /own number/);
+
+  // The safeguarding lead reads the reports; the moderator - the adult the
+  // report is about - does not.
+  const review = await get(`/v1/chat/channels/${channel.id}/reports`, 'principal');
+  assert.equal(review.status, 200, JSON.stringify(review.body));
+  assert.equal(review.body.items.length, 1);
+  assert.equal(review.body.items[0].reporterUserId, school.people.pupil);
+  const moderator = await get(`/v1/chat/channels/${channel.id}/reports`, 'teacher');
+  assert.equal(moderator.status, 403);
+});
+
+test('somebody who was never in the conversation cannot report from it', async () => {
+  const channel = await directChannel();
+  const sent = await post(
+    `/v1/chat/channels/${channel.id}/messages`,
+    'teacher',
+    message('Ordinary.', `notreporter-${randomUUID()}`),
+  );
+  const stranger = await post(`/v1/chat/messages/${sent.body.message.id}/report`, 'stranger', {
+    reason: 'Nosy',
+  });
+  assert.equal(stranger.status, 404, JSON.stringify(stranger.body));
+
+  // The principal can see the thread, and was still never in it.
+  const reviewer = await post(`/v1/chat/messages/${sent.body.message.id}/report`, 'principal', {
+    reason: 'Filing as a participant',
+  });
+  assert.equal(reviewer.status, 403, JSON.stringify(reviewer.body));
 });

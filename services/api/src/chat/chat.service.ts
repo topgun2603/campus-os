@@ -10,7 +10,7 @@ import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import type { Level } from '../authz/permission.service';
-import { rethrowChatError } from './chat.constraints';
+import { rethrowChatError, SAFEGUARDING_REFUSALS } from './chat.constraints';
 import { holdExpression, quietHours } from './quiet-hours';
 import type {
   ChatChannelDetail,
@@ -22,6 +22,9 @@ import type {
   ChatMemberSummary,
   ChatMessageRecord,
   ChatReadResult,
+  ChatReportList,
+  ChatReportRecord,
+  ChatReportResult,
   ChatRosterResult,
   ChatSendResult,
   ChatWithdrawnList,
@@ -51,6 +54,10 @@ import type {
  *   a message is never edited or un-withdrawn       a BEFORE UPDATE trigger
  *   a replayed send is one row                      a unique constraint
  *   another school is invisible                     row level security
+ *   a seat is who it says (staff, pupil, guardian)  an AFTER trigger (0044)
+ *   a child's one-to-one is with linked people only the same trigger, and again
+ *                                                   on every message
+ *   only somebody who was there reports             a trigger on chat_message_report
  *
  * This service attempts the write and translates the refusal
  * (`chat.constraints.ts`). That is a deliberate inversion of the usual shape -
@@ -146,6 +153,17 @@ interface MemberRow {
   on_behalf_of_student_id: string | null;
   joined_at: Date;
   left_at: Date | null;
+}
+
+interface ReportRow {
+  id: string;
+  message_id: string;
+  channel_id: string;
+  author_user_id: string;
+  reporter_user_id: string;
+  reporter_label: string | null;
+  reason: string;
+  created_at: Date;
 }
 
 /** What this person may do in chat, asked once per request. */
@@ -400,6 +418,10 @@ export class ChatService {
         return { ...detail, members: roster };
       });
     } catch (error) {
+      await this.recordRefusal(undefined, error, {
+        add: members,
+        ...(body.moderatorUserId ? { moderator: body.moderatorUserId } : {}),
+      });
       rethrowChatError(error);
     }
   }
@@ -417,9 +439,8 @@ export class ChatService {
    * It is also the reason this item ships no flag table. "Requesting a
    * moderator" has a state already - the channel's own - and a second table
    * duplicating it would be two answers to "is anybody accountable for this
-   * group yet". Flagging a *message* for review is a different thing - it has
-   * state of its own, needs a table, and therefore a migration, which is not
-   * this item's to write. Withdrawal is the moderation this item ships.
+   * group yet". Flagging a *message* is a different thing with a table of its
+   * own - see `report()`.
    */
   async request(
     tenantId: string,
@@ -527,6 +548,7 @@ export class ChatService {
         return { ...detail, members: await this.roster(client, tenantId, channel.id) };
       });
     } catch (error) {
+      await this.recordRefusal(channelId, error, { moderator: body.userId });
       rethrowChatError(error);
     }
   }
@@ -632,7 +654,7 @@ export class ChatService {
       // would have carried it has just rolled back. Somebody trying to walk out
       // of a channel full of children is exactly the attempt a school should be
       // able to find afterwards.
-      await this.recordRefusal(channelId, error, remove);
+      await this.recordRefusal(channelId, error, { add, remove });
       rethrowChatError(error);
     }
   }
@@ -1047,6 +1069,149 @@ export class ChatService {
   }
 
   /**
+   * Somebody in a conversation saying a message in it was wrong.
+   *
+   * The reporter has to be able to see the conversation - a stranger is told
+   * it does not exist, as everywhere else in this module - and the database
+   * refuses anybody who was never in it (`chat_message_report_reporter_was_there`),
+   * which is what stops a reviewer at A filing reports as though they were a
+   * participant. One per person per message; a second is answered with the
+   * first, the way a replayed send is.
+   *
+   * Audited, with the reporter's words in the field kept for a judgement and
+   * never the message itself.
+   */
+  async report(
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    reason: string,
+  ): Promise<ChatReportResult> {
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const found = await client.query<{ channel_id: string; author_user_id: string }>(
+          `SELECT m.channel_id, m.author_user_id FROM chat_message m
+            WHERE m.tenant_id = $1 AND m.id = $2`,
+          [tenantId, messageId],
+        );
+        const target = found.rows[0];
+        if (!target) throw new NotFoundException('No such message.');
+
+        const { channel } = await this.visible(client, tenantId, userId, target.channel_id, standing);
+
+        const columns = `r.id, r.message_id, r.reporter_user_id, r.reason, r.created_at`;
+        const { rows } = await client.query<
+          Pick<ReportRow, 'id' | 'message_id' | 'reporter_user_id' | 'reason' | 'created_at'> & {
+            replayed: boolean;
+          }
+        >(
+          `WITH made AS (
+             INSERT INTO chat_message_report (tenant_id, message_id, reporter_user_id, reason)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (tenant_id, message_id, reporter_user_id) DO NOTHING
+             RETURNING id, message_id, reporter_user_id, reason, created_at
+           )
+           SELECT false AS replayed, r.* FROM made r
+           UNION ALL
+           SELECT true AS replayed, ${columns}
+             FROM chat_message_report r
+            WHERE r.tenant_id = $1 AND r.message_id = $2 AND r.reporter_user_id = $3
+              AND NOT EXISTS (SELECT 1 FROM made)`,
+          [tenantId, messageId, userId, reason],
+        );
+        const row = rows[0]!;
+
+        // A second report is recorded too, as what it is: the same concern
+        // raised again, which a reviewer may want to see, and not a new one.
+        audit({
+          action: row.replayed ? 'chat_message.report_repeated' : 'chat_message.reported',
+          entityType: 'chat_message',
+          entityId: messageId,
+          branchId: channel.branch_id,
+          summary: row.replayed
+            ? `The same person reported a message in "${channel.name}" again; one report, as before`
+            : `A message in "${channel.name}" was reported by somebody in the conversation`,
+          reason,
+          after: {
+            reportId: row.id,
+            channelId: channel.id,
+            authorUserId: target.author_user_id,
+          },
+        });
+
+        const label = await client.query<{ full_name: string }>(
+          'SELECT full_name FROM app_user WHERE tenant_id = $1 AND id = $2',
+          [tenantId, userId],
+        );
+
+        return {
+          report: this.reportRecord({
+            ...row,
+            channel_id: channel.id,
+            author_user_id: target.author_user_id,
+            reporter_label: label.rows[0]?.full_name ?? null,
+          }),
+          replayed: row.replayed,
+        };
+      });
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * The reports on a conversation, for a safeguarding review.
+   *
+   * A, not W. A moderator at W is very often the adult a report is about, and a
+   * list that showed the teacher which child had reported them would be the
+   * most dangerous screen in the product. The principal and the HOD read it,
+   * within their campuses.
+   */
+  async reports(tenantId: string, userId: string, channelId: string): Promise<ChatReportList> {
+    const standing = await this.standing(tenantId, userId);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows: found } = await client.query<{ branch_id: string }>(
+        'SELECT branch_id FROM chat_channel WHERE tenant_id = $1 AND id = $2',
+        [tenantId, channelId],
+      );
+      const channel = found[0];
+      if (!channel || !standing.mayReadAnyThread || !(await this.inReach(tenantId, userId, channel.branch_id))) {
+        throw new NotFoundException('No such channel.');
+      }
+
+      const { rows } = await client.query<ReportRow>(
+        `SELECT r.id, r.message_id, r.reporter_user_id, r.reason, r.created_at,
+                m.channel_id, m.author_user_id, u.full_name AS reporter_label
+           FROM chat_message_report r
+           JOIN chat_message m ON m.tenant_id = r.tenant_id AND m.id = r.message_id
+           LEFT JOIN app_user u ON u.tenant_id = r.tenant_id AND u.id = r.reporter_user_id
+          WHERE r.tenant_id = $1 AND m.channel_id = $2
+          ORDER BY r.created_at DESC, r.id DESC
+          LIMIT 200`,
+        [tenantId, channelId],
+      );
+
+      return { channelId, items: rows.map((row) => this.reportRecord(row)) };
+    });
+  }
+
+  private reportRecord(row: ReportRow): ChatReportRecord {
+    return {
+      id: row.id,
+      messageId: row.message_id,
+      channelId: row.channel_id,
+      messageAuthorUserId: row.author_user_id,
+      reporterUserId: row.reporter_user_id,
+      reporterLabel: row.reporter_label,
+      reason: row.reason,
+      createdAt: row.created_at.toISOString(),
+    };
+  }
+
+  /**
    * How far this person has read.
    *
    * A mutation, so it is recorded like every other one - and the record is
@@ -1165,20 +1330,14 @@ export class ChatService {
   }
 
   /**
-   * Seats written in one statement, with the guardian claim checked in it.
+   * Seats written in one statement.
    *
-   * `party_kind` is a declaration the API makes and the database cannot verify -
-   * there is no row anywhere in this schema joining a pupil to a login, so
-   * "this account is a child" is unprovable and the migration says so. One of
-   * the three *is* provable: a guardian seat names the child it is about, and
-   * `student_guardian` knows whose guardian somebody is. So that one is checked,
-   * in the WHERE clause of the insert rather than before it, and a seat claiming
-   * a child who is not theirs is simply not written.
-   *
-   * 'staff' and 'student' remain declarations. A pupil declared as staff would
-   * satisfy the "a child is never alone" trigger falsely, and nothing here can
-   * tell. That is a gap in the schema, not in this method, and closing it is a
-   * change to the student table.
+   * Every claim on them is the database's to check (0044): a staff seat is on
+   * the staff register, a pupil seat is that pupil's own login, a guardian seat
+   * is linked to that child, and a one-to-one with a child in it holds only
+   * people linked to that child. A seat that is not what it says is refused by
+   * a trigger, by name, and translated in `chat.constraints.ts` - so a later
+   * code path that writes seats some other way is held to the same rules.
    */
   private async addSeats(
     client: PoolClient,
@@ -1206,13 +1365,6 @@ export class ChatService {
        SELECT $1, $2, $3, i.user_id, i.party_kind, i.member_role, i.on_behalf_of_student_id
          FROM unnest($4::uuid[], $5::text[], $6::text[], $7::uuid[])
               AS i(user_id, party_kind, member_role, on_behalf_of_student_id)
-        WHERE i.party_kind <> 'guardian'
-           OR EXISTS (
-                SELECT 1 FROM student_guardian g
-                 WHERE g.tenant_id = $1
-                   AND g.student_id = i.on_behalf_of_student_id
-                   AND g.user_id = i.user_id
-              )
        ON CONFLICT (channel_id, user_id) DO UPDATE
           SET member_role = excluded.member_role,
               party_kind = excluded.party_kind,
@@ -1229,15 +1381,6 @@ export class ChatService {
         members.map((m) => m.onBehalfOfStudentId ?? null),
       ],
     );
-
-    if (rows.length < members.length) {
-      const written = new Set(rows.map((row) => row.user_id));
-      const refused = members.filter((m) => !written.has(m.userId)).map((m) => m.userId);
-      throw new ForbiddenException(
-        `Refused ${refused.length} seat${refused.length === 1 ? '' : 's'}: ${refused.join(', ')}. ` +
-          'A guardian seat has to belong to one of that child’s guardians. Nothing was written.',
-      );
-    }
 
     return rows.map((row) => row.user_id);
   }
@@ -1335,13 +1478,22 @@ export class ChatService {
     return [...members, { userId: moderatorUserId, partyKind: 'staff', memberRole: 'moderator' }];
   }
 
+  /**
+   * A safeguarding refusal, on the record although nothing was written.
+   *
+   * In a transaction of its own, because the one that would have carried it
+   * has just rolled back. Somebody trying to walk out of a channel full of
+   * children, or to put an adult who is not linked to a child into that
+   * child's one-to-one, is exactly the attempt a school should be able to find
+   * afterwards. `channelId` is absent when the channel itself was refused.
+   */
   private async recordRefusal(
-    channelId: string,
+    channelId: string | undefined,
     error: unknown,
-    remove: readonly string[],
+    attempted: { add?: readonly ChatMemberInput[]; remove?: readonly string[]; moderator?: string },
   ): Promise<void> {
-    const constraint = (error as { constraint?: string }).constraint;
-    if (constraint !== 'chat_channel_needs_an_adult') return;
+    const constraint = (error as { constraint?: string } | null)?.constraint;
+    if (!constraint || !SAFEGUARDING_REFUSALS.has(constraint)) return;
 
     // mutate(), not mutateAsTenant(): the request's own context is still in
     // scope, so the refusal is recorded against the person who attempted it
@@ -1352,9 +1504,21 @@ export class ChatService {
         entityType: 'chat_channel',
         entityId: channelId,
         summary:
-          'A roster change was refused: it would have left parents or pupils in this ' +
-          'channel with nobody from the school. Nothing was changed.',
-        after: { attemptedToRemove: [...remove] },
+          constraint === 'chat_channel_needs_an_adult'
+            ? 'A roster change was refused: it would have left parents or pupils in this ' +
+              'channel with nobody from the school. Nothing was changed.'
+            : 'A seat was refused: the person was not who it claimed, or not linked to the ' +
+              'child in this conversation. Nothing was changed.',
+        reason: constraint,
+        after: {
+          attemptedToAdd: (attempted.add ?? []).map((m) => ({
+            userId: m.userId,
+            partyKind: m.partyKind,
+            onBehalfOfStudentId: m.onBehalfOfStudentId ?? null,
+          })),
+          attemptedToRemove: [...(attempted.remove ?? [])],
+          attemptedModerator: attempted.moderator ?? null,
+        },
       });
       return Promise.resolve();
     });

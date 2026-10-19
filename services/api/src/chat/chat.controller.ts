@@ -32,6 +32,8 @@ import {
   ChatFeedQuery,
   ChatMessageRecord,
   ChatReadResult,
+  ChatReportList,
+  ChatReportResult,
   ChatRosterResult,
   ChatSendResult,
   ChatWithdrawnList,
@@ -39,6 +41,7 @@ import {
   MarkChatRead,
   NameChatModerator,
   PostChatMessage,
+  ReportChatMessage,
   RequestChatChannel,
   UpdateChatRoster,
   WithdrawChatMessage,
@@ -433,6 +436,55 @@ export class ChatController {
   ): Promise<ChatMessageRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.chat.withdraw(tenantId, userId, id, body.reason);
+  }
+
+  @Post('messages/:id/report')
+  /*
+   * R, like posting: reporting is what a child does when something is wrong,
+   * and the authority to do it from a particular conversation is having been
+   * in it - which the database checks.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'reportChatMessage',
+    summary: 'Say that a message was wrong',
+    description:
+      'Filed by somebody who was in the conversation, kept as a row that is never edited or ' +
+      'removed, and audited. One per person per message; a second answers with the first. ' +
+      'The reports are read by a safeguarding reviewer at A - not by the channel’s ' +
+      'moderator, who may be the person reported.',
+  })
+  @ApiOkResponse({ type: ChatReportResult })
+  @ApiNotFoundResponse({ description: 'No such message, or not one this person can see.' })
+  @ApiForbiddenResponse({ description: 'Never in the conversation the message is in.' })
+  report(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReportChatMessage,
+    @Req() request: Request,
+  ): Promise<ChatReportResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.report(tenantId, userId, id, body.reason);
+  }
+
+  @Get('channels/:id/reports')
+  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listChatReports',
+    summary: 'The reports filed on messages in a conversation',
+    description:
+      'For a safeguarding review, and therefore at A within the reviewer’s campuses. A ' +
+      'moderator at W does not see it: the adult a report is about is very often the one ' +
+      'moderating the channel.',
+  })
+  @ApiOkResponse({ type: ChatReportList })
+  reports(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatReportList> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.reports(tenantId, userId, id);
   }
 
   /** The two things every handler needs, refused in one place rather than twelve. */

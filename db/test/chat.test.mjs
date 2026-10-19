@@ -118,6 +118,25 @@ async function school() {
     users[who] = u.rows[0].id;
   }
 
+  // 0044: every seat proves what it claims. The teacher and the head are on the
+  // staff register, the teacher is 9-B's class teacher, each pupil login is that
+  // child's own, and the parent is the first child's guardian.
+  for (const [who, no] of [['teacher', 'T1'], ['head', 'H1']]) {
+    await db.query(
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, user_id, joined_on)
+       VALUES ($1, $2, $3, $4, $5, '2024-06-01')`,
+      [tenant, branch, `${no}-${stamp}`, who, users[who]],
+    );
+  }
+  await db.query('UPDATE section SET class_teacher_id = $2 WHERE id = $1', [section, users.teacher]);
+  await db.query('UPDATE student SET user_id = $2 WHERE id = $1', [student.rows[0].id, users.pupil]);
+  await db.query('UPDATE student SET user_id = $2 WHERE id = $1', [second.rows[0].id, users.pupil2]);
+  await db.query(
+    `INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship)
+     VALUES ($1, $2, $3, 'Mother')`,
+    [tenant, student.rows[0].id, users.parent],
+  );
+
   return {
     tenant,
     branch,
@@ -786,6 +805,10 @@ test('a user who has written a message cannot be deleted out of the record', asy
     ch,
     ctx.head,
   ]);
+  // And off the staff register, which 0044 needed them on to take the seat.
+  // staff_user_fk's SET NULL would otherwise refuse the delete first, for a
+  // reason that has nothing to do with chat.
+  await db.query('DELETE FROM staff WHERE tenant_id = $1 AND user_id = $2', [ctx.tenant, ctx.head]);
 
   await rejects(
     'DELETE FROM app_user WHERE id = $1',
@@ -1424,7 +1447,11 @@ test('every chat table forces row level security and has a policy', async () => 
         AND c.relname LIKE 'chat_%'
       ORDER BY c.relname`,
   );
-  assert.equal(rows.length, 3, 'expected chat_channel, chat_channel_member and chat_message');
+  assert.equal(
+    rows.length,
+    4,
+    'expected chat_channel, chat_channel_member, chat_message and chat_message_report',
+  );
   for (const row of rows) {
     assert.ok(row.relrowsecurity, `${row.relname} does not enable row level security`);
     assert.ok(row.relforcerowsecurity, `${row.relname} does not force row level security`);

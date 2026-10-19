@@ -1697,6 +1697,88 @@
         ],
         "type": "object"
       },
+      "ChatReportList": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "items": {
+            "description": "Reports on messages in this conversation, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/ChatReportRecord"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channelId",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ChatReportRecord": {
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messageAuthorUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "messageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reporterLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reporterUserId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "messageId",
+          "channelId",
+          "messageAuthorUserId",
+          "reporterUserId",
+          "reporterLabel",
+          "reason",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "ChatReportResult": {
+        "properties": {
+          "replayed": {
+            "description": "True when this person had already reported this message. One report per person per message: a second tap is the same concern, and the answer is the first report.",
+            "type": "boolean"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ChatReportRecord"
+          }
+        },
+        "required": [
+          "report",
+          "replayed"
+        ],
+        "type": "object"
+      },
       "ChatRosterResult": {
         "properties": {
           "added": {
@@ -6982,6 +7064,21 @@
         ],
         "type": "object"
       },
+      "ReportChatMessage": {
+        "properties": {
+          "reason": {
+            "description": "What was wrong, in the reporter’s own words. Required: a report the school cannot read the reason for is a report nobody can act on.",
+            "example": "He asked me to message him on WhatsApp instead",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RequestChatChannel": {
         "properties": {
           "branchId": {
@@ -11498,6 +11595,43 @@
         ]
       }
     },
+    "/v1/chat/channels/{id}/reports": {
+      "get": {
+        "description": "For a safeguarding review, and therefore at A within the reviewer’s campuses. A moderator at W does not see it: the adult a report is about is very often the one moderating the channel.",
+        "operationId": "listChatReports",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReportList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The reports filed on messages in a conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/v1/chat/channels/{id}/withdrawn": {
       "get": {
         "description": "The moderation review list, and the reason a withdrawal keeps its body: a school answering a complaint six months later cannot be told the message is gone. A role whose mask hides a withdrawn body still sees the tombstones, the reasons and who acted - most of what a review needs - and not the text.",
@@ -11530,6 +11664,59 @@
           }
         ],
         "summary": "What has been taken back in this conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/chat/messages/{id}/report": {
+      "post": {
+        "description": "Filed by somebody who was in the conversation, kept as a row that is never edited or removed, and audited. One per person per message; a second answers with the first. The reports are read by a safeguarding reviewer at A - not by the channel’s moderator, who may be the person reported.",
+        "operationId": "reportChatMessage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportChatMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReportResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Never in the conversation the message is in."
+          },
+          "404": {
+            "description": "No such message, or not one this person can see."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Say that a message was wrong",
         "tags": [
           "chat"
         ]

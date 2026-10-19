@@ -497,6 +497,54 @@ export class ChatWithdrawnList {
   withheldFields!: string[];
 }
 
+// ------------------------------------------------------------------- reports
+
+export class ReportChatMessage {
+  @ApiProperty({
+    example: 'He asked me to message him on WhatsApp instead',
+    description:
+      'What was wrong, in the reporter’s own words. Required: a report the school cannot ' +
+      'read the reason for is a report nobody can act on.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class ChatReportRecord {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) messageId!: string;
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+  @ApiProperty({ format: 'uuid' }) messageAuthorUserId!: string;
+  @ApiProperty({ format: 'uuid' }) reporterUserId!: string;
+  @ApiProperty({ type: String, nullable: true }) reporterLabel!: string | null;
+  @ApiProperty() reason!: string;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+export class ChatReportResult {
+  @ApiProperty({ type: ChatReportRecord })
+  report!: ChatReportRecord;
+
+  @ApiProperty({
+    description:
+      'True when this person had already reported this message. One report per person per ' +
+      'message: a second tap is the same concern, and the answer is the first report.',
+  })
+  replayed!: boolean;
+}
+
+export class ChatReportList {
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+
+  @ApiProperty({
+    type: [ChatReportRecord],
+    description: 'Reports on messages in this conversation, newest first.',
+  })
+  items!: ChatReportRecord[];
+}
+
 export class ChatReadResult {
   @ApiProperty({ format: 'uuid' }) channelId!: string;
   @ApiProperty({ format: 'uuid' }) lastReadMessageId!: string;
