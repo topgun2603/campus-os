@@ -1,0 +1,495 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+const QUESTION_TYPES = ['mcq', 'short', 'long', 'case'] as const;
+const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
+
+// ----------------------------------------------------------------- exams
+
+export class ExamQuery {
+  @ApiPropertyOptional({ format: 'uuid', description: 'One class’s exams.' })
+  @IsOptional()
+  @IsUUID()
+  classId?: string;
+}
+
+export class CreateExam {
+  @ApiProperty({ format: 'uuid', description: 'The class sitting it. Its campus and year are the exam’s.' })
+  @IsUUID()
+  classId!: string;
+
+  @ApiProperty({ example: 'Term 2' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ example: 'Term 2', description: 'Absent for a unit test that belongs to no term.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  termLabel?: string;
+
+  @ApiProperty({ example: '2026-09-18' })
+  @IsDateString({ strict: true })
+  startsOn!: string;
+
+  @ApiProperty({ example: '2026-09-26' })
+  @IsDateString({ strict: true })
+  endsOn!: string;
+}
+
+export class ExamSummary {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) classId!: string;
+  @ApiProperty({ example: 'Grade 9' }) className!: string;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty({ example: '2026-27' }) academicYear!: string;
+  @ApiProperty({ type: String, nullable: true }) termLabel!: string | null;
+  @ApiProperty({ example: 'Term 2' }) name!: string;
+  @ApiProperty({ example: '2026-09-18' }) startsOn!: string;
+  @ApiProperty({ example: '2026-09-26' }) endsOn!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'When marks for this exam were first published, and by whom (below).',
+  })
+  marksPostedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) marksPostedBy!: string | null;
+}
+
+export class PaperSummary {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) examId!: string;
+  @ApiProperty({ format: 'uuid' }) subjectId!: string;
+  @ApiProperty({ example: 'Mathematics' }) subjectName!: string;
+  @ApiProperty({ example: 'A' }) setLabel!: string;
+  @ApiProperty({ example: 1 }) version!: number;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) supersedesId!: string | null;
+  @ApiProperty({ enum: ['draft', 'in_review', 'signed_off', 'withdrawn'] }) status!: string;
+  @ApiProperty({ example: 80 }) totalMarks!: number;
+  @ApiProperty({ example: 180 }) durationMinutes!: number;
+  @ApiProperty({ type: String, nullable: true }) signedOffBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) signedOffAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-09-18' }) sealedUntil!: string | null;
+  @ApiProperty({
+    enum: ['entering', 'submitted', 'signed_off', 'published'],
+    nullable: true,
+    type: String,
+    description: 'Where its marks are. Null until the first mark is entered.',
+  })
+  marksStatus!: string | null;
+}
+
+export class ExamDetail extends ExamSummary {
+  @ApiProperty({ type: [PaperSummary] }) papers!: PaperSummary[];
+}
+
+// ---------------------------------------------------------------- papers
+
+export class CreatePaper {
+  @ApiProperty({ format: 'uuid', description: 'A subject on the exam’s campus.' })
+  @IsUUID()
+  subjectId!: string;
+
+  @ApiPropertyOptional({
+    example: 'A',
+    description:
+      'Sets A/B/C share a blueprint. A new paper for a subject and set that already has ' +
+      'one is the next version of it, superseding the latest.',
+  })
+  @IsOptional()
+  @Matches(/^[A-Z]$/)
+  setLabel?: string;
+
+  @ApiProperty({ example: 80 })
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  totalMarks!: number;
+
+  @ApiProperty({ example: 180 })
+  @IsInt()
+  @Min(1)
+  @Max(600)
+  durationMinutes!: number;
+
+  @ApiPropertyOptional({ example: 30 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  easyPct?: number;
+
+  @ApiPropertyOptional({ example: 50 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  mediumPct?: number;
+
+  @ApiPropertyOptional({ example: 20 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  hardPct?: number;
+
+  @ApiPropertyOptional({
+    example: { Quadratics: 60, Statistics: 40 },
+    description: 'Chapter weightage in percent. Empty, or summing to 100.',
+  })
+  @IsOptional()
+  @IsObject()
+  chapterWeightage?: Record<string, number>;
+
+  @ApiPropertyOptional({ enum: QUESTION_TYPES, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsIn(QUESTION_TYPES, { each: true })
+  questionTypes?: string[];
+}
+
+/**
+ * A question put on a paper by a person: drawn from the bank, or typed.
+ *
+ * There is no `origin` here and no way to say 'ai_drafted'. A model's draft
+ * reaches a paper through ai_proposal and its confirm route (S4-AI-04), never
+ * through this body.
+ */
+export class AddPaperItem {
+  @ApiPropertyOptional({ format: 'uuid', description: 'A bank item. Either this, or a prompt.' })
+  @IsOptional()
+  @IsUUID()
+  bankItemId?: string;
+
+  @ApiPropertyOptional({ description: 'The question as printed, when it is not a bank item.' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  prompt?: string;
+
+  @ApiPropertyOptional({ description: 'MCQ choices.', type: 'array', items: { type: 'object' } })
+  @IsOptional()
+  @IsArray()
+  options?: unknown[];
+
+  @ApiPropertyOptional({ description: 'Required with a prompt.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  answerKey?: string;
+
+  @ApiPropertyOptional({ example: 4, description: 'Defaults to the bank item’s marks.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  marks?: number;
+}
+
+export class PaperItemView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ example: 1 }) ordinal!: number;
+  @ApiProperty({ enum: ['bank', 'teacher_written', 'ai_drafted'] }) origin!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) bankItemId!: string | null;
+  @ApiProperty({ description: 'The bank item’s prompt, or this paper’s own.' }) prompt!: string;
+  @ApiProperty({ type: String, nullable: true }) answerKey!: string | null;
+  @ApiProperty({ example: 4 }) marks!: number;
+  @ApiProperty() locked!: boolean;
+  @ApiProperty({ type: String, nullable: true }) confirmedBy!: string | null;
+}
+
+export class PaperDetail extends PaperSummary {
+  @ApiProperty({ example: 30 }) easyPct!: number;
+  @ApiProperty({ example: 50 }) mediumPct!: number;
+  @ApiProperty({ example: 20 }) hardPct!: number;
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' } })
+  chapterWeightage!: Record<string, number>;
+  @ApiProperty({ enum: QUESTION_TYPES, isArray: true }) questionTypes!: string[];
+  @ApiProperty({ description: 'What the questions add up to. Must equal totalMarks at sign-off.' })
+  itemMarks!: number;
+  @ApiProperty({ type: [PaperItemView] }) items!: PaperItemView[];
+}
+
+export class SignOffPaper {
+  @ApiProperty({
+    example: '2026-09-18',
+    description: 'The exam date. The paper is sealed until then; no edits without a new version.',
+  })
+  @IsDateString({ strict: true })
+  sealedUntil!: string;
+}
+
+/** A judgement somebody makes about another person's work says why. */
+export class Reason {
+  @ApiProperty({ example: 'Q14 and Q15 test the same skill.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  reason!: string;
+}
+
+// ---------------------------------------------------------- question bank
+
+export class BankQuery {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @ApiPropertyOptional({ example: 'Quadratics' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  chapter?: string;
+
+  @ApiPropertyOptional({ enum: DIFFICULTIES })
+  @IsOptional()
+  @IsIn(DIFFICULTIES)
+  difficulty?: string;
+
+  @ApiPropertyOptional({ enum: ['draft', 'approved', 'retired'] })
+  @IsOptional()
+  @IsIn(['draft', 'approved', 'retired'])
+  reviewState?: string;
+}
+
+/**
+ * A bank item a person wrote or imported.
+ *
+ * As on a paper, `origin` cannot say 'ai_drafted': there is no route from a
+ * model into the bank but ai_proposal's.
+ */
+export class CreateBankItem {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  subjectId!: string;
+
+  @ApiPropertyOptional({
+    description: 'True to share it with every campus. Otherwise it is the subject’s campus’s.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  schoolWide?: boolean;
+
+  @ApiProperty({ example: 'Quadratics' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  chapter!: string;
+
+  @ApiPropertyOptional({ example: 'Discriminant' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  topic?: string;
+
+  @ApiProperty({ enum: QUESTION_TYPES })
+  @IsIn(QUESTION_TYPES)
+  questionType!: string;
+
+  @ApiProperty({ enum: DIFFICULTIES })
+  @IsIn(DIFFICULTIES)
+  difficulty!: string;
+
+  @ApiPropertyOptional({ example: 3, minimum: 1, maximum: 6 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(6)
+  bloomLevel?: number;
+
+  @ApiProperty({ example: 4 })
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  marks!: number;
+
+  @ApiPropertyOptional({ example: 'en' })
+  @IsOptional()
+  @Matches(/^[a-z]{2}$/)
+  medium?: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  prompt!: string;
+
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  @IsOptional()
+  @IsArray()
+  options?: unknown[];
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  answerKey!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  solution?: string;
+
+  @ApiPropertyOptional({ enum: ['school_authored', 'imported'] })
+  @IsOptional()
+  @IsIn(['school_authored', 'imported'])
+  origin?: string;
+}
+
+export class BankItemView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) subjectId!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) branchId!: string | null;
+  @ApiProperty() chapter!: string;
+  @ApiProperty({ type: String, nullable: true }) topic!: string | null;
+  @ApiProperty({ enum: QUESTION_TYPES }) questionType!: string;
+  @ApiProperty({ enum: DIFFICULTIES }) difficulty!: string;
+  @ApiProperty({ type: Number, nullable: true }) bloomLevel!: number | null;
+  @ApiProperty() marks!: number;
+  @ApiProperty() medium!: string;
+  @ApiProperty() prompt!: string;
+  @ApiProperty({ type: 'array', items: { type: 'object' }, nullable: true }) options!: unknown[] | null;
+  @ApiProperty() answerKey!: string;
+  @ApiProperty({ enum: ['school_authored', 'imported', 'ai_drafted'] }) origin!: string;
+  @ApiProperty({ enum: ['draft', 'approved', 'retired'] }) reviewState!: string;
+  @ApiProperty({ type: String, nullable: true }) approvedBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) retiredReason!: string | null;
+}
+
+// ----------------------------------------------------------------- marks
+
+export class MarkEntry {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  studentId!: string;
+
+  @ApiPropertyOptional({
+    example: 62.5,
+    description: 'Out of the paper’s total marks. Omit, with absent true, for a child who did not sit it.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  marks?: number;
+
+  @ApiPropertyOptional({ description: 'The child did not sit the paper. A mark and absent are exclusive.' })
+  @IsOptional()
+  @IsBoolean()
+  absent?: boolean;
+
+  @ApiPropertyOptional({ example: 'Re-evaluated on appeal' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  remark?: string;
+}
+
+/**
+ * A batch of marks for one paper, written all-or-nothing.
+ *
+ * Every child in it is asked about: in the exam's class, and reached by the
+ * caller for this subject. One child out of reach refuses the whole batch and
+ * writes nothing, so a sheet is never half-saved by a refusal.
+ */
+export class EnterMarks {
+  @ApiProperty({ type: [MarkEntry] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => MarkEntry)
+  entries!: MarkEntry[];
+}
+
+export class SignOffMarks {
+  @ApiPropertyOptional({ example: 'Moderated against set B.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  note?: string;
+}
+
+export class MarkRow {
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty() studentName!: string;
+  @ApiProperty() admissionNo!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) sectionId!: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Null when absent or not yet entered.' })
+  marks!: number | null;
+  @ApiProperty() absent!: boolean;
+  @ApiProperty({ description: 'Whether a mark or an absence has been recorded.' }) entered!: boolean;
+  @ApiProperty({ type: String, nullable: true }) remark!: string | null;
+  @ApiProperty({ type: String, nullable: true }) enteredBy!: string | null;
+  @ApiProperty({ description: 'Whether the caller may write this child’s mark on this paper.' })
+  writable!: boolean;
+}
+
+export class MarkSheet {
+  @ApiProperty({ format: 'uuid' }) paperId!: string;
+  @ApiProperty({ example: 80 }) totalMarks!: number;
+  @ApiProperty({ enum: ['entering', 'submitted', 'signed_off', 'published'] }) status!: string;
+  @ApiProperty({ description: 'Whether marks can be written now: the sheet is being entered.' })
+  open!: boolean;
+  @ApiProperty({ type: String, nullable: true }) submittedBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) signedOffBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) signedOffAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) publishedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) reopenedBy!: string | null;
+  @ApiProperty({ type: String, nullable: true }) reopenReason!: string | null;
+  @ApiProperty() reopenCount!: number;
+  @ApiProperty({ type: [MarkRow] }) rows!: MarkRow[];
+}
+
+export class ResultQuery {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  studentId!: string;
+}
+
+export class ExamResult {
+  @ApiProperty({ format: 'uuid' }) examId!: string;
+  @ApiProperty({ example: 'Term 2' }) examName!: string;
+  @ApiProperty({ example: '2026-27' }) academicYear!: string;
+  @ApiProperty({ format: 'uuid' }) subjectId!: string;
+  @ApiProperty({ example: 'Mathematics' }) subjectName!: string;
+  @ApiProperty({ type: Number, nullable: true }) marks!: number | null;
+  @ApiProperty() absent!: boolean;
+  @ApiProperty({ example: 80 }) totalMarks!: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 78.13,
+    description:
+      'Marks over total, to two places. There is no grade: the school’s grading scale is ' +
+      'not in the schema yet (S3-API-06).',
+  })
+  percentage!: number | null;
+  @ApiProperty({ type: String, nullable: true }) remark!: string | null;
+  @ApiProperty({ description: 'Who signed these marks off.' }) signedOffBy!: string;
+  @ApiProperty() publishedAt!: string;
+}
