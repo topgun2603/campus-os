@@ -199,8 +199,8 @@ Weeks 9-15 - 37 items, 133 engineer-days
 | ID | Area | Days | Item | Depends on |
 | --- | --- | --- | --- | --- |
 | `S3-MOB-01` | MOB | 4 | Flutter scaffold: three flavors, ThemeExtension generated from packages/tokens | S1-WEB-02, DEC-03 |
-| `S3-MOB-02` | MOB | 5 | Drift schema and the sync client: pull, apply, resume from a cursor | S3-MOB-01 |
-| `S3-MOB-03` | MOB | 8 | The change feed: rows changed since a cursor, through RLS and the reach guard | S3-MOB-02, S1-DAT-03 |
+| `S3-MOB-02` | MOB | 5 | Drift schema and the sync client: pull, apply, resume from a cursor | S3-MOB-01, S3-MOB-03 |
+| `S3-MOB-03` | MOB | 8 | The change feed: rows changed since a cursor, through RLS and the reach guard | S1-DAT-03, S1-API-25 |
 | `S3-MOB-04` | MOB | 5 | Offline outbox: idempotency keys, client timestamps, conflict rule | S3-MOB-03, S1-API-08 |
 | `S3-MOB-05` | MOB | 3 | Mobile auth: phone OTP flow and multi-child switcher | S3-MOB-01, S1-API-02 |
 | `S3-MOB-06` | MOB | 6 | Parent app: home, bus, fees, learn, messages | S3-MOB-04, S3-MOB-05 |
