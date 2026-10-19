@@ -146,6 +146,19 @@ const call = async (method, path, who, payload) => {
 const post = (p, w, b) => call('POST', p, w, b);
 const get = (p, w) => call('GET', p, w);
 
+/**
+ * The signature with its last hex digit changed - always changed.
+ *
+ * Overwriting the digit with a fixed '0' left it untouched whenever the
+ * real signature already ended in '0'. The signed event carries a random
+ * payment id, so that was one run in sixteen: the "tampered" webhook was
+ * the genuine one, it was accepted and applied the capture, and the next
+ * test found it already applied (S2-API-12). Flipping the lowest bit
+ * changes the digit whatever it was.
+ */
+const tampered = (signature) =>
+  `${signature.slice(0, -1)}${(Number.parseInt(signature.slice(-1), 16) ^ 1).toString(16)}`;
+
 /** A webhook exactly as Razorpay sends one: raw bytes, signed. */
 const webhook = async (event, { secret = WEBHOOK_SECRET, mangle = false } = {}) => {
   const raw = JSON.stringify(event);
@@ -154,7 +167,7 @@ const webhook = async (event, { secret = WEBHOOK_SECRET, mangle = false } = {}) 
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      'x-razorpay-signature': mangle ? `${signature.slice(0, -1)}0` : signature,
+      'x-razorpay-signature': mangle ? tampered(signature) : signature,
     },
     body: raw,
   });
@@ -350,6 +363,37 @@ test('a webhook signed with the wrong secret is refused', async () => {
 test('a tampered signature is refused', async () => {
   const { status } = await webhook(captured(id.order, 250000), { mangle: true });
   assert.equal(status, 401);
+});
+
+test('a tampered signature is refused even when the real one ends in the digit tampering writes', async () => {
+  /*
+   * Not left to chance. The event below is chosen so that its genuine
+   * signature ends in '0' - the one case where overwriting the last digit
+   * with '0' sent the genuine signature, and this webhook was believed.
+   */
+  let event;
+  let signature;
+  for (let n = 0; ; n += 1) {
+    event = captured(id.order, 250000, `pay_tamper${n}`);
+    signature = createHmac('sha256', WEBHOOK_SECRET).update(JSON.stringify(event)).digest('hex');
+    if (signature.endsWith('0')) break;
+  }
+  assert.notEqual(tampered(signature), signature);
+
+  const { status } = await webhook(event, { mangle: true });
+  assert.equal(status, 401);
+  // And refused means nothing moved.
+  assert.equal((await paymentRow(id.payment)).status, 'pending');
+});
+
+test('tampering changes the last digit whatever it was', () => {
+  for (const digit of '0123456789abcdef') {
+    const signature = `${'ab'.repeat(31)}a${digit}`;
+    const changed = tampered(signature);
+    assert.equal(changed.length, signature.length);
+    assert.notEqual(changed, signature, `a signature ending in ${digit} was sent untouched`);
+    assert.match(changed, /^[0-9a-f]+$/);
+  }
 });
 
 test('a signed capture marks the payment and credits the invoice', async () => {
