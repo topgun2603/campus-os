@@ -906,6 +906,31 @@ test('a watermark cannot be set to a message from another conversation', async (
   assert.equal(status, 404);
 });
 
+// --------------------------------------------------------- another campus
+
+test('a class group filed under another campus than its section is refused, and nothing lands', async () => {
+  // 0037: chat_channel_section_on_its_campus. The principal reaches every
+  // campus, so this is the database's refusal and not a reach check.
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, $2, 'Annexe') RETURNING id",
+    [school.tenantId, `ANX-${randomUUID().slice(0, 6).toUpperCase()}`],
+  );
+  const { status, body } = await post('/v1/chat/channels', 'principal', {
+    kind: 'section',
+    branchId: b.rows[0].id,
+    sectionId: school.sectionId,
+    name: '9-B (annexe)',
+  });
+  assert.equal(status, 400, JSON.stringify(body));
+  assert.match(body.message, /another campus/);
+
+  const { rows } = await owner.query(
+    'SELECT count(*)::int AS n FROM chat_channel WHERE tenant_id = $1 AND branch_id = $2',
+    [school.tenantId, b.rows[0].id],
+  );
+  assert.equal(rows[0].n, 0);
+});
+
 // --------------------------------------------------------- another school
 
 test('another school’s conversation does not exist', async () => {

@@ -206,3 +206,29 @@ test('a range header we do not understand becomes the whole object, not an error
   assert.equal(byteRange('frames=1-2', 1000), null);
   assert.equal(byteRange('bytes=', 1000), null);
 });
+
+// ------------------------------------------------------- the signature, as written
+
+test('every single-character change to the signature is refused (S3-API-07)', () => {
+  /*
+   * Unpadded base64url gives a 32-byte HMAC 43 characters, and the last one
+   * carries two bits no byte uses: 'A' and 'B' there decode to the same bytes.
+   * The verifier used to decode both sides before comparing, so a grant whose
+   * last character had been swapped within such a pair was accepted - which
+   * is why the API test that tampers the last character failed about one run
+   * in sixteen.
+   */
+  const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const grant = signPlaybackGrant(claim({ expiresAt: claim().expiresAt + attempt }), SECRET);
+    const dot = grant.lastIndexOf('.');
+    const signature = grant.slice(dot + 1);
+    const last = signature.length - 1;
+    for (const c of ALPHABET) {
+      if (c === signature[last]) continue;
+      const tampered = `${grant.slice(0, dot + 1)}${signature.slice(0, last)}${c}`;
+      const read = readPlaybackGrant(tampered, SECRET);
+      assert.deepEqual(read, { refused: 'signature' }, `last character ${signature[last]} -> ${c} was accepted`);
+    }
+  }
+});

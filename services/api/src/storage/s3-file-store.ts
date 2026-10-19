@@ -1,12 +1,27 @@
+import { Readable } from 'node:stream';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  GetObjectCommandOutput,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
-import { FileStore, StoredObject, tenantOf } from './storage.service';
+import {
+  neverSatisfiable,
+  parseContentRange,
+  rangeHeader,
+  type RangeRequest,
+} from './range';
+import {
+  FileStore,
+  type ObjectStream,
+  type StoredObject,
+  tenantOf,
+  type UnsatisfiableRange,
+} from './storage.service';
 
 /** Where the bucket is when nothing says otherwise. Every byte stays in India. */
 export const DEFAULT_REGION = 'ap-south-1';
@@ -80,20 +95,48 @@ export class S3FileStore extends FileStore {
     return { key, contentType, bytes: body.byteLength };
   }
 
-  async get(key: string): Promise<{ body: Buffer; contentType: string } | null> {
+  open(key: string): Promise<ObjectStream | null>;
+  open(key: string, range: RangeRequest | null): Promise<ObjectStream | UnsatisfiableRange | null>;
+  async open(
+    key: string,
+    request: RangeRequest | null = null,
+  ): Promise<ObjectStream | UnsatisfiableRange | null> {
     // Not shaped like one of ours is a miss, the same answer the disk driver
     // gives for a key that escapes its root - and S3 is never asked.
     if (!tenantOf(key)) return null;
 
+    // S3 serves a backwards range whole rather than refusing it. Refused here
+    // instead, so both drivers give a client the same answer.
+    if (request && neverSatisfiable(request)) return this.unsatisfiable(key);
+
     try {
+      /*
+       * The range goes to S3 as asked, not resolved first.
+       *
+       * Resolving `bytes=-200` or `bytes=500-` needs the object's length, and
+       * asking for it would be a HeadObject before every GetObject of every
+       * seek. S3 resolves the header itself, clamps an end past the object as
+       * we do, and says what it chose in Content-Range.
+       */
       const response = await this.client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          ...(request ? { Range: rangeHeader(request) } : {}),
+        }),
       );
       if (!response.Body) return null;
-      const bytes = await response.Body.transformToByteArray();
+
+      const contentType = response.ContentType ?? 'application/octet-stream';
+      const served = parseContentRange(response.ContentRange);
+      const size = served?.size ?? response.ContentLength ?? 0;
+
       return {
-        body: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
-        contentType: response.ContentType ?? 'application/octet-stream',
+        body: asReadable(response.Body),
+        contentType,
+        size,
+        range: served?.range ?? null,
+        etag: response.ETag ?? `W/"${size.toString(36)}"`,
       };
     } catch (error) {
       // A missing object is a miss, as on disk: a row restored from a backup
@@ -103,9 +146,33 @@ export class S3FileStore extends FileStore {
       // this tell "gone" from "not allowed".
       if (isMissing(error)) return null;
 
+      // 416 from S3: a start past the end. Its error carries no length, and
+      // Content-Range on our 416 must, so this one case asks for it.
+      if (request && isInvalidRange(error)) return this.unsatisfiable(key);
+
       // Anything else - throttling, a network fault, a role without the
       // permission - is not a missing photograph and must not look like one.
       this.logger.error(`Get of ${key} failed: ${describe(error)}`);
+      throw new ServiceUnavailableException('The file store is not answering. Try again.');
+    }
+  }
+
+  /** The object's length and type, and no bytes, for a 416. Null if it is not there. */
+  private async unsatisfiable(key: string): Promise<UnsatisfiableRange | null> {
+    try {
+      const head = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      return {
+        unsatisfiable: true,
+        size: head.ContentLength ?? 0,
+        contentType: head.ContentType ?? 'application/octet-stream',
+      };
+    } catch (error) {
+      // HeadObject has no body to name the error in, so a missing key is
+      // NotFound here rather than NoSuchKey.
+      if (isMissing(error) || (error instanceof S3ServiceException && error.name === 'NotFound')) {
+        return null;
+      }
+      this.logger.error(`Head of ${key} failed: ${describe(error)}`);
       throw new ServiceUnavailableException('The file store is not answering. Try again.');
     }
   }
@@ -128,6 +195,23 @@ export class S3FileStore extends FileStore {
  */
 function isMissing(error: unknown): boolean {
   return error instanceof S3ServiceException && error.name === 'NoSuchKey';
+}
+
+/** S3's 416: the range starts past the end of the object. */
+function isInvalidRange(error: unknown): boolean {
+  return error instanceof S3ServiceException && error.name === 'InvalidRange';
+}
+
+/**
+ * The SDK's body as a Node stream.
+ *
+ * On Node it already is one - an IncomingMessage with the SDK's helpers mixed
+ * in. The web-stream branch is for a runtime where it is not, and is never a
+ * read into memory.
+ */
+function asReadable(body: NonNullable<GetObjectCommandOutput['Body']>): Readable {
+  if (body instanceof Readable) return body;
+  return Readable.fromWeb(body.transformToWebStream() as Parameters<typeof Readable.fromWeb>[0]);
 }
 
 function describe(error: unknown): string {
