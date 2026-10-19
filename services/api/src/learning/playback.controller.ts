@@ -1,9 +1,11 @@
+import { pipeline } from 'node:stream/promises';
 import { Controller, Get, Logger, NotFoundException, Param, Req, Res } from '@nestjs/common';
 import { ApiExcludeEndpoint, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { Public } from '../auth/public.decorator';
+import { parseRange } from '../storage/range';
 import { FileStore } from '../storage/storage.service';
-import { byteRange, playbackSecret, readPlaybackGrant } from './playback-grant';
+import { playbackSecret, readPlaybackGrant } from './playback-grant';
 
 /**
  * Where a signed playback URL is redeemed.
@@ -63,7 +65,15 @@ export class PlaybackController {
       throw new NotFoundException('That link is no longer valid.');
     }
 
-    const object = await this.files.get(read.claim.mediaKey);
+    /*
+     * Only the bytes asked for are read from the store.
+     *
+     * The range goes down to the driver - a Range on GetObject, start and end
+     * on a file stream - and what comes back is a stream of exactly those
+     * bytes. A seek into a 300 MB lesson costs the store one range of it and
+     * this process a few socket buffers, however many students are watching.
+     */
+    const object = await this.files.open(read.claim.mediaKey, parseRange(request.headers.range));
     if (!object) {
       // Signed correctly and the object is gone: the row was restored from a
       // backup taken before the file was written, or a replacement removed it
@@ -72,7 +82,6 @@ export class PlaybackController {
       throw new NotFoundException('That lesson is not available.');
     }
 
-    const size = object.body.byteLength;
     response.setHeader('content-type', object.contentType);
     // What makes seeking work at all: without it a browser will not issue a
     // range request and the player cannot scrub.
@@ -90,34 +99,29 @@ export class PlaybackController {
     // page carrying it somewhere else.
     response.setHeader('referrer-policy', 'no-referrer');
 
-    const range = byteRange(request.headers.range, size);
-
-    if (range === 'unsatisfiable') {
-      response.setHeader('content-range', `bytes */${size}`);
+    if ('unsatisfiable' in object) {
+      response.setHeader('content-range', `bytes */${object.size}`);
       response.status(416).end();
       return;
     }
 
-    if (!range) {
+    const { range, size } = object;
+    if (range) {
+      response.setHeader('content-range', `bytes ${range.start}-${range.end}/${size}`);
+      response.setHeader('content-length', String(range.end - range.start + 1));
+      response.status(206);
+    } else {
       response.setHeader('content-length', String(size));
-      response.status(200).send(object.body);
-      return;
+      response.status(200);
     }
 
-    /*
-     * 206, by slicing a Buffer we already hold.
-     *
-     * This is a correct partial response and it saves no memory, because
-     * FileStore.get returns the whole object - the local store has no range
-     * support and the interface has no method for one. That is the honest state
-     * of this endpoint: a two hundred megabyte lesson is two hundred megabytes
-     * of heap per concurrent viewer, and the fix is a ranged read on the store
-     * once it is S3, where GetObject takes a Range and the body is a stream.
-     * Extending FileStore is outside this item; the shape of the HTTP reply is
-     * right, so nothing above it has to change when the store catches up.
-     */
-    response.setHeader('content-range', `bytes ${range.start}-${range.end}/${size}`);
-    response.setHeader('content-length', String(range.end - range.start + 1));
-    response.status(206).send(object.body.subarray(range.start, range.end + 1));
+    try {
+      await pipeline(object.body, response);
+    } catch (error) {
+      // Almost always the player closing the connection mid-range, which it
+      // does every time somebody seeks. pipeline has already destroyed the
+      // store's stream, so nothing more is read for a socket that is gone.
+      this.logger.debug(`Playback stream ended early: ${(error as Error).message}`);
+    }
   }
 }
