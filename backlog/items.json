@@ -1854,6 +1854,17 @@
       ]
     },
     {
+      "id": "S3-MOB-11",
+      "slice": 3,
+      "area": "MOB",
+      "days": 1,
+      "title": "iOS flavors: an Xcode scheme, bundle id and display name per app",
+      "deps": [
+        "S3-MOB-01"
+      ],
+      "notes": "Split from S3-MOB-01, which gave Android its three flavors (in.aischool.parent, .student, .teacher) in build.gradle.kts. iOS needs a build configuration and a scheme per flavor in Runner.xcodeproj, which is written by Xcode rather than by hand and cannot be checked on the Windows machine the scaffold was built on. Until this lands, `flutter run --flavor` works on Android only."
+    },
+    {
       "id": "S2-WEB-13",
       "slice": 2,
       "area": "WEB",

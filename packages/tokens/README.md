@@ -4,8 +4,9 @@ The design system, written down once.
 
 Every colour, type style, radius and spacing value in the product comes from
 `src/tokens.json`. The React console consumes the generated CSS custom
-properties; Flutter's `ThemeExtension` will be generated from the same file in
-`S3-MOB-01`. Choosing Flutter for mobile means the design system is implemented
+properties; the Flutter apps consume `AisTokens`, a `ThemeExtension` generated
+from the same file into `apps/mobile/lib/src/theme/ais_tokens.dart`
+(`pnpm --filter @ai-school/tokens build:dart`, committed, checked in CI). Choosing Flutter for mobile means the design system is implemented
 twice — this package is what stops it being *decided* twice.
 
 ## Use it
@@ -41,7 +42,8 @@ const border = cssVar('color', 'border', 'hairline');  // 'var(--ais-color-borde
 
 ## Change it
 
-Edit `src/tokens.json` and rebuild. Nothing else. A colour written directly into
+Edit `src/tokens.json`, rebuild, and run `build:dart` so the Flutter copy
+follows. Nothing else. A colour written directly into
 a component is a bug, because Flutter will never see it.
 
 Keys beginning with `$` are documentation — they explain intent to the next
