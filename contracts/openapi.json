@@ -9362,7 +9362,7 @@
         ]
       },
       "post": {
-        "description": "The number is allocated inside the same transaction that writes the certificate, so a failure returns it rather than burning it - which is the whole reason the series is a counter row and not a sequence. A school with no series for the year is told so rather than having one invented: the prefix and the width are its decisions.",
+        "description": "The number is allocated inside the same transaction that writes the certificate, so a failure returns it rather than burning it - which is the whole reason the series is a counter row and not a sequence. A school with no series for the year is told so rather than having one invented: the prefix and the width are its decisions. A replacement (`supersedesId`) replaces a certificate of the same student, and one the caller reaches.",
         "operationId": "issueCertificate",
         "parameters": [],
         "requestBody": {
@@ -9387,10 +9387,10 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records, or the student is not one the caller reaches - including a student who does not exist. Nothing is allocated or written."
+            "description": "No write access to student records, or the student - or the certificate being replaced - is not one the caller reaches, including one that does not exist. Nothing is allocated or written."
           },
           "422": {
-            "description": "No series for that year at that campus."
+            "description": "No series for that year at that campus, or `supersedesId` is another student’s certificate."
           }
         },
         "security": [

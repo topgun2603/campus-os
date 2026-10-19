@@ -152,6 +152,29 @@ export class CertificatesService {
       const branchId = student.rows[0]?.branch_id;
       if (!branchId) throw new NotFoundException('No such student.');
 
+      /*
+       * A replacement replaces the same child's certificate. The guard has
+       * already found the replaced certificate in reach, so naming whose it
+       * is tells the caller nothing new - which is why this is a 422 and not
+       * the guard's 403. Checked before a number is allocated, and inside the
+       * transaction, so a refusal writes nothing and audits nothing.
+       */
+      if (body.supersedesId) {
+        const replaced = await client.query<{ student_id: string }>(
+          'SELECT student_id FROM certificate WHERE id = $1',
+          [body.supersedesId],
+        );
+        const owner = replaced.rows[0]?.student_id;
+        if (!owner) throw new NotFoundException('No such certificate to replace.');
+        // Compared as uuids: the body may spell one in capitals.
+        if (owner.toLowerCase() !== body.studentId.toLowerCase()) {
+          throw new UnprocessableEntityException(
+            'A replacement certificate replaces one of the same student’s. ' +
+              'The certificate in supersedesId was issued to another student.',
+          );
+        }
+      }
+
       const series = await client.query<{ id: string }>(
         `SELECT id FROM certificate_series
           WHERE branch_id = $1 AND type_id = $2 AND period = $3`,
