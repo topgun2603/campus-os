@@ -13183,7 +13183,7 @@
             }
           },
           {
-            "description": "The library screen’s tabs.",
+            "description": "Videos, notes, question banks.",
             "in": "query",
             "name": "kind",
             "required": false,
@@ -13194,6 +13194,20 @@
                 "question_bank",
                 "pack",
                 "checkpoint"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The library screen’s tabs - Network, School, Premium - which the handoff draws as who an item is shared with rather than what it is. Filtered here and not on the page, because a tab that filtered one page of fifty would report a total it never drew.",
+            "in": "query",
+            "name": "visibility",
+            "required": false,
+            "schema": {
+              "enum": [
+                "school",
+                "network",
+                "premium"
               ],
               "type": "string"
             }

@@ -30,7 +30,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { etagFor } from '../storage/storage.service';
+import { pipeline } from 'node:stream/promises';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -349,13 +349,30 @@ export class StudentsController {
     @Res() response: Response,
   ): Promise<void> {
     const { tenantId, userId } = this.caller(request);
-    const { body, contentType } = await this.students.photo(tenantId, userId, id);
+    const photo = await this.students.photo(tenantId, userId, id);
 
-    response.setHeader('content-type', contentType);
+    response.setHeader('content-type', photo.contentType);
+    response.setHeader('content-length', String(photo.size));
     // Private: it is a child's face, and a shared cache must not hold it.
     response.setHeader('cache-control', 'private, max-age=300');
-    response.setHeader('etag', etagFor(body));
-    response.send(body);
+    // The store's own validator. A photograph is never rewritten in place -
+    // a replacement is a new key - so it changes exactly when the face does.
+    response.setHeader('etag', photo.etag);
+
+    // A request whose copy is current gets 304 and the store's stream is
+    // closed unread: the point of the etag is a roster that does not re-fetch.
+    if (request.fresh) {
+      photo.body.destroy();
+      response.status(304).end();
+      return;
+    }
+
+    try {
+      await pipeline(photo.body, response);
+    } catch {
+      // The client went away mid-photograph. pipeline has closed the store's
+      // stream; there is nobody left to answer.
+    }
   }
 
   /** The two things every handler here needs, refused together rather than twice. */
