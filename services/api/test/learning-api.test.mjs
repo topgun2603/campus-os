@@ -583,6 +583,28 @@ test('a teacher sees the pending queue, because reviewing is an authoring act', 
   assert.ok(body.items.some((i) => i.title === 'Waiting on the principal'));
 });
 
+test('the library tabs filter on who an item is shared with, and the total agrees', async () => {
+  // The handoff's tabs are Network, School and Premium. A tab filtered on
+  // the page would draw one page of fifty and report the whole library's
+  // total underneath it.
+  const premium = await seedContent(school, { kind: 'pack', duration_seconds: null, title: 'A premium crash pack' });
+  await owner.query(`UPDATE content_item SET visibility = 'premium' WHERE id = $1`, [premium]);
+  await seedContent(school, { title: 'A school-only lesson' });
+
+  const tab = await get('teacherA', '/v1/learning/content?visibility=premium&pageSize=200');
+  assert.equal(tab.status, 200, JSON.stringify(tab.body));
+  assert.ok(tab.body.items.some((i) => i.id === premium));
+  assert.ok(tab.body.items.every((i) => i.visibility === 'premium'));
+  assert.equal(tab.body.total, tab.body.items.length);
+
+  const school_ = await get('teacherA', '/v1/learning/content?visibility=school&pageSize=200');
+  assert.ok(school_.body.items.every((i) => i.visibility === 'school'));
+  assert.ok(!school_.body.items.some((i) => i.id === premium));
+
+  // A tab nobody has is refused by the validator rather than matching nothing.
+  assert.equal((await get('teacherA', '/v1/learning/content?visibility=public')).status, 400);
+});
+
 test('somebody with no cell on smart_lms is refused every route in the module', async () => {
   const id = await seedContent(school);
   const refusals = await Promise.all([

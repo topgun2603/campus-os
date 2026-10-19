@@ -70,7 +70,7 @@ test('and every stylesheet main.tsx imports exists', () => {
  * class-string constants beside them. A class built at run time is not seen,
  * which is a gap and not a pass.
  */
-const SCREENS = ['students', 'admissions', 'dash', 'attendance'];
+const SCREENS = ['students', 'admissions', 'dash', 'attendance', 'lms'];
 
 /** Markers that carry no style of their own and are read by a selector elsewhere. */
 const MARKERS = new Set(['group', 'peer']);

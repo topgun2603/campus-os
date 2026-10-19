@@ -1049,6 +1049,67 @@ export interface Strings {
     askPresets: string;
     failed: string;
   };
+  /** Smart LMS: the content library and the classroom channel (S3-WEB-03). */
+  lms: {
+    title: string;
+    lead: string;
+    library: string;
+    tabsLabel: string;
+    tabs: { all: string; network: string; school: string; premium: string };
+    search: string;
+    kinds: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string };
+    visibility: { school: string; network: string; premium: string };
+    aiNotes: string;
+    awaitingReview: string;
+    turnedDown: string;
+    minutes: (n: number) => string;
+    libraryFailed: string;
+    libraryOffline: string;
+    libraryModule: string;
+    libraryEmpty: string;
+    libraryEmptyLead: string;
+    tabEmpty: (tab: string) => string;
+    searchEmpty: (q: string) => string;
+    showAll: string;
+    refresh: string;
+    shown: (from: number, to: number, total: number) => string;
+    previous: string;
+    next: string;
+    channel: string;
+    channelPick: string;
+    channelKinds: { section: string; group: string; announcement: string; direct: string };
+    members: (n: number) => string;
+    noChannels: string;
+    noChannelsLead: string;
+    channelFailed: string;
+    channelOffline: string;
+    noMessages: string;
+    placeholder: (name: string) => string;
+    messageLabel: string;
+    send: string;
+    sending: string;
+    queued: string;
+    held: (time: string) => string;
+    withdrawn: (reason: string) => string;
+    withdrawnText: string;
+    withdrawnHidden: string;
+    withdraw: string;
+    withdrawReason: string;
+    withdrawPlaceholder: string;
+    withdrawConfirm: string;
+    cancel: string;
+    pendingModerator: string;
+    archived: string;
+    observer: string;
+    notSent: (why: string) => string;
+    notSentPlain: string;
+    rules: string;
+    quick: readonly string[];
+    earlier: string;
+    replyingTo: (name: string) => string;
+    you: string;
+    unread: (n: number) => string;
+  };
 }
 
 const en: Strings = {
@@ -2142,6 +2203,80 @@ const en: Strings = {
     noRoles: 'This school has no roles yet',
     askPresets: 'Ask us for the presets',
     failed: 'The permission matrix could not be loaded.',
+  },
+  lms: {
+    title: 'Smart LMS',
+    lead: 'Open content network + closed classroom space',
+    library: 'Content library',
+    tabsLabel: 'Who it is shared with',
+    tabs: { all: 'All', network: 'Network', school: 'School', premium: 'Premium' },
+    search: 'Search the library',
+    kinds: {
+      video: 'Video',
+      notes: 'Notes',
+      question_bank: 'Question bank',
+      pack: 'Pack',
+      checkpoint: 'Checkpoint',
+    },
+    visibility: { school: 'School only', network: 'Network', premium: 'Premium' },
+    aiNotes: 'AI notes',
+    awaitingReview: 'Awaiting review',
+    turnedDown: 'Turned down',
+    minutes: (n) => `${n} min`,
+    libraryFailed: 'The library could not be loaded.',
+    libraryOffline: 'The library cannot be reached while this device is offline.',
+    libraryModule: 'the content library',
+    libraryEmpty: 'Nothing in the library yet',
+    libraryEmptyLead:
+      'Lessons, notes and question banks appear here once a teacher adds them and they are approved.',
+    tabEmpty: (tab) => `Nothing shared as ${tab} yet`,
+    searchEmpty: (q) => `Nothing in the library matches “${q}”`,
+    showAll: 'Show everything',
+    refresh: 'Refresh',
+    shown: (from, to, total) => `${from}–${to} of ${total}`,
+    previous: 'Previous',
+    next: 'Next',
+    channel: 'Classroom channel',
+    channelPick: 'Conversation',
+    channelKinds: {
+      section: 'Class channel',
+      group: 'Study group',
+      announcement: 'Announcements',
+      direct: 'One-to-one',
+    },
+    members: (n) => (n === 1 ? '1 member' : `${n} members`),
+    noChannels: 'You are not in a classroom channel yet',
+    noChannelsLead:
+      'A class channel opens when the school seats you in one. Ask the office if a class of yours is missing.',
+    channelFailed: 'This conversation could not be loaded.',
+    channelOffline: 'This conversation cannot be loaded while this device is offline.',
+    noMessages: 'No messages here yet.',
+    placeholder: (name) => `Message ${name}…`,
+    messageLabel: 'Message',
+    send: 'Send',
+    sending: 'Sending…',
+    queued: 'Queued on this device — it sends when the connection is back',
+    held: (time) => `Held for quiet hours · goes out at ${time}`,
+    withdrawn: (reason) => `Withdrawn · ${reason}`,
+    withdrawnText: 'The text, kept for review:',
+    withdrawnHidden: 'The text is kept on the record and is not shown to your role.',
+    withdraw: 'Withdraw',
+    withdrawReason: 'Why it is being withdrawn',
+    withdrawPlaceholder: 'Posted a parent’s phone number into the class group',
+    withdrawConfirm: 'Withdraw message',
+    cancel: 'Cancel',
+    pendingModerator:
+      'Waiting for a teacher to take this group on. Nothing can be posted until somebody does.',
+    archived: 'Archived. The conversation stays readable, and nothing new is posted.',
+    observer: 'You read this conversation as an observer and cannot post in it.',
+    notSent: (why) => `Not sent. ${why}`,
+    notSentPlain: 'Not sent. Nothing was posted — try again.',
+    rules: 'No cross-school DMs · no student-to-student private chat · full retention for audit',
+    quick: ['Homework posted ✓', 'Class test on Friday', 'Great work today'],
+    earlier: 'Earlier messages',
+    replyingTo: (name) => `Replying to ${name}`,
+    you: 'You',
+    unread: (n) => `${n} unread`,
   },
 };
 
@@ -3247,6 +3382,80 @@ const hi: Strings = {
     noRoles: 'इस स्कूल में अभी कोई भूमिका नहीं',
     askPresets: 'हमसे प्रीसेट माँगें',
     failed: 'अनुमति सूची लोड नहीं हो सकी।',
+  },
+  lms: {
+    title: 'स्मार्ट LMS',
+    lead: 'खुला सामग्री नेटवर्क + बंद कक्षा स्थान',
+    library: 'सामग्री पुस्तकालय',
+    tabsLabel: 'किसके साथ साझा है',
+    tabs: { all: 'सभी', network: 'नेटवर्क', school: 'स्कूल', premium: 'प्रीमियम' },
+    search: 'पुस्तकालय में खोजें',
+    kinds: {
+      video: 'वीडियो',
+      notes: 'नोट्स',
+      question_bank: 'प्रश्न बैंक',
+      pack: 'पैक',
+      checkpoint: 'चेकपॉइंट',
+    },
+    visibility: { school: 'केवल स्कूल', network: 'नेटवर्क', premium: 'प्रीमियम' },
+    aiNotes: 'AI नोट्स',
+    awaitingReview: 'समीक्षा बाकी',
+    turnedDown: 'अस्वीकृत',
+    minutes: (n) => `${n} मिनट`,
+    libraryFailed: 'पुस्तकालय लोड नहीं हो सका।',
+    libraryOffline: 'यह डिवाइस ऑफ़लाइन है, इसलिए पुस्तकालय तक नहीं पहुँचा जा सकता।',
+    libraryModule: 'सामग्री पुस्तकालय',
+    libraryEmpty: 'पुस्तकालय में अभी कुछ नहीं',
+    libraryEmptyLead:
+      'शिक्षक के जोड़ने और स्वीकृत होने के बाद पाठ, नोट्स और प्रश्न बैंक यहाँ दिखते हैं।',
+    tabEmpty: (tab) => `${tab} के रूप में अभी कुछ साझा नहीं`,
+    searchEmpty: (q) => `“${q}” से पुस्तकालय में कुछ नहीं मिला`,
+    showAll: 'सब दिखाएँ',
+    refresh: 'फिर से लोड करें',
+    shown: (from, to, total) => `${total} में से ${from}–${to}`,
+    previous: 'पिछला',
+    next: 'अगला',
+    channel: 'कक्षा चैनल',
+    channelPick: 'बातचीत',
+    channelKinds: {
+      section: 'कक्षा चैनल',
+      group: 'अध्ययन समूह',
+      announcement: 'घोषणाएँ',
+      direct: 'आमने-सामने',
+    },
+    members: (n) => `${n} सदस्य`,
+    noChannels: 'आप अभी किसी कक्षा चैनल में नहीं हैं',
+    noChannelsLead:
+      'स्कूल जब आपको किसी चैनल में जोड़ता है तब वह खुलता है। आपकी कोई कक्षा न दिखे तो कार्यालय से पूछें।',
+    channelFailed: 'यह बातचीत लोड नहीं हो सकी।',
+    channelOffline: 'यह डिवाइस ऑफ़लाइन है, इसलिए यह बातचीत लोड नहीं हो सकती।',
+    noMessages: 'यहाँ अभी कोई संदेश नहीं।',
+    placeholder: (name) => `${name} को संदेश…`,
+    messageLabel: 'संदेश',
+    send: 'भेजें',
+    sending: 'भेजा जा रहा है…',
+    queued: 'इस डिवाइस पर कतार में — कनेक्शन लौटते ही जाएगा',
+    held: (time) => `शांत समय के लिए रोका गया · ${time} पर जाएगा`,
+    withdrawn: (reason) => `वापस लिया गया · ${reason}`,
+    withdrawnText: 'समीक्षा के लिए रखा गया पाठ:',
+    withdrawnHidden: 'पाठ रिकॉर्ड में रखा है, पर आपकी भूमिका को नहीं दिखाया जाता।',
+    withdraw: 'वापस लें',
+    withdrawReason: 'इसे वापस लेने का कारण',
+    withdrawPlaceholder: 'कक्षा समूह में एक अभिभावक का फ़ोन नंबर डाल दिया',
+    withdrawConfirm: 'संदेश वापस लें',
+    cancel: 'रद्द करें',
+    pendingModerator:
+      'यह समूह किसी शिक्षक के ज़िम्मा लेने की प्रतीक्षा में है। तब तक कुछ पोस्ट नहीं हो सकता।',
+    archived: 'संग्रहित। बातचीत पढ़ी जा सकती है, नया कुछ पोस्ट नहीं होता।',
+    observer: 'आप यह बातचीत पर्यवेक्षक के रूप में पढ़ते हैं और इसमें पोस्ट नहीं कर सकते।',
+    notSent: (why) => `नहीं भेजा गया। ${why}`,
+    notSentPlain: 'नहीं भेजा गया। कुछ पोस्ट नहीं हुआ — फिर कोशिश करें।',
+    rules: 'स्कूलों के बीच DM नहीं · छात्रों में निजी चैट नहीं · ऑडिट के लिए पूरा रिकॉर्ड',
+    quick: ['गृहकार्य पोस्ट किया ✓', 'शुक्रवार को कक्षा परीक्षा', 'आज बढ़िया काम'],
+    earlier: 'पहले के संदेश',
+    replyingTo: (name) => `${name} को उत्तर`,
+    you: 'आप',
+    unread: (n) => `${n} अपठित`,
   },
 };
 
