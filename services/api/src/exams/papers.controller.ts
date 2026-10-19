@@ -1,0 +1,304 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
+import { RequirePermission } from '../authz/permission.decorator';
+import { ExamsService } from './exams.service';
+import { MarksService } from './marks.service';
+import { who } from './exams.controller';
+import {
+  AddPaperItem,
+  EnterMarks,
+  MarkSheet,
+  PaperDetail,
+  PaperSummary,
+  Reason,
+  SignOffMarks,
+  SignOffPaper,
+} from './exams.dto';
+
+const PAPER = { kind: 'exam_paper', from: 'params', key: 'paperId' } as const;
+
+const NOT_DEPARTMENT =
+  'No approve on exams, or the paper’s subject is not the caller’s department - the same ' +
+  'answer as for a paper at another campus or one that does not exist.';
+
+/**
+ * One paper: its questions, its HOD sign-off, and its marks.
+ *
+ * Two gates live here and both are the HOD's. The paper is signed off before
+ * the exam, which seals its questions; the marks are signed off after it,
+ * which locks them and is the only way they reach a parent. The HOD is
+ * whoever holds exams_grading at A with a grant naming the paper's subject,
+ * or with no narrowing at all.
+ */
+@ApiTags('exams')
+@ApiBearerAuth('tenant-jwt')
+@Controller({ path: 'exams/papers', version: '1' })
+export class PapersController {
+  constructor(
+    private readonly exams: ExamsService,
+    private readonly marks: MarksService,
+  ) {}
+
+  @Get(':paperId')
+  @RequirePermission({ module: 'exams_grading', level: 'R', row: PAPER })
+  @ApiOperation({
+    operationId: 'getExamPaper',
+    summary: 'A paper with its questions and answer keys',
+    description:
+      'Read by whoever sets it or signs it off. A sealed paper is the most secret thing in ' +
+      'the school until the exam: other teachers at the campus and parents are refused.',
+  })
+  @ApiOkResponse({ type: PaperDetail })
+  @ApiForbiddenResponse({ description: 'Not a paper the caller sets or signs off.' })
+  get(@Param('paperId', ParseUUIDPipe) paperId: string, @Req() request: Request): Promise<PaperDetail> {
+    const { tenantId, userId } = who(request);
+    return this.exams.getPaper(tenantId, userId, paperId);
+  }
+
+  @Post(':paperId/items')
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'addExamPaperItem',
+    summary: 'Put a question on a draft paper: from the bank, or typed',
+  })
+  @ApiOkResponse({ type: PaperDetail })
+  @ApiConflictResponse({ description: 'The paper is not a draft. A signed-off paper is sealed.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Neither or both of a bank item and a prompt, a retired item, or another subject’s.',
+  })
+  addItem(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: AddPaperItem,
+    @Req() request: Request,
+  ): Promise<PaperDetail> {
+    return this.exams.addItem(who(request).userId, paperId, body);
+  }
+
+  @Delete(':paperId/items/:itemId')
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({ operationId: 'removeExamPaperItem', summary: 'Take a question off a draft paper' })
+  @ApiOkResponse({ type: PaperDetail })
+  @ApiConflictResponse({ description: 'The paper is not a draft. A signed-off paper is sealed.' })
+  removeItem(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Req() request: Request,
+  ): Promise<PaperDetail> {
+    return this.exams.removeItem(who(request).userId, paperId, itemId);
+  }
+
+  @Post(':paperId/submit')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({ operationId: 'submitExamPaper', summary: 'Send a draft paper for HOD sign-off' })
+  @ApiOkResponse({ type: PaperSummary })
+  @ApiConflictResponse({ description: 'It is not a draft.' })
+  submit(@Param('paperId', ParseUUIDPipe) paperId: string, @Req() request: Request): Promise<PaperSummary> {
+    return this.exams.submitPaper(who(request).userId, paperId);
+  }
+
+  @Post(':paperId/return')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({ operationId: 'returnExamPaper', summary: 'Send a paper in review back, saying why' })
+  @ApiOkResponse({ type: PaperSummary })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  returnPaper(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: Reason,
+    @Req() request: Request,
+  ): Promise<PaperSummary> {
+    return this.exams.returnPaper(who(request).userId, paperId, body);
+  }
+
+  @Post(':paperId/sign-off')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({
+    operationId: 'signOffExamPaper',
+    summary: 'The HOD’s sign-off: seal the paper until the exam',
+    description:
+      'Refused while any question a model drafted is unconfirmed, any bank question is ' +
+      'not approved, or the questions do not add up to the total - the database’s rule ' +
+      '(0033), returned as a 422 in its own words. No edits after sign-off without a new ' +
+      'version.',
+  })
+  @ApiOkResponse({ type: PaperSummary })
+  @ApiConflictResponse({ description: 'It is not in review.' })
+  @ApiUnprocessableEntityResponse({ description: 'The paper is not fit to seal, and why.' })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  signOff(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: SignOffPaper,
+    @Req() request: Request,
+  ): Promise<PaperSummary> {
+    return this.exams.signOffPaper(who(request).userId, paperId, body);
+  }
+
+  @Post(':paperId/withdraw')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({
+    operationId: 'withdrawExamPaper',
+    summary: 'Withdraw a paper, saying why',
+    description: 'A signed-off paper keeps its signature. A new version supersedes it.',
+  })
+  @ApiOkResponse({ type: PaperSummary })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  withdraw(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: Reason,
+    @Req() request: Request,
+  ): Promise<PaperSummary> {
+    return this.exams.withdrawPaper(who(request).userId, paperId, body);
+  }
+
+  // --------------------------------------------------------------- marks
+
+  @Get(':paperId/marks')
+  @RequirePermission({ module: 'exams_grading', level: 'R', row: PAPER })
+  @ApiOperation({
+    operationId: 'getMarkSheet',
+    summary: 'The mark sheet, as far as the caller reaches',
+    description:
+      'The class sitting the paper and each child’s mark. Whoever sets or signs the paper ' +
+      'sees the class; a teacher who teaches it to some sections sees those; a class ' +
+      'teacher sees their own section. `writable` says which rows the caller may change now.',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiForbiddenResponse({ description: 'Nobody on this paper is the caller’s.' })
+  sheet(@Param('paperId', ParseUUIDPipe) paperId: string, @Req() request: Request): Promise<MarkSheet> {
+    const { tenantId, userId } = who(request);
+    return this.marks.sheet(tenantId, userId, paperId);
+  }
+
+  @Put(':paperId/marks')
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'enterMarks',
+    summary: 'Enter or correct marks, all or nothing',
+    description:
+      'Each child must be one the caller teaches this subject to (or reaches whole) and in ' +
+      'the exam’s class. Safe to replay: an unchanged mark is counted, not rewritten. ' +
+      'Every changed mark is audited against the child with the value before and after.',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({
+    description:
+      'The marks are locked - submitted, signed off or published - or the paper was never ' +
+      'signed off, or the child has a mark on another set.',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'A mark out of range, a mark and absent together, or a child not in the class.',
+  })
+  @ApiForbiddenResponse({
+    description:
+      'A child in the batch is not one the caller marks - the same answer for another ' +
+      'section, another school and an id that names nobody. Nothing is written.',
+  })
+  enter(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: EnterMarks,
+    @Req() request: Request,
+  ): Promise<MarkSheet> {
+    return this.marks.enter(who(request).userId, paperId, body);
+  }
+
+  @Post(':paperId/marks/submit')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({ operationId: 'submitMarks', summary: 'Hand the marks to the HOD for sign-off' })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({ description: 'The marks are not being entered.' })
+  submitMarks(@Param('paperId', ParseUUIDPipe) paperId: string, @Req() request: Request): Promise<MarkSheet> {
+    return this.marks.submit(who(request).userId, paperId);
+  }
+
+  @Post(':paperId/marks/return')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({ operationId: 'returnMarks', summary: 'Send submitted marks back, saying why' })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  returnMarks(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: Reason,
+    @Req() request: Request,
+  ): Promise<MarkSheet> {
+    return this.marks.returnSheet(who(request).userId, paperId, body);
+  }
+
+  @Post(':paperId/marks/sign-off')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({
+    operationId: 'signOffMarks',
+    summary: 'The HOD’s sign-off on the marks, which locks them',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({ description: 'The marks have not been submitted.' })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  signOffMarks(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: SignOffMarks,
+    @Req() request: Request,
+  ): Promise<MarkSheet> {
+    return this.marks.signOff(who(request).userId, paperId, body);
+  }
+
+  @Post(':paperId/marks/publish')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({
+    operationId: 'publishMarks',
+    summary: 'Publish signed-off marks to students and parents',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({ description: 'Not signed off. Marks are never published without it.' })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  publish(@Param('paperId', ParseUUIDPipe) paperId: string, @Req() request: Request): Promise<MarkSheet> {
+    return this.marks.publish(who(request).userId, paperId);
+  }
+
+  @Post(':paperId/marks/reopen')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'A', row: PAPER })
+  @ApiOperation({
+    operationId: 'reopenMarks',
+    summary: 'Reopen signed-off marks for a fix, saying why',
+    description:
+      'Takes the sheet back to entering and off parents’ screens. It must be submitted and ' +
+      'signed off again before it is published again. Who reopened it and why is on the ' +
+      'sheet and in the audit trail.',
+  })
+  @ApiOkResponse({ type: MarkSheet })
+  @ApiConflictResponse({ description: 'The marks are not signed off, so nothing needs reopening.' })
+  @ApiForbiddenResponse({ description: NOT_DEPARTMENT })
+  reopen(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Body() body: Reason,
+    @Req() request: Request,
+  ): Promise<MarkSheet> {
+    return this.marks.reopen(who(request).userId, paperId, body);
+  }
+}

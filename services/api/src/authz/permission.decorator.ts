@@ -42,7 +42,10 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * list apply: somebody reaches a row at a campus they work at, whatever their
  * grant there narrows to. An `application` is at its campus; a `branch` is
  * the campus itself, and a `class` is at its own - which is how an office's
- * new application is asked about before it exists.
+ * new application is asked about before it exists. An `exam` and an
+ * `exam_paper` are at the campus of the exam's class (S3-API-02); who may
+ * enter a paper's marks or sign it off is narrower than that, and is the
+ * exams service's question - see ExamReach.
  */
 export type RowKind =
   | 'student'
@@ -54,7 +57,9 @@ export type RowKind =
   | 'payroll_run'
   | 'application'
   | 'branch'
-  | 'class';
+  | 'class'
+  | 'exam'
+  | 'exam_paper';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {

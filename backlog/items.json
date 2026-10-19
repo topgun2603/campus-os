@@ -1991,6 +1991,17 @@
       "notes": "Found when CI failed on an unrelated PR. A 32-byte HMAC in unpadded base64url is 43 characters, and the last carries two bits that no byte uses: 'A' and 'B' there decode to the same bytes. verify() decoded both signatures before timingSafeEqual, so a grant whose last character was changed between such a pair was still accepted - and the test that tampers the last character failed about one run in sixteen. Done when the encoded signature is compared exactly (constant time, length first), a non-canonical encoding is refused, and a test proves every single-character change to the signature is refused."
     },
     {
+      "id": "S3-API-06",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "Grading scale: the bands a school names, and the grade a published result reads",
+      "deps": [
+        "S3-API-02"
+      ],
+      "notes": "Found by S3-API-02. Results carry marks and a percentage and no grade, because nothing in the schema says what 72 out of 80 is called at this school, and inventing a CBSE nine-point scale in a migration would decide it for every school. The prototype offers 'Grading scale - CBSE: 9-point scale with subject-wise pass criteria' as a settings template. Done when a migration adds a per-tenant grading scale with ordered, non-overlapping percentage bands (label, grade point, pass or not), RLS forced; settings endpoints let a principal write one, audited; GET /exams/results returns the grade from the scale in force for the exam's year, or null with a reason when there is none; and tests cover a band boundary, overlapping bands refused, and a cross-tenant scale invisible."
+    },
+    {
       "id": "S3-WEB-01",
       "slice": 3,
       "area": "WEB",

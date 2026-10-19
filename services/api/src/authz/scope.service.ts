@@ -137,7 +137,7 @@ const STAFF_ROW_CAMPUS: Record<StaffRowKind, string> = {
 };
 
 /** The row kinds the campus rule answers for. */
-export type CampusRowKind = 'application' | 'branch' | 'class';
+export type CampusRowKind = 'application' | 'branch' | 'class' | 'exam' | 'exam_paper';
 
 /**
  * How each kind of campus row is walked back to its campus. Constant SQL, as
@@ -147,6 +147,12 @@ const CAMPUS_ROW_CAMPUS: Record<CampusRowKind, string> = {
   application: 'SELECT branch_id FROM admission_application WHERE id = $1',
   branch: 'SELECT id AS branch_id FROM branch WHERE id = $1',
   class: 'SELECT branch_id FROM class WHERE id = $1',
+  // An exam is one class's, and a paper one exam's (S3-API-02).
+  exam: 'SELECT c.branch_id FROM exam e JOIN class c ON c.id = e.class_id WHERE e.id = $1',
+  exam_paper: `SELECT c.branch_id FROM exam_paper p
+                 JOIN exam e ON e.id = p.exam_id
+                 JOIN class c ON c.id = e.class_id
+                WHERE p.id = $1`,
 };
 
 /**

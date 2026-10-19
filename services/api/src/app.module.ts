@@ -11,6 +11,7 @@ import { ChatModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
+import { ExamsModule } from './exams/exams.module';
 import { ExportModule } from './export/export.module';
 import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
@@ -54,6 +55,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     ChatModule,
     ClassesModule,
     DashModule,
+    ExamsModule,
     ExportModule,
     FeesModule,
     FinanceModule,
