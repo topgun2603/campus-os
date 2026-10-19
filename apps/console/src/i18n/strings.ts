@@ -1110,6 +1110,52 @@ export interface Strings {
     you: string;
     unread: (n: number) => string;
   };
+  /** Doubts and study groups, teacher-moderated (S3-WEB-05). */
+  doubts: {
+    title: string;
+    lead: string;
+    filtersLabel: string;
+    filters: { open: string; answered: string; escalated: string };
+    listLabel: string;
+    replies: (n: number) => string;
+    classmate: string;
+    teacher: string;
+    answerPlaceholder: string;
+    answerNote: (channel: string) => string;
+    noDoubts: string;
+    noDoubtsLead: string;
+    noneOpen: string;
+    noneAnswered: string;
+    noneEscalated: string;
+    seeAnswered: string;
+    seeOpen: string;
+    refresh: string;
+    failed: string;
+    offline: string;
+    module: string;
+    escalated: string;
+    needsTeacher: string;
+    needsTeacherLead: string;
+    takeOn: string;
+    takingOn: string;
+    groups: string;
+    groupsLead: string;
+    noGroups: string;
+    newGroup: string;
+    groupName: string;
+    groupNamePlaceholder: string;
+    groupTopic: string;
+    groupTopicPlaceholder: string;
+    create: string;
+    cancel: string;
+    archive: string;
+    states: { open: string; pending_moderator: string; archived: string };
+    moderatedBy: (name: string) => string;
+    requestedBy: string;
+    refused: (why: string) => string;
+    refusedPlain: string;
+    pick: string;
+  };
 }
 
 const en: Strings = {
@@ -1206,6 +1252,7 @@ const en: Strings = {
       Attendance: 'Attendance',
       Exams: 'Exams',
       Learning: 'Learning',
+      'Doubts & groups': 'Doubts & groups',
       'Fee structure': 'Fee structure',
       Invoices: 'Invoices',
       Transport: 'Transport',
@@ -2278,6 +2325,54 @@ const en: Strings = {
     you: 'You',
     unread: (n) => `${n} unread`,
   },
+  doubts: {
+    title: 'Doubts & study groups',
+    lead: 'Teacher-moderated Q&A and small groups — school-scoped, never student-to-student DMs',
+    filtersLabel: 'Which doubts',
+    filters: { open: 'Open', answered: 'Answered', escalated: 'Escalated' },
+    listLabel: 'Doubts',
+    replies: (n) => (n === 1 ? '1 reply' : `${n} replies`),
+    classmate: 'Classmate',
+    teacher: 'Teacher',
+    answerPlaceholder: 'Answer in the class channel…',
+    answerNote: (channel) =>
+      `Answers are visible to everyone in ${channel}. A withdrawn answer stays on the record.`,
+    noDoubts: 'No doubts asked yet',
+    noDoubtsLead:
+      'A question a pupil asks in a class channel or a study group arrives here, and stays open until a teacher answers it.',
+    noneOpen: 'Every doubt has an answer',
+    noneAnswered: 'Nothing answered yet',
+    noneEscalated: 'No group is waiting for a teacher',
+    seeAnswered: 'See answered doubts',
+    seeOpen: 'See open doubts',
+    refresh: 'Refresh',
+    failed: 'Doubts could not be loaded.',
+    offline: 'Doubts cannot be loaded while this device is offline.',
+    module: 'doubts and study groups',
+    escalated: 'Escalated',
+    needsTeacher: 'Needs a teacher owner',
+    needsTeacherLead:
+      'Pupils asked for this group. It stays closed, and carries no messages, until a member of staff takes it on.',
+    takeOn: 'Take this group on',
+    takingOn: 'Taking it on…',
+    groups: 'Study groups',
+    groupsLead: 'Every group has a teacher who moderates it before it opens.',
+    noGroups: 'No study groups yet',
+    newGroup: 'New study group',
+    groupName: 'Name',
+    groupNamePlaceholder: 'Quadratics revision · 9-B',
+    groupTopic: 'What it is for (optional)',
+    groupTopicPlaceholder: 'Meets Tue & Thu, 4 PM',
+    create: 'Create group',
+    cancel: 'Cancel',
+    archive: 'Archive',
+    states: { open: 'Active', pending_moderator: 'Needs a teacher', archived: 'Archived' },
+    moderatedBy: (name) => `${name} moderates`,
+    requestedBy: 'Requested by pupils',
+    refused: (why) => `Not done. ${why}`,
+    refusedPlain: 'Not done. Nothing was changed — try again.',
+    pick: 'Choose a doubt to read it and its answers.',
+  },
 };
 
 const hi: Strings = {
@@ -2372,6 +2467,7 @@ const hi: Strings = {
       Attendance: 'उपस्थिति',
       Exams: 'परीक्षाएँ',
       Learning: 'अध्ययन',
+      'Doubts & groups': 'शंकाएँ और समूह',
       'Fee structure': 'शुल्क संरचना',
       Invoices: 'बिल',
       Transport: 'परिवहन',
@@ -3456,6 +3552,54 @@ const hi: Strings = {
     replyingTo: (name) => `${name} को उत्तर`,
     you: 'आप',
     unread: (n) => `${n} अपठित`,
+  },
+  doubts: {
+    title: 'शंकाएँ और अध्ययन समूह',
+    lead: 'शिक्षक-संचालित प्रश्नोत्तर और छोटे समूह — स्कूल तक सीमित, छात्रों में कभी निजी DM नहीं',
+    filtersLabel: 'कौन सी शंकाएँ',
+    filters: { open: 'खुली', answered: 'उत्तर मिला', escalated: 'आगे बढ़ाई गई' },
+    listLabel: 'शंकाएँ',
+    replies: (n) => `${n} उत्तर`,
+    classmate: 'सहपाठी',
+    teacher: 'शिक्षक',
+    answerPlaceholder: 'कक्षा चैनल में उत्तर दें…',
+    answerNote: (channel) =>
+      `उत्तर ${channel} में सबको दिखते हैं। वापस लिया गया उत्तर रिकॉर्ड में रहता है।`,
+    noDoubts: 'अभी कोई शंका नहीं पूछी गई',
+    noDoubtsLead:
+      'कक्षा चैनल या अध्ययन समूह में छात्र का पूछा प्रश्न यहाँ आता है, और शिक्षक के उत्तर देने तक खुला रहता है।',
+    noneOpen: 'हर शंका का उत्तर मिल चुका है',
+    noneAnswered: 'अभी किसी का उत्तर नहीं',
+    noneEscalated: 'कोई समूह शिक्षक की प्रतीक्षा में नहीं',
+    seeAnswered: 'उत्तर मिली शंकाएँ देखें',
+    seeOpen: 'खुली शंकाएँ देखें',
+    refresh: 'फिर से लोड करें',
+    failed: 'शंकाएँ लोड नहीं हो सकीं।',
+    offline: 'यह डिवाइस ऑफ़लाइन है, इसलिए शंकाएँ लोड नहीं हो सकतीं।',
+    module: 'शंकाएँ और अध्ययन समूह',
+    escalated: 'आगे बढ़ाई गई',
+    needsTeacher: 'शिक्षक प्रभारी चाहिए',
+    needsTeacherLead:
+      'छात्रों ने यह समूह माँगा है। जब तक कोई स्टाफ़ सदस्य ज़िम्मा न ले, यह बंद रहता है और इसमें कोई संदेश नहीं जाता।',
+    takeOn: 'यह समूह सँभालें',
+    takingOn: 'सँभाला जा रहा है…',
+    groups: 'अध्ययन समूह',
+    groupsLead: 'हर समूह खुलने से पहले उसका संचालन करने वाला शिक्षक तय होता है।',
+    noGroups: 'अभी कोई अध्ययन समूह नहीं',
+    newGroup: 'नया अध्ययन समूह',
+    groupName: 'नाम',
+    groupNamePlaceholder: 'द्विघात पुनरावृत्ति · 9-B',
+    groupTopic: 'किसलिए है (वैकल्पिक)',
+    groupTopicPlaceholder: 'मंगल और गुरु, शाम 4 बजे',
+    create: 'समूह बनाएँ',
+    cancel: 'रद्द करें',
+    archive: 'संग्रहित करें',
+    states: { open: 'सक्रिय', pending_moderator: 'शिक्षक चाहिए', archived: 'संग्रहित' },
+    moderatedBy: (name) => `${name} संचालन करते हैं`,
+    requestedBy: 'छात्रों ने माँगा',
+    refused: (why) => `नहीं हुआ। ${why}`,
+    refusedPlain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
+    pick: 'कोई शंका चुनें और उसके उत्तर पढ़ें।',
   },
 };
 

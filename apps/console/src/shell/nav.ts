@@ -136,6 +136,21 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Exams', to: '/exams', module: 'exams_grading', icon: 'exams', canAwait: true },
       { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning' },
       /*
+       * Doubts and study groups, beside the library they come out of.
+       *
+       * smart_lms, like the library and like every chat route: the handoff
+       * has ten modules, chat is filed under Smart LMS, and a school grants
+       * the two together. A group waiting for a teacher is a decision waiting
+       * on a human, so it can carry a badge.
+       */
+      {
+        label: 'Doubts & groups',
+        to: '/lms/doubts',
+        module: 'smart_lms',
+        icon: 'doubts',
+        canAwait: true,
+      },
+      /*
        * Academic settings: the classes, sections and subjects a school runs.
        *
        * Under Academics, last, because it is the structure the three above are

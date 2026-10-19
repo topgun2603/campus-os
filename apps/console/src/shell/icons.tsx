@@ -114,6 +114,16 @@ const PATHS = {
     </>
   ),
 
+  /* A speech bubble holding a question. Not a plain bubble, which is every
+     chat app; the question mark is what makes it a doubt and not a message. */
+  doubts: (
+    <>
+      <path d="M5.6 4.8h12.8a1.6 1.6 0 0 1 1.6 1.6v8.8a1.6 1.6 0 0 1-1.6 1.6H11l-4.2 3.2v-3.2H5.6A1.6 1.6 0 0 1 4 15.2V6.4a1.6 1.6 0 0 1 1.6-1.6Z" />
+      <path d="M10.1 9a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.7.6-.7 1.1v.4" />
+      <circle cx="12" cy="14.4" r=".55" />
+    </>
+  ),
+
   /* A price tag: what a thing costs, before anybody has been billed for it.
      Invoices is the bill; this is the schedule the bill is calculated from. */
   fees: (
