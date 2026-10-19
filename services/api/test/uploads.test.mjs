@@ -1,7 +1,9 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -9,6 +11,7 @@ import pg from 'pg';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
@@ -65,7 +68,8 @@ const saved = {};
  */
 function fakeBucket(name) {
   const objects = new Map();
-  const state = { failPuts: false, failGets: false };
+  // `pulled` is every byte any GetObject body has handed to a reader.
+  const state = { failPuts: false, failGets: false, pulled: 0 };
   const s3 = mockClient(S3Client);
 
   const refuse = (code, status) =>
@@ -97,9 +101,26 @@ function fakeBucket(name) {
         $metadata: { httpStatusCode: 404 },
       });
     }
-    const bytes = new Uint8Array(object.body);
-    // The one method of the SDK's stream mixin that S3FileStore uses.
-    return { ContentType: object.contentType, Body: { transformToByteArray: async () => bytes } };
+    const size = object.body.byteLength;
+    const range = input.Range ? s3Range(input.Range, size) : null;
+    if (range === 'invalid') throw refuse('InvalidRange', 416);
+
+    const bytes = range ? object.body.subarray(range.start, range.end + 1) : object.body;
+    return {
+      ContentType: object.contentType,
+      ContentLength: bytes.byteLength,
+      ETag: '"fake-etag"',
+      ...(range ? { ContentRange: `bytes ${range.start}-${range.end}/${size}` } : {}),
+      // A stream, as the SDK's is on Node, that counts what its reader takes.
+      Body: countedStream(bytes, state),
+    };
+  });
+
+  s3.on(HeadObjectCommand).callsFake(async (input) => {
+    sameBucket(input);
+    const object = objects.get(input.Key);
+    if (!object) throw refuse('NotFound', 404);
+    return { ContentType: object.contentType, ContentLength: object.body.byteLength };
   });
 
   s3.on(DeleteObjectCommand).callsFake(async (input) => {
@@ -113,9 +134,63 @@ function fakeBucket(name) {
     state,
     /** The keys S3 was asked about by one command, in order. */
     asked: (command) => s3.commandCalls(command).map((call) => call.args[0].input.Key),
+    /** The whole input of every call of one command, in order. */
+    calls: (command) => s3.commandCalls(command).map((call) => call.args[0].input),
     restore: () => s3.restore(),
   };
 }
+
+/**
+ * S3's reading of a Range header, as far as these tests need it: one range,
+ * an end past the object clamped, a suffix longer than the object served
+ * whole, a start past the end refused with InvalidRange, and anything it
+ * does not understand - a backwards range included - ignored.
+ */
+function s3Range(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header);
+  if (!match || (!match[1] && !match[2])) return null;
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    if (suffix === 0 || size === 0) return 'invalid';
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(match[1]);
+  if (match[2] && Number(match[2]) < start) return null;
+  if (start >= size) return 'invalid';
+  const end = match[2] ? Number(match[2]) : size - 1;
+  return { start, end: Math.min(end, size - 1) };
+}
+
+/** A body that hands its bytes out a kilobyte at a time, and counts them. */
+function countedStream(bytes, state) {
+  let offset = 0;
+  return new Readable({
+    read() {
+      if (offset >= bytes.byteLength) {
+        this.push(null);
+        return;
+      }
+      const chunk = bytes.subarray(offset, offset + 1024);
+      offset += chunk.byteLength;
+      state.pulled += chunk.byteLength;
+      this.push(chunk);
+    },
+  });
+}
+
+/** All of a stream, for an assertion. */
+const drain = async (stream) => Buffer.concat(await stream.toArray());
+
+/** What a store's open came back with, read: bytes and all, or null. */
+async function opened(promise) {
+  const object = await promise;
+  if (!object || object.unsatisfiable) return object;
+  return { ...object, body: await drain(object.body) };
+}
+
+// A 10 KB "lesson": big enough that reading all of it to serve a hundred
+// bytes would be obvious, and every byte different from its neighbour.
+const LESSON = Buffer.from(Array.from({ length: 10 * 1024 }, (_, i) => (i * 7 + 3) % 251));
 
 // --------------------------------------------------------------------- setup
 
@@ -325,14 +400,78 @@ test('a write survives the store that made it: put through one, read through a f
   await new S3FileStore(BUCKET, new S3Client({ region: 'ap-south-1' })).put(key, PNG, 'image/png');
 
   const fresh = new S3FileStore(BUCKET, new S3Client({ region: 'ap-south-1' }));
-  const back = await fresh.get(key);
+  const back = await opened(fresh.open(key));
   assert.ok(back, 'the object is in the bucket, not in the instance that wrote it');
   assert.deepEqual(back.body, PNG);
   assert.equal(back.contentType, 'image/png');
+  assert.equal(back.size, PNG.byteLength);
+  assert.equal(back.range, null, 'no range asked, the whole object');
+  assert.ok(back.etag);
   assert.deepEqual(await readdir(storageDir), [], 'and nothing was written to the local disk');
 
   await fresh.remove(key);
-  assert.equal(await fresh.get(key), null, 'remove removes it');
+  assert.equal(await fresh.open(key), null, 'remove removes it');
+});
+
+test('a range from the bucket is asked of S3 as a range, and only those bytes are pulled', async () => {
+  const { S3FileStore, objectKey } = storage;
+  const store = new S3FileStore(BUCKET);
+  const key = objectKey(school.tenantId, 'content-media', randomUUID());
+  await store.put(key, LESSON, 'video/mp4');
+
+  const cases = [
+    [{ start: 100, end: 199 }, 'bytes=100-199', 100, 199],
+    [{ start: 10_000 }, 'bytes=10000-', 10_000, LESSON.byteLength - 1],
+    [{ suffix: 50 }, 'bytes=-50', LESSON.byteLength - 50, LESSON.byteLength - 1],
+    [{ start: 10_200, end: 99_999 }, 'bytes=10200-99999', 10_200, LESSON.byteLength - 1],
+  ];
+  for (const [request, header, start, end] of cases) {
+    const calls = bucket.calls(GetObjectCommand).length;
+    const pulled = bucket.state.pulled;
+
+    const back = await opened(store.open(key, request));
+
+    const [input] = bucket.calls(GetObjectCommand).slice(calls);
+    assert.equal(input.Range, header, 'S3 is asked for the range, not the object');
+    assert.deepEqual(back.range, { start, end });
+    assert.equal(back.size, LESSON.byteLength, 'and still knows how long the whole thing is');
+    assert.deepEqual(back.body, LESSON.subarray(start, end + 1), `the bytes of ${header}`);
+    assert.equal(
+      bucket.state.pulled - pulled,
+      end - start + 1,
+      `${header}: not one byte more was read from the bucket than is served`,
+    );
+  }
+});
+
+test('a range the bucket cannot satisfy is a 416 with the length, and no bytes are pulled', async () => {
+  const { S3FileStore, objectKey } = storage;
+  const store = new S3FileStore(BUCKET);
+  const key = objectKey(school.tenantId, 'content-media', randomUUID());
+  await store.put(key, LESSON, 'video/mp4');
+  const pulled = bucket.state.pulled;
+
+  // Past the end: S3 says InvalidRange, and the driver asks the length.
+  assert.deepEqual(await store.open(key, { start: LESSON.byteLength }), {
+    unsatisfiable: true,
+    size: LESSON.byteLength,
+    contentType: 'video/mp4',
+  });
+
+  // Backwards, and empty: S3 would serve these whole, so S3 is not asked.
+  const gets = bucket.calls(GetObjectCommand).length;
+  for (const request of [{ start: 500, end: 400 }, { suffix: 0 }]) {
+    const back = await store.open(key, request);
+    assert.equal(back.unsatisfiable, true);
+    assert.equal(back.size, LESSON.byteLength);
+  }
+  assert.equal(bucket.calls(GetObjectCommand).length, gets, 'GetObject was never sent');
+  assert.equal(bucket.state.pulled, pulled, 'not a byte read');
+
+  // And a range of an object that is not there is still a quiet miss.
+  const missing = objectKey(school.tenantId, 'content-media', randomUUID());
+  assert.equal(await store.open(missing, { start: 0, end: 9 }), null);
+  assert.equal(await store.open(missing, { start: 500, end: 400 }), null);
 });
 
 test('every key the bucket is given begins with the tenant', async () => {
@@ -351,9 +490,14 @@ test('a key that names no tenant is a miss, and the bucket is never asked', asyn
   const { S3FileStore } = storage;
   const store = new S3FileStore(BUCKET);
   const before = bucket.asked(GetObjectCommand).length;
-  assert.equal(await store.get('../../etc/passwd'), null);
-  assert.equal(await store.get('not-a-tenant/student-photo/x/y'), null);
+  const heads = bucket.asked(HeadObjectCommand).length;
+  assert.equal(await store.open('../../etc/passwd'), null);
+  assert.equal(await store.open('not-a-tenant/student-photo/x/y'), null);
+  // A range changes nothing about that, unsatisfiable or not.
+  assert.equal(await store.open('not-a-tenant/student-photo/x/y', { start: 0, end: 9 }), null);
+  assert.equal(await store.open('not-a-tenant/student-photo/x/y', { suffix: 0 }), null);
   assert.equal(bucket.asked(GetObjectCommand).length, before);
+  assert.equal(bucket.asked(HeadObjectCommand).length, heads);
 });
 
 test('a missing object is a miss, but a bucket that will not answer is an error', async () => {
@@ -361,18 +505,18 @@ test('a missing object is a miss, but a bucket that will not answer is an error'
   const store = new S3FileStore(BUCKET);
   const key = objectKey(school.tenantId, 'student-photo', randomUUID());
 
-  assert.equal(await store.get(key), null, 'NoSuchKey is "no photograph", as on disk');
+  assert.equal(await store.open(key), null, 'NoSuchKey is "no photograph", as on disk');
 
   // NoSuchBucket is a 404 as well, and must not read as a missing face: a
   // misspelt bucket would otherwise blank every roster without a sound.
   await assert.rejects(
-    new S3FileStore('a-misspelt-bucket').get(key),
+    new S3FileStore('a-misspelt-bucket').open(key),
     (error) => error.getStatus?.() === 503,
   );
 
   bucket.state.failGets = true;
   try {
-    await assert.rejects(store.get(key), (error) => error.getStatus?.() === 503);
+    await assert.rejects(store.open(key), (error) => error.getStatus?.() === 503);
   } finally {
     bucket.state.failGets = false;
   }
@@ -394,22 +538,93 @@ test('a put the bucket refuses is an error, not a quiet success', async () => {
 
 // ------------------------------------------------------ the disk driver alone
 
-test('the disk driver is unchanged: round trip, no escaping its root, quiet misses', async () => {
+test('the disk driver: round trip, no escaping its root, quiet misses', async () => {
   const { LocalFileStore, objectKey } = storage;
   const store = new LocalFileStore();
   const key = objectKey(school.tenantId, 'student-photo', randomUUID());
 
   await store.put(key, JPEG, 'image/jpeg');
-  assert.deepEqual(await store.get(key), { body: JPEG, contentType: 'image/jpeg' });
+  const back = await opened(store.open(key));
+  assert.deepEqual(back.body, JPEG);
+  assert.equal(back.contentType, 'image/jpeg');
+  assert.equal(back.size, JPEG.byteLength);
+  assert.equal(back.range, null);
+  assert.ok(back.etag);
   assert.ok((await readdir(storageDir)).includes(school.tenantId), 'on disk, under the tenant');
 
   await assert.rejects(store.put('../../outside', JPEG, 'image/jpeg'), /leaves the store/);
-  assert.equal(await store.get('../../outside'), null);
-  assert.equal(await store.get(objectKey(school.tenantId, 'student-photo', randomUUID())), null);
+  assert.equal(await store.open('../../outside'), null);
+  assert.equal(await store.open('../../outside', { start: 0, end: 1 }), null);
+  assert.equal(await store.open(objectKey(school.tenantId, 'student-photo', randomUUID())), null);
+  assert.equal(
+    await store.open(objectKey(school.tenantId, 'student-photo', randomUUID()), { start: 0 }),
+    null,
+    'a range of nothing is still nothing',
+  );
 
   await store.remove(key);
-  assert.equal(await store.get(key), null);
+  assert.equal(await store.open(key), null);
   await rm(join(storageDir, school.tenantId), { recursive: true, force: true });
+});
+
+test('a range from disk opens the file at that range, and reads no more than it serves', async () => {
+  const { LocalFileStore, objectKey } = storage;
+  const store = new LocalFileStore();
+  const key = objectKey(school.tenantId, 'content-media', randomUUID());
+  await store.put(key, LESSON, 'video/mp4');
+
+  // Every byte the driver's file streams hand out, and what they were opened with.
+  let read = 0;
+  const opens = [];
+  const real = fs.createReadStream;
+  const spy = mock.method(fs, 'createReadStream', (path, options) => {
+    opens.push(options);
+    const stream = real(path, options);
+    // Counted at push, where the file's bytes enter the stream - a 'data'
+    // listener would start it flowing before the driver's reader is attached.
+    const push = stream.push.bind(stream);
+    stream.push = (chunk, encoding) => {
+      if (chunk) read += chunk.length;
+      return push(chunk, encoding);
+    };
+    return stream;
+  });
+
+  try {
+    for (const [request, start, end] of [
+      [{ start: 100, end: 199 }, 100, 199],
+      [{ suffix: 50 }, LESSON.byteLength - 50, LESSON.byteLength - 1],
+      [{ start: 10_200, end: 99_999 }, 10_200, LESSON.byteLength - 1],
+    ]) {
+      read = 0;
+      const back = await opened(store.open(key, request));
+      assert.deepEqual(back.range, { start, end });
+      assert.equal(back.size, LESSON.byteLength);
+      assert.deepEqual(back.body, LESSON.subarray(start, end + 1));
+      assert.deepEqual(opens.at(-1), { start, end }, 'the file is opened at the range');
+      assert.equal(read, end - start + 1, 'and not one byte more is read than is served');
+    }
+
+    // Past the end, and backwards: no file stream opened at all.
+    const before = spy.mock.callCount();
+    for (const request of [{ start: LESSON.byteLength }, { start: 500, end: 400 }, { suffix: 0 }]) {
+      assert.deepEqual(await store.open(key, request), {
+        unsatisfiable: true,
+        size: LESSON.byteLength,
+        contentType: 'video/mp4',
+      });
+    }
+    assert.equal(spy.mock.callCount(), before, 'nothing was read to say no');
+
+    // No range is the whole file.
+    read = 0;
+    assert.deepEqual((await opened(store.open(key))).body, LESSON);
+    assert.equal(read, LESSON.byteLength);
+  } finally {
+    spy.mock.restore();
+    await store.remove(key);
+    await rm(join(storageDir, school.tenantId), { recursive: true, force: true });
+  }
 });
 
 // ------------------------------------------------------- through the API
