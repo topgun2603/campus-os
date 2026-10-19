@@ -192,7 +192,7 @@ Weeks 4-9 - 59 items, 134.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 27 items, 111.5 engineer-days
+Weeks 9-15 - 28 items, 112 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -218,6 +218,7 @@ Weeks 9-15 - 27 items, 111.5 engineer-days
 | `S3-API-03` | API | 4 | LMS endpoints, video upload and signed playback URLs | S3-DAT-03 |
 | `S3-API-04` | API | 4 | Chat gateway over Socket.IO with quiet hours and persistence | S3-DAT-04 |
 | `S3-API-05` | API | 2 | Files served as streams, so a video is not read into memory whole | S1-API-20, S3-API-03 |
+| `S3-API-07` | API | 0.5 | A playback grant's signature is compared as written, not as decoded | S3-API-03 |
 | `S3-WEB-01` | WEB | 4 | Timetable grid, gaps, substitute ranking, re-solve | S3-API-01, S1-WEB-03 |
 | `S3-WEB-02` | WEB | 5 | AI Exam Studio: five-step wizard, lock and swap items | S3-API-02, S1-WEB-03 |
 | `S3-WEB-03` | WEB | 4 | Smart LMS library tabs and classroom channel | S3-API-03, S3-API-04, S1-WEB-03 |
