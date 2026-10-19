@@ -2085,6 +2085,18 @@
       "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. With open learners and creators in the mix, the chat API must make it impossible for an unrelated adult to message a child privately. Channels and groups only, always with a teacher or moderator; no direct messages between an adult and a child unless the adult is that child’s linked guardian or their teacher in the same school; enforced in the database, not only the API; reports and withdrawals audited. Tests prove each forbidden path is refused."
     },
     {
+      "id": "S3-API-13",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "Parents and staff get app logins from their records",
+      "deps": [
+        "S1-API-02",
+        "S1-API-14"
+      ],
+      "notes": "Found while installing the Flutter apps on the owner's phone. The apps sign in by phone OTP, and a parent reaches their children through student_guardian, which needs an app_user row. Nothing in the console turns a guardian on the roster, or a staff member, into an app login: only the demo seed links parents to children, so a real school has no way to give parents or teachers app access, and the staff users in the owner's data have no phone numbers. Endpoints to grant, list and remove a student's guardian access (find or create the app_user by phone within the tenant, link student_guardian, ensure the parent grant scoped to own_children; removing the last child revokes the grant and the sessions), set a staff member's login phone, a welcome SMS through the DLT template path carrying the school code and the app link, and a bulk grant over a class or the school that is idempotent and reports created, existing and skipped. Console: a Parent app access section on the student and an App login phone on staff."
+    },
+    {
       "id": "S3-WEB-01",
       "slice": 3,
       "area": "WEB",
