@@ -1138,6 +1138,45 @@
         ],
         "type": "object"
       },
+      "BuyCourse": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child the seat is for - a guardian buying for their own child, or staff for a child they reach. Omitted, the seat is the buyer’s own: an open learner buying for themselves.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courseId"
+        ],
+        "type": "object"
+      },
+      "BuyCourseForRoom": {
+        "properties": {
+          "classId": {
+            "description": "Every active child in every section of this class. Give this or sectionId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionId": {
+            "description": "Every active child in this section. Give this or classId.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courseId"
+        ],
+        "type": "object"
+      },
       "CancelCertificate": {
         "properties": {
           "reason": {
@@ -2409,6 +2448,63 @@
         ],
         "type": "object"
       },
+      "CourseCheckout": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise, as the order was created for.",
+            "example": 58882,
+            "type": "number"
+          },
+          "currency": {
+            "example": "INR",
+            "type": "string"
+          },
+          "keyId": {
+            "description": "The publishable key. Never the secret.",
+            "example": "rzp_test_1234567890",
+            "type": "string"
+          },
+          "orderId": {
+            "description": "The aggregator’s order id.",
+            "example": "order_Nq8xYz1234abcd",
+            "type": "string"
+          },
+          "paymentId": {
+            "description": "Our payment row, already created as pending.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePaise": {
+            "example": 49900,
+            "type": "number"
+          },
+          "purchaseId": {
+            "description": "The course order.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "seats": {
+            "example": 1,
+            "type": "number"
+          },
+          "taxPaise": {
+            "example": 8982,
+            "type": "number"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "paymentId",
+          "orderId",
+          "seats",
+          "pricePaise",
+          "taxPaise",
+          "amountPaise",
+          "currency",
+          "keyId"
+        ],
+        "type": "object"
+      },
       "CourseDetail": {
         "properties": {
           "academicYear": {
@@ -2513,6 +2609,122 @@
         ],
         "type": "object"
       },
+      "CourseEntitlement": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "example": "Quadratics, the full chapter",
+            "type": "string"
+          },
+          "grantedAt": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "purchaseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "revokedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child it is for, or null when it is the signed-in person’s own.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "courseTitle",
+          "purchaseId",
+          "status",
+          "grantedAt"
+        ],
+        "type": "object"
+      },
+      "CourseListing": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "creatorName": {
+            "example": "Meera Pillai",
+            "nullable": true,
+            "type": "string"
+          },
+          "creatorShareBp": {
+            "example": 7000,
+            "type": "number"
+          },
+          "creatorUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "example": 1800,
+            "type": "number"
+          },
+          "hsnSac": {
+            "example": "999293",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "onSale": {
+            "type": "boolean"
+          },
+          "pricePaise": {
+            "example": 49900,
+            "type": "number"
+          },
+          "taxPaise": {
+            "description": "GST on one seat, rounded half up.",
+            "example": 8982,
+            "type": "number"
+          },
+          "totalPaise": {
+            "description": "What one seat costs, tax included.",
+            "example": 58882,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "pricePaise",
+          "gstRateBp",
+          "taxPaise",
+          "totalPaise",
+          "hsnSac",
+          "creatorUserId",
+          "creatorShareBp",
+          "onSale"
+        ],
+        "type": "object"
+      },
       "CoursePage": {
         "properties": {
           "items": {
@@ -2564,6 +2776,319 @@
           "courseId",
           "requiredTotal",
           "students"
+        ],
+        "type": "object"
+      },
+      "CoursePurchase": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "example": "Quadratics, the full chapter",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "gstRateBp": {
+            "example": 1800,
+            "type": "number"
+          },
+          "hsnSac": {
+            "example": "999293",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "description": "The tax invoice number, from the branch’s gapless series. Set once paid.",
+            "example": "TX/2627/00042",
+            "nullable": true,
+            "type": "string"
+          },
+          "invoicedOn": {
+            "example": "2026-10-19",
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "self",
+              "student",
+              "section",
+              "class"
+            ],
+            "type": "string"
+          },
+          "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "Taxable value: unit price times seats.",
+            "example": 49900,
+            "type": "number"
+          },
+          "refundReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "refundedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "seats": {
+            "example": 1,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "taxPaise": {
+            "example": 8982,
+            "type": "number"
+          },
+          "total": {
+            "example": "₹588.82",
+            "type": "string"
+          },
+          "totalPaise": {
+            "example": 58882,
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "example": 49900,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "courseTitle",
+          "kind",
+          "seats",
+          "status",
+          "unitPricePaise",
+          "pricePaise",
+          "gstRateBp",
+          "taxPaise",
+          "totalPaise",
+          "total",
+          "hsnSac",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "CourseSale": {
+        "properties": {
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "example": "Quadratics, the full chapter",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "creatorName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "creatorPaise": {
+            "description": "The creator’s share, floored to the paisa.",
+            "example": 34930,
+            "type": "number"
+          },
+          "creatorShareBp": {
+            "example": 7000,
+            "type": "number"
+          },
+          "creatorUserId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "gstRateBp": {
+            "example": 1800,
+            "type": "number"
+          },
+          "hsnSac": {
+            "example": "999293",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "description": "The tax invoice number, from the branch’s gapless series. Set once paid.",
+            "example": "TX/2627/00042",
+            "nullable": true,
+            "type": "string"
+          },
+          "invoicedOn": {
+            "example": "2026-10-19",
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "self",
+              "student",
+              "section",
+              "class"
+            ],
+            "type": "string"
+          },
+          "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "Taxable value: unit price times seats.",
+            "example": 49900,
+            "type": "number"
+          },
+          "refundReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "refundedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolPaise": {
+            "description": "The school’s share: the rest, to the paisa.",
+            "example": 14970,
+            "type": "number"
+          },
+          "seats": {
+            "example": 1,
+            "type": "number"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "splitState": {
+            "description": "none: not paid. held: the aggregator has the money. owed: settled to the school, which now owes the creator their share. reversed: refunded.",
+            "enum": [
+              "none",
+              "held",
+              "owed",
+              "reversed"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "taxPaise": {
+            "example": 8982,
+            "type": "number"
+          },
+          "total": {
+            "example": "₹588.82",
+            "type": "string"
+          },
+          "totalPaise": {
+            "example": 58882,
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "example": 49900,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "courseTitle",
+          "kind",
+          "seats",
+          "status",
+          "unitPricePaise",
+          "pricePaise",
+          "gstRateBp",
+          "taxPaise",
+          "totalPaise",
+          "total",
+          "hsnSac",
+          "createdAt",
+          "creatorShareBp",
+          "creatorPaise",
+          "schoolPaise",
+          "splitState"
+        ],
+        "type": "object"
+      },
+      "CourseSaleReport": {
+        "properties": {
+          "creatorHeldPaise": {
+            "description": "Creator shares not yet settled to the school.",
+            "example": 34930,
+            "type": "number"
+          },
+          "creatorOwedPaise": {
+            "description": "Creator shares the school has received and now owes.",
+            "example": 0,
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseSale"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "creatorHeldPaise",
+          "creatorOwedPaise"
         ],
         "type": "object"
       },
@@ -6940,6 +7465,21 @@
         ],
         "type": "object"
       },
+      "RefundCoursePurchase": {
+        "properties": {
+          "reason": {
+            "description": "Why, in the words of whoever is giving the money back. Required.",
+            "example": "Bought for the wrong child; parent asked the office the same day.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RegisterMandate": {
         "properties": {
           "endsOn": {
@@ -7677,6 +8217,55 @@
         },
         "required": [
           "note"
+        ],
+        "type": "object"
+      },
+      "SetCourseListing": {
+        "properties": {
+          "creatorShareBp": {
+            "description": "The creator’s share of the taxable value, in basis points. Floored to the paisa; the school, as the supplier, takes the remainder. Never a share of the tax.",
+            "example": 7000,
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "creatorUserId": {
+            "description": "Who made the course: a user at this school who authors LMS content (W or better on smart_lms). Their share is recorded on every sale.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "description": "GST in basis points: 1800 is 18%. Zero is an exempt supply.",
+            "example": 1800,
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "hsnSac": {
+            "description": "The SAC code the invoice and the return carry against the line.",
+            "example": "999293",
+            "pattern": "^[0-9]{4,8}$",
+            "type": "string"
+          },
+          "onSale": {
+            "default": true,
+            "description": "False takes it off sale. Seats already bought are kept.",
+            "type": "boolean"
+          },
+          "pricePaise": {
+            "description": "The taxable value of one seat, in paise. GST is added on top, so ₹499 plus 18% is an order for ₹588.82.",
+            "example": 49900,
+            "maximum": 100000000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "pricePaise",
+          "gstRateBp",
+          "hsnSac",
+          "creatorUserId",
+          "creatorShareBp"
         ],
         "type": "object"
       },
@@ -14112,6 +14701,9 @@
             },
             "description": ""
           },
+          "402": {
+            "description": "A premium lesson, and neither the caller nor a child they are guardian of holds a live entitlement to a course it is in. Buy the course; a refund takes this back."
+          },
           "404": {
             "description": "No such item, or it has no media to play."
           }
@@ -14510,6 +15102,97 @@
         ]
       }
     },
+    "/v1/learning/courses/{id}/listing": {
+      "get": {
+        "description": "The price of one seat before and after GST, and who made it.",
+        "operationId": "getCourseListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseListing"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "The course is not for sale."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What a course costs",
+        "tags": [
+          "learning"
+        ]
+      },
+      "put": {
+        "description": "The price is the taxable value of one seat; GST is added on top at the rate given, and the SAC code goes on every invoice. The creator must author LMS content here, and their share is of the taxable value, never of the tax. A course must be published and hold at least one premium lesson to go on sale. Orders already opened keep the terms they were opened at.",
+        "operationId": "setCourseListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCourseListing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseListing"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course."
+          },
+          "422": {
+            "description": "Not published, nothing premium in it, or the creator is not an author."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Price a course, or take it off sale",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/learning/courses/{id}/playlist": {
       "put": {
         "description": "The list is the order: positions are assigned 1..n from it rather than sent, so a reorder is a list and not arithmetic every client has to get right. Unapproved content is refused by the database, not by this handler - nothing stops a teacher from asking, and nothing lets it through.",
@@ -14646,6 +15329,36 @@
         ]
       }
     },
+    "/v1/learning/entitlements": {
+      "get": {
+        "operationId": "listCourseEntitlements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CourseEntitlement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The paid courses I, or my children, hold",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/learning/progress": {
       "post": {
         "description": "Idempotent, and clamping rather than refusing. One child, one lesson is one row, so a device that retries because it never saw our reply produces no duplicates. A packet from earlier in the film than one already recorded cannot rewind a child; a smaller watched total is a device that lost its tally, not a child who un-watched a lesson; finished stays finished; and a position past the end of the media is pulled back to it. The stored row is returned rather than the submitted numbers echoed, because those are different after the clamp. This is the one write in the API that records no audit event, and the reason is in 0034: nineteen hundred children watching video would write millions of rows nobody reads. The row keeps when we heard it, what the phone claimed and which packet it was. Packets for children outside this person’s reach are dropped - a background queue cannot fix that by retrying, and refusing the batch would lose the good packets - and the attempt is recorded.",
@@ -14729,6 +15442,279 @@
           }
         ],
         "summary": "A checkpoint result",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/purchases": {
+      "get": {
+        "operationId": "listMyCoursePurchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CoursePurchase"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What I have bought",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "description": "For a child the caller reaches, or for the caller themselves. Opens the order and the aggregator order in one transaction and returns what a checkout needs. The amount is the listing’s, never the caller’s. Nothing is granted until the aggregator’s signed webhook confirms the capture; that is also when the tax invoice is numbered.",
+        "operationId": "buyCourse",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseCheckout"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The seat is already held."
+          },
+          "422": {
+            "description": "Not for sale, or the campus has no invoice series for this financial year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Buy one seat on a course",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/purchases/rooms": {
+      "post": {
+        "description": "The school buying for a room it reaches. One order, priced per seat, with one entitlement per child granted when it is paid. The children are fixed on the order: a child moved into the section later is not covered by money paid for the ones who were there.",
+        "operationId": "buyCourseForRoom",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyCourseForRoom"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseCheckout"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of a section and a class."
+          },
+          "403": {
+            "description": "The room is outside the caller’s reach."
+          },
+          "409": {
+            "description": "Everybody in it already has the course."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Buy a seat for every child in a section or class",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/purchases/{id}": {
+      "get": {
+        "description": "For the person who made it, or anybody with R on invoicing_payments. A checkout polls this after the aggregator’s screen closes: paid means the webhook has arrived.",
+        "operationId": "getCoursePurchase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoursePurchase"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such purchase that this person may see."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One purchase",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/purchases/{id}/refund": {
+      "post": {
+        "description": "Asks the aggregator to return the whole amount first; only once it agrees is the payment marked refunded, every seat the order granted revoked and the creator’s share reversed - in one commit. If the aggregator refuses, nothing changes. The reason is required and goes on the audit trail.",
+        "operationId": "refundCoursePurchase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundCoursePurchase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoursePurchase"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not paid, or already refunded."
+          },
+          "502": {
+            "description": "The aggregator refused the refund; nothing changed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Refund a purchase and take its seats back",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/sales": {
+      "get": {
+        "description": "Finance sees every sale on its campuses; anybody else sees the sales they are the creator of. Each carries the creator’s and the school’s share to the paisa and where the creator’s share is: held by the aggregator, owed by the school once settled, or reversed by a refund. The school pays its creators outside the payment rail (ADR-0009).",
+        "operationId": "listCourseSales",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "courseId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "creatorUserId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "splitState",
+            "required": false,
+            "schema": {
+              "enum": [
+                "none",
+                "held",
+                "owed",
+                "reversed"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseSaleReport"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Sales, and each one’s split",
         "tags": [
           "learning"
         ]

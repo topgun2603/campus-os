@@ -6,8 +6,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
+import { CourseSalesService } from './course-sales.service';
 import { MandatesService } from './mandates.service';
 import { Razorpay } from './razorpay';
 import type { RazorpayPayment } from './razorpay';
@@ -56,6 +58,7 @@ export class PaymentsService {
     private readonly db: DatabaseService,
     private readonly razorpay: Razorpay,
     private readonly mandates: MandatesService,
+    private readonly courseSales: CourseSalesService,
   ) {}
 
   /**
@@ -164,6 +167,150 @@ export class PaymentsService {
   }
 
   /**
+   * Opens the payment for a course order, inside the caller's transaction.
+   *
+   * The same two steps as a fee - a pending row here, then the order there -
+   * in the transaction that wrote the course order, so an order that the
+   * aggregator refused leaves no course order behind either. The amount is
+   * the order's, which the caller computed from the listing; nothing a
+   * client sent reaches it.
+   *
+   * One payment per course order, by index (0043), and the idempotency key
+   * is the order's own id.
+   */
+  async openForCourseOrder(
+    client: PoolClient,
+    audit: AuditRecorder,
+    input: {
+      courseOrderId: string;
+      branchId: string;
+      amountPaise: number;
+      receipt: string;
+      notes: Record<string, string>;
+    },
+  ): Promise<PaymentOrder> {
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO payment
+         (tenant_id, branch_id, course_order_id, amount_paise, method, status, escrow_state,
+          provider, idempotency_key)
+       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5)
+       RETURNING id`,
+      [
+        input.branchId,
+        input.courseOrderId,
+        input.amountPaise,
+        PROVIDER,
+        `course:${input.courseOrderId}`,
+      ],
+    );
+    const paymentId = rows[0]?.id;
+    if (!paymentId) throw new ConflictException('That payment could not be opened.');
+
+    const order = await this.razorpay.createOrder({
+      amountPaise: input.amountPaise,
+      receipt: input.receipt,
+      notes: input.notes,
+    });
+
+    await client.query(
+      `UPDATE payment
+          SET provider = $2, provider_ref = $3, provider_payload = $4
+        WHERE id = $1`,
+      [paymentId, PROVIDER, order.id, JSON.stringify({ order })],
+    );
+
+    audit({
+      action: 'payment.started',
+      entityType: 'payment',
+      entityId: paymentId,
+      branchId: input.branchId,
+      summary: `${rupees(input.amountPaise)} for course order ${input.receipt}`,
+      after: {
+        orderId: order.id,
+        amountPaise: input.amountPaise,
+        courseOrderId: input.courseOrderId,
+      },
+    });
+
+    return {
+      paymentId,
+      orderId: order.id,
+      amountPaise: input.amountPaise,
+      currency: order.currency,
+      keyId: this.razorpay.config()?.keyId ?? '',
+    };
+  }
+
+  /** The publishable half of the key pair, for a checkout. Never the secret. */
+  publishableKey(): string {
+    return this.razorpay.config()?.keyId ?? '';
+  }
+
+  /**
+   * Returns a captured payment in full, inside the caller's transaction.
+   *
+   * The aggregator is asked first and the row is changed only once it has
+   * agreed: if the refund call fails, the caller's transaction rolls back and
+   * nothing here claims money went back that did not. The refund is against
+   * the captured attempt's own id, which only the capture webhook told us.
+   */
+  async refundWithin(
+    client: PoolClient,
+    audit: AuditRecorder,
+    paymentId: string,
+    notes: Record<string, string>,
+  ): Promise<{ refundId: string }> {
+    const { rows } = await client.query<{
+      status: string;
+      amount_paise: string;
+      branch_id: string;
+      captured_id: string | null;
+    }>(
+      `SELECT status, amount_paise, branch_id,
+              provider_payload -> 'capture' ->> 'id' AS captured_id
+         FROM payment WHERE id = $1 FOR UPDATE`,
+      [paymentId],
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such payment.');
+    if (row.status !== 'succeeded') {
+      throw new ConflictException(`That payment is ${row.status}, so there is nothing to refund.`);
+    }
+    if (!row.captured_id) {
+      throw new UnprocessableEntityException(
+        'That payment has no captured attempt on record, so the aggregator has nothing to ' +
+          'refund it against. Reconcile it first.',
+      );
+    }
+
+    const refund = await this.razorpay.refundPayment({
+      paymentId: row.captured_id,
+      amountPaise: Number(row.amount_paise),
+      notes,
+    });
+
+    await client.query(
+      `UPDATE payment
+          SET status = 'refunded',
+              escrow_state = 'refunded',
+              provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+        WHERE id = $1`,
+      [paymentId, JSON.stringify({ refund })],
+    );
+
+    audit({
+      action: 'payment.refunded',
+      entityType: 'payment',
+      entityId: paymentId,
+      branchId: row.branch_id,
+      summary: `${rupees(Number(row.amount_paise))} returned`,
+      after: { refundId: refund.id, razorpayId: row.captured_id, status: refund.status },
+    });
+
+    return { refundId: refund.id };
+  }
+
+  /**
    * A pending payment, before anybody has paid anything.
    *
    * `idempotency_key` is the order's own natural key: one open payment
@@ -247,9 +394,12 @@ export class PaymentsService {
     if (event.event === 'payment.failed') {
       return this.fail(found.tenantId, found.id, entity);
     }
+    if (event.event === 'payment.refunded') {
+      return this.refunded(found.tenantId, found.id, entity);
+    }
 
-    // Everything else - authorized, refunded, settlement events - is
-    // subscribed to or not at the dashboard and is not acted on here.
+    // Everything else - authorized, settlement events - is subscribed to or
+    // not at the dashboard and is not acted on here.
     return 'ignored';
   }
 
@@ -265,9 +415,12 @@ export class PaymentsService {
           status: string;
           amount_paise: string;
           mandate_id: string | null;
-        }>('SELECT status, amount_paise, mandate_id FROM payment WHERE id = $1 FOR UPDATE', [
-          paymentId,
-        ]);
+          course_order_id: string | null;
+        }>(
+          `SELECT status, amount_paise, mandate_id, course_order_id
+             FROM payment WHERE id = $1 FOR UPDATE`,
+          [paymentId],
+        );
         const row = rows[0];
         if (!row) {
           // Defensive: the order lookup already proved it exists, so
@@ -292,6 +445,23 @@ export class PaymentsService {
             entityType: 'payment',
             entityId: paymentId,
             summary: 'A capture already recorded arrived again.',
+          });
+          return 'ignored';
+        }
+
+        /*
+         * Nor may a capture replayed after a refund un-refund it.
+         *
+         * Before course refunds nothing set a payment to 'refunded', so this
+         * could not arise; now it can, and a late capture would otherwise
+         * mark returned money as received.
+         */
+        if (row.status === 'refunded') {
+          audit({
+            action: 'payment.capture_after_refund',
+            entityType: 'payment',
+            entityId: paymentId,
+            summary: 'A capture arrived for a payment that has already been refunded.',
           });
           return 'ignored';
         }
@@ -359,6 +529,17 @@ export class PaymentsService {
           await this.mandates.activateWithin(client, audit, row.mandate_id, entity.token_id);
         }
 
+        /*
+         * A captured course order is also an entitlement, for the same
+         * reason: the money and the right it buys are one fact, committed
+         * together or not at all. The invoice is numbered here too, from the
+         * gapless counter, so a capture that rolls back hands its number to
+         * the next one rather than leaving a hole in the register.
+         */
+        if (row.course_order_id) {
+          await this.courseSales.fulfilWithin(client, audit, row.course_order_id);
+        }
+
         return 'applied';
       },
     );
@@ -372,8 +553,8 @@ export class PaymentsService {
     return this.db.mutateAsTenant(
       { tenantId, actorLabel: 'Razorpay webhook' },
       async (client, audit) => {
-        const { rows } = await client.query<{ status: string }>(
-          'SELECT status FROM payment WHERE id = $1 FOR UPDATE',
+        const { rows } = await client.query<{ status: string; course_order_id: string | null }>(
+          'SELECT status, course_order_id FROM payment WHERE id = $1 FOR UPDATE',
           [paymentId],
         );
         const row = rows[0];
@@ -418,6 +599,85 @@ export class PaymentsService {
           after: { razorpayId: entity.id },
         });
 
+        if (row.course_order_id) {
+          await this.courseSales.failWithin(client, audit, row.course_order_id);
+        }
+
+        return 'applied';
+      },
+    );
+  }
+
+  /**
+   * A refund made at the aggregator rather than through this API.
+   *
+   * Acted on only for a course order, and only when the whole amount went
+   * back: that is the one case where a refund takes something away - the
+   * seats it bought - and a refund issued from Razorpay's dashboard must not
+   * leave a family holding a course they were paid back for. A fee payment's
+   * refund is still the school's own reconciliation, as it was before, and is
+   * not touched here.
+   */
+  private async refunded(
+    tenantId: string,
+    paymentId: string,
+    entity: RazorpayPaymentEntity,
+  ): Promise<'applied' | 'ignored'> {
+    const courseOrderId = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ course_order_id: string | null }>(
+        'SELECT course_order_id FROM payment WHERE id = $1',
+        [paymentId],
+      );
+      return rows[0]?.course_order_id ?? null;
+    });
+    if (!courseOrderId) return 'ignored';
+
+    return this.db.mutateAsTenant(
+      { tenantId, actorLabel: 'Razorpay webhook' },
+      async (client, audit) => {
+        const { rows } = await client.query<{ status: string; amount_paise: string }>(
+          'SELECT status, amount_paise FROM payment WHERE id = $1 FOR UPDATE',
+          [paymentId],
+        );
+        const row = rows[0];
+        const full =
+          row !== undefined && Number(entity.amount_refunded ?? 0) >= Number(row.amount_paise);
+
+        if (!row || row.status !== 'succeeded' || !full) {
+          audit({
+            action: 'payment.refund_not_applied',
+            entityType: 'payment',
+            entityId: paymentId,
+            summary:
+              row && row.status === 'succeeded'
+                ? 'A partial refund arrived; the seats it bought are left as they are.'
+                : `A refund arrived for a payment already ${row?.status ?? 'gone'}.`,
+            after: { razorpayId: entity.id, amountRefunded: entity.amount_refunded ?? null },
+          });
+          return 'ignored';
+        }
+
+        await client.query(
+          `UPDATE payment
+              SET status = 'refunded',
+                  escrow_state = 'refunded',
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+            WHERE id = $1`,
+          [paymentId, JSON.stringify({ refunded: entity })],
+        );
+        audit({
+          action: 'payment.refunded',
+          entityType: 'payment',
+          entityId: paymentId,
+          summary: `${rupees(Number(row.amount_paise))} returned at the aggregator`,
+          after: { razorpayId: entity.id },
+        });
+
+        await this.courseSales.refundedWithin(client, audit, courseOrderId, {
+          reason: 'Refunded at the payment aggregator',
+          byUserId: null,
+          providerRefundRef: null,
+        });
         return 'applied';
       },
     );
@@ -530,6 +790,8 @@ export interface RazorpayPaymentEntity {
    */
   token_id?: string | null | undefined;
   error_description?: string | null | undefined;
+  /** In paise. Present on a refunded payment: how much of it went back. */
+  amount_refunded?: number | undefined;
 }
 
 export interface WebhookEvent {

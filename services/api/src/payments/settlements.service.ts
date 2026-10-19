@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
+import { CourseSalesService } from './course-sales.service';
 import { Razorpay } from './razorpay';
 import type { RazorpayReconRow } from './razorpay';
 import type {
@@ -42,6 +43,7 @@ export class SettlementsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly razorpay: Razorpay,
+    private readonly courseSales: CourseSalesService,
   ) {}
 
   // ------------------------------------------------- where the money goes
@@ -274,6 +276,7 @@ export class SettlementsService {
     return this.db.mutate(async (client, audit) => {
       let matched = 0;
       let unmatched = 0;
+      let creatorSharesOwed = 0;
 
       for (const line of lines) {
         const settlementId = idOf.get(line.settlement_id ?? '');
@@ -324,13 +327,20 @@ export class SettlementsService {
           [settlementId, payment.id],
         );
         matched += 1;
+
+        // A course sale's creator share becomes owed by the school the
+        // moment the money reaches the school, and not before (ADR-0009:
+        // the split is a ledger fact, so it follows the one leg).
+        creatorSharesOwed += await this.courseSales.settledWithin(client, payment.id);
       }
 
       audit({
         action: 'settlement.payments_matched',
         entityType: 'settlement',
-        summary: `${matched} payments settled, ${unmatched} lines unmatched`,
-        after: { matched, unmatched },
+        summary:
+          `${matched} payments settled, ${unmatched} lines unmatched` +
+          (creatorSharesOwed ? `, ${creatorSharesOwed} creator shares now owed` : ''),
+        after: { matched, unmatched, creatorSharesOwed },
       });
 
       return { matched, unmatched };

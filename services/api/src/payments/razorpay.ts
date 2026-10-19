@@ -40,6 +40,16 @@ export interface RazorpayPayment {
   error_description?: string | null | undefined;
 }
 
+/** A refund as Razorpay records it. Only the fields this codebase reads. */
+export interface RazorpayRefund {
+  id: string;
+  payment_id: string;
+  /** In paise. */
+  amount: number;
+  /** 'pending' | 'processed' | 'failed'. */
+  status: string;
+}
+
 /**
  * One payout to a school's bank.
  *
@@ -334,6 +344,34 @@ export class Razorpay {
       `/settlements/recon/combined?${query.toString()}`,
     );
     return body.items ?? [];
+  }
+
+  /**
+   * Returning a captured payment, in full.
+   *
+   * Against Razorpay's payment id - the `pay_` one a capture carries - not
+   * the order, because a refund is of money that arrived and an order is only
+   * the request for it. Full, never partial: the one caller is a course
+   * refund, which takes the whole entitlement back and so returns the whole
+   * amount. One settlement leg (ADR-0009) means there are no transfers to
+   * reverse alongside it; the money comes back out of the school's balance,
+   * which is the only place it ever went.
+   */
+  async refundPayment(input: {
+    paymentId: string;
+    amountPaise: number;
+    notes?: Record<string, string>;
+  }): Promise<RazorpayRefund> {
+    const config = this.must();
+    return this.call<RazorpayRefund>(
+      config,
+      'POST',
+      `/payments/${encodeURIComponent(input.paymentId)}/refund`,
+      {
+        amount: input.amountPaise,
+        ...(input.notes ? { notes: input.notes } : {}),
+      },
+    );
   }
 
   /** The payments Razorpay has against one order, newest first in its own order. */

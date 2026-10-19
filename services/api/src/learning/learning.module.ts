@@ -6,6 +6,9 @@ import { LibraryService } from './library.service';
 import { PlaybackController } from './playback.controller';
 import { ProgressController } from './progress.controller';
 import { ProgressService } from './progress.service';
+import { PaymentsModule } from '../payments/payments.module';
+import { PurchasesController } from './purchases.controller';
+import { PurchasesService } from './purchases.service';
 
 /**
  * Smart LMS: the library, the courses, the progress and the transcript.
@@ -20,8 +23,18 @@ import { ProgressService } from './progress.service';
  * decision as which one serves a forty kilobyte photograph, made in one place.
  */
 @Module({
-  controllers: [LibraryController, PlaybackController, CoursesController, ProgressController],
-  providers: [LibraryService, CoursesService, ProgressService],
-  exports: [LibraryService, CoursesService, ProgressService],
+  // PaymentsModule because a course is bought through the same order, webhook
+  // and settlement path a fee is (S3-API-11). One direction only: payments
+  // knows nothing of the LMS beyond the course_order rows it follows.
+  imports: [PaymentsModule],
+  controllers: [
+    LibraryController,
+    PlaybackController,
+    CoursesController,
+    ProgressController,
+    PurchasesController,
+  ],
+  providers: [LibraryService, CoursesService, ProgressService, PurchasesService],
+  exports: [LibraryService, CoursesService, ProgressService, PurchasesService],
 })
 export class LearningModule {}

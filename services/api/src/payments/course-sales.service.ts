@@ -1,0 +1,369 @@
+import { Injectable, Logger } from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
+import { rupees } from '../finance/finance.service';
+
+/**
+ * What happens to a course order when the money moves.
+ *
+ * Every method here runs inside a transaction somebody else opened - the
+ * webhook's capture, the settlement import's matching, a person's refund -
+ * and takes that transaction's client and audit recorder. That is the point:
+ * the payment turning to 'succeeded' and the entitlement being granted are
+ * one fact, exactly as a captured registration and an active mandate are, and
+ * committing either alone would leave a family charged for nothing or holding
+ * a course nobody paid for.
+ *
+ * Nothing here talks to the aggregator. Whether money arrived, settled or was
+ * returned is decided by the payment path; this only follows it.
+ */
+@Injectable()
+export class CourseSalesService {
+  private readonly logger = new Logger(CourseSalesService.name);
+
+  /**
+   * Money arrived: invoice it, grant the seats, hold the creator's share.
+   *
+   * Idempotent on the order's own status. A capture replayed after the order
+   * is paid - or after it was refunded - grants nothing a second time and
+   * numbers no second invoice; it is recorded and left alone.
+   */
+  async fulfilWithin(client: PoolClient, audit: AuditRecorder, orderId: string): Promise<void> {
+    const { rows } = await client.query<OrderRow>(
+      `SELECT ${ORDER_COLUMNS} FROM course_order WHERE id = $1 FOR UPDATE`,
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order) {
+      audit({
+        action: 'course_order.capture_for_missing_order',
+        entityType: 'course_order',
+        entityId: orderId,
+        summary: 'A capture arrived for a course order that is not there.',
+      });
+      return;
+    }
+
+    if (order.status === 'paid' || order.status === 'refunded') {
+      audit({
+        action: 'course_order.capture_replayed',
+        entityType: 'course_order',
+        entityId: orderId,
+        branchId: order.branch_id,
+        summary: `A capture arrived for an order already ${order.status}.`,
+      });
+      return;
+    }
+
+    const invoice = await this.allocateInvoiceNumber(client, order);
+
+    await client.query(
+      `UPDATE course_order
+          SET status = 'paid',
+              paid_at = now(),
+              split_state = 'held',
+              series_id = $2,
+              serial = $3,
+              invoice_number = $4,
+              invoiced_on = (now() AT TIME ZONE 'Asia/Kolkata')::date
+        WHERE id = $1`,
+      [orderId, invoice.seriesId, invoice.serial, invoice.number],
+    );
+
+    const granted = await this.grant(client, order);
+
+    audit({
+      action: 'course_order.paid',
+      entityType: 'course_order',
+      entityId: orderId,
+      branchId: order.branch_id,
+      summary:
+        `${rupees(Number(order.total_paise))} received for ${order.seats} ` +
+        `seat${order.seats === 1 ? '' : 's'}; tax invoice ${invoice.number}`,
+      after: {
+        invoiceNumber: invoice.number,
+        pricePaise: Number(order.price_paise),
+        taxPaise: Number(order.tax_paise),
+        totalPaise: Number(order.total_paise),
+        creatorPaise: Number(order.creator_paise),
+        schoolPaise: Number(order.school_paise),
+        splitState: 'held',
+      },
+    });
+
+    audit({
+      action: 'course_entitlement.granted',
+      entityType: 'course_order',
+      entityId: orderId,
+      branchId: order.branch_id,
+      summary:
+        `${granted.granted} granted` +
+        (granted.alreadyHeld ? `, ${granted.alreadyHeld} already held the course` : ''),
+      after: granted,
+    });
+
+    if (granted.alreadyHeld) {
+      /*
+       * Paid for somebody who already has it. Two orders opened in two tabs,
+       * or a parent buying what the school bought for the class the same day.
+       * The money arrived and is not refused - refusing would lose a capture -
+       * but a seat was paid for twice, and that is a refund a person decides.
+       */
+      this.logger.warn(
+        `Course order ${orderId}: ${granted.alreadyHeld} seats were already held; review for a refund.`,
+      );
+    }
+  }
+
+  /**
+   * The attempt did not go through. Nothing is granted, and nothing ever was.
+   *
+   * Only a pending order moves. A failure arriving after a capture must not
+   * undo it - the same rule the payment row follows, for the same reason:
+   * the aggregator's ordering is not guaranteed.
+   */
+  async failWithin(client: PoolClient, audit: AuditRecorder, orderId: string): Promise<void> {
+    const { rows } = await client.query<{ status: string; branch_id: string }>(
+      'SELECT status, branch_id FROM course_order WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order || order.status !== 'pending') {
+      audit({
+        action: 'course_order.failure_after_decision',
+        entityType: 'course_order',
+        entityId: orderId,
+        branchId: order?.branch_id,
+        summary: `A failure arrived for an order already ${order?.status ?? 'gone'}.`,
+      });
+      return;
+    }
+
+    await client.query("UPDATE course_order SET status = 'failed' WHERE id = $1", [orderId]);
+    audit({
+      action: 'course_order.failed',
+      entityType: 'course_order',
+      entityId: orderId,
+      branchId: order.branch_id,
+      summary: 'The payment did not go through, so no seat was granted.',
+    });
+  }
+
+  /**
+   * The money went back: revoke every seat and reverse the creator's share.
+   *
+   * Returns false, having recorded why, when the order is not paid - a refund
+   * webhook replayed after the explicit refund already did this.
+   */
+  async refundedWithin(
+    client: PoolClient,
+    audit: AuditRecorder,
+    orderId: string,
+    refund: { reason: string; byUserId: string | null; providerRefundRef: string | null },
+  ): Promise<boolean> {
+    const { rows } = await client.query<OrderRow>(
+      `SELECT ${ORDER_COLUMNS} FROM course_order WHERE id = $1 FOR UPDATE`,
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order || order.status !== 'paid') {
+      audit({
+        action: 'course_order.refund_replayed',
+        entityType: 'course_order',
+        entityId: orderId,
+        branchId: order?.branch_id,
+        summary: `A refund arrived for an order already ${order?.status ?? 'gone'}.`,
+      });
+      return false;
+    }
+
+    await client.query(
+      `UPDATE course_order
+          SET status = 'refunded',
+              split_state = 'reversed',
+              refunded_at = now(),
+              refund_reason = $2,
+              refunded_by_user_id = $3,
+              provider_refund_ref = $4
+        WHERE id = $1`,
+      [orderId, refund.reason, refund.byUserId, refund.providerRefundRef],
+    );
+
+    const revoked = await client.query(
+      `UPDATE course_entitlement
+          SET status = 'revoked', revoked_at = now(), revoke_reason = $2
+        WHERE order_id = $1 AND status = 'active'`,
+      [orderId, `Refunded: ${refund.reason}`],
+    );
+
+    audit({
+      action: 'course_order.refunded',
+      entityType: 'course_order',
+      entityId: orderId,
+      branchId: order.branch_id,
+      reason: refund.reason,
+      summary:
+        `${rupees(Number(order.total_paise))} refunded against ${order.invoice_number}; ` +
+        `${revoked.rowCount ?? 0} seat${revoked.rowCount === 1 ? '' : 's'} revoked`,
+      before: { status: 'paid', splitState: order.split_state },
+      after: {
+        status: 'refunded',
+        splitState: 'reversed',
+        // What is no longer owed to the creator, said in so many words: the
+        // payout screen is read by the person who will ask where it went.
+        creatorPaiseReversed: Number(order.creator_paise),
+        schoolPaiseReversed: Number(order.school_paise),
+        providerRefundRef: refund.providerRefundRef,
+      },
+    });
+
+    audit({
+      action: 'course_entitlement.revoked',
+      entityType: 'course_order',
+      entityId: orderId,
+      branchId: order.branch_id,
+      reason: refund.reason,
+      summary: `${revoked.rowCount ?? 0} revoked by a refund`,
+      after: { revoked: revoked.rowCount ?? 0 },
+    });
+
+    return true;
+  }
+
+  /**
+   * The payment reached the school: the creator's share is now owed.
+   *
+   * Called by settlement matching for every payment it places in a payout. A
+   * payment that pays no course order changes nothing here.
+   */
+  async settledWithin(client: PoolClient, paymentId: string): Promise<number> {
+    const { rowCount } = await client.query(
+      `UPDATE course_order o
+          SET split_state = 'owed', split_settled_at = now()
+         FROM payment p
+        WHERE p.id = $1
+          AND p.course_order_id = o.id
+          AND o.split_state = 'held'`,
+      [paymentId],
+    );
+    return rowCount ?? 0;
+  }
+
+  // ------------------------------------------------------------- internals
+
+  /**
+   * The next number in the right series, gaplessly, from 0016's allocator.
+   *
+   * The series is the branch's, for the supply this sale is - exempt or
+   * taxable - in the financial year the money arrived in. The order was only
+   * opened once a series existed for the year it was opened in; the year can
+   * turn between the order and the capture (31 March, 23:59), and then the
+   * new year's series is opened by copying the last one's prefix and width,
+   * because refusing would lose a capture over a counter.
+   */
+  private async allocateInvoiceNumber(
+    client: PoolClient,
+    order: OrderRow,
+  ): Promise<{ seriesId: string; serial: number; number: string }> {
+    const supply = order.gst_rate_bp > 0 ? 'taxable' : 'exempt';
+
+    const find = () =>
+      client.query<{ id: string }>(
+        `SELECT id FROM invoice_series
+          WHERE branch_id = $1 AND supply = $2 AND financial_year = app_financial_year(now())`,
+        [order.branch_id, supply],
+      );
+
+    let series = (await find()).rows[0]?.id;
+    if (!series) {
+      await client.query(
+        `INSERT INTO invoice_series (tenant_id, branch_id, supply, financial_year, prefix, width)
+         SELECT tenant_id, branch_id, supply, app_financial_year(now()), prefix, width
+           FROM invoice_series
+          WHERE branch_id = $1 AND supply = $2
+          ORDER BY financial_year DESC
+          LIMIT 1
+         ON CONFLICT (tenant_id, branch_id, supply, financial_year) DO NOTHING`,
+        [order.branch_id, supply],
+      );
+      series = (await find()).rows[0]?.id;
+    }
+    if (!series) {
+      // Unreachable while orders are refused without a series, and loud if
+      // it is reached: the capture rolls back and the aggregator retries,
+      // which is better than money recorded with no invoice behind it.
+      throw new Error(`No ${supply} invoice series for branch ${order.branch_id}`);
+    }
+
+    const { rows } = await client.query<{ serial: number; number: string }>(
+      'SELECT serial, number FROM invoice_next_number($1)',
+      [series],
+    );
+    const next = rows[0];
+    if (!next) throw new Error(`Invoice series ${series} returned no number`);
+    return { seriesId: series, serial: next.serial, number: next.number };
+  }
+
+  /**
+   * One live entitlement per seat, skipping anybody who already holds one.
+   *
+   * ON CONFLICT against the partial unique indexes rather than a check first,
+   * so that two captures racing for the same child cannot both grant.
+   */
+  private async grant(
+    client: PoolClient,
+    order: OrderRow,
+  ): Promise<{ granted: number; alreadyHeld: number }> {
+    if (order.kind === 'self') {
+      const { rowCount } = await client.query(
+        `INSERT INTO course_entitlement (tenant_id, branch_id, course_id, order_id, holder_user_id)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id, course_id, holder_user_id)
+           WHERE status = 'active' AND holder_user_id IS NOT NULL
+         DO NOTHING`,
+        [order.tenant_id, order.branch_id, order.course_id, order.id, order.buyer_user_id],
+      );
+      const granted = rowCount ?? 0;
+      return { granted, alreadyHeld: 1 - granted };
+    }
+
+    const students = order.kind === 'student' ? [order.for_student_id] : order.student_ids;
+    const { rowCount } = await client.query(
+      `INSERT INTO course_entitlement (tenant_id, branch_id, course_id, order_id, student_id)
+       SELECT $1, $2, $3, $4, s.id
+         FROM student s
+        WHERE s.id = ANY($5::uuid[])
+       ON CONFLICT (tenant_id, course_id, student_id)
+         WHERE status = 'active' AND student_id IS NOT NULL
+       DO NOTHING`,
+      [order.tenant_id, order.branch_id, order.course_id, order.id, students],
+    );
+    const granted = rowCount ?? 0;
+    return { granted, alreadyHeld: order.seats - granted };
+  }
+}
+
+const ORDER_COLUMNS = `id, tenant_id, branch_id, course_id, kind, buyer_user_id, for_student_id,
+                       student_ids, seats, price_paise, gst_rate_bp, tax_paise, total_paise,
+                       creator_paise, school_paise, split_state, status, invoice_number`;
+
+interface OrderRow {
+  id: string;
+  tenant_id: string;
+  branch_id: string;
+  course_id: string;
+  kind: 'self' | 'student' | 'section' | 'class';
+  buyer_user_id: string | null;
+  for_student_id: string | null;
+  student_ids: string[];
+  seats: number;
+  price_paise: string;
+  gst_rate_bp: number;
+  tax_paise: string;
+  total_paise: string;
+  creator_paise: string;
+  school_paise: string;
+  split_state: string;
+  status: string;
+  invoice_number: string | null;
+}

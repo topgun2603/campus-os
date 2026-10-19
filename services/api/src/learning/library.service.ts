@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -755,15 +757,47 @@ export class LibraryService {
         media_key: string | null;
         media_content_type: string | null;
         duration_seconds: number | null;
+        visibility: ContentSummary['visibility'];
+        entitled: boolean;
       }>(
-        'SELECT media_key, media_content_type, duration_seconds FROM content_item WHERE id = $1',
-        [id],
+        `SELECT media_key, media_content_type, duration_seconds, visibility,
+                course_content_entitled(id, $2) AS entitled
+           FROM content_item WHERE id = $1`,
+        [id, userId],
       );
       return rows[0];
     });
 
     if (!media?.media_key || !media.media_content_type) {
       throw new NotFoundException('That library item has no media to play.');
+    }
+
+    /*
+     * Premium content plays only for somebody who holds it (S3-API-11).
+     *
+     * "Holds" is a live entitlement to a course this lesson is in - their own,
+     * or a child's they are guardian of - and course_content_entitled answers
+     * it under row level security, so another school's purchase cannot. A
+     * refunded or never-paid order has no live entitlement and plays nothing.
+     *
+     * Authors and reviewers (W or better, the level that sees unapproved
+     * content) are not asked: they make and approve what is sold, and cannot
+     * review a lesson they are not allowed to watch. That is a level on
+     * role_permission, not a role.
+     *
+     * 402, not 403 or 404. The lesson is in the library for everybody to see
+     * the card of; what is missing is a purchase, and a player that can tell
+     * "buy this" from "you may not" can show the right screen.
+     */
+    if (
+      media.visibility === 'premium' &&
+      !media.entitled &&
+      !(await this.maySeeUnapproved(tenantId, userId))
+    ) {
+      throw new HttpException(
+        'That lesson is part of a paid course. Buy the course to play it.',
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     }
 
     // The row came from this tenant's own view, so a key naming another school

@@ -1,0 +1,825 @@
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
+import { PermissionService } from '../authz/permission.service';
+import { ScopeService, placementWithin } from '../authz/scope.service';
+import { DatabaseService } from '../database/database.service';
+import { rupees } from '../finance/finance.service';
+import { CourseSalesService } from '../payments/course-sales.service';
+import { PaymentsService } from '../payments/payments.service';
+import { RazorpayError } from '../payments/razorpay';
+import { saleAmounts } from '../payments/sale-split';
+import type {
+  BuyCourse,
+  BuyCourseForRoom,
+  CourseCheckout,
+  CourseEntitlement,
+  CourseListing,
+  CoursePurchase,
+  CourseSale,
+  CourseSaleQuery,
+  CourseSaleReport,
+  RefundCoursePurchase,
+  SetCourseListing,
+} from './purchases.dto';
+
+type Kind = CoursePurchase['kind'];
+
+interface Target {
+  kind: Kind;
+  studentId: string | null;
+  sectionId: string | null;
+  classId: string | null;
+  /** The seats, for a room. Empty for one person. */
+  studentIds: string[];
+}
+
+/**
+ * Courses that can be bought.
+ *
+ * The money path is not here. An order is opened here and paid through
+ * exactly the payment row, webhook and reconciliation a fee uses; what
+ * happens when the money moves - invoice, entitlement, the creator's share -
+ * is CourseSalesService, inside the payment's own transaction. This file is
+ * the part a person drives: pricing a course, buying it, refunding it, and
+ * reading what was sold.
+ *
+ * Three rules shape it.
+ *
+ * **The price is the listing's, never the caller's.** A browser that could
+ * name the amount could name a rupee - the same rule a fee payment follows.
+ *
+ * **Reach decides whose seats can be bought.** A guardian buys for their own
+ * child, a class teacher for a child in their section, the school for a room
+ * it reaches. Buying for somebody out of reach is refused the same way reading
+ * them is.
+ *
+ * **A refund is a decision a person makes and writes down.** It names its
+ * reason, it is audited with the money it returned and the seats it took
+ * back, and it goes to the aggregator first: nothing here claims a refund the
+ * aggregator did not agree to.
+ */
+@Injectable()
+export class PurchasesService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly permissions: PermissionService,
+    private readonly scope: ScopeService,
+    private readonly payments: PaymentsService,
+    private readonly courseSales: CourseSalesService,
+  ) {}
+
+  // ------------------------------------------------------------ the listing
+
+  async listing(tenantId: string, courseId: string): Promise<CourseListing> {
+    const row = await this.db.withTenant(tenantId, (client) => this.listingRow(client, courseId));
+    if (!row) throw new NotFoundException('That course is not for sale.');
+    return toListing(row);
+  }
+
+  /**
+   * Prices a course, or changes its price, or takes it off sale.
+   *
+   * Putting a course on sale needs it published and needs something in it
+   * that is premium: a course whose every lesson is visible to the whole
+   * school anyway would be a price on nothing. The creator must be an author
+   * here - W or better on the LMS - which is a row on role_permission, not a
+   * role name.
+   */
+  async setListing(
+    tenantId: string,
+    courseId: string,
+    body: SetCourseListing,
+  ): Promise<CourseListing> {
+    const onSale = body.onSale ?? true;
+
+    const creator = await this.permissions.accessTo({
+      tenantId,
+      userId: body.creatorUserId,
+      module: 'smart_lms',
+    });
+    if (!creator || creator.level === 'R') {
+      throw new UnprocessableEntityException(
+        'The creator has to be somebody who authors LMS content at this school - W or ' +
+          'better on smart_lms. Their share is paid against their name.',
+      );
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        branch_id: string;
+        title: string;
+        status: string;
+        premium_items: string;
+      }>(
+        `SELECT c.branch_id, c.title, c.status,
+                (SELECT count(*) FROM course_item ci
+                   JOIN content_item i ON i.id = ci.content_item_id
+                  WHERE ci.course_id = c.id AND i.visibility = 'premium') AS premium_items
+           FROM course c WHERE c.id = $1 FOR UPDATE`,
+        [courseId],
+      );
+      const course = rows[0];
+      if (!course) throw new NotFoundException('No such course.');
+
+      if (onSale && course.status !== 'published') {
+        throw new UnprocessableEntityException(
+          'Only a published course can be put on sale. Somebody would be paying for a ' +
+            'playlist nobody has signed off.',
+        );
+      }
+      if (onSale && Number(course.premium_items) === 0) {
+        throw new UnprocessableEntityException(
+          'Nothing in that course is premium, so every lesson in it already plays for the ' +
+            'whole school. Mark the lessons that are being sold as premium first.',
+        );
+      }
+
+      const before = await this.listingRow(client, courseId);
+
+      await client.query(
+        `INSERT INTO course_listing
+           (tenant_id, branch_id, course_id, price_paise, gst_rate_bp, hsn_sac,
+            creator_user_id, creator_share_bp, on_sale)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (tenant_id, course_id) DO UPDATE
+            SET price_paise = excluded.price_paise,
+                gst_rate_bp = excluded.gst_rate_bp,
+                hsn_sac = excluded.hsn_sac,
+                creator_user_id = excluded.creator_user_id,
+                creator_share_bp = excluded.creator_share_bp,
+                on_sale = excluded.on_sale`,
+        [
+          course.branch_id,
+          courseId,
+          body.pricePaise,
+          body.gstRateBp,
+          body.hsnSac,
+          body.creatorUserId,
+          body.creatorShareBp,
+          onSale,
+        ],
+      );
+
+      const terms = {
+        pricePaise: body.pricePaise,
+        gstRateBp: body.gstRateBp,
+        hsnSac: body.hsnSac,
+        creatorUserId: body.creatorUserId,
+        creatorShareBp: body.creatorShareBp,
+        onSale,
+      };
+      audit({
+        action: before ? 'course.listing_changed' : 'course.listed',
+        entityType: 'course',
+        entityId: courseId,
+        branchId: course.branch_id,
+        summary: onSale
+          ? `"${course.title}" on sale at ${rupees(body.pricePaise)} a seat plus GST`
+          : `"${course.title}" taken off sale`,
+        before: before
+          ? {
+              pricePaise: Number(before.price_paise),
+              gstRateBp: before.gst_rate_bp,
+              hsnSac: before.hsn_sac,
+              creatorUserId: before.creator_user_id,
+              creatorShareBp: before.creator_share_bp,
+              onSale: before.on_sale,
+            }
+          : undefined,
+        after: terms,
+      });
+    });
+
+    return this.listing(tenantId, courseId);
+  }
+
+  // ----------------------------------------------------------------- buying
+
+  /**
+   * One seat: for the buyer themselves, or for one child.
+   *
+   * The child's reach was checked by the guard (`row: student`). Self means
+   * the seat is held by the signed-in user - which is what an open learner,
+   * with no child record anywhere, buys.
+   */
+  async buy(tenantId: string, userId: string, body: BuyCourse): Promise<CourseCheckout> {
+    const target: Target = body.studentId
+      ? { kind: 'student', studentId: body.studentId, sectionId: null, classId: null, studentIds: [] }
+      : { kind: 'self', studentId: null, sectionId: null, classId: null, studentIds: [] };
+
+    const already = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ held: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM course_entitlement
+            WHERE course_id = $1 AND status = 'active'
+              AND (($2::uuid IS NOT NULL AND student_id = $2::uuid)
+                   OR ($2::uuid IS NULL AND holder_user_id = $3))
+         ) AS held`,
+        [body.courseId, target.studentId, userId],
+      );
+      return rows[0]?.held ?? false;
+    });
+    if (already) {
+      throw new ConflictException(
+        target.kind === 'self'
+          ? 'You already have that course.'
+          : 'That child already has that course.',
+      );
+    }
+
+    return this.open(tenantId, userId, body.courseId, target);
+  }
+
+  /**
+   * Every child in a section or a class: the school buying for a room.
+   *
+   * A on the LMS at the guard, and reach here: the room has to be one this
+   * person reaches the children of - the school, the campus, or the section
+   * itself. A class is reached only if every one of its sections is, because
+   * buying for a class is buying for all of them.
+   *
+   * The seats are the room's children on the day the order is opened,
+   * excluding anybody who already holds the course, and they are fixed on the
+   * order: a child moved in afterwards is not covered by money paid for the
+   * children who were there.
+   */
+  async buyForRoom(
+    tenantId: string,
+    userId: string,
+    body: BuyCourseForRoom,
+  ): Promise<CourseCheckout> {
+    if (Boolean(body.sectionId) === Boolean(body.classId)) {
+      throw new BadRequestException('Name one section or one class to buy for.');
+    }
+
+    const scope = await this.scope.studentScope(tenantId, userId);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+
+    const room = await this.db.withTenant(tenantId, async (client) => {
+      const sections = await client.query<{ id: string; branch_id: string }>(
+        `SELECT sec.id, c.branch_id
+           FROM section sec JOIN class c ON c.id = sec.class_id
+          WHERE ($1::uuid IS NOT NULL AND sec.id = $1::uuid)
+             OR ($2::uuid IS NOT NULL AND sec.class_id = $2::uuid)`,
+        [body.sectionId ?? null, body.classId ?? null],
+      );
+      return sections.rows;
+    });
+
+    // Another school's section and one that does not exist are the same
+    // answer under row level security, and the same answer here.
+    if (!room.length) throw new NotFoundException('No such section or class.');
+
+    const reached = room.every((s) => placementWithin(scope, { branchId: s.branch_id, sectionId: s.id }));
+    if (!reached) {
+      throw new ForbiddenException('That room is outside the children you can act for.');
+    }
+
+    const params: unknown[] = [...filter.params];
+    const p = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    const sectionIds = p(room.map((s) => s.id));
+    const courseId = p(body.courseId);
+
+    const studentIds = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `SELECT s.id
+           FROM student s
+          WHERE s.section_id = ANY(${sectionIds}::uuid[])
+            -- The same rule enrolment uses: a child who has left is not a seat.
+            AND s.status NOT IN ('withdrawn', 'alumni')
+            AND ${filter.sql}
+            AND NOT EXISTS (
+              SELECT 1 FROM course_entitlement e
+               WHERE e.course_id = ${courseId} AND e.student_id = s.id AND e.status = 'active'
+            )
+          ORDER BY s.id`,
+        params,
+      );
+      return rows.map((r) => r.id);
+    });
+
+    if (!studentIds.length) {
+      throw new ConflictException(
+        'Every child in that room already has the course, or there is nobody in it to buy for.',
+      );
+    }
+
+    return this.open(tenantId, userId, body.courseId, {
+      kind: body.sectionId ? 'section' : 'class',
+      studentId: null,
+      sectionId: body.sectionId ?? null,
+      classId: body.classId ?? null,
+      studentIds,
+    });
+  }
+
+  /**
+   * The order and its payment, in one transaction.
+   *
+   * The course order is written, then the payment row, then the order at the
+   * aggregator - all before COMMIT. If the aggregator refuses, nothing is left
+   * behind; if this process dies after the aggregator agreed, reconciliation
+   * finds the order by its receipt, as it does for a fee.
+   *
+   * A double tap is one order: the idempotency key is the course, the seat
+   * and the minute, and the second press is handed the first press's
+   * checkout.
+   */
+  private async open(
+    tenantId: string,
+    userId: string,
+    courseId: string,
+    target: Target,
+  ): Promise<CourseCheckout> {
+    const minute = new Date().toISOString().slice(0, 16);
+    const who = target.studentId ?? target.sectionId ?? target.classId ?? userId;
+    let key = `buy:${courseId}:${target.kind}:${who}:${minute}`;
+
+    return this.db.mutate(async (client, audit) => {
+      const listing = await this.listingRow(client, courseId);
+      if (!listing || !listing.on_sale || listing.course_status !== 'published') {
+        throw new UnprocessableEntityException('That course is not for sale.');
+      }
+
+      const existing = await client.query<{ id: string; status: string }>(
+        'SELECT id, status FROM course_order WHERE idempotency_key = $1',
+        [key],
+      );
+      /*
+       * Only a pending order is a double tap's answer. One that failed or was
+       * refunded within the same minute is finished, and buying again is a
+       * new purchase - handing back the old checkout would be an order that
+       * can never be paid.
+       */
+      if (existing.rows[0] && existing.rows[0].status !== 'pending') {
+        key = `${key}:${randomUUID()}`;
+      } else if (existing.rows[0]) {
+        // Recorded, as a replayed capture is: the second press reached us,
+        // and `mutate` will not commit a transaction that says nothing.
+        audit({
+          action: 'course_order.open_replayed',
+          entityType: 'course_order',
+          entityId: existing.rows[0].id,
+          branchId: listing.branch_id,
+          summary: 'The same purchase was opened again within the minute.',
+        });
+        return this.checkout(client, existing.rows[0].id);
+      }
+
+      const supply = listing.gst_rate_bp > 0 ? 'taxable' : 'exempt';
+      const series = await client.query<{ year: string; present: boolean }>(
+        `SELECT app_financial_year(now()) AS year,
+                EXISTS (SELECT 1 FROM invoice_series
+                         WHERE branch_id = $1 AND supply = $2
+                           AND financial_year = app_financial_year(now())) AS present`,
+        [listing.branch_id, supply],
+      );
+      if (!series.rows[0]?.present) {
+        throw new UnprocessableEntityException(
+          `This campus has no ${supply} invoice series for ${series.rows[0]?.year ?? 'this year'}, ` +
+            'so a sale could not be given a tax invoice number. Set the series up first.',
+        );
+      }
+
+      const seats = target.kind === 'section' || target.kind === 'class' ? target.studentIds.length : 1;
+      const amounts = saleAmounts({
+        unitPricePaise: Number(listing.price_paise),
+        seats,
+        gstRateBp: listing.gst_rate_bp,
+        creatorShareBp: listing.creator_share_bp,
+      });
+
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO course_order
+           (tenant_id, branch_id, course_id, listing_id, kind, buyer_user_id, for_student_id,
+            for_section_id, for_class_id, student_ids, seats, unit_price_paise, price_paise,
+            gst_rate_bp, tax_paise, total_paise, hsn_sac, creator_user_id, creator_share_bp,
+            creator_paise, school_paise, idempotency_key)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                 $13, $14, $15, $16, $17, $18, $19, $20, $21)
+         RETURNING id`,
+        [
+          listing.branch_id,
+          courseId,
+          listing.id,
+          target.kind,
+          userId,
+          target.studentId,
+          target.sectionId,
+          target.classId,
+          target.studentIds,
+          seats,
+          Number(listing.price_paise),
+          amounts.pricePaise,
+          listing.gst_rate_bp,
+          amounts.taxPaise,
+          amounts.totalPaise,
+          listing.hsn_sac,
+          listing.creator_user_id,
+          listing.creator_share_bp,
+          amounts.creatorPaise,
+          amounts.schoolPaise,
+          key,
+        ],
+      );
+      const orderId = rows[0]?.id;
+      if (!orderId) throw new ConflictException('That order could not be opened.');
+
+      audit({
+        action: 'course_order.opened',
+        entityType: 'course_order',
+        entityId: orderId,
+        branchId: listing.branch_id,
+        summary:
+          `"${listing.course_title}" for ${seats} seat${seats === 1 ? '' : 's'} ` +
+          `(${target.kind}), ${rupees(amounts.totalPaise)} with GST`,
+        after: { kind: target.kind, seats, ...amounts, courseId },
+      });
+
+      const payment = await this.payments.openForCourseOrder(client, audit, {
+        courseOrderId: orderId,
+        branchId: listing.branch_id,
+        amountPaise: amounts.totalPaise,
+        receipt: `course/${orderId.slice(0, 8)}`,
+        notes: { courseOrderId: orderId, courseId },
+      });
+
+      return {
+        purchaseId: orderId,
+        paymentId: payment.paymentId,
+        orderId: payment.orderId,
+        seats,
+        pricePaise: amounts.pricePaise,
+        taxPaise: amounts.taxPaise,
+        amountPaise: amounts.totalPaise,
+        currency: payment.currency,
+        keyId: payment.keyId,
+      };
+    });
+  }
+
+  /** The checkout for an order already opened: a double tap's answer. */
+  private async checkout(client: PoolClient, orderId: string): Promise<CourseCheckout> {
+    const { rows } = await client.query<{
+      seats: number;
+      price_paise: string;
+      tax_paise: string;
+      total_paise: string;
+      payment_id: string;
+      provider_ref: string;
+    }>(
+      `SELECT o.seats, o.price_paise, o.tax_paise, o.total_paise,
+              p.id AS payment_id, p.provider_ref
+         FROM course_order o JOIN payment p ON p.course_order_id = o.id
+        WHERE o.id = $1`,
+      [orderId],
+    );
+    const row = rows[0];
+    if (!row) throw new ConflictException('That order could not be opened.');
+    return {
+      purchaseId: orderId,
+      paymentId: row.payment_id,
+      orderId: row.provider_ref,
+      seats: row.seats,
+      pricePaise: Number(row.price_paise),
+      taxPaise: Number(row.tax_paise),
+      amountPaise: Number(row.total_paise),
+      currency: 'INR',
+      keyId: this.payments.publishableKey(),
+    };
+  }
+
+  // ---------------------------------------------------------------- refunds
+
+  /**
+   * Gives the money back and takes the seats back.
+   *
+   * The aggregator first, inside the transaction: if it refuses, the
+   * transaction rolls back and the order is still paid, with its seats. Only
+   * once it has agreed is the payment marked refunded, every entitlement the
+   * order granted revoked, and the creator's share reversed - one commit, so
+   * there is no moment in which money has gone back and the course has not.
+   */
+  async refund(
+    tenantId: string,
+    userId: string,
+    id: string,
+    body: RefundCoursePurchase,
+  ): Promise<CoursePurchase> {
+    await this.db
+      .mutate(async (client, audit) => {
+        const { rows } = await client.query<{ status: string; payment_id: string | null }>(
+          `SELECT o.status, p.id AS payment_id
+             FROM course_order o LEFT JOIN payment p ON p.course_order_id = o.id
+            WHERE o.id = $1
+            FOR UPDATE OF o`,
+          [id],
+        );
+        const order = rows[0];
+        if (!order) throw new NotFoundException('No such purchase.');
+        if (order.status !== 'paid' || !order.payment_id) {
+          throw new ConflictException(
+            `That purchase is ${order.status}, so there is nothing to refund.`,
+          );
+        }
+
+        const { refundId } = await this.payments.refundWithin(client, audit, order.payment_id, {
+          courseOrderId: id,
+          reason: body.reason.slice(0, 200),
+        });
+
+        await this.courseSales.refundedWithin(client, audit, id, {
+          reason: body.reason,
+          byUserId: userId,
+          providerRefundRef: refundId,
+        });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof RazorpayError) {
+          throw new BadGatewayException(
+            `The payment aggregator did not accept the refund: ${error.detail}. Nothing was changed.`,
+          );
+        }
+        throw error;
+      });
+
+    return this.get(tenantId, userId, id);
+  }
+
+  // ---------------------------------------------------------------- reading
+
+  /**
+   * One purchase, for the person who made it or somebody in finance.
+   *
+   * Anybody else is told it does not exist, which is what row level security
+   * says about another school's and what this says about a neighbour's.
+   */
+  async get(tenantId: string, userId: string, id: string): Promise<CoursePurchase> {
+    const finance = await this.permissions.isAllowed({
+      tenantId,
+      userId,
+      module: 'invoicing_payments',
+      level: 'R',
+    });
+    const rows = await this.db.withTenant(tenantId, (client) =>
+      this.select(client, 'o.id = $1 AND ($2::boolean OR o.buyer_user_id = $3)', [
+        id,
+        finance,
+        userId,
+      ]),
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such purchase.');
+    return toPurchase(row);
+  }
+
+  /** What this person has bought, newest first. */
+  async mine(tenantId: string, userId: string): Promise<CoursePurchase[]> {
+    const rows = await this.db.withTenant(tenantId, (client) =>
+      this.select(client, 'o.buyer_user_id = $1', [userId]),
+    );
+    return rows.map(toPurchase);
+  }
+
+  /**
+   * Sales with their split, and what is held and owed to creators.
+   *
+   * Finance (R on invoicing_payments) sees every sale on the campuses it
+   * works at. Anybody else sees only the sales they are the creator of -
+   * which for a parent is none, and for a teacher who made a course is the
+   * payout screen.
+   */
+  async sales(tenantId: string, userId: string, query: CourseSaleQuery): Promise<CourseSaleReport> {
+    const finance = await this.permissions.isAllowed({
+      tenantId,
+      userId,
+      module: 'invoicing_payments',
+      level: 'R',
+    });
+
+    const params: unknown[] = [];
+    const p = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    const where: string[] = ['TRUE'];
+
+    if (finance) {
+      const reach = await this.scope.branchReach(tenantId, userId);
+      if (!reach.everyone) {
+        where.push(reach.branchIds.length ? `o.branch_id = ANY(${p(reach.branchIds)}::uuid[])` : 'FALSE');
+      }
+      if (query.creatorUserId) where.push(`o.creator_user_id = ${p(query.creatorUserId)}`);
+    } else {
+      where.push(`o.creator_user_id = ${p(userId)}`);
+    }
+    if (query.courseId) where.push(`o.course_id = ${p(query.courseId)}`);
+    if (query.splitState) where.push(`o.split_state = ${p(query.splitState)}`);
+
+    const rows = await this.db.withTenant(tenantId, (client) =>
+      this.select(client, where.join(' AND '), params),
+    );
+    const items = rows.map(toSale);
+
+    return {
+      items,
+      creatorHeldPaise: items
+        .filter((s) => s.splitState === 'held')
+        .reduce((sum, s) => sum + s.creatorPaise, 0),
+      creatorOwedPaise: items
+        .filter((s) => s.splitState === 'owed')
+        .reduce((sum, s) => sum + s.creatorPaise, 0),
+    };
+  }
+
+  /** The courses this person - or a child they are guardian of - holds. */
+  async entitlements(tenantId: string, userId: string): Promise<CourseEntitlement[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        course_id: string;
+        course_title: string;
+        order_id: string;
+        student_id: string | null;
+        student_name: string | null;
+        status: 'active' | 'revoked';
+        granted_at: Date;
+        revoked_at: Date | null;
+      }>(
+        `SELECT e.id, e.course_id, c.title AS course_title, e.order_id, e.student_id,
+                s.full_name AS student_name, e.status, e.granted_at, e.revoked_at
+           FROM course_entitlement e
+           JOIN course c ON c.id = e.course_id
+           LEFT JOIN student s ON s.id = e.student_id
+          WHERE e.holder_user_id = $1
+             OR e.student_id IN (SELECT g.student_id FROM student_guardian g WHERE g.user_id = $1)
+          ORDER BY e.granted_at DESC`,
+        [userId],
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        courseId: r.course_id,
+        courseTitle: r.course_title,
+        purchaseId: r.order_id,
+        studentId: r.student_id,
+        studentName: r.student_name,
+        status: r.status,
+        grantedAt: r.granted_at.toISOString(),
+        revokedAt: r.revoked_at?.toISOString() ?? null,
+      }));
+    });
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  private async listingRow(client: PoolClient, courseId: string): Promise<ListingRow | undefined> {
+    const { rows } = await client.query<ListingRow>(
+      `SELECT l.id, l.course_id, l.branch_id, l.price_paise, l.gst_rate_bp, l.hsn_sac,
+              l.creator_user_id, u.full_name AS creator_name, l.creator_share_bp, l.on_sale,
+              c.status AS course_status, c.title AS course_title
+         FROM course_listing l
+         JOIN course c ON c.id = l.course_id
+         LEFT JOIN app_user u ON u.id = l.creator_user_id
+        WHERE l.course_id = $1`,
+      [courseId],
+    );
+    return rows[0];
+  }
+
+  private async select(client: PoolClient, where: string, params: unknown[]): Promise<OrderRow[]> {
+    const { rows } = await client.query<OrderRow>(
+      `SELECT o.id, o.course_id, c.title AS course_title, o.kind, o.for_student_id,
+              o.for_section_id, o.for_class_id, o.seats, o.status, o.unit_price_paise,
+              o.price_paise, o.gst_rate_bp, o.tax_paise, o.total_paise, o.hsn_sac,
+              o.invoice_number, o.invoiced_on::text, o.paid_at, o.refunded_at,
+              o.refund_reason, o.created_at, o.creator_user_id, u.full_name AS creator_name,
+              o.creator_share_bp, o.creator_paise, o.school_paise, o.split_state
+         FROM course_order o
+         JOIN course c ON c.id = o.course_id
+         LEFT JOIN app_user u ON u.id = o.creator_user_id
+        WHERE ${where}
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT 500`,
+      params,
+    );
+    return rows;
+  }
+}
+
+interface ListingRow {
+  id: string;
+  course_id: string;
+  branch_id: string;
+  price_paise: string;
+  gst_rate_bp: number;
+  hsn_sac: string;
+  creator_user_id: string;
+  creator_name: string | null;
+  creator_share_bp: number;
+  on_sale: boolean;
+  course_status: string;
+  course_title: string;
+}
+
+function toListing(row: ListingRow): CourseListing {
+  const one = saleAmounts({
+    unitPricePaise: Number(row.price_paise),
+    seats: 1,
+    gstRateBp: row.gst_rate_bp,
+    creatorShareBp: row.creator_share_bp,
+  });
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    pricePaise: Number(row.price_paise),
+    gstRateBp: row.gst_rate_bp,
+    taxPaise: one.taxPaise,
+    totalPaise: one.totalPaise,
+    hsnSac: row.hsn_sac,
+    creatorUserId: row.creator_user_id,
+    creatorName: row.creator_name,
+    creatorShareBp: row.creator_share_bp,
+    onSale: row.on_sale,
+  };
+}
+
+interface OrderRow {
+  id: string;
+  course_id: string;
+  course_title: string;
+  kind: Kind;
+  for_student_id: string | null;
+  for_section_id: string | null;
+  for_class_id: string | null;
+  seats: number;
+  status: CoursePurchase['status'];
+  unit_price_paise: string;
+  price_paise: string;
+  gst_rate_bp: number;
+  tax_paise: string;
+  total_paise: string;
+  hsn_sac: string;
+  invoice_number: string | null;
+  invoiced_on: string | null;
+  paid_at: Date | null;
+  refunded_at: Date | null;
+  refund_reason: string | null;
+  created_at: Date;
+  creator_user_id: string | null;
+  creator_name: string | null;
+  creator_share_bp: number;
+  creator_paise: string;
+  school_paise: string;
+  split_state: CourseSale['splitState'];
+}
+
+function toPurchase(row: OrderRow): CoursePurchase {
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    courseTitle: row.course_title,
+    kind: row.kind,
+    studentId: row.for_student_id,
+    sectionId: row.for_section_id,
+    classId: row.for_class_id,
+    seats: row.seats,
+    status: row.status,
+    unitPricePaise: Number(row.unit_price_paise),
+    pricePaise: Number(row.price_paise),
+    gstRateBp: row.gst_rate_bp,
+    taxPaise: Number(row.tax_paise),
+    totalPaise: Number(row.total_paise),
+    total: rupees(Number(row.total_paise)),
+    hsnSac: row.hsn_sac,
+    invoiceNumber: row.invoice_number,
+    invoicedOn: row.invoiced_on,
+    paidAt: row.paid_at?.toISOString() ?? null,
+    refundedAt: row.refunded_at?.toISOString() ?? null,
+    refundReason: row.refund_reason,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+function toSale(row: OrderRow): CourseSale {
+  return {
+    ...toPurchase(row),
+    creatorUserId: row.creator_user_id,
+    creatorName: row.creator_name,
+    creatorShareBp: row.creator_share_bp,
+    creatorPaise: Number(row.creator_paise),
+    schoolPaise: Number(row.school_paise),
+    splitState: row.split_state,
+  };
+}

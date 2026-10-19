@@ -26,6 +26,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -245,6 +246,12 @@ export class LibraryController {
   })
   @ApiOkResponse({ type: PlaybackGrant })
   @ApiNotFoundResponse({ description: 'No such item, or it has no media to play.' })
+  @ApiResponse({
+    status: 402,
+    description:
+      'A premium lesson, and neither the caller nor a child they are guardian of holds a ' +
+      'live entitlement to a course it is in. Buy the course; a refund takes this back.',
+  })
   playback(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: Request,
