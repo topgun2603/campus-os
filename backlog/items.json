@@ -70,8 +70,10 @@
       "id": "DEC-03",
       "blocks_slice": 3,
       "question": "PowerSync, or a hand-rolled sync engine?",
-      "assumed": "PowerSync",
-      "owner": "TBD"
+      "assumed": "hand-rolled sync engine",
+      "owner": "owner",
+      "resolved": true,
+      "decision": "Our own sync engine: Drift on the phone, a cursor change feed from the API through RLS and the reach guard. PowerSync rejected. See docs/adr/0011-offline-sync-engine.md."
     },
     {
       "id": "DEC-04",
@@ -1754,23 +1756,24 @@
       "id": "S3-MOB-02",
       "slice": 3,
       "area": "MOB",
-      "days": 4,
-      "title": "Drift schema and PowerSync client wiring",
+      "days": 5,
+      "title": "Drift schema and the sync client: pull, apply, resume from a cursor",
       "deps": [
         "S3-MOB-01"
-      ]
+      ],
+      "notes": "DEC-03 decided: our own engine (ADR 0011). The phone keeps a local SQLite through Drift, mirroring only the tables each app needs. The client pulls the change feed S3-MOB-03 serves, applies changes and tombstones in one transaction, keeps the cursor per table, and resumes from it after a restart or a lost connection, with backoff. No PowerSync."
     },
     {
       "id": "S3-MOB-03",
       "slice": 3,
       "area": "MOB",
-      "days": 5,
-      "title": "PowerSync service and sync rules scoped per tenant and class",
+      "days": 8,
+      "title": "The change feed: rows changed since a cursor, through RLS and the reach guard",
       "deps": [
         "S3-MOB-02",
         "S1-DAT-03"
       ],
-      "notes": "Prove per-tenant row filtering before committing to PowerSync."
+      "notes": "DEC-03 decided: our own engine (ADR 0011). GET endpoints per synced table returning rows changed since a cursor (updated_at plus id, stable under concurrent writes), and tombstones for rows deleted or no longer in the caller’s reach - a teacher moved to another section must have that section’s children evicted from the phone. Every read goes through RLS and the same ScopeService reach rules as the console, so the existing cross-tenant and reach tests extend to it. Needs whatever migration the cursor requires (an updated_at index, a tombstone table) with RLS intact. Tests: another school gets nothing, a reach change produces evictions, a cursor never skips a row written in the same millisecond."
     },
     {
       "id": "S3-MOB-04",
@@ -1782,7 +1785,7 @@
         "S3-MOB-03",
         "S1-API-08"
       ],
-      "notes": "Bus boarding pre-fills attendance; teacher wins. Enforced server-side on apply."
+      "notes": "Bus boarding pre-fills attendance; teacher wins. Enforced server-side on apply. Uses the existing idempotent endpoints (S1-API-08 and the remark endpoints); the outbox lives in the Drift database from S3-MOB-02."
     },
     {
       "id": "S3-MOB-05",

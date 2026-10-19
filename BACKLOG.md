@@ -17,7 +17,7 @@ node scripts/backlog.mjs status
 | --- | --- | --- | --- | --- |
 | DEC-01 | Slice 1 | NestJS or Django for the API? | **NestJS - see docs/adr/0001-api-framework.md** | Gowtham |
 | DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | **Razorpay Route - see docs/adr/0007-payment-aggregator.md. The split limits half is now DEC-08.** | Gowtham |
-| DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | open - assumed PowerSync | TBD |
+| DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | **undefined** | owner |
 | DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | open - assumed Shorebird from launch | TBD |
 | DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
 | DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
@@ -192,15 +192,15 @@ Weeks 4-9 - 59 items, 134.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 27 items, 107.5 engineer-days
+Weeks 9-15 - 27 items, 111.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
 | ID | Area | Days | Item | Depends on |
 | --- | --- | --- | --- | --- |
 | `S3-MOB-01` | MOB | 4 | Flutter scaffold: three flavors, ThemeExtension generated from packages/tokens | S1-WEB-02, DEC-03 |
-| `S3-MOB-02` | MOB | 4 | Drift schema and PowerSync client wiring | S3-MOB-01 |
-| `S3-MOB-03` | MOB | 5 | PowerSync service and sync rules scoped per tenant and class | S3-MOB-02, S1-DAT-03 |
+| `S3-MOB-02` | MOB | 5 | Drift schema and the sync client: pull, apply, resume from a cursor | S3-MOB-01 |
+| `S3-MOB-03` | MOB | 8 | The change feed: rows changed since a cursor, through RLS and the reach guard | S3-MOB-02, S1-DAT-03 |
 | `S3-MOB-04` | MOB | 5 | Offline outbox: idempotency keys, client timestamps, conflict rule | S3-MOB-03, S1-API-08 |
 | `S3-MOB-05` | MOB | 3 | Mobile auth: phone OTP flow and multi-child switcher | S3-MOB-01, S1-API-02 |
 | `S3-MOB-06` | MOB | 6 | Parent app: home, bus, fees, learn, messages | S3-MOB-04, S3-MOB-05 |
