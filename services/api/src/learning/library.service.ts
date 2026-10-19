@@ -149,6 +149,7 @@ export class LibraryService {
       where.push(`(ci.branch_id IS NULL OR ci.branch_id = ${p(query.branchId)})`);
     }
     if (query.kind) where.push(`ci.kind = ${p(query.kind)}`);
+    if (query.visibility) where.push(`ci.visibility = ${p(query.visibility)}`);
     if (query.classId) where.push(`ci.class_id = ${p(query.classId)}`);
     if (query.subjectId) where.push(`ci.subject_id = ${p(query.subjectId)}`);
     if (query.q) {

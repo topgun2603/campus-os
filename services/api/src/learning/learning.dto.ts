@@ -269,10 +269,22 @@ export class LibraryQuery {
   @MaxLength(80)
   q?: string;
 
-  @ApiPropertyOptional({ enum: CONTENT_KINDS, description: 'The library screen’s tabs.' })
+  @ApiPropertyOptional({ enum: CONTENT_KINDS, description: 'Videos, notes, question banks.' })
   @IsOptional()
   @IsIn(CONTENT_KINDS)
   kind?: (typeof CONTENT_KINDS)[number];
+
+  @ApiPropertyOptional({
+    enum: CONTENT_VISIBILITIES,
+    description:
+      'The library screen’s tabs - Network, School, Premium - which the handoff draws as ' +
+      'who an item is shared with rather than what it is. Filtered here and not on the ' +
+      'page, because a tab that filtered one page of fifty would report a total it never ' +
+      'drew.',
+  })
+  @IsOptional()
+  @IsIn(CONTENT_VISIBILITIES)
+  visibility?: (typeof CONTENT_VISIBILITIES)[number];
 
   @ApiPropertyOptional({
     format: 'uuid',

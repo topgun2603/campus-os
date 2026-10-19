@@ -25,6 +25,8 @@ import { apiSettingsSource } from '../settings/settings.source.js';
 import { AcademicScreen } from '../settings/AcademicScreen.js';
 import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
+import { LmsScreen } from '../lms/LmsScreen.js';
+import { apiLmsSource } from '../lms/lms.source.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
@@ -44,7 +46,6 @@ import { useTenant } from '../shell/tenant-context.js';
  */
 const NOT_BUILT: Record<string, { title: string; item: string }> = {
   '/exams': { title: 'Exams', item: 'S3-WEB-02' },
-  '/lms': { title: 'Learning', item: 'S3-WEB-04' },
   /*
    * Both of these pointed at the wrong item.
    *
@@ -436,6 +437,24 @@ function Ops() {
   );
 }
 
+/**
+ * Smart LMS: the content library and the classroom channel (S3-WEB-03).
+ *
+ * This said S3-WEB-04 while it was a placeholder, which is the lesson player -
+ * a screen this one leads into rather than this one.
+ */
+const lms = apiLmsSource(api);
+
+const lmsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lms',
+  component: () => (
+    <Gated path="/lms">
+      <LmsScreen source={lms} />
+    </Gated>
+  ),
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -473,6 +492,7 @@ export const routeTree = rootRoute.addChildren([
   studentRoute,
   settingsRoute,
   academicRoute,
+  lmsRoute,
   galleryRoute,
 ]);
 
