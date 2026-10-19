@@ -383,3 +383,152 @@ test('a parent narrowed to their own children belongs to their campus too', asyn
   assert.deepEqual(reach.branchIds, [fixture.branch.NORTH]);
   assert.equal(reach.everyone, false);
 });
+
+// ------------------------------------------------------------------ children
+
+/**
+ * GET /v1/me/children, the parent app's child switcher. One login per family,
+ * several children, and nothing about anybody else's.
+ */
+async function passwordUser(tenantId, name, email) {
+  const { rows } = await owner.query(
+    "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id",
+    [tenantId, name, email],
+  );
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), {
+    send: () => Promise.resolve(),
+  });
+  await auth.setPassword(tenantId, rows[0].id, PASSWORD);
+  return rows[0].id;
+}
+
+async function pupil(tenantId, branchId, no, name, sectionId = null, status = 'enrolled') {
+  const { rows } = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, section_id, status)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [tenantId, branchId, no, name, sectionId, status],
+  );
+  return rows[0].id;
+}
+
+async function guardian(tenantId, studentId, userId, relationship, primary = false) {
+  await owner.query(
+    `INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship, is_primary)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [tenantId, studentId, userId, relationship, primary],
+  );
+}
+
+const children = async (accessToken) => {
+  const response = await fetch(`${base}/v1/me/children`, {
+    headers: accessToken ? { authorization: `Bearer ${accessToken}` } : {},
+  });
+  const body = await response.text();
+  return { status: response.status, body: body ? JSON.parse(body) : null };
+};
+
+test('a guardian gets their own current children, and no one else’s', async () => {
+  const t = fixture.tenantId;
+  const parentId = await passwordUser(t, 'Meena Iyer', 'parent@context.example');
+
+  const cls = await owner.query(
+    "SELECT id FROM class WHERE tenant_id = $1 AND academic_year = '2026-27'",
+    [t],
+  );
+  const sec = await owner.query(
+    "INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, 'A') RETURNING id",
+    [t, cls.rows[0].id],
+  );
+
+  const kavya = await pupil(t, fixture.branch.MAIN, 'ADM-K', 'Kavya Iyer', sec.rows[0].id);
+  // Not placed in a section yet: still theirs, with no class to name.
+  const arjun = await pupil(t, fixture.branch.NORTH, 'ADM-A', 'Arjun Iyer');
+  // Left the school: nothing left to show.
+  const former = await pupil(t, fixture.branch.MAIN, 'ADM-F', 'Former Iyer', null, 'alumni');
+  // Somebody else's child, in the same section.
+  await pupil(t, fixture.branch.MAIN, 'ADM-X', 'Someone Else', sec.rows[0].id);
+
+  await guardian(t, kavya, parentId, 'Mother', true);
+  await guardian(t, arjun, parentId, 'Mother');
+  await guardian(t, former, parentId, 'Mother');
+
+  token.parent = await signIn('parent@context.example');
+  const { status, body } = await children(token.parent);
+
+  assert.equal(status, 200);
+  assert.deepEqual(
+    body.map((c) => c.fullName),
+    ['Arjun Iyer', 'Kavya Iyer'],
+  );
+  const k = body.find((c) => c.id === kavya);
+  assert.equal(k.className, 'Grade 8');
+  assert.equal(k.sectionName, 'A');
+  assert.equal(k.branchName, 'Anna Nagar Campus');
+  assert.equal(k.relationship, 'Mother');
+  assert.equal(k.isPrimary, true);
+  const a = body.find((c) => c.id === arjun);
+  assert.equal(a.className, null);
+  assert.equal(a.sectionName, null);
+  assert.equal(a.branchName, 'Mogappair Campus');
+  assert.equal(a.isPrimary, false);
+  // Only what the switcher draws. The record itself is behind its own check.
+  assert.deepEqual(Object.keys(k).sort(), [
+    'admissionNo',
+    'branchName',
+    'className',
+    'fullName',
+    'id',
+    'isPrimary',
+    'relationship',
+    'sectionName',
+  ]);
+});
+
+test('somebody who is nobody’s guardian gets an empty list', async () => {
+  const { status, body } = await children(token.teacher);
+  assert.equal(status, 200);
+  assert.deepEqual(body, []);
+});
+
+test('the children list needs a token', async () => {
+  const { status } = await children(null);
+  assert.equal(status, 401);
+});
+
+test('a guardian in another school sees only that school’s children', async () => {
+  const other = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('context-other', 'Other School') RETURNING id",
+  );
+  const otherId = other.rows[0].id;
+  const b = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Other Campus') RETURNING id",
+    [otherId],
+  );
+  const parentId = await passwordUser(otherId, 'Other Parent', 'parent@context.example');
+  const theirs = await pupil(otherId, b.rows[0].id, 'ADM-O', 'Other Child');
+  await guardian(otherId, theirs, parentId, 'Father');
+
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      tenantSlug: 'context-other',
+      email: 'parent@context.example',
+      password: PASSWORD,
+    }),
+  });
+  assert.equal(response.status, 200);
+  const { accessToken } = await response.json();
+
+  const there = await children(accessToken);
+  assert.deepEqual(
+    there.body.map((c) => c.fullName),
+    ['Other Child'],
+  );
+
+  // And the first school's parent, with the same email, still sees only theirs.
+  const here = await children(token.parent);
+  assert.ok(!here.body.some((c) => c.fullName === 'Other Child'));
+});

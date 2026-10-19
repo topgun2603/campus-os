@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
-import type { MeContext } from './me.dto';
+import type { MeContext, MyChild } from './me.dto';
 
 /**
  * Everything the console needs before it can draw anything.
@@ -90,6 +90,38 @@ export class MeService {
         user: { id: user.id, name: user.name, roles: [...user.roles] },
         impersonatedBy: impersonatedBy ?? null,
       };
+    });
+  }
+
+  /**
+   * The children the caller is a guardian of, for the parent app's switcher.
+   *
+   * Row level security keeps it to this school; the guardian link keeps it to
+   * this family. Current pupils only: a suspended child is still the parent's
+   * to follow, a withdrawn or graduated one has nothing left to show.
+   */
+  async children(tenantId: string, userId: string): Promise<MyChild[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<MyChild>(
+        `SELECT s.id,
+                s.full_name    AS "fullName",
+                s.admission_no AS "admissionNo",
+                sg.relationship,
+                sg.is_primary  AS "isPrimary",
+                c.name         AS "className",
+                sec.name       AS "sectionName",
+                b.name         AS "branchName"
+           FROM student_guardian sg
+           JOIN student s ON s.id = sg.student_id AND s.tenant_id = sg.tenant_id
+           JOIN branch b  ON b.id = s.branch_id AND b.tenant_id = s.tenant_id
+           LEFT JOIN section sec ON sec.id = s.section_id AND sec.tenant_id = s.tenant_id
+           LEFT JOIN class c     ON c.id = sec.class_id AND c.tenant_id = sec.tenant_id
+          WHERE sg.user_id = $1
+            AND s.status IN ('enrolled', 'suspended')
+          ORDER BY s.full_name, s.id`,
+        [userId],
+      );
+      return rows;
     });
   }
 }

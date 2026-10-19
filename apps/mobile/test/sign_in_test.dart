@@ -1,0 +1,354 @@
+import 'package:ai_school_mobile/src/auth/auth_controller.dart';
+import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
+import 'package:ai_school_mobile/src/auth/session.dart';
+import 'package:ai_school_mobile/src/auth/sign_in_controller.dart';
+import 'package:ai_school_mobile/src/auth/sign_in_screen.dart';
+import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile/src/home/homes.dart';
+import 'package:ai_school_mobile/src/store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support.dart';
+
+/// School and phone, up to the code step.
+Future<void> reachCode(WidgetTester tester) async {
+  await tester.enterText(
+    find.byKey(const Key('school-field')),
+    'Greenwood-Public ',
+  );
+  await tester.tap(find.byKey(const Key('school-continue')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('phone-field')), '98765 43210');
+  await tester.tap(find.byKey(const Key('phone-send')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> enterCode(WidgetTester tester, String code) async {
+  await tester.enterText(find.byKey(const Key('code-field')), code);
+  await tester.tap(find.byKey(const Key('code-verify')));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  for (final flavor in Flavor.values) {
+    testWidgets('signed out, the ${flavor.name} app opens on sign-in', (
+      tester,
+    ) async {
+      await pumpApp(tester, flavor);
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.byKey(const Key('school-field')), findsOneWidget);
+    });
+  }
+
+  testWidgets('the right code signs in, keeps the tokens and opens home', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore();
+    final auth = FakeAuthGateway();
+    await pumpApp(tester, Flavor.teacher, store: store, auth: auth);
+
+    await reachCode(tester);
+    // The slug as the API wants it, the number as E.164.
+    expect(auth.requests.single, (
+      tenantSlug: 'greenwood-public',
+      phone: '+919876543210',
+    ));
+    expect(
+      find.text('We sent a 6-digit code to +919876543210.'),
+      findsOneWidget,
+    );
+
+    await enterCode(tester, '123456');
+
+    expect(find.byType(TeacherHome), findsOneWidget);
+    expect(find.byType(SignInScreen), findsNothing);
+    final kept = Session.decode(store.values[StoreKeys.session]);
+    expect(kept?.accessToken, 'access-1');
+    expect(kept?.refreshToken, 'refresh-1');
+    expect(kept?.tenantSlug, 'greenwood-public');
+    // The school is remembered for next time; the phone is not needed.
+    expect(store.values[StoreKeys.lastSchool], 'greenwood-public');
+  });
+
+  testWidgets('a wrong code says so, counts down the tries and stays put', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore();
+    await pumpApp(tester, Flavor.parent, store: store);
+    await reachCode(tester);
+
+    await enterCode(tester, '000000');
+
+    expect(
+      find.text('That code is not right. Check the SMS and try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('4 tries left'), findsOneWidget);
+    expect(find.byKey(const Key('code-field')), findsOneWidget);
+    expect(store.values[StoreKeys.session], isNull);
+  });
+
+  testWidgets('five wrong codes end it, and a sixth is not even sent', (
+    tester,
+  ) async {
+    final auth = FakeAuthGateway();
+    await pumpApp(tester, Flavor.parent, auth: auth);
+    await reachCode(tester);
+
+    for (var i = 0; i < SignInController.maxAttempts; i++) {
+      await enterCode(tester, '00000$i');
+    }
+    expect(
+      find.text('Too many wrong tries. Ask for a new code.'),
+      findsOneWidget,
+    );
+
+    await enterCode(tester, '123456');
+    expect(auth.verifications, hasLength(SignInController.maxAttempts));
+    expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
+  testWidgets('an expired code says it expired, without spending a try', (
+    tester,
+  ) async {
+    final auth = FakeAuthGateway()..codeLifetimeSeconds = 300;
+    await pumpApp(tester, Flavor.student, auth: auth);
+    await reachCode(tester);
+
+    await tester.pump(const Duration(seconds: 301));
+    await enterCode(tester, '123456');
+
+    expect(
+      find.text('That code has expired. Ask for a new one.'),
+      findsOneWidget,
+    );
+    expect(auth.verifications, isEmpty);
+    expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
+  testWidgets('a code the server refuses after its time reads as expired', (
+    tester,
+  ) async {
+    // The phone thought there was a second left; the server disagreed.
+    final auth = FakeAuthGateway()
+      ..codeLifetimeSeconds = 300
+      ..verifyDelay = const Duration(seconds: 301)
+      ..verifyFailure = const AuthFailure(AuthFailureKind.rejected);
+    await pumpApp(tester, Flavor.student, auth: auth);
+    await reachCode(tester);
+
+    await tester.enterText(find.byKey(const Key('code-field')), '123456');
+    await tester.tap(find.byKey(const Key('code-verify')));
+    await tester.pump();
+    // The loading state while the request is out.
+    expect(find.byKey(const Key('busy')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 301));
+    await tester.pumpAndSettle();
+
+    expect(auth.verifications, ['123456']);
+    expect(
+      find.text('That code has expired. Ask for a new one.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the resend timer counts down, then sends a fresh code', (
+    tester,
+  ) async {
+    final auth = FakeAuthGateway();
+    await pumpApp(tester, Flavor.parent, auth: auth);
+    await reachCode(tester);
+
+    final resend = find.byKey(const Key('code-resend'));
+    String label() => tester
+        .widget<Text>(find.descendant(of: resend, matching: find.byType(Text)))
+        .data!;
+    bool enabled() => tester.widget<TextButton>(resend).onPressed != null;
+
+    expect(label(), 'Resend code in 30s');
+    expect(enabled(), isFalse);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(label(), 'Resend code in 20s');
+
+    await enterCode(tester, '000000');
+    expect(find.text('4 tries left'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 20));
+    expect(label(), 'Resend code');
+    expect(enabled(), isTrue);
+    await tester.tap(resend);
+    await tester.pumpAndSettle();
+
+    expect(auth.requests, hasLength(2));
+    expect(auth.requests.last.phone, '+919876543210');
+    // A new code has all its tries back, and the wait starts again.
+    expect(find.text('4 tries left'), findsNothing);
+    expect(label(), startsWith('Resend code in '));
+    expect(enabled(), isFalse);
+  });
+
+  testWidgets('offline says offline, in the offline state', (tester) async {
+    final auth = FakeAuthGateway()
+      ..requestFailure = const AuthFailure(AuthFailureKind.offline);
+    await pumpApp(tester, Flavor.parent, auth: auth);
+    await reachCode(tester);
+
+    expect(find.byKey(const Key('notice-offline')), findsOneWidget);
+    expect(
+      find.text(
+        'You are offline. Check your internet connection and try again.',
+      ),
+      findsOneWidget,
+    );
+    // Still on the phone step, number kept, so trying again is one tap.
+    expect(find.byKey(const Key('phone-field')), findsOneWidget);
+  });
+
+  testWidgets('too many codes requested says wait', (tester) async {
+    final auth = FakeAuthGateway()
+      ..requestFailure = const AuthFailure(AuthFailureKind.throttled);
+    await pumpApp(tester, Flavor.parent, auth: auth);
+    await reachCode(tester);
+
+    expect(
+      find.text('Too many codes asked for. Wait 15 minutes and try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an unknown school is named as the problem', (tester) async {
+    final auth = FakeAuthGateway()
+      ..requestFailure = const AuthFailure(AuthFailureKind.rejected);
+    await pumpApp(tester, Flavor.parent, auth: auth);
+    await reachCode(tester);
+
+    expect(
+      find.text('We could not find that school. Check the school code.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a bad school code or phone is caught before any request', (
+    tester,
+  ) async {
+    final auth = FakeAuthGateway();
+    await pumpApp(tester, Flavor.parent, auth: auth);
+
+    await tester.enterText(
+      find.byKey(const Key('school-field')),
+      'not a slug!',
+    );
+    await tester.tap(find.byKey(const Key('school-continue')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('A school code is lowercase letters, numbers and dashes.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byKey(const Key('school-field')), 'greenwood');
+    await tester.tap(find.byKey(const Key('school-continue')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('phone-field')), '12345');
+    await tester.tap(find.byKey(const Key('phone-send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a 10-digit mobile number.'), findsOneWidget);
+    expect(auth.requests, isEmpty);
+  });
+
+  testWidgets('sign-in speaks Hindi, and the toggle switches it', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore();
+    await pumpApp(
+      tester,
+      Flavor.parent,
+      store: store,
+      locale: const Locale('hi'),
+    );
+    expect(find.text('साइन इन करें'), findsOneWidget);
+    expect(find.text('स्कूल कोड'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('language-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(store.values[StoreKeys.locale], 'en');
+
+    await tester.tap(find.byKey(const Key('language-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('साइन इन करें'), findsOneWidget);
+    expect(store.values[StoreKeys.locale], 'hi');
+  });
+
+  testWidgets('sign-out forgets the person and tells the server', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore({
+      StoreKeys.session: storedSession(),
+      StoreKeys.selectedChild: kavya.id,
+      StoreKeys.lastSchool: 'greenwood-public',
+    });
+    final auth = FakeAuthGateway();
+    final container = await pumpApp(
+      tester,
+      Flavor.parent,
+      store: store,
+      auth: auth,
+      family: FakeFamilyGateway([kavya]),
+    );
+    expect(find.byType(ParentHome), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('account-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-out')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(container.read(authControllerProvider).value, isNull);
+    expect(store.values[StoreKeys.session], isNull);
+    // The next parent on this phone must not open on this one's child.
+    expect(store.values[StoreKeys.selectedChild], isNull);
+    // The school belongs to the phone, and fills the field next time.
+    expect(store.values[StoreKeys.lastSchool], 'greenwood-public');
+    expect(auth.signOuts, ['access-stored']);
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('school-field')),
+    );
+    expect(field.controller?.text, 'greenwood-public');
+  });
+
+  testWidgets('a stored session that cannot be read is no session', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore({StoreKeys.session: '{not json'});
+    await pumpApp(tester, Flavor.teacher, store: store);
+    expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
+  group('normalisePhone', () {
+    test('takes what people type and paste', () {
+      for (final raw in [
+        '9876543210',
+        '98765 43210',
+        '+91 98765 43210',
+        '+919876543210',
+        '09876543210',
+        '919876543210',
+      ]) {
+        expect(
+          SignInController.normalisePhone(raw),
+          '+919876543210',
+          reason: raw,
+        );
+      }
+    });
+
+    test('refuses what is not a mobile number', () {
+      for (final raw in ['', '12345', '5876543210', '+9112345', 'abcdefghij']) {
+        expect(SignInController.normalisePhone(raw), isNull, reason: raw);
+      }
+    });
+  });
+}

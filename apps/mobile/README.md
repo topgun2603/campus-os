@@ -38,6 +38,22 @@ for openapi-generator, then `build_runner`). It is not committed, and
   refuses to start.
 - **The flavor** reaches Dart as `appFlavor` from `--flavor`; `lib/main.dart`
   is the one entry point.
+- **Sign-in** is school code, phone, one-time code (`lib/src/auth/`), the same
+  in all three apps. Tokens live in `flutter_secure_storage` and nowhere else.
+  `AuthInterceptor` puts the token on every request the contract marks as
+  signed in, refreshes it shortly before it expires or once after a 401, and
+  never runs two refreshes at once (refresh tokens are single use). A refresh
+  the server refuses signs the person out; one that cannot reach the server
+  keeps the session, because the phone being offline is not the token being
+  bad. The API answers a wrong, expired or burned code with the same 401 on
+  purpose, so `SignInController` tells them apart from what the phone knows:
+  when the code was sent, how long it lasts, and the five tries.
+- **The parent's children** come from `GET /v1/me/children`. The chosen one is
+  `selectedChildProvider`, kept in secure storage, and removed on sign-out
+  with the tokens.
+- **Strings** are English and Hindi in `lib/src/l10n/*.arb`. `flutter pub get`
+  regenerates `app_localizations*.dart` (`l10n.yaml`); commit the result. A
+  string written into a widget is a bug, like a colour.
 
 ## Checks
 
@@ -48,5 +64,6 @@ flutter test
 
 ## Not here yet
 
-Sign-in `S3-MOB-05`; local database and sync `S3-MOB-02`/`03`/`04`; the real
-home screens `S3-MOB-06`/`07`/`08`.
+Local database and sync `S3-MOB-02`/`03`/`04`; the real home screens
+`S3-MOB-06`/`07`/`08`. A list of schools to pick from at sign-in needs a public
+endpoint the API does not have; until then the school code is typed.

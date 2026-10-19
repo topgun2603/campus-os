@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # Generated from contracts/openapi.json with openapi-generator dart-dio and
   # never committed. `pnpm mobile:client` (or the CI job) produces it; until it
@@ -16,9 +18,20 @@ dependencies:
   # error. See apps/mobile/README.md.
   ai_school_api:
     path: ../../contracts/dart
+  # The generated client's own types, named directly by the token interceptor
+  # and the children list.
+  built_collection: ^5.1.2
+  dio: ^5.11.1
 
+  # `clock.now()` rather than `DateTime.now()`, so a test can move time: the
+  # resend timer, code expiry and token expiry all depend on it.
+  clock: ^1.1.2
   flutter_riverpod: ^3.3.2
+  # Tokens and the chosen child: Keystore on Android, Keychain on iOS.
+  flutter_secure_storage: ^11.2.0
   go_router: ^17.5.0
+  # Pinned by flutter_localizations; gen-l10n's output imports it.
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
@@ -27,3 +40,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # English and Hindi from lib/src/l10n/*.arb (l10n.yaml).
+  generate: true

@@ -1,0 +1,161 @@
+import 'dart:io';
+
+import 'package:ai_school_api/ai_school_api.dart';
+import 'package:dio/dio.dart';
+
+/// Why an auth call did not succeed, in the only terms the screens need.
+enum AuthFailureKind {
+  /// No network, or it timed out. Nothing was decided.
+  offline,
+
+  /// The server said no: wrong or expired code, unknown school, a refresh
+  /// token that is spent or revoked. The API deliberately does not say which.
+  rejected,
+
+  /// 429: too many codes for this number.
+  throttled,
+
+  /// 403 on a signed-in call.
+  forbidden,
+
+  /// Anything else, a 5xx or a body we could not read.
+  server,
+}
+
+class AuthFailure implements Exception {
+  const AuthFailure(this.kind, [this.cause]);
+
+  final AuthFailureKind kind;
+  final Object? cause;
+
+  /// What [error] means for a person, whatever threw it.
+  factory AuthFailure.of(Object error) {
+    if (error is AuthFailure) return error;
+    if (error is DioException) {
+      if (error.error is AuthFailure) return error.error! as AuthFailure;
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+          return AuthFailure(AuthFailureKind.offline, error);
+        case DioExceptionType.badResponse:
+          return switch (error.response?.statusCode) {
+            400 || 401 || 404 => AuthFailure(AuthFailureKind.rejected, error),
+            403 => AuthFailure(AuthFailureKind.forbidden, error),
+            429 => AuthFailure(AuthFailureKind.throttled, error),
+            _ => AuthFailure(AuthFailureKind.server, error),
+          };
+        case DioExceptionType.unknown:
+          if (error.error is SocketException) {
+            return AuthFailure(AuthFailureKind.offline, error);
+          }
+          return AuthFailure(AuthFailureKind.server, error);
+        default:
+          return AuthFailure(AuthFailureKind.server, error);
+      }
+    }
+    if (error is SocketException) {
+      return AuthFailure(AuthFailureKind.offline, error);
+    }
+    return AuthFailure(AuthFailureKind.server, error);
+  }
+
+  @override
+  String toString() => 'AuthFailure(${kind.name})';
+}
+
+/// A token pair as the app keeps it. [expiresIn] is seconds.
+typedef TokenPair = ({String accessToken, String refreshToken, num expiresIn});
+
+/// The auth endpoints (S1-API-02), behind an interface a test can fake.
+///
+/// Every method throws [AuthFailure] and nothing else.
+abstract interface class AuthGateway {
+  /// Returns how many seconds the code lasts.
+  Future<int> requestOtp({required String tenantSlug, required String phone});
+
+  Future<TokenPair> verifyOtp({
+    required String tenantSlug,
+    required String phone,
+    required String code,
+  });
+
+  Future<TokenPair> refresh(String refreshToken);
+
+  /// Revokes the session on the server. Best effort: signing out on the phone
+  /// does not wait for it.
+  Future<void> signOut(String accessToken);
+}
+
+/// [AuthGateway] over the generated client.
+///
+/// [api] must be a client *without* the token interceptor: a refresh that
+/// went through the interceptor would try to refresh itself.
+class ApiAuthGateway implements AuthGateway {
+  ApiAuthGateway(this.api);
+
+  final AiSchoolApi api;
+
+  AuthApi get _auth => api.getAuthApi();
+
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object catch (error) {
+      throw AuthFailure.of(error);
+    }
+  }
+
+  static TokenPair _pair(TokenPairDto? dto) {
+    if (dto == null) throw const AuthFailure(AuthFailureKind.server);
+    return (
+      accessToken: dto.accessToken,
+      refreshToken: dto.refreshToken,
+      expiresIn: dto.expiresIn,
+    );
+  }
+
+  @override
+  Future<int> requestOtp({required String tenantSlug, required String phone}) =>
+      _guard(() async {
+        final response = await _auth.requestOtp(
+          requestOtpDto: RequestOtpDto(
+            (b) => b
+              ..tenantSlug = tenantSlug
+              ..phone = phone,
+          ),
+        );
+        return response.data?.expiresInSeconds.round() ?? 300;
+      });
+
+  @override
+  Future<TokenPair> verifyOtp({
+    required String tenantSlug,
+    required String phone,
+    required String code,
+  }) => _guard(() async {
+    final response = await _auth.verifyOtp(
+      verifyOtpDto: VerifyOtpDto(
+        (b) => b
+          ..tenantSlug = tenantSlug
+          ..phone = phone
+          ..code = code,
+      ),
+    );
+    return _pair(response.data);
+  });
+
+  @override
+  Future<TokenPair> refresh(String refreshToken) => _guard(() async {
+    final response = await _auth.refreshTokens(
+      refreshDto: RefreshDto((b) => b..refreshToken = refreshToken),
+    );
+    return _pair(response.data);
+  });
+
+  @override
+  Future<void> signOut(String accessToken) => _guard(() async {
+    await _auth.signOut(headers: {'Authorization': 'Bearer $accessToken'});
+  });
+}

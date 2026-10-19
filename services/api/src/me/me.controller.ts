@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { MeService } from './me.service';
-import { MeContext } from './me.dto';
+import { MeContext, MyChild } from './me.dto';
 
 @ApiTags('me')
 @Controller({ path: 'me', version: '1' })
@@ -36,5 +36,26 @@ export class MeController {
       { id: claims.sub, name: claims.name, roles: claims.roles ?? [] },
       tenant.impersonatedBy?.label ?? null,
     );
+  }
+
+  // No @RequirePermission either: the guardian link is the authority. A parent
+  // is entitled to know which children are theirs whatever their role says,
+  // and this returns nothing about a child beyond what the switcher draws.
+  @Get('children')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listMyChildren',
+    summary: 'The children the caller is a guardian of',
+    description:
+      'For the parent app’s child switcher: one login per family, several children. ' +
+      'Current pupils only - a withdrawn or graduated child is not offered. Empty for ' +
+      'somebody who is nobody’s guardian.',
+  })
+  @ApiOkResponse({ type: [MyChild] })
+  children(@Req() request: Request): Promise<MyChild[]> {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const tenant = currentContext();
+    if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
+    return this.me.children(tenant.tenantId, claims.sub);
   }
 }

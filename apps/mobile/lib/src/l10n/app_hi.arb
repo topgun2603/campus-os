@@ -1,0 +1,59 @@
+{
+  "@@locale": "hi",
+
+  "signInTitle": "साइन इन करें",
+  "languageToggle": "English",
+
+  "schoolStepTitle": "आपका स्कूल",
+  "schoolLabel": "स्कूल कोड",
+  "schoolHint": "जैसे greenwood-public",
+  "schoolHelp": "स्कूल कोड स्कूल के स्वागत SMS और उसकी वेबसाइट के पते में है।",
+  "continueAction": "आगे बढ़ें",
+
+  "phoneStepTitle": "आपका मोबाइल नंबर",
+  "phoneLabel": "मोबाइल नंबर",
+  "phoneHelp": "वही नंबर जो स्कूल के रिकॉर्ड में आपका है।",
+  "sendCode": "कोड भेजें",
+  "changeSchool": "स्कूल बदलें",
+
+  "codeStepTitle": "कोड डालें",
+  "codeSentTo": "हमने {phone} पर 6 अंकों का कोड भेजा है।",
+  "codeLabel": "6 अंकों का कोड",
+  "verifyAction": "साइन इन करें",
+  "resendIn": "{seconds} सेकंड में कोड दोबारा भेजें",
+  "resendNow": "कोड दोबारा भेजें",
+  "changeNumber": "नंबर बदलें",
+  "attemptsLeft": "{count, plural, =1{1 प्रयास बाकी} other{{count} प्रयास बाकी}}",
+
+  "errSchoolInvalid": "स्कूल कोड में केवल छोटे अंग्रेज़ी अक्षर, अंक और डैश होते हैं।",
+  "errSchoolUnknown": "यह स्कूल नहीं मिला। स्कूल कोड जाँचें।",
+  "errPhoneInvalid": "10 अंकों का मोबाइल नंबर डालें।",
+  "errCodeIncomplete": "कोड के सभी 6 अंक डालें।",
+  "errWrongCode": "यह कोड सही नहीं है। SMS देखकर फिर से डालें।",
+  "errExpired": "इस कोड का समय खत्म हो गया है। नया कोड मँगाएँ।",
+  "errTooManyAttempts": "बहुत बार गलत कोड डाला गया। नया कोड मँगाएँ।",
+  "errTooManyRequests": "बहुत सारे कोड मँगाए गए। 15 मिनट रुककर फिर कोशिश करें।",
+  "errOffline": "आप ऑफ़लाइन हैं। इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।",
+  "errUnknown": "हमारी ओर से कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।",
+
+  "loading": "लोड हो रहा है…",
+  "signOut": "साइन आउट करें",
+  "retry": "फिर कोशिश करें",
+
+  "sectionParent": "अभिभावक",
+  "sectionStudent": "छात्र",
+  "sectionTeacher": "शिक्षक",
+  "homeArrivesIn": "होम स्क्रीन {item} में आएगी।",
+
+  "selectedChild": "दिखाया जा रहा है",
+  "switchChild": "बच्चा बदलें",
+  "childrenTitle": "आपके बच्चे",
+  "childUnplaced": "अभी किसी कक्षा में नहीं",
+  "noChildrenTitle": "अभी कोई बच्चा जुड़ा नहीं है",
+  "noChildrenBody": "यह नंबर किसी छात्र से जुड़ा नहीं है। स्कूल ऑफ़िस से आपको अभिभावक के रूप में जोड़ने को कहें।",
+  "childrenErrorTitle": "आपके बच्चों की जानकारी नहीं मिल सकी",
+  "offlineTitle": "आप ऑफ़लाइन हैं",
+  "offlineBody": "कनेक्शन लौटने पर आपके बच्चे यहाँ दिखेंगे।",
+  "noPermissionTitle": "यह आपके लिए उपलब्ध नहीं है",
+  "noPermissionBody": "आपके स्कूल ने इस खाते को यहाँ पहुँच नहीं दी है। स्कूल ऑफ़िस से पूछें।"
+}

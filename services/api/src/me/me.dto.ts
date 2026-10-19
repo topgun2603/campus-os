@@ -92,3 +92,36 @@ export class MeContext {
   })
   impersonatedBy?: string | null;
 }
+
+/**
+ * One child a guardian may switch to in the parent app.
+ *
+ * Only what the switcher draws: a name, where they sit, and which campus. The
+ * child's record itself is still /v1/students/{id}, behind the permission
+ * check - this list is not a way round it.
+ */
+export class MyChild {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Asha Menon' })
+  fullName!: string;
+
+  @ApiProperty({ example: 'ADM-2026-0142' })
+  admissionNo!: string;
+
+  @ApiProperty({ example: 'Mother', description: 'How the caller is related to this child.' })
+  relationship!: string;
+
+  @ApiProperty({ example: true, description: 'Whether the caller is the primary guardian.' })
+  isPrimary!: boolean;
+
+  @ApiProperty({ example: 'Grade 8', nullable: true, type: String })
+  className!: string | null;
+
+  @ApiProperty({ example: 'A', nullable: true, type: String })
+  sectionName!: string | null;
+
+  @ApiProperty({ example: 'Anna Nagar Campus' })
+  branchName!: string;
+}

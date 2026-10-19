@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// The few strings the app keeps between launches.
+///
+/// One small interface rather than the plugin everywhere, so a test swaps in
+/// [MemoryKeyValueStore] and never touches a platform channel.
+abstract interface class KeyValueStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+/// Every key the app writes, in one place, so sign-out can name the ones that
+/// belong to the person rather than to the phone.
+abstract final class StoreKeys {
+  /// The token pair and its expiry. Belongs to the person.
+  static const session = 'auth.session';
+
+  /// The parent app's chosen child. Belongs to the person: the next parent to
+  /// sign in on this phone must not open on somebody else's child.
+  static const selectedChild = 'parent.selected_child';
+
+  /// The school last signed in to. Belongs to the phone - a family shares one.
+  static const lastSchool = 'auth.last_school';
+
+  /// The language picked on the sign-in screen. Belongs to the phone.
+  static const locale = 'app.locale';
+
+  /// Removed on sign-out.
+  static const personal = [session, selectedChild];
+}
+
+/// Keystore on Android, Keychain on iOS. Tokens never go anywhere else.
+class SecureKeyValueStore implements KeyValueStore {
+  SecureKeyValueStore([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+/// For tests, and nothing else.
+class MemoryKeyValueStore implements KeyValueStore {
+  MemoryKeyValueStore([Map<String, String>? values]) : values = values ?? {};
+
+  final Map<String, String> values;
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
+final keyValueStoreProvider = Provider<KeyValueStore>(
+  (ref) => SecureKeyValueStore(),
+);

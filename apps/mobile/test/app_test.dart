@@ -1,16 +1,22 @@
 import 'package:ai_school_mobile/src/api.dart';
-import 'package:ai_school_mobile/src/app.dart';
+import 'package:ai_school_mobile/src/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/home/homes.dart';
+import 'package:ai_school_mobile/src/store.dart';
 import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> boot(WidgetTester tester, Flavor flavor) async {
-  await tester.pumpWidget(ProviderScope(child: AisApp(flavor: flavor)));
-  await tester.pumpAndSettle();
-}
+import 'support.dart';
+
+/// Signed in, so each app reaches its own home.
+Future<void> boot(WidgetTester tester, Flavor flavor) => pumpApp(
+  tester,
+  flavor,
+  store: MemoryKeyValueStore({StoreKeys.session: storedSession()}),
+  family: FakeFamilyGateway([kavya]),
+);
 
 AisTokens tokensOf(WidgetTester tester) =>
     AisTokens.of(tester.element(find.byType(Scaffold)));
@@ -74,6 +80,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         apiBaseUrlProvider.overrideWithValue('https://api.example.test'),
+        keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
+        authGatewayProvider.overrideWithValue(FakeAuthGateway()),
       ],
     );
     addTearDown(container.dispose);

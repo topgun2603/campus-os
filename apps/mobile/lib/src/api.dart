@@ -1,16 +1,43 @@
 import 'package:ai_school_api/ai_school_api.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auth/auth_controller.dart';
+import 'auth/auth_interceptor.dart';
 import 'config.dart';
 
 /// The API base URL for this build. Overridden in tests.
 final apiBaseUrlProvider = Provider<String>((ref) => resolveApiBaseUrl());
 
-/// The generated client (contracts/openapi.json, dart-dio).
+/// What carries the bytes. Null is Dio's own; a test puts a fake server here,
+/// so the real interceptor and the real generated client are what it tests.
+final httpClientAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
+
+/// The generated client (contracts/openapi.json, dart-dio), signed in.
 ///
-/// Nothing calls it yet. Sign-in (S3-MOB-05) adds the token interceptor and
-/// the outbox (S3-MOB-04) the idempotency key, both on this one Dio,
-/// which is why it is built here once rather than per screen.
-final apiProvider = Provider<AiSchoolApi>(
-  (ref) => AiSchoolApi(basePathOverride: ref.watch(apiBaseUrlProvider)),
-);
+/// Built here once, on one Dio, because everything that rides on every
+/// request lives on that Dio: the token interceptor now, the outbox's
+/// idempotency key (S3-MOB-04) next. The generated client's own auth
+/// interceptors are left off - [AuthInterceptor] is the only thing that puts a
+/// token on a request.
+final apiProvider = Provider<AiSchoolApi>((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: ref.watch(apiBaseUrlProvider),
+      // A school's network on a rural 3G tower, not an office's.
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
+  );
+  final adapter = ref.watch(httpClientAdapterProvider);
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  final auth = ref.read(authControllerProvider.notifier);
+  dio.interceptors.add(
+    AuthInterceptor(
+      dio: dio,
+      session: () => auth.current,
+      refresh: auth.refresh,
+    ),
+  );
+  return AiSchoolApi(dio: dio, interceptors: const []);
+});

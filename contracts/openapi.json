@@ -5419,6 +5419,57 @@
         ],
         "type": "object"
       },
+      "MyChild": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-2026-0142",
+            "type": "string"
+          },
+          "branchName": {
+            "example": "Anna Nagar Campus",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 8",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPrimary": {
+            "description": "Whether the caller is the primary guardian.",
+            "example": true,
+            "type": "boolean"
+          },
+          "relationship": {
+            "description": "How the caller is related to this child.",
+            "example": "Mother",
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "A",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "admissionNo",
+          "relationship",
+          "isPrimary",
+          "className",
+          "sectionName",
+          "branchName"
+        ],
+        "type": "object"
+      },
       "NameChatModerator": {
         "properties": {
           "userId": {
@@ -14854,6 +14905,37 @@
         "summary": "End an authorisation, and cancel what was queued under it",
         "tags": [
           "payments"
+        ]
+      }
+    },
+    "/v1/me/children": {
+      "get": {
+        "description": "For the parent app’s child switcher: one login per family, several children. Current pupils only - a withdrawn or graduated child is not offered. Empty for somebody who is nobody’s guardian.",
+        "operationId": "listMyChildren",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyChild"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The children the caller is a guardian of",
+        "tags": [
+          "me"
         ]
       }
     },
