@@ -12,6 +12,8 @@ import { paperReach, reachesPaper, reachesSection } from './exam-reach';
 import { actorLabel, loadPaper, NOT_PERMITTED_EXAM, translated } from './paper-context';
 import type { PaperRow } from './paper-context';
 import type { EnterMarks, ExamResult, MarkRow, MarkSheet, Reason, SignOffMarks } from './exams.dto';
+import { gradeOf, loadScale, NO_GRADE, percentageOf, scaleInForce } from './grading';
+import type { Band, ScaleRef } from './grading';
 
 const NOT_PERMITTED_STUDENT = 'Not permitted for this student.';
 
@@ -315,7 +317,11 @@ export class MarksService {
         [paper.examId, label],
       );
       return {
-        sql: `UPDATE exam_mark_sheet SET status = 'published', published_by_label = $2, published_at = now()
+        // The scale in force now is pinned, and stays pinned while the sheet
+        // is published: revising the scale later does not regrade this (0039).
+        sql: `UPDATE exam_mark_sheet
+                 SET status = 'published', published_by_label = $2, published_at = now(),
+                     grading_scale_id = grading_scale_for_paper(paper_id)
                WHERE id = $1`,
         params: [label],
         action: 'exam_mark_sheet.published',
@@ -330,6 +336,9 @@ export class MarksService {
    * The HOD's, with a reason, and it reopens the gate rather than editing
    * behind it: the sheet must be submitted and signed off again, and until it
    * is, nobody outside the school sees these results.
+   *
+   * It is also the one way a published result is graded on a newer scale:
+   * the pin is cleared here, and publishing again pins what is in force then.
    */
   async reopen(userId: string, paperId: string, body: Reason): Promise<MarkSheet> {
     return this.move(userId, paperId, 'department', (_client, _paper, sheet) => {
@@ -343,6 +352,7 @@ export class MarksService {
                  SET status = 'entering',
                      signed_off_by_label = NULL, signed_off_at = NULL,
                      published_by_label = NULL, published_at = NULL,
+                     grading_scale_id = NULL,
                      reopened_by_label = $2, reopened_at = now(), reopen_reason = $3,
                      reopen_count = reopen_count + 1
                WHERE id = $1`,
@@ -379,16 +389,24 @@ export class MarksService {
         remark: string | null;
         signed_off_by_label: string;
         published_at: Date;
+        scale_id: string | null;
+        scale_name: string | null;
+        scale_revision: number | null;
+        scale_bands: Band[] | null;
       }>(
         `SELECT e.id AS exam_id, e.name AS exam_name, e.academic_year,
                 p.subject_id, sub.name AS subject_name,
                 m.marks_awarded, m.absent, p.total_marks, m.remark,
-                ms.signed_off_by_label, ms.published_at
+                ms.signed_off_by_label, ms.published_at,
+                g.id AS scale_id, g.name AS scale_name, g.revision AS scale_revision,
+                g.bands AS scale_bands
            FROM exam_mark m
            JOIN exam_paper p ON p.id = m.paper_id
            JOIN exam e ON e.id = p.exam_id
            JOIN subject sub ON sub.id = p.subject_id
            JOIN exam_mark_sheet ms ON ms.paper_id = p.id
+           -- The scale pinned at publication, not the one in force today.
+           LEFT JOIN grading_scale g ON g.id = ms.grading_scale_id
           WHERE m.student_id = $1
             AND ms.status = 'published'
           ORDER BY e.starts_on DESC, sub.ordinal, sub.name`,
@@ -396,6 +414,19 @@ export class MarksService {
       );
       return rows.map((r) => {
         const marks = r.marks_awarded === null ? null : Number(r.marks_awarded);
+        const percentage = marks === null ? null : percentageOf(marks, r.total_marks);
+        const scale: ScaleRef | null =
+          r.scale_id === null || r.scale_bands === null
+            ? null
+            : {
+                id: r.scale_id,
+                name: r.scale_name ?? '',
+                revision: r.scale_revision ?? 1,
+                bands: r.scale_bands,
+              };
+        let gradeNote: string | null = null;
+        if (r.absent) gradeNote = 'Absent: there is no mark to grade.';
+        else if (!scale) gradeNote = 'No grading scale was in force for this exam when these marks were published.';
         return {
           examId: r.exam_id,
           examName: r.exam_name,
@@ -405,7 +436,10 @@ export class MarksService {
           marks,
           absent: r.absent,
           totalMarks: r.total_marks,
-          percentage: marks === null ? null : Math.round((marks / r.total_marks) * 10000) / 100,
+          percentage,
+          ...gradeOf(scale, percentage),
+          gradingScale: scale && { id: scale.id, name: scale.name, revision: scale.revision },
+          gradeNote,
           remark: r.remark,
           signedOffBy: r.signed_off_by_label,
           publishedAt: r.published_at.toISOString(),
@@ -450,7 +484,7 @@ export class MarksService {
           summary: `${paper.subjectName} set ${paper.setLabel} (${paper.examName}) marks: ${step.summary}`,
           reason: step.reason,
           before: { status: sheet.status },
-          after: { status: after.status, signedOffBy: after.signedOffBy },
+          after: { status: after.status, signedOffBy: after.signedOffBy, gradingScaleId: after.gradingScaleId },
         });
         return this.readSheet(client, paper, reach, null);
       }),
@@ -473,8 +507,10 @@ export class MarksService {
       status: string;
       signed_off_by_label: string | null;
       reopen_count: number;
+      grading_scale_id: string | null;
     }>(
-      'SELECT id, status, signed_off_by_label, reopen_count FROM exam_mark_sheet WHERE paper_id = $1 FOR UPDATE',
+      `SELECT id, status, signed_off_by_label, reopen_count, grading_scale_id
+         FROM exam_mark_sheet WHERE paper_id = $1 FOR UPDATE`,
       [paperId],
     );
     const row = rows[0]!;
@@ -483,6 +519,7 @@ export class MarksService {
       status: row.status,
       signedOffBy: row.signed_off_by_label,
       reopenCount: row.reopen_count,
+      gradingScaleId: row.grading_scale_id,
     };
   }
 
@@ -507,6 +544,7 @@ export class MarksService {
       reopened_by_label: string | null;
       reopen_reason: string | null;
       reopen_count: number;
+      grading_scale_id: string | null;
     }>('SELECT * FROM exam_mark_sheet WHERE paper_id = $1', [paper.id]);
     const sheet = sheets[0];
 
@@ -539,18 +577,30 @@ export class MarksService {
 
     const status = sheet?.status ?? 'entering';
     const open = paper.status === 'signed_off' && status === 'entering';
-    const markRows: MarkRow[] = rows.map((r) => ({
-      studentId: r.id,
-      studentName: r.full_name,
-      admissionNo: r.admission_no,
-      sectionId: r.section_id,
-      marks: r.marks_awarded === null ? null : Number(r.marks_awarded),
-      absent: r.absent ?? false,
-      entered: r.absent !== null,
-      remark: r.remark,
-      enteredBy: r.entered_by_label,
-      writable: open && reachesSection(reach, r.section_id),
-    }));
+    // Published: the scale pinned then. Otherwise a preview on the one in force.
+    const pinned = status === 'published';
+    const scale = pinned
+      ? await loadScale(client, sheet?.grading_scale_id ?? null)
+      : await scaleInForce(client, paper.id);
+    const markRows: MarkRow[] = rows.map((r) => {
+      const marks = r.marks_awarded === null ? null : Number(r.marks_awarded);
+      const grade = marks === null ? NO_GRADE : gradeOf(scale, percentageOf(marks, paper.totalMarks));
+      return {
+        studentId: r.id,
+        studentName: r.full_name,
+        admissionNo: r.admission_no,
+        sectionId: r.section_id,
+        marks,
+        absent: r.absent ?? false,
+        entered: r.absent !== null,
+        remark: r.remark,
+        enteredBy: r.entered_by_label,
+        writable: open && reachesSection(reach, r.section_id),
+        grade: grade.grade,
+        gradePoint: grade.gradePoint,
+        passed: grade.passed,
+      };
+    });
     return {
       paperId: paper.id,
       totalMarks: paper.totalMarks,
@@ -563,6 +613,8 @@ export class MarksService {
       reopenedBy: sheet?.reopened_by_label ?? null,
       reopenReason: sheet?.reopen_reason ?? null,
       reopenCount: sheet?.reopen_count ?? 0,
+      gradingScale: scale && { id: scale.id, name: scale.name, revision: scale.revision },
+      gradingScalePinned: pinned && scale !== null,
       rows: markRows,
     };
   }
@@ -595,6 +647,7 @@ interface SheetRow {
   readonly status: string;
   readonly signedOffBy: string | null;
   readonly reopenCount: number;
+  readonly gradingScaleId: string | null;
 }
 
 function lockedSentence(status: string): string {

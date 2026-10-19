@@ -20,6 +20,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { GradingScaleRef } from './grading.dto';
 
 const QUESTION_TYPES = ['mcq', 'short', 'long', 'case'] as const;
 const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
@@ -447,6 +448,15 @@ export class MarkRow {
   @ApiProperty({ type: String, nullable: true }) enteredBy!: string | null;
   @ApiProperty({ description: 'Whether the caller may write this child’s mark on this paper.' })
   writable!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'A2',
+    description: 'From the sheet’s grading scale (below). Null when absent, not entered, or there is no scale.',
+  })
+  grade!: string | null;
+  @ApiProperty({ type: Number, nullable: true, example: 9 }) gradePoint!: number | null;
+  @ApiProperty({ type: Boolean, nullable: true }) passed!: boolean | null;
 }
 
 export class MarkSheet {
@@ -462,6 +472,16 @@ export class MarkSheet {
   @ApiProperty({ type: String, nullable: true }) reopenedBy!: string | null;
   @ApiProperty({ type: String, nullable: true }) reopenReason!: string | null;
   @ApiProperty() reopenCount!: number;
+  @ApiProperty({
+    type: GradingScaleRef,
+    nullable: true,
+    description:
+      'The scale the grades are read from. Published, it is the one pinned at publication, which ' +
+      'does not move. Otherwise it is the one in force now, and the grades are a preview.',
+  })
+  gradingScale!: GradingScaleRef | null;
+  @ApiProperty({ description: 'Whether gradingScale is pinned by publication rather than a preview.' })
+  gradingScalePinned!: boolean;
   @ApiProperty({ type: [MarkRow] }) rows!: MarkRow[];
 }
 
@@ -485,10 +505,24 @@ export class ExamResult {
     nullable: true,
     example: 78.13,
     description:
-      'Marks over total, to two places. There is no grade: the school’s grading scale is ' +
-      'not in the schema yet (S3-API-06).',
+      'Marks over total, to two places. The grade is looked up from this number.',
   })
   percentage!: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'B1',
+    description:
+      'From the scale pinned when these marks were published - never a later revision. Null ' +
+      'when absent, or when no scale was in force then (gradeNote says which).',
+  })
+  grade!: string | null;
+  @ApiProperty({ type: Number, nullable: true, example: 8 }) gradePoint!: number | null;
+  @ApiProperty({ type: Boolean, nullable: true }) passed!: boolean | null;
+  @ApiProperty({ type: String, nullable: true, example: 'Very good' }) gradeRemark!: string | null;
+  @ApiProperty({ type: GradingScaleRef, nullable: true }) gradingScale!: GradingScaleRef | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Why there is no grade, when there is none.' })
+  gradeNote!: string | null;
   @ApiProperty({ type: String, nullable: true }) remark!: string | null;
   @ApiProperty({ description: 'Who signed these marks off.' }) signedOffBy!: string;
   @ApiProperty() publishedAt!: string;

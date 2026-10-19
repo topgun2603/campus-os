@@ -1,19 +1,23 @@
 import { Module } from '@nestjs/common';
 import { ExamsController } from './exams.controller';
 import { PapersController } from './papers.controller';
+import { GradingScalesController } from './grading-scales.controller';
 import { ExamsService } from './exams.service';
 import { MarksService } from './marks.service';
+import { GradingScalesService } from './grading-scales.service';
 
 /**
- * Exams and grading: exams, papers, the question bank, marks, and the HOD
- * sign-off that stands between a teacher's marks and a parent's screen.
+ * Exams and grading: exams, papers, the question bank, marks, the HOD
+ * sign-off that stands between a teacher's marks and a parent's screen, and
+ * the school's grading scale that names what the marks are worth.
  *
- * Two controllers: the exam and everything keyed by it, and the paper and
- * everything keyed by that - its questions and its marks.
+ * Three controllers: the exam and everything keyed by it, the paper and
+ * everything keyed by that - its questions and its marks - and the grading
+ * scales, which are a school setting.
  */
 @Module({
-  controllers: [ExamsController, PapersController],
-  providers: [ExamsService, MarksService],
+  controllers: [ExamsController, PapersController, GradingScalesController],
+  providers: [ExamsService, MarksService, GradingScalesService],
   exports: [ExamsService, MarksService],
 })
 export class ExamsModule {}

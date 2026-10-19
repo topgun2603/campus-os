@@ -3014,6 +3014,54 @@
         ],
         "type": "object"
       },
+      "CreateGradingScale": {
+        "properties": {
+          "academicYear": {
+            "description": "The year it grades, as exams and classes carry it.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBandInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "maxClassOrdinal": {
+            "example": 10,
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minClassOrdinal": {
+            "description": "The lowest class ordinal it grades (Grade 9 is 9). With maxClassOrdinal, a level; without both, the whole school. A level beats the school-wide scale.",
+            "example": 9,
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "example": "Secondary (CBSE)",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "preset": {
+            "description": "Clone a preset’s bands.",
+            "enum": [
+              "cbse_9_point"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "academicYear"
+        ],
+        "type": "object"
+      },
       "CreateLookupList": {
         "properties": {
           "description": {
@@ -3664,12 +3712,46 @@
             "example": "Term 2",
             "type": "string"
           },
+          "grade": {
+            "description": "From the scale pinned when these marks were published - never a later revision. Null when absent, or when no scale was in force then (gradeNote says which).",
+            "example": "B1",
+            "nullable": true,
+            "type": "string"
+          },
+          "gradeNote": {
+            "description": "Why there is no grade, when there is none.",
+            "nullable": true,
+            "type": "string"
+          },
+          "gradePoint": {
+            "example": 8,
+            "nullable": true,
+            "type": "number"
+          },
+          "gradeRemark": {
+            "example": "Very good",
+            "nullable": true,
+            "type": "string"
+          },
+          "gradingScale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GradingScaleRef"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
           "marks": {
             "nullable": true,
             "type": "number"
           },
+          "passed": {
+            "nullable": true,
+            "type": "boolean"
+          },
           "percentage": {
-            "description": "Marks over total, to two places. There is no grade: the school’s grading scale is not in the schema yet (S3-API-06).",
+            "description": "Marks over total, to two places. The grade is looked up from this number.",
             "example": 78.13,
             "nullable": true,
             "type": "number"
@@ -3708,6 +3790,12 @@
           "absent",
           "totalMarks",
           "percentage",
+          "grade",
+          "gradePoint",
+          "passed",
+          "gradeRemark",
+          "gradingScale",
+          "gradeNote",
           "remark",
           "signedOffBy",
           "publishedAt"
@@ -4071,6 +4159,230 @@
         },
         "required": [
           "field"
+        ],
+        "type": "object"
+      },
+      "GradeBand": {
+        "properties": {
+          "gradePoint": {
+            "example": 10,
+            "nullable": true,
+            "type": "number"
+          },
+          "label": {
+            "example": "A1",
+            "type": "string"
+          },
+          "maxPct": {
+            "example": 100,
+            "type": "number"
+          },
+          "minPct": {
+            "example": 91,
+            "type": "number"
+          },
+          "passes": {
+            "type": "boolean"
+          },
+          "remark": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "minPct",
+          "maxPct",
+          "gradePoint",
+          "passes",
+          "remark"
+        ],
+        "type": "object"
+      },
+      "GradeBandInput": {
+        "properties": {
+          "gradePoint": {
+            "example": 10,
+            "maximum": 100,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "label": {
+            "example": "A1",
+            "maxLength": 20,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxPct": {
+            "description": "Excluded - 91% is not in a band ending at 91 - except 100, which the top band includes.",
+            "example": 100,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minPct": {
+            "description": "Included: 91% is in this band.",
+            "example": 91,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "passes": {
+            "description": "Whether a result in this band is a pass.",
+            "type": "boolean"
+          },
+          "remark": {
+            "example": "Outstanding",
+            "maxLength": 120,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "minPct",
+          "maxPct",
+          "passes"
+        ],
+        "type": "object"
+      },
+      "GradingPresetView": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBand"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "example": "cbse_9_point",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "bands"
+        ],
+        "type": "object"
+      },
+      "GradingScaleRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "GradingScaleView": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "bands": {
+            "description": "Top grade first.",
+            "items": {
+              "$ref": "#/components/schemas/GradeBand"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "endReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxClassOrdinal": {
+            "nullable": true,
+            "type": "number"
+          },
+          "minClassOrdinal": {
+            "nullable": true,
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "preset": {
+            "example": "cbse_9_point",
+            "nullable": true,
+            "type": "string"
+          },
+          "publishedSheets": {
+            "description": "Published mark sheets graded on this revision. They keep it whatever happens to the scale.",
+            "type": "number"
+          },
+          "revision": {
+            "example": 1,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "superseded",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "supersedesId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "academicYear",
+          "minClassOrdinal",
+          "maxClassOrdinal",
+          "bands",
+          "preset",
+          "revision",
+          "supersedesId",
+          "status",
+          "createdBy",
+          "createdAt",
+          "endedBy",
+          "endedAt",
+          "endReason",
+          "publishedSheets"
         ],
         "type": "object"
       },
@@ -4736,10 +5048,25 @@
             "nullable": true,
             "type": "string"
           },
+          "grade": {
+            "description": "From the sheet’s grading scale (below). Null when absent, not entered, or there is no scale.",
+            "example": "A2",
+            "nullable": true,
+            "type": "string"
+          },
+          "gradePoint": {
+            "example": 9,
+            "nullable": true,
+            "type": "number"
+          },
           "marks": {
             "description": "Null when absent or not yet entered.",
             "nullable": true,
             "type": "number"
+          },
+          "passed": {
+            "nullable": true,
+            "type": "boolean"
           },
           "remark": {
             "nullable": true,
@@ -4772,12 +5099,29 @@
           "entered",
           "remark",
           "enteredBy",
-          "writable"
+          "writable",
+          "grade",
+          "gradePoint",
+          "passed"
         ],
         "type": "object"
       },
       "MarkSheet": {
         "properties": {
+          "gradingScale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GradingScaleRef"
+              }
+            ],
+            "description": "The scale the grades are read from. Published, it is the one pinned at publication, which does not move. Otherwise it is the one in force now, and the grades are a preview.",
+            "nullable": true,
+            "type": "object"
+          },
+          "gradingScalePinned": {
+            "description": "Whether gradingScale is pinned by publication rather than a preview.",
+            "type": "boolean"
+          },
           "open": {
             "description": "Whether marks can be written now: the sheet is being entered.",
             "type": "boolean"
@@ -4845,6 +5189,8 @@
           "reopenedBy",
           "reopenReason",
           "reopenCount",
+          "gradingScale",
+          "gradingScalePinned",
           "rows"
         ],
         "type": "object"
@@ -6660,6 +7006,35 @@
         "required": [
           "tenantSlug",
           "phone"
+        ],
+        "type": "object"
+      },
+      "ReviseGradingScale": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/GradeBandInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "example": "Secondary (CBSE)",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "example": "Board circular: A1 from 95% from this term.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "bands",
+          "reason"
         ],
         "type": "object"
       },
@@ -14874,6 +15249,285 @@
         "summary": "Replace a role’s permissions",
         "tags": [
           "roles"
+        ]
+      }
+    },
+    "/v1/settings/grading-scales": {
+      "get": {
+        "operationId": "listGradingScales",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Include superseded and retired revisions.",
+            "in": "query",
+            "name": "includeEnded",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GradingScaleView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school’s grading scales, active revisions unless asked for history",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "Bands include their lower bound and exclude their upper, except the top band, which includes 100. Sorted, they run from 0 to 100 with no gap and no overlap, and once a band passes every band above it passes.",
+        "operationId": "createGradingScale",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGradingScale"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingScaleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the caller’s grant covers one campus or one department rather than the school."
+          },
+          "409": {
+            "description": "An active scale already grades some of these classes this year."
+          },
+          "422": {
+            "description": "The bands have a gap or an overlap, or miss 0 or 100."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write a grading scale, from a preset or from bands of the school’s own",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/grading-scales/presets": {
+      "get": {
+        "description": "Never applied by themselves: a school that has written no scale has no grades.",
+        "operationId": "listGradingPresets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GradingPresetView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The scales the product ships, to clone",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/grading-scales/{scaleId}": {
+      "get": {
+        "operationId": "getGradingScale",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scaleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingScaleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such scale at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One revision of a grading scale",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/grading-scales/{scaleId}/retire": {
+      "post": {
+        "description": "Results published under it keep it. Marks published afterwards carry no grade until a scale is set.",
+        "operationId": "retireGradingScale",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scaleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingScaleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the caller’s grant covers one campus or one department rather than the school."
+          },
+          "404": {
+            "description": "No such scale at this school."
+          },
+          "409": {
+            "description": "It is already superseded or retired."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a scale out of force, saying why",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/grading-scales/{scaleId}/revisions": {
+      "post": {
+        "description": "The current revision is superseded, not changed. Results already published keep it; marks published from now on are graded on the new one.",
+        "operationId": "reviseGradingScale",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scaleId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseGradingScale"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradingScaleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the caller’s grant covers one campus or one department rather than the school."
+          },
+          "404": {
+            "description": "No such scale at this school."
+          },
+          "409": {
+            "description": "That revision is no longer the current one."
+          },
+          "422": {
+            "description": "The bands have a gap or an overlap, or nothing changed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write the next revision, saying why",
+        "tags": [
+          "settings"
         ]
       }
     },
