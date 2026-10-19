@@ -125,6 +125,22 @@ const summary = {
   unavailable: [],
 };
 const approvals = { waiting: async () => [], decide: async () => ({}) };
+const activity = {
+  recent: async () => [
+    {
+      id: 'evt-1',
+      occurredAt: '2026-09-07T04:44:00.000Z',
+      action: 'student.updated',
+      entityType: 'student',
+      entityId: 'stu-1',
+      actorKind: 'user',
+      actorLabel: 'Priya Nair',
+      actorRole: 'office_admin',
+      hasChanges: true,
+      summary: 'Updated the guardian phone for Aarav Sharma',
+    },
+  ],
+};
 
 /*
  * A real router with an in-memory history, given to the dashboard through
@@ -158,7 +174,7 @@ async function mount() {
             'div',
             null,
             h('nav', { 'data-rail': 'yes' }, 'rail'),
-            h('main', null, h(DashboardScreen, { load: async () => summary, approvals })),
+            h('main', null, h(DashboardScreen, { load: async () => summary, approvals, activity })),
           ),
         ),
       ),
@@ -230,5 +246,21 @@ test('a ctrl-click is left to the browser, for a new tab', async () => {
   });
   assert.equal(prevented, false, 'GoLink must not take over a modified click');
   assert.equal(router.state.location.pathname, '/');
+  await unmount();
+});
+
+test('a recent activity row is a link the router follows to the audit trail', async () => {
+  // S1-WEB-40. Through GoLink, so a plain click moves the router and keeps
+  // the rail rather than loading the console again.
+  const { router, container, unmount } = await mount();
+  const rail = container.querySelector('[data-rail]');
+  const row = container.querySelector('a[data-activity="evt-1"]');
+  assert.ok(row, 'no activity row on the dashboard');
+  assert.equal(row.getAttribute('href'), '/governance');
+
+  await press(row);
+
+  assert.equal(router.state.location.pathname, '/governance');
+  assert.equal(container.querySelector('[data-rail]'), rail);
   await unmount();
 });

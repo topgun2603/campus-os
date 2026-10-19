@@ -102,6 +102,31 @@ test('a module the school has not bought says that, not that it is missing', asy
   assert.match(html, /has not switched this on/);
 });
 
+test('attendance not marked today is not "not built"', async () => {
+  // S1-WEB-40. The API's fourth reason (S1-API-27): built, and simply not
+  // done yet this morning. It used to fall through to "Not built yet — no
+  // item."
+  const html = missing('not_marked_today', null);
+  assert.match(html, /Not marked yet today\./);
+  assert.ok(!html.includes('Not built'));
+  assert.ok(!html.includes('no item'));
+});
+
+test('the not-marked sentence names the last register, in Hindi too', async () => {
+  const { reasonFor } = await import('../dist-test/dash/DashboardScreen.js');
+  const { stringsFor } = await import('../dist-test/i18n/strings.js');
+  const panel = { key: 'attendance_today', label: 'Attendance today', reason: 'not_marked_today', item: null };
+  assert.match(reasonFor(stringsFor('en'), panel, '2026-09-04'), /Last register: 4 Sept?\./);
+  assert.match(reasonFor(stringsFor('hi'), panel, '2026-09-04'), /पिछला रजिस्टर/);
+  assert.equal(reasonFor(stringsFor('en'), panel, null), 'Not marked yet today.');
+});
+
+test('a panel with no item is "not built yet", never "no item"', async () => {
+  const html = missing('no_data_yet', null);
+  assert.match(html, /Not built yet\./);
+  assert.ok(!html.includes('no item'));
+});
+
 /*
  * The card on its own.
  *

@@ -142,9 +142,46 @@ const CAMPUS_ROW_CAMPUS: Record<CampusRowKind, string> = {
   class: 'SELECT branch_id FROM class WHERE id = $1',
 };
 
+/**
+ * A payroll workflow's id: `payroll:<tenant>:<campus>:<YYYY-MM>`, as
+ * Workflows.startPayrollRun builds it. The month is checked here so that a
+ * thirteenth month is a string that names nothing rather than a cast error.
+ */
+const UUID_PART = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const PAYROLL_WORKFLOW = new RegExp(
+  `^payroll:(${UUID_PART}):(${UUID_PART}):(\\d{4}-(?:0[1-9]|1[0-2]))$`,
+  'i',
+);
+
 @Injectable()
 export class ScopeService {
   constructor(private readonly db: DatabaseService) {}
+
+  /**
+   * The payroll run a payroll workflow's id names, or null when it names none.
+   *
+   * The workflow is the run's monthly draft, so its state is reached exactly
+   * as the run is: by the run's campus. A workflow id lives in Temporal, which
+   * has no row level security, so the tenant in it is checked against the
+   * caller's here. Otherwise another school's id carrying one of this school's
+   * campuses would resolve to this school's run, and the caller would be
+   * handed the other school's workflow. A run not yet drafted, an id at
+   * another school and a string that is not a workflow id all come back null,
+   * and the guard refuses all three alike.
+   */
+  async payrollRunOfWorkflow(tenantId: string, workflowId: string): Promise<string | null> {
+    const parts = PAYROLL_WORKFLOW.exec(workflowId);
+    if (!parts) return null;
+    const [, tenant, branchId, month] = parts;
+    if (!tenant || tenant.toLowerCase() !== tenantId.toLowerCase()) return null;
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        'SELECT id FROM payroll_run WHERE branch_id = $1 AND period = $2::date',
+        [branchId, `${month}-01`],
+      );
+      return rows[0]?.id ?? null;
+    });
+  }
 
   /**
    * Which campuses somebody belongs to.

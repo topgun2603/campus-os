@@ -112,7 +112,14 @@ export class CertificatesController {
   @RequirePermission({
     module: 'student_records',
     level: 'W',
-    row: { kind: 'student', from: 'body', key: 'studentId' },
+    // A replacement names the certificate it replaces, and that has to be in
+    // reach too: otherwise a class teacher could mark another section's
+    // certificate superseded by issuing one of their own. Absent, it names
+    // nothing and is not asked about.
+    row: [
+      { kind: 'student', from: 'body', key: 'studentId' },
+      { kind: 'certificate', from: 'body', key: 'supersedesId' },
+    ],
   })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -123,14 +130,20 @@ export class CertificatesController {
       'certificate, so a failure returns it rather than burning it - which is the whole ' +
       'reason the series is a counter row and not a sequence. A school with no series ' +
       'for the year is told so rather than having one invented: the prefix and the ' +
-      'width are its decisions.',
+      'width are its decisions. A replacement (`supersedesId`) replaces a certificate ' +
+      'of the same student, and one the caller reaches.',
   })
   @ApiOkResponse({ type: CertificateSummary })
-  @ApiUnprocessableEntityResponse({ description: 'No series for that year at that campus.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'No series for that year at that campus, or `supersedesId` is another student’s ' +
+      'certificate.',
+  })
   @ApiForbiddenResponse({
     description:
-      'No write access to student records, or the student is not one the caller reaches - ' +
-      'including a student who does not exist. Nothing is allocated or written.',
+      'No write access to student records, or the student - or the certificate being ' +
+      'replaced - is not one the caller reaches, including one that does not exist. ' +
+      'Nothing is allocated or written.',
   })
   issue(@Body() body: IssueCertificate, @Req() request: Request): Promise<CertificateSummary> {
     const { name } = who(request);

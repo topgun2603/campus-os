@@ -57,6 +57,17 @@ export interface RowCheck {
   readonly kind: RowKind;
   readonly from: 'params' | 'query' | 'body';
   readonly key: string;
+  /**
+   * What the value at `key` is, when it is not the row's own id.
+   *
+   * `payroll_workflow` is the id of the monthly payroll workflow -
+   * `payroll:<tenant>:<campus>:<YYYY-MM>` - which names the payroll run for
+   * that campus and month. The guard walks it to the run and asks about the
+   * run, so the workflow's state is reached exactly as the run is. One that
+   * names no run - another school's, a run not yet drafted, a string that is
+   * not a workflow id at all - is out of reach like any other.
+   */
+  readonly via?: 'payroll_workflow';
 }
 
 export interface PermissionRequirement {

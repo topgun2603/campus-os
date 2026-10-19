@@ -28,13 +28,23 @@ import { useStrings } from '../i18n/context.js';
  * The section is offered and optional. A child can be enrolled before anyone
  * has decided which room they sit in, which is an ordinary August and not a
  * mistake.
+ *
+ * Only the sections at the application's campus that the caller may place a
+ * child in are offered (S2-WEB-16). The server refuses the rest, so offering
+ * them was offering a choice that could only fail.
  */
+export type Places =
+  | { kind: 'loading' }
+  | { kind: 'ready'; sections: readonly { id: string; label: string }[] }
+  | { kind: 'failed' };
+
 export interface EnrolFormProps {
   /** Who is being enrolled, for a heading that names them. */
   name: string;
   /** What they applied for, so the section list opens on the right class. */
   seekingClass?: string | null | undefined;
-  sections: readonly { id: string; label: string }[];
+  /** The sections at this application's campus the caller may place into. */
+  places: Places;
   busy: boolean;
   error?: string | null | undefined;
   onEnrol: (body: { admissionNo: string; sectionId?: string }) => void;
@@ -44,7 +54,7 @@ export interface EnrolFormProps {
 export function EnrolForm({
   name,
   seekingClass,
-  sections,
+  places,
   busy,
   error,
   onEnrol,
@@ -90,25 +100,13 @@ export function EnrolForm({
             />
           </Field>
 
-          {sections.length > 0 ? (
-            <Field
-              label={t.admissions.placeIn}
-              hint={
-                seekingClass
-                  ? t.admissions.appliedForHint(seekingClass)
-                  : t.admissions.placeInHint
-              }
-            >
-              <Select
-                label={t.admissions.placeIn}
-                value={sectionId}
-                onChange={setSectionId}
-                clearable
-                placeholder={t.admissions.decideLater}
-                options={sections.map((s) => ({ value: s.id, label: s.label }))}
-              />
-            </Field>
-          ) : null}
+          <PlaceField
+            places={places}
+            seekingClass={seekingClass}
+            value={sectionId}
+            onChange={setSectionId}
+          />
+
 
           {error ? (
             <p className="m-0 text-body text-destructive" role="alert">
@@ -138,5 +136,61 @@ export function EnrolForm({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Where the child will sit: a picker of the sections the caller may place
+ * into, or a sentence saying why there is none.
+ *
+ * Exported so it can be rendered on its own: the dialog around it portals,
+ * and a test that renders the dialog sees nothing.
+ */
+export function PlaceField({
+  places,
+  seekingClass,
+  value,
+  onChange,
+}: {
+  places: Places;
+  seekingClass?: string | null | undefined;
+  value: string;
+  onChange: (sectionId: string) => void;
+}) {
+  const t = useStrings();
+
+  if (places.kind === 'loading') {
+    return (
+      <p className="m-0 flex items-center gap-2 text-meta text-muted-foreground" role="status">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+        {t.admissions.placeLoading}
+      </p>
+    );
+  }
+  if (places.kind === 'failed') {
+    return <p className="m-0 text-meta text-muted-foreground">{t.admissions.placeFailed}</p>;
+  }
+  if (places.sections.length === 0) {
+    return (
+      <p className="m-0 text-meta text-muted-foreground" data-place="none">
+        {t.admissions.placeNone}
+      </p>
+    );
+  }
+
+  return (
+    <Field
+      label={t.admissions.placeIn}
+      hint={seekingClass ? t.admissions.appliedForHint(seekingClass) : t.admissions.placeInHint}
+    >
+      <Select
+        label={t.admissions.placeIn}
+        value={value}
+        onChange={onChange}
+        clearable
+        placeholder={t.admissions.decideLater}
+        options={places.sections.map((s) => ({ value: s.id, label: s.label }))}
+      />
+    </Field>
   );
 }

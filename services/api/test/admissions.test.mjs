@@ -1074,6 +1074,36 @@ test('a campus registrar enrols at their own campus, placed or not, and nowhere 
   await nothingWritten(main, 'ADM-REACH-H');
 });
 
+test('the enrol form is offered only the sections its caller may place into, at that campus', async () => {
+  /*
+   * S2-WEB-16. The form used to list every section in the school, and the
+   * guard refuses the ones out of reach. `placeable` asks canPlace's rule of
+   * the structure, so the form offers exactly what enrolling lets through.
+   */
+  const offered = async (who, branchId) => {
+    const { status, body } = await get(`academic?branchId=${branchId}&placeable=true`, who);
+    assert.equal(status, 200, JSON.stringify(body));
+    return body.classes.flatMap((k) => k.sections.map((s) => s.id)).sort();
+  };
+
+  // Their own section, and not the room next door.
+  assert.deepEqual(await offered('tutor', id.branch), [id.tutorSection]);
+  // The whole campus, and nothing at a campus they do not cover.
+  assert.deepEqual(await offered('eastregistrar', id.east), [id.eastSection]);
+  assert.deepEqual(await offered('eastregistrar', id.branch), []);
+  // The whole school.
+  assert.deepEqual(await offered('registrar', id.branch), [id.section, id.tutorSection].sort());
+
+  // Without the flag the structure is the structure, as the academic screen needs.
+  const whole = await get(`academic?branchId=${id.branch}`, 'tutor');
+  assert.ok(whole.body.classes.some((k) => k.sections.some((s) => s.id === id.section)));
+
+  // And the application says which campus it is at, so the form can ask.
+  const application = await acceptedAt(id.east, 'Which Campus');
+  const { body } = await get(`admissions/${application}`, 'registrar');
+  assert.equal(body.branchId, id.east);
+});
+
 test('a school-wide registrar enrols at any campus, placed or not', async () => {
   const placed = await acceptedAt(id.east, 'Anywhere Placed');
   const unplaced = await acceptedAt(id.east, 'Anywhere Unplaced');

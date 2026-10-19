@@ -2,7 +2,7 @@ import {
   Body,
   Controller,
   Get,
-  NotFoundException,
+  ForbiddenException,
   Param,
   Post,
   UnauthorizedException,
@@ -11,7 +11,6 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiServiceUnavailableResponse,
@@ -115,35 +114,42 @@ export class WorkflowsController {
   }
 
   @Get('payroll/:workflowId')
-  @RequirePermission({ module: 'staff_hr_payroll', level: 'R' })
+  // The workflow is the run's monthly draft, so its state is reached as the
+  // run is: the guard walks the id to the payroll run for that campus and
+  // month, and asks whether the caller reaches the run's campus.
+  @RequirePermission({
+    module: 'staff_hr_payroll',
+    level: 'R',
+    row: { kind: 'payroll_run', from: 'params', key: 'workflowId', via: 'payroll_workflow' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getPayrollRunState',
     summary: 'What a started run is doing',
     description:
       'RUNNING while it is drafting or waiting for approval; COMPLETED once the run is ' +
-      'paid, cancelled, or abandoned after a month with nobody deciding.',
+      'paid, cancelled, or abandoned after a month with nobody deciding. Reached as the ' +
+      'payroll run it drafts is: a workflow for a campus the caller does not reach, at ' +
+      'another school, or whose run has not been drafted yet is the same 403.',
   })
   @ApiOkResponse({ type: PayrollRunState })
-  @ApiNotFoundResponse({ description: 'No such run, or not this school’s.' })
+  @ApiForbiddenResponse({
+    description: 'No read access, or a run out of reach, at another school, or not drafted.',
+  })
   state(@Param('workflowId') workflowId: string): Promise<PayrollRunState> {
     const { tenantId } = who();
 
     /*
-     * A workflow id is not a tenant-scoped row, so nothing else checks
-     * this.
-     *
-     * Everything else in this API reaches the database through a
-     * transaction that has declared its tenant, and row level security
-     * does the rest. Temporal is a second store with no such policy: a
-     * bare `getHandle(workflowId)` would hand one school the state of
-     * another school's payroll run for the cost of guessing an id. The
-     * tenant is the first field of the id precisely so that this check
-     * is possible, and a mismatch is a 404 rather than a 403 - whether
-     * that run exists is itself not this caller's business.
+     * A workflow id is not a tenant-scoped row. Temporal is a second store
+     * with no row level security: a bare `getHandle(workflowId)` would hand
+     * one school the state of another school's run for the cost of guessing
+     * an id. The guard has already resolved the id to a run of this school's
+     * (ScopeService.payrollRunOfWorkflow checks the tenant field), so this
+     * cannot fail - it is kept because nothing else stands between this
+     * handler and Temporal if the declaration above is ever removed.
      */
     if (!workflowId.startsWith(`payroll:${tenantId}:`)) {
-      throw new NotFoundException('No such payroll run.');
+      throw new ForbiddenException('Not permitted for this payroll run.');
     }
 
     return this.workflows.payrollRunStatus(workflowId);

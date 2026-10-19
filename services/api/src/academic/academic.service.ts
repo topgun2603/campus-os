@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
+import { ScopeService, placementWithin } from '../authz/scope.service';
 import type {
   AcademicClass,
   AcademicQuery,
@@ -62,11 +63,43 @@ interface SubjectRow {
  */
 @Injectable()
 export class AcademicService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly scope: ScopeService,
+  ) {}
 
   // ----------------------------------------------------------------- reading
 
-  async view(tenantId: string, query: AcademicQuery): Promise<AcademicYearView> {
+  /**
+   * The year's structure, or with `placeable` only the rooms this person may
+   * put a child in.
+   *
+   * `placeable` asks canPlace's own question - placementWithin over the
+   * caller's student scope, with each section's campus as its class's - so an
+   * enrolment form offers exactly the sections the guard would let through.
+   * One scope read for the whole list rather than a query per section.
+   */
+  async view(tenantId: string, query: AcademicQuery, userId?: string): Promise<AcademicYearView> {
+    const view = await this.structure(tenantId, query);
+    if (!query.placeable) return view;
+
+    // No caller, no reach: a placeable list nobody asked for is empty.
+    if (!userId) return { ...view, classes: [] };
+    const scope = await this.scope.studentScope(tenantId, userId);
+    return {
+      ...view,
+      classes: view.classes
+        .map((k) => ({
+          ...k,
+          sections: k.sections.filter((s) =>
+            placementWithin(scope, { branchId: k.branchId, sectionId: s.id }),
+          ),
+        }))
+        .filter((k) => k.sections.length > 0),
+    };
+  }
+
+  private async structure(tenantId: string, query: AcademicQuery): Promise<AcademicYearView> {
     return this.db.withTenant(tenantId, async (client) => {
       const years = await this.yearsOf(client);
       // The newest year, because that is the one being run. A school opening
