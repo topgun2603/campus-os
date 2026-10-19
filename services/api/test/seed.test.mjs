@@ -65,7 +65,15 @@ test('the seed builds a school out of an empty database', async () => {
   assert.match(stdout, /Greenwood Public School/);
 
   assert.equal(await count("SELECT count(*) c FROM tenant WHERE slug = 'greenwood-public'"), 1);
-  assert.equal(await count('SELECT count(*) c FROM branch'), 2, 'two campuses, so branch scope is exercisable');
+  // Greenwood's own: migration 0042 seeds the open learning tenant's campus
+  // into every database, and that one is not the seed's.
+  assert.equal(
+    await count(
+      "SELECT count(*) c FROM branch b JOIN tenant t ON t.id = b.tenant_id WHERE t.slug = 'greenwood-public'",
+    ),
+    2,
+    'two campuses, so branch scope is exercisable',
+  );
   assert.equal(await count('SELECT count(*) c FROM section'), 13);
   assert.equal(await count('SELECT count(*) c FROM student'), 156);
   assert.ok(await count('SELECT count(*) c FROM student_guardian') > 100);
