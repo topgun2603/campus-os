@@ -221,6 +221,14 @@ export class EnrolApplicant {
 }
 
 export class ApplicantDetail extends Applicant {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The campus this application belongs to: where it is enrolled, and so which sections an ' +
+      'enrolment form may offer.',
+  })
+  branchId!: string;
+
   @ApiPropertyOptional({
     format: 'uuid',
     nullable: true,

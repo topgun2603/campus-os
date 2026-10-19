@@ -24,6 +24,7 @@ import {
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
+import type { AccessTokenClaims } from '../auth/tokens.service';
 import { AcademicService } from './academic.service';
 import {
   AcademicQuery,
@@ -75,8 +76,9 @@ export class AcademicController {
   })
   @ApiOkResponse({ type: AcademicYearView })
   @ApiForbiddenResponse({ description: 'No read access to student records.' })
-  view(@Query() query: AcademicQuery, @Req() _request: Request): Promise<AcademicYearView> {
-    return this.academic.view(this.tenant(), query);
+  view(@Query() query: AcademicQuery, @Req() request: Request): Promise<AcademicYearView> {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    return this.academic.view(this.tenant(), query, claims?.sub);
   }
 
   // ---------------------------------------------------------------- classes

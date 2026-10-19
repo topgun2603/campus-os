@@ -59,6 +59,9 @@ test.before(async () => {
 
   process.env.DATABASE_URL = appUrl.toString();
   process.env.NODE_ENV = 'test';
+  // Nowhere: a call the guard lets through to the workflow engine is a 503,
+  // so "not refused" is a status of its own and not a 403 in disguise.
+  process.env.TEMPORAL_ADDRESS = '127.0.0.1:9';
 
   const { AuthService, TokensService } = await import('../dist/auth/index.js');
   const { DatabaseService } = await import('../dist/database/index.js');
@@ -244,6 +247,8 @@ async function buildOtherSchool() {
     "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
     [tenant],
   );
+  id.otherTenant = tenant;
+  id.otherMain = b.rows[0].id;
   const s = await owner.query(
     `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on)
      VALUES ($1, $2, 'EMP-1', 'Outsider', DATE '2020-06-01') RETURNING id`,
@@ -573,6 +578,59 @@ test('a campus clerk cannot open a run, or add staff, at another campus', async 
   // At their own campus, opening a run is theirs to do.
   const own = await post('staff/payroll', 'clerk', { branchId: id.MAIN, period: '2026-06-01' });
   assert.equal(own.status, 201, JSON.stringify(own.body));
+});
+
+// ------------------------------------------------------ the monthly draft
+
+/** The state route for the payroll workflow of this school, campus and month. */
+const workflowPath = (tenant, branch, month = '2026-04') =>
+  `workflows/payroll/payroll:${tenant}:${branch}:${month}`;
+
+test('a campus clerk cannot ask after another campus’s payroll workflow (S2-API-17)', async () => {
+  /*
+   * The workflow drafts a run, so its state is reached as the run is. The
+   * id used to be checked for its school and nothing else, which let a
+   * campus clerk read another campus's run. Another school's id that names
+   * one of this school's campuses is the case the tenant field is for: it
+   * would otherwise resolve to this school's run and hand back the other
+   * school's workflow.
+   */
+  const body = await refusedAlike(
+    'clerk',
+    'GET',
+    (path) => ({ path }),
+    [
+      workflowPath(id.tenant, id.NORTH),
+      workflowPath(id.otherTenant, id.otherMain),
+      workflowPath(id.otherTenant, id.MAIN),
+      workflowPath(id.tenant, randomUUID()),
+      workflowPath(id.tenant, id.MAIN, '2026-01'),
+      'workflows/payroll/not-a-workflow',
+    ],
+  );
+  assert.equal(body.message, 'Not permitted for this payroll run.');
+
+  // A grant narrowed to sections reaches no run, so none of its workflows.
+  const scoped = await get(workflowPath(id.tenant, id.MAIN), 'scoped');
+  assert.equal(scoped.status, 403);
+  assert.equal(scoped.body.message, 'Not permitted for this payroll run.');
+});
+
+test('a campus clerk asks after their own campus’s workflow, the principal after any', async () => {
+  // Past the guard, the engine is asked - and is nowhere in this test, so
+  // the answer is its 503 rather than a refusal. Together, because each
+  // waits out the engine's connect deadline.
+  const [own, ...any] = await Promise.all([
+    get(workflowPath(id.tenant, id.MAIN), 'clerk'),
+    get(workflowPath(id.tenant, id.MAIN), 'principal'),
+    get(workflowPath(id.tenant, id.NORTH), 'principal'),
+  ]);
+  assert.equal(own.status, 503, JSON.stringify(own.body));
+  for (const answer of any) assert.equal(answer.status, 503, JSON.stringify(answer.body));
+
+  // Reaching both campuses is still one school.
+  const other = await get(workflowPath(id.otherTenant, id.otherMain), 'principal');
+  assert.equal(other.status, 403);
 });
 
 // ---------------------------------------------------------------- register

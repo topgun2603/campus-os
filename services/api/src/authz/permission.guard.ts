@@ -42,6 +42,11 @@ const REFUSED_FOR: Record<RowKind, string> = {
   staff: 'Not permitted for this member of staff.',
   leave_request: 'Not permitted for this member of staff.',
   payroll_run: 'Not permitted for this payroll run.',
+  application: 'Not permitted for this application.',
+  // A campus and a class are refused in one sentence, so a new application
+  // cannot be used to ask which of the two named somewhere real.
+  branch: 'Not permitted at this campus.',
+  class: 'Not permitted at this campus.',
 };
 
 const isRowList = (row: RowCheck | readonly RowCheck[]): row is readonly RowCheck[] =>
@@ -155,10 +160,13 @@ export class PermissionGuard implements CanActivate {
      * nobody, so saying so gives nothing away.
      */
     for (const { check, id } of rows) {
+      // A workflow id is not a uuid, and a malformed one names no run: it is
+      // refused below in the same words as one at another campus.
+      if (check.via) continue;
       if (!UUID.test(id)) throw new BadRequestException(`${check.key} must be a UUID`);
     }
     for (const { check, id } of rows) {
-      if (await this.reaches(tenant.tenantId, claims.sub, check.kind, id)) continue;
+      if (await this.reaches(tenant.tenantId, claims.sub, check, id)) continue;
       // Deliberately the same wording whether the row is out of reach or
       // does not exist. Distinguishing them turns this into a way to ask
       // whether a given child attends the school, or who is on the payroll.
@@ -254,10 +262,28 @@ export class PermissionGuard implements CanActivate {
     return found;
   }
 
-  /** Reach, asked the way this kind of row is reached. */
-  private reaches(tenantId: string, userId: string, kind: RowKind, id: string): Promise<boolean> {
+  /**
+   * Reach, asked the way this kind of row is reached - after walking an id
+   * that is not the row's own, such as a payroll workflow's, to the row.
+   */
+  private async reaches(
+    tenantId: string,
+    userId: string,
+    check: RowCheck,
+    sent: string,
+  ): Promise<boolean> {
+    let id = sent;
+    if (check.via === 'payroll_workflow') {
+      const runId = await this.scope.payrollRunOfWorkflow(tenantId, sent);
+      if (!runId) return false;
+      id = runId;
+    }
+    const kind = check.kind;
     if (kind === 'student' || kind === 'certificate' || kind === 'mandate' || kind === 'debit') {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id);
+    }
+    if (kind === 'application' || kind === 'branch' || kind === 'class') {
+      return this.scope.canReachCampusRow(tenantId, userId, kind, id);
     }
     return this.scope.canReachStaff(tenantId, userId, kind, id);
   }

@@ -52,6 +52,21 @@ export interface AdmissionsSource {
    * happen in one transaction or neither does.
    */
   enrol(id: string, body: { admissionNo: string; sectionId?: string }): Promise<ApplicantDetail>;
+  /**
+   * The sections at one campus the caller may place a child in, as "Grade 6 A".
+   *
+   * Asked of the server rather than worked out here: it is the rule the
+   * enrolment itself is refused by (ScopeService.canPlace), and a console
+   * copy of a role's reach is how a form ends up offering a room the server
+   * turns down.
+   */
+  placeableSections(branchId: string): Promise<PlaceOption[]>;
+}
+
+/** One section an enrolment can put a child in. */
+export interface PlaceOption {
+  id: string;
+  label: string;
 }
 
 export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
@@ -125,6 +140,19 @@ export function apiAdmissionsSource(client: ApiClient): AdmissionsSource {
         throw new AdmissionsWriteError(response.status, said);
       }
       return data;
+    },
+
+    async placeableSections(branchId) {
+      const { data, response } = await client.GET('/v1/academic', {
+        params: { query: { branchId, placeable: true } },
+      });
+      if (!response.ok || !data) throw new AdmissionsError(response.status);
+      // A retired class or section is not one a child can be placed in.
+      return data.classes
+        .filter((k) => k.active)
+        .flatMap((k) =>
+          k.sections.filter((s) => s.active).map((s) => ({ id: s.id, label: `${k.name} ${s.name}` })),
+        );
     },
 
     async advance(id, stage, reason) {

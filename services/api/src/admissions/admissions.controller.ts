@@ -89,7 +89,16 @@ export class AdmissionsController {
   }
 
   @Get(':id')
-  @RequirePermission({ module: 'student_records', level: 'R' })
+  /*
+   * Reached by its campus, the rule the list applies: a registrar opens the
+   * applications they could find there, and no others. Another campus's,
+   * another school's and an id that names nothing get one 403.
+   */
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'application', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getAdmission',
@@ -100,6 +109,11 @@ export class AdmissionsController {
       'that always errors.',
   })
   @ApiOkResponse({ type: ApplicantDetail })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to student records, or an application at a campus the caller does not ' +
+      'work at. The same answer for another school’s and for an id that names nothing.',
+  })
   get(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() request: Request,
@@ -164,8 +178,16 @@ export class AdmissionsController {
    * Writing, not reading. Moving somebody from Offered to Enrolled is the
    * moment a child joins the school, and a school that lets its whole front
    * office read the pipeline may still want only a registrar to move it.
+   *
+   * And only an application at a campus the caller works at, as for reading
+   * one: a move is refused before the database is asked whether it is legal,
+   * so a 409 cannot describe an application out of reach.
    */
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: { kind: 'application', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'advanceAdmission',
@@ -179,7 +201,12 @@ export class AdmissionsController {
   @ApiOkResponse({ type: ApplicantDetail })
   @ApiConflictResponse({ description: 'The pipeline does not allow that move.' })
   @ApiUnprocessableEntityResponse({ description: 'That move needs a reason.' })
-  @ApiForbiddenResponse({ description: 'No write access to student records.' })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to student records, or an application at a campus the caller does not ' +
+      'work at. The same answer for another school’s and for an id that names nothing. ' +
+      'Nothing is written.',
+  })
   advance(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() move: StageMove,
@@ -194,8 +221,20 @@ export class AdmissionsController {
    * Writing, like the stage move above: entering an application is creating a
    * record of a child, and a school may well let its whole front office read
    * the pipeline while only a registrar adds to it.
+   *
+   * Filed where the caller works, the way a placement is checked before the
+   * student exists: the campus in the body, and the class sought, each has to
+   * be at a campus the caller works at. A campus or class out of reach, at
+   * another school, or naming nothing is one 403 in one sentence.
    */
-  @RequirePermission({ module: 'student_records', level: 'W' })
+  @RequirePermission({
+    module: 'student_records',
+    level: 'W',
+    row: [
+      { kind: 'branch', from: 'body', key: 'branchId' },
+      { kind: 'class', from: 'body', key: 'seekingClassId' },
+    ],
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'createApplication',
@@ -210,8 +249,17 @@ export class AdmissionsController {
       'the stage endpoint where they are recorded.',
   })
   @ApiCreatedResponse({ type: ApplicantDetail })
-  @ApiUnprocessableEntityResponse({ description: 'No such campus or class at this school.' })
-  @ApiForbiddenResponse({ description: 'No write access to student records.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'No such campus or class at this school - reached only by a support session, which ' +
+      'the guard does not narrow.',
+  })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to student records, or a campus or class the caller does not work at. ' +
+      'The same answer for another school’s and for an id that names nothing. Nothing is ' +
+      'written.',
+  })
   create(@Body() body: CreateApplication, @Req() request: Request): Promise<ApplicantDetail> {
     const { tenantId, userId, name } = who(request);
     return this.admissions.create(tenantId, userId, name, body);

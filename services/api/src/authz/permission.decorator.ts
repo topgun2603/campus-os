@@ -33,10 +33,16 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * that names no certificate is out of reach like any other. A `mandate` (a
  * family's UPI AutoPay authorisation for one child) and a `debit` taken under
  * one are reached the same way, walked back to the mandate's student. The
- * other three are the staff rule, and they differ only in how the id is walked
+ * next three are the staff rule, and they differ only in how the id is walked
  * back to a campus - a member of staff is on one, a leave request belongs to a
  * member of staff, and a payroll run pays one. See ScopeService.staffScope for
  * why a campus is all a staff record is reached by.
+ *
+ * The last three are the campus rule, the one the admissions pipeline and
+ * list apply: somebody reaches a row at a campus they work at, whatever their
+ * grant there narrows to. An `application` is at its campus; a `branch` is
+ * the campus itself, and a `class` is at its own - which is how an office's
+ * new application is asked about before it exists.
  */
 export type RowKind =
   | 'student'
@@ -45,13 +51,27 @@ export type RowKind =
   | 'debit'
   | 'staff'
   | 'leave_request'
-  | 'payroll_run';
+  | 'payroll_run'
+  | 'application'
+  | 'branch'
+  | 'class';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {
   readonly kind: RowKind;
   readonly from: 'params' | 'query' | 'body';
   readonly key: string;
+  /**
+   * What the value at `key` is, when it is not the row's own id.
+   *
+   * `payroll_workflow` is the id of the monthly payroll workflow -
+   * `payroll:<tenant>:<campus>:<YYYY-MM>` - which names the payroll run for
+   * that campus and month. The guard walks it to the run and asks about the
+   * run, so the workflow's state is reached exactly as the run is. One that
+   * names no run - another school's, a run not yet drafted, a string that is
+   * not a workflow id at all - is out of reach like any other.
+   */
+  readonly via?: 'payroll_workflow';
 }
 
 export interface PermissionRequirement {

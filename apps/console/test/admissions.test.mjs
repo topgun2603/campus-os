@@ -434,3 +434,84 @@ test('an enrolment refused for reach says so, rather than repeating the guard', 
   assert.ok(hi.admissions.enrolNotAllowed);
   assert.notEqual(hi.admissions.enrolNotAllowed, t.admissions.enrolNotAllowed);
 });
+
+// ------------------------------------------------- where the child can sit
+
+/*
+ * S2-WEB-16. The enrol form used to list every section in the school, and the
+ * server refuses the ones outside the caller's reach - so it offered choices
+ * that could only fail. It now asks for the application's campus, narrowed to
+ * the sections the caller may place into, and says so when there are none.
+ */
+const { PlaceField } = await import('../dist-test/admissions/EnrolForm.js');
+const { LanguageProvider } = await import('../dist-test/i18n/context.js');
+
+const place = (places, locale = 'en') =>
+  renderToStaticMarkup(
+    h(
+      LanguageProvider,
+      { locale, setLocale: noop },
+      h(PlaceField, { places, seekingClass: 'Grade 1', value: '', onChange: noop }),
+    ),
+  );
+
+test('the form asks for the sections at the application’s campus the caller may place into', async () => {
+  const asked = [];
+  const client = {
+    GET: (path, options) => {
+      asked.push({ path, query: options.params.query });
+      return Promise.resolve({
+        data: {
+          classes: [
+            {
+              id: 'k1',
+              name: 'Grade 1',
+              active: true,
+              sections: [
+                { id: 's-b', name: 'B', active: true },
+                { id: 's-old', name: 'Z', active: false },
+              ],
+            },
+            { id: 'k-old', name: 'Grade 0', active: false, sections: [{ id: 's-x', name: 'A', active: true }] },
+          ],
+        },
+        response: { ok: true, status: 200 },
+      });
+    },
+  };
+
+  const sections = await apiAdmissionsSource(client).placeableSections('branch-main');
+  assert.equal(asked[0].path, '/v1/academic');
+  // The server narrows, by the rule the enrolment is refused by; the console
+  // only names what it was given.
+  assert.deepEqual(asked[0].query, { branchId: 'branch-main', placeable: true });
+  // Retired rooms are not offered either.
+  assert.deepEqual(sections, [{ id: 's-b', label: 'Grade 1 B' }]);
+});
+
+test('with sections to offer, the form offers them', () => {
+  const html = place({ kind: 'ready', sections: [{ id: 's-b', label: 'Grade 1 B' }] });
+  assert.match(html, new RegExp(t.admissions.placeIn));
+  assert.match(html, /They applied for Grade 1/);
+  // The picker itself; its options open in a portal, so which sections it
+  // holds is asserted on the source above, which is where they are narrowed.
+  assert.match(html, /role="combobox"/);
+  assert.doesNotMatch(html, /data-place="none"/);
+});
+
+test('with none, the form says so rather than offering an empty picker', () => {
+  const html = place({ kind: 'ready', sections: [] });
+  assert.match(html, /data-place="none"/);
+  assert.ok(html.includes(t.admissions.placeNone));
+  assert.doesNotMatch(html, /role="combobox"/, 'a picker was drawn anyway');
+
+  // And in Hindi, in Hindi.
+  const hi = stringsFor('hi');
+  assert.notEqual(hi.admissions.placeNone, t.admissions.placeNone);
+  assert.ok(place({ kind: 'ready', sections: [] }, 'hi').includes(hi.admissions.placeNone));
+});
+
+test('while it asks, and if asking fails, the form says that instead', () => {
+  assert.ok(place({ kind: 'loading' }).includes(t.admissions.placeLoading));
+  assert.ok(place({ kind: 'failed' }).includes(t.admissions.placeFailed));
+});

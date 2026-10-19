@@ -399,6 +399,11 @@
             },
             "type": "array"
           },
+          "branchId": {
+            "description": "The campus this application belongs to: where it is enrolled, and so which sections an enrolment form may offer.",
+            "format": "uuid",
+            "type": "string"
+          },
           "createdAt": {
             "example": "2026-04-02T08:15:00.000Z",
             "type": "string"
@@ -470,6 +475,7 @@
           "guardianPhone",
           "stage",
           "createdAt",
+          "branchId",
           "timeline",
           "allowedNext"
         ],
@@ -7611,6 +7617,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Only the sections the caller may place a student in, by the rule enrolling and admitting a child are refused by (ScopeService.canPlace): the whole school, the section’s campus, or the section itself through own_sections or class_ids. A class left with no such section is left out. What an enrolment form offers, so it does not offer a room the server will refuse.",
+            "in": "query",
+            "name": "placeable",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -8226,10 +8241,10 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records."
+            "description": "No write access to student records, or a campus or class the caller does not work at. The same answer for another school’s and for an id that names nothing. Nothing is written."
           },
           "422": {
-            "description": "No such campus or class at this school."
+            "description": "No such campus or class at this school - reached only by a support session, which the guard does not narrow."
           }
         },
         "security": [
@@ -8346,6 +8361,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to student records, or an application at a campus the caller does not work at. The same answer for another school’s and for an id that names nothing."
           }
         },
         "security": [
@@ -8451,7 +8469,7 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records."
+            "description": "No write access to student records, or an application at a campus the caller does not work at. The same answer for another school’s and for an id that names nothing. Nothing is written."
           },
           "409": {
             "description": "The pipeline does not allow that move."
@@ -9362,7 +9380,7 @@
         ]
       },
       "post": {
-        "description": "The number is allocated inside the same transaction that writes the certificate, so a failure returns it rather than burning it - which is the whole reason the series is a counter row and not a sequence. A school with no series for the year is told so rather than having one invented: the prefix and the width are its decisions.",
+        "description": "The number is allocated inside the same transaction that writes the certificate, so a failure returns it rather than burning it - which is the whole reason the series is a counter row and not a sequence. A school with no series for the year is told so rather than having one invented: the prefix and the width are its decisions. A replacement (`supersedesId`) replaces a certificate of the same student, and one the caller reaches.",
         "operationId": "issueCertificate",
         "parameters": [],
         "requestBody": {
@@ -9387,10 +9405,10 @@
             "description": ""
           },
           "403": {
-            "description": "No write access to student records, or the student is not one the caller reaches - including a student who does not exist. Nothing is allocated or written."
+            "description": "No write access to student records, or the student - or the certificate being replaced - is not one the caller reaches, including one that does not exist. Nothing is allocated or written."
           },
           "422": {
-            "description": "No series for that year at that campus."
+            "description": "No series for that year at that campus, or `supersedesId` is another student’s certificate."
           }
         },
         "security": [
@@ -14642,7 +14660,7 @@
     },
     "/v1/workflows/payroll/{workflowId}": {
       "get": {
-        "description": "RUNNING while it is drafting or waiting for approval; COMPLETED once the run is paid, cancelled, or abandoned after a month with nobody deciding.",
+        "description": "RUNNING while it is drafting or waiting for approval; COMPLETED once the run is paid, cancelled, or abandoned after a month with nobody deciding. Reached as the payroll run it drafts is: a workflow for a campus the caller does not reach, at another school, or whose run has not been drafted yet is the same 403.",
         "operationId": "getPayrollRunState",
         "parameters": [
           {
@@ -14665,8 +14683,8 @@
             },
             "description": ""
           },
-          "404": {
-            "description": "No such run, or not this school’s."
+          "403": {
+            "description": "No read access, or a run out of reach, at another school, or not drafted."
           }
         },
         "security": [

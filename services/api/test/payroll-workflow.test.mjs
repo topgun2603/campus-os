@@ -364,9 +364,11 @@ test('one school cannot read another school’s workflow', async () => {
     // An arrow, because the check rejects the id before it ever
     // reaches the cluster - so it throws rather than returning a
     // rejected promise.
+    // Refused by the guard's reach check now (S2-API-17): another school's
+    // workflow is answered exactly like an id that names nothing.
     await assert.rejects(
       async () => controller.state(`payroll:${randomUUID()}:${randomUUID()}:2026-04`),
-      /No such payroll run/,
+      /Not permitted for this payroll run/,
     );
   });
 });
