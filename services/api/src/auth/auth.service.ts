@@ -119,59 +119,9 @@ export class AuthService {
     const tenantId = await this.tenantIdFor(tenantSlug);
 
     const outcome = await this.db.mutateAsTenant({ tenantId }, async (client, audit) => {
-      const { rows } = await client.query<{
-        id: string;
-        code_hash: string;
-        attempts: number;
-        max_attempts: number;
-      }>(
-        `SELECT id, code_hash, attempts, max_attempts FROM otp_challenge
-          WHERE phone = $1 AND consumed_at IS NULL AND expires_at > now()
-          ORDER BY created_at DESC LIMIT 1
-          FOR UPDATE`,
-        [phone],
-      );
-
-      const challenge = rows[0];
-      if (!challenge) {
-        audit({
-          action: 'auth.otp_failed',
-          entityType: 'otp_challenge',
-          summary: `No live challenge for ${phone}`,
-        });
-        return null;
-      }
-
-      // Counted before the code is checked. If this ran afterwards, a client
-      // that abandons the request mid-verification would get free guesses.
-      const bumped = await client.query<{ attempts: number }>(
-        'UPDATE otp_challenge SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts',
-        [challenge.id],
-      );
-      const attempts = bumped.rows[0]?.attempts ?? challenge.max_attempts;
-
-      const correct = await verifyPassword(code, challenge.code_hash);
-
-      if (!correct) {
-        if (attempts >= challenge.max_attempts) {
-          // Burn it. Otherwise the attacker simply keeps going on the same
-          // challenge until it expires.
-          await client.query('UPDATE otp_challenge SET consumed_at = now() WHERE id = $1', [
-            challenge.id,
-          ]);
-        }
-        audit({
-          action: 'auth.otp_failed',
-          entityType: 'otp_challenge',
-          entityId: challenge.id,
-          summary: `Wrong code for ${phone} (attempt ${attempts} of ${challenge.max_attempts})`,
-        });
-        return null;
-      }
-
-      await client.query('UPDATE otp_challenge SET consumed_at = now() WHERE id = $1', [
-        challenge.id,
-      ]);
+      const challengeId = await this.consumeOtp(client, audit, phone, code);
+      if (!challengeId) return null;
+      const challenge = { id: challengeId };
 
       const user = await client.query<{ id: string; full_name: string }>(
         "SELECT id, full_name FROM app_user WHERE phone = $1 AND status <> 'disabled'",
@@ -195,6 +145,77 @@ export class AuthService {
 
     if (!outcome) throw new UnauthorizedException('That code is not valid.');
     return outcome;
+  }
+
+  /**
+   * Checks a code against the live challenge for a number and, when it is
+   * right, spends it. Returns the challenge id, or null for every way of being
+   * wrong - no challenge, a wrong code, a burnt one - each audited.
+   *
+   * Runs inside the caller's transaction and tenant, so that what a correct
+   * code unlocks - a session here, an open learning sign-up (S3-API-09) -
+   * happens in the same transaction that consumed it, or not at all.
+   */
+  async consumeOtp(
+    client: PoolClient,
+    audit: AuditRecorder,
+    phone: string,
+    code: string,
+  ): Promise<string | null> {
+    const { rows } = await client.query<{
+      id: string;
+      code_hash: string;
+      attempts: number;
+      max_attempts: number;
+    }>(
+      `SELECT id, code_hash, attempts, max_attempts FROM otp_challenge
+        WHERE phone = $1 AND consumed_at IS NULL AND expires_at > now()
+        ORDER BY created_at DESC LIMIT 1
+        FOR UPDATE`,
+      [phone],
+    );
+
+    const challenge = rows[0];
+    if (!challenge) {
+      audit({
+        action: 'auth.otp_failed',
+        entityType: 'otp_challenge',
+        summary: `No live challenge for ${phone}`,
+      });
+      return null;
+    }
+
+    // Counted before the code is checked. If this ran afterwards, a client
+    // that abandons the request mid-verification would get free guesses.
+    const bumped = await client.query<{ attempts: number }>(
+      'UPDATE otp_challenge SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts',
+      [challenge.id],
+    );
+    const attempts = bumped.rows[0]?.attempts ?? challenge.max_attempts;
+
+    const correct = await verifyPassword(code, challenge.code_hash);
+
+    if (!correct) {
+      if (attempts >= challenge.max_attempts) {
+        // Burn it. Otherwise the attacker simply keeps going on the same
+        // challenge until it expires.
+        await client.query('UPDATE otp_challenge SET consumed_at = now() WHERE id = $1', [
+          challenge.id,
+        ]);
+      }
+      audit({
+        action: 'auth.otp_failed',
+        entityType: 'otp_challenge',
+        entityId: challenge.id,
+        summary: `Wrong code for ${phone} (attempt ${attempts} of ${challenge.max_attempts})`,
+      });
+      return null;
+    }
+
+    await client.query('UPDATE otp_challenge SET consumed_at = now() WHERE id = $1', [
+      challenge.id,
+    ]);
+    return challenge.id;
   }
 
   // -------------------------------------------------------------- password
@@ -396,8 +417,12 @@ export class AuthService {
   /**
    * Creates the session row and the tokens, inside whatever transaction the
    * caller is already in - so a sign-in either fully happens or does not.
+   *
+   * Public for the open learning sign-up, which creates the user it signs in
+   * within the same transaction (S3-API-09). The tenant is the caller's own
+   * transaction's; nothing here can widen it.
    */
-  private async startSession(
+  async startSession(
     client: PoolClient,
     audit: AuditRecorder,
     tenantId: string,

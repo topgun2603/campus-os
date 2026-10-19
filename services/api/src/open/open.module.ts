@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from '../auth/auth.module';
+import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
+import { OpenFamilyController, OpenSignupController } from './open.controller';
+import { OpenLearningGuard } from './open.guard';
+import { OpenLearningService } from './open.service';
+import { OpenTenant } from './open-tenant';
+
+/**
+ * Open learning: families and learners with no school (S3-API-09).
+ *
+ * They live in one platform-owned tenant seeded by migration 0042, so every
+ * row they write is isolated from every school by the same row level security
+ * that isolates schools from each other.
+ *
+ * The throttler is configured here as well as in admissions, at the same
+ * limits, because these are the other public routes that write. It is the
+ * same in-memory, per-process store, with the same caveat.
+ */
+@Module({
+  imports: [AuthModule, ThrottlerModule.forRoot([{ ttl: ENQUIRY_WINDOW_MS, limit: ENQUIRY_LIMIT }])],
+  controllers: [OpenSignupController, OpenFamilyController],
+  providers: [OpenLearningService, OpenTenant, OpenLearningGuard],
+  exports: [OpenTenant],
+})
+export class OpenLearningModule {}

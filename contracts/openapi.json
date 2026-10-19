@@ -197,6 +197,46 @@
         ],
         "type": "object"
       },
+      "AddChildDto": {
+        "properties": {
+          "consent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            ],
+            "description": "Required. A child profile is never written without a recorded consent."
+          },
+          "dateOfBirth": {
+            "example": "2015-06-01",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Aarav Sharma",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "gradeLabel": {
+            "example": "Grade 6",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Chosen by the client, once per child it adds. Sending the same key again returns the child it already made, so a retried request never adds a second child or records a second consent.",
+            "example": "b7c1c1a2-3f0e-4c1a-9a51-0d6f1c0e2f11",
+            "maxLength": 100,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName",
+          "consent",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
       "AddPaperItem": {
         "properties": {
           "answerKey": {
@@ -1895,6 +1935,45 @@
         ],
         "type": "object"
       },
+      "ChildDto": {
+        "properties": {
+          "consentGivenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "consentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "consentVersion": {
+            "example": "2026-10-v1",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "gradeLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "consentId",
+          "consentVersion",
+          "consentGivenAt"
+        ],
+        "type": "object"
+      },
       "ClassList": {
         "properties": {
           "items": {
@@ -2059,6 +2138,56 @@
           "value",
           "active",
           "granted"
+        ],
+        "type": "object"
+      },
+      "ConsentInput": {
+        "properties": {
+          "accepted": {
+            "description": "Must be true.",
+            "example": true,
+            "type": "boolean"
+          },
+          "textVersion": {
+            "description": "The version of the text that was shown.",
+            "example": "2026-10-v1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "textVersion",
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "ConsentTextDto": {
+        "properties": {
+          "body": {
+            "description": "Show this, in full, before asking for consent.",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "child_account",
+              "school_link"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "Echo this back when consenting. A consent to any other version is refused.",
+            "example": "2026-10-v1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "version",
+          "body",
+          "publishedAt"
         ],
         "type": "object"
       },
@@ -4472,6 +4601,29 @@
         ],
         "type": "object"
       },
+      "FamilyDto": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildDto"
+            },
+            "type": "array"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "children"
+        ],
+        "type": "object"
+      },
       "FeeHead": {
         "properties": {
           "concessionable": {
@@ -6116,6 +6268,19 @@
         ],
         "type": "object"
       },
+      "OpenOtpRequestDto": {
+        "properties": {
+          "phone": {
+            "description": "E.164. Indian mobiles are +91…",
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
       "OpenSchool": {
         "properties": {
           "minutes": {
@@ -6134,6 +6299,69 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "OpenSignupDto": {
+        "properties": {
+          "code": {
+            "example": "123456",
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          },
+          "familyName": {
+            "description": "What the family is called in the app. Defaults to the parent’s name.",
+            "example": "The Sharmas",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "fullName": {
+            "description": "The parent signing up.",
+            "example": "Priya Sharma",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "phone": {
+            "description": "E.164. Indian mobiles are +91…",
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "OpenSignupResultDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "created": {
+            "description": "True when this call created the account. False for a parent who had already signed up - signing up again signs them in and creates nothing.",
+            "type": "boolean"
+          },
+          "expiresIn": {
+            "example": 900,
+            "type": "number"
+          },
+          "familyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "familyId",
+          "created"
         ],
         "type": "object"
       },
@@ -9706,6 +9934,16 @@
         "required": [
           "reason"
         ],
+        "type": "object"
+      },
+      "WithdrawConsentDto": {
+        "properties": {
+          "reason": {
+            "example": "We no longer use the app.",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -16137,6 +16375,241 @@
         "summary": "Everything the console needs before it can draw anything",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/open/children": {
+      "post": {
+        "description": "Records the consent - who, for which child, when, to which text version - and then the child, in one transaction. Without a consent to the current text, nothing is written. A repeated idempotency key returns the child it already made (200) rather than adding another (201).",
+        "operationId": "addOpenChild",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddChildDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildDto"
+                }
+              }
+            },
+            "description": "A replay; the child already existed."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Consent was to a text version that is not current."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a child, with the parent’s consent",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/children/{id}/withdraw-consent": {
+      "post": {
+        "description": "The consent record stays, marked withdrawn. The profile is removed.",
+        "operationId": "withdrawOpenChildConsent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawConsentDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "No such child in this family."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Withdraw consent for a child, removing their profile",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/consent-texts/{purpose}": {
+      "get": {
+        "description": "child_account before adding a child; school_link before linking to a school. The version must be echoed back with the consent.",
+        "operationId": "getOpenConsentText",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purpose",
+            "required": true,
+            "schema": {
+              "enum": [
+                "child_account",
+                "school_link"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentTextDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The consent wording a parent is shown now",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/family": {
+      "get": {
+        "operationId": "getOpenFamily",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not signed into open learning."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This parent’s family and children",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/signup": {
+      "post": {
+        "description": "Creates the parent’s account and family in the open learning tenant and signs them in. A parent who already has an account is signed in to it and nothing new is created. No child is created here: a child needs a consent first.",
+        "operationId": "signUpWithoutSchool",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenSignupDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSignupResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "description": "Wrong, expired or already used code."
+          },
+          "429": {
+            "description": "Too many sign-up attempts from this address."
+          }
+        },
+        "summary": "Sign up with a phone code, with no school",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/signup/otp": {
+      "post": {
+        "description": "The ordinary one-time code, in the open learning tenant. Accepted whether or not the number already has an account. Limited by address and by number.",
+        "operationId": "requestOpenSignupCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenOtpRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "description": "Too many requests from this address or for this number."
+          }
+        },
+        "summary": "Send a sign-up code to a phone, for open learning",
+        "tags": [
+          "open learning"
         ]
       }
     },
