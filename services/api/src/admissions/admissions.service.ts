@@ -172,6 +172,7 @@ export class AdmissionsService {
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<
         ApplicantRow & {
+          branch_id: string;
           student_id: string | null;
           admission_no: string | null;
           student_name: string | null;
@@ -179,6 +180,7 @@ export class AdmissionsService {
       >(
         `SELECT a.id, a.reference, a.full_name, a.date_of_birth::text, c.name AS class_name,
                 a.guardian_name, a.guardian_phone, a.stage, a.source, a.created_at,
+                a.branch_id,
                 -- The student this became, so the screen can link to them rather
                 -- than leaving somebody to find the name in the roster.
                 a.student_id,
@@ -248,6 +250,7 @@ export class AdmissionsService {
 
       return {
         ...toApplicant(row),
+        branchId: row.branch_id,
         studentId: row.student_id,
         admissionNo: row.admission_no,
         studentName: row.student_name,

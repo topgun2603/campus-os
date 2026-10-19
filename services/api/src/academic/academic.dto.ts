@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 /** "2026-27", which is what `class.academic_year` and `subject.academic_year` hold. */
 const YEAR_SHAPE = /^\d{4}-\d{2}$/;
@@ -151,6 +152,20 @@ export class AcademicQuery {
   @IsOptional()
   @IsUUID()
   branchId?: string;
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Only the sections the caller may place a student in, by the rule enrolling and ' +
+      'admitting a child are refused by (ScopeService.canPlace): the whole school, the ' +
+      'section’s campus, or the section itself through own_sections or class_ids. A class ' +
+      'left with no such section is left out. What an enrolment form offers, so it does not ' +
+      'offer a room the server will refuse.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  placeable?: boolean;
 }
 
 // ------------------------------------------------------------------- writing

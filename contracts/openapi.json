@@ -399,6 +399,11 @@
             },
             "type": "array"
           },
+          "branchId": {
+            "description": "The campus this application belongs to: where it is enrolled, and so which sections an enrolment form may offer.",
+            "format": "uuid",
+            "type": "string"
+          },
           "createdAt": {
             "example": "2026-04-02T08:15:00.000Z",
             "type": "string"
@@ -470,6 +475,7 @@
           "guardianPhone",
           "stage",
           "createdAt",
+          "branchId",
           "timeline",
           "allowedNext"
         ],
@@ -7610,6 +7616,15 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "description": "Only the sections the caller may place a student in, by the rule enrolling and admitting a child are refused by (ScopeService.canPlace): the whole school, the section’s campus, or the section itself through own_sections or class_ids. A class left with no such section is left out. What an enrolment form offers, so it does not offer a room the server will refuse.",
+            "in": "query",
+            "name": "placeable",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
