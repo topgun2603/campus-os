@@ -26,8 +26,8 @@
  * type style is four values that must travel together and a component that
  * picks three of them is a bug.
  *
- * A Dart emitter for the Flutter ThemeExtension lands in S3-MOB-01 and reads
- * the same file. Do not add a second source of truth for it.
+ * The Flutter ThemeExtension is emitted by build-dart.mjs from the same file.
+ * Do not add a second source of truth for it.
  */
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

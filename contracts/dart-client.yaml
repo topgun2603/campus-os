@@ -9,3 +9,18 @@ pubAuthor: AI School
 pubDescription: Generated Dart client for the AI School API. Do not edit by hand.
 pubVersion: 0.1.0
 serializationLibrary: built_value
+
+# An inline enum inside a oneOf (MeDto.branches: '*' or a list of ids) is
+# otherwise referenced as `OneOf0Enum`, a type the generator never emits, and
+# the client fails to compile - in the app, not here. Resolving inline enums
+# names it (MeDtoBranchesOneOf) and generates it. Found by S3-MOB-01, the first
+# thing to compile the client rather than only generate it.
+inlineSchemaOptions:
+  RESOLVE_INLINE_ENUMS: "true"
+
+# built_value's EnumClass already has a `name` getter, so an enum whose value
+# is "name" (the student list's and the outstanding list's ?sort=) declares a
+# constant that collides with it. The wire value stays "name"; only the Dart
+# identifier moves.
+enumNameMappings:
+  name: byName

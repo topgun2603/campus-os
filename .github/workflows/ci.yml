@@ -126,13 +126,63 @@ jobs:
       - name: Show what was produced
         run: find contracts/dart/lib -name '*.dart' | head -40
 
-      # Not committed. The Flutter apps arrive in S3-MOB-01 and will generate
-      # this at build time; until then the artifact is here to be inspected.
+      # Not committed. The mobile job below generates its own copy and is the
+      # one that compiles it; this artifact is here to be inspected.
       - uses: actions/upload-artifact@v4
         with:
           name: dart-client
           path: contracts/dart
           retention-days: 7
+
+  mobile:
+    name: Mobile analyzes and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node only for the two generators below, both of which use nothing but
+      # its standard library - so no pnpm install.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Pinned to the version the apps were scaffolded and tested with. A
+      # floating channel would let a Flutter release change the analyzer's
+      # verdict on a PR that touched nothing.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.41.7
+          cache: true
+
+      # The Flutter tokens are committed so a mobile developer needs no Node;
+      # regenerating and diffing is what stops them drifting from tokens.json.
+      - name: Generated Flutter tokens match tokens.json
+        run: |
+          node packages/tokens/scripts/build-dart.mjs
+          if ! git diff --exit-code -- apps/mobile/lib/src/theme/ais_tokens.dart; then
+            echo "::error::ais_tokens.dart is stale. Run 'pnpm --filter @ai-school/tokens build:dart' and commit the result."
+            exit 1
+          fi
+
+      # Generated and then compiled - the "Dart client generates" job above
+      # stops at the first half, and a client can generate cleanly and still
+      # not compile.
+      - name: Generate the Dart API client
+        run: node scripts/dart-client.mjs
+
+      - name: Get packages
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: apps/mobile
+        run: flutter analyze
+
+      - name: Test
+        working-directory: apps/mobile
+        run: flutter test
 
   dev-stack:
     name: Local stack starts

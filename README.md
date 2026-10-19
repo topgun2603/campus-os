@@ -195,6 +195,18 @@ Components are `S1-WEB-02`, the five screen states `S1-WEB-03`, sign-in
 `S1-WEB-04`. Until then the header renders against `src/dev-fixture.ts`, because
 the API has no endpoint that answers what a header needs — that is `S1-API-11`.
 
+## The mobile apps
+
+```bash
+corepack pnpm mobile:client       # the Dart API client, from contracts/openapi.json
+cd apps/mobile && flutter run --flavor teacher --dart-define-from-file=env/dev.json
+```
+
+Flutter, outside pnpm and Turborepo with its own toolchain: one codebase,
+three flavors (`parent`, `student`, `teacher`). The theme is generated from
+`@ai-school/tokens` and committed; the API client is generated and not. Details
+in [`apps/mobile/README.md`](apps/mobile/README.md).
+
 ## Reaching the database
 
 There is one way, and it names a tenant:
@@ -324,4 +336,4 @@ docs/             plan of record
 ```
 
 Directories appear as their slice-1 items land. `S1-INF-01` creates the monorepo
-scaffold; `S3-MOB-01` creates `apps/mobile`.
+scaffold; `S3-MOB-01` created `apps/mobile`.
