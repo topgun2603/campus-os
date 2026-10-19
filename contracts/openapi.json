@@ -197,6 +197,41 @@
         ],
         "type": "object"
       },
+      "AddPaperItem": {
+        "properties": {
+          "answerKey": {
+            "description": "Required with a prompt.",
+            "maxLength": 8000,
+            "type": "string"
+          },
+          "bankItemId": {
+            "description": "A bank item. Either this, or a prompt.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "marks": {
+            "description": "Defaults to the bank item’s marks.",
+            "example": 4,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "options": {
+            "description": "MCQ choices.",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "description": "The question as printed, when it is not a bank item.",
+            "maxLength": 8000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AddPayslip": {
         "properties": {
           "lines": {
@@ -992,6 +1027,114 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "BankItemView": {
+        "properties": {
+          "answerKey": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bloomLevel": {
+            "nullable": true,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "marks": {
+            "type": "number"
+          },
+          "medium": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "object"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "origin": {
+            "enum": [
+              "school_authored",
+              "imported",
+              "ai_drafted"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "questionType": {
+            "enum": [
+              "mcq",
+              "short",
+              "long",
+              "case"
+            ],
+            "type": "string"
+          },
+          "retiredReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewState": {
+            "enum": [
+              "draft",
+              "approved",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "topic": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subjectId",
+          "branchId",
+          "chapter",
+          "topic",
+          "questionType",
+          "difficulty",
+          "bloomLevel",
+          "marks",
+          "medium",
+          "prompt",
+          "options",
+          "answerKey",
+          "origin",
+          "reviewState",
+          "approvedBy",
+          "retiredReason"
         ],
         "type": "object"
       },
@@ -2487,6 +2630,100 @@
         ],
         "type": "object"
       },
+      "CreateBankItem": {
+        "properties": {
+          "answerKey": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "bloomLevel": {
+            "example": 3,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "number"
+          },
+          "chapter": {
+            "example": "Quadratics",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "marks": {
+            "example": 4,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "medium": {
+            "example": "en",
+            "pattern": "^[a-z]{2}$",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "origin": {
+            "enum": [
+              "school_authored",
+              "imported"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "questionType": {
+            "enum": [
+              "mcq",
+              "short",
+              "long",
+              "case"
+            ],
+            "type": "string"
+          },
+          "schoolWide": {
+            "description": "True to share it with every campus. Otherwise it is the subject’s campus’s.",
+            "type": "boolean"
+          },
+          "solution": {
+            "maxLength": 8000,
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "topic": {
+            "example": "Discriminant",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "subjectId",
+          "chapter",
+          "questionType",
+          "difficulty",
+          "marks",
+          "prompt",
+          "answerKey"
+        ],
+        "type": "object"
+      },
       "CreateChatChannel": {
         "properties": {
           "branchId": {
@@ -2674,6 +2911,42 @@
         ],
         "type": "object"
       },
+      "CreateExam": {
+        "properties": {
+          "classId": {
+            "description": "The class sitting it. Its campus and year are the exam’s.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-26",
+            "type": "string"
+          },
+          "name": {
+            "example": "Term 2",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-09-18",
+            "type": "string"
+          },
+          "termLabel": {
+            "description": "Absent for a unit test that belongs to no term.",
+            "example": "Term 2",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "classId",
+          "name",
+          "startsOn",
+          "endsOn"
+        ],
+        "type": "object"
+      },
       "CreateFeeHead": {
         "properties": {
           "concessionable": {
@@ -2761,6 +3034,81 @@
         "required": [
           "key",
           "name"
+        ],
+        "type": "object"
+      },
+      "CreatePaper": {
+        "properties": {
+          "chapterWeightage": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Chapter weightage in percent. Empty, or summing to 100.",
+            "example": {
+              "Quadratics": 60,
+              "Statistics": 40
+            },
+            "type": "object"
+          },
+          "durationMinutes": {
+            "example": 180,
+            "maximum": 600,
+            "minimum": 1,
+            "type": "number"
+          },
+          "easyPct": {
+            "example": 30,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "hardPct": {
+            "example": 20,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "mediumPct": {
+            "example": 50,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "questionTypes": {
+            "items": {
+              "enum": [
+                "mcq",
+                "short",
+                "long",
+                "case"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "setLabel": {
+            "description": "Sets A/B/C share a blueprint. A new paper for a subject and set that already has one is the next version of it, superseding the latest.",
+            "example": "A",
+            "pattern": "^[A-Z]$",
+            "type": "string"
+          },
+          "subjectId": {
+            "description": "A subject on the exam’s campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "subjectId",
+          "totalMarks",
+          "durationMinutes"
         ],
         "type": "object"
       },
@@ -3211,6 +3559,222 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "EnterMarks": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/MarkEntry"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
+      "ExamDetail": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 9",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-26",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "marksPostedAt": {
+            "description": "When marks for this exam were first published, and by whom (below).",
+            "nullable": true,
+            "type": "string"
+          },
+          "marksPostedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Term 2",
+            "type": "string"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperSummary"
+            },
+            "type": "array"
+          },
+          "startsOn": {
+            "example": "2026-09-18",
+            "type": "string"
+          },
+          "termLabel": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "className",
+          "branchId",
+          "academicYear",
+          "termLabel",
+          "name",
+          "startsOn",
+          "endsOn",
+          "marksPostedAt",
+          "marksPostedBy",
+          "papers"
+        ],
+        "type": "object"
+      },
+      "ExamResult": {
+        "properties": {
+          "absent": {
+            "type": "boolean"
+          },
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "examName": {
+            "example": "Term 2",
+            "type": "string"
+          },
+          "marks": {
+            "nullable": true,
+            "type": "number"
+          },
+          "percentage": {
+            "description": "Marks over total, to two places. There is no grade: the school’s grading scale is not in the schema yet (S3-API-06).",
+            "example": 78.13,
+            "nullable": true,
+            "type": "number"
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "remark": {
+            "nullable": true,
+            "type": "string"
+          },
+          "signedOffBy": {
+            "description": "Who signed these marks off.",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          }
+        },
+        "required": [
+          "examId",
+          "examName",
+          "academicYear",
+          "subjectId",
+          "subjectName",
+          "marks",
+          "absent",
+          "totalMarks",
+          "percentage",
+          "remark",
+          "signedOffBy",
+          "publishedAt"
+        ],
+        "type": "object"
+      },
+      "ExamSummary": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 9",
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-09-26",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "marksPostedAt": {
+            "description": "When marks for this exam were first published, and by whom (below).",
+            "nullable": true,
+            "type": "string"
+          },
+          "marksPostedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Term 2",
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-09-18",
+            "type": "string"
+          },
+          "termLabel": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "className",
+          "branchId",
+          "academicYear",
+          "termLabel",
+          "name",
+          "startsOn",
+          "endsOn",
+          "marksPostedAt",
+          "marksPostedBy"
+        ],
         "type": "object"
       },
       "FeeHead": {
@@ -4130,6 +4694,161 @@
         ],
         "type": "object"
       },
+      "MarkEntry": {
+        "properties": {
+          "absent": {
+            "description": "The child did not sit the paper. A mark and absent are exclusive.",
+            "type": "boolean"
+          },
+          "marks": {
+            "description": "Out of the paper’s total marks. Omit, with absent true, for a child who did not sit it.",
+            "example": 62.5,
+            "type": "number"
+          },
+          "remark": {
+            "example": "Re-evaluated on appeal",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId"
+        ],
+        "type": "object"
+      },
+      "MarkRow": {
+        "properties": {
+          "absent": {
+            "type": "boolean"
+          },
+          "admissionNo": {
+            "type": "string"
+          },
+          "entered": {
+            "description": "Whether a mark or an absence has been recorded.",
+            "type": "boolean"
+          },
+          "enteredBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "marks": {
+            "description": "Null when absent or not yet entered.",
+            "nullable": true,
+            "type": "number"
+          },
+          "remark": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "writable": {
+            "description": "Whether the caller may write this child’s mark on this paper.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "studentId",
+          "studentName",
+          "admissionNo",
+          "sectionId",
+          "marks",
+          "absent",
+          "entered",
+          "remark",
+          "enteredBy",
+          "writable"
+        ],
+        "type": "object"
+      },
+      "MarkSheet": {
+        "properties": {
+          "open": {
+            "description": "Whether marks can be written now: the sheet is being entered.",
+            "type": "boolean"
+          },
+          "paperId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reopenCount": {
+            "type": "number"
+          },
+          "reopenReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reopenedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MarkRow"
+            },
+            "type": "array"
+          },
+          "signedOffAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "signedOffBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "entering",
+              "submitted",
+              "signed_off",
+              "published"
+            ],
+            "type": "string"
+          },
+          "submittedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          }
+        },
+        "required": [
+          "paperId",
+          "totalMarks",
+          "status",
+          "open",
+          "submittedBy",
+          "signedOffBy",
+          "signedOffAt",
+          "publishedAt",
+          "reopenedBy",
+          "reopenReason",
+          "reopenCount",
+          "rows"
+        ],
+        "type": "object"
+      },
       "MarkedStudent": {
         "properties": {
           "note": {
@@ -4507,6 +5226,291 @@
           "outstanding",
           "overdueDays",
           "invoices"
+        ],
+        "type": "object"
+      },
+      "PaperDetail": {
+        "properties": {
+          "chapterWeightage": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "durationMinutes": {
+            "example": 180,
+            "type": "number"
+          },
+          "easyPct": {
+            "example": 30,
+            "type": "number"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "hardPct": {
+            "example": 20,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemMarks": {
+            "description": "What the questions add up to. Must equal totalMarks at sign-off.",
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaperItemView"
+            },
+            "type": "array"
+          },
+          "marksStatus": {
+            "description": "Where its marks are. Null until the first mark is entered.",
+            "enum": [
+              "entering",
+              "submitted",
+              "signed_off",
+              "published"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "mediumPct": {
+            "example": 50,
+            "type": "number"
+          },
+          "questionTypes": {
+            "items": {
+              "enum": [
+                "mcq",
+                "short",
+                "long",
+                "case"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sealedUntil": {
+            "example": "2026-09-18",
+            "nullable": true,
+            "type": "string"
+          },
+          "setLabel": {
+            "example": "A",
+            "type": "string"
+          },
+          "signedOffAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "signedOffBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in_review",
+              "signed_off",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "supersedesId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          },
+          "version": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "examId",
+          "subjectId",
+          "subjectName",
+          "setLabel",
+          "version",
+          "supersedesId",
+          "status",
+          "totalMarks",
+          "durationMinutes",
+          "signedOffBy",
+          "signedOffAt",
+          "sealedUntil",
+          "marksStatus",
+          "easyPct",
+          "mediumPct",
+          "hardPct",
+          "chapterWeightage",
+          "questionTypes",
+          "itemMarks",
+          "items"
+        ],
+        "type": "object"
+      },
+      "PaperItemView": {
+        "properties": {
+          "answerKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankItemId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "marks": {
+            "example": 4,
+            "type": "number"
+          },
+          "ordinal": {
+            "example": 1,
+            "type": "number"
+          },
+          "origin": {
+            "enum": [
+              "bank",
+              "teacher_written",
+              "ai_drafted"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The bank item’s prompt, or this paper’s own.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ordinal",
+          "origin",
+          "bankItemId",
+          "prompt",
+          "answerKey",
+          "marks",
+          "locked",
+          "confirmedBy"
+        ],
+        "type": "object"
+      },
+      "PaperSummary": {
+        "properties": {
+          "durationMinutes": {
+            "example": 180,
+            "type": "number"
+          },
+          "examId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "marksStatus": {
+            "description": "Where its marks are. Null until the first mark is entered.",
+            "enum": [
+              "entering",
+              "submitted",
+              "signed_off",
+              "published"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "sealedUntil": {
+            "example": "2026-09-18",
+            "nullable": true,
+            "type": "string"
+          },
+          "setLabel": {
+            "example": "A",
+            "type": "string"
+          },
+          "signedOffAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "signedOffBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "in_review",
+              "signed_off",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "type": "string"
+          },
+          "supersedesId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalMarks": {
+            "example": 80,
+            "type": "number"
+          },
+          "version": {
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "examId",
+          "subjectId",
+          "subjectName",
+          "setLabel",
+          "version",
+          "supersedesId",
+          "status",
+          "totalMarks",
+          "durationMinutes",
+          "signedOffBy",
+          "signedOffAt",
+          "sealedUntil",
+          "marksStatus"
         ],
         "type": "object"
       },
@@ -5382,6 +6386,20 @@
           "entityId",
           "module",
           "summary"
+        ],
+        "type": "object"
+      },
+      "Reason": {
+        "properties": {
+          "reason": {
+            "example": "Q14 and Q15 test the same skill.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -6428,6 +7446,29 @@
           "inEscrow",
           "settled",
           "provider"
+        ],
+        "type": "object"
+      },
+      "SignOffMarks": {
+        "properties": {
+          "note": {
+            "example": "Moderated against set B.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SignOffPaper": {
+        "properties": {
+          "sealedUntil": {
+            "description": "The exam date. The paper is sealed until then; no edits without a new version.",
+            "example": "2026-09-18",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sealedUntil"
         ],
         "type": "object"
       },
@@ -10215,6 +11256,1104 @@
         "summary": "What this person may see on the dashboard, and what they may not",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/v1/exams": {
+      "get": {
+        "operationId": "listExams",
+        "parameters": [
+          {
+            "description": "One class’s exams.",
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExamSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Exams at the campuses the caller works at, newest first",
+        "tags": [
+          "exams"
+        ]
+      },
+      "post": {
+        "operationId": "createExam",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExam"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write on exams, or the class is at another campus."
+          },
+          "409": {
+            "description": "The class already has an exam by that name this year."
+          },
+          "422": {
+            "description": "It ends before it starts."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Schedule an exam for one class",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/bank": {
+      "get": {
+        "description": "Retired items are left out unless asked for. The bank holds answer keys, so it is read by whoever sets or signs off papers in the subject - a teacher the timetable says teaches it, an HOD whose department it is, a grant with no narrowing - and never by a parent.",
+        "operationId": "listBankItems",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subjectId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "chapter",
+            "required": false,
+            "schema": {
+              "example": "Quadratics",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "difficulty",
+            "required": false,
+            "schema": {
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reviewState",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "approved",
+                "retired"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankItemView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The subject is not one the caller sets papers in."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One subject’s question bank",
+        "tags": [
+          "exams"
+        ]
+      },
+      "post": {
+        "description": "A person’s question: school-authored or imported. It enters as a draft and is not used on a paper anybody sits until an HOD approves it. Model-drafted items do not arrive here; they are proposals (S4-AI-04).",
+        "operationId": "createBankItem",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBankItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankItemView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The subject is not one the caller sets papers in."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Write a question into the bank, as a draft",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/bank/{itemId}/approve": {
+      "post": {
+        "operationId": "approveBankItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankItemView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not the caller’s department, or no such question."
+          },
+          "409": {
+            "description": "It is not a draft."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve a draft question, by name",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/bank/{itemId}/retire": {
+      "post": {
+        "description": "Kept, not deleted: a past paper points at it.",
+        "operationId": "retireBankItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankItemView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not the caller’s department, or no such question."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Retire a question, saying why",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}": {
+      "get": {
+        "description": "Read by whoever sets it or signs it off. A sealed paper is the most secret thing in the school until the exam: other teachers at the campus and parents are refused.",
+        "operationId": "getExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a paper the caller sets or signs off."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A paper with its questions and answer keys",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/items": {
+      "post": {
+        "operationId": "addExamPaperItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPaperItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The paper is not a draft. A signed-off paper is sealed."
+          },
+          "422": {
+            "description": "Neither or both of a bank item and a prompt, a retired item, or another subject’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a question on a draft paper: from the bank, or typed",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/items/{itemId}": {
+      "delete": {
+        "operationId": "removeExamPaperItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The paper is not a draft. A signed-off paper is sealed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a question off a draft paper",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks": {
+      "get": {
+        "description": "The class sitting the paper and each child’s mark. Whoever sets or signs the paper sees the class; a teacher who teaches it to some sections sees those; a class teacher sees their own section. `writable` says which rows the caller may change now.",
+        "operationId": "getMarkSheet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Nobody on this paper is the caller’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The mark sheet, as far as the caller reaches",
+        "tags": [
+          "exams"
+        ]
+      },
+      "put": {
+        "description": "Each child must be one the caller teaches this subject to (or reaches whole) and in the exam’s class. Safe to replay: an unchanged mark is counted, not rewritten. Every changed mark is audited against the child with the value before and after.",
+        "operationId": "enterMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterMarks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "A child in the batch is not one the caller marks - the same answer for another section, another school and an id that names nobody. Nothing is written."
+          },
+          "409": {
+            "description": "The marks are locked - submitted, signed off or published - or the paper was never signed off, or the child has a mark on another set."
+          },
+          "422": {
+            "description": "A mark out of range, a mark and absent together, or a child not in the class."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Enter or correct marks, all or nothing",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks/publish": {
+      "post": {
+        "operationId": "publishMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          },
+          "409": {
+            "description": "Not signed off. Marks are never published without it."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Publish signed-off marks to students and parents",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks/reopen": {
+      "post": {
+        "description": "Takes the sheet back to entering and off parents’ screens. It must be submitted and signed off again before it is published again. Who reopened it and why is on the sheet and in the audit trail.",
+        "operationId": "reopenMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          },
+          "409": {
+            "description": "The marks are not signed off, so nothing needs reopening."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reopen signed-off marks for a fix, saying why",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks/return": {
+      "post": {
+        "operationId": "returnMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Send submitted marks back, saying why",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks/sign-off": {
+      "post": {
+        "operationId": "signOffMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOffMarks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          },
+          "409": {
+            "description": "The marks have not been submitted."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The HOD’s sign-off on the marks, which locks them",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/marks/submit": {
+      "post": {
+        "operationId": "submitMarks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkSheet"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The marks are not being entered."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Hand the marks to the HOD for sign-off",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/return": {
+      "post": {
+        "operationId": "returnExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Send a paper in review back, saying why",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/sign-off": {
+      "post": {
+        "description": "Refused while any question a model drafted is unconfirmed, any bank question is not approved, or the questions do not add up to the total - the database’s rule (0033), returned as a 422 in its own words. No edits after sign-off without a new version.",
+        "operationId": "signOffExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOffPaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          },
+          "409": {
+            "description": "It is not in review."
+          },
+          "422": {
+            "description": "The paper is not fit to seal, and why."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The HOD’s sign-off: seal the paper until the exam",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/submit": {
+      "post": {
+        "operationId": "submitExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "It is not a draft."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Send a draft paper for HOD sign-off",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/withdraw": {
+      "post": {
+        "description": "A signed-off paper keeps its signature. A new version supersedes it.",
+        "operationId": "withdrawExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No approve on exams, or the paper’s subject is not the caller’s department - the same answer as for a paper at another campus or one that does not exist."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Withdraw a paper, saying why",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/results": {
+      "get": {
+        "description": "Only marks an HOD has signed off and published. A parent reads their own child’s; staff read the children they reach. Marks still being entered, awaiting sign-off, or reopened for a fix are not here for anybody.",
+        "operationId": "listExamResults",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExamResult"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The child is not one the caller reaches - the same answer for another family’s child, another school’s and an id that names nobody."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A child’s published results",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/{examId}": {
+      "get": {
+        "description": "The papers’ status and marks status, not their questions.",
+        "operationId": "getExam",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "At another campus, or no such exam."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One exam and its papers",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/{examId}/papers": {
+      "post": {
+        "description": "For a subject the caller teaches this class (the timetable), or reaches whole. A paper for a subject and set that already has a signed-off or withdrawn one is its next version.",
+        "operationId": "createExamPaper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "examId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a subject the caller teaches this class."
+          },
+          "409": {
+            "description": "That set already has a paper being drafted."
+          },
+          "422": {
+            "description": "The difficulty mix or chapter weightage does not add up to 100, or no such subject."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set a paper: the blueprint, as a draft",
+        "tags": [
+          "exams"
         ]
       }
     },

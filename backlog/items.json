@@ -1980,6 +1980,17 @@
       "notes": "Found by S1-API-20. Both storage drivers load a whole object before answering, and LMS video range requests slice that copy. A 40 KB photograph does not notice; a 300 MB lesson video read by thirty students at once is a task out of memory. Done when the store returns a stream with an optional byte range, the S3 driver passes the range to GetObject, the disk driver uses a file stream, every caller is moved over, and a test proves a range request never reads more than it serves."
     },
     {
+      "id": "S3-API-06",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "Grading scale: the bands a school names, and the grade a published result reads",
+      "deps": [
+        "S3-API-02"
+      ],
+      "notes": "Found by S3-API-02. Results carry marks and a percentage and no grade, because nothing in the schema says what 72 out of 80 is called at this school, and inventing a CBSE nine-point scale in a migration would decide it for every school. The prototype offers 'Grading scale - CBSE: 9-point scale with subject-wise pass criteria' as a settings template. Done when a migration adds a per-tenant grading scale with ordered, non-overlapping percentage bands (label, grade point, pass or not), RLS forced; settings endpoints let a principal write one, audited; GET /exams/results returns the grade from the scale in force for the exam's year, or null with a reason when there is none; and tests cover a band boundary, overlapping bands refused, and a cross-tenant scale invisible."
+    },
+    {
       "id": "S3-WEB-01",
       "slice": 3,
       "area": "WEB",

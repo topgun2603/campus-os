@@ -47,6 +47,10 @@ const REFUSED_FOR: Record<RowKind, string> = {
   // cannot be used to ask which of the two named somewhere real.
   branch: 'Not permitted at this campus.',
   class: 'Not permitted at this campus.',
+  // An exam and its papers are refused alike, so a paper id cannot be used
+  // to ask which exams exist at another campus.
+  exam: 'Not permitted for this exam.',
+  exam_paper: 'Not permitted for this exam.',
 };
 
 const isRowList = (row: RowCheck | readonly RowCheck[]): row is readonly RowCheck[] =>
@@ -282,7 +286,13 @@ export class PermissionGuard implements CanActivate {
     if (kind === 'student' || kind === 'certificate' || kind === 'mandate' || kind === 'debit') {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id);
     }
-    if (kind === 'application' || kind === 'branch' || kind === 'class') {
+    if (
+      kind === 'application' ||
+      kind === 'branch' ||
+      kind === 'class' ||
+      kind === 'exam' ||
+      kind === 'exam_paper'
+    ) {
       return this.scope.canReachCampusRow(tenantId, userId, kind, id);
     }
     return this.scope.canReachStaff(tenantId, userId, kind, id);
