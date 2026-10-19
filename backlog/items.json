@@ -79,8 +79,10 @@
       "id": "DEC-04",
       "blocks_slice": 3,
       "question": "Shorebird from launch, or accept store latency?",
-      "assumed": "Shorebird from launch",
-      "owner": "TBD"
+      "assumed": "Play Store and App Store updates only, no Shorebird for now",
+      "owner": "owner",
+      "resolved": true,
+      "decision": "No code push at launch: updates ship through the stores. The API keeps a forced-upgrade gate so a broken build can be retired. Revisit Shorebird after launch."
     },
     {
       "id": "DEC-05",
@@ -1835,12 +1837,12 @@
       "id": "S3-MOB-09",
       "slice": 3,
       "area": "MOB",
-      "days": 3,
-      "title": "Shorebird code push and API-side forced-upgrade gate",
+      "days": 1,
+      "title": "API-side forced-upgrade gate: a build too old to be safe is told to update",
       "deps": [
         "S3-MOB-01"
       ],
-      "blocked_by_decision": "DEC-04"
+      "notes": "DEC-04 decided by the owner: no Shorebird for now; updates go through the Play Store. What remains is the gate: each app sends its build number, the API answers 426 with the store link when the build is below the minimum a school - or the platform - has set, and the app shows an update screen instead of failing on a contract it no longer speaks."
     },
     {
       "id": "S3-MOB-10",
@@ -1863,6 +1865,18 @@
         "S3-MOB-01"
       ],
       "notes": "Split from S3-MOB-01, which gave Android its three flavors (in.aischool.parent, .student, .teacher) in build.gradle.kts. iOS needs a build configuration and a scheme per flavor in Runner.xcodeproj, which is written by Xcode rather than by hand and cannot be checked on the Windows machine the scaffold was built on. Until this lands, `flutter run --flavor` works on Android only."
+    },
+    {
+      "id": "S3-MOB-12",
+      "slice": 3,
+      "area": "MOB",
+      "days": 4,
+      "title": "The course store in the student and parent apps: browse, buy, learn",
+      "deps": [
+        "S3-API-11",
+        "S3-MOB-05"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. Browse and search courses by class and subject, buy (UPI through the aggregator), and learn: the lesson player, progress, and the course’s moderated discussion. Works for an open learner and for a linked school child alike; a linked parent sees the child’s course progress beside school data."
     },
     {
       "id": "S2-WEB-13",
@@ -1939,6 +1953,17 @@
       "notes": "Found by S1-API-26. timetable_entry and chat_channel each store a branch_id and a section_id with nothing making them agree, the same gap 0036 closed for student. Done when both reference the (tenant_id, branch_id, id) key 0036 gave section, in a new migration that checks existing rows first and refuses to run - naming them - if any disagree, with RLS still forced afterwards, and db tests prove the mismatch is refused and a correct pair accepted."
     },
     {
+      "id": "S3-DAT-06",
+      "slice": 3,
+      "area": "DAT",
+      "days": 2,
+      "title": "Learners without a school: the open learning tenant",
+      "deps": [
+        "S1-DAT-03"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. Standalone families and learners belong to one platform-owned tenant (\"open learning\") rather than to no tenant, so row level security keeps working unchanged: an open learner can never read a school’s rows, and a school can never read theirs. Schema for learner and family profiles there, consent records (DPDP: verifiable parental consent for a child’s account), and the link table S3-API-10 writes. Migration with RLS forced; tests that the open tenant and a school see zero of each other’s rows."
+    },
+    {
       "id": "S3-API-01",
       "slice": 3,
       "area": "API",
@@ -2013,6 +2038,52 @@
       "notes": "Found by S3-API-02. Results carry marks and a percentage and no grade, because nothing in the schema says what 72 out of 80 is called at this school, and inventing a CBSE nine-point scale in a migration would decide it for every school. The prototype offers 'Grading scale - CBSE: 9-point scale with subject-wise pass criteria' as a settings template. Done when a migration adds a per-tenant grading scale with ordered, non-overlapping percentage bands (label, grade point, pass or not), RLS forced; settings endpoints let a principal write one, audited; GET /exams/results returns the grade from the scale in force for the exam's year, or null with a reason when there is none; and tests cover a band boundary, overlapping bands refused, and a cross-tenant scale invisible."
     },
     {
+      "id": "S3-API-09",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Sign up without a school: phone OTP into the open learning tenant",
+      "deps": [
+        "S3-DAT-06",
+        "S1-API-02"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. A parent signs up with a phone OTP (the existing auth), creates the family and child profiles, and gives recorded parental consent before a child profile exists. Rate limited like the enquiry form. Audited. Tests: no school data reachable, consent required, replays safe."
+    },
+    {
+      "id": "S3-API-10",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Link a family to a school: a code from the school, consent from the parent",
+      "deps": [
+        "S3-API-09"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. The school issues a one-time link code for a student (or matches the guardian’s verified phone); the parent enters it and consents; the API creates the guardian’s grant in the school tenant (own_children scope) so the parent app shows that child’s attendance, published marks, homework and LMS progress through the ordinary reach rules. Either side can unlink; every step audited. Tests: a code works once, for one child, expires; a wrong or reused code reveals nothing; after unlinking the school data is unreachable."
+    },
+    {
+      "id": "S3-API-11",
+      "slice": 3,
+      "area": "API",
+      "days": 4,
+      "title": "Courses that can be bought: price, purchase, entitlement, payouts to their makers",
+      "deps": [
+        "S3-API-03",
+        "S2-API-01"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. Premium content becomes a sellable course: a price (with GST), a purchase through the existing payment aggregator, an entitlement that the playback grant checks, a GST invoice, and the creator’s share split at settlement through the existing escrow (money never rests with the platform). A school can buy for a whole class. Refund rules recorded. Tests: no playback without entitlement, a failed or refunded payment removes it, the split is exact to the paisa, cross-tenant purchases are isolated."
+    },
+    {
+      "id": "S3-API-12",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Chat that is safe for children: no private line between an adult and a child who are not linked",
+      "deps": [
+        "S3-API-04"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. With open learners and creators in the mix, the chat API must make it impossible for an unrelated adult to message a child privately. Channels and groups only, always with a teacher or moderator; no direct messages between an adult and a child unless the adult is that child’s linked guardian or their teacher in the same school; enforced in the database, not only the API; reports and withdrawals audited. Tests prove each forbidden path is refused."
+    },
+    {
       "id": "S3-WEB-01",
       "slice": 3,
       "area": "WEB",
@@ -2067,6 +2138,18 @@
         "S3-API-04",
         "S1-WEB-03"
       ]
+    },
+    {
+      "id": "S3-WEB-06",
+      "slice": 3,
+      "area": "WEB",
+      "days": 3,
+      "title": "Course authoring: sections, lessons, price and review, for teachers and creators",
+      "deps": [
+        "S3-API-11",
+        "S3-OPS-01"
+      ],
+      "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. In the console: build a course from sections and lessons (video on Mux, notes, practice), set its price and audience (school, network, premium), submit it for review, and see sales and learner progress. Five screen states; Hindi and English."
     },
     {
       "id": "S3-OPS-01",
