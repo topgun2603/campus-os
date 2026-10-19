@@ -285,6 +285,8 @@ test('an id that is not a person’s is checked as the kind of row it is', () =>
   );
   assert.deepEqual(certificateRows.map((r) => r.key).sort(), [
     'GET /v1/certificates/{id}/document',
+    // The certificate a replacement supersedes (S2-API-20).
+    'POST /v1/certificates',
     'POST /v1/certificates/{id}/cancel',
   ]);
 });

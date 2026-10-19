@@ -660,3 +660,82 @@ test('a certificate id that is not a uuid is a 400, not a 500', async () => {
   assert.equal((await get('certificates/not-a-uuid/document', 'sectionclerk')).status, 400);
   assert.equal((await get('certificates?studentId=not-a-uuid', 'sectionclerk')).status, 400);
 });
+
+// ------------------------------------------------------------ replacements
+
+/*
+ * S2-API-20. A replacement names the certificate it replaces. That has to be
+ * the same child's - a reissue for Asha cannot retire Diya's transfer
+ * certificate - and one the caller reaches, or a class teacher could mark
+ * another section's certificate superseded by issuing one of their own.
+ */
+
+const certificateRows = async () =>
+  (await owner.query('SELECT count(*)::int AS n FROM certificate')).rows[0].n;
+
+test('a replacement cannot replace a certificate out of reach', async () => {
+  const before = {
+    certificates: await certificateRows(),
+    issued: await auditCount('certificate.issued'),
+  };
+
+  const asked = (supersedesId) =>
+    post('certificates', 'sectionclerk', {
+      studentId: id.asha,
+      typeId: id.type,
+      period: '2026-27',
+      supersedesId,
+    });
+
+  // Another section's certificate, another school's and one that names
+  // nothing: the guard's 403, word for word the same for all three.
+  const elsewhere = refusal(await asked(id.diyaCert));
+  assert.equal(elsewhere.status, 403);
+  assert.equal(elsewhere.body.message, 'Not permitted for this student.');
+  assert.deepEqual(refusal(await asked(id.rivalCertificate)), elsewhere);
+  assert.deepEqual(refusal(await asked(randomUUID())), elsewhere);
+
+  assert.equal(await certificateRows(), before.certificates, 'a refusal writes nothing');
+  assert.equal(await auditCount('certificate.issued'), before.issued, 'and audits nothing');
+
+  // And the school-wide clerk, who reaches every section, still not another school's.
+  const rival = await issue({ studentId: id.asha, supersedesId: id.rivalCertificate });
+  assert.deepEqual(refusal(rival), elsewhere);
+});
+
+test('a replacement replaces the same student’s certificate, not another’s', async () => {
+  const before = {
+    certificates: await certificateRows(),
+    issued: await auditCount('certificate.issued'),
+  };
+
+  // The clerk reaches both children, so this is past the guard - and refused
+  // for what it says, not for whom it names.
+  const { status, body } = await issue({ studentId: id.asha, supersedesId: id.diyaCert });
+  assert.equal(status, 422, JSON.stringify(body));
+  assert.match(body.message, /same student/);
+
+  assert.equal(await certificateRows(), before.certificates, 'a refusal writes nothing');
+  assert.equal(await auditCount('certificate.issued'), before.issued, 'and audits nothing');
+});
+
+test('a replacement for the same child is issued and says what it replaces', async () => {
+  for (const who of ['clerk', 'sectionclerk']) {
+    const { status, body } = await post('certificates', who, {
+      studentId: id.asha,
+      typeId: id.type,
+      period: '2026-27',
+      supersedesId: id.ashaCert,
+    });
+    assert.equal(status, 201, JSON.stringify(body));
+    const { rows } = await owner.query('SELECT supersedes_id FROM certificate WHERE id = $1', [
+      body.id,
+    ]);
+    assert.equal(rows[0].supersedes_id, id.ashaCert);
+  }
+});
+
+test('a supersedesId that is not a uuid is a 400', async () => {
+  const { status } = await issue({ studentId: id.asha, supersedesId: 'not-a-uuid' });
+  assert.equal(status, 400);
+});
