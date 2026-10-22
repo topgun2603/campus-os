@@ -3,6 +3,7 @@ export { LibraryService, MAX_MEDIA_BYTES, ALLOWED_MEDIA_TYPES } from './library.
 export { CoursesService } from './courses.service';
 export { ProgressService } from './progress.service';
 export { PurchasesService } from './purchases.service';
+export { StoreService } from './store.service';
 export {
   byteRange,
   playbackSecret,

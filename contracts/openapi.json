@@ -3221,6 +3221,176 @@
         ],
         "type": "object"
       },
+      "CourseStoreEntry": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 10",
+            "nullable": true,
+            "type": "string"
+          },
+          "creatorName": {
+            "description": "Who made it.",
+            "example": "Meera Pillai",
+            "nullable": true,
+            "type": "string"
+          },
+          "gstRateBp": {
+            "description": "GST in basis points: 1800 is 18%.",
+            "example": 1800,
+            "type": "number"
+          },
+          "held": {
+            "description": "Whether the seat is already held - by the child named in the query, or by the caller when none is. True means buying it again would be refused.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The course.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "description": "Lessons in the playlist.",
+            "example": 12,
+            "type": "number"
+          },
+          "pricePaise": {
+            "description": "The taxable value of one seat, in paise.",
+            "example": 49900,
+            "type": "number"
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectName": {
+            "example": "Mathematics",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "taxPaise": {
+            "description": "GST on one seat, rounded half up.",
+            "example": 8982,
+            "type": "number"
+          },
+          "title": {
+            "example": "Quadratics masterclass",
+            "type": "string"
+          },
+          "totalPaise": {
+            "description": "What one seat costs, tax included - the amount a checkout will ask for.",
+            "example": 58882,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "title",
+          "academicYear",
+          "itemCount",
+          "pricePaise",
+          "gstRateBp",
+          "taxPaise",
+          "totalPaise",
+          "held"
+        ],
+        "type": "object"
+      },
+      "CourseStoreFacet": {
+        "properties": {
+          "courses": {
+            "description": "Courses on sale under this name.",
+            "example": 4,
+            "type": "number"
+          },
+          "ids": {
+            "description": "Every class (or subject) by this name - one per campus and year.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "example": "Grade 10",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "ids",
+          "courses"
+        ],
+        "type": "object"
+      },
+      "CourseStorePage": {
+        "properties": {
+          "classes": {
+            "description": "The class chips: every class name with something on sale to this caller, in the school’s order. Independent of the filters, so choosing one does not hide the others.",
+            "items": {
+              "$ref": "#/components/schemas/CourseStoreFacet"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CourseStoreEntry"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 50,
+            "type": "number"
+          },
+          "subjects": {
+            "description": "The subject chips, likewise.",
+            "items": {
+              "$ref": "#/components/schemas/CourseStoreFacet"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "Courses matching the filters, across every page.",
+            "example": 12,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "classes",
+          "subjects"
+        ],
+        "type": "object"
+      },
       "CourseSummary": {
         "properties": {
           "academicYear": {
@@ -16115,6 +16285,113 @@
           }
         ],
         "summary": "Sales, and each one’s split",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/store": {
+      "get": {
+        "description": "Published courses whose listing is on sale, on the campuses this person works at, each with its class and subject names, the price of one seat before and after GST, and whether the seat is already held - by the child named, or by the caller. Filter by class, subject and words; the class and subject chips come back with every page and are not narrowed by the filters. A draft, an archived course and a listing taken off sale are never on the shelf.",
+        "operationId": "listCourseStore",
+        "parameters": [
+          {
+            "description": "Only courses for these classes. Repeat the parameter for several - a chip is a class name, and the same name is a different class on each campus.",
+            "in": "query",
+            "name": "classId",
+            "required": false,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            }
+          },
+          {
+            "description": "Only courses for these subjects. Repeat the parameter for several.",
+            "in": "query",
+            "name": "subjectId",
+            "required": false,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            }
+          },
+          {
+            "description": "Words to look for, in any order and any case. Every word has to appear somewhere in the course’s title, its summary, its class name or its subject name.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "example": "quadratic grade 10",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The child the store is being browsed for. `held` then says whether that child already has each course; omitted, it says whether the caller does. The child must be one the caller reaches - a guardian their own, a class teacher their section’s.",
+            "in": "query",
+            "name": "studentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseStorePage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "An id that is not a UUID, or a query too long."
+          },
+          "403": {
+            "description": "No access to the LMS, or the child is out of reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The course store: what is on sale, at what price",
         "tags": [
           "learning"
         ]

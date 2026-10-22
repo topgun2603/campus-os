@@ -9,6 +9,8 @@ import { ProgressService } from './progress.service';
 import { PaymentsModule } from '../payments/payments.module';
 import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
+import { StoreController } from './store.controller';
+import { StoreService } from './store.service';
 
 /**
  * Smart LMS: the library, the courses, the progress and the transcript.
@@ -33,8 +35,10 @@ import { PurchasesService } from './purchases.service';
     CoursesController,
     ProgressController,
     PurchasesController,
+    // The store's shelf (S3-API-18): what is on sale, priced and named, in one call.
+    StoreController,
   ],
-  providers: [LibraryService, CoursesService, ProgressService, PurchasesService],
-  exports: [LibraryService, CoursesService, ProgressService, PurchasesService],
+  providers: [LibraryService, CoursesService, ProgressService, PurchasesService, StoreService],
+  exports: [LibraryService, CoursesService, ProgressService, PurchasesService, StoreService],
 })
 export class LearningModule {}
