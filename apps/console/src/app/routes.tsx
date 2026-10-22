@@ -28,6 +28,8 @@ import { apiStudentSource } from '../students/students.source.js';
 import { LmsScreen } from '../lms/LmsScreen.js';
 import { DoubtsScreen } from '../lms/DoubtsScreen.js';
 import { apiLmsSource } from '../lms/lms.source.js';
+import { CoursesScreen } from '../lms/CoursesScreen.js';
+import { apiCoursesSource } from '../lms/courses.source.js';
 import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
 import { apiExamsSource } from '../exams/exams.source.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
@@ -468,6 +470,19 @@ const doubtsRoute = createRoute({
   ),
 });
 
+/** Courses and their moderated discussions (S3-WEB-08). */
+const courses = apiCoursesSource(api);
+
+const coursesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lms/courses',
+  component: () => (
+    <Gated path="/lms/courses">
+      <CoursesScreen source={courses} />
+    </Gated>
+  ),
+});
+
 /**
  * AI Exam Studio (S3-WEB-02), at the handoff's own address.
  *
@@ -546,6 +561,7 @@ export const routeTree = rootRoute.addChildren([
   academicRoute,
   lmsRoute,
   doubtsRoute,
+  coursesRoute,
   examsRoute,
   examStudioRoute,
   galleryRoute,

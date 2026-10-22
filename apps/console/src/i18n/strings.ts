@@ -1156,6 +1156,68 @@ export interface Strings {
     refusedPlain: string;
     pick: string;
   };
+  /** Courses and their moderated discussions (S3-WEB-08). */
+  courses: {
+    title: string;
+    lead: string;
+    listTitle: string;
+    module: string;
+    status: { draft: string; published: string; archived: string };
+    learners: (n: number) => string;
+    items: (n: number) => string;
+    more: (shown: number, total: number) => string;
+    by: (name: string) => string;
+    discussion: string;
+    discussionLead: string;
+    notOpened: string;
+    discussionStatus: { open: string; archived: string };
+    moderatedBy: (name: string) => string;
+    moderatorUnnamed: string;
+    yourSeat: (seat: string) => string;
+    seats: { member: string; moderator: string; observer: string };
+    noSeat: string;
+    noDiscussion: string;
+    noDiscussionReader: string;
+    seatingRule: string;
+    open: string;
+    moderator: string;
+    you: (name: string) => string;
+    colleaguesNote: string;
+    colleaguesFailed: string;
+    name: string;
+    topic: string;
+    topicPlaceholder: string;
+    /** The name the server gives it when none is typed - in English, because the server's default is. */
+    defaultName: (title: string) => string;
+    cancel: string;
+    opening: string;
+    confirmOpen: string;
+    notSentOffline: string;
+    refused: (why: string) => string;
+    refusedPlain: string;
+    notSeated: string;
+    seated: string;
+    count: (n: number) => string;
+    seatGroups: { moderators: string; staff: string; learners: string; guardians: string };
+    unnamed: string;
+    noLearnersSeated: string;
+    waiting: string;
+    learnersUnavailable: string;
+    noneWaiting: string;
+    noLogin: string;
+    guardianReads: string;
+    noGuardian: string;
+    waitingNote: string;
+    offline: string;
+    failed: string;
+    empty: string;
+    emptyLead: string;
+    refresh: string;
+    gone: string;
+    courseFailed: string;
+    rosterOffline: string;
+    rosterFailed: string;
+  };
   /** AI Exam Studio: the five-step wizard, lock and swap (S3-WEB-02). */
   exams: {
     title: string;
@@ -1453,6 +1515,7 @@ const en: Strings = {
       Exams: 'Exams',
       Learning: 'Learning',
       'Doubts & groups': 'Doubts & groups',
+      Courses: 'Courses',
       'Fee structure': 'Fee structure',
       Invoices: 'Invoices',
       Transport: 'Transport',
@@ -2573,6 +2636,67 @@ const en: Strings = {
     refusedPlain: 'Not done. Nothing was changed — try again.',
     pick: 'Choose a doubt to read it and its answers.',
   },
+  courses: {
+    title: 'Courses',
+    lead: 'Each course can have one moderated discussion: its learners seated, their guardians observing, a teacher accountable',
+    listTitle: 'Courses on this campus',
+    module: 'courses',
+    status: { draft: 'Draft', published: 'Published', archived: 'Archived' },
+    learners: (n) => (n === 1 ? '1 learner' : `${n} learners`),
+    items: (n) => (n === 1 ? '1 lesson' : `${n} lessons`),
+    more: (shown, total) => `Showing the first ${shown} of ${total} courses`,
+    by: (name) => `by ${name}`,
+    discussion: 'Course discussion',
+    discussionLead: 'One moderated channel for everybody on this course',
+    notOpened: 'Not opened',
+    discussionStatus: { open: 'Open', archived: 'Archived' },
+    moderatedBy: (name) => `${name} moderates`,
+    moderatorUnnamed: 'Moderated by a member of staff',
+    yourSeat: (seat) => `Your seat: ${seat}`,
+    seats: { member: 'member', moderator: 'moderator', observer: 'observer' },
+    noSeat: 'none',
+    noDiscussion: 'This course has no discussion yet. Open it and name the member of staff who moderates it.',
+    noDiscussionReader: 'This course has no discussion yet. A teacher who can write on Smart LMS opens it.',
+    seatingRule:
+      'When it opens, every child on the course with a login of their own is seated as a learner, and their guardians as observers who read and do not post. Seats follow refunds and withdrawals from then on.',
+    open: 'Open the discussion',
+    moderator: 'Moderator',
+    you: (name) => `${name} (you)`,
+    colleaguesNote: 'You, and the staff you share a class channel with. The school checks the person you name is on its staff register.',
+    colleaguesFailed: 'Other staff could not be listed just now, so you can name yourself.',
+    name: 'Name',
+    topic: 'Topic (optional)',
+    topicPlaceholder: 'Questions on this week’s lessons',
+    defaultName: (title) => `${title} · Discussion`,
+    cancel: 'Cancel',
+    opening: 'Opening…',
+    confirmOpen: 'Open it',
+    notSentOffline: 'Not opened. This device is offline; nothing was sent.',
+    refused: (why) => `Not opened. ${why}`,
+    refusedPlain: 'Not opened. The school’s server refused it.',
+    notSeated: 'You are not seated in this discussion, so who is in it is shown to its members and its moderator.',
+    seated: 'Seated',
+    count: (n) => `${n}`,
+    seatGroups: { moderators: 'Moderator', staff: 'Staff', learners: 'Learners', guardians: 'Guardians (observing)' },
+    unnamed: 'Unnamed',
+    noLearnersSeated: 'No learner is seated yet.',
+    waiting: 'Waiting',
+    learnersUnavailable: 'The children on this course could not be read, so who is waiting is not shown.',
+    noneWaiting: 'Every enrolled child has a seat.',
+    noLogin: 'No login of their own',
+    guardianReads: 'a guardian reads for them',
+    noGuardian: 'no guardian seated',
+    waitingNote: 'Enrolled children without a seat. A child is seated once the school gives them a login.',
+    offline: 'Courses cannot be reached while this device is offline.',
+    failed: 'The courses could not be loaded.',
+    empty: 'No courses on this campus yet',
+    emptyLead: 'A course appears here once a teacher starts one.',
+    refresh: 'Refresh',
+    gone: 'This course is no longer at this school.',
+    courseFailed: 'This course could not be loaded.',
+    rosterOffline: 'Who is seated cannot be read while this device is offline.',
+    rosterFailed: 'Who is seated could not be loaded.',
+  },
   exams: {
     title: 'AI Exam Studio',
     lead: 'Blueprint in · print-ready paper out. Click a step to walk the flow.',
@@ -2900,6 +3024,7 @@ const hi: Strings = {
       Exams: 'परीक्षाएँ',
       Learning: 'अध्ययन',
       'Doubts & groups': 'शंकाएँ और समूह',
+      Courses: 'पाठ्यक्रम',
       'Fee structure': 'शुल्क संरचना',
       Invoices: 'बिल',
       Transport: 'परिवहन',
@@ -4032,6 +4157,68 @@ const hi: Strings = {
     refused: (why) => `नहीं हुआ। ${why}`,
     refusedPlain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
     pick: 'कोई शंका चुनें और उसके उत्तर पढ़ें।',
+  },
+  courses: {
+    title: 'पाठ्यक्रम',
+    lead: 'हर पाठ्यक्रम की एक संचालित चर्चा हो सकती है: उसके विद्यार्थी शामिल, अभिभावक देखते हुए, और एक शिक्षक उत्तरदायी',
+    listTitle: 'इस परिसर के पाठ्यक्रम',
+    module: 'पाठ्यक्रम',
+    status: { draft: 'मसौदा', published: 'प्रकाशित', archived: 'संग्रहीत' },
+    learners: (n) => `${n} विद्यार्थी`,
+    items: (n) => `${n} पाठ`,
+    more: (shown, total) => `${total} में से पहले ${shown} पाठ्यक्रम दिखाए जा रहे हैं`,
+    by: (name) => `${name} द्वारा`,
+    discussion: 'पाठ्यक्रम चर्चा',
+    discussionLead: 'इस पाठ्यक्रम के सभी लोगों के लिए एक संचालित चैनल',
+    notOpened: 'खुली नहीं',
+    discussionStatus: { open: 'खुली', archived: 'संग्रहीत' },
+    moderatedBy: (name) => `${name} संचालन करते हैं`,
+    moderatorUnnamed: 'स्टाफ़ के एक सदस्य द्वारा संचालित',
+    yourSeat: (seat) => `आपकी सीट: ${seat}`,
+    seats: { member: 'सदस्य', moderator: 'संचालक', observer: 'पर्यवेक्षक' },
+    noSeat: 'कोई नहीं',
+    noDiscussion: 'इस पाठ्यक्रम की अभी कोई चर्चा नहीं है। इसे खोलें और संचालन करने वाले स्टाफ़ सदस्य का नाम दें।',
+    noDiscussionReader: 'इस पाठ्यक्रम की अभी कोई चर्चा नहीं है। Smart LMS पर लिखने की अनुमति वाला शिक्षक इसे खोलता है।',
+    seatingRule:
+      'खुलते ही, पाठ्यक्रम का हर वह बच्चा जिसका अपना लॉगिन है, विद्यार्थी के रूप में शामिल होता है, और उसके अभिभावक पर्यवेक्षक के रूप में जो पढ़ते हैं पर पोस्ट नहीं करते। इसके बाद सीटें धनवापसी और नाम वापसी के साथ बदलती हैं।',
+    open: 'चर्चा खोलें',
+    moderator: 'संचालक',
+    you: (name) => `${name} (आप)`,
+    colleaguesNote: 'आप, और वे स्टाफ़ जिनके साथ आप किसी कक्षा चैनल में हैं। स्कूल जाँचता है कि चुना गया व्यक्ति उसके स्टाफ़ रजिस्टर में है।',
+    colleaguesFailed: 'अभी अन्य स्टाफ़ की सूची नहीं मिल सकी, इसलिए आप स्वयं को चुन सकते हैं।',
+    name: 'नाम',
+    topic: 'विषय (वैकल्पिक)',
+    topicPlaceholder: 'इस सप्ताह के पाठों पर प्रश्न',
+    // The server names it in English when no name is typed, so the hint says what it will actually be.
+    defaultName: (title) => `${title} · Discussion`,
+    cancel: 'रद्द करें',
+    opening: 'खोली जा रही है…',
+    confirmOpen: 'खोलें',
+    notSentOffline: 'नहीं खुली। यह उपकरण ऑफ़लाइन है; कुछ भी नहीं भेजा गया।',
+    refused: (why) => `नहीं खुली। ${why}`,
+    refusedPlain: 'नहीं खुली। स्कूल के सर्वर ने इसे अस्वीकार कर दिया।',
+    notSeated: 'आप इस चर्चा में शामिल नहीं हैं, इसलिए इसमें कौन है यह इसके सदस्यों और संचालक को दिखता है।',
+    seated: 'शामिल',
+    count: (n) => `${n}`,
+    seatGroups: { moderators: 'संचालक', staff: 'स्टाफ़', learners: 'विद्यार्थी', guardians: 'अभिभावक (पर्यवेक्षक)' },
+    unnamed: 'बिना नाम',
+    noLearnersSeated: 'अभी कोई विद्यार्थी शामिल नहीं है।',
+    waiting: 'प्रतीक्षा में',
+    learnersUnavailable: 'इस पाठ्यक्रम के बच्चों की सूची नहीं पढ़ी जा सकी, इसलिए प्रतीक्षा करने वाले नहीं दिखाए गए।',
+    noneWaiting: 'हर नामांकित बच्चे की सीट है।',
+    noLogin: 'अपना लॉगिन नहीं',
+    guardianReads: 'एक अभिभावक उनके लिए पढ़ते हैं',
+    noGuardian: 'कोई अभिभावक शामिल नहीं',
+    waitingNote: 'बिना सीट वाले नामांकित बच्चे। स्कूल द्वारा लॉगिन दिए जाने पर बच्चा शामिल हो जाता है।',
+    offline: 'यह उपकरण ऑफ़लाइन है, इसलिए पाठ्यक्रम नहीं खुल सकते।',
+    failed: 'पाठ्यक्रम लोड नहीं हो सके।',
+    empty: 'इस परिसर में अभी कोई पाठ्यक्रम नहीं',
+    emptyLead: 'शिक्षक द्वारा पाठ्यक्रम शुरू करने पर वह यहाँ दिखेगा।',
+    refresh: 'ताज़ा करें',
+    gone: 'यह पाठ्यक्रम अब इस स्कूल में नहीं है।',
+    courseFailed: 'यह पाठ्यक्रम लोड नहीं हो सका।',
+    rosterOffline: 'यह उपकरण ऑफ़लाइन है, इसलिए शामिल लोगों की सूची नहीं पढ़ी जा सकती।',
+    rosterFailed: 'शामिल लोगों की सूची लोड नहीं हो सकी।',
   },
   exams: {
     title: 'AI परीक्षा स्टूडियो',

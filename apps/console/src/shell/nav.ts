@@ -155,6 +155,14 @@ export const NAV: readonly NavGroup[] = [
         canAwait: true,
       },
       /*
+       * Courses and their moderated discussions (S3-WEB-08).
+       *
+       * smart_lms, like the rest of Learning: a course, its playlist and its
+       * discussion are all read at R and opened at W on that one cell. No
+       * badge - nothing here queues for a person.
+       */
+      { label: 'Courses', to: '/lms/courses', module: 'smart_lms', icon: 'courses' },
+      /*
        * Academic settings: the classes, sections and subjects a school runs.
        *
        * Under Academics, last, because it is the structure the three above are

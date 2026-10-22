@@ -124,6 +124,16 @@ const PATHS = {
     </>
   ),
 
+  /* A playlist: a lesson with a play mark, and the ones after it. A course is
+     lessons in order, which is the thing a book (Learning) does not say. */
+  courses: (
+    <>
+      <rect x="3.5" y="4" width="17" height="11" rx="2" />
+      <path d="M10.4 7.4v4.2l3.6-2.1-3.6-2.1Z" />
+      <path d="M5 18.2h14M7.5 20.6h9" />
+    </>
+  ),
+
   /* A price tag: what a thing costs, before anybody has been billed for it.
      Invoices is the bill; this is the schedule the bill is calculated from. */
   fees: (

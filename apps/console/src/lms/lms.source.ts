@@ -188,7 +188,7 @@ export function apiLmsSource(client: ApiClient): LmsSource {
  * and a screen that has to tell "offline" from "refused" needs one shape for
  * both. Zero is what every other source in the console reports for it.
  */
-async function reach<T>(call: () => Promise<T>): Promise<T> {
+export async function reach<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();
   } catch {
@@ -197,7 +197,7 @@ async function reach<T>(call: () => Promise<T>): Promise<T> {
 }
 
 /** The server's own sentence, or '' when it said nothing a person can act on. */
-function said(error: unknown): string {
+export function said(error: unknown): string {
   const body = error as { message?: string | string[] } | undefined;
   return Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
 }
