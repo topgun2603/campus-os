@@ -361,6 +361,75 @@ test('replaying a used refresh token revokes every session for that user', async
   assert.equal(afterwards.status, 401);
 });
 
+/** The answer to every refresh the server cannot honour, as bytes. */
+async function refreshRefusal(refreshToken) {
+  const response = await post('/v1/auth/refresh', { refreshToken });
+  return { status: response.status, body: await response.text() };
+}
+
+test('a refresh token for a session that does not exist is a 401, and writes nothing', async () => {
+  // What a browser holds after the database behind it was reset: a token in
+  // the right shape, for a school that is here, naming no session at all.
+  const sessions = () => owner.query('SELECT count(*)::int AS n FROM auth_session');
+  const trail = () => owner.query('SELECT count(*)::int AS n FROM audit_event');
+  const [sessionsBefore, trailBefore] = [(await sessions()).rows[0].n, (await trail()).rows[0].n];
+
+  const stale = await refreshRefusal(`${alpha.id}.${'A'.repeat(43)}`);
+  assert.equal(stale.status, 401, stale.body);
+
+  // Nothing was written: no session, and no orphaned half of a mutation.
+  assert.equal((await sessions()).rows[0].n, sessionsBefore);
+  assert.equal((await trail()).rows[0].n, trailBefore);
+
+  // The same answer as a token that was already used, so a refusal says
+  // nothing about which of the two it was.
+  await clearChallenges();
+  const first = await signIn();
+  await expectStatus(await post('/v1/auth/refresh', { refreshToken: first.refreshToken }), 200);
+  const reused = await refreshRefusal(first.refreshToken);
+  assert.equal(reused.status, 401);
+  assert.equal(stale.body, reused.body);
+});
+
+test('a refresh token from another database, or in no shape at all, is the same 401', async () => {
+  // A school that does not exist here: another database, or one since reset.
+  // Auditing this refusal would be an insert naming a tenant that is not
+  // there, which is how the original 500 would have come back in another form.
+  const reference = await refreshRefusal(`${alpha.id}.${'A'.repeat(43)}`);
+  for (const token of [
+    `${randomUUID()}.${'A'.repeat(43)}`,
+    'not-a-uuid.anything',
+    '.leading-dot',
+    'no-dot-at-all',
+  ]) {
+    const refused = await refreshRefusal(token);
+    assert.equal(refused.status, 401, `${token}: ${refused.body}`);
+    assert.equal(refused.body, reference.body, token);
+  }
+});
+
+test('an expired refresh token is a 401, and the refusal is on the trail', async () => {
+  await clearChallenges();
+  const tokens = await signIn();
+  const { rows } = await owner.query(
+    `UPDATE auth_session
+        SET issued_at = now() - interval '31 days', expires_at = now() - interval '1 second'
+      WHERE revoked_at IS NULL AND user_id = $1
+      RETURNING id`,
+    [alpha.user],
+  );
+  assert.equal(rows.length, 1);
+
+  const refused = await refreshRefusal(tokens.refreshToken);
+  assert.equal(refused.status, 401, refused.body);
+
+  const trail = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE action = 'auth.refresh_expired' AND entity_id = $1",
+    [rows[0].id],
+  );
+  assert.equal(trail.rows[0].n, 1);
+});
+
 test('signing out ends the session', async () => {
   await clearChallenges();
   const tokens = await signIn();

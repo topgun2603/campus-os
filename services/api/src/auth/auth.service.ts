@@ -32,6 +32,9 @@ const DUMMY_HASH =
 const PASSWORD_MAX_FAILURES = 10;
 const PASSWORD_LOCK_MINUTES = 15;
 
+/** The tenant id that leads a refresh token. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -327,10 +330,19 @@ export class AuthService {
    * holder is legitimate, so every session for that user is revoked and both
    * are made to sign in again. Annoying once, far better than leaving a thief
    * with a valid session.
+   *
+   * Every token the server cannot honour - unknown, revoked, expired, from
+   * another database, not a token at all - gets the same 401 (ADR 0004). A
+   * token naming no session here is refused by rolling back a transaction that
+   * only read: there is nothing to describe, and auditing it would mean an
+   * audit row for a tenant that may not exist in this database (S1-API-28).
    */
   async refresh(presented: string, device: DeviceInfo): Promise<TokenPair> {
+    const refused = () => new UnauthorizedException('Sign-in required.');
     const tenantId = presented.split('.')[0];
-    if (!tenantId) throw new UnauthorizedException('Sign-in required.');
+    // Checked here, because withTenant treats a malformed tenant id as a
+    // programming error - which it is everywhere but in a token from outside.
+    if (!tenantId || !UUID.test(tenantId)) throw refused();
 
     const outcome = await this.db.mutateAsTenant({ tenantId }, async (client, audit) => {
       const { rows } = await client.query<{
@@ -349,7 +361,9 @@ export class AuthService {
       );
 
       const session = rows[0];
-      if (!session) return null;
+      // Thrown rather than returned: the transaction rolls back having only
+      // read, instead of committing as a mutation that recorded nothing.
+      if (!session) throw refused();
 
       if (session.revoked_at) {
         await client.query(
@@ -366,7 +380,16 @@ export class AuthService {
         return null;
       }
 
-      if (session.expires_at <= new Date()) return null;
+      if (session.expires_at <= new Date()) {
+        // A real session at this school, so the refusal can be described.
+        audit({
+          action: 'auth.refresh_expired',
+          entityType: 'auth_session',
+          entityId: session.id,
+          summary: 'An expired refresh token was presented',
+        });
+        return null;
+      }
 
       await client.query(
         `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'rotated', last_used_at = now()
@@ -385,7 +408,7 @@ export class AuthService {
       );
     });
 
-    if (!outcome) throw new UnauthorizedException('Sign-in required.');
+    if (!outcome) throw refused();
     return outcome;
   }
 
