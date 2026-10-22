@@ -192,7 +192,7 @@ Weeks 4-9 - 59 items, 134.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 38 items, 134 engineer-days
+Weeks 9-15 - 43 items, 145 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -210,6 +210,7 @@ Weeks 9-15 - 38 items, 134 engineer-days
 | `S3-MOB-10` | MOB | 4 | Push notifications and WhatsApp Business templates | S3-MOB-06, S2-OPS-03 |
 | `S3-MOB-11` | MOB | 1 | iOS flavors: an Xcode scheme, bundle id and display name per app | S3-MOB-01 |
 | `S3-MOB-12` | MOB | 4 | The course store in the student and parent apps: browse, buy, learn | S3-API-11, S3-MOB-05 |
+| `S3-MOB-14` | MOB | 3 | The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video | S3-MOB-12, S3-API-18, S3-API-15, S3-API-16, S3-API-17 |
 | `S3-DAT-01` | DAT | 3 | Timetable, period and substitution schema | S1-DAT-02 |
 | `S3-DAT-02` | DAT | 4 | Exam, paper and question_bank schema with pgvector embeddings | S1-DAT-02 |
 | `S3-DAT-03` | DAT | 3 | LMS content, enrolment progress and transcript schema | S1-DAT-02 |
@@ -228,6 +229,10 @@ Weeks 9-15 - 38 items, 134 engineer-days
 | `S3-API-11` | API | 4 | Courses that can be bought: price, purchase, entitlement, payouts to their makers | S3-API-03, S2-API-01 |
 | `S3-API-12` | API | 1 | Chat that is safe for children: no private line between an adult and a child who are not linked | S3-API-04 |
 | `S3-API-14` | API | 1 | Lock and swap a question on a draft paper | S3-API-02 |
+| `S3-API-18` | API | 1 | The store's catalogue in one call: on-sale courses with their price, class and subject names, and text search | S3-API-11 |
+| `S3-API-15` | API | 2 | Learners record their own progress: a pupil's grant, a guardian's write for their own child, and progress per lesson | S3-API-03, S3-API-12 |
+| `S3-API-16` | API | 3 | Open learners can browse and buy courses: a catalogue that reaches past the open tenant | S3-API-09, S3-API-11 |
+| `S3-API-17` | API | 2 | A course's moderated discussion: one channel per course, its learners seated under the child-safe rules | S3-API-11, S3-API-12 |
 | `S3-WEB-01` | WEB | 4 | Timetable grid, gaps, substitute ranking, re-solve | S3-API-01, S1-WEB-03 |
 | `S3-WEB-02` | WEB | 5 | AI Exam Studio: five-step wizard, lock and swap items | S3-API-02, S1-WEB-03 |
 | `S3-WEB-03` | WEB | 4 | Smart LMS library tabs and classroom channel | S3-API-03, S3-API-04, S1-WEB-03 |

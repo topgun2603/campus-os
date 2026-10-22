@@ -7,6 +7,9 @@ import 'package:ai_school_mobile/src/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
 import 'package:ai_school_mobile/src/auth/session.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile/src/learn/checkout.dart';
+import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
+import 'package:ai_school_mobile/src/learn/lesson_video.dart';
 import 'package:ai_school_mobile/src/parent/children.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:clock/clock.dart';
@@ -14,6 +17,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'learn_fakes.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
 class FakeAuthGateway implements AuthGateway {
@@ -130,6 +135,9 @@ Future<ProviderContainer> pumpApp(
   FakeFamilyGateway? family,
   HttpClientAdapter? http,
   Locale? locale,
+  FakeLearnGateway? learn,
+  FakeCheckoutLauncher? checkout,
+  FakeVideos? videos,
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -138,9 +146,26 @@ Future<ProviderContainer> pumpApp(
       apiBaseUrlProvider.overrideWithValue('https://api.example.test'),
       if (family != null) familyGatewayProvider.overrideWithValue(family),
       if (http != null) httpClientAdapterProvider.overrideWithValue(http),
+      // The course store is faked unless a test asks otherwise, so the homes
+      // that show it never reach for the network.
+      learnGatewayProvider.overrideWithValue(learn ?? FakeLearnGateway()),
+      checkoutLauncherProvider.overrideWithValue(
+        checkout ?? FakeCheckoutLauncher(),
+      ),
+      lessonVideoFactoryProvider.overrideWithValue(
+        (videos ?? FakeVideos()).create,
+      ),
+      purchasePollingProvider.overrideWithValue((
+        interval: Duration.zero,
+        attempts: 3,
+      )),
     ],
   );
   addTearDown(container.dispose);
+  // Tear-downs run last-first: the widgets go before the container, as they
+  // do in the app, so a screen that writes as it closes (the lesson player
+  // hands its tally to the progress queue) still has a container to write to.
+  addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
   if (locale != null) {
     tester.platformDispatcher.localesTestValue = [locale];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -186,4 +211,13 @@ class FakeHttp implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// A phone's screen (360 x 780 logical pixels) rather than the test default
+/// of 800 x 600, for screens whose layout is a phone's.
+void phoneSized(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(1080, 2340)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
 }

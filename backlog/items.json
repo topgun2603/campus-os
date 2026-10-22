@@ -1880,6 +1880,21 @@
       "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. Browse and search courses by class and subject, buy (UPI through the aggregator), and learn: the lesson player, progress, and the course’s moderated discussion. Works for an open learner and for a linked school child alike; a linked parent sees the child’s course progress beside school data."
     },
     {
+      "id": "S3-MOB-14",
+      "slice": 3,
+      "area": "MOB",
+      "days": 3,
+      "title": "The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video",
+      "deps": [
+        "S3-MOB-12",
+        "S3-API-18",
+        "S3-API-15",
+        "S3-API-16",
+        "S3-API-17"
+      ],
+      "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands."
+    },
+    {
       "id": "S2-WEB-13",
       "slice": 2,
       "area": "WEB",
@@ -2094,6 +2109,53 @@
         "S3-API-02"
       ],
       "notes": "Found by S3-WEB-02, whose title is lock and swap and whose API has neither. 0033 built the columns - exam_paper_item.locked and swapped_from_bank_item_id - and S3-API-02 shipped no route that writes either, so the studio draws both controls disabled and naming this item rather than keeping a lock in the browser (the column exists because a lock has to outlive the tab). Remove-then-add is not a swap: the question moves to the end of the paper, the swap leaves no trace, and a refusal between the two writes leaves the paper a question short. Two routes, both W on exams_grading with the paper's row check and the authoring rule (in reach, status draft): PATCH /v1/exams/papers/:paperId/items/:itemId with { locked } and POST /v1/exams/papers/:paperId/items/:itemId/swap with { bankItemId }, the swap in one transaction keeping the ordinal, writing the old bank item to swapped_from_bank_item_id, refusing a locked item (409), a retired or other-subject bank item (422) and a bank item already on the paper; each audited in the same transaction with before and after. Add swappedFromBankItemId to PaperItemView so the studio can count swaps as the prototype does. Regenerate OpenAPI and the client, then fill in `lock` and `swap` in apps/console/src/exams/exams.source.ts - the screen already draws and tests both against a source that has them. Cross-tenant: a paper or bank item of another school is the same 403 as no such row, proven by a test."
+      },
+      {
+      "id": "S3-API-18",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "The store's catalogue in one call: on-sale courses with their price, class and subject names, and text search",
+      "deps": [
+        "S3-API-11"
+      ],
+      "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. GET /v1/learning/courses returns ids for the class and subject, no price and no search, so the store screen asks GET /v1/academic for names (which needs student_records R, and fails for anybody without it) and fetches each course's listing separately, and searches on the phone over one 200-row page. Done when one paged endpoint returns published, on-sale courses with the class and subject names, the price before and after GST from the listing, whether the caller (or a named child) already holds a seat, and filters by class, subject and a text query, reached the way listCourses is; tests prove a draft or withdrawn listing never appears and another school's courses never do. The app moves onto it in S3-MOB-14."
+    },
+    {
+      "id": "S3-API-15",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "Learners record their own progress: a pupil's grant, a guardian's write for their own child, and progress per lesson",
+      "deps": [
+        "S3-API-03",
+        "S3-API-12"
+      ],
+      "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. Three gaps, one subject - nobody but staff can record a child learning. (1) POST /v1/learning/progress requires smart_lms W, and the parent preset has R, so a lesson watched on a parent's phone is refused with 403; the app keeps the tallies on the phone and says so. (2) A pupil can hold a login (student.user_id, 0044) but no preset or grant exists for one, so every learning endpoint refuses the student app; and nothing tells the phone which student record is the pupil's own, so it cannot name them in a progress packet. (3) There is no read of one child's progress per lesson, so a playlist's 'locked until the previous is complete' cannot be shown truthfully and the app labels it instead of enforcing it. Done when a guardian may record progress and checkpoints for their own children only (a row scope, not a role check), a pupil preset reaches their own record with the LMS cells the screen map implies, GET /v1/me (or /v1/me/children's equivalent for a pupil) names the pupil's student id, and GET /v1/learning/courses/{id}/progress/{studentId} returns each lesson's stored row; tests prove a guardian cannot write for another family's child and a pupil cannot read a classmate's. Provisioning pupil logins sits beside S3-API-13's parent and staff logins."
+    },
+    {
+      "id": "S3-API-16",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Open learners can browse and buy courses: a catalogue that reaches past the open tenant",
+      "deps": [
+        "S3-API-09",
+        "S3-API-11"
+      ],
+      "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. The open learning tenant has modules_enabled '[]' (0042), so every smart_lms check fails closed there, and it holds no courses - they all belong to a school's campus. An open learner signed in to the student app is therefore refused the whole store, which the app draws as no-permission. Selling to them means a catalogue of courses a school or creator has offered to the network, readable from the open tenant without any policy matching another tenant's rows, and a purchase, entitlement and playback grant that work for a buyer in a different tenant from the course - which is the hard part, because every one of those rows is tenant-scoped today. Needs a design note (and very likely a decision) before code: which tenant the order and invoice live in, who the supplier on the GST invoice is, and how the open question 'is cross-school LMS content moderated centrally?' is answered for what is sold."
+    },
+    {
+      "id": "S3-API-17",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "A course's moderated discussion: one channel per course, its learners seated under the child-safe rules",
+      "deps": [
+        "S3-API-11",
+        "S3-API-12"
+      ],
+      "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. Chat has no link to a course: a channel is a section, a group or a direct line, and nothing finds 'the discussion for this course' or seats the children who bought or were enrolled on it. The course screen draws the discussion as present and disabled, naming this item. Done when a course can have one discussion channel with a named moderator from the school, children holding a seat or an enrolment are seated as students and their guardians as observers, seats follow refunds and withdrawals, GET /v1/learning/courses/{id} names the channel, and everything S3-API-12 enforces (an adult from the school always present, no private line) holds for it; tests prove a refunded child loses their seat and an unrelated adult cannot be seated."
     },
     {
       "id": "S3-WEB-01",

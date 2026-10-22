@@ -5,6 +5,9 @@ import 'auth/sign_in_screen.dart';
 import 'flavor.dart';
 import 'home/homes.dart';
 import 'l10n/app_localizations.dart';
+import 'learn/course_screen.dart';
+import 'learn/lesson_screen.dart';
+import 'learn/store_screen.dart';
 import 'theme/ais_tokens.dart';
 import 'widgets/state_panel.dart';
 
@@ -22,6 +25,9 @@ enum AuthStatus {
 /// route is reachable in a flavor only if that flavor lists it - a deep link
 /// to the teacher's register cannot open in the parent app. The screens
 /// arrive with S3-MOB-06/07/08.
+///
+/// The course store (S3-MOB-12) is in the parent and student apps. Not the
+/// teacher's: a teacher's courses are the console's authoring screens.
 ///
 /// Signed out, every route leads to sign-in; signed in, sign-in leads home.
 /// [refresh] fires when [status] changes.
@@ -52,9 +58,35 @@ GoRouter buildRouter(
         path: '/starting',
         builder: (context, state) => const _Starting(),
       ),
+      if (flavor != Flavor.teacher) _learn(flavor),
     ],
   );
 }
+
+/// Browse, one course, one lesson.
+GoRoute _learn(Flavor flavor) => GoRoute(
+  path: '/learn',
+  builder: (context, state) => StoreScreen(flavor: flavor),
+  routes: [
+    GoRoute(
+      path: 'course/:courseId',
+      builder: (context, state) => CourseScreen(
+        flavor: flavor,
+        courseId: state.pathParameters['courseId']!,
+      ),
+      routes: [
+        GoRoute(
+          path: 'lesson/:itemId',
+          builder: (context, state) => LessonScreen(
+            flavor: flavor,
+            courseId: state.pathParameters['courseId']!,
+            contentItemId: state.pathParameters['itemId']!,
+          ),
+        ),
+      ],
+    ),
+  ],
+);
 
 Widget _home(Flavor flavor) => switch (flavor) {
   Flavor.parent => const ParentHome(),

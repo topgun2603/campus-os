@@ -51,6 +51,17 @@ for openapi-generator, then `build_runner`). It is not committed, and
 - **The parent's children** come from `GET /v1/me/children`. The chosen one is
   `selectedChildProvider`, kept in secure storage, and removed on sign-out
   with the tokens.
+- **The course store** (`lib/src/learn/`, parent and student apps only) is
+  `/learn`: browse and search by class and subject, a course with the
+  server's price and GST, buying, and the lesson player. In the parent app it
+  acts for the selected child. Buying opens the order on the API and hands it
+  to Razorpay's own sheet (`razorpay_flutter`); the sheet's verdict is only a
+  hint, and the seat is shown once `GET /v1/learning/purchases/{id}` says
+  paid. Lessons play the playback grant's short-lived link through
+  `video_player`, fetching a fresh grant once if it expires mid-lesson.
+  Watch progress is a per-child, per-lesson tally in the key-value store
+  (`progress_queue.dart`), sent with a stable idempotency key and removed on
+  sign-out. Every screen is reached through `LearnGateway`, so tests fake it.
 - **Strings** are English and Hindi in `lib/src/l10n/*.arb`. `flutter pub get`
   regenerates `app_localizations*.dart` (`l10n.yaml`); commit the result. A
   string written into a widget is a bug, like a colour.
@@ -65,5 +76,8 @@ flutter test
 ## Not here yet
 
 Local database and sync `S3-MOB-02`/`03`/`04`; the real home screens
-`S3-MOB-06`/`07`/`08`. A list of schools to pick from at sign-in needs a public
+`S3-MOB-06`/`07`/`08`. The rest of the course store - open learners, pupils,
+the course discussion, lessons that are not video - is `S3-MOB-14`, waiting
+on `S3-API-18` to `17`: today the API refuses a parent's progress packets
+(they wait on the phone) and refuses the student app's store outright. A list of schools to pick from at sign-in needs a public
 endpoint the API does not have; until then the school code is typed.

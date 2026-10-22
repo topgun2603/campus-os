@@ -172,4 +172,286 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get noPermissionBody =>
       'आपके स्कूल ने इस खाते को यहाँ पहुँच नहीं दी है। स्कूल ऑफ़िस से पूछें।';
+
+  @override
+  String get learnTitle => 'कोर्स';
+
+  @override
+  String learnFor(String name) {
+    return '$name के लिए';
+  }
+
+  @override
+  String get learnSearchHint => 'कोर्स खोजें';
+
+  @override
+  String get learnClassLabel => 'कक्षा';
+
+  @override
+  String get learnSubjectLabel => 'विषय';
+
+  @override
+  String learnLessons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पाठ',
+      one: '1 पाठ',
+      zero: 'कोई पाठ नहीं',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnOwned => 'खरीदा हुआ';
+
+  @override
+  String get learnBrowse => 'कोर्स देखें';
+
+  @override
+  String get learnEmptyTitle => 'अभी कोई कोर्स नहीं';
+
+  @override
+  String get learnEmptyBody =>
+      'स्कूल ने अभी कोई कोर्स प्रकाशित नहीं किया है। नए कोर्स यहाँ दिखेंगे।';
+
+  @override
+  String get learnNoMatchTitle => 'कुछ नहीं मिला';
+
+  @override
+  String get learnNoMatchBody =>
+      'कम शब्द आज़माएँ, या कोई और कक्षा या विषय चुनें।';
+
+  @override
+  String get learnClearFilters => 'खोज और फ़िल्टर हटाएँ';
+
+  @override
+  String get learnErrorTitle => 'कोर्स लोड नहीं हो सके';
+
+  @override
+  String get learnOfflineBody => 'कनेक्शन लौटने पर कोर्स यहाँ दिखेंगे।';
+
+  @override
+  String get learnNoPermissionBody =>
+      'यह खाता अभी कोर्स नहीं देख सकता। स्कूल कार्यालय से पूछें।';
+
+  @override
+  String get myCoursesTitle => 'आपके कोर्स';
+
+  @override
+  String get myCoursesEmpty => 'अभी कोई कोर्स नहीं खरीदा गया।';
+
+  @override
+  String get myCoursesErrorTitle => 'कोर्स लोड नहीं हो सके';
+
+  @override
+  String childCoursesTitle(String name) {
+    return '$name के कोर्स';
+  }
+
+  @override
+  String childCoursesEmpty(String name) {
+    return '$name के लिए अभी कोई कोर्स नहीं खरीदा गया।';
+  }
+
+  @override
+  String get courseErrorTitle => 'यह कोर्स लोड नहीं हो सका';
+
+  @override
+  String get courseNotFoundTitle => 'यह कोर्स उपलब्ध नहीं है';
+
+  @override
+  String get courseNotFoundBody =>
+      'हो सकता है इसे हटा दिया गया हो, या यह आपके स्कूल में उपलब्ध न हो।';
+
+  @override
+  String courseBy(String name) {
+    return '$name द्वारा';
+  }
+
+  @override
+  String get coursePrice => 'कीमत';
+
+  @override
+  String courseGst(String rate) {
+    return 'जीएसटी $rate%';
+  }
+
+  @override
+  String get courseTotal => 'कुल';
+
+  @override
+  String get coursePriceErrorTitle => 'कीमत लोड नहीं हो सकी';
+
+  @override
+  String courseBuy(String amount) {
+    return 'खरीदें · $amount';
+  }
+
+  @override
+  String courseBuyFor(String name, String amount) {
+    return '$name के लिए खरीदें · $amount';
+  }
+
+  @override
+  String get courseNotForSale =>
+      'यह अलग से नहीं बिकता। स्कूल बच्चों को इस कोर्स में जोड़ता है।';
+
+  @override
+  String get courseHeld => 'यह कोर्स आपके पास है';
+
+  @override
+  String courseHeldBy(String name) {
+    return 'यह कोर्स $name के पास है';
+  }
+
+  @override
+  String get courseLessonsTitle => 'पाठ';
+
+  @override
+  String get courseNoLessons => 'इस कोर्स में अभी कोई पाठ नहीं है';
+
+  @override
+  String get courseLessonOptional => 'वैकल्पिक';
+
+  @override
+  String get courseLessonLocked => 'पिछले पाठ के बाद देखें';
+
+  @override
+  String courseProgress(int done, int total) {
+    return '$total में से $done पाठ पूरे';
+  }
+
+  @override
+  String get courseProgressUnknown => 'प्रगति अभी उपलब्ध नहीं';
+
+  @override
+  String courseWatched(int minutes) {
+    return '$minutes मिनट देखा';
+  }
+
+  @override
+  String get courseFinished => 'पूरा हुआ';
+
+  @override
+  String get courseDiscussion => 'चर्चा';
+
+  @override
+  String courseDiscussionArrives(String item) {
+    return 'कोर्स की निगरानी वाली चर्चा $item के साथ आएगी।';
+  }
+
+  @override
+  String get buyOpening => 'भुगतान खोला जा रहा है…';
+
+  @override
+  String get buyConfirming => 'भुगतान की जाँच हो रही है…';
+
+  @override
+  String buyPaid(String name) {
+    return 'भुगतान हो गया। कोर्स अब $name के पास है।';
+  }
+
+  @override
+  String get buyPaidSelf => 'भुगतान हो गया। कोर्स अब आपका है।';
+
+  @override
+  String buyInvoice(String number) {
+    return 'चालान $number';
+  }
+
+  @override
+  String get buyAwaitingBank =>
+      'बैंक ने अभी भुगतान की पुष्टि नहीं की है। पुष्टि होते ही कोर्स खुल जाएगा, और आपसे दोबारा पैसे नहीं लिए जाएँगे।';
+
+  @override
+  String get buyCheckAgain => 'फिर से जाँचें';
+
+  @override
+  String get buyNotPaid => 'भुगतान पूरा नहीं हुआ। कोई पैसा नहीं कटा।';
+
+  @override
+  String get buyFailed =>
+      'भुगतान विफल रहा। अगर आपके खाते से पैसा कटा है, तो बैंक उसे लौटा देगा।';
+
+  @override
+  String get buyOffline =>
+      'आप ऑफ़लाइन हैं। खरीदने के लिए कनेक्शन चाहिए, और कोई पैसा नहीं कटा।';
+
+  @override
+  String get buyNotForSale => 'यह कोर्स अब बिक्री के लिए नहीं है।';
+
+  @override
+  String get buyAlreadyHeld => 'यह कोर्स पहले ही खरीदा जा चुका है।';
+
+  @override
+  String get buyForbidden =>
+      'यह खाता कोर्स नहीं खरीद सकता। स्कूल कार्यालय से पूछें।';
+
+  @override
+  String get buyNeedsChild =>
+      'किसी बच्चे के लिए कोर्स खरीदने के लिए पहले उसे इस खाते से जोड़ें।';
+
+  @override
+  String get lessonTitle => 'पाठ';
+
+  @override
+  String lessonOf(int number, int total) {
+    return '$total में से पाठ $number';
+  }
+
+  @override
+  String lessonMinutes(int minutes) {
+    return '$minutes मिनट';
+  }
+
+  @override
+  String lessonNext(String title) {
+    return 'अगला: $title';
+  }
+
+  @override
+  String get lessonPlay => 'चलाएँ';
+
+  @override
+  String get lessonPause => 'रोकें';
+
+  @override
+  String get lessonNotEntitledTitle => 'यह पाठ एक सशुल्क कोर्स का हिस्सा है';
+
+  @override
+  String get lessonNotEntitledBody => 'इसे देखने के लिए कोर्स खरीदें।';
+
+  @override
+  String get lessonBackToCourse => 'कोर्स पर वापस जाएँ';
+
+  @override
+  String get lessonErrorTitle => 'यह पाठ नहीं चल सका';
+
+  @override
+  String get lessonOfflineBody => 'कनेक्शन लौटने पर पाठ चलेगा।';
+
+  @override
+  String get lessonNoMediaTitle => 'इस पाठ का वीडियो अभी नहीं है';
+
+  @override
+  String get lessonNoMediaBody =>
+      'शिक्षक ने इसे अभी अपलोड नहीं किया है। अपलोड होते ही यह यहाँ चलेगा।';
+
+  @override
+  String get lessonNotVideoTitle => 'अभी ऐप में नहीं चल सकता';
+
+  @override
+  String lessonNotVideoBody(String type) {
+    return 'ऐप वीडियो पाठ चलाता है। यह $type है।';
+  }
+
+  @override
+  String get lessonProgressKept =>
+      'प्रगति इस फ़ोन पर सहेजी गई है और ऑनलाइन होने पर भेजी जाएगी।';
+
+  @override
+  String lessonProgressRefused(String name) {
+    return '$name की प्रगति इस फ़ोन पर सहेजी गई है। स्कूल ने अभी इस खाते को इसे दर्ज करने की अनुमति नहीं दी है।';
+  }
 }

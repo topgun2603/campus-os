@@ -1,0 +1,382 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../api.dart';
+import '../flavor.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/ais_tokens.dart';
+import '../widgets/state_panel.dart';
+import 'learn_failure.dart';
+import 'learn_gateway.dart';
+import 'learn_models.dart';
+import 'learn_providers.dart';
+import 'learn_widgets.dart';
+import 'lesson_video.dart';
+import 'progress_queue.dart';
+
+/// Counts the time a lesson was actually watched, from the player's own
+/// position.
+///
+/// Forward movement while playing, a few seconds at a time, is watching. A
+/// jump - a seek, or a stall the player caught up on - is not, so dragging to
+/// the end is not ten minutes watched. No wall clock is involved, so a phone
+/// that sleeps mid-lesson does not credit the child with the nap.
+class WatchTally {
+  /// The longest step between two ticks that still counts as watching.
+  static const maxStep = Duration(seconds: 3);
+
+  Duration? _last;
+  int _unrecordedMs = 0;
+  int furthestMs = 0;
+
+  int get unrecordedMs => _unrecordedMs;
+
+  void tick({required Duration position, required bool playing}) {
+    final last = _last;
+    if (playing && last != null) {
+      final step = position - last;
+      if (step > Duration.zero && step <= maxStep) {
+        _unrecordedMs += step.inMilliseconds;
+      }
+    }
+    _last = position;
+    furthestMs = math.max(furthestMs, position.inMilliseconds);
+  }
+
+  /// The watched time not yet handed to the queue, and forgets it.
+  int take() {
+    final ms = _unrecordedMs;
+    _unrecordedMs = 0;
+    return ms;
+  }
+}
+
+/// Plays one lesson of a course, and keeps the learner's progress.
+class LessonScreen extends ConsumerStatefulWidget {
+  const LessonScreen({
+    super.key,
+    required this.flavor,
+    required this.courseId,
+    required this.contentItemId,
+  });
+
+  final Flavor flavor;
+  final String courseId;
+  final String contentItemId;
+
+  @override
+  ConsumerState<LessonScreen> createState() => _LessonScreenState();
+}
+
+class _LessonScreenState extends ConsumerState<LessonScreen> {
+  /// How much watching to collect before writing it to the queue.
+  static const _recordEvery = Duration(seconds: 15);
+
+  LessonVideo? _video;
+  PlaybackGrant? _grant;
+  Object? _error;
+  bool _loading = true;
+
+  /// One automatic fresh grant per lesson, for a link that expired mid-play.
+  bool _regranted = false;
+
+  final _tally = WatchTally();
+  bool _wasPlaying = false;
+  bool _completed = false;
+
+  /// The queue outlives this screen and is written to as it closes, when
+  /// `ref` can no longer be used - so it is reached through the container.
+  late final ProviderContainer _container;
+  ProgressQueue get _queue => _container.read(progressQueueProvider.notifier);
+  String? _studentId;
+
+  @override
+  void initState() {
+    super.initState();
+    _container = ProviderScope.containerOf(context, listen: false);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _video?.removeListener(_onTick);
+    _record(flush: true);
+    _video?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({Duration? resumeAt}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final LessonVideo video;
+    try {
+      final grant = await ref
+          .read(learnGatewayProvider)
+          .playback(widget.contentItemId);
+      if (!mounted) return;
+      _grant = grant;
+      if (!grant.contentType.startsWith('video/')) {
+        setState(() => _loading = false);
+        return;
+      }
+      // The grant's link is relative on purpose (see PlaybackGrant.url): it
+      // belongs to whichever host this build talks to.
+      final url = Uri.parse(ref.read(apiBaseUrlProvider)).resolve(grant.url);
+      video = ref.read(lessonVideoFactoryProvider)(url);
+      await video.initialize();
+      if (resumeAt != null) await video.seekTo(resumeAt);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error;
+      });
+      return;
+    }
+    if (!mounted) {
+      video.dispose();
+      return;
+    }
+    _video?.removeListener(_onTick);
+    _video?.dispose();
+    video.addListener(_onTick);
+    setState(() {
+      _video = video;
+      _loading = false;
+    });
+  }
+
+  void _onTick() {
+    final video = _video;
+    if (video == null || !mounted) return;
+
+    if (video.hasError) {
+      // Most likely the ten-minute link ran out mid-lesson: the API says to
+      // ask for a fresh one rather than stop. Once; after that it is an error.
+      final at = video.position;
+      _record(flush: true);
+      if (!_regranted) {
+        _regranted = true;
+        _load(resumeAt: at);
+      } else {
+        setState(() => _error = const LearnFailure(LearnFailureKind.server));
+      }
+      return;
+    }
+
+    _tally.tick(position: video.position, playing: video.isPlaying);
+    final duration = video.duration;
+    final finished =
+        duration > Duration.zero &&
+        _tally.furthestMs >= duration.inMilliseconds * 0.95;
+
+    if (finished && !_completed) {
+      _completed = true;
+      _record(flush: true);
+    } else if (_wasPlaying && !video.isPlaying) {
+      _record(flush: true);
+    } else if (_tally.unrecordedMs >= _recordEvery.inMilliseconds) {
+      _record();
+    }
+    _wasPlaying = video.isPlaying;
+    setState(() {});
+  }
+
+  /// Hands the tally to the queue, and sends it when [flush].
+  ///
+  /// Only for a child: progress is recorded against a student record, and in
+  /// the student app the pupil's own record is not something the API tells a
+  /// phone yet (S3-API-15).
+  void _record({bool flush = false}) {
+    final studentId = _studentId;
+    if (studentId == null) return;
+    final watched = _tally.take();
+    final queue = _queue;
+    final pending = queue.record(
+      studentId: studentId,
+      contentItemId: widget.contentItemId,
+      positionMs: _tally.furthestMs,
+      watchedDeltaMs: watched,
+      completed: _completed,
+    );
+    if (flush) pending.then((_) => queue.flush());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final learner = watchLearner(ref, widget.flavor).value;
+    _studentId = learner?.studentId;
+    final course = ref.watch(courseProvider(widget.courseId)).value;
+    final lessons = course?.lessons ?? const <Lesson>[];
+    final index = lessons.indexWhere(
+      (x) => x.contentItemId == widget.contentItemId,
+    );
+    final lesson = index < 0 ? null : lessons[index];
+    final next = index >= 0 && index + 1 < lessons.length
+        ? lessons[index + 1]
+        : null;
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(lesson?.title ?? l.lessonTitle)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AisSpace.loose),
+          children: [
+            _player(context),
+            const SizedBox(height: AisSpace.loose),
+            if (lesson != null) ...[
+              Text(lesson.title, style: text.titleMedium),
+              const SizedBox(height: AisSpace.tight / 2),
+              Text(
+                l.lessonOf(index + 1, lessons.length),
+                style: text.bodySmall?.copyWith(
+                  color: AisTokens.of(context).colorTextMuted,
+                ),
+              ),
+            ],
+            _ProgressNotice(learner: learner),
+            if (next != null) ...[
+              const SizedBox(height: AisSpace.loose),
+              OutlinedButton.icon(
+                key: const Key('next-lesson'),
+                icon: const Icon(Icons.skip_next),
+                label: Text(l.lessonNext(next.title)),
+                onPressed: () => context.pushReplacement(
+                  '/learn/course/${widget.courseId}/lesson/${next.contentItemId}',
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _player(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final video = _video;
+
+    if (_error != null) {
+      final failure = LearnFailure.of(_error!);
+      return switch (failure.kind) {
+        LearnFailureKind.notEntitled => StatePanel(
+          state: ScreenState.noPermission,
+          title: l.lessonNotEntitledTitle,
+          message: l.lessonNotEntitledBody,
+          action: l.lessonBackToCourse,
+          onAction: () => context.pop(),
+        ),
+        _ => LearnFailurePanel(
+          error: failure,
+          errorTitle: l.lessonErrorTitle,
+          offlineBody: l.lessonOfflineBody,
+          notFoundTitle: l.lessonNoMediaTitle,
+          notFoundBody: l.lessonNoMediaBody,
+          onRetry: () {
+            _regranted = false;
+            _load(resumeAt: video?.position);
+          },
+        ),
+      };
+    }
+    if (_loading) {
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Container(
+          key: const Key('state-loading'),
+          decoration: BoxDecoration(
+            color: AisTokens.of(context).stateLoadingBg,
+            borderRadius: BorderRadius.circular(AisRadius.card),
+          ),
+        ),
+      );
+    }
+    if (video == null) {
+      // A grant for something that is not a video: notes, a pack, a
+      // checkpoint.
+      return StatePanel(
+        state: ScreenState.empty,
+        title: l.lessonNotVideoTitle,
+        message: l.lessonNotVideoBody(_grant?.contentType ?? ''),
+      );
+    }
+
+    final duration = video.duration;
+    final at = video.position;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AisRadius.card),
+          child: AspectRatio(
+            aspectRatio: video.aspectRatio,
+            child: video.view(),
+          ),
+        ),
+        const SizedBox(height: AisSpace.tight),
+        LinearProgressIndicator(
+          value: duration > Duration.zero
+              ? (at.inMilliseconds / duration.inMilliseconds).clamp(0, 1)
+              : 0,
+        ),
+        Row(
+          children: [
+            IconButton(
+              key: const Key('play-pause'),
+              tooltip: video.isPlaying ? l.lessonPause : l.lessonPlay,
+              iconSize: AisLayout.touchTarget,
+              icon: Icon(
+                video.isPlaying
+                    ? Icons.pause_circle_filled
+                    : Icons.play_circle_filled,
+              ),
+              onPressed: () => video.isPlaying ? video.pause() : video.play(),
+            ),
+            Text('${_clock(at)} / ${_clock(duration)}'),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static String _clock(Duration d) {
+    final s = d.inSeconds;
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+}
+
+/// What became of the learner's progress, when it is anything but "sent".
+class _ProgressNotice extends ConsumerWidget {
+  const _ProgressNotice({required this.learner});
+
+  final Learner? learner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = learner?.name;
+    if (name == null) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final queue = ref.watch(progressQueueProvider).value;
+    final message = switch (queue?.last) {
+      SyncOutcome.refused => l.lessonProgressRefused(name),
+      SyncOutcome.kept when queue!.unsent > 0 => l.lessonProgressKept,
+      _ => null,
+    };
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AisSpace.base),
+      child: InlineNotice(
+        key: const Key('progress-notice'),
+        message: message,
+        offline: queue?.last == SyncOutcome.kept,
+      ),
+    );
+  }
+}

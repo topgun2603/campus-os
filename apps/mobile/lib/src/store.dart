@@ -21,6 +21,11 @@ abstract final class StoreKeys {
   /// sign in on this phone must not open on somebody else's child.
   static const selectedChild = 'parent.selected_child';
 
+  /// Lesson watch progress not yet accepted by the server, per child per
+  /// lesson. Belongs to the person: unsent progress goes with the session
+  /// rather than being sent later under somebody else's.
+  static const learnProgress = 'learn.progress';
+
   /// The school last signed in to. Belongs to the phone - a family shares one.
   static const lastSchool = 'auth.last_school';
 
@@ -28,7 +33,7 @@ abstract final class StoreKeys {
   static const locale = 'app.locale';
 
   /// Removed on sign-out.
-  static const personal = [session, selectedChild];
+  static const personal = [session, selectedChild, learnProgress];
 }
 
 /// Keystore on Android, Keychain on iOS. Tokens never go anywhere else.

@@ -385,6 +385,456 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your school has not given this account access here. Ask the school office.'**
   String get noPermissionBody;
+
+  /// No description provided for @learnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get learnTitle;
+
+  /// No description provided for @learnFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For {name}'**
+  String learnFor(String name);
+
+  /// No description provided for @learnSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search courses'**
+  String get learnSearchHint;
+
+  /// No description provided for @learnClassLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get learnClassLabel;
+
+  /// No description provided for @learnSubjectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get learnSubjectLabel;
+
+  /// No description provided for @learnLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No lessons} =1{1 lesson} other{{count} lessons}}'**
+  String learnLessons(int count);
+
+  /// No description provided for @learnOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought'**
+  String get learnOwned;
+
+  /// No description provided for @learnBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse courses'**
+  String get learnBrowse;
+
+  /// No description provided for @learnEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No courses yet'**
+  String get learnEmptyTitle;
+
+  /// No description provided for @learnEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The school has not published any courses. New ones appear here.'**
+  String get learnEmptyBody;
+
+  /// No description provided for @learnNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get learnNoMatchTitle;
+
+  /// No description provided for @learnNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try fewer words, or another class or subject.'**
+  String get learnNoMatchBody;
+
+  /// No description provided for @learnClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search and filters'**
+  String get learnClearFilters;
+
+  /// No description provided for @learnErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the courses'**
+  String get learnErrorTitle;
+
+  /// No description provided for @learnOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses will show here when the connection is back.'**
+  String get learnOfflineBody;
+
+  /// No description provided for @learnNoPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses are not open to this account yet. Ask the school office.'**
+  String get learnNoPermissionBody;
+
+  /// No description provided for @myCoursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your courses'**
+  String get myCoursesTitle;
+
+  /// No description provided for @myCoursesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No courses bought yet.'**
+  String get myCoursesEmpty;
+
+  /// No description provided for @myCoursesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load courses'**
+  String get myCoursesErrorTitle;
+
+  /// No description provided for @childCoursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s courses'**
+  String childCoursesTitle(String name);
+
+  /// No description provided for @childCoursesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No courses bought for {name} yet.'**
+  String childCoursesEmpty(String name);
+
+  /// No description provided for @courseErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this course'**
+  String get courseErrorTitle;
+
+  /// No description provided for @courseNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is not available'**
+  String get courseNotFoundTitle;
+
+  /// No description provided for @courseNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been taken down, or it is not offered at your school.'**
+  String get courseNotFoundBody;
+
+  /// No description provided for @courseBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String courseBy(String name);
+
+  /// No description provided for @coursePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get coursePrice;
+
+  /// No description provided for @courseGst.
+  ///
+  /// In en, this message translates to:
+  /// **'GST {rate}%'**
+  String courseGst(String rate);
+
+  /// No description provided for @courseTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get courseTotal;
+
+  /// No description provided for @coursePriceErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the price'**
+  String get coursePriceErrorTitle;
+
+  /// No description provided for @courseBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy · {amount}'**
+  String courseBuy(String amount);
+
+  /// No description provided for @courseBuyFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy for {name} · {amount}'**
+  String courseBuyFor(String name, String amount);
+
+  /// No description provided for @courseNotForSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sold separately. The school puts children on this course.'**
+  String get courseNotForSale;
+
+  /// No description provided for @courseHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'You have this course'**
+  String get courseHeld;
+
+  /// No description provided for @courseHeldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has this course'**
+  String courseHeldBy(String name);
+
+  /// No description provided for @courseLessonsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons'**
+  String get courseLessonsTitle;
+
+  /// No description provided for @courseNoLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'This course has no lessons yet'**
+  String get courseNoLessons;
+
+  /// No description provided for @courseLessonOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get courseLessonOptional;
+
+  /// No description provided for @courseLessonLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Best after the lesson before'**
+  String get courseLessonLocked;
+
+  /// No description provided for @courseProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} lessons done'**
+  String courseProgress(int done, int total);
+
+  /// No description provided for @courseProgressUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress not available yet'**
+  String get courseProgressUnknown;
+
+  /// No description provided for @courseWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min watched'**
+  String courseWatched(int minutes);
+
+  /// No description provided for @courseFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get courseFinished;
+
+  /// No description provided for @courseDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discussion'**
+  String get courseDiscussion;
+
+  /// No description provided for @courseDiscussionArrives.
+  ///
+  /// In en, this message translates to:
+  /// **'The course\'s moderated discussion arrives with {item}.'**
+  String courseDiscussionArrives(String item);
+
+  /// No description provided for @buyOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the payment…'**
+  String get buyOpening;
+
+  /// No description provided for @buyConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the payment…'**
+  String get buyConfirming;
+
+  /// No description provided for @buyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid. {name} has the course.'**
+  String buyPaid(String name);
+
+  /// No description provided for @buyPaidSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid. The course is yours.'**
+  String get buyPaidSelf;
+
+  /// No description provided for @buyInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number}'**
+  String buyInvoice(String number);
+
+  /// No description provided for @buyAwaitingBank.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank has not confirmed the payment yet. The course opens as soon as it does, and you will not be charged twice.'**
+  String get buyAwaitingBank;
+
+  /// No description provided for @buyCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get buyCheckAgain;
+
+  /// No description provided for @buyNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment was not completed. No money was taken.'**
+  String get buyNotPaid;
+
+  /// No description provided for @buyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment failed. If money left your account, the bank returns it.'**
+  String get buyFailed;
+
+  /// No description provided for @buyOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Buying needs a connection, and nothing was charged.'**
+  String get buyOffline;
+
+  /// No description provided for @buyNotForSale.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is not for sale any more.'**
+  String get buyNotForSale;
+
+  /// No description provided for @buyAlreadyHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'This course has already been bought.'**
+  String get buyAlreadyHeld;
+
+  /// No description provided for @buyForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'This account cannot buy courses. Ask the school office.'**
+  String get buyForbidden;
+
+  /// No description provided for @buyNeedsChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a child to this account to buy a course for them.'**
+  String get buyNeedsChild;
+
+  /// No description provided for @lessonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson'**
+  String get lessonTitle;
+
+  /// No description provided for @lessonOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson {number} of {total}'**
+  String lessonOf(int number, int total);
+
+  /// No description provided for @lessonMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String lessonMinutes(int minutes);
+
+  /// No description provided for @lessonNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {title}'**
+  String lessonNext(String title);
+
+  /// No description provided for @lessonPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get lessonPlay;
+
+  /// No description provided for @lessonPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get lessonPause;
+
+  /// No description provided for @lessonNotEntitledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This lesson is part of a paid course'**
+  String get lessonNotEntitledTitle;
+
+  /// No description provided for @lessonNotEntitledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy the course to watch it.'**
+  String get lessonNotEntitledBody;
+
+  /// No description provided for @lessonBackToCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the course'**
+  String get lessonBackToCourse;
+
+  /// No description provided for @lessonErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play this lesson'**
+  String get lessonErrorTitle;
+
+  /// No description provided for @lessonOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The lesson will play when the connection is back.'**
+  String get lessonOfflineBody;
+
+  /// No description provided for @lessonNoMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No video for this lesson yet'**
+  String get lessonNoMediaTitle;
+
+  /// No description provided for @lessonNoMediaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher has not uploaded it. It will play here once they do.'**
+  String get lessonNoMediaBody;
+
+  /// No description provided for @lessonNotVideoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not playable in the app yet'**
+  String get lessonNotVideoTitle;
+
+  /// No description provided for @lessonNotVideoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app plays video lessons. This one is {type}.'**
+  String lessonNotVideoBody(String type);
+
+  /// No description provided for @lessonProgressKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress is saved on this phone and sent when you are back online.'**
+  String get lessonProgressKept;
+
+  /// No description provided for @lessonProgressRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s progress is saved on this phone. The school has not let this account record it yet.'**
+  String lessonProgressRefused(String name);
 }
 
 class _AppLocalizationsDelegate

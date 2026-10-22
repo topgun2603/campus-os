@@ -32,6 +32,13 @@ dependencies:
   go_router: ^17.5.0
   # Pinned by flutter_localizations; gen-l10n's output imports it.
   intl: ^0.20.2
+  # The course store's checkout: the aggregator's own sheet, which offers UPI.
+  # The app hands it the order the API opened and nothing else - the amount
+  # and the key come from the server, and only the server's webhook grants a
+  # seat (lib/src/learn/checkout.dart).
+  razorpay_flutter: ^1.4.7
+  # The lesson player. Loads the short-lived signed URL a playback grant gives.
+  video_player: ^2.11.1
 
 dev_dependencies:
   flutter_test:
