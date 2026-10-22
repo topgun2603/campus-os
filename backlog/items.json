@@ -2685,6 +2685,139 @@
         "S3-API-17"
       ],
       "notes": "S3-API-17 built POST /v1/learning/courses/{id}/discussion and the discussion on the course detail; nothing in the console calls it. A teacher or HOD with W on smart_lms opens the discussion from the course screen, picks a moderator from the staff register, and sees who is seated and waiting - with the five screen states."
+    },
+    {
+      "id": "S3-MOB-15",
+      "slice": 3,
+      "area": "MOB",
+      "days": 5,
+      "title": "The apps’ design language: a component kit, motion, illustration and charts that make three apps one premium product",
+      "deps": [
+        "S3-MOB-01"
+      ],
+      "notes": "Owner's request (2026-10-22): the mobile apps must be international-standard, attractive and playful while staying informative, insightful and easy to use - for a parent on a cheap Android phone in weak signal as much as for a teacher in a hurry. Built on the generated ThemeExtension from @ai-school/tokens (no literal colours): a type scale that renders Hindi and English equally well; the shell per flavour (bottom navigation, app bar, the multi-child switcher as a first-class element); cards, list rows, chips, stat tiles, progress rings, sparklines and simple charts that explain rather than decorate; skeletons that mirror the final layout (the design system's loading rule); the five screen states as reusable widgets with friendly illustration; motion with purpose that honours reduced-motion; light and dark; large-text and TalkBack accessibility; 48dp targets. A gallery route in debug builds shows every component in every state, and golden-image tests pin them. Every later mobile item builds on this kit rather than its own widgets."
+    },
+    {
+      "id": "S3-MOB-16",
+      "slice": 3,
+      "area": "MOB",
+      "days": 6,
+      "title": "Messages on mobile: chats that feel like WhatsApp, under the child-safe rules",
+      "deps": [
+        "S3-MOB-15",
+        "S3-API-25",
+        "S3-API-26",
+        "S3-API-27",
+        "S3-API-28"
+      ],
+      "notes": "Owner's request (2026-10-22): WhatsApp-like messaging for one-to-one and group communication in all three apps. A chat list (unread badges, last message, pinned and muted, archived), a thread with bubbles, day separators, replies, reactions, delivered and read ticks, typing, photos, documents and voice notes, search, and a new-chat picker that only offers who the safety rules allow (S3-API-28). Groups: section and class groups, staff-moderated groups, course discussions (S3-API-17), announcements that are read-only for parents. Sends queue offline with an idempotency key and replay safely (S3-MOB-04 when it lands). Report and the withdrawn-message notice behave as S3-API-12 requires. Nothing the server's child-safety rules refuse is ever offered in the UI; the server stays the authority."
+    },
+    {
+      "id": "S3-MOB-17",
+      "slice": 3,
+      "area": "MOB",
+      "days": 8,
+      "title": "Learning on mobile: library, homework and assignments, practice, doubts and study groups",
+      "deps": [
+        "S3-MOB-15",
+        "S3-MOB-12",
+        "S3-WEB-03",
+        "S3-WEB-05"
+      ],
+      "notes": "Owner's request (2026-10-22): the LMS done for mobile, not only the course store. The student app: the class library (videos, notes, PDFs) with progress, homework and assignments with submission (photos of written work, files, text) and their marks and feedback, practice sets with instant feedback, doubts asked to a teacher and study groups (the moderated features S3-WEB-05 built for the console). The teacher app: set homework, see who submitted, mark and give feedback, answer doubts, moderate study groups. The parent app: what each child has due, done and scored, and their course and lesson progress (S3-API-15). Offline where it matters (reading downloaded material, drafting a submission). Where the API lacks a route, register the gap rather than widening this item."
+    },
+    {
+      "id": "S3-API-25",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Chat in real time: delivery over a socket, typing, and delivered and read receipts per member",
+      "deps": [
+        "S3-API-04",
+        "S3-API-12"
+      ],
+      "notes": "Found planning S3-MOB-16 (2026-10-22): the chat API is request-response only - there is no gateway in services/api/src/chat, so a phone can only poll. WhatsApp-like chat needs a socket (Socket.IO, as S3-API-04's title says, or another authenticated transport with the same guarantees) that authenticates with the access token, joins only channels the caller holds a live seat in (S3-API-21's rule decides), and pushes new messages, withdrawals, typing and receipts; delivered and read state per member, not only the read watermark; reconnect resumes from the last message id without gaps. Child-safety rules hold exactly as for the REST path; a seat ending drops the subscription. Scales across API tasks (Redis adapter) and is tested with two clients."
+    },
+    {
+      "id": "S3-API-26",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Chat media: photos, documents and voice notes, size-limited and child-safe",
+      "deps": [
+        "S3-API-12"
+      ],
+      "notes": "Found planning S3-MOB-16 (2026-10-22). chat_message.attachments exists (0035) but nothing uploads into it from a phone. Photos (compressed on the phone, EXIF location stripped server-side), documents (PDF and office files) and voice notes (short audio with duration), stored through the existing uploads path (S3 in deployed environments, keys under the tenant), served back only through the API to a reader the seat rule allows - never a public or long-lived URL. Type, size and count limits per message; a file is attached only after it fully uploaded; withdrawal and report cover attachments; tests prove an ended seat or another school cannot fetch a file."
+    },
+    {
+      "id": "S3-API-27",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "Chat conveniences: reactions, a short edit window, pin, mute and archive per member, and search within what a seat may read",
+      "deps": [
+        "S3-API-21"
+      ],
+      "notes": "Found planning S3-MOB-16 (2026-10-22). Reactions (a small fixed emoji set, one per member per message), editing your own message within a short window with the original kept for the record (edits are audited like withdrawals), pinning messages in a channel (moderator), and per-member mute, pin and archive of a channel. Search over messages a member may read under S3-API-21's rule - never beyond it. All of it under the same RLS, seat and audit rules as the rest of chat."
+    },
+    {
+      "id": "S3-API-28",
+      "slice": 3,
+      "area": "API",
+      "days": 1.5,
+      "title": "Who I may message: a contact list that offers only the people the safety rules allow, and a staff directory for moderators",
+      "deps": [
+        "S3-API-12"
+      ],
+      "notes": "Found by S3-WEB-08 and planning S3-MOB-16 (2026-10-22). A new-chat picker must only offer people the child-safe rules would let the caller open a line or group with - a parent sees their children's teachers, a teacher sees the guardians and pupils of their sections and colleagues, a pupil sees their teachers - computed by the same rules the database enforces, never a looser copy. The same endpoint (or a sibling) is the staff directory S3-WEB-08 needed for choosing a moderator: login id, name, designation and campus for holders of W on smart_lms, without staff_hr_payroll. Also returns, for a course discussion, who is on the course but not yet seated. Tests prove nobody the rules refuse ever appears."
+    },
+    {
+      "id": "S3-API-24",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "A chat seat that has ended cannot post",
+      "deps": [
+        "S3-API-21"
+      ],
+      "notes": "Found by S3-API-21 (2026-10-22), child safety: 0035 lets a member whose seat has ended keep posting into the live channel (0044 and 0052 check identity and course membership, not the seat) - a pupil removed from a section group can keep sending messages there. Refuse a post from an ended seat in the database; accept one written before the end only when it arrives within a short grace window (an offline send queued while the seat was live), judged by the server's received time against the client's queued time with a bound. Tests for each channel kind."
+    },
+    {
+      "id": "S1-DAT-11",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "The app role holds exactly what the migrations grant",
+      "deps": [
+        "S1-DAT-01"
+      ],
+      "notes": "Found by S4-AI-01 and confirmed on the local database (2026-10-22): docker/postgres/init and the migrator's bootstrap set default privileges that give ai_school_app SELECT, INSERT, UPDATE and DELETE on every new table, so on real databases (local dev and RDS) it holds UPDATE and DELETE on approval_request and admission_stage_event, and on audit_event, despite migrations saying 'SELECT and INSERT only' - test databases have no default privileges, so no test noticed. audit_event is still protected by its append-only trigger; approval_request rows can be deleted and admission stage history edited or deleted by the app role. Remove the default privileges, revoke the excess explicitly in a migration, and add a test that compares the app role's actual grants on a database prepared the way bootstrap prepares one against what the migrations declare."
+    },
+    {
+      "id": "S2-PAY-07",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1.5,
+      "title": "A transfer that fails, or a refund made in the dashboard, is noticed",
+      "deps": [
+        "S2-PAY-05"
+      ],
+      "notes": "Found by S2-PAY-05 (2026-10-22). Handle Razorpay's transfer.processed and transfer.failed webhooks so a failed transfer to a school's linked account is noticed before settlement; detect a refund issued from Razorpay's dashboard that left its transfer standing (amount_reversed); make ImportResult.misdirected a daily alert like unreconciled settlements; and make a mandate debit write its pending row before charging, so a failure after chargeToken cannot lose the record of a real charge."
+    },
+    {
+      "id": "S1-INF-13",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "Apply infra/dev for the new repository and see one green image run on main",
+      "deps": [
+        "S1-INF-11"
+      ],
+      "parked": {
+        "reason": "GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.",
+        "unpark_when": "Actions jobs start again and the owner is ready to touch the dev AWS account."
+      },
+      "notes": "S1-INF-11 changed the code; this applies it. `terraform apply` in infra/dev (the plan of 2026-10-22: the GitHub role's trust policy plus the Repository tag, nothing else) and one green 'Container image builds, and ships from main' run."
     }
   ]
 }

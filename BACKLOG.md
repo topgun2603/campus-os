@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 91 items, 184 engineer-days
+Weeks 0-4 - 93 items, 185.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -123,10 +123,12 @@ Weeks 0-4 - 91 items, 184 engineer-days
 | `S1-API-27` | API | 1 | The dashboard reads what is built: fees collected and staff on leave | S1-API-04, S2-API-02, S2-DAT-04 |
 | `S1-API-28` | API | 0.5 | A stale refresh token is a 401, not a 500 | - |
 | `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
+| `S1-DAT-11` | DAT | 1 | The app role holds exactly what the migrations grant | S1-DAT-01 |
+| `S1-INF-13` | INF | 0.5 | Apply infra/dev for the new repository and see one green image run on main **(parked: GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.)** | S1-INF-11 |
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 61 items, 138.5 engineer-days
+Weeks 4-9 - 62 items, 140 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -193,10 +195,11 @@ Weeks 4-9 - 61 items, 138.5 engineer-days
 | `S2-WEB-16` | WEB | 0.5 | The enrol form offers only the sections the registrar can place into | S2-API-16 |
 | `S2-PAY-05` | PAY | 3 | A payment reaches the school's linked account: a Route transfer on every order | S2-PAY-03 |
 | `S2-PAY-06` | PAY | 1 | A slow aggregator cannot starve the database pool: a timeout on every Razorpay call, made outside the transaction | S2-PAY-01 |
+| `S2-PAY-07` | PAY | 1.5 | A transfer that fails, or a refund made in the dashboard, is noticed | S2-PAY-05 |
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 51 items, 153.5 engineer-days
+Weeks 9-15 - 59 items, 183 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -253,6 +256,14 @@ Weeks 9-15 - 51 items, 153.5 engineer-days
 | `S3-OPS-03` | OPS | 0.5 | The API's keep-alive outlasts the load balancer's | S3-OPS-02 |
 | `S3-WEB-07` | WEB | 0.5 | The Exam Studio counts swaps | S3-WEB-02, S3-API-14 |
 | `S3-WEB-08` | WEB | 1 | Staff open a course's discussion and name its moderator from the console | S3-API-17 |
+| `S3-MOB-15` | MOB | 5 | The apps’ design language: a component kit, motion, illustration and charts that make three apps one premium product | S3-MOB-01 |
+| `S3-MOB-16` | MOB | 6 | Messages on mobile: chats that feel like WhatsApp, under the child-safe rules | S3-MOB-15, S3-API-25, S3-API-26, S3-API-27, S3-API-28 |
+| `S3-MOB-17` | MOB | 8 | Learning on mobile: library, homework and assignments, practice, doubts and study groups | S3-MOB-15, S3-MOB-12, S3-WEB-03, S3-WEB-05 |
+| `S3-API-25` | API | 3 | Chat in real time: delivery over a socket, typing, and delivered and read receipts per member | S3-API-04, S3-API-12 |
+| `S3-API-26` | API | 3 | Chat media: photos, documents and voice notes, size-limited and child-safe | S3-API-12 |
+| `S3-API-27` | API | 2 | Chat conveniences: reactions, a short edit window, pin, mute and archive per member, and search within what a seat may read | S3-API-21 |
+| `S3-API-28` | API | 1.5 | Who I may message: a contact list that offers only the people the safety rules allow, and a staff directory for moderators | S3-API-12 |
+| `S3-API-24` | API | 1 | A chat seat that has ended cannot post | S3-API-21 |
 
 ## Slice 4 - AI, transport, marketplace
 
