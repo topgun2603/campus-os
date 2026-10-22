@@ -10,11 +10,11 @@ import type { HttpException } from '@nestjs/common';
  * Turning the database's refusals into answers a client can act on.
  *
  * This file is the whole of the chat module's position on where the rules live:
- * **the rules are in 0035, 0044 and 0052, and nothing here re-states them.** Every safeguarding
- * invariant - no second child in a one-to-one channel, no channel of children
- * without an adult, no posting by an observer or a stranger, no message in a
- * channel nobody has accepted, no edit, no un-withdrawal - is an index, a CHECK
- * or a trigger. A handler that checked the same things first would be a second
+ * **the rules are in 0035, 0044, 0052 and 0056, and nothing here re-states
+ * them.** Every safeguarding invariant - no second child in a one-to-one
+ * channel, no channel of children without an adult, no posting by an observer
+ * or a stranger, no message in a channel nobody has accepted, no edit, no
+ * un-withdrawal - is an index, a CHECK or a trigger. A handler that checked the same things first would be a second
  * copy of the rule, and the day the two disagreed the one that mattered would
  * be the one in the comment nobody read.
  *
@@ -122,6 +122,14 @@ const ANSWERS: Record<string, () => HttpException> = {
     ),
   chat_message_report_reporter_was_there: () =>
     new ForbiddenException('Only somebody who was in this conversation can report a message in it.'),
+  // 0056: a seat that ended reads, and so reports, replies to and marks read,
+  // only what came before it ended - and never a gap between two seats. 404,
+  // the same answer as a message that does not exist: "it was said after you
+  // left" is itself something the room said after you left.
+  chat_message_report_reporter_saw_it: () => new NotFoundException('No such message.'),
+  chat_seat_watermark_was_read: () => new NotFoundException('No such message.'),
+  chat_message_reply_was_readable: () =>
+    new NotFoundException('No such message to reply to.'),
   chat_message_report_reason_present: () =>
     new BadRequestException('A report says what was wrong, in 500 characters or fewer.'),
 

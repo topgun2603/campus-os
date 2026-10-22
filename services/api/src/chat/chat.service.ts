@@ -61,6 +61,9 @@ import type {
  *   only somebody who was there reports             a trigger on chat_message_report
  *   a course discussion holds its learners and      triggers on the course tables, the
  *   their guardians (observing), and follows them   roster and the messages (0052)
+ *   a seat that ended reads only what came before   chat_seat_reads(), which every read
+ *   it ended, and a gap stays hidden after a        below filters through, and triggers
+ *   seat is given back                              on reports, watermarks and replies (0056)
  *
  * This service attempts the write and translates the refusal
  * (`chat.constraints.ts`). That is a deliberate inversion of the usual shape -
@@ -185,6 +188,12 @@ interface Visible {
   readonly channel: ChannelRow;
   readonly seat: MemberRole | null;
   readonly isModerator: boolean;
+  /**
+   * Whether they read the whole thread rather than what their seat held: the
+   * channel's moderator, or a safeguarding review at A within its campuses.
+   * Everybody else reads through `chat_seat_reads` (0056).
+   */
+  readonly wholeThread: boolean;
 }
 
 @Injectable()
@@ -221,8 +230,11 @@ export class ChatService {
    * A seat is the ordinary answer, and a seat that has ended still counts: a
    * teacher who left the group in March can still read what was said in
    * February, because the record of who could read a message is the record.
-   * Above that, the channel's moderator, and a role holding A within its
-   * campus.
+   * What it does not open is March. Which messages a seat reads is the
+   * database's answer (`chat_seat_reads`, 0056) - up to the moment it ended,
+   * and never a gap between two periods it was held - and every read in this
+   * file asks it, unless `wholeThread` says this reader is answerable for all
+   * of it: the channel's moderator, or a role holding A within its campus.
    *
    * 404 rather than 403 throughout. Distinguishing "not yours" from "does not
    * exist" turns this endpoint into a way of asking whether two particular
@@ -256,12 +268,19 @@ export class ChatService {
     if (!row) throw new NotFoundException('No such channel.');
 
     const isModerator = row.moderator_user_id === userId;
+    // Asked once, and only of somebody who could be reviewing: a seat-holder
+    // at A is a reviewer too, and their review is not bounded by their seat.
+    const reviewing =
+      !isModerator &&
+      standing.mayReadAnyThread &&
+      (await this.inReach(tenantId, userId, row.branch_id));
+
     if (row.seat_exists || isModerator) {
-      return { channel: row, seat: row.member_role, isModerator };
+      return { channel: row, seat: row.member_role, isModerator, wholeThread: isModerator || reviewing };
     }
 
-    if (standing.mayReadAnyThread && (await this.inReach(tenantId, userId, row.branch_id))) {
-      return { channel: row, seat: null, isModerator };
+    if (reviewing) {
+      return { channel: row, seat: null, isModerator, wholeThread: true };
     }
 
     throw new NotFoundException('No such channel.');
@@ -334,8 +353,19 @@ export class ChatService {
     const standing = await this.standing(tenantId, userId);
 
     return this.db.withTenant(tenantId, async (client) => {
-      const { channel } = await this.visible(client, tenantId, userId, channelId, standing);
-      const members = await this.roster(client, tenantId, channelId);
+      const { channel, wholeThread } = await this.visible(
+        client,
+        tenantId,
+        userId,
+        channelId,
+        standing,
+      );
+      const members = await this.roster(
+        client,
+        tenantId,
+        channelId,
+        wholeThread ? null : userId,
+      );
 
       const counted = await client.query<ChannelRow>(
         `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
@@ -849,7 +879,7 @@ export class ChatService {
     const limit = query.limit ?? 50;
 
     return this.db.withTenant(tenantId, async (client) => {
-      const { channel, isModerator } = await this.visible(
+      const { channel, isModerator, wholeThread } = await this.visible(
         client,
         tenantId,
         userId,
@@ -858,6 +888,14 @@ export class ChatService {
       );
       const maySeeHeld = isModerator || standing.mayReadAnyThread;
 
+      /*
+       * $8: whether this reader is answerable for the whole thread. Otherwise
+       * each message is put to chat_seat_reads - the owner's rule, in the
+       * database: a seat that ended reads up to the moment it ended, a gap
+       * between two seats stays hidden, and an attachment goes where its
+       * message goes. A message filtered out here is absent rather than a
+       * tombstone: a tombstone would say the room went on talking.
+       */
       const { rows } = await client.query<MessageRow>(
         `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
                 ${bodyOrNull('$7')},
@@ -865,6 +903,8 @@ export class ChatService {
                 m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
            FROM chat_message m
           WHERE m.tenant_id = $1 AND m.channel_id = $2
+            AND ($8 OR chat_seat_reads(m.tenant_id, m.channel_id, $3,
+                                       m.author_user_id, m.received_at, m.deliver_after))
             AND (m.deliver_after IS NULL OR m.deliver_after <= now()
                  OR m.author_user_id = $3 OR $4)
             AND ($5::uuid IS NULL
@@ -885,6 +925,7 @@ export class ChatService {
           // to be shown nothing.
           limit + 1,
           standing.mayReadWithdrawnBody,
+          wholeThread,
         ],
       );
 
@@ -1349,10 +1390,15 @@ export class ChatService {
               AND m.left_at IS NULL
               -- The foreign key proves the message is this school's; this
               -- proves it is this conversation's. A watermark pointing into
-              -- another thread would count the wrong unread.
+              -- another thread would count the wrong unread. And it is one
+              -- this seat reads (0056): a re-seated member cannot mark a
+              -- message from their gap as read, which would be confirming it
+              -- exists. 0056's trigger refuses the same write by name.
               AND EXISTS (
                 SELECT 1 FROM chat_message x
                  WHERE x.tenant_id = $1 AND x.id = $4 AND x.channel_id = $2
+                   AND chat_seat_reads(x.tenant_id, x.channel_id, $3,
+                                       x.author_user_id, x.received_at, x.deliver_after)
               )
             RETURNING last_read_message_id`,
           [tenantId, channelId, userId, messageId],
@@ -1435,7 +1481,7 @@ export class ChatService {
       (isModerator || unclaimed || standing.mayReadAnyThread) &&
       (await this.inReach(tenantId, userId, row.branch_id))
     ) {
-      return { channel: row, seat: row.member_role, isModerator };
+      return { channel: row, seat: row.member_role, isModerator, wholeThread: true };
     }
 
     throw new ForbiddenException(
@@ -1515,19 +1561,42 @@ export class ChatService {
     await client.query('SET CONSTRAINTS ALL IMMEDIATE');
   }
 
+  /**
+   * Who is in the channel.
+   *
+   * `asSeenBy` names a reader whose view is bounded by their seat (0056). While
+   * that seat is held the roster is the roster. Once it has ended, it is the
+   * room as it stood when they left: the people seated by then, and a leaving
+   * date only where it came before theirs. Who was seated afterwards - which
+   * children bought the course after a refunded one was refunded - is
+   * something the room did after they left, which is what they no longer read.
+   * Null for a reader answerable for the whole thread.
+   */
   private async roster(
     client: PoolClient,
     tenantId: string,
     channelId: string,
+    asSeenBy: string | null = null,
   ): Promise<ChatMemberSummary[]> {
     const { rows } = await client.query<MemberRow>(
-      `SELECT m.user_id, u.full_name AS label, m.party_kind, m.member_role,
-              m.on_behalf_of_student_id, m.joined_at, m.left_at
+      `WITH reader AS (
+         SELECT CASE WHEN r.left_at IS NULL THEN NULL
+                     ELSE coalesce(upper(r.seated_during), '-infinity'::timestamptz)
+                END AS ended
+           FROM chat_channel_member r
+          WHERE r.tenant_id = $1 AND r.channel_id = $2 AND r.user_id = $3
+       )
+       SELECT m.user_id, u.full_name AS label, m.party_kind, m.member_role,
+              m.on_behalf_of_student_id, m.joined_at,
+              CASE WHEN x.ended IS NULL OR m.user_id = $3 OR m.left_at <= x.ended
+                   THEN m.left_at END AS left_at
          FROM chat_channel_member m
          LEFT JOIN app_user u ON u.tenant_id = m.tenant_id AND u.id = m.user_id
+         LEFT JOIN reader x ON true
         WHERE m.tenant_id = $1 AND m.channel_id = $2
+          AND (x.ended IS NULL OR m.user_id = $3 OR lower(m.seated_during) <= x.ended)
         ORDER BY m.party_kind, m.joined_at`,
-      [tenantId, channelId],
+      [tenantId, channelId, asSeenBy],
     );
 
     return rows.map((row) => ({
@@ -1701,6 +1770,9 @@ export class ChatService {
  * is a range scan either way.
  *
  * A held message is not unread; it has not been delivered. Nor is your own.
+ * Nor is one your seat does not read (0056): a badge that went on ticking
+ * after somebody left would tell them the room was still talking. Where the
+ * reader has no seat - a review at A - there is no seat to bound it by.
  */
 const UNREAD_COUNT = `(
   SELECT count(*) FROM chat_message x
@@ -1708,6 +1780,9 @@ const UNREAD_COUNT = `(
      AND x.channel_id = c.id
      AND x.author_user_id <> $2
      AND (x.deliver_after IS NULL OR x.deliver_after <= now())
+     AND (m.user_id IS NULL
+          OR chat_seat_reads(x.tenant_id, x.channel_id, $2,
+                             x.author_user_id, x.received_at, x.deliver_after))
      AND (
        m.last_read_message_id IS NULL
        OR (x.received_at, x.id) >
@@ -1716,12 +1791,19 @@ const UNREAD_COUNT = `(
      )
 ) AS unread_count`;
 
-/** When the last deliverable message landed - what a thread list sorts on. */
+/**
+ * When the last deliverable message landed - what a thread list sorts on.
+ * Bounded by the seat as the count is: the date of a message you may not read
+ * is a fact about it.
+ */
 const LAST_MESSAGE_AT = `(
   SELECT max(x.received_at) FROM chat_message x
    WHERE x.tenant_id = c.tenant_id
      AND x.channel_id = c.id
      AND (x.deliver_after IS NULL OR x.deliver_after <= now())
+     AND (m.user_id IS NULL
+          OR chat_seat_reads(x.tenant_id, x.channel_id, $2,
+                             x.author_user_id, x.received_at, x.deliver_after))
 ) AS last_message_at`;
 
 /**

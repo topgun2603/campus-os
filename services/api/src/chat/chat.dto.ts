@@ -469,7 +469,10 @@ export class ChatChannelList {
 export class ChatChannelDetail extends ChatChannelSummary {
   @ApiProperty({
     type: [ChatMemberSummary],
-    description: 'The roster, including seats that have ended.',
+    description:
+      'The roster, including seats that have ended. To a reader whose own seat has ended, ' +
+      'the room as it stood when they left: nobody seated afterwards, and no leaving date ' +
+      'later than theirs.',
   })
   members!: ChatMemberSummary[];
 }

@@ -309,8 +309,11 @@ export class ChatController {
       'this reader’s role holds the field grant for a withdrawn body. A message held for ' +
       'quiet hours is visible to its author and to whoever is accountable for the channel, ' +
       'and to nobody else: the sender needs to know it is queued, and the recipient’s ' +
-      'evening is the point of the hold. Paged by keyset on the order the feed is indexed ' +
-      'in, so a message arriving mid-scroll cannot make a page skip or repeat one.',
+      'evening is the point of the hold. A seat that has ended reads what was delivered ' +
+      'up to the moment it ended and nothing after, and a seat given back does not read ' +
+      'what was said in between; the moderator and a safeguarding review at A read it ' +
+      'all. Paged by keyset on the order the feed is indexed in, so a message arriving ' +
+      'mid-scroll cannot make a page skip or repeat one.',
   })
   @ApiOkResponse({ type: ChatFeed })
   @ApiNotFoundResponse({ description: 'No such channel, or not this person’s to read.' })
@@ -450,10 +453,11 @@ export class ChatController {
     operationId: 'reportChatMessage',
     summary: 'Say that a message was wrong',
     description:
-      'Filed by somebody who was in the conversation, kept as a row that is never edited or ' +
-      'removed, and audited. One per person per message; a second answers with the first. ' +
-      'The reports are read by a safeguarding reviewer at A - not by the channel’s ' +
-      'moderator, who may be the person reported.',
+      'Filed by somebody who was in the conversation, on a message their seat read - a ' +
+      'seat that has ended reports what came before it ended - kept as a row that is ' +
+      'never edited or removed, and audited. One per person per message; a second ' +
+      'answers with the first. The reports are read by a safeguarding reviewer at A - ' +
+      'not by the channel’s moderator, who may be the person reported.',
   })
   @ApiOkResponse({ type: ChatReportResult })
   @ApiNotFoundResponse({ description: 'No such message, or not one this person can see.' })
