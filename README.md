@@ -65,7 +65,9 @@ sections every time, and running it twice changes nothing. It refuses to run
 when `NODE_ENV=production`.
 
 Sign in as `principal@greenwood.example` with `sandbox school password`, or as a
-parent on any `+9190000xxxxx` number, taking the code from the API log.
+parent on any `+9190000xxxxx` number, taking the code from the API log. The
+Grade 10 pupils at Anna Nagar have logins of their own on `+91900020xxxx`, the
+last four digits their admission number, for the student app.
 
 Migrations are plain SQL in `db/migrations`, applied in filename order, one
 transaction each. An applied migration is immutable — it is checksummed, and the
@@ -152,7 +154,15 @@ all*; `role_grant.scope` answers *whose attendance*:
 { "own_sections": true }   // a class teacher: the sections they are class teacher of
 { "class_ids": ["…"] }     // named classes, whoever teaches them
 { "own_children": true }   // a parent: the students they are a guardian of
+{ "own_record": true }     // a pupil: the one student whose login this is
 ```
+
+Guardianship and being the pupil are facts on rows the school keeps -
+`student_guardian` and `student.user_id` - so they reach that child whatever
+the role says. What the two keys do is stop the grant falling back to its
+branch. Which modules either may touch is still the matrix: a parent and a
+pupil read the LMS and write only `learning_progress`, the cell that records
+a lesson watched or a checkpoint sat, never `smart_lms`, which authors it.
 
 No scope means the whole branch, and no branch means the whole school — so the
 narrowing has to be written down. Unknown keys are refused by a constraint,

@@ -120,13 +120,20 @@ test('the permission matrix is applied, with the cells the handoff specifies', a
 });
 
 test('parents hold a read-only role, narrowed to their own children', async () => {
-  // Every parent cell is R: a parent reads, and the row scope is what makes it
-  // their own child rather than the campus.
+  // Every parent cell is R but one: a parent reads, and the row scope is what
+  // makes it their own child rather than the campus. The exception is
+  // recording their child's learning (S3-API-15), and it is a cell of its own
+  // so that it carries nothing else with it.
   const { rows } = await db.query(
-    `SELECT p.level FROM role_permission p JOIN role r ON r.id = p.role_id WHERE r.key = 'parent'`,
+    `SELECT p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
+      WHERE r.key = 'parent'`,
   );
   assert.ok(rows.length > 0, 'the parent role should grant the modules the parent screens need');
-  assert.ok(rows.every((r) => r.level === 'R'), 'no parent cell should be W or A');
+  assert.deepEqual(
+    rows.filter((r) => r.level !== 'R').map((r) => `${r.module} ${r.level}`),
+    ['learning_progress W'],
+    'no parent cell but recording progress should be W or A',
+  );
 
   // The narrowing has to be written down: a grant with no scope reaches the
   // whole branch, which for a parent means every child at the campus.
@@ -135,6 +142,27 @@ test('parents hold a read-only role, narrowed to their own children', async () =
       WHERE r.key = 'parent' AND g.scope IS NULL`,
   );
   assert.equal(unscoped, 0, 'every parent grant must be scoped to own_children');
+});
+
+test('some pupils have a login of their own, each reaching only their own record', async () => {
+  // The student app has somebody to sign in as, and every one of them is the
+  // pupil preset narrowed to own_record - unscoped, a pupil's grant would
+  // reach every child on the campus.
+  const { rows } = await db.query(
+    `SELECT g.scope FROM role_grant g JOIN role r ON r.id = g.role_id
+       JOIN student s ON s.user_id = g.user_id
+      WHERE r.key = 'pupil'`,
+  );
+  assert.ok(rows.length > 0, 'expected some pupils with a login');
+  assert.ok(rows.every((r) => r.scope?.own_record === true), 'every pupil grant is own_record');
+  assert.equal(
+    await count(
+      `SELECT count(*) c FROM role_grant g JOIN role r ON r.id = g.role_id
+        WHERE r.key = 'pupil' AND NOT EXISTS (SELECT 1 FROM student s WHERE s.user_id = g.user_id)`,
+    ),
+    0,
+    'and every pupil grant belongs to a login that is a child’s own',
+  );
 });
 
 test('there are children with gated notes, so the masking is visible in the seed', async () => {

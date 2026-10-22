@@ -44,7 +44,8 @@ export const isSupportSession = (): boolean => currentContext()?.impersonatedBy 
  * a whole campus, a named section - so admitting a child and then finding
  * them on the roster are one rule rather than two that can drift.
  * Guardianship is not one of them: being somebody's parent reaches that
- * child, not the room they sit in.
+ * child, not the room they sit in. Nor is being the pupil: a child reaches
+ * their own record, not a place to put somebody else.
  *
  * `branchId` is the campus the place belongs to: the section's own when
  * there is a section, which is the one a branch grant is asked about.
@@ -81,17 +82,27 @@ export interface StudentScope {
   readonly sectionIds: readonly string[];
   /** Their own children, which no role grants and no role can take away. */
   readonly guardianOf: boolean;
+  /**
+   * Their own record: the student whose login this is (student.user_id).
+   *
+   * A pupil's reach, and the same kind of fact as guardianship - being the
+   * child is recorded on the student row, not granted by a role - so it is
+   * read from there whatever the grant says. The grant's `own_record` is what
+   * stops a pupil's grant falling back to its branch (S3-API-15).
+   */
+  readonly ownRecord: boolean;
 }
 
 /**
  * Whose staff records somebody reaches: whole campuses, or the school.
  *
- * The student rule has four answers - the school, a campus, a section, one's
- * own child - and only the first two mean anything for a member of staff. A
- * teacher is employed by a campus, not enrolled in a section: `own_sections`
- * and `class_ids` say which children a grant covers, and nobody on the
- * register is in a section to be covered by them. So a grant that narrows to
- * sections or classes, or to one's own children, reaches no staff at all,
+ * The student rule has five answers - the school, a campus, a section, one's
+ * own child, one's own record as a pupil - and only the first two mean
+ * anything for a member of staff. A teacher is employed by a campus, not
+ * enrolled in a section: `own_sections` and `class_ids` say which children a
+ * grant covers, and nobody on the register is in a section to be covered by
+ * them. So a grant that narrows to sections or classes, or to one's own
+ * children or one's own record, reaches no staff at all,
  * rather than falling back to its campus - falling back would let a class
  * teacher's grant, written to narrow, read the payroll of everybody they work
  * beside. Only a grant that names no scope reaches staff: across the school
@@ -252,13 +263,18 @@ export class ScopeService {
      * nothing widens it.
      */
     if (isSupportSession()) {
-      return { everyone: true, branchIds: [], sectionIds: [], guardianOf: false };
+      return { everyone: true, branchIds: [], sectionIds: [], guardianOf: false, ownRecord: false };
     }
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows: grants } = await client.query<{
         branch_id: string | null;
-        scope: { own_sections?: boolean; class_ids?: string[]; own_children?: boolean } | null;
+        scope: {
+          own_sections?: boolean;
+          class_ids?: string[];
+          own_children?: boolean;
+          own_record?: boolean;
+        } | null;
       }>(
         `SELECT branch_id, scope FROM role_grant
           WHERE user_id = $1
@@ -282,9 +298,10 @@ export class ScopeService {
           continue;
         }
         // A grant that names a scope contributes only what the scope names.
-        // own_children adds nothing here: guardianship is looked up below and
-        // holds whether or not a role says so. What it does is stop the grant
-        // falling back to its branch, which is the whole point of writing it.
+        // own_children and own_record add nothing here: guardianship and being
+        // the child are looked up below and hold whether or not a role says
+        // so. What they do is stop the grant falling back to its branch, which
+        // is the whole point of writing them.
         if (scope.own_sections) ownSections = true;
         for (const id of scope.class_ids ?? []) classIds.add(id);
       }
@@ -300,8 +317,9 @@ export class ScopeService {
         for (const row of rows) sectionIds.add(row.id);
       }
 
-      const { rows: guardian } = await client.query<{ present: boolean }>(
-        'SELECT EXISTS (SELECT 1 FROM student_guardian WHERE user_id = $1) AS present',
+      const { rows: own } = await client.query<{ guardian: boolean; pupil: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM student_guardian WHERE user_id = $1) AS guardian,
+                EXISTS (SELECT 1 FROM student WHERE user_id = $1) AS pupil`,
         [userId],
       );
 
@@ -309,7 +327,8 @@ export class ScopeService {
         everyone,
         branchIds: [...branchIds],
         sectionIds: [...sectionIds],
-        guardianOf: guardian[0]?.present ?? false,
+        guardianOf: own[0]?.guardian ?? false,
+        ownRecord: own[0]?.pupil ?? false,
       };
     });
   }
@@ -381,6 +400,9 @@ export class ScopeService {
                   SELECT 1 FROM student_guardian sg
                    WHERE sg.student_id = s.id AND sg.user_id = $1
                 )
+                -- their own record: this login is the child's own (0044).
+                -- Not a classmate's, not a sibling's - one row, by its user_id
+                OR s.user_id = $1
               )
          ) AS reachable`,
         [userId, id],
@@ -536,6 +558,10 @@ export class ScopeService {
       clauses.push(
         `EXISTS (SELECT 1 FROM student_guardian sg WHERE sg.student_id = ${alias}.id AND sg.user_id = $${params.length})`,
       );
+    }
+    if (scope.ownRecord) {
+      params.push(userId);
+      clauses.push(`${alias}.user_id = $${params.length}`);
     }
 
     // Nobody in scope. FALSE rather than an empty WHERE, which would be TRUE

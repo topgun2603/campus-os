@@ -69,10 +69,17 @@ function declarations() {
   );
 }
 
-test('the matrix has the ten modules the handoff names', () => {
+test('the matrix has the ten modules the handoff names, and the one it does not', () => {
   // So that the two tests below cannot pass by reading an empty set.
-  assert.equal(known.size, 10);
+  //
+  // Eleven, not ten: learning_progress is split out of smart_lms (S3-API-15)
+  // so that recording a learner's progress is a cell a parent and a pupil can
+  // hold without holding the library. Recorded as a deviation from the
+  // handoff in docs/design/README.md. Another module is a decision of the
+  // same weight, and should have to change this number to land.
+  assert.equal(known.size, 11);
   assert.ok(known.has('roles_audit'));
+  assert.ok(known.has('learning_progress'));
 });
 
 test('every module a route requires is one of them', () => {

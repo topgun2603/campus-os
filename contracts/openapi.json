@@ -5706,6 +5706,74 @@
         ],
         "type": "object"
       },
+      "LessonProgress": {
+        "properties": {
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 842,
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "lockedUntilPreviousComplete": {
+            "type": "boolean"
+          },
+          "open": {
+            "description": "Whether the player should let this child open it now. A lesson that is not \"locked until the previous is complete\" is always open; one that is opens once the lesson before it in the playlist has a completed row for this child. The first lesson has nothing before it and is always open. Computed from the stored rows, so a phone shows the lock truthfully instead of guessing from its own tallies. It is a statement, not an enforcement: progress for a locked lesson is still recorded, because a packet queued offline describes something the child already did.",
+            "example": true,
+            "type": "boolean"
+          },
+          "position": {
+            "description": "One-based, and the order the player walks.",
+            "example": 1,
+            "type": "number"
+          },
+          "progress": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProgressRecord"
+              }
+            ],
+            "description": "The stored row for this child and this lesson, as POST /v1/learning/progress returns it, or null when nothing has been recorded. Keyed on the child and the lesson rather than the course, so a lesson watched in another course shows here too.",
+            "nullable": true,
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contentItemId",
+          "position",
+          "title",
+          "kind",
+          "isRequired",
+          "lockedUntilPreviousComplete",
+          "open",
+          "progress"
+        ],
+        "type": "object"
+      },
       "LessonTranscript": {
         "properties": {
           "contentItemId": {
@@ -6462,6 +6530,46 @@
           "admissionNo",
           "relationship",
           "isPrimary",
+          "className",
+          "sectionName",
+          "branchName"
+        ],
+        "type": "object"
+      },
+      "MyStudentRecord": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-2026-0142",
+            "type": "string"
+          },
+          "branchName": {
+            "example": "Anna Nagar Campus",
+            "type": "string"
+          },
+          "className": {
+            "example": "Grade 8",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "id": {
+            "description": "The student id to send as studentId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionName": {
+            "example": "A",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "admissionNo",
           "className",
           "sectionName",
           "branchName"
@@ -9386,6 +9494,31 @@
           "committed",
           "created",
           "problems"
+        ],
+        "type": "object"
+      },
+      "StudentLessonProgress": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lessons": {
+            "description": "Every lesson in the playlist, in position order, whether or not it was started.",
+            "items": {
+              "$ref": "#/components/schemas/LessonProgress"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courseId",
+          "studentId",
+          "lessons"
         ],
         "type": "object"
       },
@@ -15994,6 +16127,57 @@
         ]
       }
     },
+    "/v1/learning/courses/{id}/progress/{studentId}": {
+      "get": {
+        "description": "Every lesson in the playlist in order, each with the stored progress row for this child - or null where nothing has been recorded - and whether the lesson is open: one marked \"locked until the previous is complete\" opens once the lesson before it has a completed row. Rows are keyed on the child and the lesson, not the course, so a lesson finished in another course counts here too.",
+        "operationId": "getStudentCourseProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentLessonProgress"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted for this student."
+          },
+          "404": {
+            "description": "No such course at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "How far one child got, lesson by lesson",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/learning/courses/{id}/publish": {
       "post": {
         "description": "An empty course is refused: a class would open onto an empty playlist. An archived one is refused too - last year’s completions are explained by the date it went live, so it is copied into a new course rather than republished.",
@@ -16097,7 +16281,7 @@
             "description": "The same child and lesson appear twice in one batch."
           },
           "403": {
-            "description": "No write access to the LMS."
+            "description": "No permission to record learning progress."
           }
         },
         "security": [
@@ -16950,6 +17134,37 @@
           }
         ],
         "summary": "Everything the console needs before it can draw anything",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/student": {
+      "get": {
+        "description": "For the student app: which student this login is, so the phone can name the pupil in a progress packet and open their own course progress. A pupil’s login is linked to one student record; anybody else - a parent, a teacher - gets 404. Current pupils only, as for /v1/me/children.",
+        "operationId": "getMyStudentRecord",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyStudentRecord"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "This login is not a pupil’s own."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The student record that is the caller’s own",
         "tags": [
           "me"
         ]

@@ -288,6 +288,12 @@ async function buildSchool(slug, name, domain) {
   await cell(roles.principal, 'A');
   await cell(roles.class_teacher, 'W');
   await cell(roles.parent, 'R');
+  // Recording progress is its own cell since S3-API-15, and the matrix gives
+  // W on it to every role above: the people who teach, and a parent for
+  // their own child.
+  await cell(roles.principal, 'W', 'learning_progress');
+  await cell(roles.class_teacher, 'W', 'learning_progress');
+  await cell(roles.parent, 'W', 'learning_progress');
   // A role that holds a module and not this one. The matrix's N is the absence
   // of a row, which is the thing a permission check has to refuse.
   await cell(roles.office, 'R', 'student_records');
@@ -1530,13 +1536,20 @@ test('a packet for a child out of reach is dropped, the rest land, and the attem
 
 test('a parent may sync their own child and not another family’s', async () => {
   const id = await seedContent(school, { duration_seconds: 600 });
-  // A parent holds R on smart_lms in the shipped presets, which is why this is
-  // a 403 and not a success. It is the premise problem called out in the
-  // report: nothing in the presets lets a family's own device write progress.
-  const { status } = await post('parent', '/v1/learning/progress', {
-    packets: [packet(school.students.asha, id)],
+  // W on learning_progress, not on smart_lms (S3-API-15): the parent still
+  // reads the library and cannot write it, and records their own child's
+  // watching. Whose child is the grant's own_children, not the role.
+  const { status, body } = await post('parent', '/v1/learning/progress', {
+    packets: [packet(school.students.asha, id), packet(school.students.vikram, id)],
   });
-  assert.equal(status, 403, 'a parent reads the LMS and cannot write to it');
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.deepEqual(
+    body.records.map((r) => r.studentId),
+    [school.students.asha],
+    'their own child lands',
+  );
+  assert.equal(body.skipped, 1, 'another family’s child is dropped');
+  assert.equal(await progressRow(school.tenantId, school.students.vikram, id), undefined);
 });
 
 test('a checkpoint is marked, the best attempt stands, and every attempt is counted', async () => {

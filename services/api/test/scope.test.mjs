@@ -329,7 +329,13 @@ test('the filter narrows a list the same way the check narrows a row', async () 
 test('a scope reaching nobody filters to nothing, not to everything', async () => {
   // An empty set of clauses joined with OR is an empty WHERE, which is TRUE.
   // That mistake hands over the school.
-  const empty = { everyone: false, branchIds: [], sectionIds: [], guardianOf: false };
+  const empty = {
+    everyone: false,
+    branchIds: [],
+    sectionIds: [],
+    guardianOf: false,
+    ownRecord: false,
+  };
   assert.equal(scope.studentFilter(empty, randomUUID()).sql, 'FALSE');
 });
 

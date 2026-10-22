@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
-import type { MeContext, MyChild } from './me.dto';
+import type { MeContext, MyChild, MyStudentRecord } from './me.dto';
 
 /**
  * Everything the console needs before it can draw anything.
@@ -123,5 +123,38 @@ export class MeService {
       );
       return rows;
     });
+  }
+
+  /**
+   * The student whose own login this is, for the student app.
+   *
+   * student.user_id (0044) is the link, and it is unique, so there is one or
+   * none. None is a 404 rather than an empty body: a parent or a teacher
+   * opening the student app is somebody this endpoint has nothing to say
+   * about, and the app shows that rather than a learner with no name. A
+   * withdrawn or graduated pupil is not offered, as /children does not offer
+   * one.
+   */
+  async student(tenantId: string, userId: string): Promise<MyStudentRecord> {
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<MyStudentRecord>(
+        `SELECT s.id,
+                s.full_name    AS "fullName",
+                s.admission_no AS "admissionNo",
+                c.name         AS "className",
+                sec.name       AS "sectionName",
+                b.name         AS "branchName"
+           FROM student s
+           JOIN branch b  ON b.id = s.branch_id AND b.tenant_id = s.tenant_id
+           LEFT JOIN section sec ON sec.id = s.section_id AND sec.tenant_id = s.tenant_id
+           LEFT JOIN class c     ON c.id = sec.class_id AND c.tenant_id = sec.tenant_id
+          WHERE s.user_id = $1
+            AND s.status IN ('enrolled', 'suspended')`,
+        [userId],
+      );
+      return rows[0] ?? null;
+    });
+    if (!found) throw new NotFoundException('This login is not a pupil’s own.');
+    return found;
   }
 }

@@ -29,6 +29,7 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { CoursesService } from './courses.service';
 import { ChatService } from '../chat/chat.service';
 import { ChatChannelDetail } from '../chat/chat.dto';
+import { ProgressService } from './progress.service';
 import {
   CourseDetail,
   CourseEnrolmentResult,
@@ -39,6 +40,7 @@ import {
   EnrolInCourse,
   OpenCourseDiscussion,
   ReplacePlaylist,
+  StudentLessonProgress,
 } from './learning.dto';
 
 /** The playlist a class works through, and who is on it. */
@@ -48,6 +50,7 @@ export class CoursesController {
   constructor(
     private readonly courses: CoursesService,
     private readonly chat: ChatService,
+    private readonly lessons: ProgressService,
   ) {}
 
   @Get()
@@ -246,6 +249,42 @@ export class CoursesController {
   ): Promise<CourseProgressReport> {
     const { tenantId, userId } = this.caller(request);
     return this.courses.progress(tenantId, userId, id);
+  }
+
+  @Get(':id/progress/:studentId')
+  /*
+   * R on learning_progress, the module that records it (S3-API-15), and the
+   * child declared as the row: the guard asks whether the caller reaches this
+   * student before anything is read - a parent their own child, a pupil their
+   * own record, a class teacher their sections. A classmate, another family's
+   * child and an id at another school are all refused in the same words.
+   */
+  @RequirePermission({
+    module: 'learning_progress',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getStudentCourseProgress',
+    summary: 'How far one child got, lesson by lesson',
+    description:
+      'Every lesson in the playlist in order, each with the stored progress row for this ' +
+      'child - or null where nothing has been recorded - and whether the lesson is open: one ' +
+      'marked "locked until the previous is complete" opens once the lesson before it has a ' +
+      'completed row. Rows are keyed on the child and the lesson, not the course, so a lesson ' +
+      'finished in another course counts here too.',
+  })
+  @ApiOkResponse({ type: StudentLessonProgress })
+  @ApiForbiddenResponse({ description: 'Not permitted for this student.' })
+  @ApiNotFoundResponse({ description: 'No such course at this school.' })
+  studentProgress(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() request: Request,
+  ): Promise<StudentLessonProgress> {
+    const { tenantId } = this.caller(request);
+    return this.lessons.lessons(tenantId, id, studentId);
   }
 
   /** The two things every handler here needs, refused together rather than twice. */

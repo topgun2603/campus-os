@@ -1043,3 +1043,43 @@ export class CourseProgressReport {
   })
   students!: StudentCourseProgress[];
 }
+
+/** One lesson of a playlist, and how far one child got through it. */
+export class LessonProgress extends PlaylistEntry {
+  @ApiProperty({
+    example: true,
+    description:
+      'Whether the player should let this child open it now. A lesson that is not ' +
+      '"locked until the previous is complete" is always open; one that is opens once the ' +
+      'lesson before it in the playlist has a completed row for this child. The first ' +
+      'lesson has nothing before it and is always open. Computed from the stored rows, so ' +
+      'a phone shows the lock truthfully instead of guessing from its own tallies. It is ' +
+      'a statement, not an enforcement: progress for a locked lesson is still recorded, ' +
+      'because a packet queued offline describes something the child already did.',
+  })
+  open!: boolean;
+
+  @ApiProperty({
+    type: ProgressRecord,
+    nullable: true,
+    description:
+      'The stored row for this child and this lesson, as POST /v1/learning/progress returns ' +
+      'it, or null when nothing has been recorded. Keyed on the child and the lesson rather ' +
+      'than the course, so a lesson watched in another course shows here too.',
+  })
+  progress!: ProgressRecord | null;
+}
+
+export class StudentLessonProgress {
+  @ApiProperty({ format: 'uuid' })
+  courseId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({
+    type: [LessonProgress],
+    description: 'Every lesson in the playlist, in position order, whether or not it was started.',
+  })
+  lessons!: LessonProgress[];
+}

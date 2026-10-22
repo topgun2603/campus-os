@@ -321,6 +321,7 @@ async function seed(client: PoolClient): Promise<void> {
   let admission = 0;
   let students = 0;
   let guardians = 0;
+  let pupils = 0;
 
   for (const section of sections) {
     for (let i = 0; i < 12; i += 1) {
@@ -377,6 +378,35 @@ async function seed(client: PoolClient): Promise<void> {
         [tenantId, studentId, parentId],
       );
       guardians += link.rowCount ?? 0;
+
+      /*
+       * Pupils with a login of their own: the Grade 10 sections on the main
+       * campus, old enough for a phone. Everybody else's learning is their
+       * parent's to record, as most schools will have it.
+       *
+       * The link is student.user_id (0044), and the grant is the pupil
+       * preset narrowed to {"own_record": true} - without the scope it would
+       * fall back to the campus, and a pupil would reach every child on it.
+       * Real schools get these the way parents get theirs (S3-API-13), which
+       * for pupils is still to be built.
+       */
+      if (section.branch === 'MAIN' && section.label.startsWith('Grade 10 ')) {
+        const pupilId = await upsertUser(client, tenantId, {
+          name: `${first} ${surname}`,
+          phone: `+9190002${String(admission).padStart(5, '0')}`,
+        });
+        await client.query(
+          'UPDATE student SET user_id = $1 WHERE id = $2 AND user_id IS DISTINCT FROM $1',
+          [pupilId, studentId],
+        );
+        await client.query(
+          `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+           VALUES ($1, $2, $3, $4, '{"own_record": true}'::jsonb)
+           ON CONFLICT DO NOTHING`,
+          [tenantId, pupilId, roleIds['pupil'], branches[section.branch]],
+        );
+        pupils += 1;
+      }
     }
   }
 
@@ -387,9 +417,11 @@ async function seed(client: PoolClient): Promise<void> {
       `    lists      ${lists} installed\n` +
       `    sections   ${sections.length}\n` +
       `    students   ${students}\n` +
-      `    guardians  ${guardians}\n\n` +
+      `    guardians  ${guardians}\n` +
+      `    pupils     ${pupils} with a login of their own\n\n` +
       `  Sign in as staff:   principal@greenwood.example / ${PASSWORD}\n` +
-      `  Sign in as a parent: any +9190000xxxxx number, code from the API log\n\n`,
+      `  Sign in as a parent: any +9190000xxxxx number, code from the API log\n` +
+      `  Sign in as a pupil:  a Grade 10 child at Anna Nagar, +91900020xxxx, likewise\n\n`,
   );
 }
 

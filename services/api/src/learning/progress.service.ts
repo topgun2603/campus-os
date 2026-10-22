@@ -3,9 +3,11 @@ import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { translateLearning } from './library.service';
 import type {
+  LessonProgress,
   MarkCheckpoint,
   ProgressRecord,
   ProgressSyncResult,
+  StudentLessonProgress,
   SyncProgress,
 } from './learning.dto';
 
@@ -337,6 +339,81 @@ export class ProgressService {
       });
 
     return this.record(row);
+  }
+
+  /**
+   * One child's stored row for every lesson in a course, in playlist order.
+   *
+   * Reach is the guard's: the route declares the student, so by the time this
+   * runs the caller reaches them - a class teacher's own section, a parent's
+   * own child, a pupil's own record. Nothing here widens or narrows that.
+   *
+   * Every lesson comes back, started or not, because the screen this serves is
+   * the playlist: a lesson with no row is a lesson to start, not one to hide.
+   * `open` is worked out from the same rows, so "locked until the previous is
+   * complete" is a fact the phone is told rather than one it guesses from the
+   * tallies it happens to have kept.
+   */
+  async lessons(
+    tenantId: string,
+    courseId: string,
+    studentId: string,
+  ): Promise<StudentLessonProgress> {
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      // Row level security answers the same for another school's course as
+      // for one that does not exist, and so does this.
+      const course = await client.query('SELECT 1 FROM course WHERE id = $1', [courseId]);
+      if (!course.rowCount) throw new NotFoundException('No such course.');
+
+      const { rows: found } = await client.query<
+        Partial<ProgressRow> & {
+          id: string;
+          item_id: string;
+          position: number;
+          title: string;
+          kind: LessonProgress['kind'];
+          duration_seconds: number | null;
+          is_required: boolean;
+          locked_until_previous_complete: boolean;
+          has_row: boolean;
+        }
+      >(
+        `SELECT ci.id, ci.content_item_id AS item_id, ci.position, c.title, c.kind,
+                c.duration_seconds, ci.is_required, ci.locked_until_previous_complete,
+                cp.student_id IS NOT NULL AS has_row,
+                cp.student_id, cp.content_item_id, cp.furthest_position_ms, cp.watched_ms,
+                cp.first_opened_at, cp.completed_at, cp.score_percent, cp.attempts
+           FROM course_item ci
+           JOIN content_item c ON c.id = ci.content_item_id
+           LEFT JOIN content_progress cp
+             ON cp.content_item_id = ci.content_item_id AND cp.student_id = $2
+          WHERE ci.course_id = $1
+          ORDER BY ci.position`,
+        [courseId, studentId],
+      );
+      return found;
+    });
+
+    let previousComplete = true;
+    const lessons = rows.map((row): LessonProgress => {
+      const progress = row.has_row ? this.record(row as ProgressRow) : null;
+      const open = !row.locked_until_previous_complete || previousComplete;
+      previousComplete = progress?.completedAt != null;
+      return {
+        id: row.id,
+        contentItemId: row.item_id,
+        position: row.position,
+        title: row.title,
+        kind: row.kind,
+        durationSeconds: row.duration_seconds,
+        isRequired: row.is_required,
+        lockedUntilPreviousComplete: row.locked_until_previous_complete,
+        open,
+        progress,
+      };
+    });
+
+    return { courseId, studentId, lessons };
   }
 
   private record(row: ProgressRow): ProgressRecord {

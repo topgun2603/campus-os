@@ -1,10 +1,16 @@
 import { Controller, Get, Req, UnauthorizedException } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { MeService } from './me.service';
-import { MeContext, MyChild } from './me.dto';
+import { MeContext, MyChild, MyStudentRecord } from './me.dto';
 
 @ApiTags('me')
 @Controller({ path: 'me', version: '1' })
@@ -57,5 +63,28 @@ export class MeController {
     const tenant = currentContext();
     if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
     return this.me.children(tenant.tenantId, claims.sub);
+  }
+
+  // No @RequirePermission, for the reason /children has none: being the child
+  // is the authority, recorded on the student row (student.user_id), and this
+  // says no more about them than the student app's header draws.
+  @Get('student')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getMyStudentRecord',
+    summary: 'The student record that is the caller’s own',
+    description:
+      'For the student app: which student this login is, so the phone can name the pupil ' +
+      'in a progress packet and open their own course progress. A pupil’s login is linked to ' +
+      'one student record; anybody else - a parent, a teacher - gets 404. Current pupils ' +
+      'only, as for /v1/me/children.',
+  })
+  @ApiOkResponse({ type: MyStudentRecord })
+  @ApiNotFoundResponse({ description: 'This login is not a pupil’s own.' })
+  student(@Req() request: Request): Promise<MyStudentRecord> {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const tenant = currentContext();
+    if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
+    return this.me.student(tenant.tenantId, claims.sub);
   }
 }

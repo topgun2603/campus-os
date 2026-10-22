@@ -94,6 +94,34 @@ export class MeContext {
 }
 
 /**
+ * The student record that is the caller's own, for the student app.
+ *
+ * What a pupil's phone needs before it can name them in a progress packet or
+ * open their own course progress: the id, and what the header draws. Like the
+ * child switcher, only that - the record itself is still /v1/students/{id},
+ * behind the permission check.
+ */
+export class MyStudentRecord {
+  @ApiProperty({ format: 'uuid', description: 'The student id to send as studentId.' })
+  id!: string;
+
+  @ApiProperty({ example: 'Asha Menon' })
+  fullName!: string;
+
+  @ApiProperty({ example: 'ADM-2026-0142' })
+  admissionNo!: string;
+
+  @ApiProperty({ example: 'Grade 8', nullable: true, type: String })
+  className!: string | null;
+
+  @ApiProperty({ example: 'A', nullable: true, type: String })
+  sectionName!: string | null;
+
+  @ApiProperty({ example: 'Anna Nagar Campus' })
+  branchName!: string;
+}
+
+/**
  * One child a guardian may switch to in the parent app.
  *
  * Only what the switcher draws: a name, where they sit, and which campus. The
