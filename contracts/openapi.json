@@ -13507,6 +13507,7 @@
     },
     "/v1/exams/papers/{paperId}/items/{itemId}": {
       "delete": {
+        "description": "A locked question cannot be removed: unlock it first. Audited with the question removed.",
         "operationId": "removeExamPaperItem",
         "parameters": [
           {
@@ -13537,8 +13538,11 @@
             },
             "description": ""
           },
+          "404": {
+            "description": "No such question on this paper."
+          },
           "409": {
-            "description": "The paper is not a draft. A signed-off paper is sealed."
+            "description": "The question is locked, or the paper is not a draft. A signed-off paper is sealed."
           }
         },
         "security": [
@@ -13552,7 +13556,7 @@
         ]
       },
       "patch": {
-        "description": "The state wanted, not a toggle: a replay leaves it as it is. A locked question cannot be swapped. Audited with the state before and after.",
+        "description": "The state wanted, not a toggle: a replay leaves it as it is. A locked question cannot be swapped or removed. Audited with the state before and after.",
         "operationId": "lockExamPaperItem",
         "parameters": [
           {

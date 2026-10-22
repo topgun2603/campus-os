@@ -287,10 +287,24 @@ export class ExamsService {
     );
   }
 
+  /**
+   * Take one question off a draft paper.
+   *
+   * A locked question is refused, as a swap of it is: the lock is the
+   * teacher's "keep this one", and the console hiding the remove button is
+   * not what keeps it. The row is taken FOR UPDATE first, so a lock landing
+   * between the check and the delete waits for this, or this for it. A
+   * refusal throws before anything is written, so the transaction rolls back
+   * with nothing to audit - the same as every other refusal here.
+   */
   async removeItem(userId: string, paperId: string, itemId: string): Promise<PaperDetail> {
     return translated(() =>
       this.db.mutate(async (client, audit) => {
         const paper = await this.authoring(client, userId, paperId);
+        const item = await this.itemOnPaper(client, paper.id, itemId);
+        if (item.locked) {
+          throw new ConflictException(`Q${item.ordinal} is locked. Unlock it to remove it.`);
+        }
         const { rows } = await client.query(
           'DELETE FROM exam_paper_item WHERE id = $1 AND paper_id = $2 RETURNING id, ordinal, marks, bank_item_id, prompt',
           [itemId, paper.id],

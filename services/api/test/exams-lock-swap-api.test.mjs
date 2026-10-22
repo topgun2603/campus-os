@@ -103,10 +103,12 @@ const call = async (method, path, who, payload) => {
 const get = (p, w) => call('GET', p, w);
 const post = (p, w, b) => call('POST', p, w, b ?? {});
 const patch = (p, w, b) => call('PATCH', p, w, b);
+const del = (p, w) => call('DELETE', p, w);
 
 const lock = (paper, item, who, locked) => patch(`exams/papers/${paper}/items/${item}`, who, { locked });
 const swap = (paper, item, who, bankItemId) =>
   post(`exams/papers/${paper}/items/${item}/swap`, who, { bankItemId });
+const remove = (paper, item, who) => del(`exams/papers/${paper}/items/${item}`, who);
 
 async function buildSchool() {
   const q = (sql, params) => owner.query(sql, params).then((r) => r.rows[0]);
@@ -389,11 +391,79 @@ test('a locked question cannot be swapped, and the refusal changes nothing', asy
   assert.equal((await auditRows('exam_paper_item.swapped')).length, 0);
 });
 
+// ---------------------------------------------------------------- remove
+// S3-API-22: the remove route used to delete a locked question, so only the
+// console hiding the button kept a lock. The lock is the row's, not the tab's.
+
+test('a locked question cannot be removed either, and the refusal changes nothing', async () => {
+  const before = await itemRow(id.q1);
+  const refused = await remove(id.paper, id.q1, 'maths');
+  assert.equal(refused.status, 409, refused.text);
+  assert.match(refused.body.message, /Q1 is locked/);
+  // The same body as the swap's refusal, but naming what was refused.
+  assert.match(refused.body.message, /Unlock it to remove it/);
+  assert.deepEqual(await itemRow(id.q1), before, 'the row is still there, as it was');
+  const read = await get(`exams/papers/${id.paper}`, 'maths');
+  assert.deepEqual(
+    read.body.items.map((i) => i.id),
+    [id.q1, id.q2, id.q3],
+  );
+  // A refusal writes nothing, so there is nothing to audit.
+  assert.equal((await auditRows('exam_paper_item.removed')).length, 0);
+});
+
+test('an unlocked question still comes off, audited with what was removed', async () => {
+  const added = await post(`exams/papers/${id.paper}/items`, 'maths', {
+    prompt: 'Typed: a question to take off again.',
+    answerKey: 'x',
+    marks: 2,
+  });
+  assert.equal(added.status, 201, added.text);
+  const q4 = added.body.items.at(-1);
+  assert.equal(q4.ordinal, 4);
+  assert.equal(q4.locked, false);
+
+  const removed = await remove(id.paper, q4.id, 'maths');
+  assert.equal(removed.status, 200, removed.text);
+  assert.deepEqual(
+    removed.body.items.map((i) => i.id),
+    [id.q1, id.q2, id.q3],
+  );
+  assert.equal(await itemRow(q4.id), undefined);
+
+  const [event] = await auditRows('exam_paper_item.removed');
+  assert.equal(event.entity_id, id.paper);
+  assert.equal(event.actor_label, 'maths person');
+  assert.equal(event.before.id, q4.id);
+  assert.equal(event.before.ordinal, 4);
+  assert.match(event.summary, /Q4 removed/);
+});
+
+test('a question that was locked and then unlocked comes off too', async () => {
+  // Lock and unlock a throwaway question, then remove it: the check is the
+  // lock as it stands, not whether it was ever locked.
+  const added = await post(`exams/papers/${id.paper}/items`, 'maths', {
+    prompt: 'Typed: locked, then let go.',
+    answerKey: 'y',
+    marks: 2,
+  });
+  assert.equal(added.status, 201, added.text);
+  const q = added.body.items.at(-1);
+  assert.equal((await lock(id.paper, q.id, 'maths', true)).status, 200);
+  assert.equal((await remove(id.paper, q.id, 'maths')).status, 409);
+  assert.equal((await lock(id.paper, q.id, 'maths', false)).status, 200);
+  const removed = await remove(id.paper, q.id, 'maths');
+  assert.equal(removed.status, 200, removed.text);
+  assert.equal(removed.body.items.length, 3);
+  assert.equal((await auditRows('exam_paper_item.removed')).length, 2);
+});
+
 test('unlocking is the same route, audited the other way', async () => {
   const open = await lock(id.paper, id.q1, 'maths', false);
   assert.equal(open.status, 200, open.text);
   assert.equal(open.body.items[0].locked, false);
-  const [event] = await auditRows('exam_paper_item.unlocked');
+  const events = await auditRows('exam_paper_item.unlocked');
+  const event = events.find((e) => e.before.itemId === id.q1);
   assert.deepEqual(event.before, { itemId: id.q1, ordinal: 1, locked: true });
   assert.deepEqual(event.after, { itemId: id.q1, ordinal: 1, locked: false });
 });
@@ -490,6 +560,7 @@ test('a retired or other-subject bank item is refused as 422, one already on the
 test('a question that is not on this paper is 404, and a malformed body is 400', async () => {
   assert.equal((await lock(id.paper, randomUUID(), 'maths', true)).status, 404);
   assert.equal((await swap(id.paper, randomUUID(), 'maths', id.b1)).status, 404);
+  assert.equal((await remove(id.paper, randomUUID(), 'maths')).status, 404);
   assert.equal((await patch(`exams/papers/${id.paper}/items/${id.q1}`, 'maths', { locked: 'yes' })).status, 400);
   assert.equal((await patch(`exams/papers/${id.paper}/items/${id.q1}`, 'maths', {})).status, 400);
   assert.equal((await swap(id.paper, id.q1, 'maths', 'not-a-uuid')).status, 400);
@@ -508,6 +579,7 @@ test('only who sets the paper locks or swaps it: another subject’s teacher and
   for (const who of ['science', 'viewer']) {
     assert.equal((await lock(id.paper, id.q1, who, true)).status, 403, who);
     assert.equal((await swap(id.paper, id.q1, who, id.b1)).status, 403, who);
+    assert.equal((await remove(id.paper, id.q1, who)).status, 403, who);
   }
   assert.deepEqual(await itemRow(id.q1), before);
 });
@@ -520,6 +592,7 @@ test('another school’s paper or bank item is the same 403 as no such row', asy
   assert.equal(noPaper.status, 403);
   assert.deepEqual(theirLock.body, noPaper.body);
   assert.equal((await swap(id.rivalPaper, id.rivalItem, 'principal', id.b1)).status, 403);
+  assert.equal((await remove(id.rivalPaper, id.rivalItem, 'principal')).status, 403);
 
   // Their bank item, onto our paper.
   const theirBank = await swap(id.paper, id.q1, 'maths', id.rivalBank);
@@ -563,9 +636,12 @@ test('once the paper leaves draft, nothing is locked or swapped', async () => {
   assert.match(lockInReview.body.message, /in_review/);
   const swapInReview = await swap(id.paper, id.q1, 'maths', id.b1);
   assert.equal(swapInReview.status, 409);
+  const removeInReview = await remove(id.paper, id.q2, 'maths');
+  assert.equal(removeInReview.status, 409);
+  assert.match(removeInReview.body.message, /in_review/);
 });
 
-test('every lock and swap wrote its audit event', async () => {
+test('every lock, swap and removal wrote its audit event', async () => {
   const { rows } = await owner.query(
     `SELECT action, count(*)::int AS n FROM audit_event
       WHERE tenant_id = $1 AND action LIKE 'exam_paper_item.%' AND action <> 'exam_paper_item.added'
@@ -573,8 +649,9 @@ test('every lock and swap wrote its audit event', async () => {
     [id.tenant],
   );
   assert.deepEqual(rows, [
-    { action: 'exam_paper_item.locked', n: 2 },
+    { action: 'exam_paper_item.locked', n: 3 },
+    { action: 'exam_paper_item.removed', n: 2 },
     { action: 'exam_paper_item.swapped', n: 4 },
-    { action: 'exam_paper_item.unlocked', n: 1 },
+    { action: 'exam_paper_item.unlocked', n: 2 },
   ]);
 });

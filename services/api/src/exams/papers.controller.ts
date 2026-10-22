@@ -100,9 +100,16 @@ export class PapersController {
 
   @Delete(':paperId/items/:itemId')
   @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
-  @ApiOperation({ operationId: 'removeExamPaperItem', summary: 'Take a question off a draft paper' })
+  @ApiOperation({
+    operationId: 'removeExamPaperItem',
+    summary: 'Take a question off a draft paper',
+    description: 'A locked question cannot be removed: unlock it first. Audited with the question removed.',
+  })
   @ApiOkResponse({ type: PaperDetail })
-  @ApiConflictResponse({ description: 'The paper is not a draft. A signed-off paper is sealed.' })
+  @ApiNotFoundResponse({ description: 'No such question on this paper.' })
+  @ApiConflictResponse({
+    description: 'The question is locked, or the paper is not a draft. A signed-off paper is sealed.',
+  })
   removeItem(
     @Param('paperId', ParseUUIDPipe) paperId: string,
     @Param('itemId', ParseUUIDPipe) itemId: string,
@@ -118,7 +125,7 @@ export class PapersController {
     summary: 'Lock a question on a draft paper so a regenerate keeps it, or unlock it',
     description:
       'The state wanted, not a toggle: a replay leaves it as it is. A locked question cannot ' +
-      'be swapped. Audited with the state before and after.',
+      'be swapped or removed. Audited with the state before and after.',
   })
   @ApiOkResponse({ type: PaperDetail })
   @ApiForbiddenResponse({
