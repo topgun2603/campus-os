@@ -223,6 +223,14 @@ alb_dns_name`. Then `curl https://<api_domain>/healthz` should answer `ok`.
 
 Rolling back is the same apply with the previous sha. ECR keeps ten.
 
+**The API's keep-alive must stay above the load balancer's `idle_timeout`
+(120 s, in `load-balancer.tf`).** `services/api/src/server-timeouts.ts` sets
+`keepAliveTimeout` to 125 s and `headersTimeout` to 126 s; if the API closes
+an idle connection first, the ALB reuses a dead socket and callers see
+intermittent 502s. Raise `idle_timeout` and those must rise with it -
+`services/api/test/server-timeouts.test.mjs` reads `idle_timeout` from
+`load-balancer.tf` and fails until they do.
+
 CI never applies this root. It runs `terraform validate` and `terraform
 test` (against mock providers, so with no account and no credentials) on
 every pull request, and nothing else.

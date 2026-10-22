@@ -91,6 +91,8 @@ resource "aws_lb" "api" {
   enable_deletion_protection = true
 
   # Long enough for a slow report export; the default 60 cuts those off.
+  # The API's keep-alive must stay above this - see server-timeouts.ts in
+  # services/api, whose test reads this line.
   idle_timeout = 120
 
   tags = { Name = "${local.name}-api" }

@@ -5,12 +5,14 @@
  */
 import './observability/instrument';
 import 'reflect-metadata';
+import type { Server } from 'node:http';
 import { Logger } from '@nestjs/common';
 import { SwaggerModule } from '@nestjs/swagger';
 import { createApp } from './app.factory';
 import { createLogger } from './observability/logger';
 import { sentryEnabled } from './observability/sentry';
 import { buildOpenApiDocument } from './openapi';
+import { applyServerTimeouts } from './server-timeouts';
 
 /*
  * API_PORT first, then PORT, then 3000.
@@ -71,6 +73,11 @@ async function bootstrap(): Promise<void> {
   if (process.env['NODE_ENV'] !== 'production') {
     SwaggerModule.setup('docs', app, buildOpenApiDocument(app));
   }
+
+  // The keep-alive outlasts the load balancer's, or the balancer reuses a
+  // connection the API has just closed and the caller sees a 502. See
+  // server-timeouts.ts.
+  applyServerTimeouts(app.getHttpServer() as Server);
 
   await app.listen(PORT, '0.0.0.0');
 
