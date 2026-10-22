@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   Req,
@@ -14,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -27,12 +29,14 @@ import { who } from './exams.controller';
 import {
   AddPaperItem,
   EnterMarks,
+  LockPaperItem,
   MarkSheet,
   PaperDetail,
   PaperSummary,
   Reason,
   SignOffMarks,
   SignOffPaper,
+  SwapPaperItem,
 } from './exams.dto';
 
 const PAPER = { kind: 'exam_paper', from: 'params', key: 'paperId' } as const;
@@ -105,6 +109,62 @@ export class PapersController {
     @Req() request: Request,
   ): Promise<PaperDetail> {
     return this.exams.removeItem(who(request).userId, paperId, itemId);
+  }
+
+  @Patch(':paperId/items/:itemId')
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'lockExamPaperItem',
+    summary: 'Lock a question on a draft paper so a regenerate keeps it, or unlock it',
+    description:
+      'The state wanted, not a toggle: a replay leaves it as it is. A locked question cannot ' +
+      'be swapped. Audited with the state before and after.',
+  })
+  @ApiOkResponse({ type: PaperDetail })
+  @ApiForbiddenResponse({
+    description: 'Not a paper the caller sets - the same answer for another school’s and for none.',
+  })
+  @ApiNotFoundResponse({ description: 'No such question on this paper.' })
+  @ApiConflictResponse({ description: 'The paper is not a draft. A signed-off paper is sealed.' })
+  lockItem(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body() body: LockPaperItem,
+    @Req() request: Request,
+  ): Promise<PaperDetail> {
+    return this.exams.lockItem(who(request).userId, paperId, itemId, body);
+  }
+
+  @Post(':paperId/items/:itemId/swap')
+  @HttpCode(200)
+  @RequirePermission({ module: 'exams_grading', level: 'W', row: PAPER })
+  @ApiOperation({
+    operationId: 'swapExamPaperItem',
+    summary: 'Replace a question on a draft paper with a bank item, in place',
+    description:
+      'One write: the question keeps its number and its marks, becomes the bank item, and ' +
+      'remembers the bank item it replaced as swappedFromBankItemId. Audited with the ' +
+      'question before and after.',
+  })
+  @ApiOkResponse({ type: PaperDetail })
+  @ApiForbiddenResponse({
+    description:
+      'Not a paper the caller sets, or a bank item this school does not have - the same answer ' +
+      'for another school’s and for none.',
+  })
+  @ApiNotFoundResponse({ description: 'No such question on this paper.' })
+  @ApiConflictResponse({
+    description:
+      'The question is locked, the bank item is already on the paper, or the paper is not a draft.',
+  })
+  @ApiUnprocessableEntityResponse({ description: 'The bank item is retired, or for another subject.' })
+  swapItem(
+    @Param('paperId', ParseUUIDPipe) paperId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body() body: SwapPaperItem,
+    @Req() request: Request,
+  ): Promise<PaperDetail> {
+    return this.exams.swapItem(who(request).userId, paperId, itemId, body);
   }
 
   @Post(':paperId/submit')

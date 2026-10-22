@@ -80,8 +80,8 @@ import {
  * is S4-AI-04, and it will propose into ai_proposal, never write here - and
  * fills the paper by the two paths a person has today: the bank, and typing.
  * Lock and swap are drawn on every question and connected when the source
- * offers them; the API source does not yet, because no route writes
- * exam_paper_item.locked or swaps in place (S3-API-14).
+ * offers them, as the API source does since S3-API-14: the lock is the
+ * exam_paper_item.locked column and the swap is in place, one write.
  */
 type Asking = 'schedule' | 'add' | 'type' | 'swap' | 'sign-off' | 'return' | null;
 

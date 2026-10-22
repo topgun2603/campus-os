@@ -21,11 +21,13 @@ import type {
   ExamDetail,
   ExamQuery,
   ExamSummary,
+  LockPaperItem,
   PaperDetail,
   PaperItemView,
   PaperSummary,
   Reason,
   SignOffPaper,
+  SwapPaperItem,
 } from './exams.dto';
 
 const NOT_PERMITTED_QUESTION = 'Not permitted for this question.';
@@ -307,6 +309,137 @@ export class ExamsService {
     );
   }
 
+  /**
+   * Lock or unlock one question. "Locked items survive a regenerate."
+   *
+   * The state wanted, not a toggle, so a replay is harmless: asking for the
+   * state it is already in writes nothing to the row and is recorded as such.
+   */
+  async lockItem(userId: string, paperId: string, itemId: string, body: LockPaperItem): Promise<PaperDetail> {
+    return translated(() =>
+      this.db.mutate(async (client, audit) => {
+        const paper = await this.authoring(client, userId, paperId);
+        const item = await this.itemOnPaper(client, paper.id, itemId);
+
+        if (item.locked !== body.locked) {
+          await client.query('UPDATE exam_paper_item SET locked = $2 WHERE id = $1', [item.id, body.locked]);
+        }
+        audit({
+          action: body.locked ? 'exam_paper_item.locked' : 'exam_paper_item.unlocked',
+          entityType: 'exam_paper',
+          entityId: paper.id,
+          branchId: paper.branchId,
+          summary:
+            `Q${item.ordinal} of ${paper.subjectName} set ${paper.setLabel} ` +
+            (item.locked === body.locked
+              ? `was already ${body.locked ? 'locked' : 'unlocked'}`
+              : body.locked
+                ? 'locked'
+                : 'unlocked'),
+          before: { itemId: item.id, ordinal: item.ordinal, locked: item.locked },
+          after: { itemId: item.id, ordinal: item.ordinal, locked: body.locked },
+        });
+        return this.paperDetail(client, paper.id);
+      }),
+    );
+  }
+
+  /**
+   * Replace one question with a bank item, in place.
+   *
+   * Not remove-then-add. That moves the question to the end of the paper,
+   * leaves no trace of what it replaced, and a refusal between the two writes
+   * leaves the paper a question short. This is one UPDATE of one row in one
+   * transaction: the ordinal and the marks stay - the slot is the paper's,
+   * and the blueprint's total is checked against the slots at sign-off - and
+   * the bank item it replaced goes into swapped_from_bank_item_id.
+   *
+   * Whatever the row was, it is a bank question afterwards, and it carries
+   * nothing of what it replaced but that pointer: a typed question's text and
+   * answer key are cleared, and so are a model draft's proposal and its
+   * confirmation, because the confirmation was of the draft and not of this.
+   * The old text is in the audit event's `before`.
+   */
+  async swapItem(userId: string, paperId: string, itemId: string, body: SwapPaperItem): Promise<PaperDetail> {
+    return translated(() =>
+      this.db.mutate(async (client, audit) => {
+        // The paper FOR UPDATE: two swaps onto one paper queue here, so the
+        // "already on the paper" check below cannot be raced.
+        const paper = await this.authoring(client, userId, paperId);
+        const item = await this.itemOnPaper(client, paper.id, itemId);
+        if (item.locked) {
+          throw new ConflictException(`Q${item.ordinal} is locked. Unlock it to swap it.`);
+        }
+
+        const { rows: bank } = await client.query<{
+          subject_id: string;
+          review_state: string;
+          chapter: string;
+          difficulty: string;
+        }>('SELECT subject_id, review_state, chapter, difficulty FROM question_bank_item WHERE id = $1', [
+          body.bankItemId,
+        ]);
+        const incoming = bank[0];
+        // Another school's bank is not there under row level security: the
+        // same answer as an id that names nothing.
+        if (!incoming) throw new ForbiddenException(NOT_PERMITTED_QUESTION);
+        if (incoming.subject_id !== paper.subjectId) {
+          throw new UnprocessableEntityException('That bank question is for another subject.');
+        }
+        if (incoming.review_state === 'retired') {
+          throw new UnprocessableEntityException('That bank question is retired.');
+        }
+
+        const { rows: already } = await client.query<{ ordinal: number }>(
+          'SELECT ordinal FROM exam_paper_item WHERE paper_id = $1 AND bank_item_id = $2 LIMIT 1',
+          [paper.id, body.bankItemId],
+        );
+        if (already[0]) {
+          throw new ConflictException(`That bank question is already on this paper, as Q${already[0].ordinal}.`);
+        }
+
+        await client.query(
+          `UPDATE exam_paper_item
+              SET bank_item_id = $2,
+                  swapped_from_bank_item_id = bank_item_id,
+                  origin = 'bank',
+                  prompt = NULL, options = NULL, answer_key = NULL,
+                  ai_proposal_id = NULL, confirmed_by_label = NULL, confirmed_at = NULL
+            WHERE id = $1`,
+          [item.id, body.bankItemId],
+        );
+        audit({
+          action: 'exam_paper_item.swapped',
+          entityType: 'exam_paper',
+          entityId: paper.id,
+          branchId: paper.branchId,
+          summary:
+            `Q${item.ordinal} of ${paper.subjectName} set ${paper.setLabel} swapped for a ` +
+            `${incoming.difficulty} bank question on ${incoming.chapter}`,
+          before: {
+            itemId: item.id,
+            ordinal: item.ordinal,
+            origin: item.origin,
+            bankItemId: item.bankItemId,
+            prompt: item.prompt,
+            answerKey: item.answerKey,
+            marks: item.marks,
+            swappedFromBankItemId: item.swappedFromBankItemId,
+          },
+          after: {
+            itemId: item.id,
+            ordinal: item.ordinal,
+            origin: 'bank',
+            bankItemId: body.bankItemId,
+            marks: item.marks,
+            swappedFromBankItemId: item.bankItemId,
+          },
+        });
+        return this.paperDetail(client, paper.id);
+      }),
+    );
+  }
+
   /** draft -> in_review: the teacher hands it to the HOD. */
   async submitPaper(userId: string, paperId: string): Promise<PaperSummary> {
     return this.move(paperId, async (client, paper) => {
@@ -549,6 +682,44 @@ export class ExamsService {
     return paper;
   }
 
+  /**
+   * One question of a paper already in hand, taken FOR UPDATE.
+   *
+   * An id that is not on this paper - another paper's question, another
+   * school's, or nothing - is the same 404 removeItem gives: the paper has
+   * been checked already, so this says nothing about anybody else's.
+   */
+  private async itemOnPaper(client: PoolClient, paperId: string, itemId: string): Promise<ItemInHand> {
+    const { rows } = await client.query<{
+      id: string;
+      ordinal: number;
+      origin: string;
+      bank_item_id: string | null;
+      prompt: string | null;
+      answer_key: string | null;
+      marks: number;
+      locked: boolean;
+      swapped_from_bank_item_id: string | null;
+    }>(
+      `SELECT id, ordinal, origin, bank_item_id, prompt, answer_key, marks, locked, swapped_from_bank_item_id
+         FROM exam_paper_item WHERE id = $1 AND paper_id = $2 FOR UPDATE`,
+      [itemId, paperId],
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such question on this paper.');
+    return {
+      id: row.id,
+      ordinal: row.ordinal,
+      origin: row.origin,
+      bankItemId: row.bank_item_id,
+      prompt: row.prompt,
+      answerKey: row.answer_key,
+      marks: row.marks,
+      locked: row.locked,
+      swappedFromBankItemId: row.swapped_from_bank_item_id,
+    };
+  }
+
   /** Whether this person signs off this paper's subject. */
   private async signsFor(client: PoolClient, userId: string, paper: PaperRow): Promise<void> {
     const reach = await paperReach(client, userId, paper);
@@ -620,12 +791,13 @@ export class ExamsService {
       answer_key: string | null;
       marks: number;
       locked: boolean;
+      swapped_from_bank_item_id: string | null;
       confirmed_by_label: string | null;
     }>(
       `SELECT i.id, i.ordinal, i.origin, i.bank_item_id,
               coalesce(i.prompt, q.prompt) AS prompt,
               coalesce(i.answer_key, q.answer_key) AS answer_key,
-              i.marks, i.locked, i.confirmed_by_label
+              i.marks, i.locked, i.swapped_from_bank_item_id, i.confirmed_by_label
          FROM exam_paper_item i
          LEFT JOIN question_bank_item q ON q.id = i.bank_item_id
         WHERE i.paper_id = $1
@@ -641,6 +813,7 @@ export class ExamsService {
       answerKey: i.answer_key,
       marks: i.marks,
       locked: i.locked,
+      swappedFromBankItemId: i.swapped_from_bank_item_id,
       confirmedBy: i.confirmed_by_label,
     }));
     return {
@@ -662,6 +835,18 @@ export class ExamsService {
 }
 
 // --------------------------------------------------------------- mapping
+
+interface ItemInHand {
+  id: string;
+  ordinal: number;
+  origin: string;
+  bankItemId: string | null;
+  prompt: string | null;
+  answerKey: string | null;
+  marks: number;
+  locked: boolean;
+  swappedFromBankItemId: string | null;
+}
 
 const EXAM_SELECT = `
   SELECT e.id, e.class_id, c.name AS class_name, c.branch_id, e.academic_year, e.term_label,

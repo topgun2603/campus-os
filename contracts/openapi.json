@@ -5510,6 +5510,18 @@
         ],
         "type": "object"
       },
+      "LockPaperItem": {
+        "properties": {
+          "locked": {
+            "description": "True to lock the question, false to unlock it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locked"
+        ],
+        "type": "object"
+      },
       "LookupList": {
         "properties": {
           "description": {
@@ -6619,6 +6631,7 @@
             "type": "string"
           },
           "locked": {
+            "description": "Locked questions survive a regenerate and cannot be swapped.",
             "type": "boolean"
           },
           "marks": {
@@ -6640,6 +6653,12 @@
           "prompt": {
             "description": "The bank item’s prompt, or this paper’s own.",
             "type": "string"
+          },
+          "swappedFromBankItemId": {
+            "description": "The bank item this question replaced when it was last swapped. Null if it was never swapped, or if what it replaced was typed rather than drawn from the bank.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -6651,6 +6670,7 @@
           "answerKey",
           "marks",
           "locked",
+          "swappedFromBankItemId",
           "confirmedBy"
         ],
         "type": "object"
@@ -9364,6 +9384,19 @@
           "expiresIn",
           "expiresAt",
           "reason"
+        ],
+        "type": "object"
+      },
+      "SwapPaperItem": {
+        "properties": {
+          "bankItemId": {
+            "description": "A bank item for the paper’s subject, not retired, and not already on the paper.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bankItemId"
         ],
         "type": "object"
       },
@@ -13129,6 +13162,135 @@
           }
         ],
         "summary": "Take a question off a draft paper",
+        "tags": [
+          "exams"
+        ]
+      },
+      "patch": {
+        "description": "The state wanted, not a toggle: a replay leaves it as it is. A locked question cannot be swapped. Audited with the state before and after.",
+        "operationId": "lockExamPaperItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockPaperItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a paper the caller sets - the same answer for another school’s and for none."
+          },
+          "404": {
+            "description": "No such question on this paper."
+          },
+          "409": {
+            "description": "The paper is not a draft. A signed-off paper is sealed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Lock a question on a draft paper so a regenerate keeps it, or unlock it",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/papers/{paperId}/items/{itemId}/swap": {
+      "post": {
+        "description": "One write: the question keeps its number and its marks, becomes the bank item, and remembers the bank item it replaced as swappedFromBankItemId. Audited with the question before and after.",
+        "operationId": "swapExamPaperItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paperId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapPaperItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a paper the caller sets, or a bank item this school does not have - the same answer for another school’s and for none."
+          },
+          "404": {
+            "description": "No such question on this paper."
+          },
+          "409": {
+            "description": "The question is locked, the bank item is already on the paper, or the paper is not a draft."
+          },
+          "422": {
+            "description": "The bank item is retired, or for another subject."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Replace a question on a draft paper with a bank item, in place",
         "tags": [
           "exams"
         ]

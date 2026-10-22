@@ -146,9 +146,9 @@ export interface ItemControls {
   /** Whether the HOD's approve is offered on a bank question in draft. */
   readonly signer: boolean;
   readonly busy: boolean;
-  /** False until the API writes `locked` (S3-API-14). */
+  /** Whether the source writes `locked` (the API does, since S3-API-14). */
   readonly lockable: boolean;
-  /** False until the API swaps in place (S3-API-14). */
+  /** Whether the source swaps in place (the API does, since S3-API-14). */
   readonly swappable: boolean;
   readonly onLock: (item: TaggedItem) => void;
   readonly onSwap: (item: TaggedItem) => void;

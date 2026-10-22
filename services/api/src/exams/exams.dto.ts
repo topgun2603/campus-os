@@ -211,6 +211,34 @@ export class AddPaperItem {
   marks?: number;
 }
 
+/**
+ * Lock a question so a regenerate keeps it, or unlock it.
+ *
+ * The state wanted, not a toggle: sending `true` twice leaves it locked, so a
+ * replayed request is harmless.
+ */
+export class LockPaperItem {
+  @ApiProperty({ description: 'True to lock the question, false to unlock it.' })
+  @IsBoolean()
+  locked!: boolean;
+}
+
+/**
+ * Replace a question with a bank item, in place.
+ *
+ * The question keeps its number and its marks - the slot is the paper's, and
+ * the blueprint's total is checked against the slots at sign-off. The bank
+ * item it replaced is kept on the row as `swappedFromBankItemId`.
+ */
+export class SwapPaperItem {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'A bank item for the paper’s subject, not retired, and not already on the paper.',
+  })
+  @IsUUID()
+  bankItemId!: string;
+}
+
 export class PaperItemView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 1 }) ordinal!: number;
@@ -219,7 +247,17 @@ export class PaperItemView {
   @ApiProperty({ description: 'The bank item’s prompt, or this paper’s own.' }) prompt!: string;
   @ApiProperty({ type: String, nullable: true }) answerKey!: string | null;
   @ApiProperty({ example: 4 }) marks!: number;
-  @ApiProperty() locked!: boolean;
+  @ApiProperty({ description: 'Locked questions survive a regenerate and cannot be swapped.' })
+  locked!: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'uuid',
+    description:
+      'The bank item this question replaced when it was last swapped. Null if it was never ' +
+      'swapped, or if what it replaced was typed rather than drawn from the bank.',
+  })
+  swappedFromBankItemId!: string | null;
   @ApiProperty({ type: String, nullable: true }) confirmedBy!: string | null;
 }
 

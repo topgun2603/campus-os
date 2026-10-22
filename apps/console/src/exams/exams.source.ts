@@ -76,27 +76,29 @@ export interface ExamsSource {
   /**
    * Lock a question so a regenerate keeps it, or unlock it.
    *
-   * Optional, and absent from the API source today: exam_paper_item.locked is
-   * a column (0033) with no route that writes it. S3-API-14 adds the route.
-   * The screen draws the control either way and says which item connects it,
-   * rather than keeping a lock in the browser - the column exists precisely
-   * because "the set of items the teacher decided to keep has to outlive the
-   * browser tab they decided it in".
+   * Written to exam_paper_item.locked (S3-API-14) rather than kept in the
+   * browser - the column exists precisely because "the set of items the
+   * teacher decided to keep has to outlive the browser tab they decided it
+   * in". The state wanted, not a toggle, so a replay is harmless.
+   *
+   * Optional on the interface so a source without it still draws the screen:
+   * the control is shown disabled, naming the item that connects it.
    */
   lock?: ((paperId: string, itemId: string, locked: boolean) => Promise<PaperDetail>) | undefined;
   /**
-   * Replace one question with a bank item, in place: same number on the
-   * paper, the old one kept in swapped_from_bank_item_id.
+   * Replace one question with a bank item, in place: same number and marks on
+   * the paper, the old bank item kept in swapped_from_bank_item_id.
    *
-   * Optional for the same reason as `lock`. Removing and adding cannot stand
-   * in for it - the question would move to the end of the paper, the swap
-   * would leave no trace, and a refusal between the two writes would leave
-   * the paper one question short.
+   * Removing and adding cannot stand in for it - the question would move to
+   * the end of the paper, the swap would leave no trace, and a refusal
+   * between the two writes would leave the paper one question short. A
+   * locked question is refused (409), as is a retired or other-subject bank
+   * item (422) and one already on the paper (409).
    */
   swap?: ((paperId: string, itemId: string, bankItemId: string) => Promise<PaperDetail>) | undefined;
 }
 
-/** The item that connects lock and swap, named wherever their absence is drawn. */
+/** The item that connected lock and swap, named wherever a source lacks them. */
 export const LOCK_AND_SWAP_ITEM = 'S3-API-14';
 
 export function apiExamsSource(client: ApiClient): ExamsSource {
@@ -226,6 +228,28 @@ export function apiExamsSource(client: ApiClient): ExamsSource {
         client.POST('/v1/exams/papers/{paperId}/sign-off', {
           params: { path: { paperId } },
           body: { sealedUntil },
+        }),
+      );
+      if (!response.ok || !data) throw new ExamsWriteError(response.status, said(error));
+      return data;
+    },
+
+    async lock(paperId, itemId, locked) {
+      const { data, error, response } = await reach(() =>
+        client.PATCH('/v1/exams/papers/{paperId}/items/{itemId}', {
+          params: { path: { paperId, itemId } },
+          body: { locked },
+        }),
+      );
+      if (!response.ok || !data) throw new ExamsWriteError(response.status, said(error));
+      return data;
+    },
+
+    async swap(paperId, itemId, bankItemId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/exams/papers/{paperId}/items/{itemId}/swap', {
+          params: { path: { paperId, itemId } },
+          body: { bankItemId },
         }),
       );
       if (!response.ok || !data) throw new ExamsWriteError(response.status, said(error));

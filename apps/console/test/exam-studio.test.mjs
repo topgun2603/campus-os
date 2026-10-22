@@ -106,6 +106,7 @@ const item = (over = {}) => ({
   answerKey: 'x = 3 or x = ½',
   marks: 3,
   locked: false,
+  swappedFromBankItemId: null,
   confirmedBy: null,
   ...over,
 });
@@ -475,7 +476,7 @@ test('the grant decides which controls are offered, and no context offers everyt
 
 function fakeClient(answer) {
   const handler = (method) => async (path, init) => answer(method, path, init);
-  return { GET: handler('GET'), POST: handler('POST'), DELETE: handler('DELETE') };
+  return { GET: handler('GET'), POST: handler('POST'), PATCH: handler('PATCH'), DELETE: handler('DELETE') };
 }
 
 test('the API source carries the status through, and a refusal in the server’s words', async () => {
@@ -509,12 +510,42 @@ test('the API source carries the status through, and a refusal in the server’s
   assert.equal('chapterWeightage' in asked[1][2], false, 'an empty weightage is not sent');
 });
 
-test('there is no path from this screen to a model, and lock and swap are absent rather than faked', () => {
+test('lock and swap are the server’s routes, and a refusal comes back in its words', async () => {
+  const asked = [];
+  const ok = apiExamsSource(
+    fakeClient((method, path, init) => {
+      asked.push([method, path, init?.params?.path, init?.body]);
+      return { response: new Response(null, { status: 200 }), data: {} };
+    }),
+  );
+  // The column, not the browser: lock is a PATCH of the state wanted.
+  await ok.lock('p', 'i', true);
+  await ok.swap('p', 'i', 'b');
+  assert.deepEqual(asked, [
+    ['PATCH', '/v1/exams/papers/{paperId}/items/{itemId}', { paperId: 'p', itemId: 'i' }, { locked: true }],
+    ['POST', '/v1/exams/papers/{paperId}/items/{itemId}/swap', { paperId: 'p', itemId: 'i' }, { bankItemId: 'b' }],
+  ]);
+
+  const locked = apiExamsSource(
+    fakeClient(() => ({
+      response: new Response(null, { status: 409 }),
+      error: { message: 'Q2 is locked. Unlock it to swap it.' },
+    })),
+  );
+  await assert.rejects(locked.swap('p', 'i', 'b'), (e) => {
+    assert.ok(e instanceof ExamsWriteError);
+    assert.equal(e.status, 409);
+    assert.match(e.said, /Unlock it to swap it/);
+    return true;
+  });
+  const offline = apiExamsSource(fakeClient(() => Promise.reject(new TypeError('Failed to fetch'))));
+  await assert.rejects(offline.lock('p', 'i', false), (e) => e instanceof ExamsError && e.status === 0);
+});
+
+test('there is no path from this screen to a model', () => {
   const source = apiExamsSource(fakeClient(() => ({ response: new Response(null, { status: 200 }), data: {} })));
-  // Lock and swap are S3-API-14's: the source does not invent a route for them,
-  // and does not keep a lock in the browser in place of the column.
-  assert.equal(source.lock, undefined);
-  assert.equal(source.swap, undefined);
+  assert.equal(typeof source.lock, 'function');
+  assert.equal(typeof source.swap, 'function');
   assert.equal(LOCK_AND_SWAP_ITEM, 'S3-API-14');
   // AI proposes, a human commits: nothing here generates or confirms.
   for (const name of Object.keys(source)) {
