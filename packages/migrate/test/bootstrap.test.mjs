@@ -23,7 +23,7 @@ import pg from 'pg';
  * intermittently, in a way that looks like a flaky database rather than like
  * a test being rude.
  */
-const { bootstrap, APP_ROLE } = await import('../dist/index.js');
+const { bootstrap, APP_ROLE, AI_ROLE } = await import('../dist/index.js');
 
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
@@ -147,6 +147,104 @@ test('pgvector is there, because discovering it later means a migration nobody r
     });
     assert.equal(found, 1);
   });
+});
+
+// ------------------------------------------------------------ the AI role
+
+/** A throwaway AI role name beside the scratch app role, dropped afterwards. */
+async function withAiRole(fn) {
+  const aiRole = `ai_school_ai_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
+  try {
+    return await withScratch(({ url, role }) => fn({ url, role, aiRole }));
+  } finally {
+    const cleanup = new pg.Client({ connectionString: ADMIN });
+    await cleanup.connect();
+    await cleanup.query(`DROP ROLE IF EXISTS ${aiRole}`);
+    await cleanup.end();
+  }
+}
+
+test('the AI role default is the one migration 0055 grants to', () => {
+  assert.equal(AI_ROLE, 'ai_school_ai');
+});
+
+test('with an AI password, the AI role is created, can log in, and cannot bypass RLS', async () => {
+  await withAiRole(async ({ url, role, aiRole }) => {
+    const result = await bootstrap({
+      databaseUrl: url,
+      appPassword: 'app',
+      role,
+      aiPassword: "a'i pass",
+      aiRole,
+    });
+    assert.equal(result.aiCreated, true);
+
+    const row = await asking(url, async (client) => {
+      const { rows } = await client.query(
+        'SELECT rolsuper, rolbypassrls, rolcanlogin, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname = $1',
+        [aiRole],
+      );
+      return rows[0];
+    });
+    assert.deepEqual(row, {
+      rolsuper: false,
+      rolbypassrls: false,
+      rolcanlogin: true,
+      rolcreaterole: false,
+      rolcreatedb: false,
+    });
+
+    const asAi = new URL(url);
+    asAi.username = aiRole;
+    asAi.password = "a'i pass";
+    const who = await asking(asAi.toString(), async (client) => {
+      const { rows } = await client.query('SELECT current_user');
+      return rows[0].current_user;
+    });
+    assert.equal(who, aiRole);
+  });
+});
+
+test('the AI role gets no default privileges: a table created later is closed to it', async () => {
+  // The whole difference between the two roles. The API is granted whatever
+  // the migrations create; the AI service is granted what a migration names.
+  await withAiRole(async ({ url, role, aiRole }) => {
+    await bootstrap({ databaseUrl: url, appPassword: 'app', role, aiPassword: 'ai', aiRole });
+
+    const can = await asking(url, async (client) => {
+      await client.query('CREATE TABLE written_next_year (id int)');
+      const { rows } = await client.query(
+        `SELECT has_table_privilege($1, 'written_next_year', 'SELECT') AS app_reads,
+                has_table_privilege($2, 'written_next_year', 'SELECT') AS ai_reads,
+                has_table_privilege($2, 'written_next_year', 'INSERT') AS ai_writes`,
+        [role, aiRole],
+      );
+      return rows[0];
+    });
+    assert.equal(can.app_reads, true, 'the control: the API role is granted it by default');
+    assert.equal(can.ai_reads, false);
+    assert.equal(can.ai_writes, false);
+  });
+});
+
+test('without an AI password the AI role is left alone', async () => {
+  await withAiRole(async ({ url, role, aiRole }) => {
+    const result = await bootstrap({ databaseUrl: url, appPassword: 'app', role, aiRole });
+    assert.equal(result.aiCreated, undefined);
+
+    const found = await asking(url, async (client) => {
+      const { rows } = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [aiRole]);
+      return rows.length;
+    });
+    assert.equal(found, 0);
+  });
+});
+
+test('the API and the AI service cannot be given the same role', async () => {
+  await assert.rejects(
+    bootstrap({ databaseUrl: ADMIN, appPassword: 'x', aiPassword: 'y', aiRole: APP_ROLE }),
+    /must not share a database role/,
+  );
 });
 
 test('no password is refused rather than creating a role nothing can use', async () => {

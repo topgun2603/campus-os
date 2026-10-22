@@ -1,0 +1,6 @@
+# The image needs requirements.txt and ai_gateway/. Nothing else, and never a
+# local virtualenv (Windows binaries, and whatever was pip-installed into it).
+*
+!requirements.txt
+!ai_gateway/
+ai_gateway/**/__pycache__

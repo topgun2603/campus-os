@@ -1,0 +1,8 @@
+# Test, lint and typecheck tooling, on top of the runtime set and constrained
+# to its pins. Compile with the commands in requirements.in.
+-c requirements.txt
+-r requirements.in
+pytest
+httpx
+ruff
+mypy

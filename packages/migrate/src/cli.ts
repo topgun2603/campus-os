@@ -59,10 +59,22 @@ async function main(): Promise<void> {
       );
     }
 
-    const { created } = await bootstrap({ databaseUrl: url, appPassword });
+    // Optional: only an environment that runs the AI service sets it.
+    const aiPassword = process.env['AI_DATABASE_PASSWORD'] || undefined;
+
+    const { created, aiCreated } = await bootstrap({
+      databaseUrl: url,
+      appPassword,
+      ...(aiPassword ? { aiPassword } : {}),
+    });
     process.stdout.write(
       `\n  ai_school_app ${created ? 'created' : 'already existed, password and grants reapplied'}\n`,
     );
+    if (aiCreated !== undefined) {
+      process.stdout.write(
+        `  ai_school_ai ${aiCreated ? 'created' : 'already existed, password and grants reapplied'}\n`,
+      );
+    }
 
     const result = await migrate({ databaseUrl: url, dir });
     process.stdout.write('\n');

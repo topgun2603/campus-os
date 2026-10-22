@@ -102,6 +102,66 @@ test('no item depends on itself', async () => {
 });
 
 /*
+ * Every area's ids are ids the tool recognises.
+ *
+ * The ID pattern said three capital letters of area, and every area was three
+ * letters - until AI. S4-AI-01's own branch, named by `start`, was refused by
+ * `check`, and its Item trailer would have been read as no trailer at all, so
+ * the item would have reported "not started" forever after it merged. One
+ * item per area is enough: the pattern only cares about the shape.
+ */
+test("every area's item ids pass the branch and title check", async () => {
+  const registry = JSON.parse(await readFile(join(ROOT, 'backlog', 'items.json'), 'utf8'));
+  const oneEach = new Map();
+  for (const item of registry.items) if (!oneEach.has(item.area)) oneEach.set(item.area, item);
+  assert.ok(oneEach.has('AI'), 'the two-letter area this test was written for');
+
+  for (const item of oneEach.values()) {
+    let output = '';
+    try {
+      const r = await backlog(
+        join(ROOT, 'backlog', 'items.json'),
+        'check',
+        `${item.id}-some-branch`,
+        `${item.id}: ${item.title}`,
+      );
+      output = r.stdout + r.stderr;
+    } catch (error) {
+      // An item that already landed fails check for that reason, which is
+      // not the question here.
+      output = String(error.stdout ?? '') + String(error.stderr ?? error);
+    }
+    assert.doesNotMatch(output, /does not start with a work-item ID/, `${item.id}'s branch`);
+    assert.doesNotMatch(output, /PR title must begin/, `${item.id}'s title`);
+  }
+});
+
+test('an Item trailer for a two-letter area counts as shipped', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ai-school-trailer-'));
+  const git = (...args) =>
+    run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir });
+  try {
+    await git('init', '-q', '-b', 'main');
+    const { mkdir, copyFile } = await import('node:fs/promises');
+    await mkdir(join(dir, 'scripts'));
+    await mkdir(join(dir, 'backlog'));
+    await copyFile(TOOL, join(dir, 'scripts', 'backlog.mjs'));
+    await copyFile(join(ROOT, 'backlog', 'items.json'), join(dir, 'backlog', 'items.json'));
+    await git('add', '-A');
+    await git('commit', '-q', '-m', 'the gateway\n\nItem: S4-AI-01');
+
+    const { stdout } = await run(
+      process.execPath,
+      [join(dir, 'scripts', 'backlog.mjs'), 'show', 'S4-AI-01'],
+      { cwd: dir },
+    );
+    assert.match(stdout, /status\s+done/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/*
  * Shipped is read from both main and origin/main.
  *
  * Nobody commits to a local `main` in this repository, so it is only ever a

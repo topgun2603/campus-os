@@ -32,7 +32,13 @@ const REGISTRY = process.env.BACKLOG_REGISTRY ?? join(ROOT, 'backlog', 'items.js
 
 // Work items must exist in the registry. META items cover repo, tooling and
 // registry changes - real work that no product item describes.
-const ID_RE = /^(S[1-4]-[A-Z]{3}-\d{2}|META-\d{2})/;
+//
+// Two or three letters of area: every area code was three until AI, and an
+// ID pattern that assumed it refused the first AI branch and would have read
+// its Item trailer as nothing - S4-AI-01 found it. The tests check every area
+// in the registry against this pattern, so the next short or long code fails
+// there rather than on somebody's branch.
+const ID_RE = /^(S[1-4]-[A-Z]{2,3}-\d{2}|META-\d{2})/;
 const isMeta = (id) => id.startsWith('META-');
 
 const C = process.stdout.isTTY
@@ -107,7 +113,7 @@ function doneIds() {
   for (const ref of refs) {
     const log = sh(`git log ${ref} --pretty=format:%B`, '');
     for (const line of log.split('\n')) {
-      const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{3}-\d{2})\s*$/);
+      const m = line.match(/^\s*Item:\s*(S[1-4]-[A-Z]{2,3}-\d{2})\s*$/);
       if (m) found.add(m[1]);
     }
   }

@@ -1,0 +1,138 @@
+"""The ai_proposal contract, as the wire sees it.
+
+The table is migration 0055; this is the same shape in Python, which is the
+"schema defined twice" ADR 0001 accepted on the condition that the AI
+service's write surface stays one table. JSON is camelCase like the API's.
+
+The handoff: "All AI endpoints return a proposal plus its evidence and a
+confirm_required: true flag. The client must not present AI output as
+committed until a named user confirms." That flag is `confirmRequired`, and
+it is a Literal - there is no value of it this service can send that says
+otherwise.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+#: The shape of entity_type, and of an evidence signal's name.
+SNAKE_NAME = r"^[a-z][a-z0-9_]*$"
+#: The API's request-id rule, reused for idempotency keys (0055 checks both).
+KEY_SHAPE = r"^[A-Za-z0-9._:-]+$"
+
+
+class Kind(StrEnum):
+    """ai_proposal_kind_known. The handoff's five; a sixth is a migration."""
+
+    RISK = "risk"
+    PAPER = "paper"
+    OCR = "ocr"
+    ROUTE = "route"
+    NUDGE = "nudge"
+
+
+class Status(StrEnum):
+    """ai_proposal_status_known. This service only ever writes PROPOSED."""
+
+    PROPOSED = "proposed"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    SUPERSEDED = "superseded"
+
+
+class Wire(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        extra="forbid",
+        frozen=True,
+    )
+
+
+class Evidence(Wire):
+    """One reason. A proposal carries at least one, by CHECK and by this type."""
+
+    #: What was read: 'attendance_rate', 'bank_item', 'ocr_region'.
+    signal: str = Field(min_length=1, max_length=100, pattern=SNAKE_NAME)
+    #: Said plainly, for the person deciding. Not a log line - it is stored.
+    detail: str = Field(min_length=1, max_length=500)
+    #: The row it came from, where there is one.
+    entity_type: str | None = Field(default=None, max_length=100, pattern=SNAKE_NAME)
+    entity_id: UUID | None = None
+    #: How much it counted - a SHAP contribution, a region's confidence.
+    weight: float | None = Field(default=None, allow_inf_nan=False)
+
+
+class ProposalRequest(Wire):
+    """What the API asks for, on behalf of a person or a schedule.
+
+    The tenant is named by the caller because the caller is the API, which has
+    already authenticated the person and checked their permission to ask. This
+    service does not re-decide that; what it guarantees is that the row lands
+    in that tenant and nowhere else (RLS on the insert), and that it is a
+    proposal and nothing more (the role's grants).
+    """
+
+    tenant_id: UUID
+    branch_id: UUID | None = None
+    kind: Kind
+    entity_type: str = Field(min_length=1, max_length=100, pattern=SNAKE_NAME)
+    entity_id: UUID
+    #: What the model reads. Never logged.
+    inputs: dict[str, Any] = Field(default_factory=dict)
+    requested_by: UUID | None = None
+    idempotency_key: str | None = Field(
+        default=None, min_length=1, max_length=200, pattern=KEY_SHAPE
+    )
+    #: An undecided earlier proposal about the same thing that this one replaces.
+    supersedes: UUID | None = None
+
+
+class Proposal(Wire):
+    """A row of ai_proposal, as written."""
+
+    id: UUID
+    tenant_id: UUID
+    branch_id: UUID | None
+    kind: Kind
+    entity_type: str
+    entity_id: UUID
+    payload: dict[str, Any]
+    evidence: list[Evidence] = Field(min_length=1)
+    confidence: float | None
+    model: str
+    status: Status
+    requested_by: UUID | None
+    request_id: str | None
+    idempotency_key: str | None
+    supersedes_id: UUID | None
+    created_at: datetime
+
+
+class ProposalResponse(Wire):
+    proposal: Proposal
+    #: Always true. See the module docstring.
+    confirm_required: Literal[True] = True
+
+
+class ModelOutput(Wire):
+    """What a model returns, before it is a row."""
+
+    payload: dict[str, Any]
+    evidence: list[Evidence] = Field(min_length=1)
+    confidence: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    #: Provider and version, stored on the row: 'fake/deterministic-1'.
+    model: str = Field(min_length=1, max_length=200)
+
+
+class Problem(Wire):
+    """An error body. `error` is a stable code; `message` is for a person."""
+
+    error: str
+    message: str

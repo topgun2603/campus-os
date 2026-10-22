@@ -34,11 +34,21 @@ import pg from 'pg';
 /** The role the API connects as. A parameter only so a test can use its own. */
 export const APP_ROLE = 'ai_school_app';
 
-function roleStatement(role: string): string {
+/**
+ * The role the AI service connects as (S4-AI-01).
+ *
+ * Its only table privileges - SELECT and INSERT on ai_proposal - are granted
+ * by migration 0055, which also creates it NOLOGIN when it is missing so that
+ * a database bootstrapped before it existed still migrates. What only this
+ * function can do is give it a password, because a migration never holds one.
+ */
+export const AI_ROLE = 'ai_school_ai';
+
+function roleStatement(role: string, setting: string): string {
   return `
 DO $$
 DECLARE
-  pw text := current_setting('bootstrap.app_password');
+  pw text := current_setting('${setting}');
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${literal(role)}) THEN
     EXECUTE format('ALTER ROLE ${identifier(role)} WITH LOGIN NOBYPASSRLS PASSWORD %L', pw);
@@ -77,9 +87,31 @@ function grants(role: string, database: string): readonly string[] {
   ];
 }
 
+/**
+ * The AI role gets the door and nothing behind it.
+ *
+ * Deliberately no ALTER DEFAULT PRIVILEGES. The API's role is granted
+ * everything the migrations create because it is the application; the AI
+ * service is granted only what a migration names, table by table, so a table
+ * written next year is closed to it until somebody decides otherwise in
+ * writing. db/test/ai-proposal.test.mjs walks the catalogue to hold that.
+ */
+function aiGrants(role: string, database: string): readonly string[] {
+  const who = identifier(role);
+  return [
+    `GRANT CONNECT ON DATABASE ${identifier(database)} TO ${who}`,
+    `GRANT USAGE ON SCHEMA public TO ${who}`,
+  ];
+}
+
 export interface BootstrapResult {
   /** Whether the role had to be created, as opposed to already being there. */
   created: boolean;
+  /**
+   * The same for the AI role: undefined when no AI password was given and the
+   * role was left alone.
+   */
+  aiCreated?: boolean;
 }
 
 export async function bootstrap(options: {
@@ -97,8 +129,20 @@ export async function bootstrap(options: {
    * flaky database rather than a test doing something rude.
    */
   role?: string;
+  /**
+   * What the AI service's role will authenticate with. Optional: an
+   * environment that does not run the AI service has no reason to let
+   * anything log in as it, and leaving it out leaves that role untouched.
+   */
+  aiPassword?: string;
+  /** Which AI role. Defaults to the real one; a parameter for the tests' reason above. */
+  aiRole?: string;
 }): Promise<BootstrapResult> {
   const role = options.role ?? APP_ROLE;
+  const aiRole = options.aiRole ?? AI_ROLE;
+  if (aiRole === role) {
+    throw new Error('The AI service and the API must not share a database role.');
+  }
   if (!options.appPassword) {
     throw new Error(
       `No password for ${role}. Bootstrapping without one would create a role ` +
@@ -120,13 +164,25 @@ export async function bootstrap(options: {
       'bootstrap.app_password',
       options.appPassword,
     ]);
-    await client.query(roleStatement(role));
+    await client.query(roleStatement(role, 'bootstrap.app_password'));
 
     for (const statement of grants(role, client.database ?? 'ai_school')) {
       await client.query(statement);
     }
 
-    return { created: before.rowCount === 0 };
+    if (!options.aiPassword) return { created: before.rowCount === 0 };
+
+    const aiBefore = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [aiRole]);
+    await client.query('SELECT set_config($1, $2, false)', [
+      'bootstrap.ai_password',
+      options.aiPassword,
+    ]);
+    await client.query(roleStatement(aiRole, 'bootstrap.ai_password'));
+    for (const statement of aiGrants(aiRole, client.database ?? 'ai_school')) {
+      await client.query(statement);
+    }
+
+    return { created: before.rowCount === 0, aiCreated: aiBefore.rowCount === 0 };
   } finally {
     await client.end();
   }

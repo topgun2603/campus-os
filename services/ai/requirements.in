@@ -1,0 +1,18 @@
+# Runtime dependencies of the AI gateway.
+#
+# requirements.txt is compiled from this file and is the one anything installs
+# from - pinned, hashed, and universal (it resolves for Linux in CI and the
+# image as well as for a Windows laptop). After changing this file, from
+# services/ai:
+#
+#   python -m pip install uv
+#   python -m uv pip compile --universal --python-version 3.12 --generate-hashes requirements.in -o requirements.txt
+#   python -m uv pip compile --universal --python-version 3.12 --generate-hashes requirements-dev.in -o requirements-dev.txt
+#
+# Never edit requirements.txt by hand. No model SDK is listed on purpose: the
+# only provider is the fake, and a real one is its own item.
+fastapi
+uvicorn
+pydantic
+psycopg[binary]
+psycopg-pool

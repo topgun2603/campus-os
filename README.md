@@ -300,6 +300,58 @@ develop — the trace id exists either way, which is the half that correlates.
 What Sentry would receive is deliberately narrow, and `scrub()` in
 `services/api/src/observability/sentry.ts` is where that is decided and tested.
 
+## The AI service
+
+`services/ai` is the model gateway: FastAPI, Python 3.12, outside the pnpm
+workspace. Everything a model produces lands in **`ai_proposal`**, with its
+evidence, waiting for a named person. Nothing else.
+
+```bash
+cd services/ai
+python -m venv .venv && .venv/Scripts/python -m pip install --require-hashes -r requirements-dev.txt
+# (.venv/bin/python on Linux and macOS)
+
+AI_SERVICE_TOKEN=local-ai-service-token \
+AI_DATABASE_URL=postgresql://ai_school_ai:ai_school_ai_dev@127.0.0.1:5432/ai_school \
+  .venv/Scripts/python -m ai_gateway          # http://127.0.0.1:8000/healthz
+
+.venv/Scripts/python -m pytest                # the database tests skip without AI_TEST_*_URL
+```
+
+That rule is held by Postgres, not by the Python. The service connects as
+`ai_school_ai`, which owns nothing, bypasses nothing, has no default privileges
+and holds exactly SELECT and INSERT on `ai_proposal` (migration `0055`). Every
+other table answers "permission denied"; `db/test/ai-proposal.test.mjs` walks
+the whole catalogue to prove it, including tables written after it. The
+service checks its own role on startup and refuses to run as the owner or as
+`ai_school_app`.
+
+| Who | May |
+| --- | --- |
+| `ai_school_ai` (the AI service) | read and file proposals in the tenant it names. Never update, delete, or touch another table. |
+| `ai_school_app` (the API) | read proposals and set only the decision: `status`, `confirmed_*`, `rejected_*`, `decision_reason`. Never insert one, delete one, or edit what the model said. |
+| everybody, the owner included | nothing that changes a proposal's content or a decision already made - a trigger, not a grant |
+
+Filing a proposal writes `ai_proposal.proposed` to `audit_event` (actor kind
+`ai`) in the same transaction, by trigger, so the AI role needs no privilege on
+the audit trail. A regenerate is a new proposal with `supersedes`; the trigger
+marks the old one superseded, and only if nobody has decided it.
+
+A human commits through the API - `PATCH /ai/proposals/:id/confirm`, under the
+caller's permissions, applying the payload and writing the audit event in one
+transaction. That route is `S4-AI-02`. The only model provider is a
+deterministic fake labelled `fake/deterministic-1` on every row; production
+refuses it.
+
+The role exists from `docker/postgres/init` on a new data directory. On one
+created before `0055`, the migration creates it without a login; give it one
+with `bootstrap`, which is also how RDS gets it:
+
+```bash
+APP_DATABASE_PASSWORD=ai_school_dev AI_DATABASE_PASSWORD=ai_school_ai_dev \
+  node --env-file=.env packages/migrate/dist/cli.js bootstrap
+```
+
 ## Getting oriented
 
 ```bash

@@ -1,0 +1,237 @@
+"""Writing a proposal - the one write this service makes.
+
+Every call is one transaction that names its tenant first, exactly as the
+API's DatabaseService.withCurrentTenant does: set_config('app.tenant_id', ...,
+true) is SET LOCAL, so the setting dies with the transaction and a pooled
+connection never carries one school into the next request. With no tenant
+set, ai_proposal's policies admit nothing.
+
+The audit event is not written here. It cannot be - this role has no
+privilege on audit_event - and it does not need to be: 0055's AFTER INSERT
+trigger writes it in the same transaction, so a proposal that is not audited
+does not exist.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import psycopg
+from psycopg import errors
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool
+
+from .contract import ModelOutput, Proposal, ProposalRequest
+
+#: The role 0055 grants, and the only table it may write.
+EXPECTED_WRITABLE: frozenset[str] = frozenset({"ai_proposal"})
+
+
+class StoreError(Exception):
+    """A proposal the database refused, said in terms a caller can act on."""
+
+    def __init__(self, code: str, message: str, status: int) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.status = status
+
+
+class UnsafeRole(Exception):
+    """The service is connected as something that can do more than propose."""
+
+
+@dataclass(frozen=True)
+class Written:
+    proposal: Proposal
+    #: False when an idempotency key matched a proposal already on file.
+    created: bool
+
+
+class ProposalStore(Protocol):
+    async def open(self) -> None: ...
+
+    async def close(self) -> None: ...
+
+    async def ready(self) -> bool: ...
+
+    async def write(
+        self, request: ProposalRequest, output: ModelOutput, request_id: str
+    ) -> Written: ...
+
+
+_COLUMNS = """
+  id, tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,
+  confidence, model, status, requested_by, request_id, idempotency_key,
+  supersedes_id, created_at
+"""
+
+_INSERT = f"""
+INSERT INTO ai_proposal (
+  tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence,
+  confidence, model, requested_by, request_id, idempotency_key, supersedes_id
+)
+VALUES (
+  %(tenant_id)s, %(branch_id)s, %(kind)s, %(entity_type)s, %(entity_id)s,
+  %(payload)s, %(evidence)s, %(confidence)s, %(model)s, %(requested_by)s,
+  %(request_id)s, %(idempotency_key)s, %(supersedes_id)s
+)
+ON CONFLICT (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+RETURNING {_COLUMNS}
+"""  # noqa: S608 - _COLUMNS is a constant, every value is a bind parameter
+
+_BY_IDEMPOTENCY_KEY = f"""
+SELECT {_COLUMNS} FROM ai_proposal
+ WHERE tenant_id = %(tenant_id)s AND idempotency_key = %(idempotency_key)s
+"""  # noqa: S608 - as above
+
+#: Is this connection something more than the AI service should be?
+#:
+#: Superuser and BYPASSRLS ignore every policy. Write privilege on any table
+#: but ai_proposal means the grants are not the ones 0055 wrote - most likely
+#: AI_DATABASE_URL names the API's role, or the owner. Either way the service
+#: would run with a door the design says does not exist, so it refuses to.
+_ROLE_CHECK = """
+SELECT r.rolname,
+       r.rolsuper,
+       r.rolbypassrls,
+       coalesce(array_agg(c.relname ORDER BY c.relname)
+                FILTER (WHERE c.relname IS NOT NULL), '{}') AS writable
+  FROM pg_roles r
+  LEFT JOIN pg_class c
+    ON c.relnamespace = 'public'::regnamespace
+   AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+   AND (has_table_privilege(c.oid, 'INSERT')
+        OR has_table_privilege(c.oid, 'UPDATE')
+        OR has_table_privilege(c.oid, 'DELETE')
+        OR has_table_privilege(c.oid, 'TRUNCATE'))
+ WHERE r.rolname = current_user
+ GROUP BY r.rolname, r.rolsuper, r.rolbypassrls
+"""
+
+
+def check_role(row: dict[str, Any]) -> None:
+    """Raise UnsafeRole unless the connection can write ai_proposal and nothing else."""
+    who = row["rolname"]
+    if row["rolsuper"] or row["rolbypassrls"]:
+        raise UnsafeRole(
+            f"Connected as {who}, which bypasses row level security. "
+            "AI_DATABASE_URL must name ai_school_ai."
+        )
+    writable = set(row["writable"])
+    if writable != EXPECTED_WRITABLE:
+        extra = sorted(writable - EXPECTED_WRITABLE)
+        missing = sorted(EXPECTED_WRITABLE - writable)
+        detail = []
+        if extra:
+            named = ", ".join(extra[:8])
+            more = f" and {len(extra) - 8} more" if len(extra) > 8 else ""
+            detail.append(f"can also write {named}{more}")
+        if missing:
+            detail.append(f"cannot write {', '.join(missing)}")
+        raise UnsafeRole(
+            f"Connected as {who}, which {' and '.join(detail)}. "
+            "The AI service writes ai_proposal and nothing else (migration 0055)."
+        )
+
+
+class PostgresProposalStore:
+    def __init__(self, database_url: str, *, max_size: int = 5) -> None:
+        self._pool = AsyncConnectionPool(
+            database_url,
+            min_size=1,
+            max_size=max_size,
+            open=False,
+            kwargs={"application_name": "ai-school-ai", "autocommit": False},
+        )
+
+    async def open(self) -> None:
+        await self._pool.open(wait=True, timeout=10)
+        async with self._pool.connection() as conn:
+            cursor = conn.cursor(row_factory=dict_row)
+            await cursor.execute(_ROLE_CHECK)
+            row = await cursor.fetchone()
+            await conn.rollback()
+        if row is None:
+            raise UnsafeRole("The connected role is not in pg_roles.")
+        check_role(row)
+
+    async def close(self) -> None:
+        await self._pool.close()
+
+    async def ready(self) -> bool:
+        try:
+            async with self._pool.connection(timeout=2) as conn:
+                await conn.execute("SELECT 1")
+                await conn.rollback()
+            return True
+        except (psycopg.Error, TimeoutError):
+            return False
+
+    async def write(
+        self, request: ProposalRequest, output: ModelOutput, request_id: str
+    ) -> Written:
+        params = {
+            "tenant_id": request.tenant_id,
+            "branch_id": request.branch_id,
+            "kind": request.kind.value,
+            "entity_type": request.entity_type,
+            "entity_id": request.entity_id,
+            "payload": Jsonb(output.payload),
+            "evidence": Jsonb([e.model_dump(mode="json", by_alias=True) for e in output.evidence]),
+            "confidence": output.confidence,
+            "model": output.model,
+            "requested_by": request.requested_by,
+            "request_id": request_id,
+            "idempotency_key": request.idempotency_key,
+            "supersedes_id": request.supersedes,
+        }
+        try:
+            async with self._pool.connection() as conn, conn.transaction():
+                cursor = conn.cursor(row_factory=dict_row)
+                await cursor.execute(
+                    "SELECT set_config('app.tenant_id', %s, true)", [str(request.tenant_id)]
+                )
+                await cursor.execute(_INSERT, params)
+                row = await cursor.fetchone()
+                created = row is not None
+                if row is None:
+                    # The key is on file: answer with what was written then.
+                    await cursor.execute(_BY_IDEMPOTENCY_KEY, params)
+                    row = await cursor.fetchone()
+                if row is None:  # pragma: no cover - a conflict implies the row
+                    raise StoreError("conflict", "The proposal could not be written.", 409)
+        except errors.ForeignKeyViolation as e:
+            raise StoreError(
+                "unknown_reference",
+                _foreign_key_message(e.diag.constraint_name),
+                422,
+            ) from e
+        except errors.CheckViolation as e:
+            # Raised by 0055's constraints and its supersede trigger; the
+            # trigger's message is written for the caller.
+            raise StoreError("refused", e.diag.message_primary or "Refused.", 422) from e
+
+        proposal = Proposal.model_validate(row)
+        if not created and (
+            proposal.kind != request.kind
+            or proposal.entity_type != request.entity_type
+            or proposal.entity_id != request.entity_id
+        ):
+            raise StoreError(
+                "idempotency_key_reused",
+                "That idempotency key was already used for a different proposal.",
+                409,
+            )
+        return Written(proposal=proposal, created=created)
+
+
+def _foreign_key_message(constraint: str | None) -> str:
+    return {
+        "ai_proposal_tenant_fk": "There is no such school.",
+        "ai_proposal_branch_same_tenant": "That campus is not one of this school's.",
+        "ai_proposal_requested_by_same_tenant": "The requester is not a user of this school.",
+        "ai_proposal_supersedes_same_tenant": "The proposal to supersede is not this school's.",
+    }.get(constraint or "", "A referenced row does not exist in this school.")

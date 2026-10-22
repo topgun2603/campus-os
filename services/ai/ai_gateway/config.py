@@ -1,0 +1,110 @@
+"""Configuration, from the environment and nowhere else.
+
+Read once at startup into a frozen object, and validated there: a service that
+starts with a bad configuration and fails on its first request has hidden the
+problem until somebody is relying on it.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from . import __version__
+
+
+class ConfigError(Exception):
+    """The environment cannot run this service. The message says which variable."""
+
+
+#: Where a deployed environment runs. Anything else is a laptop or CI.
+PRODUCTION = "production"
+
+#: The only model provider that exists until a real one is an item of its own.
+FAKE_PROVIDER = "fake"
+KNOWN_PROVIDERS = frozenset({FAKE_PROVIDER})
+
+LOG_FORMATS = frozenset({"json", "pretty"})
+LOG_LEVELS = frozenset({"debug", "info", "warning", "error"})
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Everything the service reads from its environment."""
+
+    #: postgresql:// as ai_school_ai. Never the API's role and never the owner;
+    #: the store checks that on startup rather than trusting this string.
+    database_url: str
+    #: The bearer token the API presents. The service is internal: only the
+    #: API calls it, and the API is where a person's identity and permissions
+    #: are checked.
+    service_token: str
+    model_provider: str
+    environment: str
+    log_format: str
+    log_level: str
+    version: str
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == PRODUCTION
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
+        source = os.environ if env is None else env
+
+        def read(name: str, default: str = "") -> str:
+            return source.get(name, default).strip()
+
+        environment = read("APP_ENV", "development") or "development"
+        is_production = environment == PRODUCTION
+
+        token = read("AI_SERVICE_TOKEN")
+        if not token:
+            raise ConfigError(
+                "AI_SERVICE_TOKEN is not set. It is the bearer token the API presents; "
+                "without it nothing can tell the API from anybody else on the network."
+            )
+        if is_production and len(token) < 32:
+            raise ConfigError("AI_SERVICE_TOKEN must be at least 32 characters in production.")
+
+        provider = read("AI_MODEL_PROVIDER", FAKE_PROVIDER) or FAKE_PROVIDER
+        if provider not in KNOWN_PROVIDERS:
+            raise ConfigError(
+                f"AI_MODEL_PROVIDER={provider!r} is not a provider this service has. "
+                f"Known: {', '.join(sorted(KNOWN_PROVIDERS))}."
+            )
+        if is_production and provider == FAKE_PROVIDER:
+            # The fake is deterministic and honest about being fake (its model
+            # name says so on every row), but a school would still see a
+            # queue of proposals nobody's model made. Refused, not warned.
+            raise ConfigError(
+                "AI_MODEL_PROVIDER=fake is refused in production: it would file "
+                "proposals no real model produced."
+            )
+
+        database_url = read("AI_DATABASE_URL")
+        if not database_url:
+            raise ConfigError(
+                "AI_DATABASE_URL is not set. It connects as ai_school_ai - the role that "
+                "can write ai_proposal and nothing else (see .env.example)."
+            )
+
+        log_format = read("LOG_FORMAT") or ("json" if is_production else "pretty")
+        if log_format not in LOG_FORMATS:
+            raise ConfigError(f"LOG_FORMAT must be one of {', '.join(sorted(LOG_FORMATS))}.")
+
+        log_level = (read("LOG_LEVEL") or "info").lower()
+        if log_level not in LOG_LEVELS:
+            raise ConfigError(f"LOG_LEVEL must be one of {', '.join(sorted(LOG_LEVELS))}.")
+
+        return cls(
+            database_url=database_url,
+            service_token=token,
+            model_provider=provider,
+            environment=environment,
+            log_format=log_format,
+            log_level=log_level,
+            version=read("APP_VERSION") or __version__,
+        )
