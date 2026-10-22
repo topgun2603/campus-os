@@ -77,4 +77,14 @@ export default tseslint.config(
       globals: { ...globals.node },
     },
   },
+
+  // k6 scripts. k6 runs them in its own JavaScript runtime, not Node: these
+  // are the globals it provides, and `open` only exists while a script loads.
+  {
+    files: ['load/**/*.js'],
+    ignores: ['load/test/**'],
+    languageOptions: {
+      globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly', open: 'readonly', console: 'readonly' },
+    },
+  },
 );

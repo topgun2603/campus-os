@@ -233,7 +233,9 @@ every pull request, and nothing else.
   free storage should page somebody. About $0.10 per alarm.
 - **No autoscaling.** Two tasks, fixed. The exam-result and fee-due-date
   spikes in the blueprint are date-certain and roughly 50× normal; until a
-  scaling policy exists, raise `api_desired_count` ahead of them.
+  scaling policy exists, raise `api_desired_count` ahead of them. How far to
+  raise it is what the k6 model in `load/` is for - run it against dev at the
+  number of schools expected, never here.
 - **No WAF, no ALB access logs, no VPC flow logs.** Each costs money and
   none is free to leave out forever.
 - **The passwords are in the state**, as in dev. `database.tf` records why

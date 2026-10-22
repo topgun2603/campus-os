@@ -85,3 +85,8 @@ db/snapshots/
 # Claude Code: personal permission grants and agent worktrees, not team state
 .claude/settings.local.json
 .claude/worktrees/
+
+# Live refresh tokens for the load tenants, written by `pnpm load:seed` for a
+# k6 run (load/README.md). Single use and short-lived, but credentials all the
+# same.
+load/.sessions/

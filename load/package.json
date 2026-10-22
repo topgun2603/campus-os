@@ -1,0 +1,5 @@
+{
+  "$comment": "Not a workspace package: k6 scripts, which k6 runs and node --test checks. Here so that Node reads these .js files as the ES modules they are.",
+  "private": true,
+  "type": "module"
+}

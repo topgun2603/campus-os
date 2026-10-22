@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+
+/**
+ * A stand-in for Razorpay's order API, for PAYMENTS=stub load runs.
+ *
+ * Why it exists: opening a payment writes a pending row and then calls the
+ * aggregator *inside the same database transaction* (payments.service.ts,
+ * "the row first, then the order"). So on deadline evening every payment
+ * holds a pooled connection for as long as Razorpay takes to answer. With
+ * no keys the call never happens - the API answers 501 before it - and a
+ * local run cannot see that cost at all. This answers like Razorpay, after
+ * a delay you choose, so it can.
+ *
+ * Money cannot move: there is no aggregator behind it. It knows one route,
+ * creates nothing, remembers nothing, and refuses the rest.
+ *
+ *   node load/razorpay-stub.mjs                      # 127.0.0.1:3399, 250ms
+ *   STUB_LATENCY_MS=800 STUB_PORT=3399 node load/razorpay-stub.mjs
+ *
+ * Point the API at it with:
+ *   RAZORPAY_BASE_URL=http://127.0.0.1:3399
+ *   RAZORPAY_KEY_ID=rzp_test_loadstub
+ *   RAZORPAY_KEY_SECRET=<anything>
+ *   RAZORPAY_WEBHOOK_SECRET=<the WEBHOOK_SECRET given to k6>
+ */
+
+const PORT = Number(process.env.STUB_PORT ?? 3399);
+// ASSUMPTION: Razorpay's order API from ap-south-1 answers in a few hundred
+// milliseconds on an ordinary day. Raise it to see what a slow aggregator
+// on deadline evening does to the connection pool.
+const LATENCY_MS = Number(process.env.STUB_LATENCY_MS ?? 250);
+const JITTER = 0.4;
+
+let orders = 0;
+
+const server = createServer((request, response) => {
+  const reply = (status, payload) => {
+    response.writeHead(status, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(payload));
+  };
+
+  if (request.method !== 'POST' || request.url !== '/orders') {
+    reply(404, { error: { code: 'BAD_REQUEST_ERROR', description: 'The load stub only creates orders.' } });
+    return;
+  }
+
+  const chunks = [];
+  request.on('data', (chunk) => chunks.push(chunk));
+  request.on('end', () => {
+    let order;
+    try {
+      order = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    } catch {
+      reply(400, { error: { code: 'BAD_REQUEST_ERROR', description: 'Not JSON.' } });
+      return;
+    }
+    if (!Number.isInteger(order.amount) || order.amount < 100) {
+      reply(400, { error: { code: 'BAD_REQUEST_ERROR', description: 'Order amount less than minimum amount allowed' } });
+      return;
+    }
+
+    const delay = LATENCY_MS * (1 - JITTER / 2 + Math.random() * JITTER);
+    setTimeout(() => {
+      orders += 1;
+      reply(200, {
+        id: `order_stub${randomBytes(7).toString('hex')}`,
+        entity: 'order',
+        amount: order.amount,
+        currency: order.currency ?? 'INR',
+        receipt: order.receipt,
+        status: 'created',
+      });
+    }, delay);
+  });
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  process.stdout.write(`Razorpay load stub on http://127.0.0.1:${PORT}, ~${LATENCY_MS}ms per order\n`);
+});
+
+const stop = () => {
+  process.stdout.write(`\n${orders} orders answered\n`);
+  server.close(() => process.exit(0));
+};
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
