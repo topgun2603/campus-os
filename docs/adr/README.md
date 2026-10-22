@@ -32,3 +32,4 @@ worse than none, because it is read as complete.
 | [0008](0008-sms-provider.md) | SMS through AWS, and the DLT paperwork that is not code | Accepted |
 | [0009](0009-one-settlement-leg.md) | A payment settles in one leg, to the school | Accepted |
 | [0010](0010-workflows-run-inside-the-api.md) | Workflow activities call the application's own services | Accepted |
+| [0012](0012-gst-supplier-particulars.md) | Invoices carry the supplier's GSTIN and the place of supply | Accepted; assumptions open with the CA |

@@ -1180,6 +1180,50 @@
       },
       "BuyCourse": {
         "properties": {
+          "buyerStateCode": {
+            "description": "The two-digit GST code of the state the buyer is in - their billing state. It is the place of supply on the tax invoice, and a buyer in another state than the campus is an inter-state sale. Omitted, the campus’s own state is used, which is what GST says when the buyer’s location is not known.",
+            "enum": [
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "19",
+              "20",
+              "21",
+              "22",
+              "23",
+              "24",
+              "26",
+              "27",
+              "29",
+              "30",
+              "31",
+              "32",
+              "33",
+              "34",
+              "35",
+              "36",
+              "37",
+              "38",
+              "97",
+              "01",
+              "02",
+              "03",
+              "04",
+              "05",
+              "06",
+              "07",
+              "08",
+              "09"
+            ],
+            "example": "29",
+            "type": "string"
+          },
           "courseId": {
             "format": "uuid",
             "type": "string"
@@ -2995,6 +3039,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "interState": {
+            "description": "True when the place of supply is in another state than the supplier’s GSTIN - IGST rather than CGST and SGST. Null when there is no supplier GSTIN.",
+            "nullable": true,
+            "type": "boolean"
+          },
           "invoiceNumber": {
             "description": "The tax invoice number, from the branch’s gapless series. Set once paid.",
             "example": "TX/2627/00042",
@@ -3016,6 +3065,17 @@
             "type": "string"
           },
           "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "placeOfSupply": {
+            "description": "The place of supply, as a GST state code: the buyer’s state where they gave one, otherwise the campus’s own.",
+            "example": "29",
+            "nullable": true,
+            "type": "string"
+          },
+          "placeOfSupplyState": {
+            "example": "Karnataka",
             "nullable": true,
             "type": "string"
           },
@@ -3052,6 +3112,12 @@
           },
           "studentId": {
             "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "supplierGstin": {
+            "description": "The selling campus’s GSTIN, which the tax invoice is issued under. Always present on a taxable sale - one is refused without it. Null on an exempt sale by a campus that is not registered.",
+            "example": "33AAATG0001A1ZZ",
             "nullable": true,
             "type": "string"
           },
@@ -3138,6 +3204,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "interState": {
+            "description": "True when the place of supply is in another state than the supplier’s GSTIN - IGST rather than CGST and SGST. Null when there is no supplier GSTIN.",
+            "nullable": true,
+            "type": "boolean"
+          },
           "invoiceNumber": {
             "description": "The tax invoice number, from the branch’s gapless series. Set once paid.",
             "example": "TX/2627/00042",
@@ -3159,6 +3230,17 @@
             "type": "string"
           },
           "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "placeOfSupply": {
+            "description": "The place of supply, as a GST state code: the buyer’s state where they gave one, otherwise the campus’s own.",
+            "example": "29",
+            "nullable": true,
+            "type": "string"
+          },
+          "placeOfSupplyState": {
+            "example": "Karnataka",
             "nullable": true,
             "type": "string"
           },
@@ -3210,6 +3292,12 @@
           },
           "studentId": {
             "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "supplierGstin": {
+            "description": "The selling campus’s GSTIN, which the tax invoice is issued under. Always present on a taxable sale - one is refused without it. Null on an exempt sale by a campus that is not registered.",
+            "example": "33AAATG0001A1ZZ",
             "nullable": true,
             "type": "string"
           },
@@ -5370,6 +5458,98 @@
           "endReason",
           "publishedSheets"
         ],
+        "type": "object"
+      },
+      "GstCampusRegistration": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "canInvoiceTaxable": {
+            "description": "Whether this campus can issue a taxable invoice. False until it has a GSTIN, and a taxable sale there is refused rather than invoiced without one.",
+            "type": "boolean"
+          },
+          "code": {
+            "example": "MAIN",
+            "type": "string"
+          },
+          "effectiveGstin": {
+            "description": "The GSTIN its invoices carry: its own, or the school’s when the campus is in the school’s registered state. A registration does not cross a state border.",
+            "example": "33AAATG0001A1ZZ",
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveStateCode": {
+            "example": "33",
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveStateName": {
+            "example": "Tamil Nadu",
+            "nullable": true,
+            "type": "string"
+          },
+          "gstin": {
+            "description": "The campus’s own GSTIN, when it is registered separately. Null uses the school’s.",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Main campus",
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "The campus’s own state, when it is not the school’s. Null uses the school’s.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "code",
+          "name",
+          "canInvoiceTaxable"
+        ],
+        "type": "object"
+      },
+      "GstRegistration": {
+        "properties": {
+          "campuses": {
+            "description": "The campuses this person reaches, each with the registration that covers it.",
+            "items": {
+              "$ref": "#/components/schemas/GstCampusRegistration"
+            },
+            "type": "array"
+          },
+          "school": {
+            "$ref": "#/components/schemas/GstSchoolRegistration"
+          }
+        },
+        "required": [
+          "school",
+          "campuses"
+        ],
+        "type": "object"
+      },
+      "GstSchoolRegistration": {
+        "properties": {
+          "gstin": {
+            "example": "33AAATG0001A1ZZ",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateCode": {
+            "example": "33",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateName": {
+            "example": "Tamil Nadu",
+            "nullable": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "HealthResponse": {
@@ -8883,6 +9063,63 @@
           "creatorUserId",
           "creatorShareBp"
         ],
+        "type": "object"
+      },
+      "SetGstRegistration": {
+        "properties": {
+          "gstin": {
+            "description": "The GSTIN, as on the registration certificate. Spaces and case are forgiven; the format, the state and the check character are not. Null or omitted records no registration - right for a school that makes only exempt supplies, and a school without one cannot sell anything taxable.",
+            "example": "33AAATG0001A1ZZ",
+            "maxLength": 32,
+            "nullable": true,
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "The two-digit GST state code. Omitted with a GSTIN, it is the GSTIN’s own first two digits; given with one, it has to agree with them. Without a GSTIN it records where the school or campus is, which is the place of supply when a buyer’s is not known.",
+            "enum": [
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "19",
+              "20",
+              "21",
+              "22",
+              "23",
+              "24",
+              "26",
+              "27",
+              "29",
+              "30",
+              "31",
+              "32",
+              "33",
+              "34",
+              "35",
+              "36",
+              "37",
+              "38",
+              "97",
+              "01",
+              "02",
+              "03",
+              "04",
+              "05",
+              "06",
+              "07",
+              "08",
+              "09"
+            ],
+            "example": "33",
+            "nullable": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SetLine": {
@@ -18058,6 +18295,132 @@
           }
         ],
         "summary": "Write the next revision, saying why",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/gst": {
+      "get": {
+        "description": "Each campus carries the GSTIN its invoices will be issued under, and whether it can issue a taxable invoice at all. A campus outside the school’s registered state with no registration of its own cannot: a registration does not cross a state border.",
+        "operationId": "getGstRegistration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GstRegistration"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school’s GST registration, and the one covering each campus",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "description": "Covers every campus in the GSTIN’s state that has none of its own. Invoices already issued keep the GSTIN they were issued under. Needs a grant across the school.",
+        "operationId": "setSchoolGstRegistration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGstRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GstRegistration"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller acts for a campus, not the school."
+          },
+          "422": {
+            "description": "Not a GSTIN: the wrong length or shape, an unknown state, or a mistyped character."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the school’s GSTIN and state",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/gst/campuses/{branchId}": {
+      "put": {
+        "description": "For a campus registered separately, or in another state. Null for both returns it to the school’s.",
+        "operationId": "setCampusGstRegistration",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "branchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGstRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GstRegistration"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The campus is outside the caller’s reach."
+          },
+          "404": {
+            "description": "No such campus at this school."
+          },
+          "422": {
+            "description": "Not a GSTIN, or a GSTIN from a different state than the one given."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record one campus’s own GSTIN or state",
         "tags": [
           "settings"
         ]

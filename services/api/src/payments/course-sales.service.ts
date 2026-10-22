@@ -58,7 +58,10 @@ export class CourseSalesService {
 
     const invoice = await this.allocateInvoiceNumber(client, order);
 
-    await client.query(
+    // The supplier's GSTIN and the place of supply were taken when the order
+    // was opened; 0054's trigger fills them for an order opened before it,
+    // and refuses to number a taxable one that has neither (S3-API-19).
+    const issued = await client.query<{ supplier_gstin: string | null; place_of_supply: string | null }>(
       `UPDATE course_order
           SET status = 'paid',
               paid_at = now(),
@@ -67,9 +70,11 @@ export class CourseSalesService {
               serial = $3,
               invoice_number = $4,
               invoiced_on = (now() AT TIME ZONE 'Asia/Kolkata')::date
-        WHERE id = $1`,
+        WHERE id = $1
+        RETURNING supplier_gstin, place_of_supply`,
       [orderId, invoice.seriesId, invoice.serial, invoice.number],
     );
+    const particulars = issued.rows[0];
 
     const granted = await this.grant(client, order);
 
@@ -83,6 +88,8 @@ export class CourseSalesService {
         `seat${order.seats === 1 ? '' : 's'}; tax invoice ${invoice.number}`,
       after: {
         invoiceNumber: invoice.number,
+        supplierGstin: particulars?.supplier_gstin ?? null,
+        placeOfSupply: particulars?.place_of_supply ?? null,
         pricePaise: Number(order.price_paise),
         taxPaise: Number(order.tax_paise),
         totalPaise: Number(order.total_paise),

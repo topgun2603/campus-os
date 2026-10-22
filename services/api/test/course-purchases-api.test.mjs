@@ -41,6 +41,12 @@ appUrl.password = 'ai_school_dev';
 const PASSWORD = 'a perfectly ordinary passphrase';
 const WEBHOOK_SECRET = 'a-webhook-secret';
 const YEAR = '2026-27';
+/*
+ * The selling school's GSTIN: Tamil Nadu (33), a made-up trust's PAN, and the
+ * check character the standard checksum calls for. Synthetic - it belongs to
+ * nobody - but valid, because the database refuses one that is not.
+ */
+const SCHOOL_GSTIN = '33AAATG0001A1ZZ';
 
 let owner;
 let app;
@@ -133,6 +139,12 @@ test.before(async () => {
 
   school = await buildSchool('buy-school', 'buy.example');
   rival = await buildSchool('rival-buy', 'rival-buy.example');
+  // Registered for GST, so its taxable sales can be invoiced (S3-API-19).
+  // The rival is not: nothing it does here is a sale.
+  await owner.query("UPDATE tenant SET gstin = $2, state_code = '33' WHERE id = $1", [
+    school.tenantId,
+    SCHOOL_GSTIN,
+  ]);
 
   ({ saleAmounts } = await import('../dist/payments/sale-split.js'));
 
@@ -569,6 +581,42 @@ test('buying for somebody else’s child is refused by reach', async () => {
   assert.equal(status, 403);
 });
 
+test('a taxable sale is refused, before any money is asked for, by a school with no GSTIN', async () => {
+  // As if the school had never registered. Restored at the end.
+  await owner.query('UPDATE tenant SET gstin = NULL WHERE id = $1', [school.tenantId]);
+  const ordersBefore = stub.orders.length;
+  try {
+    const { status, body } = await post('parent', 'learning/purchases', {
+      courseId: school.paidCourse,
+      studentId: school.students.asha,
+    });
+    assert.equal(status, 422, JSON.stringify(body));
+    assert.match(body.message, /no GSTIN recorded/);
+
+    // Refused rather than taken and invoiced incomplete: no order, no
+    // payment row, and the aggregator was never asked.
+    const { rows } = await owner.query(
+      'SELECT count(*) FROM course_order WHERE tenant_id = $1',
+      [school.tenantId],
+    );
+    assert.equal(Number(rows[0].count), 0);
+    assert.equal(stub.orders.length, ordersBefore);
+  } finally {
+    await owner.query('UPDATE tenant SET gstin = $2 WHERE id = $1', [school.tenantId, SCHOOL_GSTIN]);
+  }
+});
+
+test('a buyer’s state has to be a GST state code', async () => {
+  for (const buyerStateCode of ['99', '25', 'KA', '029']) {
+    const { status } = await post('parent', 'learning/purchases', {
+      courseId: school.paidCourse,
+      studentId: school.students.asha,
+      buyerStateCode,
+    });
+    assert.equal(status, 400, buyerStateCode);
+  }
+});
+
 test('a parent buys for their child: a pending order and nothing granted yet', async () => {
   const { status, body } = await post('parent', 'learning/purchases', {
     courseId: school.paidCourse,
@@ -666,6 +714,20 @@ test('the signed capture pays the order, numbers the invoice and grants the seat
   assert.equal(purchase.body.status, 'paid');
   assert.equal(purchase.body.invoiceNumber, order.invoice_number);
 
+  // The tax invoice names its supplier and its place of supply (S3-API-19).
+  // The parent gave no state, so the supply is made where the campus is -
+  // Tamil Nadu, the school's own - and it is not inter-state.
+  assert.equal(order.supplier_gstin, SCHOOL_GSTIN);
+  assert.equal(order.place_of_supply, '33');
+  assert.equal(purchase.body.supplierGstin, SCHOOL_GSTIN);
+  assert.equal(purchase.body.placeOfSupply, '33');
+  assert.equal(purchase.body.placeOfSupplyState, 'Tamil Nadu');
+  assert.equal(purchase.body.interState, false);
+  assert.equal(paid[0].after.supplierGstin, SCHOOL_GSTIN);
+  assert.equal(paid[0].after.placeOfSupply, '33');
+  const [opened] = await events(school.tenantId, 'course_order.opened');
+  assert.equal(opened.after.placeOfSupplyFrom, 'campus');
+
   const held = await get('parent', 'learning/entitlements');
   assert.equal(held.body.length, 1);
   assert.equal(held.body[0].studentName, 'Asha Menon');
@@ -733,6 +795,49 @@ test('a retried attempt that succeeds after a failure is honoured: the money arr
   assert.match(order.invoice_number, /\/00002$/);
   // A self purchase is held by the user, which is what an open learner has.
   assert.equal((await get('learner', `learning/content/${school.premium}/playback`)).status, 200);
+});
+
+test('an inter-state sale: the buyer’s state is the place of supply, under the school’s GSTIN', async () => {
+  // A buyer in Karnataka, a school registered in Tamil Nadu.
+  const bought = await buyAndCapture('teacherB', 'learning/purchases', {
+    courseId: school.paidCourse,
+    buyerStateCode: '29',
+  });
+
+  const order = await orderRow(bought.purchaseId);
+  assert.equal(order.status, 'paid');
+  assert.ok(order.invoice_number);
+  assert.equal(order.supplier_gstin, SCHOOL_GSTIN);
+  assert.equal(order.place_of_supply, '29');
+
+  const purchase = await get('teacherB', `learning/purchases/${bought.purchaseId}`);
+  assert.equal(purchase.status, 200);
+  assert.equal(purchase.body.placeOfSupply, '29');
+  assert.equal(purchase.body.placeOfSupplyState, 'Karnataka');
+  assert.equal(purchase.body.interState, true);
+  // The tax is the tax: where it is supplied changes which tax, not how much.
+  assert.equal(purchase.body.taxPaise, 8982);
+
+  const opened = (await events(school.tenantId, 'course_order.opened')).find(
+    (e) => e.entity_id === bought.purchaseId,
+  );
+  assert.equal(opened.after.placeOfSupply, '29');
+  assert.equal(opened.after.placeOfSupplyFrom, 'buyer');
+});
+
+test('an issued invoice’s supplier and place of supply cannot be edited afterwards', async () => {
+  await assert.rejects(
+    owner.query("UPDATE course_order SET place_of_supply = '29' WHERE id = $1", [
+      school.ashaOrder.purchaseId,
+    ]),
+    /supplier GSTIN and place of supply are fixed/,
+  );
+  await assert.rejects(
+    owner.query('UPDATE course_order SET supplier_gstin = NULL WHERE id = $1', [
+      school.ashaOrder.purchaseId,
+    ]),
+    /are fixed/,
+  );
 });
 
 // ============================================================== refunds

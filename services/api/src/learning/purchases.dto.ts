@@ -12,6 +12,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { GST_STATE_CODES } from '../tax/gstin';
 
 /*
  * Every class here starts with "Course" and a word the contract did not have
@@ -136,6 +137,19 @@ export class BuyCourse {
   @IsOptional()
   @IsUUID()
   studentId?: string;
+
+  @ApiPropertyOptional({
+    enum: GST_STATE_CODES,
+    example: '29',
+    description:
+      'The two-digit GST code of the state the buyer is in - their billing state. It is the ' +
+      'place of supply on the tax invoice, and a buyer in another state than the campus is ' +
+      'an inter-state sale. Omitted, the campus’s own state is used, which is what GST says ' +
+      'when the buyer’s location is not known.',
+  })
+  @IsOptional()
+  @IsIn(GST_STATE_CODES)
+  buyerStateCode?: string;
 }
 
 export class BuyCourseForRoom {
@@ -259,6 +273,36 @@ export class CoursePurchase {
 
   @ApiPropertyOptional({ nullable: true, example: '2026-10-19' })
   invoicedOn!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '33AAATG0001A1ZZ',
+    description:
+      'The selling campus’s GSTIN, which the tax invoice is issued under. Always present on ' +
+      'a taxable sale - one is refused without it. Null on an exempt sale by a campus that ' +
+      'is not registered.',
+  })
+  supplierGstin!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '29',
+    description:
+      'The place of supply, as a GST state code: the buyer’s state where they gave one, ' +
+      'otherwise the campus’s own.',
+  })
+  placeOfSupply!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Karnataka' })
+  placeOfSupplyState!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'True when the place of supply is in another state than the supplier’s GSTIN - IGST ' +
+      'rather than CGST and SGST. Null when there is no supplier GSTIN.',
+  })
+  interState!: boolean | null;
 
   @ApiPropertyOptional({ nullable: true })
   paidAt!: string | null;

@@ -17,6 +17,7 @@ import { CourseSalesService } from '../payments/course-sales.service';
 import { PaymentsService } from '../payments/payments.service';
 import { RazorpayError } from '../payments/razorpay';
 import { saleAmounts } from '../payments/sale-split';
+import { campusGst, gstStateName, isInterState } from '../tax/gstin';
 import type {
   BuyCourse,
   BuyCourseForRoom,
@@ -40,6 +41,8 @@ interface Target {
   classId: string | null;
   /** The seats, for a room. Empty for one person. */
   studentIds: string[];
+  /** The buyer's GST state, when they gave one: the place of supply. */
+  buyerStateCode: string | null;
 }
 
 /**
@@ -212,9 +215,17 @@ export class PurchasesService {
    * with no child record anywhere, buys.
    */
   async buy(tenantId: string, userId: string, body: BuyCourse): Promise<CourseCheckout> {
+    const buyerStateCode = body.buyerStateCode ?? null;
     const target: Target = body.studentId
-      ? { kind: 'student', studentId: body.studentId, sectionId: null, classId: null, studentIds: [] }
-      : { kind: 'self', studentId: null, sectionId: null, classId: null, studentIds: [] };
+      ? {
+          kind: 'student',
+          studentId: body.studentId,
+          sectionId: null,
+          classId: null,
+          studentIds: [],
+          buyerStateCode,
+        }
+      : { kind: 'self', studentId: null, sectionId: null, classId: null, studentIds: [], buyerStateCode };
 
     const already = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ held: boolean }>(
@@ -322,6 +333,9 @@ export class PurchasesService {
       sectionId: body.sectionId ?? null,
       classId: body.classId ?? null,
       studentIds,
+      // The seats are the campus's own pupils, so the supply is made where
+      // the campus is.
+      buyerStateCode: null,
     });
   }
 
@@ -393,6 +407,23 @@ export class PurchasesService {
         );
       }
 
+      /*
+       * Who supplies, and where (S3-API-19, ADR-0012). Taken now, before any
+       * money is asked for: a taxable sale the campus has no GSTIN for would
+       * be issued a tax invoice missing the supplier's GSTIN, so it is
+       * refused here rather than taken and invoiced incomplete. The place of
+       * supply is the buyer's state, or the campus's when the buyer gave none
+       * - section 12(2) of the IGST Act for a buyer who is not registered.
+       */
+      const campus = await campusGst(client, listing.branch_id);
+      if (supply === 'taxable' && !campus.gstin) {
+        throw new UnprocessableEntityException(
+          'This campus has no GSTIN recorded, so a taxable sale could not be given a complete ' +
+            'tax invoice. Record the school’s GSTIN, or this campus’s own, under settings first.',
+        );
+      }
+      const placeOfSupply = target.buyerStateCode ?? campus.stateCode;
+
       const seats = target.kind === 'section' || target.kind === 'class' ? target.studentIds.length : 1;
       const amounts = saleAmounts({
         unitPricePaise: Number(listing.price_paise),
@@ -406,9 +437,9 @@ export class PurchasesService {
            (tenant_id, branch_id, course_id, listing_id, kind, buyer_user_id, for_student_id,
             for_section_id, for_class_id, student_ids, seats, unit_price_paise, price_paise,
             gst_rate_bp, tax_paise, total_paise, hsn_sac, creator_user_id, creator_share_bp,
-            creator_paise, school_paise, idempotency_key)
+            creator_paise, school_paise, idempotency_key, supplier_gstin, place_of_supply)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                 $13, $14, $15, $16, $17, $18, $19, $20, $21)
+                 $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
          RETURNING id`,
         [
           listing.branch_id,
@@ -432,6 +463,8 @@ export class PurchasesService {
           amounts.creatorPaise,
           amounts.schoolPaise,
           key,
+          campus.gstin,
+          placeOfSupply,
         ],
       );
       const orderId = rows[0]?.id;
@@ -445,7 +478,17 @@ export class PurchasesService {
         summary:
           `"${listing.course_title}" for ${seats} seat${seats === 1 ? '' : 's'} ` +
           `(${target.kind}), ${rupees(amounts.totalPaise)} with GST`,
-        after: { kind: target.kind, seats, ...amounts, courseId },
+        after: {
+          kind: target.kind,
+          seats,
+          ...amounts,
+          courseId,
+          supplierGstin: campus.gstin,
+          placeOfSupply,
+          // Whether the place of supply is the buyer's word or the campus's
+          // default, which the order itself does not say.
+          placeOfSupplyFrom: target.buyerStateCode ? 'buyer' : placeOfSupply ? 'campus' : null,
+        },
       });
 
       const payment = await this.payments.openForCourseOrder(client, audit, {
@@ -705,7 +748,8 @@ export class PurchasesService {
               o.price_paise, o.gst_rate_bp, o.tax_paise, o.total_paise, o.hsn_sac,
               o.invoice_number, o.invoiced_on::text, o.paid_at, o.refunded_at,
               o.refund_reason, o.created_at, o.creator_user_id, u.full_name AS creator_name,
-              o.creator_share_bp, o.creator_paise, o.school_paise, o.split_state
+              o.creator_share_bp, o.creator_paise, o.school_paise, o.split_state,
+              o.supplier_gstin, o.place_of_supply
          FROM course_order o
          JOIN course c ON c.id = o.course_id
          LEFT JOIN app_user u ON u.id = o.creator_user_id
@@ -783,6 +827,8 @@ interface OrderRow {
   creator_paise: string;
   school_paise: string;
   split_state: CourseSale['splitState'];
+  supplier_gstin: string | null;
+  place_of_supply: string | null;
 }
 
 function toPurchase(row: OrderRow): CoursePurchase {
@@ -805,6 +851,10 @@ function toPurchase(row: OrderRow): CoursePurchase {
     hsnSac: row.hsn_sac,
     invoiceNumber: row.invoice_number,
     invoicedOn: row.invoiced_on,
+    supplierGstin: row.supplier_gstin,
+    placeOfSupply: row.place_of_supply,
+    placeOfSupplyState: gstStateName(row.place_of_supply),
+    interState: isInterState(row.supplier_gstin, row.place_of_supply),
     paidAt: row.paid_at?.toISOString() ?? null,
     refundedAt: row.refunded_at?.toISOString() ?? null,
     refundReason: row.refund_reason,

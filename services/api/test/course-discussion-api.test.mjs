@@ -361,6 +361,11 @@ async function buildSchool(slug, domain) {
      VALUES ($1, $2, 'taxable', app_financial_year(now()), 'TX')`,
     [tenantId, branchId],
   );
+  // A taxable sale needs the school's GSTIN (S3-API-19). Synthetic, and
+  // checksum-valid because the database refuses one that is not.
+  await owner.query("UPDATE tenant SET gstin = '33AAATG0001A1ZZ', state_code = '33' WHERE id = $1", [
+    tenantId,
+  ]);
 
   const premium = (
     await owner.query(
