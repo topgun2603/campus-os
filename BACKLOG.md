@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 93 items, 185.5 engineer-days
+Weeks 0-4 - 94 items, 186.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -125,10 +125,11 @@ Weeks 0-4 - 93 items, 185.5 engineer-days
 | `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
 | `S1-DAT-11` | DAT | 1 | The app role holds exactly what the migrations grant | S1-DAT-01 |
 | `S1-INF-13` | INF | 0.5 | Apply infra/dev for the new repository and see one green image run on main **(parked: GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.)** | S1-INF-11 |
+| `S1-DAT-12` | DAT | 1 | The database’s own triggers work where the owner is not a superuser | S1-DAT-11 |
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 62 items, 140 engineer-days
+Weeks 4-9 - 66 items, 146 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -196,10 +197,14 @@ Weeks 4-9 - 62 items, 140 engineer-days
 | `S2-PAY-05` | PAY | 3 | A payment reaches the school's linked account: a Route transfer on every order | S2-PAY-03 |
 | `S2-PAY-06` | PAY | 1 | A slow aggregator cannot starve the database pool: a timeout on every Razorpay call, made outside the transaction | S2-PAY-01 |
 | `S2-PAY-07` | PAY | 1.5 | A transfer that fails, or a refund made in the dashboard, is noticed | S2-PAY-05 |
+| `S2-API-21` | API | 1.5 | A guardian reads their own children’s invoices and receipts | S2-API-01 |
+| `S2-PAY-08` | PAY | 1.5 | A guardian pays their own child’s invoice | S2-PAY-05, S2-API-21 |
+| `S2-API-22` | API | 1 | A school sets up its invoice series | S2-PAY-04 |
+| `S2-PAY-09` | PAY | 2 | A printable tax invoice or bill of supply | S3-API-19, S2-API-22 |
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 59 items, 183 engineer-days
+Weeks 9-15 - 70 items, 199 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -264,6 +269,17 @@ Weeks 9-15 - 59 items, 183 engineer-days
 | `S3-API-27` | API | 2 | Chat conveniences: reactions, a short edit window, pin, mute and archive per member, and search within what a seat may read | S3-API-21 |
 | `S3-API-28` | API | 1.5 | Who I may message: a contact list that offers only the people the safety rules allow, and a staff directory for moderators | S3-API-12 |
 | `S3-API-24` | API | 1 | A chat seat that has ended cannot post | S3-API-21 |
+| `S3-API-29` | API | 1.5 | A guardian or pupil opens a one-to-one with somebody the rules allow | S3-API-28 |
+| `S3-API-30` | API | 2 | "My day": a pupil’s and a teacher’s own timetable, covers included | S3-API-01 |
+| `S3-API-31` | API | 0.5 | Pupils read their own results | S3-API-15 |
+| `S3-API-32` | API | 1 | The days a learner learned: a record that drives the student app’s streak | S3-API-15 |
+| `S3-API-33` | API | 1.5 | Class comparisons a parent may read: attendance rate and exam average, never a classmate’s row | S1-API-17 |
+| `S3-API-34` | API | 1 | The school calendar reaches the apps: holidays and non-working days | S1-API-17 |
+| `S3-WEB-09` | WEB | 1 | The school records its GSTIN in the console | S3-API-19 |
+| `S3-WEB-10` | WEB | 0.5 | The console renders Hindi in Noto Sans Devanagari | S3-MOB-15 |
+| `S3-MOB-18` | MOB | 2 | The apps’ finish: launcher icons and splash, release-safe placeholders, and every target 48dp | S3-MOB-15 |
+| `S3-MOB-19` | MOB | 3 | The phone keeps a school’s data safe and keeps going when closed | S3-MOB-04 |
+| `S3-OPS-04` | OPS | 2 | Chat files are kept tidy and safe: retention, measured voice notes, and scanning | S3-API-26 |
 
 ## Slice 4 - AI, transport, marketplace
 

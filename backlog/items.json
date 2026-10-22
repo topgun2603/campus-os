@@ -2818,6 +2818,184 @@
         "unpark_when": "Actions jobs start again and the owner is ready to touch the dev AWS account."
       },
       "notes": "S1-INF-11 changed the code; this applies it. `terraform apply` in infra/dev (the plan of 2026-10-22: the GitHub role's trust policy plus the Repository tag, nothing else) and one green 'Container image builds, and ships from main' run."
+    },
+    {
+      "id": "S3-API-29",
+      "slice": 3,
+      "area": "API",
+      "days": 1.5,
+      "title": "A guardian or pupil opens a one-to-one with somebody the rules allow",
+      "deps": [
+        "S3-API-28"
+      ],
+      "notes": "Found by S3-API-28 (2026-10-23). The new-chat picker offers a parent their children's teachers, but POST /v1/chat/channels needs W, so a parent or pupil who picks a contact has no way to start the conversation - WhatsApp-like messaging (S3-MOB-16) needs it. A route that opens (or returns the existing) direct line with a contact chat_contacts() offers the caller, with the seats it lists, idempotent, audited, refused 403 for anybody the rules would refuse; tests for each relationship and across schools."
+    },
+    {
+      "id": "S3-API-30",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "\"My day\": a pupil’s and a teacher’s own timetable, covers included",
+      "deps": [
+        "S3-API-01"
+      ],
+      "notes": "Found by S3-MOB-07 and S3-MOB-08 (2026-10-23). The S3-API-01 grid needs a branch, academic year, the teacher's staff id and student_records R; a phone has none of these (the token carries a user id). GET /v1/me/timetable?date= (or ?from=&to=) returns the caller's own periods for a day or week - a pupil's section's, a teacher's own including substitutions and covers - with subject, teacher, room and period times, reached through the pupil's own_record and the teacher's staff link; tests that nobody reads another section's or teacher's day. Then the phone can show Today and plan period-wise registers."
+    },
+    {
+      "id": "S3-API-31",
+      "slice": 3,
+      "area": "API",
+      "days": 0.5,
+      "title": "Pupils read their own results",
+      "deps": [
+        "S3-API-15"
+      ],
+      "notes": "Found by S3-MOB-07 (2026-10-23). The pupil preset has no exams_grading cell, so a pupil's own results and the grading scale answer 403. Grant exams_grading R on the pupil preset scoped {\"own_record\": true} (the results route already handles that scope), through authz/default-matrix.json and a migration for existing schools; tests that a pupil reads their own published results and never a classmate's or an unpublished one. The owner's question list records 'should each school choose?' - the default is yes."
+    },
+    {
+      "id": "S3-API-32",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "The days a learner learned: a record that drives the student app’s streak",
+      "deps": [
+        "S3-API-15"
+      ],
+      "notes": "Found by S3-MOB-07 (2026-10-23). Nothing records which days a pupil learned, so the streak card is hidden rather than invented. Derive learning days from progress packets, checkpoints, practice and homework submissions (server time, the school's time zone), and expose the pupil's own streak and recent days; tests that a replayed packet does not count twice and that nobody reads another child's."
+    },
+    {
+      "id": "S3-API-33",
+      "slice": 3,
+      "area": "API",
+      "days": 1.5,
+      "title": "Class comparisons a parent may read: attendance rate and exam average, never a classmate’s row",
+      "deps": [
+        "S1-API-17"
+      ],
+      "notes": "Found by S3-MOB-06 (2026-10-23). A parent's insight cards can only compare a child with their own past because a guardian cannot read the class. Aggregates for the child's section - attendance rate over a window and each exam's subject averages - readable by the guardian and the pupil, suppressed below a minimum group size so no single child can be inferred; tests for the suppression and for scope."
+    },
+    {
+      "id": "S3-API-34",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "The school calendar reaches the apps: holidays and non-working days",
+      "deps": [
+        "S1-API-17"
+      ],
+      "notes": "Found by S3-MOB-06 (2026-10-23). A holiday with no register shows as 'not marked' in the parent's attendance calendar. A school calendar (holidays, exam days, events) per campus, readable by guardians, pupils and staff, served through the sync feed or a cached route, and used by the attendance views."
+    },
+    {
+      "id": "S2-API-21",
+      "slice": 2,
+      "area": "API",
+      "days": 1.5,
+      "title": "A guardian reads their own children’s invoices and receipts",
+      "deps": [
+        "S2-API-01"
+      ],
+      "notes": "Found by S3-MOB-06 (2026-10-23). No route lists a parent's invoices or payments; the parent app's bills and receipts are built against this shape and show 'coming'. A route per child (number, title, net, paid, owed, due date, status; receipts with method and time), reached through the guardian's own_children scope, never another family's; tests for scope and cross-tenant."
+    },
+    {
+      "id": "S2-PAY-08",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1.5,
+      "title": "A guardian pays their own child’s invoice",
+      "deps": [
+        "S2-PAY-05",
+        "S2-API-21"
+      ],
+      "notes": "Found by S3-MOB-06 and S3-OPS-02 (2026-10-23). POST /v1/payments/orders is 403 for a parent, so 'pay fees in the app' cannot work. Let a guardian open a payment for an invoice that belongs to their own child - a permission row (as S3-API-20 did for course purchases) plus a check that the invoice is the child's - with every S2-PAY-05 rule (linked account, transfer) intact; tests that a parent cannot pay or even open an order for another family's invoice. The owner's question list recommends yes."
+    },
+    {
+      "id": "S2-API-22",
+      "slice": 2,
+      "area": "API",
+      "days": 1,
+      "title": "A school sets up its invoice series",
+      "deps": [
+        "S2-PAY-04"
+      ],
+      "notes": "Found by S3-API-19 (2026-10-23). Invoice series exist only through SQL in tests, so no school can configure one. Routes to create and list series (exempt and taxable, per campus where registered separately), A on invoicing_payments, audited."
+    },
+    {
+      "id": "S2-PAY-09",
+      "slice": 2,
+      "area": "PAY",
+      "days": 2,
+      "title": "A printable tax invoice or bill of supply",
+      "deps": [
+        "S3-API-19",
+        "S2-API-22"
+      ],
+      "notes": "Found by S3-API-19 (2026-10-23). Nothing renders an invoice. A PDF per invoice with the particulars ADR-0012 records (and those the CA confirms), served through the API to the school and the payer, never a public URL; Hindi and English."
+    },
+    {
+      "id": "S3-WEB-09",
+      "slice": 3,
+      "area": "WEB",
+      "days": 1,
+      "title": "The school records its GSTIN in the console",
+      "deps": [
+        "S3-API-19"
+      ],
+      "notes": "Found by S3-API-19 (2026-10-23). GET/PUT /v1/settings/gst exist with no screen. A settings screen for the school and per campus, with the validation messages the API returns, the five screen states, both languages."
+    },
+    {
+      "id": "S3-WEB-10",
+      "slice": 3,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The console renders Hindi in Noto Sans Devanagari",
+      "deps": [
+        "S3-MOB-15"
+      ],
+      "notes": "Found by S3-MOB-15 (2026-10-23). The mobile apps bundle Noto Sans Devanagari as the Hindi fallback; the console does not load it, so Hindi there falls back to the system face."
+    },
+    {
+      "id": "S3-MOB-18",
+      "slice": 3,
+      "area": "MOB",
+      "days": 2,
+      "title": "The apps’ finish: launcher icons and splash, release-safe placeholders, and every target 48dp",
+      "deps": [
+        "S3-MOB-15"
+      ],
+      "notes": "Found by S3-MOB-15, S3-MOB-06 and S3-MOB-08 (2026-10-23). A launcher icon and branded splash per app (the system splash still shows the Flutter logo); the kit's coming card must never show backlog ids in release builds; the kit's small buttons report 40dp and fail the tap-target check - make every target 48dp."
+    },
+    {
+      "id": "S3-MOB-19",
+      "slice": 3,
+      "area": "MOB",
+      "days": 3,
+      "title": "The phone keeps a school’s data safe and keeps going when closed",
+      "deps": [
+        "S3-MOB-04"
+      ],
+      "notes": "Found by S3-MOB-02/04 and S3-MOB-08 (2026-10-23). Encrypt the local database at rest (SQLCipher) for DPDP; sync while the app is closed (WorkManager); a 'needs attention' screen to retry, discard or dismiss outbox entries and a sign-out warning when changes are unsent; an outbox kind that removes an attendance remark; unsubmitted register taps survive the app being killed."
+    },
+    {
+      "id": "S3-OPS-04",
+      "slice": 3,
+      "area": "OPS",
+      "days": 2,
+      "title": "Chat files are kept tidy and safe: retention, measured voice notes, and scanning",
+      "deps": [
+        "S3-API-26"
+      ],
+      "notes": "Found by S3-API-26 (2026-10-23). Uploads never sent are kept forever - sweep them after a retention period (owner's question list: 7 days recommended); measure a voice note's duration on the server from the file rather than trusting the phone; scan PDF and Office uploads for malware and macros before they can be attached."
+    },
+    {
+      "id": "S1-DAT-12",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "The database’s own triggers work where the owner is not a superuser",
+      "deps": [
+        "S1-DAT-11"
+      ],
+      "notes": "Found by S4-AI-01 (2026-10-22). Several triggers (0013, 0033, 0038, 0055 and others) run as the database owner and write tables that force row level security whose policies name only ai_school_app; locally the owner is a superuser and bypasses that, on RDS it is not. Prove each such trigger works on a database set up like RDS (owner without superuser), fix the ones that do not, and add the check to the DB test suite."
     }
   ]
 }
