@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import type { AuditRecorder } from '../database/audit';
 import { rupees } from '../finance/finance.service';
+import { recordDiscussionSeats } from '../chat/course-discussion';
 
 /**
  * What happens to a course order when the money moves.
@@ -101,6 +102,14 @@ export class CourseSalesService {
         (granted.alreadyHeld ? `, ${granted.alreadyHeld} already held the course` : ''),
       after: granted,
     });
+
+    // A seat on the course is a seat in its discussion, if it has one (0052).
+    await recordDiscussionSeats(
+      client,
+      audit,
+      { entityType: 'course', entityId: order.course_id, branchId: order.branch_id },
+      `payment for order ${orderId}`,
+    );
 
     if (granted.alreadyHeld) {
       /*
@@ -226,6 +235,15 @@ export class CourseSalesService {
       summary: `${revoked.rowCount ?? 0} revoked by a refund`,
       after: { revoked: revoked.rowCount ?? 0 },
     });
+
+    // Each revoked seat ends the child's seat in the course discussion (0052),
+    // unless an enrolment still puts them on the course.
+    await recordDiscussionSeats(
+      client,
+      audit,
+      { entityType: 'course', entityId: order.course_id, branchId: order.branch_id },
+      `the refund of order ${orderId}`,
+    );
 
     return true;
   }

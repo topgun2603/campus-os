@@ -27,6 +27,8 @@ import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { CoursesService } from './courses.service';
+import { ChatService } from '../chat/chat.service';
+import { ChatChannelDetail } from '../chat/chat.dto';
 import {
   CourseDetail,
   CourseEnrolmentResult,
@@ -35,6 +37,7 @@ import {
   CourseProgressReport,
   CreateCourse,
   EnrolInCourse,
+  OpenCourseDiscussion,
   ReplacePlaylist,
 } from './learning.dto';
 
@@ -42,7 +45,10 @@ import {
 @ApiTags('learning')
 @Controller({ path: 'learning/courses', version: '1' })
 export class CoursesController {
-  constructor(private readonly courses: CoursesService) {}
+  constructor(
+    private readonly courses: CoursesService,
+    private readonly chat: ChatService,
+  ) {}
 
   @Get()
   @RequirePermission({ module: 'smart_lms', level: 'R' })
@@ -88,13 +94,50 @@ export class CoursesController {
     summary: 'One course and its playlist',
     description:
       'The playlist in position order, with each item’s "Locked" flag and whether finishing ' +
-      'the course requires finishing it.',
+      'the course requires finishing it - and the course’s moderated discussion when one has ' +
+      'been opened: its channel, its moderator, and the seat this person holds in it now.',
   })
   @ApiOkResponse({ type: CourseDetail })
   @ApiNotFoundResponse({ description: 'No such course at this school.' })
   get(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<CourseDetail> {
-    const { tenantId } = this.caller(request);
-    return this.courses.get(tenantId, id);
+    const { tenantId, userId } = this.caller(request);
+    return this.courses.get(tenantId, id, userId);
+  }
+
+  @Post(':id/discussion')
+  /*
+   * W, like opening any other channel. The course's campus is checked in the
+   * service against this person's reach - the guard has no branch to read
+   * until the course is loaded.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'openCourseDiscussion',
+    summary: 'Open the course’s moderated discussion',
+    description:
+      'One per course, moderated by the member of staff named here, who is seated as its ' +
+      'moderator. Every child on the course - holding a seat or an enrolment - is seated in ' +
+      'the same transaction as a student when they have a login of their own, and their ' +
+      'guardians as observers, who read and do not post. From then on the database keeps the ' +
+      'roster: a refund, a withdrawal or a child leaving the school ends the seat in the ' +
+      'transaction that did it, and a new seat or enrolment adds one. Everything chat holds a ' +
+      'group to holds here - an adult from the school is always in it, every seat proves what ' +
+      'it claims, and nobody not on the course and not staff can be seated in it.',
+  })
+  @ApiCreatedResponse({ type: ChatChannelDetail })
+  @ApiNotFoundResponse({ description: 'No such course at this school.' })
+  @ApiForbiddenResponse({
+    description: 'The moderator is not on the staff register, or the course is on another campus.',
+  })
+  @ApiConflictResponse({ description: 'That course already has its discussion.' })
+  openDiscussion(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: OpenCourseDiscussion,
+    @Req() request: Request,
+  ): Promise<ChatChannelDetail> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.openCourseDiscussion(tenantId, userId, id, body);
   }
 
   @Put(':id/playlist')

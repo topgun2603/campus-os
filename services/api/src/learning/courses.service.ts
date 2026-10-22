@@ -8,8 +8,10 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { translateLearning } from './library.service';
+import { recordDiscussionSeats } from '../chat/course-discussion';
 import type {
   CourseDetail,
+  CourseDiscussion,
   CourseEnrolmentResult,
   CourseListQuery,
   CoursePage,
@@ -121,7 +123,13 @@ export class CoursesService {
     };
   }
 
-  async get(tenantId: string, id: string): Promise<CourseDetail> {
+  /**
+   * One course, its playlist, and its discussion if it has one.
+   *
+   * `userId` is whose seat in the discussion to report. The callers that
+   * return a course after changing it pass none, and are told no seat.
+   */
+  async get(tenantId: string, id: string, userId?: string): Promise<CourseDetail> {
     const found = await this.db.withTenant(tenantId, async (client) => {
       const course = await client.query<CourseRow>(
         `SELECT c.id, c.branch_id, c.class_id, c.subject_id, c.title, c.summary,
@@ -156,7 +164,31 @@ export class CoursesService {
         [id],
       );
 
-      return { course: course.rows[0], items: items.rows };
+      /*
+       * The discussion, named. Its moderator's name and this person's current
+       * seat are all the course screen draws; whether they may read the thread
+       * is chat's question, asked when they open it.
+       */
+      const discussion = await client.query<{
+        id: string;
+        name: string;
+        status: CourseDiscussion['status'];
+        moderator_user_id: string;
+        moderator_name: string | null;
+        my_seat: CourseDiscussion['mySeat'];
+      }>(
+        `SELECT ch.id, ch.name, ch.status, ch.moderator_user_id,
+                md.full_name AS moderator_name, m.member_role AS my_seat
+           FROM chat_channel ch
+           LEFT JOIN app_user md ON md.tenant_id = ch.tenant_id AND md.id = ch.moderator_user_id
+           LEFT JOIN chat_channel_member m
+             ON m.tenant_id = ch.tenant_id AND m.channel_id = ch.id
+            AND m.user_id = $2 AND m.left_at IS NULL
+          WHERE ch.course_id = $1`,
+        [id, userId ?? null],
+      );
+
+      return { course: course.rows[0], items: items.rows, discussion: discussion.rows[0] };
     });
 
     // Row level security answers the same way for another school's course as
@@ -176,6 +208,16 @@ export class CoursesService {
         isRequired: row.is_required,
         lockedUntilPreviousComplete: row.locked_until_previous_complete,
       })),
+      discussion: found.discussion
+        ? {
+            channelId: found.discussion.id,
+            name: found.discussion.name,
+            status: found.discussion.status,
+            moderatorUserId: found.discussion.moderator_user_id,
+            moderatorName: found.discussion.moderator_name,
+            mySeat: found.discussion.my_seat ?? null,
+          }
+        : null,
     };
   }
 
@@ -518,6 +560,14 @@ export class CoursesService {
             `${counts.reinstated} reinstated, ${counts.alreadyEnrolled} already on it`,
           after: { source: body.source ?? 'section', sectionId: body.sectionId ?? null, ...counts },
         });
+
+        // An enrolment is a seat in the course's discussion, if it has one (0052).
+        await recordDiscussionSeats(
+          client,
+          audit,
+          { entityType: 'course', entityId: id, branchId: was.branch_id },
+          'an enrolment',
+        );
 
         return counts;
       })

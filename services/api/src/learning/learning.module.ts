@@ -7,6 +7,7 @@ import { PlaybackController } from './playback.controller';
 import { ProgressController } from './progress.controller';
 import { ProgressService } from './progress.service';
 import { PaymentsModule } from '../payments/payments.module';
+import { ChatModule } from '../chat/chat.module';
 import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
 import { StoreController } from './store.controller';
@@ -28,7 +29,10 @@ import { StoreService } from './store.service';
   // PaymentsModule because a course is bought through the same order, webhook
   // and settlement path a fee is (S3-API-11). One direction only: payments
   // knows nothing of the LMS beyond the course_order rows it follows.
-  imports: [PaymentsModule],
+  //
+  // ChatModule because a course's discussion is a chat channel (S3-API-17),
+  // opened from the course and governed by every rule chat already has.
+  imports: [PaymentsModule, ChatModule],
   controllers: [
     LibraryController,
     PlaybackController,

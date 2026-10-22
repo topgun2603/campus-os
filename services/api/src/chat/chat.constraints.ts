@@ -10,7 +10,7 @@ import type { HttpException } from '@nestjs/common';
  * Turning the database's refusals into answers a client can act on.
  *
  * This file is the whole of the chat module's position on where the rules live:
- * **the rules are in 0035 and 0044, and nothing here re-states them.** Every safeguarding
+ * **the rules are in 0035, 0044 and 0052, and nothing here re-states them.** Every safeguarding
  * invariant - no second child in a one-to-one channel, no channel of children
  * without an adult, no posting by an observer or a stranger, no message in a
  * channel nobody has accepted, no edit, no un-withdrawal - is an index, a CHECK
@@ -103,6 +103,23 @@ const ANSWERS: Record<string, () => HttpException> = {
       'This conversation has parents or pupils in it and no current member of staff, so it ' +
         'carries no messages until the school seats one.',
     ),
+  // 0052: a course discussion seats the children on the course and their
+  // guardians, and nobody else who is not staff.
+  chat_course_seat_is_earned: () =>
+    new ForbiddenException(
+      'A course discussion seats the children on the course - with a seat or an enrolment - ' +
+        'and their guardians. That child is not on this course. Nothing was changed.',
+    ),
+  chat_course_guardian_observes: () =>
+    new ForbiddenException(
+      'A guardian reads a course discussion and does not post in it: it holds other people’s ' +
+        'children. Seat them as an observer. Nothing was changed.',
+    ),
+  chat_course_author_still_learns: () =>
+    new ForbiddenException(
+      'You are no longer on this course - the seat ended with a refund, a withdrawal or ' +
+        'leaving the school - so you cannot post in its discussion.',
+    ),
   chat_message_report_reporter_was_there: () =>
     new ForbiddenException('Only somebody who was in this conversation can report a message in it.'),
   chat_message_report_reason_present: () =>
@@ -176,6 +193,23 @@ const ANSWERS: Record<string, () => HttpException> = {
         'class would appear in that class’s thread list and be governed by none of its rules.',
     ),
   chat_channel_kind_known: () => new BadRequestException('That is not a kind of channel.'),
+  chat_channel_one_per_course: () =>
+    new ConflictException(
+      'That course already has its discussion. Two would split its learners between threads ' +
+        'that each look like the real one.',
+    ),
+  chat_channel_course_is_fixed: () =>
+    new ConflictException(
+      'A course discussion stays the discussion of its course. Open one on the other course ' +
+        'instead.',
+    ),
+  chat_channel_course_is_moderated: () =>
+    new ConflictException(
+      'A course discussion is opened by a member of staff who moderates it, and never waits ' +
+        'for one.',
+    ),
+  chat_channel_course_is_a_group: () =>
+    new BadRequestException('A course discussion is a moderated group, not any other kind.'),
   // 0037. Reached only for a section of this school on another campus; another
   // school's section is chat_channel_section_same_tenant, which fires first.
   chat_channel_section_on_its_campus: () =>
@@ -211,6 +245,7 @@ const ANSWERS: Record<string, () => HttpException> = {
 const FOREIGN_KEYS: Record<string, () => HttpException> = {
   chat_channel_branch_same_tenant: () => new NotFoundException('No such campus.'),
   chat_channel_section_same_tenant: () => new NotFoundException('No such section.'),
+  chat_channel_course_on_its_campus: () => new NotFoundException('No such course on that campus.'),
   chat_channel_moderator_same_tenant: () => new NotFoundException('No such member of staff.'),
   chat_channel_member_channel_same_tenant: () => new NotFoundException('No such channel.'),
   chat_channel_member_user_same_tenant: () => new NotFoundException('No such person.'),
@@ -235,6 +270,8 @@ export const SAFEGUARDING_REFUSALS: ReadonlySet<string> = new Set([
   'chat_seat_guardian_is_linked',
   'chat_direct_is_between_linked_people',
   'chat_channel_moderator_is_staff',
+  'chat_course_seat_is_earned',
+  'chat_course_guardian_observes',
 ]);
 
 /**

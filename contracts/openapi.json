@@ -2653,6 +2653,16 @@
             "nullable": true,
             "type": "string"
           },
+          "discussion": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CourseDiscussion"
+              }
+            ],
+            "description": "The course’s discussion, or null when nobody from the school has opened one.",
+            "nullable": true,
+            "type": "object"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -2705,6 +2715,53 @@
           "itemCount",
           "activeEnrolments",
           "items"
+        ],
+        "type": "object"
+      },
+      "CourseDiscussion": {
+        "properties": {
+          "channelId": {
+            "description": "Open it at /v1/chat/channels/{channelId}.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "moderatorName": {
+            "example": "Ms Iyer",
+            "nullable": true,
+            "type": "string"
+          },
+          "moderatorUserId": {
+            "description": "The member of staff accountable for it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "mySeat": {
+            "description": "The seat this person holds in it now: member (a learner, or staff), moderator, or observer (a guardian, who reads and does not post). Null for no current seat - not on the course, or the seat ended with a refund or a withdrawal.",
+            "enum": [
+              "member",
+              "moderator",
+              "observer"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Algebra foundations · Discussion",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "archived"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "channelId",
+          "name",
+          "status",
+          "moderatorUserId"
         ],
         "type": "object"
       },
@@ -6447,6 +6504,31 @@
           "notified",
           "failed",
           "needsAttention"
+        ],
+        "type": "object"
+      },
+      "OpenCourseDiscussion": {
+        "properties": {
+          "moderatorUserId": {
+            "description": "The member of staff who moderates it - on this school’s staff register, which the database checks. They are seated as its moderator in the same transaction.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Defaults to the course title followed by \"· Discussion\".",
+            "example": "Algebra foundations · Discussion",
+            "maxLength": 120,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "topic": {
+            "example": "Questions on this week’s lessons",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "moderatorUserId"
         ],
         "type": "object"
       },
@@ -15581,7 +15663,7 @@
     },
     "/v1/learning/courses/{id}": {
       "get": {
-        "description": "The playlist in position order, with each item’s \"Locked\" flag and whether finishing the course requires finishing it.",
+        "description": "The playlist in position order, with each item’s \"Locked\" flag and whether finishing the course requires finishing it - and the course’s moderated discussion when one has been opened: its channel, its moderator, and the seat this person holds in it now.",
         "operationId": "getCourse",
         "parameters": [
           {
@@ -15614,6 +15696,62 @@
           }
         ],
         "summary": "One course and its playlist",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/discussion": {
+      "post": {
+        "description": "One per course, moderated by the member of staff named here, who is seated as its moderator. Every child on the course - holding a seat or an enrolment - is seated in the same transaction as a student when they have a login of their own, and their guardians as observers, who read and do not post. From then on the database keeps the roster: a refund, a withdrawal or a child leaving the school ends the seat in the transaction that did it, and a new seat or enrolment adds one. Everything chat holds a group to holds here - an adult from the school is always in it, every seat proves what it claims, and nobody not on the course and not staff can be seated in it.",
+        "operationId": "openCourseDiscussion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCourseDiscussion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChannelDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The moderator is not on the staff register, or the course is on another campus."
+          },
+          "404": {
+            "description": "No such course at this school."
+          },
+          "409": {
+            "description": "That course already has its discussion."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open the course’s moderated discussion",
         "tags": [
           "learning"
         ]

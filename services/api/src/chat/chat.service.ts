@@ -12,6 +12,7 @@ import { ScopeService } from '../authz/scope.service';
 import type { Level } from '../authz/permission.service';
 import { rethrowChatError, SAFEGUARDING_REFUSALS } from './chat.constraints';
 import { holdExpression, quietHours } from './quiet-hours';
+import { recordDiscussionSeats } from './course-discussion';
 import type {
   ChatChannelDetail,
   ChatChannelList,
@@ -58,6 +59,8 @@ import type {
  *   a child's one-to-one is with linked people only the same trigger, and again
  *                                                   on every message
  *   only somebody who was there reports             a trigger on chat_message_report
+ *   a course discussion holds its learners and      triggers on the course tables, the
+ *   their guardians (observing), and follows them   roster and the messages (0052)
  *
  * This service attempts the write and translates the refusal
  * (`chat.constraints.ts`). That is a deliberate inversion of the usual shape -
@@ -427,6 +430,94 @@ export class ChatService {
   }
 
   /**
+   * A course's discussion: opened by a member of staff, who moderates it, with
+   * every learner already on the course seated in the same transaction (0052).
+   *
+   * Who sits in it is not a roster the caller sends. The database seats the
+   * children holding a seat or an enrolment on the course as students - those
+   * with a login of their own - and their guardians as observers, and from
+   * then on moves those seats itself as the facts move: a refund, a
+   * withdrawal, a child leaving the school. Everything 0035 and 0044 hold a
+   * group to holds here, because a course discussion is one: an adult from the
+   * school is always in it, every seat proves what it claims, and there is no
+   * one-to-one with a child inside it.
+   *
+   * Opening requires W, like every other channel, and the course's campus in
+   * this person's reach - a teacher on one campus does not open a room for
+   * children on another.
+   */
+  async openCourseDiscussion(
+    tenantId: string,
+    userId: string,
+    courseId: string,
+    body: { moderatorUserId: string; name?: string | undefined; topic?: string | undefined },
+  ): Promise<ChatChannelDetail> {
+    try {
+      return await this.db.mutate(async (client, audit) => {
+        const { rows: found } = await client.query<{ title: string; branch_id: string }>(
+          'SELECT title, branch_id FROM course WHERE tenant_id = $1 AND id = $2',
+          [tenantId, courseId],
+        );
+        const course = found[0];
+        if (!course) throw new NotFoundException('No such course.');
+        if (!(await this.inReach(tenantId, userId, course.branch_id))) {
+          throw new ForbiddenException(
+            'That course is on a campus you do not work in, so its discussion is not yours to open.',
+          );
+        }
+
+        const name = body.name?.trim() || `${course.title} · Discussion`;
+        const created = await client.query<{ id: string }>(
+          `INSERT INTO chat_channel
+             (tenant_id, branch_id, kind, course_id, name, topic, moderator_user_id,
+              status, created_by_user_id)
+           VALUES ($1, $2, 'group', $3, $4, $5, $6, 'open', $7)
+           RETURNING id`,
+          [tenantId, course.branch_id, courseId, name, body.topic ?? null, body.moderatorUserId, userId],
+        );
+        const channelId = created.rows[0]!.id;
+
+        await this.addSeats(client, tenantId, channelId, 'group', [
+          { userId: body.moderatorUserId, partyKind: 'staff', memberRole: 'moderator' },
+        ]);
+
+        // The learners already on the course, seated by the same function the
+        // triggers use for every later change - so there is one definition of
+        // who belongs here, and it is in the database.
+        await client.query('SELECT chat_course_reseat_all($1, $2)', [tenantId, courseId]);
+        await this.settleRoster(client);
+
+        const { rows: tally } = await client.query<{ seated: number }>(
+          'SELECT seated FROM chat_course_seat_changes()',
+        );
+        const seated = tally[0]?.seated ?? 0;
+
+        audit({
+          action: 'course_discussion.opened',
+          entityType: 'chat_channel',
+          entityId: channelId,
+          branchId: course.branch_id,
+          summary:
+            `The discussion of "${course.title}" was opened, moderated by a member of staff, ` +
+            `with ${seated} learner and guardian seat${seated === 1 ? '' : 's'} taken`,
+          after: {
+            courseId,
+            name,
+            moderatorUserId: body.moderatorUserId,
+            seated,
+          },
+        });
+
+        const detail = await this.detailOf(client, tenantId, userId, channelId);
+        return { ...detail, members: await this.roster(client, tenantId, channelId) };
+      });
+    } catch (error) {
+      await this.recordRefusal(undefined, error, { moderator: body.moderatorUserId });
+      rethrowChatError(error);
+    }
+  }
+
+  /**
    * A channel somebody has asked for, with nobody in it yet.
    *
    * The pupils who want a board-practice group are deliberately **not** written
@@ -528,6 +619,30 @@ export class ChatService {
             RETURNING status`,
           [tenantId, channel.id, body.userId],
         );
+
+        /*
+         * A course discussion seats nobody while it has no adult on the
+         * register in it (0052) - the moderator who left the school, say. A new
+         * moderator is that adult, so the learners still on the course are
+         * seated now rather than at their next refund or enrolment.
+         */
+        const course = await client.query<{ course_id: string }>(
+          `SELECT course_id FROM chat_channel
+            WHERE tenant_id = $1 AND id = $2 AND course_id IS NOT NULL`,
+          [tenantId, channel.id],
+        );
+        if (course.rows[0]) {
+          await client.query('SELECT chat_course_reseat_all($1, $2)', [
+            tenantId,
+            course.rows[0].course_id,
+          ]);
+          await recordDiscussionSeats(
+            client,
+            audit,
+            { entityType: 'course', entityId: course.rows[0].course_id, branchId: channel.branch_id },
+            'a new moderator',
+          );
+        }
 
         await this.settleRoster(client);
 

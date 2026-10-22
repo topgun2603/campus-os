@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
 import { FileStore, type ObjectStream, objectKey, tenantOf } from '../storage/storage.service';
+import { recordDiscussionSeats } from '../chat/course-discussion';
 import type {
   CreateStudent,
   StudentImportProblem,
@@ -673,6 +674,15 @@ export class StudentsService {
           ...(body.counsellorNotes !== undefined ? { counsellorNotes: 'changed' } : {}),
         },
       });
+
+      // A child who leaves the school leaves every course discussion with
+      // them, by trigger (0052); this puts that on the record beside it.
+      await recordDiscussionSeats(
+        client,
+        audit,
+        { entityType: 'student', entityId: id },
+        'a change of status at the school',
+      );
     }).catch((error: unknown) => {
       throw translateStudent(error);
     });

@@ -642,12 +642,82 @@ export class CourseSummary {
   activeEnrolments!: number;
 }
 
+export const DISCUSSION_SEATS = ['member', 'moderator', 'observer'] as const;
+
+/**
+ * The course's moderated discussion, as the course screen names it.
+ *
+ * Only what the screen needs to draw the row and open the thread. The thread
+ * itself is read through /v1/chat/channels/{channelId}, where whether this
+ * person may read it is decided the same way as for every other conversation.
+ */
+export class CourseDiscussion {
+  @ApiProperty({ format: 'uuid', description: 'Open it at /v1/chat/channels/{channelId}.' })
+  channelId!: string;
+
+  @ApiProperty({ example: 'Algebra foundations · Discussion' })
+  name!: string;
+
+  @ApiProperty({ enum: ['open', 'archived'] })
+  status!: 'open' | 'archived';
+
+  @ApiProperty({ format: 'uuid', description: 'The member of staff accountable for it.' })
+  moderatorUserId!: string;
+
+  @ApiPropertyOptional({ nullable: true, example: 'Ms Iyer' })
+  moderatorName?: string | null;
+
+  @ApiPropertyOptional({
+    enum: DISCUSSION_SEATS,
+    nullable: true,
+    description:
+      'The seat this person holds in it now: member (a learner, or staff), moderator, or ' +
+      'observer (a guardian, who reads and does not post). Null for no current seat - not on ' +
+      'the course, or the seat ended with a refund or a withdrawal.',
+  })
+  mySeat?: (typeof DISCUSSION_SEATS)[number] | null;
+}
+
 export class CourseDetail extends CourseSummary {
   @ApiPropertyOptional({ nullable: true })
   ownerName?: string | null;
 
   @ApiProperty({ type: [PlaylistEntry] })
   items!: PlaylistEntry[];
+
+  @ApiPropertyOptional({
+    type: CourseDiscussion,
+    nullable: true,
+    description: 'The course’s discussion, or null when nobody from the school has opened one.',
+  })
+  discussion?: CourseDiscussion | null;
+}
+
+export class OpenCourseDiscussion {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The member of staff who moderates it - on this school’s staff register, which the ' +
+      'database checks. They are seated as its moderator in the same transaction.',
+  })
+  @IsUUID()
+  moderatorUserId!: string;
+
+  @ApiPropertyOptional({
+    example: 'Algebra foundations · Discussion',
+    description: 'Defaults to the course title followed by "· Discussion".',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/\S/, { message: 'name must say something' })
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({ example: 'Questions on this week’s lessons' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  topic?: string;
 }
 
 export class CoursePage {
