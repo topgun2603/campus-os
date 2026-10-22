@@ -353,19 +353,25 @@ async function buildSchool(slug, domain) {
   const roles = {
     principal: await role('principal', [
       ['smart_lms', 'A'],
+      // Starting a purchase is its own cell (S3-API-20); see
+      // course-purchase-permission-api.test.mjs for who holds it.
+      ['course_purchases', 'W'],
       ['invoicing_payments', 'A'],
       ['student_records', 'W'],
     ]),
     teacher: await role('class_teacher', [
       ['smart_lms', 'W'],
+      ['course_purchases', 'W'],
       ['student_records', 'R'],
     ]),
     coordinator: await role('coordinator', [
       ['smart_lms', 'A'],
+      ['course_purchases', 'W'],
       ['student_records', 'R'],
     ]),
     parent: await role('parent', [
       ['smart_lms', 'R'],
+      ['course_purchases', 'W'],
       ['student_records', 'R'],
     ]),
   };

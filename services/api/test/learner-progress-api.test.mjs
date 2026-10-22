@@ -308,7 +308,7 @@ async function buildSchool(slug, domain) {
 
 // ============================================================ the presets
 
-test('the presets: a parent and a pupil write learning progress and nothing else', async () => {
+test('the presets: a pupil writes learning progress and nothing else; a parent also starts purchases', async () => {
   const { rows } = await owner.query(
     `SELECT r.key, p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE p.tenant_id = $1 AND r.key IN ('parent', 'pupil')
@@ -316,7 +316,13 @@ test('the presets: a parent and a pupil write learning progress and nothing else
     [school.tenantId],
   );
   const writes = rows.filter((r) => r.level !== 'R').map((r) => `${r.key}:${r.module}`);
-  assert.deepEqual(writes, ['parent:learning_progress', 'pupil:learning_progress']);
+  // course_purchases is the parent's and not the pupil's (S3-API-20): only a
+  // guardian or staff starts a purchase.
+  assert.deepEqual(writes, [
+    'parent:course_purchases',
+    'parent:learning_progress',
+    'pupil:learning_progress',
+  ]);
 
   const pupil = rows.filter((r) => r.key === 'pupil').map((r) => `${r.module} ${r.level}`);
   assert.deepEqual(pupil, ['learning_progress W', 'smart_lms R'], 'the LMS cells and no more');

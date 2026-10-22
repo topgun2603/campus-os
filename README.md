@@ -161,8 +161,11 @@ Guardianship and being the pupil are facts on rows the school keeps -
 `student_guardian` and `student.user_id` - so they reach that child whatever
 the role says. What the two keys do is stop the grant falling back to its
 branch. Which modules either may touch is still the matrix: a parent and a
-pupil read the LMS and write only `learning_progress`, the cell that records
+pupil read the LMS and write `learning_progress`, the cell that records
 a lesson watched or a checkpoint sat, never `smart_lms`, which authors it.
+A parent also writes `course_purchases`, the cell that starts buying a seat
+on a course, and a pupil does not: only a guardian or staff starts a
+purchase. That is the matrix too, not a test of who is asking.
 
 No scope means the whole branch, and no branch means the whole school — so the
 narrowing has to be written down. Unknown keys are refused by a constraint,

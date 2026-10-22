@@ -120,19 +120,23 @@ test('the permission matrix is applied, with the cells the handoff specifies', a
 });
 
 test('parents hold a read-only role, narrowed to their own children', async () => {
-  // Every parent cell is R but one: a parent reads, and the row scope is what
-  // makes it their own child rather than the campus. The exception is
-  // recording their child's learning (S3-API-15), and it is a cell of its own
-  // so that it carries nothing else with it.
+  // Every parent cell is R but two: a parent reads, and the row scope is what
+  // makes it their own child rather than the campus. The exceptions are
+  // recording their child's learning (S3-API-15) and starting a course
+  // purchase for them (S3-API-20), each a cell of its own so that it carries
+  // nothing else with it.
   const { rows } = await db.query(
     `SELECT p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE r.key = 'parent'`,
   );
   assert.ok(rows.length > 0, 'the parent role should grant the modules the parent screens need');
   assert.deepEqual(
-    rows.filter((r) => r.level !== 'R').map((r) => `${r.module} ${r.level}`),
-    ['learning_progress W'],
-    'no parent cell but recording progress should be W or A',
+    rows
+      .filter((r) => r.level !== 'R')
+      .map((r) => `${r.module} ${r.level}`)
+      .sort(),
+    ['course_purchases W', 'learning_progress W'],
+    'no parent cell but recording progress and starting a purchase should be W or A',
   );
 
   // The narrowing has to be written down: a grant with no scope reaches the

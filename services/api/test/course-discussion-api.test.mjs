@@ -340,6 +340,8 @@ async function buildSchool(slug, domain) {
     ]),
     family: await role('family', [
       ['smart_lms', 'R'],
+      // Starting a purchase is its own cell (S3-API-20).
+      ['course_purchases', 'W'],
       ['student_records', 'R'],
     ]),
   };

@@ -16618,7 +16618,7 @@
         ]
       },
       "post": {
-        "description": "For a child the caller reaches, or for the caller themselves. Opens the order and the aggregator order in one transaction and returns what a checkout needs. The amount is the listing’s, never the caller’s. Nothing is granted until the aggregator’s signed webhook confirms the capture; that is also when the tax invoice is numbered.",
+        "description": "For a child the caller reaches, or for the caller themselves. Opens the order and the aggregator order in one transaction and returns what a checkout needs. The amount is the listing’s, never the caller’s. Nothing is granted until the aggregator’s signed webhook confirms the capture; that is also when the tax invoice is numbered. Needs W on course_purchases, which the guardian and staff presets hold and the pupil preset does not: a child does not start a purchase, for themselves or anybody else.",
         "operationId": "buyCourse",
         "parameters": [],
         "requestBody": {
@@ -16641,6 +16641,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "The caller may not start a purchase, or the child is outside their reach."
           },
           "409": {
             "description": "The seat is already held."

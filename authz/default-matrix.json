@@ -12,8 +12,9 @@
     "of this file invented eleven roles and fourteen modules, had no HOD, and gave",
     "Accounts approval over money. See ADR-0006.",
     "",
-    "One module and one role are NOT the handoff's, and say so: learning_progress",
-    "and pupil. See $learning_progress_note below and docs/design/README.md."
+    "Two modules and one role are NOT the handoff's, and say so: learning_progress,",
+    "course_purchases and pupil. See $learning_progress_note and",
+    "$course_purchases_note below, and docs/design/README.md."
   ],
   "$learning_progress_note": [
     "learning_progress is split out of smart_lms (S3-API-15). The handoff has ten",
@@ -31,6 +32,24 @@
     "could post progress before the split, and holds W here after it. The",
     "course-level progress report stays on smart_lms R, where it was."
   ],
+  "$course_purchases_note": [
+    "course_purchases is split out of smart_lms (S3-API-20), for the same kind",
+    "of reason. Buying one seat on a course needed smart_lms R and reach to the",
+    "child, and a pupil holds smart_lms R - it is how they open the catalogue",
+    "and play a lesson - so a child with their own login could open an order on",
+    "themselves. The owner's rule (2026-10-22) is that only a guardian or staff",
+    "starts a purchase. No existing cell says that: invoicing_payments is held by",
+    "a parent but not by a class teacher or HOD, and W on it would also send the",
+    "school's AutoPay notices; learning_progress W is the pupil's own; smart_lms W",
+    "authors the library. So starting a purchase is its own cell: W opens the",
+    "order for one seat, for oneself or a child in reach. Whose child is still",
+    "the grant's row scope, never the role.",
+    "",
+    "Everybody who could buy before keeps it except the pupil: every preset",
+    "role holding smart_lms but the pupil holds W here. Buying for a whole",
+    "section or class stays on smart_lms A, and what one has bought, and the",
+    "seats one holds, stay on smart_lms R."
+  ],
   "modules": {
     "student_records": "Student records, guardians and enrolment",
     "attendance": "Daily and period attendance",
@@ -41,6 +60,7 @@
     "ai_student_insights": "Risk and performance proposals, none of which commit",
     "smart_lms": "Content, assignments and progress",
     "learning_progress": "Recording a learner's progress: lessons watched and checkpoints sat",
+    "course_purchases": "Starting a course purchase: an order for a seat, for oneself or a child in reach",
     "transport": "Routes, stops, vehicles and tracking",
     "roles_audit": "Roles, permissions and the audit trail"
   },
@@ -54,6 +74,7 @@
       "ai_student_insights": "R",
       "smart_lms": "W",
       "learning_progress": "W",
+      "course_purchases": "W",
       "transport": "R"
     },
     "hod": {
@@ -65,6 +86,7 @@
       "ai_student_insights": "R",
       "smart_lms": "A",
       "learning_progress": "W",
+      "course_purchases": "W",
       "staff_hr_payroll": "R"
     },
     "accounts": {
@@ -94,24 +116,26 @@
       "ai_student_insights": "W",
       "smart_lms": "A",
       "learning_progress": "W",
+      "course_purchases": "W",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"
     },
     "parent": {
       "$name": "Parent",
-      "$comment": "INFERRED, NOT TRANSCRIBED. The handoff's permission matrix is a sample of five staff roles and has no parent row; its screen map has 'Parent / student - MOBILE - own child / own record'. These cells are the smallest set that makes the parent screens work, and every one of them is narrowed to their own children by row scope. All read-only but one: learning_progress W, so that a lesson watched on a parent's phone is recorded against the child who watched it (S3-API-15). Confirm against the full matrix when it is available.",
+      "$comment": "INFERRED, NOT TRANSCRIBED. The handoff's permission matrix is a sample of five staff roles and has no parent row; its screen map has 'Parent / student - MOBILE - own child / own record'. These cells are the smallest set that makes the parent screens work, and every one of them is narrowed to their own children by row scope. All read-only but two: learning_progress W, so that a lesson watched on a parent's phone is recorded against the child who watched it (S3-API-15), and course_purchases W, so that a guardian can buy a seat on a course for their own child (S3-API-20). Confirm against the full matrix when it is available.",
       "student_records": "R",
       "attendance": "R",
       "exams_grading": "R",
       "invoicing_payments": "R",
       "smart_lms": "R",
       "learning_progress": "W",
+      "course_purchases": "W",
       "transport": "R"
     },
     "pupil": {
       "$name": "Pupil",
-      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells only (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. Attendance, exams and insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code.",
+      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells only (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. Attendance, exams and insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20).",
       "smart_lms": "R",
       "learning_progress": "W"
     }

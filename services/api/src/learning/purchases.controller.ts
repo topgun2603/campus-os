@@ -101,9 +101,18 @@ export class PurchasesController {
   }
 
   @Post('purchases')
+  /*
+   * W on course_purchases, a cell of its own (S3-API-20). It was R on the
+   * LMS, which a pupil holds to open the catalogue and play a lesson - so a
+   * child with their own login could open an order on themselves. The owner's
+   * rule is that only a guardian or staff starts a purchase. That is a cell
+   * the parent and staff presets hold and the pupil preset does not, never a
+   * test of who the caller is: a school that takes it off the parent row
+   * stops parents too, and one that gives it to a pupil role has decided to.
+   */
   @RequirePermission({
-    module: 'smart_lms',
-    level: 'R',
+    module: 'course_purchases',
+    level: 'W',
     // The child the seat is for, when there is one. A guardian reaches their
     // own; a class teacher their section's. Absent, the seat is the buyer's.
     row: { kind: 'student', from: 'body', key: 'studentId' },
@@ -116,9 +125,14 @@ export class PurchasesController {
       'For a child the caller reaches, or for the caller themselves. Opens the order and the ' +
       'aggregator order in one transaction and returns what a checkout needs. The amount is ' +
       'the listing’s, never the caller’s. Nothing is granted until the aggregator’s signed ' +
-      'webhook confirms the capture; that is also when the tax invoice is numbered.',
+      'webhook confirms the capture; that is also when the tax invoice is numbered. Needs W ' +
+      'on course_purchases, which the guardian and staff presets hold and the pupil preset ' +
+      'does not: a child does not start a purchase, for themselves or anybody else.',
   })
   @ApiCreatedResponse({ type: CourseCheckout })
+  @ApiForbiddenResponse({
+    description: 'The caller may not start a purchase, or the child is outside their reach.',
+  })
   @ApiConflictResponse({ description: 'The seat is already held.' })
   @ApiUnprocessableEntityResponse({
     description: 'Not for sale, or the campus has no invoice series for this financial year.',
