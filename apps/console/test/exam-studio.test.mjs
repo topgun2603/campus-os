@@ -49,7 +49,7 @@ const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const { ExamStudioScreen, stepRows } = await import('../dist-test/exams/ExamStudioScreen.js');
-const { StepRail, ItemRow, MixCard } = await import('../dist-test/exams/StudioParts.js');
+const { StepRail, ItemRow, MixCard, PaperItems } = await import('../dist-test/exams/StudioParts.js');
 const studio = await import('../dist-test/exams/studio.js');
 const { apiExamsSource, ExamsError, ExamsWriteError, LOCK_AND_SWAP_ITEM } = await import(
   '../dist-test/exams/exams.source.js'
@@ -243,7 +243,15 @@ function fakeSource(over = {}) {
     source.swap = async (paperId, itemId, bankItemId) => {
       record('swap', paperId, itemId, bankItemId);
       const replacement = BANK.find((b) => b.id === bankItemId);
-      current = detail({ ...current, items: current.items.map((i) => (i.id === itemId ? { ...i, bankItemId, prompt: replacement.prompt } : i)) });
+      // As the API does: in place, and the bank item it replaced remembered.
+      current = detail({
+        ...current,
+        items: current.items.map((i) =>
+          i.id === itemId
+            ? { ...i, origin: 'bank', bankItemId, swappedFromBankItemId: i.bankItemId, prompt: replacement.prompt }
+            : i,
+        ),
+      });
       return current;
     };
   }
@@ -454,6 +462,51 @@ test('the four chips filter the paper the way the prototype’s do', () => {
   assert.deepEqual(studio.filterItems(tagged, 'locked').map((i) => i.item.id), ['item-2']);
 });
 
+test('the swaps counted are the questions that remember a bank item they replaced, over the whole paper', () => {
+  assert.equal(studio.swappedCount(studio.tagItems(ITEMS, BANK)), 0);
+  const tagged = studio.tagItems(
+    [
+      item({ id: 'one', bankItemId: 'bank-4', swappedFromBankItemId: 'bank-1' }),
+      item({ id: 'two', ordinal: 2, bankItemId: 'bank-2', swappedFromBankItemId: 'bank-3', locked: true }),
+      // A typed question swapped for a bank item replaced no bank item: the
+      // column has nothing to say about it, and neither does the count.
+      item({ id: 'three', ordinal: 3, bankItemId: 'bank-3', swappedFromBankItemId: null }),
+    ],
+    BANK,
+  );
+  assert.equal(studio.swappedCount(tagged), 2);
+  // The paper's count, not the chip's: the filter narrows the list, not the summary.
+  assert.equal(studio.swappedCount(studio.filterItems(tagged, 'locked')), 1);
+});
+
+test('the paper summary counts swaps beside locks, as the prototype does, in English and in Hindi', () => {
+  const items = [
+    item({ id: 'one', bankItemId: 'bank-4', swappedFromBankItemId: 'bank-1' }),
+    item({ id: 'two', ordinal: 2, origin: 'teacher_written', bankItemId: null, locked: true }),
+    item({ id: 'three', ordinal: 3, bankItemId: 'bank-3' }),
+  ];
+  const draw = (strings, filter) =>
+    renderToStaticMarkup(
+      h(PaperItems, {
+        paper: detail({ items }),
+        className: 'Grade 9',
+        items: studio.tagItems(items, BANK),
+        filter,
+        onFilter: noop,
+        controls: { editable: false, signer: false, busy: false, lockable: true, swappable: true, onLock: noop, onSwap: noop, onRemove: noop, onApprove: noop },
+        t: strings,
+        unconnected: null,
+        footer: null,
+      }),
+    );
+  const summary = (html) => html.match(/data-part="paper-summary"[^>]*>([^<]*)</)[1];
+  assert.equal(summary(draw(t, 'all')), '1 locked · 1 swapped · 3 of 3 items shown');
+  // Narrowed to the locked one, the swap is still the paper's.
+  assert.equal(summary(draw(t, 'locked')), '1 locked · 1 swapped · 1 of 3 items shown');
+  assert.equal(summary(draw(hi, 'all')), '1 लॉक · 1 बदले गए · 3 में से 3 प्रश्न दिखाए');
+  assert.equal(t.exams.paperSummary(0, 0, 0, 0), '0 locked · 0 swapped · 0 of 0 items shown');
+});
+
 test('a swap is offered only bank questions not already on the paper, of the same chapter, nearest first', () => {
   const tagged = studio.tagItems(ITEMS, BANK);
   const ids = studio.swapCandidates(tagged[0], BANK, tagged).map((b) => b.id);
@@ -634,7 +687,7 @@ test('step two draws the model’s place and refuses its button; the paper is fi
   assert.match(first.textContent, /Quadratics/);
   assert.match(first.textContent, /Easy/);
   assert.match(first.textContent, /From bank/);
-  assert.match(q('[data-part="paper-summary"]').textContent, /1 locked · 3 of 3 items shown/);
+  assert.match(q('[data-part="paper-summary"]').textContent, /1 locked · 0 swapped · 3 of 3 items shown/);
 
   // Add from the bank: the picker leaves out what is on the paper and what is retired.
   await click(q('[data-action="add-from-bank"]'));
@@ -697,6 +750,8 @@ test('a swap replaces the question in place and the paper shows the new one', as
   await submit(picker.querySelector('form'));
   assert.deepEqual(calls.find(([name]) => name === 'swap'), ['swap', 'paper-1', 'item-1', 'bank-4']);
   assert.match(q('[data-item="item-1"]').textContent, /Find the roots of 3x²/);
+  // The paper's summary counts it, from the swappedFromBankItemId the answer carries.
+  assert.match(q('[data-part="paper-summary"]').textContent, /1 locked · 1 swapped · 3 of 3 items shown/);
   await unmount();
 });
 

@@ -175,6 +175,19 @@ export function filterItems(items: readonly TaggedItem[], filter: PaperFilter): 
   }
 }
 
+/**
+ * How many of the paper's questions were swapped in for a bank item.
+ *
+ * The API's `swappedFromBankItemId` (S3-API-14): the bank item a swap replaced.
+ * A typed question swapped for a bank item replaced no bank item, so it has
+ * nothing to point at and is not counted - the column is the only record the
+ * paper keeps, and the count says what the column says rather than guessing.
+ * Counted over the whole paper, not the filter, as the prototype does.
+ */
+export function swappedCount(items: readonly TaggedItem[]): number {
+  return items.filter((i) => i.item.swappedFromBankItemId != null).length;
+}
+
 // ----------------------------------------------------------- the blueprint
 
 export interface MixBand {

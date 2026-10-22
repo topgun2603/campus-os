@@ -12,6 +12,7 @@ import {
   chapterMix,
   difficultyMix,
   filterItems,
+  swappedCount,
   type PaperFilter,
   type TaggedItem,
 } from './studio.js';
@@ -184,6 +185,7 @@ export function PaperItems({
 }) {
   const shown = filterItems(items, filter);
   const locked = items.filter((i) => i.item.locked).length;
+  const swapped = swappedCount(items);
   return (
     <section
       className="flex flex-col gap-[var(--ais-space-base)] border-t border-border pt-[var(--ais-space-base)]"
@@ -196,7 +198,7 @@ export function PaperItems({
             {t.exams.paperTitle(className, paper.subjectName, paper.totalMarks)}
           </span>
           <span className="text-meta text-muted-foreground" data-part="paper-summary">
-            {t.exams.paperSummary(locked, shown.length, items.length)}
+            {t.exams.paperSummary(locked, swapped, shown.length, items.length)}
           </span>
         </span>
         <div

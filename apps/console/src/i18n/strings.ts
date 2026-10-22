@@ -1304,7 +1304,8 @@ export interface Strings {
     bankNoneMatch: string;
     paperLabel: string;
     paperTitle: (klass: string, subject: string, marks: number) => string;
-    paperSummary: (locked: number, shown: number, total: number) => string;
+    /** The prototype's "2 locked · 1 swapped · 6 of 30 items shown". */
+    paperSummary: (locked: number, swapped: number, shown: number, total: number) => string;
     filtersLabel: string;
     filters: { all: string; model: string; hard: string; locked: string };
     noItems: string;
@@ -2751,7 +2752,8 @@ const en: Strings = {
     bankNoneMatch: 'No bank question matches. Clear a filter.',
     paperLabel: 'The paper',
     paperTitle: (klass, subject, marks) => `Paper · ${klass} ${subject}, ${marks} marks`,
-    paperSummary: (locked, shown, total) => `${locked} locked · ${shown} of ${total} items shown`,
+    paperSummary: (locked, swapped, shown, total) =>
+      `${locked} locked · ${swapped} swapped · ${shown} of ${total} items shown`,
     filtersLabel: 'Show',
     filters: { all: 'All', model: 'AI generated', hard: 'Hard', locked: 'Locked' },
     noItems: 'No question is on this paper yet. Add one from the bank or type one.',
@@ -4210,7 +4212,8 @@ const hi: Strings = {
     bankNoneMatch: 'कोई बैंक प्रश्न मेल नहीं खाता। कोई फ़िल्टर हटाएँ।',
     paperLabel: 'प्रश्नपत्र',
     paperTitle: (klass, subject, marks) => `प्रश्नपत्र · ${klass} ${subject}, ${marks} अंक`,
-    paperSummary: (locked, shown, total) => `${locked} लॉक · ${total} में से ${shown} प्रश्न दिखाए`,
+    paperSummary: (locked, swapped, shown, total) =>
+      `${locked} लॉक · ${swapped} बदले गए · ${total} में से ${shown} प्रश्न दिखाए`,
     filtersLabel: 'दिखाएँ',
     filters: { all: 'सभी', model: 'AI निर्मित', hard: 'कठिन', locked: 'लॉक' },
     noItems: 'इस प्रश्नपत्र में अभी कोई प्रश्न नहीं है। बैंक से जोड़ें या टाइप करें।',
