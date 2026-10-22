@@ -3044,6 +3044,39 @@
         "S1-INF-06"
       ],
       "notes": "Found by S3-API-25 (2026-10-23): the socket adapter needs Redis once more than one API task runs, and infra/production has none, so production would deliver live events only to clients on the same task. ElastiCache for Redis in the private subnets (security group from the API only, encryption in transit), REDIS_URL injected, and a measurement of catch-up delay under long transactions alongside S3-OPS-02. The owner's question list records the cost."
+    },
+    {
+      "id": "S2-PAY-10",
+      "slice": 2,
+      "area": "PAY",
+      "days": 2,
+      "title": "A parent reads only their own family’s money: school-wide payment routes closed to the parent preset",
+      "deps": [
+        "S2-PAY-08"
+      ],
+      "notes": "Found by S2-API-21 (2026-10-23), confidentiality: the parent preset holds R on invoicing_payments for its own children, but several routes guarded only by that module and level are school-wide - any parent can read any payment in the school by id (GET /v1/payments/{id}), the school's settlement totals, its linked-account details and its payouts. Every payments and finance route must either check the row it returns (the reach guard with row kinds, as S2-PAY-08's pay route does) or require a level/cell the parent does not hold; add a test that walks every route under invoicing_payments as a parent and proves nothing outside their own children is readable. Nothing live is exposed today (Razorpay is unconfigured and there are no real schools), but this must land before go-live."
+    },
+    {
+      "id": "S2-PAY-11",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1.5,
+      "title": "Every payment route checks whose bill it is, and a bill is paid once",
+      "deps": [
+        "S2-PAY-05"
+      ],
+      "notes": "Found by S2-PAY-08 (2026-10-23). (1) The office's POST /v1/payments/orders does not check the invoice is within the caller's reach: a bursar limited to one campus can open an order on another campus's invoice (the route-check test lists it as a known exception - remove the exception). (2) POST /v1/mandates/debits does not check that the invoice belongs to the mandate's child. (3) A pending payment does not reduce what is owed, so orders opened in different minutes can each be paid - a bill must not be payable beyond what is owed across live orders, and a capture beyond it must be refunded or held for the office, never silently accepted. Tests for each."
+    },
+    {
+      "id": "S3-API-38",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "A parent sees their child’s day",
+      "deps": [
+        "S3-API-30"
+      ],
+      "notes": "Found by S3-API-30 (2026-10-23): GET /v1/me/timetable answers a pupil and a teacher, not a guardian. GET /v1/me/children/{id}/timetable for a guardian's own child (own_children), the same shape, holidays from S3-API-34 where it has landed; tests for scope and cross-tenant."
     }
   ]
 }

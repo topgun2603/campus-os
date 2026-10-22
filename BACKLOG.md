@@ -129,7 +129,7 @@ Weeks 0-4 - 94 items, 186.5 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 66 items, 146 engineer-days
+Weeks 4-9 - 68 items, 149.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -201,10 +201,12 @@ Weeks 4-9 - 66 items, 146 engineer-days
 | `S2-PAY-08` | PAY | 1.5 | A guardian pays their own child’s invoice | S2-PAY-05, S2-API-21 |
 | `S2-API-22` | API | 1 | A school sets up its invoice series | S2-PAY-04 |
 | `S2-PAY-09` | PAY | 2 | A printable tax invoice or bill of supply | S3-API-19, S2-API-22 |
+| `S2-PAY-10` | PAY | 2 | A parent reads only their own family’s money: school-wide payment routes closed to the parent preset | S2-PAY-08 |
+| `S2-PAY-11` | PAY | 1.5 | Every payment route checks whose bill it is, and a bill is paid once | S2-PAY-05 |
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 74 items, 207 engineer-days
+Weeks 9-15 - 75 items, 208 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -284,6 +286,7 @@ Weeks 9-15 - 74 items, 207 engineer-days
 | `S3-API-36` | API | 3 | Practice: sets a pupil may take, attempts kept on the server | S3-API-02, S3-API-15, S4-AI-01 |
 | `S3-API-37` | API | 1 | A teacher’s unanswered doubts, asked once on the server | S3-API-04 |
 | `S3-OPS-05` | OPS | 1 | Real-time chat in production: Redis for the socket adapter | S3-API-25, S1-INF-06 |
+| `S3-API-38` | API | 1 | A parent sees their child’s day | S3-API-30 |
 
 ## Slice 4 - AI, transport, marketplace
 
