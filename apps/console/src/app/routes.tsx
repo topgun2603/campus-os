@@ -1,4 +1,4 @@
-﻿import { Outlet, createRootRoute, createRoute, useParams } from '@tanstack/react-router';
+﻿import { Outlet, createRootRoute, createRoute, redirect, useParams } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
@@ -28,6 +28,8 @@ import { apiStudentSource } from '../students/students.source.js';
 import { LmsScreen } from '../lms/LmsScreen.js';
 import { DoubtsScreen } from '../lms/DoubtsScreen.js';
 import { apiLmsSource } from '../lms/lms.source.js';
+import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
+import { apiExamsSource } from '../exams/exams.source.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
@@ -46,7 +48,6 @@ import { useTenant } from '../shell/tenant-context.js';
  * failed to arrive.
  */
 const NOT_BUILT: Record<string, { title: string; item: string }> = {
-  '/exams': { title: 'Exams', item: 'S3-WEB-02' },
   /*
    * Both of these pointed at the wrong item.
    *
@@ -467,6 +468,45 @@ const doubtsRoute = createRoute({
   ),
 });
 
+/**
+ * AI Exam Studio (S3-WEB-02), at the handoff's own address.
+ *
+ * `?paper=` opens one paper on arrival, which is what a link from the HOD's
+ * sign-off queue needs to point at.
+ */
+const exams = apiExamsSource(api);
+
+const examStudioRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exams/studio',
+  validateSearch: (search: Record<string, unknown>): { paper?: string } =>
+    typeof search['paper'] === 'string' && search['paper'] !== '' ? { paper: search['paper'] } : {},
+  component: ExamStudio,
+});
+
+function ExamStudio() {
+  const { paper } = examStudioRoute.useSearch();
+  return (
+    <Gated path="/exams/studio">
+      <ExamStudioScreen source={exams} initialPaperId={paper} />
+    </Gated>
+  );
+}
+
+/**
+ * /exams was the rail's address while the screen was a placeholder, and it is
+ * the one somebody types. It goes to the studio rather than to a 404.
+ */
+const examsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exams',
+  beforeLoad: () => {
+    // TanStack's redirect is a thrown value by design: the router catches it before anything renders.
+    // eslint-disable-next-line @typescript-eslint/only-throw-error
+    throw redirect({ to: '/exams/studio' });
+  },
+});
+
 const galleryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/gallery',
@@ -506,6 +546,8 @@ export const routeTree = rootRoute.addChildren([
   academicRoute,
   lmsRoute,
   doubtsRoute,
+  examsRoute,
+  examStudioRoute,
   galleryRoute,
 ]);
 

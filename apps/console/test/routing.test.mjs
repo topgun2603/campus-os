@@ -54,12 +54,28 @@ test('a section that is not built says which item builds it', async () => {
   // One person builds this and the registry is the only memory the project
   // has. "Coming soon" is a sentence nobody can act on; an item id is one that
   // can be looked up in a command.
-  // Attendance and the dashboard are built now; exams is not, and is the one
-  // this asserts against until slice three builds it too.
-  const html = await at('/exams');
+  // Exams was the one this asserted against until S3-WEB-02 built the studio;
+  // transport is the placeholder left in the rail.
+  const html = await at('/transport');
   assert.match(html, /This screen is not built yet/);
-  assert.match(html, /S3-WEB-02/);
-  assert.match(html, /backlog\.mjs show S3-WEB-02/);
+  assert.match(html, /backlog\.mjs show S\d-[A-Z]+-\d+/);
+});
+
+test('the exam studio is at the handoff’s address, and /exams goes there', async () => {
+  // The screen map says /exams/studio. The rail points there, and the old
+  // address redirects rather than 404ing for anybody who typed it.
+  const html = await at('/exams/studio');
+  assert.match(html, /data-screen="exam-studio"/);
+  assert.match(html, /AI Exam Studio/);
+  assert.ok(NAV_PATHS.includes('/exams/studio'));
+  assert.ok(!NAV_PATHS.includes('/exams'));
+
+  // Asked of the route rather than of a rendered router: in node the router
+  // runs as a server and hands a redirect back instead of following it.
+  const { routeTree } = await import('../dist-test/app/routes.js');
+  const old = routeTree.children.find((r) => r.options.path === '/exams');
+  assert.ok(old, '/exams still answers');
+  assert.throws(() => old.options.beforeLoad(), (thrown) => thrown.options?.to === '/exams/studio');
 });
 
 test('an address nothing answers to says so, inside the shell', async () => {

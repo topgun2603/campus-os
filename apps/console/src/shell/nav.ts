@@ -133,7 +133,11 @@ export const NAV: readonly NavGroup[] = [
     pillar: 'Academics',
     items: [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance' },
-      { label: 'Exams', to: '/exams', module: 'exams_grading', icon: 'exams', canAwait: true },
+      /*
+       * The handoff's own address for the studio. /exams still answers, and
+       * sends anybody who types it here.
+       */
+      { label: 'Exams', to: '/exams/studio', module: 'exams_grading', icon: 'exams', canAwait: true },
       { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning' },
       /*
        * Doubts and study groups, beside the library they come out of.

@@ -1,0 +1,862 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { tenant } from './fixture.mjs';
+
+/**
+ * AI Exam Studio: the five-step wizard, lock and swap (S3-WEB-02).
+ *
+ * The arithmetic - states, tags, the difficulty mix, the sign-off gate, the
+ * blueprint's rules - is held directly. The rest is the screen mounted in
+ * jsdom against a fake source, so what is asserted is what a teacher or an
+ * HOD sees once the answers land: which controls each grant is offered, that
+ * lock and swap say which item connects them while the API cannot, that a
+ * refusal is shown in the server's own words, and that there is no way from
+ * this screen to put a model's words on a paper.
+ */
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'http://localhost/exams/studio',
+  pretendToBeVisual: true,
+});
+const { window } = dom;
+const install = (name, value) =>
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+for (const name of Object.getOwnPropertyNames(window)) {
+  if (!(name in globalThis)) install(name, window[name]);
+}
+for (const name of ['window', 'document', 'navigator', 'Event', 'CustomEvent', 'localStorage', 'AbortController', 'AbortSignal']) {
+  install(name, name === 'window' ? window : window[name]);
+}
+window.matchMedia ??= () => ({
+  matches: false,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  addListener: () => {},
+  removeListener: () => {},
+});
+globalThis.matchMedia = window.matchMedia;
+globalThis.ResizeObserver = window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+window.HTMLElement.prototype.scrollIntoView ??= () => {};
+window.HTMLElement.prototype.hasPointerCapture ??= () => false;
+window.HTMLElement.prototype.releasePointerCapture ??= () => {};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const { act, createElement: h } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const { ExamStudioScreen, stepRows } = await import('../dist-test/exams/ExamStudioScreen.js');
+const { StepRail, ItemRow, MixCard } = await import('../dist-test/exams/StudioParts.js');
+const studio = await import('../dist-test/exams/studio.js');
+const { apiExamsSource, ExamsError, ExamsWriteError, LOCK_AND_SWAP_ITEM } = await import(
+  '../dist-test/exams/exams.source.js'
+);
+const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+
+const t = stringsFor('en');
+const hi = stringsFor('hi');
+const noop = () => undefined;
+
+// ------------------------------------------------------------------ data
+
+const exam = (over = {}) => ({
+  id: 'exam-1',
+  classId: 'class-9',
+  className: 'Grade 9',
+  branchId: 'branch-main',
+  academicYear: '2026-27',
+  termLabel: 'Term 2',
+  name: 'Term 2',
+  startsOn: '2026-11-18',
+  endsOn: '2026-11-26',
+  marksPostedAt: null,
+  marksPostedBy: null,
+  ...over,
+});
+
+const summary = (over = {}) => ({
+  id: 'paper-1',
+  examId: 'exam-1',
+  subjectId: 'sub-math',
+  subjectName: 'Mathematics',
+  setLabel: 'A',
+  version: 1,
+  supersedesId: null,
+  status: 'draft',
+  totalMarks: 10,
+  durationMinutes: 60,
+  signedOffBy: null,
+  signedOffAt: null,
+  sealedUntil: null,
+  marksStatus: null,
+  ...over,
+});
+
+const item = (over = {}) => ({
+  id: 'item-1',
+  ordinal: 1,
+  origin: 'bank',
+  bankItemId: 'bank-1',
+  prompt: 'Solve for x: 2x² − 7x + 3 = 0.',
+  answerKey: 'x = 3 or x = ½',
+  marks: 3,
+  locked: false,
+  confirmedBy: null,
+  ...over,
+});
+
+const ITEMS = [
+  item(),
+  item({ id: 'item-2', ordinal: 2, origin: 'teacher_written', bankItemId: null, prompt: 'Prove that the diagonals of a rhombus bisect each other.', marks: 4, locked: true }),
+  item({ id: 'item-3', ordinal: 3, origin: 'bank', bankItemId: 'bank-3', prompt: 'Find the mean of the grouped data.', marks: 3 }),
+];
+
+const detail = (over = {}) => {
+  const items = over.items ?? ITEMS;
+  return {
+    ...summary(over),
+    easyPct: 30,
+    mediumPct: 50,
+    hardPct: 20,
+    chapterWeightage: {},
+    questionTypes: ['mcq', 'short', 'long', 'case'],
+    itemMarks: items.reduce((a, i) => a + i.marks, 0),
+    items,
+    ...over,
+  };
+};
+
+const bankItem = (over = {}) => ({
+  id: 'bank-1',
+  subjectId: 'sub-math',
+  branchId: null,
+  chapter: 'Quadratics',
+  topic: null,
+  questionType: 'short',
+  difficulty: 'easy',
+  bloomLevel: 3,
+  marks: 3,
+  medium: 'en',
+  prompt: 'Solve for x: 2x² − 7x + 3 = 0.',
+  options: null,
+  answerKey: 'x = 3 or x = ½',
+  origin: 'school_authored',
+  reviewState: 'approved',
+  approvedBy: 'R. Iyer',
+  retiredReason: null,
+  ...over,
+});
+
+const BANK = [
+  bankItem(),
+  bankItem({ id: 'bank-2', chapter: 'Quadratics', difficulty: 'hard', prompt: 'A plot’s length exceeds its breadth by 4 m; its area is 96 m². Find the sides.', reviewState: 'draft', approvedBy: null }),
+  bankItem({ id: 'bank-3', chapter: 'Statistics', difficulty: 'medium', questionType: 'case', prompt: 'Find the mean of the grouped data.', marks: 3 }),
+  bankItem({ id: 'bank-4', chapter: 'Quadratics', difficulty: 'easy', prompt: 'Find the roots of 3x² − 5x − 2 = 0.' }),
+  bankItem({ id: 'bank-5', chapter: 'Quadratics', difficulty: 'easy', prompt: 'A retired one.', reviewState: 'retired' }),
+];
+
+const ACADEMIC = {
+  academicYear: '2026-27',
+  branches: [],
+  years: ['2026-27'],
+  classes: [{ id: 'class-9', name: 'Grade 9', academicYear: '2026-27', branchId: 'branch-main', active: true, ordinal: 1, sections: [] }],
+  subjects: [
+    { id: 'sub-math', code: 'MAT', name: 'Mathematics', academicYear: '2026-27', branchId: 'branch-main', classIds: ['class-9'], active: true, ordinal: 1 },
+    { id: 'sub-other', code: 'SCI', name: 'Science', academicYear: '2026-27', branchId: 'branch-north', classIds: ['class-9'], active: true, ordinal: 2 },
+  ],
+};
+
+/** A source that answers from memory and records what it was asked. */
+function fakeSource(over = {}) {
+  const calls = [];
+  let current = over.paper ?? detail();
+  const record = (name, ...args) => calls.push([name, ...args]);
+  const source = {
+    exams: async () => (over.exams ? over.exams() : [exam()]),
+    exam: async (id) => ({ ...exam({ id }), papers: over.papers ?? [summary({ status: current.status })] }),
+    scheduleExam: async (body) => {
+      record('scheduleExam', body);
+      return exam({ id: 'exam-new', name: body.name });
+    },
+    academic: async () => ACADEMIC,
+    createPaper: async (examId, body) => {
+      record('createPaper', examId, body);
+      if (over.createPaper) return over.createPaper(examId, body);
+      return summary({ id: 'paper-new' });
+    },
+    paper: async (id) => {
+      record('paper', id);
+      if (over.paperFails) throw new ExamsError(over.paperFails);
+      return current;
+    },
+    addItem: async (paperId, body) => {
+      record('addItem', paperId, body);
+      current = detail({ ...current, items: [...current.items, item({ id: 'item-added', ordinal: 4, bankItemId: body.bankItemId ?? null, prompt: body.prompt ?? 'Added' })] });
+      return current;
+    },
+    removeItem: async (paperId, itemId) => {
+      record('removeItem', paperId, itemId);
+      if (over.removeItem) return over.removeItem();
+      current = detail({ ...current, items: current.items.filter((i) => i.id !== itemId) });
+      return current;
+    },
+    bank: async (subjectId) => {
+      record('bank', subjectId);
+      if (over.bankFails) throw new ExamsError(403);
+      return BANK;
+    },
+    approveBankItem: async (id) => {
+      record('approveBankItem', id);
+      return { ...BANK.find((b) => b.id === id), reviewState: 'approved', approvedBy: 'Lakshmi Raghavan' };
+    },
+    submit: async (id) => {
+      record('submit', id);
+      current = { ...current, status: 'in_review' };
+      return summary({ status: 'in_review' });
+    },
+    returnPaper: async (id, reason) => {
+      record('returnPaper', id, reason);
+      return summary();
+    },
+    signOff: async (id, sealedUntil) => {
+      record('signOff', id, sealedUntil);
+      if (over.signOff) return over.signOff();
+      return summary({ status: 'signed_off' });
+    },
+    markSheet: async (id) => {
+      record('markSheet', id);
+      return { paperId: id, totalMarks: 10, status: 'entering', open: true, submittedBy: null, signedOffBy: null, signedOffAt: null, publishedAt: null, reopenedBy: null, reopenReason: null, reopenCount: 0, gradingScale: null, gradingScalePinned: false, rows: [{ entered: true }, { entered: false }] };
+    },
+  };
+  if (over.lockAndSwap) {
+    source.lock = async (paperId, itemId, locked) => {
+      record('lock', paperId, itemId, locked);
+      current = detail({ ...current, items: current.items.map((i) => (i.id === itemId ? { ...i, locked } : i)) });
+      return current;
+    };
+    source.swap = async (paperId, itemId, bankItemId) => {
+      record('swap', paperId, itemId, bankItemId);
+      const replacement = BANK.find((b) => b.id === bankItemId);
+      current = detail({ ...current, items: current.items.map((i) => (i.id === itemId ? { ...i, bankItemId, prompt: replacement.prompt } : i)) });
+      return current;
+    };
+  }
+  return { source, calls };
+}
+
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 30));
+  });
+
+/**
+ * Until the page stops changing.
+ *
+ * The studio's reads are a chain - the exams, then the exam, then its paper,
+ * then the bank - so a fixed number of ticks is a race with the machine's
+ * load. This waits for two quiet ticks in a row instead, with a ceiling so a
+ * source that never answers still lets the test look at the skeleton.
+ */
+async function quiet() {
+  let last = '';
+  let still = 0;
+  for (let i = 0; i < 80 && still < 2; i++) {
+    await settle();
+    const now = window.document.body.innerHTML;
+    still = now === last ? still + 1 : 0;
+    last = now;
+  }
+}
+
+const level = (l) => [{ key: 'exams_grading', level: l }, { key: 'student_records', level: 'R' }];
+
+async function mount(source, { modules, initialPaperId, loading = false } = {}) {
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  const screen = h(ExamStudioScreen, { source, initialPaperId });
+  const tree = h(
+    TenantProvider,
+    { value: tenant({ user: { id: 'user-t', name: 'Lakshmi Raghavan', roles: ['class_teacher'] } }) },
+    modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen,
+  );
+  await act(async () => {
+    root.render(tree);
+  });
+  // A skeleton shimmers forever, so a source that never answers is looked at after one tick.
+  if (loading) await settle();
+  else await quiet();
+  const q = (sel) => container.querySelector(sel);
+  // Dialogs portal into the document body, outside the container.
+  const dialog = (name) => window.document.querySelector(`[data-dialog="${name}"]`);
+  return { container, q, dialog, unmount: () => act(async () => root.unmount()) };
+}
+
+const click = (el) =>
+  act(async () => {
+    el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  });
+
+async function type(el, value) {
+  const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+  const setValue = Object.getOwnPropertyDescriptor(proto, 'value').set;
+  await act(async () => {
+    setValue.call(el, value);
+    el.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+}
+
+async function submit(form) {
+  await act(async () => {
+    form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await quiet();
+}
+
+async function goToStep(q, n) {
+  await click(q(`[data-step="${studio.STEPS[n - 1]}"]`));
+  await quiet();
+}
+
+function setOnline(online) {
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
+}
+
+// ------------------------------------------------------- the five states
+
+test('the studio walks its five states from the exam list', () => {
+  const base = { t, failure: null, offline: false, roles: ['class_teacher'], setter: true, onRetry: noop, onSchedule: noop };
+  assert.equal(studio.studioStatus({ ...base, exams: null }).kind, 'loading');
+  assert.equal(studio.studioStatus({ ...base, exams: [exam()] }).kind, 'ready');
+
+  const empty = studio.studioStatus({ ...base, exams: [] });
+  assert.equal(empty.kind, 'empty');
+  assert.equal(empty.action, 'Schedule an exam', 'somebody who sets papers is offered the first step');
+  const readerEmpty = studio.studioStatus({ ...base, exams: [], setter: false });
+  assert.equal(readerEmpty.action, 'Refresh', 'a reader is not offered a write they would be refused');
+
+  const refused = studio.studioStatus({ ...base, exams: null, failure: 403 });
+  assert.equal(refused.kind, 'noPermission');
+  assert.equal(refused.module, 'Exams and grading');
+  assert.deepEqual(refused.roles, ['class_teacher']);
+
+  const failed = studio.studioStatus({ ...base, exams: null, failure: 500 });
+  assert.equal(failed.kind, 'error');
+  assert.equal(failed.wrote, 'nothing', 'a failed read wrote nothing, and says so');
+  assert.equal(failed.what, t.exams.listFailed);
+  assert.equal(studio.studioStatus({ ...base, exams: null, failure: 0, offline: true }).what, t.exams.listOffline);
+});
+
+test('one paper has its own states: a teacher may reach the exam and not this subject', () => {
+  const base = { t, failure: null, offline: false, roles: ['class_teacher'], onRetry: noop };
+  assert.equal(studio.paperStatus({ ...base, paper: null }).kind, 'loading');
+  assert.equal(studio.paperStatus({ ...base, paper: detail() }).kind, 'ready');
+  const refused = studio.paperStatus({ ...base, paper: null, failure: 403 });
+  assert.equal(refused.kind, 'noPermission');
+  assert.equal(refused.module, t.exams.paperModule);
+  assert.equal(studio.paperStatus({ ...base, paper: null, failure: 500 }).kind, 'error');
+  assert.equal(studio.paperStatus({ ...base, paper: null, failure: 0 }).what, t.exams.paperOffline);
+});
+
+// ------------------------------------------------------------ the rules
+
+test('a question’s tags are the bank’s, and a typed one invents none', () => {
+  const tagged = studio.tagItems(ITEMS, BANK);
+  assert.equal(tagged[0].chapter, 'Quadratics');
+  assert.equal(tagged[0].difficulty, 'easy');
+  assert.equal(tagged[0].questionType, 'short');
+  assert.equal(tagged[0].bloomLevel, 3);
+  assert.equal(tagged[0].source, 'bank');
+  assert.equal(tagged[1].source, 'teacher_written');
+  assert.equal(tagged[1].difficulty, null, 'no invented "Medium" for a typed question');
+  assert.equal(tagged[1].chapter, null);
+
+  // An unreadable bank leaves the tags blank rather than failing.
+  const blind = studio.tagItems(ITEMS, null);
+  assert.ok(blind.every((i) => i.difficulty === null && i.bank === null));
+});
+
+test('a model’s question nobody confirmed, and a bank question nobody approved, are both flagged', () => {
+  const items = [
+    item({ id: 'ai-1', origin: 'ai_drafted', bankItemId: null, confirmedBy: null }),
+    item({ id: 'ai-2', origin: 'ai_drafted', bankItemId: null, confirmedBy: 'S. Bhatia' }),
+    item({ id: 'b-2', bankItemId: 'bank-2' }),
+  ];
+  const tagged = studio.tagItems(items, BANK);
+  assert.deepEqual(tagged.map((i) => i.unconfirmed), [true, false, false]);
+  assert.deepEqual(tagged.map((i) => i.awaitingApproval), [false, false, true]);
+  const gate = studio.signOffGate({ totalMarks: 10, itemMarks: 9 }, tagged);
+  assert.deepEqual(gate, { unconfirmed: 1, unapproved: 1, marksGap: 1, clear: false });
+  assert.equal(studio.signOffGate({ totalMarks: 3, itemMarks: 3 }, studio.tagItems([item()], BANK)).clear, true);
+});
+
+test('the difficulty mix is by marks, over the questions whose difficulty is known', () => {
+  const tagged = studio.tagItems(ITEMS, BANK);
+  const { bands, unknownMarks } = studio.difficultyMix({ easyPct: 30, mediumPct: 50, hardPct: 20 }, tagged);
+  // 3 easy marks and 3 medium marks are known; the typed 4-mark proof is not.
+  assert.deepEqual(bands.map((b) => [b.band, b.target, b.actual]), [
+    ['easy', 30, 50],
+    ['medium', 50, 50],
+    ['hard', 20, 0],
+  ]);
+  assert.equal(unknownMarks, 4);
+
+  const none = studio.difficultyMix({ easyPct: 30, mediumPct: 50, hardPct: 20 }, []);
+  assert.ok(none.bands.every((b) => b.actual === null), 'nothing on the paper is not 0%');
+});
+
+test('blueprint match is half the gap from the blueprint, and not a number before there is anything', () => {
+  const paper = detail();
+  assert.equal(studio.blueprintMatch(paper, []), null);
+  const tagged = studio.tagItems(ITEMS, BANK);
+  // |50-30| + |50-50| + |0-20| = 40, half of it is 20.
+  assert.equal(studio.blueprintMatch(paper, tagged), 80);
+
+  // With chapters in the blueprint, the chapter gap is averaged in.
+  const weighted = { ...paper, chapterWeightage: { Quadratics: 50, Statistics: 50 } };
+  assert.equal(studio.blueprintMatch(weighted, tagged), 90, 'chapters match exactly: (80 + 100) / 2');
+  assert.deepEqual(studio.chapterMix(weighted, tagged).map((c) => [c.chapter, c.target, c.actual]), [
+    ['Quadratics', 50, 50],
+    ['Statistics', 50, 50],
+  ]);
+});
+
+test('the blueprint’s own arithmetic is said before the press, as the database would refuse it', () => {
+  const ok = { ...studio.EMPTY_BLUEPRINT, subjectId: 'sub-math' };
+  assert.deepEqual(studio.blueprintProblems(ok), []);
+  assert.deepEqual(studio.blueprintProblems(studio.EMPTY_BLUEPRINT), ['subject']);
+  assert.deepEqual(studio.blueprintProblems({ ...ok, easyPct: '40' }), ['mixSum']);
+  assert.deepEqual(studio.blueprintProblems({ ...ok, hardPct: 'lots' }), ['mixRange']);
+  assert.deepEqual(studio.blueprintProblems({ ...ok, totalMarks: '0', durationMinutes: '601' }), ['marks', 'duration']);
+  assert.deepEqual(studio.blueprintProblems({ ...ok, questionTypes: [] }), ['types']);
+  assert.deepEqual(studio.blueprintProblems({ ...ok, chapters: [{ name: 'Quadratics', pct: '60' }] }), ['chapterSum']);
+  assert.deepEqual(studio.blueprintProblems({ ...ok, chapters: [{ name: '', pct: '100' }] }), ['chapterName']);
+  // A blank row is a row nobody filled in, not a chapter.
+  assert.deepEqual(studio.blueprintProblems({ ...ok, chapters: [{ name: '', pct: '' }] }), []);
+
+  const body = studio.blueprintBody({ ...ok, chapters: [{ name: ' Quadratics ', pct: '60' }, { name: 'Statistics', pct: '40' }, { name: '', pct: '' }] });
+  assert.deepEqual(body.chapterWeightage, { Quadratics: 60, Statistics: 40 });
+  assert.equal(body.totalMarks, 80);
+  assert.equal(studio.blueprintBody(ok).chapterWeightage, undefined, 'no chapters is the empty blueprint, not {}');
+});
+
+test('the four chips filter the paper the way the prototype’s do', () => {
+  const tagged = studio.tagItems([...ITEMS, item({ id: 'ai', origin: 'ai_drafted', bankItemId: null }), item({ id: 'h', bankItemId: 'bank-2' })], BANK);
+  assert.equal(studio.filterItems(tagged, 'all').length, 5);
+  assert.deepEqual(studio.filterItems(tagged, 'model').map((i) => i.item.id), ['ai']);
+  assert.deepEqual(studio.filterItems(tagged, 'hard').map((i) => i.item.id), ['h']);
+  assert.deepEqual(studio.filterItems(tagged, 'locked').map((i) => i.item.id), ['item-2']);
+});
+
+test('a swap is offered only bank questions not already on the paper, of the same chapter, nearest first', () => {
+  const tagged = studio.tagItems(ITEMS, BANK);
+  const ids = studio.swapCandidates(tagged[0], BANK, tagged).map((b) => b.id);
+  // bank-1 is on the paper, bank-5 is retired, bank-3 is another chapter.
+  assert.deepEqual(ids, ['bank-4', 'bank-2'], 'same difficulty first');
+  assert.deepEqual(studio.addCandidates(BANK, tagged).map((b) => b.id), ['bank-2', 'bank-4']);
+});
+
+test('the grant decides which controls are offered, and no context offers everything', () => {
+  assert.equal(studio.levelOf(null), undefined);
+  assert.equal(studio.levelOf({ modules: [] }), null);
+  assert.equal(studio.levelOf({ modules: level('W') }), 'W');
+  assert.deepEqual(['R', 'W', 'A', null, undefined].map(studio.canSet), [false, true, true, false, true]);
+  assert.deepEqual(['R', 'W', 'A', null, undefined].map(studio.canSign), [false, false, true, false, true]);
+  assert.equal(studio.stepAt(0), 'blueprint');
+  assert.equal(studio.stepAt(9), 'grade');
+});
+
+// ------------------------------------------------------------- the source
+
+function fakeClient(answer) {
+  const handler = (method) => async (path, init) => answer(method, path, init);
+  return { GET: handler('GET'), POST: handler('POST'), DELETE: handler('DELETE') };
+}
+
+test('the API source carries the status through, and a refusal in the server’s words', async () => {
+  const offline = apiExamsSource(fakeClient(() => Promise.reject(new TypeError('Failed to fetch'))));
+  await assert.rejects(offline.exams(), (e) => e instanceof ExamsError && e.status === 0);
+
+  const sealed = apiExamsSource(
+    fakeClient(() => ({
+      response: new Response(null, { status: 422 }),
+      error: { message: 'An exam paper cannot be signed off with 2 question(s) a model wrote and nobody confirmed' },
+    })),
+  );
+  await assert.rejects(sealed.signOff('p', '2026-11-18'), (e) => {
+    assert.ok(e instanceof ExamsWriteError);
+    assert.equal(e.status, 422);
+    assert.match(e.said, /a model wrote and nobody confirmed/);
+    return true;
+  });
+
+  const asked = [];
+  const ok = apiExamsSource(
+    fakeClient((method, path, init) => {
+      asked.push([method, path, init?.body]);
+      return { response: new Response(null, { status: 200 }), data: {} };
+    }),
+  );
+  await ok.addItem('p', { bankItemId: 'b' });
+  await ok.createPaper('e', studio.blueprintBody({ ...studio.EMPTY_BLUEPRINT, subjectId: 's' }));
+  assert.deepEqual(asked[0], ['POST', '/v1/exams/papers/{paperId}/items', { bankItemId: 'b' }]);
+  assert.equal(asked[1][1], '/v1/exams/{examId}/papers');
+  assert.equal('chapterWeightage' in asked[1][2], false, 'an empty weightage is not sent');
+});
+
+test('there is no path from this screen to a model, and lock and swap are absent rather than faked', () => {
+  const source = apiExamsSource(fakeClient(() => ({ response: new Response(null, { status: 200 }), data: {} })));
+  // Lock and swap are S3-API-14's: the source does not invent a route for them,
+  // and does not keep a lock in the browser in place of the column.
+  assert.equal(source.lock, undefined);
+  assert.equal(source.swap, undefined);
+  assert.equal(LOCK_AND_SWAP_ITEM, 'S3-API-14');
+  // AI proposes, a human commits: nothing here generates or confirms.
+  for (const name of Object.keys(source)) {
+    assert.ok(!/generat|confirm|propos/i.test(name), `${name} is not a path from a model`);
+  }
+});
+
+// ------------------------------------------------------------ the pieces
+
+test('the step rail is the handoff’s five, in its order, in English and in Hindi', () => {
+  const html = renderToStaticMarkup(h(StepRail, { step: 3, t, onStep: noop }));
+  assert.deepEqual([...html.matchAll(/data-step="(\w+)"/g)].map((m) => m[1]), ['blueprint', 'draft', 'review', 'approve', 'grade']);
+  assert.match(html, /Set the blueprint/);
+  assert.match(html, /AI drafts the paper/);
+  assert.match(html, /data-step="review" aria-current="step"/);
+  assert.equal((html.match(/aria-current/g) ?? []).length, 1);
+  const hindi = renderToStaticMarkup(h(StepRail, { step: 1, t: hi, onStep: noop }));
+  assert.match(hindi, /ब्लूप्रिंट तय करें/);
+});
+
+test('a locked question cannot be swapped, and an unconnected control says which item connects it', () => {
+  const [locked] = studio.tagItems([item({ locked: true })], BANK);
+  const controls = { editable: true, signer: false, busy: false, lockable: true, swappable: true, onLock: noop, onSwap: noop, onRemove: noop, onApprove: noop };
+  const html = renderToStaticMarkup(h(ItemRow, { tagged: locked, controls, t }));
+  assert.match(html, /data-locked="true"/);
+  assert.match(html, /<button[^>]*data-action="swap"[^>]*disabled/);
+  assert.ok(!html.includes('data-action="remove"'), 'a locked question is kept, so it is not offered for removal');
+
+  const [open] = studio.tagItems([item()], BANK);
+  const unconnected = renderToStaticMarkup(h(ItemRow, { tagged: open, controls: { ...controls, lockable: false, swappable: false }, t }));
+  assert.match(unconnected, /data-action="lock"[^>]*disabled|disabled[^>]*data-action="lock"/);
+  assert.match(unconnected, /title="Not connected yet: S3-API-14"/);
+});
+
+test('the mix card draws the blueprint being typed before there is a paper', () => {
+  const html = renderToStaticMarkup(h(MixCard, { paper: null, items: [], target: { easyPct: 20, mediumPct: 60, hardPct: 20 }, t }));
+  assert.match(html, /60% wanted/);
+  assert.equal((html.match(/data-part="target-tick"/g) ?? []).length, 3);
+});
+
+test('step rows name the item for what is not built, rather than printing the prototype’s number', () => {
+  const paper = detail({ status: 'signed_off', signedOffBy: 'R. Iyer', sealedUntil: '2026-11-18', marksStatus: 'entering' });
+  const tagged = studio.tagItems(paper.items, BANK);
+  const examDetail = { ...exam(), papers: [summary(), summary({ id: 'p-b', setLabel: 'B' })] };
+  const grade = stepRows('grade', { t, exam: examDetail, paper, tagged, sheet: { rows: [{ entered: true }, { entered: false }], signedOffBy: null, publishedAt: null } });
+  assert.ok(grade.some((r) => r.v === 'Not built' && /S4-AI-05/.test(r.note)));
+  assert.ok(grade.some((r) => r.note === '1 of 2 children entered'));
+  const draft = stepRows('draft', { t, exam: examDetail, paper, tagged, sheet: null });
+  assert.ok(draft.some((r) => /S4-AI-04/.test(r.note)), 'no model drafts until generation exists');
+  const approve = stepRows('approve', { t, exam: examDetail, paper, tagged, sheet: null });
+  assert.ok(approve.some((r) => r.v === 'A / B'));
+  assert.ok(approve.some((r) => r.v === '2026-11-18'));
+});
+
+// --------------------------------------------------------- the screen
+
+test('the studio opens the exam’s first live paper, and step one reads its blueprint', async () => {
+  const { source, calls } = fakeSource();
+  const { q, container, unmount } = await mount(source, { modules: level('W') });
+  assert.ok(q('[data-screen="exam-studio"]'));
+  assert.equal(container.querySelectorAll('[data-step]').length, 5);
+  assert.match(q('[data-part="step-count"]').textContent, /STEP 1 OF 5/);
+  assert.match(q('[data-part="step-rows"]').textContent, /Grade 9 · Mathematics/);
+  assert.ok(calls.some(([name, id]) => name === 'paper' && id === 'paper-1'));
+  assert.ok(calls.some(([name, id]) => name === 'bank' && id === 'sub-math'), 'the bank is read for the tags');
+  // The paper itself is drawn from step two, as in the prototype.
+  assert.equal(q('[data-part="paper"]'), null);
+  await unmount();
+});
+
+test('step two draws the model’s place and refuses its button; the paper is filled by a person', async () => {
+  const { source, calls } = fakeSource();
+  const { q, dialog, container, unmount } = await mount(source, { modules: level('W') });
+  await click(q('[data-action="next"]'));
+  await quiet();
+  assert.match(q('[data-part="step-count"]').textContent, /STEP 2 OF 5/);
+
+  const ai = q('[data-part="ai-draft"]');
+  assert.ok(ai, 'the AI draft is on the ink surface');
+  assert.ok(ai.querySelector('[data-action="generate"]').disabled, 'no button that pretends to generate');
+  assert.match(ai.textContent, /S4-AI-04/);
+  assert.ok(q('[data-action="regenerate"]').disabled);
+
+  // Tags, from the bank.
+  const first = q('[data-item="item-1"]');
+  assert.match(first.textContent, /Quadratics/);
+  assert.match(first.textContent, /Easy/);
+  assert.match(first.textContent, /From bank/);
+  assert.match(q('[data-part="paper-summary"]').textContent, /1 locked · 3 of 3 items shown/);
+
+  // Add from the bank: the picker leaves out what is on the paper and what is retired.
+  await click(q('[data-action="add-from-bank"]'));
+  await quiet();
+  const picker = dialog('bank-add');
+  const offered = [...picker.querySelectorAll('[data-bank]')].map((b) => b.dataset.bank);
+  assert.deepEqual(offered, ['bank-2', 'bank-4']);
+  await click(picker.querySelector('[data-bank="bank-4"]'));
+  await submit(picker.querySelector('form'));
+  assert.deepEqual(calls.find(([name]) => name === 'addItem'), ['addItem', 'paper-1', { bankItemId: 'bank-4' }]);
+  assert.ok(container.querySelector('[data-item="item-added"]'));
+  await unmount();
+});
+
+test('lock and swap are drawn on every question and say they are not connected while the API cannot', async () => {
+  const { source, calls } = fakeSource();
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  await goToStep(q, 3);
+  assert.match(q('[data-part="unconnected"]').textContent, new RegExp(LOCK_AND_SWAP_ITEM));
+  const lock = q('[data-item="item-1"] [data-action="lock"]');
+  const swap = q('[data-item="item-1"] [data-action="swap"]');
+  assert.ok(lock.disabled && swap.disabled);
+  await click(lock);
+  assert.ok(!calls.some(([name]) => name === 'lock'), 'nothing is kept in the browser in place of the column');
+  await unmount();
+});
+
+test('with a source that can, lock writes the column and a locked question is kept from a swap', async () => {
+  const { source, calls } = fakeSource({ lockAndSwap: true });
+  const { q, dialog, unmount } = await mount(source, { modules: level('W') });
+  await goToStep(q, 3);
+  assert.equal(q('[data-part="unconnected"]'), null);
+
+  await click(q('[data-item="item-1"] [data-action="lock"]'));
+  await quiet();
+  assert.deepEqual(calls.find(([name]) => name === 'lock'), ['lock', 'paper-1', 'item-1', true]);
+  assert.equal(q('[data-item="item-1"]').dataset.locked, 'true');
+  assert.ok(q('[data-item="item-1"] [data-action="swap"]').disabled, 'locked means kept');
+  assert.match(q('[data-part="paper-summary"]').textContent, /2 locked/);
+
+  // Swap the third: same chapter, nothing on the paper already.
+  await click(q('[data-item="item-3"] [data-action="swap"]'));
+  await quiet();
+  const picker = dialog('bank-swap');
+  assert.match(picker.textContent, /Swap Q3/);
+  const offered = [...picker.querySelectorAll('[data-bank]')].map((b) => b.dataset.bank);
+  assert.deepEqual(offered, [], 'Statistics has nothing else in the bank');
+  assert.match(picker.querySelector('[data-part="bank-empty"]').textContent, /no question that is not already on the paper/);
+  await unmount();
+});
+
+test('a swap replaces the question in place and the paper shows the new one', async () => {
+  const { source, calls } = fakeSource({ lockAndSwap: true });
+  const { q, dialog, unmount } = await mount(source, { modules: level('W') });
+  await goToStep(q, 3);
+  await click(q('[data-item="item-1"] [data-action="swap"]'));
+  await quiet();
+  const picker = dialog('bank-swap');
+  await click(picker.querySelector('[data-bank="bank-4"]'));
+  await submit(picker.querySelector('form'));
+  assert.deepEqual(calls.find(([name]) => name === 'swap'), ['swap', 'paper-1', 'item-1', 'bank-4']);
+  assert.match(q('[data-item="item-1"]').textContent, /Find the roots of 3x²/);
+  await unmount();
+});
+
+test('a refused removal is shown in the server’s words, and the question stays', async () => {
+  const { source } = fakeSource({
+    removeItem: () => {
+      throw new ExamsWriteError(409, 'This paper is in_review. Questions change while it is a draft.');
+    },
+  });
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  await goToStep(q, 3);
+  await click(q('[data-item="item-1"] [data-action="remove"]'));
+  await quiet();
+  assert.match(q('[data-part="refusal"]').textContent, /Not done\. This paper is in_review/);
+  assert.ok(q('[data-item="item-1"]'));
+  await unmount();
+});
+
+test('offline, nothing is sent and the screen says so', async () => {
+  const { source, calls } = fakeSource();
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  await goToStep(q, 3);
+  setOnline(false);
+  await act(async () => window.dispatchEvent(new window.Event('offline')));
+  await quiet();
+  await click(q('[data-item="item-1"] [data-action="remove"]'));
+  await quiet();
+  assert.ok(!calls.some(([name]) => name === 'removeItem'));
+  assert.match(q('[data-part="refusal"]').textContent, /offline/i);
+  // Readable underneath, with the banner above: the paper is still there.
+  assert.ok(q('[data-state="offline"]'));
+  assert.ok(q('[data-item="item-1"]'));
+  setOnline(true);
+  await act(async () => window.dispatchEvent(new window.Event('online')));
+  await unmount();
+});
+
+test('read-only: a grant at R sees the paper and is offered nothing that writes', async () => {
+  const { source } = fakeSource();
+  const { q, container, unmount } = await mount(source, { modules: level('R') });
+  assert.equal(q('[data-action="new-paper"]'), null);
+  assert.equal(q('[data-action="schedule"]'), null);
+  await goToStep(q, 2);
+  assert.ok(q('[data-item="item-1"]'));
+  assert.equal(container.querySelectorAll('[data-part="item-actions"]').length, 0);
+  assert.equal(q('[data-action="add-from-bank"]'), null);
+  await goToStep(q, 4);
+  assert.equal(q('[data-action="submit"]'), null);
+  assert.equal(q('[data-action="sign-off"]'), null);
+  await unmount();
+});
+
+test('a teacher sends a draft for sign-off; only an HOD is offered the seal', async () => {
+  const { source, calls } = fakeSource();
+  const teacher = await mount(source, { modules: level('W') });
+  await goToStep(teacher.q, 4);
+  await click(teacher.q('[data-action="submit"]'));
+  await quiet();
+  assert.ok(calls.some(([name]) => name === 'submit'));
+  assert.equal(teacher.q('[data-action="sign-off"]'), null, 'W does not sign off');
+  assert.match(teacher.q('[data-part="approve-actions"]').textContent, /With the HOD/);
+  await teacher.unmount();
+});
+
+test('the HOD’s sign-off lists what stands in the way and shows the database’s refusal as written', async () => {
+  const { source, calls } = fakeSource({
+    paper: detail({ status: 'in_review', items: [item({ bankItemId: 'bank-2' })] }),
+    signOff: () => {
+      throw new ExamsWriteError(422, 'An exam paper cannot be signed off with 1 bank question(s) that are not approved');
+    },
+  });
+  const { q, dialog, unmount } = await mount(source, { modules: level('A') });
+  await goToStep(q, 4);
+  assert.ok(q('[data-action="return"]'));
+  await click(q('[data-action="sign-off"]'));
+  await quiet();
+  const signing = dialog('sign-off');
+  assert.equal(signing.querySelector('input[name="sealed-until"]').value, '2026-11-18', 'the exam date by default');
+  const gate = signing.querySelector('[data-part="gate"]').textContent;
+  assert.match(gate, /1 bank question not yet approved/);
+  assert.match(gate, /7 marks short of the blueprint/);
+  await submit(signing.querySelector('form'));
+  assert.deepEqual(calls.find(([name]) => name === 'signOff'), ['signOff', 'paper-1', '2026-11-18']);
+  assert.match(dialog('sign-off').querySelector('[data-part="refusal"]').textContent, /that are not approved/);
+  await unmount();
+});
+
+test('an HOD approves a bank question in draft from the paper', async () => {
+  const { source, calls } = fakeSource({ paper: detail({ status: 'in_review', items: [item({ bankItemId: 'bank-2' })] }) });
+  const { q, unmount } = await mount(source, { modules: level('A') });
+  await goToStep(q, 3);
+  assert.match(q('[data-item="item-1"]').textContent, /Awaiting approval/);
+  await click(q('[data-item="item-1"] [data-action="approve"]'));
+  await quiet();
+  assert.deepEqual(calls.find(([name]) => name === 'approveBankItem'), ['approveBankItem', 'bank-2']);
+  assert.ok(!/Awaiting approval/.test(q('[data-item="item-1"]').textContent));
+  await unmount();
+});
+
+test('a paper the caller does not set or sign is refused in its panel, naming what was refused', async () => {
+  const { source } = fakeSource({ paperFails: 403 });
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  const refused = q('[data-panel="step"] [data-state="noPermission"]');
+  assert.ok(refused);
+  assert.match(refused.textContent, /this subject’s papers/);
+  await unmount();
+});
+
+test('a bank the caller cannot read leaves the tags blank and the paper standing', async () => {
+  const { source } = fakeSource({ bankFails: true });
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  await goToStep(q, 2);
+  assert.ok(q('[data-item="item-1"]'));
+  assert.ok(!/Quadratics/.test(q('[data-item="item-1"]').textContent));
+  await unmount();
+});
+
+test('no exams: the empty state schedules one, and the dialog sends it', async () => {
+  const { source, calls } = fakeSource({ exams: async () => [] });
+  const { q, dialog, unmount } = await mount(source, { modules: level('W') });
+  const empty = q('[data-state="empty"]');
+  assert.match(empty.textContent, /No exam is scheduled yet/);
+  await click(empty.querySelector('button'));
+  await quiet();
+  const form = dialog('schedule').querySelector('form');
+  await type(form.querySelector('input[name="exam-name"]'), 'Unit Test 1');
+  await type(form.querySelector('input[name="starts-on"]'), '2026-12-01');
+  await type(form.querySelector('input[name="ends-on"]'), '2026-12-01');
+  await submit(form);
+  assert.deepEqual(calls.find(([name]) => name === 'scheduleExam'), [
+    'scheduleExam',
+    { classId: 'class-9', name: 'Unit Test 1', termLabel: undefined, startsOn: '2026-12-01', endsOn: '2026-12-01' },
+  ]);
+  await unmount();
+});
+
+test('the exam list refused draws the no-permission state, not an empty studio', async () => {
+  const { source } = fakeSource({ exams: async () => { throw new ExamsError(403); } });
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  assert.match(q('[data-state="noPermission"]').textContent, /Exams and grading/);
+  await unmount();
+});
+
+test('while the exams load, the skeleton mirrors the studio: the bar, five steps, the panel and the mix', async () => {
+  const { source } = fakeSource({ exams: () => new Promise(() => {}) });
+  const { q, container, unmount } = await mount(source, { modules: level('W'), loading: true });
+  assert.ok(q('[data-skeleton="studio"]'));
+  assert.equal(container.querySelectorAll('[data-skeleton="studio"] > div:nth-child(2) > div').length, 5);
+  assert.ok(q('[data-skeleton="panel"]'));
+  await unmount();
+});
+
+test('a new paper: the blueprint form says what is wrong, and sends only a valid blueprint', async () => {
+  const { source, calls } = fakeSource({ papers: [] });
+  const { q, unmount } = await mount(source, { modules: level('W') });
+  await quiet();
+  const form = q('[data-part="blueprint-form"]');
+  assert.ok(form, 'an exam with no paper opens on the blueprint');
+  // One subject is taught in Grade 9 at this campus, so it is chosen.
+  assert.equal(form.querySelector('[data-part="problems"]'), null);
+
+  await type(form.querySelector('input[name="easyPct"]'), '40');
+  assert.match(form.querySelector('[data-part="mix-total"]').textContent, /110%/);
+  assert.match(form.querySelector('[data-part="problems"]').textContent, /must add up to 100%/);
+  assert.ok(form.querySelector('[data-action="create-paper"]').disabled);
+  await submit(form);
+  assert.ok(!calls.some(([name]) => name === 'createPaper'), 'an invalid blueprint is not sent');
+
+  await type(form.querySelector('input[name="easyPct"]'), '30');
+  await submit(form);
+  const sent = calls.find(([name]) => name === 'createPaper');
+  assert.equal(sent[1], 'exam-1');
+  assert.deepEqual(sent[2], {
+    subjectId: 'sub-math',
+    setLabel: 'A',
+    totalMarks: 80,
+    durationMinutes: 180,
+    easyPct: 30,
+    mediumPct: 50,
+    hardPct: 20,
+    chapterWeightage: undefined,
+    questionTypes: ['mcq', 'short', 'long', 'case'],
+  });
+  await quiet();
+  assert.match(q('[data-part="step-count"]').textContent, /STEP 2 OF 5/, 'a set paper moves on to the draft');
+  await unmount();
+});
+
+test('a link to a paper opens that paper', async () => {
+  const { source, calls } = fakeSource();
+  const { unmount } = await mount(source, { modules: level('A'), initialPaperId: 'paper-1' });
+  assert.equal(calls.filter(([name]) => name === 'paper')[0][1], 'paper-1');
+  await unmount();
+});

@@ -1156,6 +1156,205 @@ export interface Strings {
     refusedPlain: string;
     pick: string;
   };
+  /** AI Exam Studio: the five-step wizard, lock and swap (S3-WEB-02). */
+  exams: {
+    title: string;
+    lead: string;
+    module: string;
+    paperModule: string;
+    listFailed: string;
+    listOffline: string;
+    paperFailed: string;
+    paperOffline: string;
+    noExams: string;
+    noExamsNote: string;
+    noExamsReader: string;
+    refresh: string;
+    schedule: string;
+    scheduleLead: string;
+    loadingClasses: string;
+    klass: string;
+    examName: string;
+    examNameHint: string;
+    termLabel: string;
+    termHint: string;
+    startsOn: string;
+    endsOn: string;
+    endsBeforeStarts: string;
+    exam: string;
+    window: (from: string, to: string) => string;
+    papersLabel: string;
+    paperChip: (subject: string, set: string, version: number) => string;
+    status: { draft: string; in_review: string; signed_off: string; withdrawn: string };
+    newPaper: string;
+    stepsLabel: string;
+    steps: Record<'blueprint' | 'draft' | 'review' | 'approve' | 'grade', { title: string; short: string; blurb: string }>;
+    stepOf: (n: number, of: number) => string;
+    back: string;
+    next: string;
+    blueprintFirst: string;
+    noPaperReader: string;
+    blueprintFor: (exam: string, klass: string) => string;
+    subject: string;
+    noSubjects: string;
+    pickSubject: string;
+    loadingSubjects: string;
+    setLabel: string;
+    setHint: string;
+    set: (label: string) => string;
+    setTaken: (label: string) => string;
+    totalMarks: string;
+    duration: string;
+    mixLegend: string;
+    mixTotal: (n: number) => string;
+    weightageLegend: string;
+    weightageNone: string;
+    chapter: string;
+    chapterPlaceholder: string;
+    percent: string;
+    removeChapter: string;
+    addChapter: string;
+    typesLegend: string;
+    problems: Record<
+      'subject' | 'marks' | 'duration' | 'mixRange' | 'mixSum' | 'chapterName' | 'chapterSum' | 'types',
+      string
+    >;
+    createPaper: string;
+    difficulty: { easy: string; medium: string; hard: string };
+    difficultyLabel: string;
+    types: { mcq: string; short: string; long: string; case: string };
+    bloom: (level: number) => string;
+    marks: (n: number) => string;
+    marksLabel: string;
+    marksOf: (have: number, of: number) => string;
+    minutes: (n: number) => string;
+    items: (n: number) => string;
+    setVersion: (set: string, version: number) => string;
+    chaptersWeighted: (n: number) => string;
+    anyChapter: string;
+    anyDifficulty: string;
+    rows: {
+      classSubject: string;
+      chapters: string;
+      chaptersFree: string;
+      marksDuration: string;
+      types: string;
+      typesNote: string;
+      fromBank: string;
+      fromBankNote: string;
+      fromModel: string;
+      fromModelNote: (unconfirmed: number) => string;
+      fromModelNone: string;
+      typed: string;
+      typedNote: string;
+      match: string;
+      matchNote: string;
+      matchNone: string;
+      locked: string;
+      lockedNote: string;
+      unconfirmed: string;
+      unconfirmedNote: string;
+      unapproved: string;
+      unapprovedNote: string;
+      marks: string;
+      marksNote: string;
+      hod: string;
+      hodNote: string;
+      hodSigned: (name: string) => string;
+      sealed: string;
+      sealedNote: string;
+      sets: string;
+      setsNote: string;
+      ready: string;
+      readyYes: string;
+      readyNo: (n: number) => string;
+      readyNote: string;
+      marksSheet: string;
+      marksSheetNote: string;
+      marksAfterSeal: string;
+      notStarted: string;
+      entered: (entered: number, of: number) => string;
+      marksSigned: string;
+      marksSignedNote: string;
+      published: string;
+      publishedNote: string;
+      notYet: string;
+      ocr: string;
+      ocrNote: string;
+      notBuilt: string;
+    };
+    marksStatus: { entering: string; submitted: string; signed_off: string; published: string };
+    aiTitle: string;
+    aiLead: string;
+    aiPending: string;
+    generate: string;
+    regenerate: string;
+    lockedNote: string;
+    unlockedNote: string;
+    addFromBank: string;
+    addLead: string;
+    addConfirm: string;
+    typeQuestion: string;
+    typeLead: string;
+    question: string;
+    answerKey: string;
+    answerKeyHint: string;
+    bankLabel: string;
+    bankEmpty: string;
+    bankNoneMatch: string;
+    paperLabel: string;
+    paperTitle: (klass: string, subject: string, marks: number) => string;
+    paperSummary: (locked: number, shown: number, total: number) => string;
+    filtersLabel: string;
+    filters: { all: string; model: string; hard: string; locked: string };
+    noItems: string;
+    noneMatch: (filter: string) => string;
+    sourceBank: string;
+    sourceModel: string;
+    sourceTyped: string;
+    unconfirmed: string;
+    awaitingApproval: string;
+    lock: string;
+    locked: string;
+    swap: string;
+    remove: string;
+    approve: string;
+    notConnected: string;
+    lockedNoSwap: string;
+    lockSwapUnconnected: (item: string) => string;
+    swapTitle: (ordinal: number) => string;
+    swapLead: string;
+    swapConfirm: string;
+    submit: string;
+    awaitingHod: string;
+    signOff: string;
+    signOffLead: string;
+    sealedUntil: string;
+    sealedHint: string;
+    gateUnconfirmed: (n: number) => string;
+    gateUnapproved: (n: number) => string;
+    gateMarks: (gap: number) => string;
+    returnPaper: string;
+    returnLead: string;
+    reason: string;
+    cancel: string;
+    sealed: (by: string, until: string) => string;
+    inReview: string;
+    withdrawn: string;
+    mixTitle: string;
+    chaptersTitle: string;
+    wanted: (target: number) => string;
+    gotOf: (actual: number, target: number) => string;
+    unknownMarks: (marks: number) => string;
+    outputsTitle: string;
+    outputSets: (sets: readonly string[]) => string;
+    outputs: readonly string[];
+    outputsNote: string;
+    offlineWrite: string;
+    refused: (why: string) => string;
+    refusedPermission: string;
+    refusedPlain: string;
+  };
 }
 
 const en: Strings = {
@@ -2372,6 +2571,237 @@ const en: Strings = {
     refused: (why) => `Not done. ${why}`,
     refusedPlain: 'Not done. Nothing was changed — try again.',
     pick: 'Choose a doubt to read it and its answers.',
+  },
+  exams: {
+    title: 'AI Exam Studio',
+    lead: 'Blueprint in · print-ready paper out. Click a step to walk the flow.',
+    module: 'Exams and grading',
+    paperModule: 'this subject’s papers',
+    listFailed: 'The exams could not be loaded. Nothing was changed.',
+    listOffline: 'The exams could not be reached. Nothing was changed; they load again when the connection returns.',
+    paperFailed: 'This paper could not be loaded. Nothing was changed.',
+    paperOffline: 'This paper could not be reached. Nothing was changed.',
+    noExams: 'No exam is scheduled yet',
+    noExamsNote: 'An exam is one class sitting one set of papers between two dates. Its papers are set here, one subject at a time.',
+    noExamsReader: 'Exams appear here once a teacher or the exam coordinator schedules one.',
+    refresh: 'Refresh',
+    schedule: 'Schedule an exam',
+    scheduleLead: 'One class, a name, and the days it is sat. Papers are set for it afterwards.',
+    loadingClasses: 'Loading classes…',
+    klass: 'Class',
+    examName: 'Exam name',
+    examNameHint: 'What the notice board calls it: Term 2, Unit Test 1, Pre-board.',
+    termLabel: 'Term',
+    termHint: 'Leave empty for a test that belongs to no term.',
+    startsOn: 'Starts on',
+    endsOn: 'Ends on',
+    endsBeforeStarts: 'An exam cannot end before it starts.',
+    exam: 'Exam',
+    window: (from, to) => (from === to ? from : `${from} to ${to}`),
+    papersLabel: 'Papers for this exam',
+    paperChip: (subject, set, version) => `${subject} · Set ${set}${version > 1 ? ` v${version}` : ''}`,
+    status: { draft: 'Draft', in_review: 'With the HOD', signed_off: 'Sealed', withdrawn: 'Withdrawn' },
+    newPaper: 'New paper',
+    stepsLabel: 'Exam Studio steps',
+    steps: {
+      blueprint: {
+        title: 'Set the blueprint',
+        short: 'Teacher fixes the frame; the model only fills inside it',
+        blurb: 'Teacher fixes the frame; the model only fills inside it.',
+      },
+      draft: {
+        title: 'AI drafts the paper',
+        short: 'Pulls from the bank first, generates new items only for gaps',
+        blurb: 'Pulls from the bank first, generates new items only for gaps. Until the model is connected, the paper is filled from the bank or typed.',
+      },
+      review: {
+        title: 'Teacher reviews',
+        short: 'Swap, lock or remove any question',
+        blurb: 'Swap, lock or remove any question. A regenerate redraws only what is not locked.',
+      },
+      approve: {
+        title: 'Approve & publish',
+        short: 'HOD sign-off seals the paper until the exam date',
+        blurb: 'HOD sign-off seals the paper until the exam date. No edits after sign-off without a new version.',
+      },
+      grade: {
+        title: 'Grade & feed back',
+        short: 'Marks are posted after sign-off, by a named person',
+        blurb: 'Marks are entered against the sealed paper and posted only after the HOD signs them off.',
+      },
+    },
+    stepOf: (n, of) => `STEP ${n} OF ${of}`,
+    back: 'Back',
+    next: 'Next step',
+    blueprintFirst: 'This exam has no paper selected. Set the blueprint first.',
+    noPaperReader: 'No paper has been set for this exam yet.',
+    blueprintFor: (exam, klass) => `A new paper for ${exam}, ${klass}.`,
+    subject: 'Subject',
+    noSubjects: 'No subject is taught in this class yet. Add one in Academic settings.',
+    pickSubject: 'Choose a subject',
+    loadingSubjects: 'Loading subjects…',
+    setLabel: 'Set',
+    setHint: 'Sets share a blueprint.',
+    set: (label) => `Set ${label}`,
+    setTaken: (label) => `Set ${label} of this subject already has a paper being drafted. Open that one, or choose another set.`,
+    totalMarks: 'Total marks',
+    duration: 'Duration (minutes)',
+    mixLegend: 'Difficulty mix (%)',
+    mixTotal: (n) => `Adds up to ${n}% of 100%`,
+    weightageLegend: 'Chapter weightage (%)',
+    weightageNone: 'None: the blueprint does not constrain chapters.',
+    chapter: 'Chapter',
+    chapterPlaceholder: 'Quadratic equations',
+    percent: 'Percent',
+    removeChapter: 'Remove chapter',
+    addChapter: 'Add a chapter',
+    typesLegend: 'Question types',
+    problems: {
+      subject: 'Choose the subject.',
+      marks: 'Total marks is a whole number from 1 to 1000.',
+      duration: 'Duration is a whole number of minutes, up to 600.',
+      mixRange: 'Each difficulty share is a whole number from 0 to 100.',
+      mixSum: 'Easy, medium and hard must add up to 100%.',
+      chapterName: 'Each chapter needs a name and a whole-number share.',
+      chapterSum: 'Chapter weightage must add up to 100%, or be left empty.',
+      types: 'Allow at least one question type.',
+    },
+    createPaper: 'Set this paper',
+    difficulty: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+    difficultyLabel: 'Difficulty',
+    types: { mcq: 'MCQ', short: 'Short', long: 'Long', case: 'Case study' },
+    bloom: (level) => `Bloom ${level}`,
+    marks: (n) => (n === 1 ? '1 mark' : `${n} marks`),
+    marksLabel: 'Marks',
+    marksOf: (have, of) => `${have} of ${of}`,
+    minutes: (n) => (n % 60 === 0 ? `${n / 60} h` : n > 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} min`),
+    items: (n) => (n === 1 ? '1 item' : `${n} items`),
+    setVersion: (set, version) => `Set ${set} · version ${version}`,
+    chaptersWeighted: (n) => (n === 1 ? '1 weighted' : `${n} weighted`),
+    anyChapter: 'Any chapter',
+    anyDifficulty: 'Any difficulty',
+    rows: {
+      classSubject: 'Class & subject',
+      chapters: 'Chapters',
+      chaptersFree: 'The blueprint does not constrain chapters',
+      marksDuration: 'Marks & duration',
+      types: 'Question types',
+      typesNote: 'What the paper may hold',
+      fromBank: 'From question bank',
+      fromBankNote: 'Each keeps its bank difficulty',
+      fromModel: 'Drafted by a model',
+      fromModelNote: (n) => (n ? `${n} not yet confirmed by a named person` : 'Each confirmed by a named person'),
+      fromModelNone: 'None until generation is connected (S4-AI-04)',
+      typed: 'Typed by a teacher',
+      typedNote: 'Written on this paper, with its answer key',
+      match: 'Blueprint match',
+      matchNote: 'By marks, against the difficulty mix and chapter weightage',
+      matchNone: 'Measured once a question with a known difficulty is on the paper',
+      locked: 'Locked',
+      lockedNote: 'Will not change on regenerate',
+      unconfirmed: 'Model questions unconfirmed',
+      unconfirmedNote: 'Each needs a named person before sign-off',
+      unapproved: 'Bank questions awaiting approval',
+      unapprovedNote: 'An HOD approves them before sign-off',
+      marks: 'Marks on the paper',
+      marksNote: 'Must equal the blueprint’s total at sign-off',
+      hod: 'HOD sign-off',
+      hodNote: 'Requested when the paper is sent for sign-off',
+      hodSigned: (name) => `Signed off by ${name}`,
+      sealed: 'Sealed until',
+      sealedNote: 'No edits after sign-off without a new version',
+      sets: 'Sets',
+      setsNote: 'Same blueprint, one paper each',
+      ready: 'Ready to seal',
+      readyYes: 'Yes',
+      readyNo: (n) => (n === 1 ? '1 thing left' : `${n} things left`),
+      readyNote: 'Counted from what you can see; the database has the final say',
+      marksSheet: 'Marks',
+      marksSheetNote: 'Entered against the sealed paper',
+      marksAfterSeal: 'Marks open once the paper is signed off',
+      notStarted: 'Not started',
+      entered: (entered, of) => `${entered} of ${of} children entered`,
+      marksSigned: 'Marks signed off by',
+      marksSignedNote: 'Never committed without a named person',
+      published: 'Published to families',
+      publishedNote: 'Only signed-off marks are published',
+      notYet: 'Not yet',
+      ocr: 'Handwritten scripts (OCR)',
+      ocrNote: 'Read by OCR and confirmed by a teacher: S4-AI-05',
+      notBuilt: 'Not built',
+    },
+    marksStatus: { entering: 'Being entered', submitted: 'With the HOD', signed_off: 'Signed off', published: 'Published' },
+    aiTitle: 'AI DRAFT',
+    aiLead: 'The model will fill this paper inside the blueprint: bank questions first, new ones only for gaps. What it writes arrives as a proposal, and nothing reaches the paper until a named person confirms it.',
+    aiPending: 'Generation is not connected yet. It arrives with S4-AI-04.',
+    generate: 'Draft the paper',
+    regenerate: 'Regenerate unlocked items',
+    lockedNote: 'Locked items survive a regenerate. Everything else can be redrawn against the same blueprint.',
+    unlockedNote: 'Lock the items you want to keep, then regenerate the rest. The blueprint and difficulty mix stay fixed.',
+    addFromBank: 'Add from the bank',
+    addLead: 'A question from this subject’s bank. A bank question still in draft needs an HOD’s approval before the paper can be sealed.',
+    addConfirm: 'Add to paper',
+    typeQuestion: 'Type a question',
+    typeLead: 'Written for this paper only. It does not go into the bank.',
+    question: 'Question',
+    answerKey: 'Answer key',
+    answerKeyHint: 'A question with no answer cannot be marked.',
+    bankLabel: 'Bank questions',
+    bankEmpty: 'This subject’s bank has no question that is not already on the paper.',
+    bankNoneMatch: 'No bank question matches. Clear a filter.',
+    paperLabel: 'The paper',
+    paperTitle: (klass, subject, marks) => `Paper · ${klass} ${subject}, ${marks} marks`,
+    paperSummary: (locked, shown, total) => `${locked} locked · ${shown} of ${total} items shown`,
+    filtersLabel: 'Show',
+    filters: { all: 'All', model: 'AI generated', hard: 'Hard', locked: 'Locked' },
+    noItems: 'No question is on this paper yet. Add one from the bank or type one.',
+    noneMatch: (filter) => `No question is ${filter.toLowerCase()}.`,
+    sourceBank: 'From bank',
+    sourceModel: 'AI generated',
+    sourceTyped: 'Typed',
+    unconfirmed: 'Needs confirming',
+    awaitingApproval: 'Awaiting approval',
+    lock: 'Lock',
+    locked: 'Locked',
+    swap: 'Swap item',
+    remove: 'Remove',
+    approve: 'Approve',
+    notConnected: 'Not connected yet: S3-API-14',
+    lockedNoSwap: 'Unlock it to swap it.',
+    lockSwapUnconnected: (item) =>
+      `Lock and swap are not connected yet: the API has no route that writes either. They arrive with ${item}.`,
+    swapTitle: (ordinal) => `Swap Q${ordinal}`,
+    swapLead: 'A bank question to take its place, in the same position on the paper. The one it replaces is kept on record.',
+    swapConfirm: 'Swap it in',
+    submit: 'Send for HOD sign-off',
+    awaitingHod: 'With the HOD for sign-off.',
+    signOff: 'Sign off and seal',
+    signOffLead: 'Your name goes on the paper and it is sealed until the date below. No edits after sign-off without a new version.',
+    sealedUntil: 'Sealed until',
+    sealedHint: 'The exam date. The paper may be shown after it.',
+    gateUnconfirmed: (n) => `${n} question${n === 1 ? '' : 's'} a model drafted and nobody confirmed`,
+    gateUnapproved: (n) => `${n} bank question${n === 1 ? '' : 's'} not yet approved`,
+    gateMarks: (gap) => (gap > 0 ? `${gap} marks short of the blueprint` : `${-gap} marks over the blueprint`),
+    returnPaper: 'Return with a reason',
+    returnLead: 'The paper goes back to its author as a draft. Say what needs to change.',
+    reason: 'Reason',
+    cancel: 'Cancel',
+    sealed: (by, until) => `Signed off by ${by} and sealed until ${until}. Its questions cannot change.`,
+    inReview: 'With the HOD for sign-off. Its questions change only if it is returned.',
+    withdrawn: 'Withdrawn. A new version of this set replaces it.',
+    mixTitle: 'Difficulty mix',
+    chaptersTitle: 'Chapter weightage',
+    wanted: (target) => `${target}% wanted`,
+    gotOf: (actual, target) => `${actual}% of ${target}%`,
+    unknownMarks: (marks) => `${marks} marks have no difficulty on record and are not counted.`,
+    outputsTitle: 'Outputs',
+    outputSets: (sets) => (sets.length ? `Sets ${sets.join('/')}` : 'Sets A/B/C'),
+    outputs: ['Question paper PDF', 'Answer key', 'Online test', 'Per-student practice'],
+    outputsNote: 'Produced from a signed-off paper. Only the sets exist yet; the rest are not built.',
+    offlineWrite: 'You are offline. Nothing was sent; the paper is unchanged.',
+    refused: (why) => `Not done. ${why}`,
+    refusedPermission: 'Not done: your role does not reach this paper.',
+    refusedPlain: 'Not done. Nothing was changed — try again.',
   },
 };
 
@@ -3600,6 +4030,237 @@ const hi: Strings = {
     refused: (why) => `नहीं हुआ। ${why}`,
     refusedPlain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
     pick: 'कोई शंका चुनें और उसके उत्तर पढ़ें।',
+  },
+  exams: {
+    title: 'AI परीक्षा स्टूडियो',
+    lead: 'ब्लूप्रिंट से छपने लायक प्रश्नपत्र तक। किसी चरण पर क्लिक करके आगे बढ़ें।',
+    module: 'परीक्षा और अंकन',
+    paperModule: 'इस विषय के प्रश्नपत्र',
+    listFailed: 'परीक्षाएँ लोड नहीं हो सकीं। कुछ नहीं बदला।',
+    listOffline: 'परीक्षाओं तक पहुँच नहीं हो सकी। कुछ नहीं बदला; कनेक्शन लौटने पर वे फिर लोड होंगी।',
+    paperFailed: 'यह प्रश्नपत्र लोड नहीं हो सका। कुछ नहीं बदला।',
+    paperOffline: 'इस प्रश्नपत्र तक पहुँच नहीं हो सकी। कुछ नहीं बदला।',
+    noExams: 'अभी कोई परीक्षा तय नहीं है',
+    noExamsNote: 'एक परीक्षा यानी एक कक्षा, दो तारीख़ों के बीच, प्रश्नपत्रों का एक सेट। उसके प्रश्नपत्र यहीं बनते हैं, एक बार में एक विषय।',
+    noExamsReader: 'जब कोई शिक्षक या परीक्षा समन्वयक परीक्षा तय करेगा, वह यहाँ दिखेगी।',
+    refresh: 'फिर से लोड करें',
+    schedule: 'परीक्षा तय करें',
+    scheduleLead: 'एक कक्षा, एक नाम, और वे दिन जब परीक्षा होगी। प्रश्नपत्र बाद में बनते हैं।',
+    loadingClasses: 'कक्षाएँ लोड हो रही हैं…',
+    klass: 'कक्षा',
+    examName: 'परीक्षा का नाम',
+    examNameHint: 'सूचना-पट पर जो नाम होगा: सत्र 2, यूनिट टेस्ट 1, प्री-बोर्ड।',
+    termLabel: 'सत्र',
+    termHint: 'किसी सत्र से न जुड़ी परीक्षा के लिए ख़ाली छोड़ें।',
+    startsOn: 'शुरू होने की तारीख़',
+    endsOn: 'समाप्ति की तारीख़',
+    endsBeforeStarts: 'परीक्षा शुरू होने से पहले ख़त्म नहीं हो सकती।',
+    exam: 'परीक्षा',
+    window: (from, to) => (from === to ? from : `${from} से ${to}`),
+    papersLabel: 'इस परीक्षा के प्रश्नपत्र',
+    paperChip: (subject, set, version) => `${subject} · सेट ${set}${version > 1 ? ` v${version}` : ''}`,
+    status: { draft: 'मसौदा', in_review: 'विभागाध्यक्ष के पास', signed_off: 'सील', withdrawn: 'वापस लिया' },
+    newPaper: 'नया प्रश्नपत्र',
+    stepsLabel: 'परीक्षा स्टूडियो के चरण',
+    steps: {
+      blueprint: {
+        title: 'ब्लूप्रिंट तय करें',
+        short: 'ढाँचा शिक्षक तय करते हैं; मॉडल केवल उसके भीतर भरता है',
+        blurb: 'ढाँचा शिक्षक तय करते हैं; मॉडल केवल उसके भीतर भरता है।',
+      },
+      draft: {
+        title: 'AI प्रश्नपत्र का मसौदा बनाता है',
+        short: 'पहले प्रश्न बैंक से, नए प्रश्न केवल कमी पूरी करने के लिए',
+        blurb: 'पहले प्रश्न बैंक से, नए प्रश्न केवल कमी पूरी करने के लिए। मॉडल जुड़ने तक प्रश्नपत्र बैंक से या टाइप करके भरा जाता है।',
+      },
+      review: {
+        title: 'शिक्षक समीक्षा करते हैं',
+        short: 'कोई भी प्रश्न बदलें, लॉक करें या हटाएँ',
+        blurb: 'कोई भी प्रश्न बदलें, लॉक करें या हटाएँ। दोबारा बनाने पर केवल बिना लॉक वाले प्रश्न बदलते हैं।',
+      },
+      approve: {
+        title: 'स्वीकृति और प्रकाशन',
+        short: 'विभागाध्यक्ष की स्वीकृति प्रश्नपत्र को परीक्षा तक सील करती है',
+        blurb: 'विभागाध्यक्ष की स्वीकृति प्रश्नपत्र को परीक्षा की तारीख़ तक सील करती है। स्वीकृति के बाद नए संस्करण के बिना कोई बदलाव नहीं।',
+      },
+      grade: {
+        title: 'अंकन और प्रतिक्रिया',
+        short: 'अंक स्वीकृति के बाद, किसी नामित व्यक्ति द्वारा',
+        blurb: 'अंक सील प्रश्नपत्र पर दर्ज होते हैं और विभागाध्यक्ष की स्वीकृति के बाद ही प्रकाशित होते हैं।',
+      },
+    },
+    stepOf: (n, of) => `चरण ${n} / ${of}`,
+    back: 'पीछे',
+    next: 'अगला चरण',
+    blueprintFirst: 'इस परीक्षा का कोई प्रश्नपत्र चुना नहीं गया है। पहले ब्लूप्रिंट तय करें।',
+    noPaperReader: 'इस परीक्षा के लिए अभी कोई प्रश्नपत्र नहीं बना है।',
+    blueprintFor: (exam, klass) => `${exam}, ${klass} के लिए नया प्रश्नपत्र।`,
+    subject: 'विषय',
+    noSubjects: 'इस कक्षा में अभी कोई विषय नहीं पढ़ाया जाता। शैक्षणिक सेटिंग में जोड़ें।',
+    pickSubject: 'विषय चुनें',
+    loadingSubjects: 'विषय लोड हो रहे हैं…',
+    setLabel: 'सेट',
+    setHint: 'सभी सेट का ब्लूप्रिंट एक ही होता है।',
+    set: (label) => `सेट ${label}`,
+    setTaken: (label) => `इस विषय के सेट ${label} का एक प्रश्नपत्र पहले से बन रहा है। उसे खोलें या दूसरा सेट चुनें।`,
+    totalMarks: 'कुल अंक',
+    duration: 'अवधि (मिनट)',
+    mixLegend: 'कठिनाई का मिश्रण (%)',
+    mixTotal: (n) => `कुल ${n}% (100% में से)`,
+    weightageLegend: 'अध्याय भार (%)',
+    weightageNone: 'कोई नहीं: ब्लूप्रिंट अध्याय तय नहीं करता।',
+    chapter: 'अध्याय',
+    chapterPlaceholder: 'द्विघात समीकरण',
+    percent: 'प्रतिशत',
+    removeChapter: 'अध्याय हटाएँ',
+    addChapter: 'अध्याय जोड़ें',
+    typesLegend: 'प्रश्नों के प्रकार',
+    problems: {
+      subject: 'विषय चुनें।',
+      marks: 'कुल अंक 1 से 1000 के बीच पूर्ण संख्या हों।',
+      duration: 'अवधि 600 तक पूरे मिनटों में हो।',
+      mixRange: 'हर कठिनाई का हिस्सा 0 से 100 के बीच पूर्ण संख्या हो।',
+      mixSum: 'आसान, मध्यम और कठिन मिलाकर 100% हों।',
+      chapterName: 'हर अध्याय का नाम और पूर्ण संख्या में हिस्सा हो।',
+      chapterSum: 'अध्याय भार मिलाकर 100% हो, या ख़ाली छोड़ें।',
+      types: 'कम से कम एक प्रकार का प्रश्न चुनें।',
+    },
+    createPaper: 'यह प्रश्नपत्र बनाएँ',
+    difficulty: { easy: 'आसान', medium: 'मध्यम', hard: 'कठिन' },
+    difficultyLabel: 'कठिनाई',
+    types: { mcq: 'बहुविकल्पी', short: 'लघु', long: 'दीर्घ', case: 'केस अध्ययन' },
+    bloom: (level) => `ब्लूम ${level}`,
+    marks: (n) => `${n} अंक`,
+    marksLabel: 'अंक',
+    marksOf: (have, of) => `${of} में से ${have}`,
+    minutes: (n) => (n % 60 === 0 ? `${n / 60} घंटे` : n > 60 ? `${Math.floor(n / 60)} घंटे ${n % 60} मिनट` : `${n} मिनट`),
+    items: (n) => `${n} प्रश्न`,
+    setVersion: (set, version) => `सेट ${set} · संस्करण ${version}`,
+    chaptersWeighted: (n) => `${n} भारित`,
+    anyChapter: 'कोई भी अध्याय',
+    anyDifficulty: 'कोई भी कठिनाई',
+    rows: {
+      classSubject: 'कक्षा और विषय',
+      chapters: 'अध्याय',
+      chaptersFree: 'ब्लूप्रिंट अध्याय तय नहीं करता',
+      marksDuration: 'अंक और अवधि',
+      types: 'प्रश्नों के प्रकार',
+      typesNote: 'प्रश्नपत्र में क्या हो सकता है',
+      fromBank: 'प्रश्न बैंक से',
+      fromBankNote: 'हर प्रश्न बैंक वाली कठिनाई रखता है',
+      fromModel: 'मॉडल द्वारा बनाए',
+      fromModelNote: (n) => (n ? `${n} की अभी किसी नामित व्यक्ति ने पुष्टि नहीं की` : 'हर एक की नामित व्यक्ति ने पुष्टि की'),
+      fromModelNone: 'प्रश्न-निर्माण जुड़ने तक कोई नहीं (S4-AI-04)',
+      typed: 'शिक्षक द्वारा टाइप किए',
+      typedNote: 'इसी प्रश्नपत्र पर, उत्तर-कुंजी के साथ',
+      match: 'ब्लूप्रिंट से मेल',
+      matchNote: 'अंकों के आधार पर, कठिनाई मिश्रण और अध्याय भार से',
+      matchNone: 'ज्ञात कठिनाई वाला प्रश्न जुड़ते ही मापा जाएगा',
+      locked: 'लॉक किए गए',
+      lockedNote: 'दोबारा बनाने पर नहीं बदलेंगे',
+      unconfirmed: 'मॉडल के अपुष्ट प्रश्न',
+      unconfirmedNote: 'स्वीकृति से पहले हर एक पर किसी नामित व्यक्ति की पुष्टि चाहिए',
+      unapproved: 'स्वीकृति की प्रतीक्षा में बैंक प्रश्न',
+      unapprovedNote: 'स्वीकृति से पहले विभागाध्यक्ष इन्हें मंज़ूर करते हैं',
+      marks: 'प्रश्नपत्र के अंक',
+      marksNote: 'स्वीकृति के समय ब्लूप्रिंट के कुल अंकों के बराबर होने चाहिए',
+      hod: 'विभागाध्यक्ष की स्वीकृति',
+      hodNote: 'प्रश्नपत्र स्वीकृति के लिए भेजने पर माँगी जाती है',
+      hodSigned: (name) => `${name} द्वारा स्वीकृत`,
+      sealed: 'सील की अवधि',
+      sealedNote: 'स्वीकृति के बाद नए संस्करण के बिना कोई बदलाव नहीं',
+      sets: 'सेट',
+      setsNote: 'एक ही ब्लूप्रिंट, हर सेट का अलग प्रश्नपत्र',
+      ready: 'सील के लिए तैयार',
+      readyYes: 'हाँ',
+      readyNo: (n) => `${n} बाकी`,
+      readyNote: 'जो आप देख सकते हैं उससे गिना गया; अंतिम निर्णय डेटाबेस का है',
+      marksSheet: 'अंक',
+      marksSheetNote: 'सील प्रश्नपत्र पर दर्ज',
+      marksAfterSeal: 'प्रश्नपत्र स्वीकृत होने पर अंक खुलते हैं',
+      notStarted: 'शुरू नहीं हुआ',
+      entered: (entered, of) => `${of} में से ${entered} बच्चों के अंक दर्ज`,
+      marksSigned: 'अंक स्वीकृत किए',
+      marksSignedNote: 'किसी नामित व्यक्ति के बिना कभी दर्ज नहीं',
+      published: 'परिवारों को प्रकाशित',
+      publishedNote: 'केवल स्वीकृत अंक प्रकाशित होते हैं',
+      notYet: 'अभी नहीं',
+      ocr: 'हस्तलिखित उत्तर-पुस्तिकाएँ (OCR)',
+      ocrNote: 'OCR से पढ़कर शिक्षक पुष्टि करते हैं: S4-AI-05',
+      notBuilt: 'अभी नहीं बना',
+    },
+    marksStatus: { entering: 'दर्ज हो रहे हैं', submitted: 'विभागाध्यक्ष के पास', signed_off: 'स्वीकृत', published: 'प्रकाशित' },
+    aiTitle: 'AI मसौदा',
+    aiLead: 'मॉडल ब्लूप्रिंट के भीतर यह प्रश्नपत्र भरेगा: पहले बैंक के प्रश्न, नए केवल कमी के लिए। वह जो लिखेगा वह एक प्रस्ताव होगा, और किसी नामित व्यक्ति की पुष्टि के बिना प्रश्नपत्र तक नहीं पहुँचेगा।',
+    aiPending: 'प्रश्न-निर्माण अभी जुड़ा नहीं है। यह S4-AI-04 के साथ आएगा।',
+    generate: 'मसौदा बनाएँ',
+    regenerate: 'बिना लॉक वाले दोबारा बनाएँ',
+    lockedNote: 'लॉक किए प्रश्न दोबारा बनाने पर बने रहते हैं। बाकी सब उसी ब्लूप्रिंट से फिर बन सकते हैं।',
+    unlockedNote: 'जो प्रश्न रखने हैं उन्हें लॉक करें, फिर बाकी दोबारा बनाएँ। ब्लूप्रिंट और कठिनाई मिश्रण वही रहते हैं।',
+    addFromBank: 'बैंक से जोड़ें',
+    addLead: 'इस विषय के बैंक का एक प्रश्न। मसौदे वाले बैंक प्रश्न को प्रश्नपत्र सील होने से पहले विभागाध्यक्ष की मंज़ूरी चाहिए।',
+    addConfirm: 'प्रश्नपत्र में जोड़ें',
+    typeQuestion: 'प्रश्न टाइप करें',
+    typeLead: 'केवल इसी प्रश्नपत्र के लिए। यह बैंक में नहीं जाता।',
+    question: 'प्रश्न',
+    answerKey: 'उत्तर-कुंजी',
+    answerKeyHint: 'बिना उत्तर वाले प्रश्न का मूल्यांकन नहीं हो सकता।',
+    bankLabel: 'बैंक के प्रश्न',
+    bankEmpty: 'इस विषय के बैंक में ऐसा कोई प्रश्न नहीं जो पहले से प्रश्नपत्र में न हो।',
+    bankNoneMatch: 'कोई बैंक प्रश्न मेल नहीं खाता। कोई फ़िल्टर हटाएँ।',
+    paperLabel: 'प्रश्नपत्र',
+    paperTitle: (klass, subject, marks) => `प्रश्नपत्र · ${klass} ${subject}, ${marks} अंक`,
+    paperSummary: (locked, shown, total) => `${locked} लॉक · ${total} में से ${shown} प्रश्न दिखाए`,
+    filtersLabel: 'दिखाएँ',
+    filters: { all: 'सभी', model: 'AI निर्मित', hard: 'कठिन', locked: 'लॉक' },
+    noItems: 'इस प्रश्नपत्र में अभी कोई प्रश्न नहीं है। बैंक से जोड़ें या टाइप करें।',
+    noneMatch: (filter) => `कोई प्रश्न "${filter}" नहीं है।`,
+    sourceBank: 'बैंक से',
+    sourceModel: 'AI निर्मित',
+    sourceTyped: 'टाइप किया',
+    unconfirmed: 'पुष्टि चाहिए',
+    awaitingApproval: 'मंज़ूरी की प्रतीक्षा',
+    lock: 'लॉक करें',
+    locked: 'लॉक है',
+    swap: 'प्रश्न बदलें',
+    remove: 'हटाएँ',
+    approve: 'मंज़ूर करें',
+    notConnected: 'अभी जुड़ा नहीं: S3-API-14',
+    lockedNoSwap: 'बदलने के लिए पहले अनलॉक करें।',
+    lockSwapUnconnected: (item) =>
+      `लॉक और बदलना अभी जुड़े नहीं हैं: API में इनके लिए कोई रास्ता नहीं है। ये ${item} के साथ आएँगे।`,
+    swapTitle: (ordinal) => `Q${ordinal} बदलें`,
+    swapLead: 'उसकी जगह, प्रश्नपत्र में उसी स्थान पर, बैंक का एक प्रश्न। बदला गया प्रश्न रिकॉर्ड में रहता है।',
+    swapConfirm: 'इससे बदलें',
+    submit: 'विभागाध्यक्ष की स्वीकृति के लिए भेजें',
+    awaitingHod: 'स्वीकृति के लिए विभागाध्यक्ष के पास।',
+    signOff: 'स्वीकृत करें और सील करें',
+    signOffLead: 'आपका नाम प्रश्नपत्र पर जाएगा और यह नीचे की तारीख़ तक सील रहेगा। स्वीकृति के बाद नए संस्करण के बिना कोई बदलाव नहीं।',
+    sealedUntil: 'इस तारीख़ तक सील',
+    sealedHint: 'परीक्षा की तारीख़। उसके बाद प्रश्नपत्र दिखाया जा सकता है।',
+    gateUnconfirmed: (n) => `${n} प्रश्न जो मॉडल ने बनाए और किसी ने पुष्टि नहीं की`,
+    gateUnapproved: (n) => `${n} बैंक प्रश्न जो अभी मंज़ूर नहीं हुए`,
+    gateMarks: (gap) => (gap > 0 ? `ब्लूप्रिंट से ${gap} अंक कम` : `ब्लूप्रिंट से ${-gap} अंक ज़्यादा`),
+    returnPaper: 'कारण बताकर लौटाएँ',
+    returnLead: 'प्रश्नपत्र मसौदे के रूप में लेखक के पास लौटता है। बताएँ कि क्या बदलना है।',
+    reason: 'कारण',
+    cancel: 'रद्द करें',
+    sealed: (by, until) => `${by} द्वारा स्वीकृत और ${until} तक सील। इसके प्रश्न नहीं बदल सकते।`,
+    inReview: 'स्वीकृति के लिए विभागाध्यक्ष के पास। लौटाए जाने पर ही इसके प्रश्न बदल सकते हैं।',
+    withdrawn: 'वापस लिया गया। इस सेट का नया संस्करण इसकी जगह लेता है।',
+    mixTitle: 'कठिनाई का मिश्रण',
+    chaptersTitle: 'अध्याय भार',
+    wanted: (target) => `${target}% चाहिए`,
+    gotOf: (actual, target) => `${target}% में से ${actual}%`,
+    unknownMarks: (marks) => `${marks} अंकों की कठिनाई दर्ज नहीं है, इसलिए गिने नहीं गए।`,
+    outputsTitle: 'परिणाम',
+    outputSets: (sets) => (sets.length ? `सेट ${sets.join('/')}` : 'सेट A/B/C'),
+    outputs: ['प्रश्नपत्र PDF', 'उत्तर-कुंजी', 'ऑनलाइन टेस्ट', 'हर छात्र का अभ्यास'],
+    outputsNote: 'स्वीकृत प्रश्नपत्र से बनते हैं। अभी केवल सेट मौजूद हैं; बाकी नहीं बने।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया; प्रश्नपत्र वैसा ही है।',
+    refused: (why) => `नहीं हुआ। ${why}`,
+    refusedPermission: 'नहीं हुआ: आपकी भूमिका इस प्रश्नपत्र तक नहीं पहुँचती।',
+    refusedPlain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
   },
 };
 

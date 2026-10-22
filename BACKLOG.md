@@ -192,7 +192,7 @@ Weeks 4-9 - 59 items, 134.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 37 items, 133 engineer-days
+Weeks 9-15 - 38 items, 134 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -227,6 +227,7 @@ Weeks 9-15 - 37 items, 133 engineer-days
 | `S3-API-10` | API | 3 | Link a family to a school: a code from the school, consent from the parent | S3-API-09 |
 | `S3-API-11` | API | 4 | Courses that can be bought: price, purchase, entitlement, payouts to their makers | S3-API-03, S2-API-01 |
 | `S3-API-12` | API | 1 | Chat that is safe for children: no private line between an adult and a child who are not linked | S3-API-04 |
+| `S3-API-14` | API | 1 | Lock and swap a question on a draft paper | S3-API-02 |
 | `S3-WEB-01` | WEB | 4 | Timetable grid, gaps, substitute ranking, re-solve | S3-API-01, S1-WEB-03 |
 | `S3-WEB-02` | WEB | 5 | AI Exam Studio: five-step wizard, lock and swap items | S3-API-02, S1-WEB-03 |
 | `S3-WEB-03` | WEB | 4 | Smart LMS library tabs and classroom channel | S3-API-03, S3-API-04, S1-WEB-03 |

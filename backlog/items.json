@@ -2085,6 +2085,17 @@
       "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. With open learners and creators in the mix, the chat API must make it impossible for an unrelated adult to message a child privately. Channels and groups only, always with a teacher or moderator; no direct messages between an adult and a child unless the adult is that child’s linked guardian or their teacher in the same school; enforced in the database, not only the API; reports and withdrawals audited. Tests prove each forbidden path is refused."
     },
     {
+      "id": "S3-API-14",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Lock and swap a question on a draft paper",
+      "deps": [
+        "S3-API-02"
+      ],
+      "notes": "Found by S3-WEB-02, whose title is lock and swap and whose API has neither. 0033 built the columns - exam_paper_item.locked and swapped_from_bank_item_id - and S3-API-02 shipped no route that writes either, so the studio draws both controls disabled and naming this item rather than keeping a lock in the browser (the column exists because a lock has to outlive the tab). Remove-then-add is not a swap: the question moves to the end of the paper, the swap leaves no trace, and a refusal between the two writes leaves the paper a question short. Two routes, both W on exams_grading with the paper's row check and the authoring rule (in reach, status draft): PATCH /v1/exams/papers/:paperId/items/:itemId with { locked } and POST /v1/exams/papers/:paperId/items/:itemId/swap with { bankItemId }, the swap in one transaction keeping the ordinal, writing the old bank item to swapped_from_bank_item_id, refusing a locked item (409), a retired or other-subject bank item (422) and a bank item already on the paper; each audited in the same transaction with before and after. Add swappedFromBankItemId to PaperItemView so the studio can count swaps as the prototype does. Regenerate OpenAPI and the client, then fill in `lock` and `swap` in apps/console/src/exams/exams.source.ts - the screen already draws and tests both against a source that has them. Cross-tenant: a paper or bank item of another school is the same 403 as no such row, proven by a test."
+    },
+    {
       "id": "S3-WEB-01",
       "slice": 3,
       "area": "WEB",
