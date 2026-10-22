@@ -2996,6 +2996,54 @@
         "S1-DAT-11"
       ],
       "notes": "Found by S4-AI-01 (2026-10-22). Several triggers (0013, 0033, 0038, 0055 and others) run as the database owner and write tables that force row level security whose policies name only ai_school_app; locally the owner is a superuser and bypasses that, on RDS it is not. Prove each such trigger works on a database set up like RDS (owner without superuser), fix the ones that do not, and add the check to the DB test suite."
+    },
+    {
+      "id": "S3-API-35",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Homework: set it, hand it in, mark it",
+      "deps": [
+        "S3-API-03",
+        "S3-API-26"
+      ],
+      "notes": "Found by S3-MOB-17 (2026-10-23): the server has no homework endpoints, so the apps' Homework tabs run on sample data. A teacher sets homework for a section (instructions, due time, attachments, marks out of); a pupil (or a guardian for their own child, if the school allows) hands in text, photos and files - uploaded the way S3-API-26 uploads chat media, EXIF stripped, served only through the API - idempotently through the phone's outbox; the teacher lists submissions, marks with a score and feedback, or sends back with a note; the pupil and guardian read the mark. Late and missing are explicit. Every write audited in the same transaction; pupils reach their own, guardians their own children's, teachers their sections'; cross-tenant zero rows. The request and response shapes the app already uses are in apps/mobile/docs/learn.md on S3-MOB-17's branch - match them or document the differences."
+    },
+    {
+      "id": "S3-API-36",
+      "slice": 3,
+      "area": "API",
+      "days": 3,
+      "title": "Practice: sets a pupil may take, attempts kept on the server",
+      "deps": [
+        "S3-API-02",
+        "S3-API-15",
+        "S4-AI-01"
+      ],
+      "notes": "Found by S3-MOB-17 (2026-10-23): nothing serves practice questions a pupil may read, and attempts live only on the phone, so a streak does not follow a pupil to another phone. Practice sets drawn from approved question-bank items (answers and explanations revealed only after an attempt), suggested sets recorded as an ai_proposal a teacher approved - never a model writing what a pupil is served directly (AI proposes, a human commits) - and attempts stored per pupil (idempotent, counted once) feeding S3-API-32's learning days. Pupils reach their own, guardians their child's summary, teachers their sections'."
+    },
+    {
+      "id": "S3-API-37",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "A teacher’s unanswered doubts, asked once on the server",
+      "deps": [
+        "S3-API-04"
+      ],
+      "notes": "Found by S3-MOB-17 (2026-10-23): the phone works out a teacher's open doubts by reading the latest 100 messages of every class channel. A server query returns the doubts a teacher should answer - a pupil's question in a class channel with no staff reply after it - paged, within the teacher's sections, under the chat read rules."
+    },
+    {
+      "id": "S3-OPS-05",
+      "slice": 3,
+      "area": "OPS",
+      "days": 1,
+      "title": "Real-time chat in production: Redis for the socket adapter",
+      "deps": [
+        "S3-API-25",
+        "S1-INF-06"
+      ],
+      "notes": "Found by S3-API-25 (2026-10-23): the socket adapter needs Redis once more than one API task runs, and infra/production has none, so production would deliver live events only to clients on the same task. ElastiCache for Redis in the private subnets (security group from the API only, encryption in transit), REDIS_URL injected, and a measurement of catch-up delay under long transactions alongside S3-OPS-02. The owner's question list records the cost."
     }
   ]
 }

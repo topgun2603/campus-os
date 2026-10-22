@@ -204,7 +204,7 @@ Weeks 4-9 - 66 items, 146 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 70 items, 199 engineer-days
+Weeks 9-15 - 74 items, 207 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -280,6 +280,10 @@ Weeks 9-15 - 70 items, 199 engineer-days
 | `S3-MOB-18` | MOB | 2 | The apps’ finish: launcher icons and splash, release-safe placeholders, and every target 48dp | S3-MOB-15 |
 | `S3-MOB-19` | MOB | 3 | The phone keeps a school’s data safe and keeps going when closed | S3-MOB-04 |
 | `S3-OPS-04` | OPS | 2 | Chat files are kept tidy and safe: retention, measured voice notes, and scanning | S3-API-26 |
+| `S3-API-35` | API | 3 | Homework: set it, hand it in, mark it | S3-API-03, S3-API-26 |
+| `S3-API-36` | API | 3 | Practice: sets a pupil may take, attempts kept on the server | S3-API-02, S3-API-15, S4-AI-01 |
+| `S3-API-37` | API | 1 | A teacher’s unanswered doubts, asked once on the server | S3-API-04 |
+| `S3-OPS-05` | OPS | 1 | Real-time chat in production: Redis for the socket adapter | S3-API-25, S1-INF-06 |
 
 ## Slice 4 - AI, transport, marketplace
 
