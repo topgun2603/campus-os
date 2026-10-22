@@ -88,7 +88,7 @@ provider "aws" {
       Project     = var.project
       Environment = var.environment
       ManagedBy   = "terraform"
-      Repository  = "github.com/topgun2603/AI-School"
+      Repository  = "github.com/SRI-REAL-TIME/ai-school-saas"
     }
   }
 }

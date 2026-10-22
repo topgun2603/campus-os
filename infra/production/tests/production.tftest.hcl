@@ -97,6 +97,17 @@ run "default_shape" {
     error_message = "Production image tags are immutable."
   }
 
+  # The repository moved once (S1-INF-11) and the old name stayed here, so
+  # GitHub's token for the new one could never assume the role. Pinned, so
+  # the next move fails a test instead of a deploy.
+  assert {
+    condition = contains(flatten([
+      for c in data.aws_iam_policy_document.github_assume.statement[0].condition :
+      c.values if c.variable == "token.actions.githubusercontent.com:sub"
+    ]), "repo:SRI-REAL-TIME/ai-school-saas:environment:production")
+    error_message = "The CI role must trust the production environment of SRI-REAL-TIME/ai-school-saas."
+  }
+
   assert {
     condition     = length(aws_route53_record.acm_validation) == 0 && length(aws_route53_record.api) == 0
     error_message = "Without a hosted zone, no Route 53 records are written."

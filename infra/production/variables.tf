@@ -307,7 +307,7 @@ variable "db_backup_retention_days" {
 variable "github_repository" {
   description = "owner/repo allowed to push images into this account's ECR."
   type        = string
-  default     = "topgun2603/AI-School"
+  default     = "SRI-REAL-TIME/ai-school-saas"
 
   validation {
     condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
