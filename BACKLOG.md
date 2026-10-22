@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 89 items, 183 engineer-days
+Weeks 0-4 - 91 items, 184 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -42,7 +42,7 @@ Weeks 0-4 - 89 items, 183 engineer-days
 | `S1-INF-08` | INF | 2 | A container image that exists: Dockerfile, ECR push, one task that runs | S1-INF-02, S1-INF-04 |
 | `S1-INF-09` | INF | 1 | TLS to RDS, and the task that actually ran | S1-INF-08 |
 | `S1-INF-10` | INF | 0.5 | Dev infrastructure says what it is: no proxy to trust, and the real cost | S1-INF-02 |
-| `S1-INF-11` | INF | 0.5 | The deploy from main can sign in to AWS **(parked: Needs the owner's access to the dev AWS account (415400464575): the fix is in the account, not in this repository.)** | S1-INF-08 |
+| `S1-INF-11` | INF | 0.5 | The deploy from main can sign in to AWS | S1-INF-08 |
 | `S1-DAT-01` | DAT | 3 | Core schema: tenant, branch, user, role, role_grant | S1-DAT-07 |
 | `S1-DAT-02` | DAT | 3 | Student, class, section, guardian schema with field-level ACL columns | S1-DAT-01 |
 | `S1-DAT-03` | DAT | 4 | Row-Level Security policies and per-request tenant context | S1-DAT-01 |
@@ -121,10 +121,12 @@ Weeks 0-4 - 89 items, 183 engineer-days
 | `S1-API-25` | API | 1 | The student record is reached the way the roster is | S1-API-24 |
 | `S1-API-26` | API | 0.5 | A student's section is on the student's campus | S1-API-25 |
 | `S1-API-27` | API | 1 | The dashboard reads what is built: fees collected and staff on leave | S1-API-04, S2-API-02, S2-DAT-04 |
+| `S1-API-28` | API | 0.5 | A stale refresh token is a 401, not a 500 | - |
+| `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 59 items, 134.5 engineer-days
+Weeks 4-9 - 61 items, 138.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -189,10 +191,12 @@ Weeks 4-9 - 59 items, 134.5 engineer-days
 | `S2-PUB-02` | PUB | 3 | Public admissions enquiry page feeding Admissions stage 1 | S2-PUB-01, S2-API-02 |
 | `S2-WEB-13` | WEB | 1 | The Enrol button, and the roster it lands a child on | S2-API-10, S1-WEB-25 |
 | `S2-WEB-16` | WEB | 0.5 | The enrol form offers only the sections the registrar can place into | S2-API-16 |
+| `S2-PAY-05` | PAY | 3 | A payment reaches the school's linked account: a Route transfer on every order | S2-PAY-03 |
+| `S2-PAY-06` | PAY | 1 | A slow aggregator cannot starve the database pool: a timeout on every Razorpay call, made outside the transaction | S2-PAY-01 |
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 43 items, 145 engineer-days
+Weeks 9-15 - 51 items, 153.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -241,6 +245,14 @@ Weeks 9-15 - 43 items, 145 engineer-days
 | `S3-WEB-06` | WEB | 3 | Course authoring: sections, lessons, price and review, for teachers and creators | S3-API-11, S3-OPS-01 |
 | `S3-OPS-01` | OPS | 4 | Mux or Cloudflare Stream integration and transcript pipeline | S3-DAT-03 |
 | `S3-OPS-02` | OPS | 3 | k6 load model for results day and fee deadline (50x normal) | S2-API-01, S3-API-02 |
+| `S3-API-19` | API | 2 | Invoices carry the supplier GSTIN and the place of supply | S3-API-11, S2-PAY-04 |
+| `S3-API-20` | API | 1 | Only a guardian or staff starts a course purchase | S3-API-11, S3-API-15 |
+| `S3-API-21` | API | 1.5 | A chat seat that has ended reads only what came before it ended | S3-API-12, S3-API-17 |
+| `S3-API-22` | API | 0.5 | A locked question cannot be removed from a draft paper | S3-API-14 |
+| `S3-API-23` | API | 1.5 | Pupils get app logins from their records | S3-API-15 |
+| `S3-OPS-03` | OPS | 0.5 | The API's keep-alive outlasts the load balancer's | S3-OPS-02 |
+| `S3-WEB-07` | WEB | 0.5 | The Exam Studio counts swaps | S3-WEB-02, S3-API-14 |
+| `S3-WEB-08` | WEB | 1 | Staff open a course's discussion and name its moderator from the console | S3-API-17 |
 
 ## Slice 4 - AI, transport, marketplace
 

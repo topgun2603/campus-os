@@ -232,11 +232,7 @@
       "deps": [
         "S1-INF-08"
       ],
-      "parked": {
-        "reason": "Needs the owner's access to the dev AWS account (415400464575): the fix is in the account, not in this repository.",
-        "unpark_when": "The owner can run aws/terraform against the dev account, or has checked the role and OIDC provider in the console."
-      },
-      "notes": "'Container image builds, and ships from main' has failed on every one of the last 40 runs on main, at 'Sign in to AWS': Not authorized to perform sts:AssumeRoleWithWebIdentity for arn:aws:iam::415400464575:role/ai-school-dev-github-actions. The trust policy in infra/dev/github-oidc.tf names topgun2603/AI-School and refs/heads/main, which is exactly what GitHub sends, so the code is not the problem: the role or the GitHub OIDC provider most likely does not exist in the account, or the dev root was never applied after S1-INF-08. Check both in the account, apply infra/dev if they are missing, and confirm one green run. It matters beyond deploying: a check that is always red teaches everybody to ignore red on main, and the next real failure will be ignored with it."
+      "notes": "Unparked 2026-10-22: the owner can now run aws and terraform against the dev account (profile ai-school, verified 2026-10-19), which was the unpark condition. Cause found on the way: the repository moved to SRI-REAL-TIME/ai-school-saas (META-60), while infra/dev and infra/production still default github_repository to topgun2603/AI-School, the OIDC trust policy's sub claim names the old repository, and default_tags.Repository says the same - so GitHub's token for the new repository can never assume the role. Change both defaults and the tag, apply infra/dev (the plan should touch only the role's trust policy and tags), set the AWS_ROLE_ARN and ECR_REPOSITORY repository variables if they are missing, and confirm one green 'Container image builds, and ships from main' on main. Note that as of 2026-10-22 no GitHub Actions job starts at all, because of a billing hold on the SRI-REAL-TIME account; that has to be cleared first."
     },
     {
       "id": "S1-DAT-01",
@@ -2557,6 +2553,138 @@
         "S1-WEB-03",
         "S2-API-03"
       ]
+    },
+    {
+      "id": "S1-API-28",
+      "slice": 1,
+      "area": "API",
+      "days": 0.5,
+      "title": "A stale refresh token is a 401, not a 500",
+      "deps": [],
+      "notes": "Found running the stack locally (2026-10-19): a browser still holding a refresh token from a database that has since been reset posts it to POST /v1/auth/refresh, and AuthService.refresh throws UnauditedMutationError - the mutate() callback completes without recording an audit event - so the caller gets a 500. Any refresh token the server cannot honour (unknown, revoked, expired, from another database) must get the same uninformative 401 as every other sign-in failure (docs/adr/0004-authentication.md), and the refusal is audited or the transaction is a read; never an unaudited mutation. Test: a token for a session that does not exist answers 401 and writes no session row."
+    },
+    {
+      "id": "S1-INF-12",
+      "slice": 1,
+      "area": "INF",
+      "days": 0.5,
+      "title": "Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF",
+      "deps": [],
+      "notes": "Found deploying from a Windows clone (2026-10-19): with core.autocrlf=true, db/migrations/*.sql check out with CRLF. The migrator checksums raw bytes, so a database migrated from an LF checkout then refuses with 'Migration 0001 has changed since it was applied', and an image built from that clone ships CRLF SQL that RDS refuses the same way. The repository has no .gitattributes. Add one that makes text files LF in every working tree (at least *.sql, *.ts, *.tsx, *.mjs, *.json, *.dart, *.md, *.tf, *.yaml) and renormalise the files already committed with CRLF in the same PR - `git ls-files --eol | grep -v i/lf` lists them (apps/console/src/** and services/api/src/learning/courses.service.ts among others). No applied migration's bytes may change: check `git ls-files --eol db/migrations` reads i/lf for every file before and after."
+    },
+    {
+      "id": "S2-PAY-05",
+      "slice": 2,
+      "area": "PAY",
+      "days": 3,
+      "title": "A payment reaches the school's linked account: a Route transfer on every order",
+      "deps": [
+        "S2-PAY-03"
+      ],
+      "notes": "Found by the S3-API-16 design review (2026-10-22) and confirmed in code: RazorpayService.createOrder (services/api/src/payments/razorpay.ts) sends amount, currency, receipt and notes and nothing else - no `transfers` to a linked account - and nothing in services/api stores or reads a school's Route linked-account id. Every rupee collected for fees, mandates or course sales would therefore settle into the platform's own Razorpay account, which breaks the non-negotiable 'money through escrow: funds never rest with the platform' and ADR-0007/ADR-0009 (one settlement leg, to the school's own linked account). The settlement import likewise reads the platform account's settlements with no per-school filter. Done when a school carries its Route linked-account id and cannot open an order without one (ADR-0007: 'can be invoiced and cannot collect'); every order for fees, mandate debits and course sales carries one transfer of the full amount to that account with the hold and release ADR-0009 describes; a refund reverses its transfer; reconciliation attributes each settlement to its school; and tests prove a school with no linked account cannot collect and one school's payment never lands in another's account. No real money has moved - Razorpay is unconfigured in every environment as of 2026-10-22 - but this must land before any school takes a live payment."
+    },
+    {
+      "id": "S2-PAY-06",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1,
+      "title": "A slow aggregator cannot starve the database pool: a timeout on every Razorpay call, made outside the transaction",
+      "deps": [
+        "S2-PAY-01"
+      ],
+      "notes": "Found by the S3-OPS-02 load model (2026-10-22): opening a payment holds one of the API task's 10 pooled connections for the whole Razorpay HTTP call, and the call has no timeout. On fee-deadline evening (50x normal) a slow aggregator would hold connections until every other request queues behind it. Done when calls to Razorpay have a bounded timeout, order creation happens outside the database transaction (the order is idempotent by receipt, so a retry after a timeout cannot double-charge), and a test with a hung fake aggregator gets a clean, retryable error while the pool stays free."
+    },
+    {
+      "id": "S3-API-19",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "Invoices carry the supplier GSTIN and the place of supply",
+      "deps": [
+        "S3-API-11",
+        "S2-PAY-04"
+      ],
+      "notes": "Found by the S3-API-16 design review (2026-10-22): no schema or code holds a school's GSTIN, and course_order.place_of_supply and invoice.place_of_supply (0016, 0043) are never written, so a taxable course invoice issued today is missing particulars the GST invoice rules require (supplier GSTIN, place of supply). Done when a school, or each campus registered separately, records its GSTIN (format and check-digit validated) and state code; a taxable invoice is refused without them rather than issued incomplete; every invoice carries the supplier GSTIN and a place of supply derived from the buyer's state (the school's own state where none is known); and tests cover the refusal and an inter-state sale. The exact particulars and the treatment of exempt fee invoices should be confirmed with the owner's CA; record the answer in an ADR."
+    },
+    {
+      "id": "S3-API-20",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Only a guardian or staff starts a course purchase",
+      "deps": [
+        "S3-API-11",
+        "S3-API-15"
+      ],
+      "notes": "Owner decision (2026-10-22): a pupil must not start a purchase. Today buying a course needs smart_lms R plus reach to the child, so a pupil signed in with their own login (the pupil preset from S3-API-15, scoped own_record) can open an order for themselves. Done when that is refused with 403 and a parent buying for their own child and staff buying for a pupil still work. Permissions are rows, never a role check: express it in the matrix (a cell the parent and staff presets hold and the pupil preset does not), and prove with a test that removing that cell from the parent row stops parents too."
+    },
+    {
+      "id": "S3-API-21",
+      "slice": 3,
+      "area": "API",
+      "days": 1.5,
+      "title": "A chat seat that has ended reads only what came before it ended",
+      "deps": [
+        "S3-API-12",
+        "S3-API-17"
+      ],
+      "notes": "Owner decision (2026-10-22): somebody whose seat on a channel has ended - a refunded child on a course discussion, a pupil who left a section - keeps the history up to the moment it ended, so that they can still report something they saw, and cannot read anything sent after it. Today any ended seat can keep reading the live channel by id (found by S3-API-17). Enforce it where the rest of chat safety is enforced - in the database, not only the API - for every channel kind, and prove with tests that a message sent after a seat ended is invisible to that member while an earlier one is still reportable."
+    },
+    {
+      "id": "S3-API-22",
+      "slice": 3,
+      "area": "API",
+      "days": 0.5,
+      "title": "A locked question cannot be removed from a draft paper",
+      "deps": [
+        "S3-API-14"
+      ],
+      "notes": "Found by S3-API-14: swap refuses a locked question with 409, but the existing remove route deletes it, so only the console hiding the button protects a lock. Remove answers 409 for a locked item, the refusal leaves the row unchanged, and a test proves it."
+    },
+    {
+      "id": "S3-API-23",
+      "slice": 3,
+      "area": "API",
+      "days": 1.5,
+      "title": "Pupils get app logins from their records",
+      "deps": [
+        "S3-API-15"
+      ],
+      "notes": "Found by S3-API-15, which built the pupil preset and the own_record scope but provisions pupil logins only in the seed (24 Grade 10 pupils at Anna Nagar on +91900020xxxx). Done when a school can give a pupil an app login from their student record - the way S3-API-13 gives parents and staff theirs - linking student.user_id and granting the pupil role scoped {\"own_record\": true}, can take it away again, and every step is audited; tests prove a login is never linked to another school's child or to a second pupil."
+    },
+    {
+      "id": "S3-OPS-03",
+      "slice": 3,
+      "area": "OPS",
+      "days": 0.5,
+      "title": "The API's keep-alive outlasts the load balancer's",
+      "deps": [
+        "S3-OPS-02"
+      ],
+      "notes": "Found by the S3-OPS-02 smoke runs (2026-10-22): Node's HTTP server closes idle keep-alive connections after 5 seconds, and the production ALB keeps them for 120. The ALB then reuses a connection the API has just closed, which shows up as intermittent 502s under load. Set the server's keepAliveTimeout above the ALB idle timeout and headersTimeout above that, in main.ts, with a test that reads the configured values, and say in infra/production/README.md which number they must stay above."
+    },
+    {
+      "id": "S3-WEB-07",
+      "slice": 3,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The Exam Studio counts swaps",
+      "deps": [
+        "S3-WEB-02",
+        "S3-API-14"
+      ],
+      "notes": "The prototype's paper summary shows how many questions were swapped. S3-API-14 added swappedFromBankItemId to PaperItemView, so the studio can count it; remove that remainder from row 14 of docs/design/README.md when it lands."
+    },
+    {
+      "id": "S3-WEB-08",
+      "slice": 3,
+      "area": "WEB",
+      "days": 1,
+      "title": "Staff open a course's discussion and name its moderator from the console",
+      "deps": [
+        "S3-API-17"
+      ],
+      "notes": "S3-API-17 built POST /v1/learning/courses/{id}/discussion and the discussion on the course detail; nothing in the console calls it. A teacher or HOD with W on smart_lms opens the discussion from the course screen, picks a moderator from the staff register, and sees who is seated and waiting - with the five screen states."
     }
   ]
 }
