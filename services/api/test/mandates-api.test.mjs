@@ -219,6 +219,13 @@ async function buildSchool() {
   );
   id.feeHead = head.rows[0].id;
 
+  // Onboarded with the aggregator, so it can collect (S2-PAY-05).
+  await owner.query(
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
+     VALUES ($1, 'razorpay', 'acc_autopay', 'active')`,
+    [id.tenant],
+  );
+
   /*
    * A school that may actually send. Without an approved header and a
    * template with an operator id, `notifyDue` refuses - which is correct
@@ -457,6 +464,11 @@ test('registering asks for an authorisation and charges nothing but a rupee', as
   assert.equal(order.sent.token.max_amount, 5000000);
   assert.equal(order.sent.token.frequency, 'monthly');
   assert.ok(order.sent.token.expire_at > order.sent.token.start_at);
+  // Even the rupee is the school's: one transfer of the whole of it.
+  assert.deepEqual(
+    order.sent.transfers.map((t) => [t.account, t.amount, t.on_hold]),
+    [['acc_autopay', 100, false]],
+  );
 
   id.pending = body.mandateId;
   id.pendingOrder = body.orderId;
@@ -661,6 +673,18 @@ test('once the notice has been out a day, the money moves', async () => {
   // The field that makes it a debit under a mandate rather than a fresh
   // payment the bank expects a customer to be present for.
   assert.equal(charge.sent.recurring, '1');
+
+  // The order the debit was charged against pays the school, in full.
+  const order = stub.calls.findLast((c) => c.url === '/orders');
+  assert.equal(order.sent.amount, 250000);
+  assert.deepEqual(
+    order.sent.transfers.map((t) => [t.account, t.amount, t.on_hold]),
+    [['acc_autopay', 250000, false]],
+  );
+  const recorded = await owner.query('SELECT transfer_account_ref FROM payment WHERE id = $1', [
+    row.payment_id,
+  ]);
+  assert.equal(recorded.rows[0].transfer_account_ref, 'acc_autopay');
 });
 
 test('a debit already charged is not charged again', async () => {
@@ -760,6 +784,52 @@ test('a refused charge fails the debit and says why, rather than retrying blindl
   assert.equal(row.status, 'failed');
   assert.match(row.failure, /insufficient funds/);
   assert.equal(row.payment_id, null);
+});
+
+test('a school whose linked account is suspended takes no debit and registers no mandate', async () => {
+  /*
+   * The debit was notified while the school could collect; by the charge
+   * the account has been suspended. Nothing may be taken - an order with
+   * nowhere to settle would pay the platform - so the debit fails with the
+   * reason, and the aggregator is never asked.
+   */
+  const mandate = await usableMandate();
+  const { body: debit } = await schedule(mandate);
+  await post(`mandates/debits/notify?dueBy=${debit.dueOn}`, 'clerk');
+  await backdateNotice(debit.id, 26);
+
+  const calls = stub.calls.length;
+  await owner.query("UPDATE payout_account SET status = 'suspended' WHERE tenant_id = $1", [
+    id.tenant,
+  ]);
+  try {
+    const { body } = await post('mandates/debits/charge', 'bursar');
+    assert.ok(body.needsAttention.includes(debit.id));
+    const row = await debitRow(debit.id);
+    assert.equal(row.status, 'failed');
+    assert.match(row.failure, /linked account is suspended/);
+    assert.equal(row.payment_id, null);
+
+    const mandatesBefore = (await owner.query('SELECT count(*)::int AS n FROM payment_mandate'))
+      .rows[0].n;
+    const refused = await register();
+    assert.equal(refused.status, 422, JSON.stringify(refused.body));
+    assert.equal(
+      (await owner.query('SELECT count(*)::int AS n FROM payment_mandate')).rows[0].n,
+      mandatesBefore,
+      'a mandate was left behind by a refused registration',
+    );
+
+    assert.equal(
+      stub.calls.slice(calls).filter((c) => c.url === '/orders' || c.url === '/customers').length,
+      0,
+      'the aggregator was asked to open something for a school that cannot collect',
+    );
+  } finally {
+    await owner.query("UPDATE payout_account SET status = 'active' WHERE tenant_id = $1", [
+      id.tenant,
+    ]);
+  }
 });
 
 test('a debit to a mandate with no phone is reported rather than charged', async () => {

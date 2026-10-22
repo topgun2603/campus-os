@@ -197,6 +197,14 @@ docker run --rm -v "$PWD/load:/load" -w /load -e BASE_URL=http://host.docker.int
 
 Raise `STUB_LATENCY_MS` to see what a slow aggregator on deadline evening does
 to the connection pool. That is the question stub mode exists to answer.
+
+Every order carries one Route transfer of its whole amount to the school's
+linked account (`S2-PAY-05`), and a school without an active one cannot open a
+payment at all. The load seed therefore gives each load school a synthetic
+account, `acc_loadstubNNNN`, and the stub refuses any order that does not carry
+exactly one transfer of its whole amount. Those ids exist at no aggregator: for
+`razorpay-test`, point each load school's payout account at a linked account
+that exists in that test account first, or every order is refused there.
 Captured stub payments mark load invoices paid; later orders for those invoices
 answer 409, which counts as expected.
 

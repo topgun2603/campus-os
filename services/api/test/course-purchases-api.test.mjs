@@ -52,7 +52,7 @@ let saleAmounts;
 const token = {};
 
 /** What the fake Razorpay will answer with next. */
-const stub = { orders: [], refunds: [], refuseRefund: false, settlements: [], recon: [], calls: [] };
+const stub = { orders: [], refunds: [], refuseRefund: false, transfers: [], calls: [] };
 
 test.before(async () => {
   fake = createServer((request, response) => {
@@ -72,7 +72,9 @@ test.before(async () => {
           receipt: sent.receipt,
           status: 'created',
         };
-        stub.orders.push(order);
+        // What was asked for is kept beside what was answered, for the
+        // assertions about where the money goes.
+        stub.orders.push({ ...order, transfers: sent.transfers });
         response.end(JSON.stringify(order));
         return;
       }
@@ -91,17 +93,19 @@ test.before(async () => {
           amount: sent.amount,
           status: 'processed',
         };
-        stub.refunds.push(made);
+        stub.refunds.push({ ...made, reverse_all: sent.reverse_all });
         response.end(JSON.stringify(made));
         return;
       }
 
-      if (url.startsWith('/settlements/recon/combined')) {
-        response.end(JSON.stringify({ items: stub.recon }));
-        return;
-      }
-      if (url.startsWith('/settlements')) {
-        response.end(JSON.stringify({ items: stub.settlements }));
+      if (request.method === 'GET' && url.startsWith('/transfers?')) {
+        // Route's transfer list: one page, filtered by settlement when asked.
+        const query = new URLSearchParams(url.slice('/transfers?'.length));
+        const settlement = query.get('recipient_settlement_id');
+        const items = Number(query.get('skip') ?? 0) > 0
+          ? []
+          : stub.transfers.filter((t) => !settlement || t.recipient_settlement_id === settlement);
+        response.end(JSON.stringify({ items }));
         return;
       }
 
@@ -240,6 +244,13 @@ async function buildSchool(slug, domain) {
     [tenantId],
   );
   const branchId = b.rows[0].id;
+  // Onboarded with the aggregator, so a sale has a school to pay (S2-PAY-05).
+  const linkedAccount = `acc_${slug.replaceAll('-', '_')}`;
+  await owner.query(
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
+     VALUES ($1, 'razorpay', $2, 'active')`,
+    [tenantId, linkedAccount],
+  );
   const c = await owner.query(
     `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
      VALUES ($1, $2, $3, 'Grade 10', 10) RETURNING id`,
@@ -413,6 +424,7 @@ async function buildSchool(slug, domain) {
   return {
     tenantId,
     branchId,
+    linkedAccount,
     classId,
     section,
     students,
@@ -571,6 +583,13 @@ test('a parent buys for their child: a pending order and nothing granted yet', a
   // The aggregator was asked for the listing's amount, not anything sent.
   const sent = stub.orders.find((o) => o.id === body.orderId);
   assert.equal(sent.amount, 58882);
+  // And the whole of it - tax and the creator's share included - goes to
+  // the school in one transfer. The creator is paid by the school, as a
+  // ledger fact (ADR-0009); nothing is split at the aggregator.
+  assert.deepEqual(
+    sent.transfers.map((t) => [t.account, t.amount, t.on_hold]),
+    [[school.linkedAccount, 58882, false]],
+  );
 
   const order = await orderRow(body.purchaseId);
   assert.equal(order.status, 'pending');
@@ -752,10 +771,15 @@ test('a refund returns the whole amount, revokes the seat and reverses the split
   assert.equal(body.status, 'refunded');
   assert.equal(body.refundReason, 'Bought for the wrong child');
 
-  // Against the captured attempt, for the whole amount.
+  // Against the captured attempt, for the whole amount, and taken back from
+  // the school's linked account it was transferred to - not paid out of the
+  // platform's balance while the school keeps the fee.
   const made = stub.refunds.at(-1);
   assert.equal(made.payment_id, school.ashaCapture);
   assert.equal(made.amount, 58882);
+  assert.equal(made.reverse_all, 1);
+  const [refundedPayment] = (await events(school.tenantId, 'payment.refunded')).slice(-1);
+  assert.equal(refundedPayment.after.transferReversedFrom, school.linkedAccount);
 
   const order = await orderRow(school.ashaOrder.purchaseId);
   assert.equal(order.split_state, 'reversed');
@@ -897,6 +921,32 @@ test('a principal buying for the class pays only for children who do not already
   assert.equal(opened.body.seats, 3);
 });
 
+test('a school whose linked account is suspended cannot sell, and nothing is left behind', async () => {
+  const count = async () =>
+    Number(
+      (await owner.query('SELECT count(*) FROM course_order WHERE tenant_id = $1', [school.tenantId]))
+        .rows[0].count,
+    );
+  const before = await count();
+  const ordersBefore = stub.orders.length;
+  await owner.query("UPDATE payout_account SET status = 'suspended' WHERE tenant_id = $1", [
+    school.tenantId,
+  ]);
+  try {
+    const refused = await post('learner', 'learning/purchases', { courseId: school.paidCourse });
+    assert.equal(refused.status, 422, JSON.stringify(refused.body));
+    assert.match(refused.body.message, /linked account is suspended/);
+    // The course order is rolled back with the payment: no order a family
+    // could be asked to pay for, and no order at the aggregator.
+    assert.equal(await count(), before);
+    assert.equal(stub.orders.length, ordersBefore);
+  } finally {
+    await owner.query("UPDATE payout_account SET status = 'active' WHERE tenant_id = $1", [
+      school.tenantId,
+    ]);
+  }
+});
+
 // ===================================================== settlement and split
 
 test('settlement makes the creator’s share owed, and the creator sees it', async () => {
@@ -910,23 +960,24 @@ test('settlement makes the creator’s share owed, and the creator sees it', asy
     'SELECT provider_ref, amount_paise FROM payment WHERE course_order_id = $1',
     [school.roomOrder.purchaseId],
   );
-  stub.settlements = [
+  // Route's view: the order's transfer to the school, settled from the
+  // school's linked account.
+  const amount = Number(rows[0].amount_paise);
+  stub.transfers = [
     {
-      id: 'setl_course_1',
-      amount: Number(rows[0].amount_paise),
-      fees: 0,
-      tax: 0,
-      status: 'processed',
-      created_at: Math.floor(Date.now() / 1000),
-    },
-  ];
-  stub.recon = [
-    {
-      entity_id: school.roomOrder.captureId,
-      type: 'payment',
-      settlement_id: 'setl_course_1',
-      order_id: rows[0].provider_ref,
-      amount: Number(rows[0].amount_paise),
+      id: 'trf_course_1',
+      source: rows[0].provider_ref,
+      recipient: school.linkedAccount,
+      amount,
+      recipient_settlement_id: 'setl_course_1',
+      recipient_settlement: {
+        id: 'setl_course_1',
+        amount,
+        fees: 0,
+        tax: 0,
+        status: 'processed',
+        created_at: Math.floor(Date.now() / 1000),
+      },
     },
   ];
 

@@ -41,8 +41,9 @@ export class SetPayoutAccount {
     default: 'pending',
     description:
       'Whether the aggregator has finished KYC and will actually pay out. Separate ' +
-      'from holding an id, because the gap between the two is days and is exactly ' +
-      'when a school starts collecting.',
+      'from holding an id, because the gap between the two is days. Only an active ' +
+      'account collects: every order carries a transfer to it, and a school whose ' +
+      'account is pending or suspended can raise invoices but cannot open a payment.',
   })
   @IsOptional()
   @IsIn(['pending', 'active', 'suspended'])
@@ -67,7 +68,9 @@ export class PayoutAccount {
 
   @ApiProperty({
     example: true,
-    description: 'Whether money will actually reach the school today.',
+    description:
+      'Whether money will actually reach the school today - and so whether it can ' +
+      'open a payment at all.',
   })
   payingOut!: boolean;
 }
@@ -140,7 +143,12 @@ export class ImportQuery {
 }
 
 export class ImportResult {
-  @ApiProperty({ example: 3, description: 'Payouts the aggregator reported in the window.' })
+  @ApiProperty({
+    example: 3,
+    description:
+      'Settlements from this school’s linked account that the transfers in the window ' +
+      'went out in. Never the platform’s own payouts.',
+  })
   fetched!: number;
 
   @ApiProperty({ example: 2, description: 'Payouts recorded here for the first time.' })
@@ -155,9 +163,9 @@ export class ImportResult {
   @ApiProperty({
     example: 1,
     description:
-      'Recon lines naming a payment this database does not have. Not an error on its ' +
-      'own - a refund or an adjustment is not a payment - but a payment among them is ' +
-      'money the aggregator paid out that we never recorded collecting.',
+      'Settled transfers that could not be placed against a payment here: one naming a ' +
+      'payment this database does not have, for a different amount, or to an account ' +
+      'the payment’s order did not name. Each is money the two records disagree about.',
   })
   unmatched!: number;
 
@@ -166,4 +174,12 @@ export class ImportResult {
     description: 'Payouts whose total does not agree with the payments matched into them.',
   })
   needsAttention!: string[];
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'Payments of this school whose transfer went to an account their order did not ' +
+      'name. Should always be empty; anything here is money in the wrong place.',
+  })
+  misdirected!: string[];
 }

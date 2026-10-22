@@ -5403,7 +5403,7 @@
       "ImportResult": {
         "properties": {
           "fetched": {
-            "description": "Payouts the aggregator reported in the window.",
+            "description": "Settlements from this school’s linked account that the transfers in the window went out in. Never the platform’s own payouts.",
             "example": 3,
             "type": "number"
           },
@@ -5411,6 +5411,13 @@
             "description": "Payments matched into a payout and moved from held to settled.",
             "example": 74,
             "type": "number"
+          },
+          "misdirected": {
+            "description": "Payments of this school whose transfer went to an account their order did not name. Should always be empty; anything here is money in the wrong place.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "needsAttention": {
             "description": "Payouts whose total does not agree with the payments matched into them.",
@@ -5425,7 +5432,7 @@
             "type": "number"
           },
           "unmatched": {
-            "description": "Recon lines naming a payment this database does not have. Not an error on its own - a refund or an adjustment is not a payment - but a payment among them is money the aggregator paid out that we never recorded collecting.",
+            "description": "Settled transfers that could not be placed against a payment here: one naming a payment this database does not have, for a different amount, or to an account the payment’s order did not name. Each is money the two records disagree about.",
             "example": 1,
             "type": "number"
           }
@@ -5435,7 +5442,8 @@
           "recorded",
           "matched",
           "unmatched",
-          "needsAttention"
+          "needsAttention",
+          "misdirected"
         ],
         "type": "object"
       },
@@ -7276,7 +7284,7 @@
             "type": "string"
           },
           "payingOut": {
-            "description": "Whether money will actually reach the school today.",
+            "description": "Whether money will actually reach the school today - and so whether it can open a payment at all.",
             "example": true,
             "type": "boolean"
           },
@@ -8939,7 +8947,7 @@
           },
           "status": {
             "default": "pending",
-            "description": "Whether the aggregator has finished KYC and will actually pay out. Separate from holding an id, because the gap between the two is days and is exactly when a school starts collecting.",
+            "description": "Whether the aggregator has finished KYC and will actually pay out. Separate from holding an id, because the gap between the two is days. Only an active account collects: every order carries a transfer to it, and a school whose account is pending or suspended can raise invoices but cannot open a payment.",
             "enum": [
               "pending",
               "active",

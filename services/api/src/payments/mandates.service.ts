@@ -11,6 +11,7 @@ import { ScopeService } from '../authz/scope.service';
 import type { AuditRecorder } from '../database/audit';
 import { rupees } from '../finance/finance.service';
 import { SmsService } from '../sms/sms.service';
+import { collectingDestination } from './linked-account';
 import { Razorpay } from './razorpay';
 import type {
   ChargeResult,
@@ -81,6 +82,10 @@ export class MandatesService {
     const endsOn = body.endsOn ?? null;
 
     return this.db.mutate(async (client, audit) => {
+      // A school that cannot collect has nothing to collect a mandate for,
+      // and the registration rupee is itself collected (ADR-0007).
+      const destination = await collectingDestination(client);
+
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO payment_mandate
            (tenant_id, branch_id, student_id, payer_label, payer_phone, provider,
@@ -123,6 +128,7 @@ export class MandatesService {
         customerId: customer.id,
         amountPaise: REGISTRATION_PAISE,
         receipt: `mandate/${created.id.slice(0, 8)}`,
+        destination,
         maxAmountPaise: body.maxAmountPaise,
         frequency: body.frequency ?? 'monthly',
         startAt,
@@ -155,9 +161,10 @@ export class MandatesService {
       await client.query(
         `INSERT INTO payment
            (tenant_id, branch_id, invoice_id, mandate_id, amount_paise, method, status,
-            escrow_state, provider, provider_ref, provider_payload, idempotency_key)
+            escrow_state, provider, provider_ref, provider_payload, idempotency_key,
+            transfer_account_ref)
          VALUES (app_current_tenant_id(), $1, NULL, $2, $3, 'upi', 'pending', 'held',
-                 $4, $5, $6, $7)`,
+                 $4, $5, $6, $7, $8)`,
         [
           student.branch_id,
           created.id,
@@ -166,6 +173,7 @@ export class MandatesService {
           order.id,
           JSON.stringify({ registration: true, order }),
           `mandate-registration:${created.id}`,
+          destination.linkedAccount,
         ],
       );
 
@@ -175,7 +183,12 @@ export class MandatesService {
         entityId: created.id,
         branchId: student.branch_id,
         summary: `AutoPay up to ${rupees(body.maxAmountPaise)} for ${student.full_name}`,
-        after: { orderId: order.id, customerId: customer.id, cap: body.maxAmountPaise },
+        after: {
+          orderId: order.id,
+          customerId: customer.id,
+          cap: body.maxAmountPaise,
+          transferTo: destination.linkedAccount,
+        },
       });
 
       return {
@@ -568,9 +581,21 @@ export class MandatesService {
   }): Promise<void> {
     const amount = Number(row.amount_paise);
 
+    /*
+     * Where this debit's money goes, read per debit rather than once per
+     * run: a school whose account is suspended part-way through a run stops
+     * collecting at the next debit, not at the next run. A school that
+     * cannot collect fails the debit with the reason, which is the safe
+     * direction - a debit not taken, not a debit taken into the platform.
+     */
+    const destination = await this.db.withCurrentTenant((client) =>
+      collectingDestination(client),
+    );
+
     const order = await this.razorpay.createOrder({
       amountPaise: amount,
       receipt: `autopay/${row.id.slice(0, 8)}`,
+      destination,
       notes: { debitId: row.id, mandateId: row.mandate_id },
     });
 
@@ -595,8 +620,10 @@ export class MandatesService {
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO payment
            (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
-            provider, provider_ref, provider_payload, idempotency_key, mandate_id, paid_at)
-         VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', $4, 'held', $5, $6, $7, $8, $9, $10)
+            provider, provider_ref, provider_payload, idempotency_key, mandate_id, paid_at,
+            transfer_account_ref)
+         VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', $4, 'held', $5, $6, $7, $8, $9, $10,
+                 $11)
          RETURNING id`,
         [
           row.branch_id,
@@ -609,6 +636,7 @@ export class MandatesService {
           `autopay:${row.id}`,
           row.mandate_id,
           succeeded ? new Date().toISOString() : null,
+          destination.linkedAccount,
         ],
       );
       const payment = rows[0];
@@ -625,7 +653,12 @@ export class MandatesService {
         entityId: row.id,
         branchId: row.branch_id,
         summary: `${rupees(amount)} taken under a standing authorisation`,
-        after: { paymentId: payment.id, orderId: order.id, razorpayId: charged.id },
+        after: {
+          paymentId: payment.id,
+          orderId: order.id,
+          razorpayId: charged.id,
+          transferTo: destination.linkedAccount,
+        },
       });
     });
   }

@@ -241,6 +241,12 @@ async function buildSchool(slug, domain) {
     ).rows[0].id;
   const branchId = await branch('MAIN');
   const annexId = await branch('ANNEX');
+  // Onboarded with the aggregator, so a course sale has a school to pay.
+  await owner.query(
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
+     VALUES ($1, 'razorpay', $2, 'active')`,
+    [tenantId, `acc_${slug.replaceAll('-', '_')}`],
+  );
   const classId = (
     await owner.query(
       `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)

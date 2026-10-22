@@ -108,6 +108,7 @@ test.before(async () => {
   base = await app.getUrl();
 
   token.bursar = await signIn('bursar@pay.example');
+  token.rival = await signIn('bursar@rival.example', 'rival-school');
 });
 
 test.after(async () => {
@@ -120,11 +121,11 @@ test.after(async () => {
   await admin.end();
 });
 
-async function signIn(email) {
+async function signIn(email, tenantSlug = 'pay-school') {
   const response = await fetch(`${base}/v1/auth/password`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tenantSlug: 'pay-school', email, password: PASSWORD }),
+    body: JSON.stringify({ tenantSlug, email, password: PASSWORD }),
   });
   const body = await response.text();
   assert.equal(response.status, 200, body);
@@ -180,30 +181,45 @@ const captured = (orderId, amount, paymentId = `pay_${randomUUID().slice(0, 12)}
   payload: { payment: { entity: { id: paymentId, order_id: orderId, amount, status: 'captured', method: 'upi' } } },
 });
 
+/** The school these tests are about, and a second one that must never see its money. */
+const rival = {};
+
 async function buildSchool() {
-  const t = await owner.query(
-    "INSERT INTO tenant (slug, name) VALUES ('pay-school', 'Pay School') RETURNING id",
+  await buildOne(id, 'pay-school', 'bursar@pay.example');
+  await buildOne(rival, 'rival-school', 'bursar@rival.example');
+  // The rival is onboarded from the start; the school under test is not,
+  // because the first thing tested is that it cannot collect.
+  await owner.query(
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
+     VALUES ($1, 'razorpay', 'acc_rival', 'active')`,
+    [rival.tenant],
   );
-  id.tenant = t.rows[0].id;
+}
+
+async function buildOne(into, slug, email) {
+  const t = await owner.query('INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id', [
+    slug,
+  ]);
+  into.tenant = t.rows[0].id;
 
   const b = await owner.query(
     "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
-    [id.tenant],
+    [into.tenant],
   );
-  id.branch = b.rows[0].id;
+  into.branch = b.rows[0].id;
 
   const s = await owner.query(
     `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status)
      VALUES ($1, $2, 'ADM-1', 'Aarav Sharma', 'enrolled') RETURNING id`,
-    [id.tenant, id.branch],
+    [into.tenant, into.branch],
   );
-  id.student = s.rows[0].id;
+  into.student = s.rows[0].id;
 
   const head = await owner.query(
     "INSERT INTO fee_head (tenant_id, key, name) VALUES ($1, 'tuition', 'Tuition') RETURNING id",
-    [id.tenant],
+    [into.tenant],
   );
-  id.feeHead = head.rows[0].id;
+  into.feeHead = head.rows[0].id;
 
   const { AuthService, TokensService } = await import('../dist/auth/index.js');
   const { DatabaseService } = await import('../dist/database/index.js');
@@ -212,22 +228,22 @@ async function buildSchool() {
   });
 
   const u = await owner.query(
-    "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'bursar', 'bursar@pay.example', 'active') RETURNING id",
-    [id.tenant],
+    "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'bursar', $2, 'active') RETURNING id",
+    [into.tenant, email],
   );
-  await auth.setPassword(id.tenant, u.rows[0].id, PASSWORD);
+  await auth.setPassword(into.tenant, u.rows[0].id, PASSWORD);
 
   const r = await owner.query(
     "INSERT INTO role (tenant_id, key, name) VALUES ($1, 'bursar', 'bursar') RETURNING id",
-    [id.tenant],
+    [into.tenant],
   );
   await owner.query(
     "INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, 'invoicing_payments', 'A', NULL)",
-    [id.tenant, r.rows[0].id],
+    [into.tenant, r.rows[0].id],
   );
   await owner.query(
     'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)',
-    [id.tenant, u.rows[0].id, r.rows[0].id],
+    [into.tenant, u.rows[0].id, r.rows[0].id],
   );
 }
 
@@ -243,22 +259,29 @@ async function buildSchool() {
  * repeatedly.
  */
 let instalment = 0;
-async function invoiceFor(amountPaise, number) {
+async function invoiceFor(amountPaise, number, school = id) {
   instalment += 1;
   const { rows } = await owner.query(
     `INSERT INTO invoice
        (tenant_id, branch_id, student_id, number, academic_year, instalment_no, due_on, status)
      VALUES ($1, $2, $3, $4, '2026-27', $5, current_date + 7, 'issued') RETURNING id`,
-    [id.tenant, id.branch, id.student, number, instalment],
+    [school.tenant, school.branch, school.student, number, instalment],
   );
   const invoiceId = rows[0].id;
   await owner.query(
     `INSERT INTO invoice_line (tenant_id, invoice_id, fee_head_id, description, amount_paise)
      VALUES ($1, $2, $3, 'Tuition', $4)`,
-    [id.tenant, invoiceId, id.feeHead, amountPaise],
+    [school.tenant, invoiceId, school.feeHead, amountPaise],
   );
   return invoiceId;
 }
+
+/** The body of the last order sent to the fake aggregator. */
+const lastOrderSent = () => {
+  const sent = stub.calls.findLast((c) => c.method === 'POST' && c.url === '/orders');
+  return sent ? JSON.parse(sent.body) : undefined;
+};
+const ordersSent = () => stub.calls.filter((c) => c.method === 'POST' && c.url === '/orders').length;
 
 const invoiceRow = async (invoiceId) => {
   const { rows } = await owner.query(
@@ -275,6 +298,155 @@ const paymentRow = async (paymentId) => {
   );
   return rows[0];
 };
+
+// ------------------------------------------- where the money goes (S2-PAY-05)
+
+test('a school with no linked account can be invoiced and cannot collect', async () => {
+  /*
+   * ADR-0007, word for word. Without an account there is nowhere for the
+   * order's transfer to go, and an order without a transfer settles into
+   * the platform's own account. So: refused before anything is written,
+   * and before the aggregator is asked for anything.
+   */
+  const invoiceId = await invoiceFor(100000, 'INV-NOACC');
+  const before = ordersSent();
+
+  const refused = await post('payments/orders', 'bursar', { invoiceId });
+  assert.equal(refused.status, 422, JSON.stringify(refused.body));
+  assert.match(refused.body.message, /no linked account/i);
+
+  assert.equal(ordersSent(), before, 'an order was created for a school that cannot be paid');
+  const { rows } = await owner.query('SELECT count(*)::int AS n FROM payment WHERE invoice_id = $1', [
+    invoiceId,
+  ]);
+  assert.equal(rows[0].n, 0, 'a refused order left a payment row behind');
+  // The invoice itself is untouched and still owed: invoiced, not collected.
+  assert.equal((await invoiceRow(invoiceId)).status, 'issued');
+});
+
+test('an account the aggregator has not activated cannot collect either', async () => {
+  await owner.query(
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, status)
+     VALUES ($1, 'razorpay', 'acc_payschool', 'pending')`,
+    [id.tenant],
+  );
+  const before = ordersSent();
+  for (const status of ['pending', 'suspended']) {
+    await owner.query('UPDATE payout_account SET status = $2 WHERE tenant_id = $1', [
+      id.tenant,
+      status,
+    ]);
+    const refused = await post('payments/orders', 'bursar', {
+      invoiceId: await invoiceFor(100000, `INV-${status}`),
+    });
+    assert.equal(refused.status, 422, `${status}: ${JSON.stringify(refused.body)}`);
+    assert.match(refused.body.message, new RegExp(status));
+  }
+  assert.equal(ordersSent(), before);
+
+  // Active from here on, so the rest of the file reads as an onboarded school.
+  await owner.query("UPDATE payout_account SET status = 'active' WHERE tenant_id = $1", [
+    id.tenant,
+  ]);
+});
+
+test('every order carries one transfer of its whole amount to the school’s own account', async () => {
+  const invoiceId = await invoiceFor(123457, 'INV-TRANSFER');
+  const { status, body } = await post('payments/orders', 'bursar', { invoiceId });
+  assert.equal(status, 201, JSON.stringify(body));
+
+  const sent = lastOrderSent();
+  assert.equal(sent.amount, 123457);
+  // One leg (ADR-0009): the whole amount, to this school, nothing held back
+  // for anybody - so nothing is left to rest with the platform.
+  assert.deepEqual(
+    sent.transfers.map(({ account, amount, currency, on_hold }) => ({
+      account,
+      amount,
+      currency,
+      on_hold,
+    })),
+    [{ account: 'acc_payschool', amount: 123457, currency: 'INR', on_hold: false }],
+  );
+
+  // And the row remembers where its money was sent, for reconciliation
+  // and refunds - not looked up later from an account that may change.
+  const { rows } = await owner.query('SELECT transfer_account_ref FROM payment WHERE id = $1', [
+    body.paymentId,
+  ]);
+  assert.equal(rows[0].transfer_account_ref, 'acc_payschool');
+
+  const trail = await owner.query(
+    "SELECT after FROM audit_event WHERE entity_id = $1 AND action = 'payment.started'",
+    [body.paymentId],
+  );
+  assert.equal(trail.rows[0].after.transferTo, 'acc_payschool');
+});
+
+test('one school’s payment never names another school’s account', async () => {
+  /*
+   * Both schools open an order in turn. Each order's transfer names its
+   * own school's account and no other - the account is read under the
+   * caller's tenant, so another school's cannot be read at all.
+   */
+  const ours = await post('payments/orders', 'bursar', {
+    invoiceId: await invoiceFor(40000, 'INV-OURS'),
+  });
+  assert.equal(ours.status, 201);
+  assert.deepEqual(
+    lastOrderSent().transfers.map((t) => t.account),
+    ['acc_payschool'],
+  );
+
+  const theirs = await post('payments/orders', 'rival', {
+    invoiceId: await invoiceFor(40000, 'INV-THEIRS', rival),
+  });
+  assert.equal(theirs.status, 201, JSON.stringify(theirs.body));
+  assert.deepEqual(
+    lastOrderSent().transfers.map((t) => t.account),
+    ['acc_rival'],
+  );
+
+  // Cross-tenant: neither school can read the other's payment.
+  assert.equal((await get(`payments/${theirs.body.paymentId}`, 'bursar')).status, 404);
+  assert.equal((await get(`payments/${ours.body.paymentId}`, 'rival')).status, 404);
+});
+
+test('a school cannot claim another school’s linked account', async () => {
+  /*
+   * Two schools naming one linked account is how one school's fees land in
+   * the other's bank, and row level security on payments cannot stop it -
+   * each school would see only its own rows while the money went to one
+   * place. 0053 makes the account unique across schools.
+   */
+  const refused = await call('PUT', 'settlements/account', 'rival', {
+    providerAccountRef: 'acc_payschool',
+    status: 'active',
+  });
+  assert.equal(refused.status, 409, JSON.stringify(refused.body));
+  assert.match(refused.body.message, /another school/);
+
+  const { rows } = await owner.query(
+    'SELECT provider_account_ref FROM payout_account WHERE tenant_id = $1',
+    [rival.tenant],
+  );
+  assert.equal(rows[0].provider_account_ref, 'acc_rival', 'the rival’s account was changed');
+});
+
+test('the database refuses an order recorded with no destination', async () => {
+  // The floor under the service: a future caller that forgets the transfer
+  // fails at the insert rather than in a bank statement.
+  const invoiceId = await invoiceFor(100, 'INV-NOWHERE');
+  await assert.rejects(
+    owner.query(
+      `INSERT INTO payment (tenant_id, branch_id, invoice_id, amount_paise, method, status,
+                            escrow_state, provider, provider_ref, idempotency_key)
+       VALUES ($1, $2, $3, 100, 'upi', 'pending', 'held', 'razorpay', 'order_nowhere', 'k-nowhere')`,
+      [id.tenant, id.branch, invoiceId],
+    ),
+    /payment_order_names_its_school/,
+  );
+});
 
 // ------------------------------------------------------------- the order
 

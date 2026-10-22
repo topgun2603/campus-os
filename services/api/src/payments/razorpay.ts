@@ -4,8 +4,9 @@ import { Injectable, Logger, NotImplementedException } from '@nestjs/common';
 /**
  * Razorpay, over plain HTTP.
  *
- * No SDK. Three calls are used - create an order, fetch a payment, fetch a
- * settlement - and each is a REST request with basic auth. A vendor
+ * No SDK. A handful of calls are used - orders (each carrying one Route
+ * transfer to the school), payments, refunds and transfers - and each is a
+ * REST request with basic auth. A vendor
  * package would be a dependency to keep current, a second place for the
  * base URL to live, and something to stub in every test; `fetch` against
  * a base URL that a test can point elsewhere is smaller and is the seam
@@ -51,11 +52,14 @@ export interface RazorpayRefund {
 }
 
 /**
- * One payout to a school's bank.
+ * One payout from a school's linked account to the school's bank, as a
+ * transfer's `recipient_settlement` carries it.
  *
  * `amount` is what left Razorpay, `fees` and `tax` are what they kept,
  * and none of the three is derivable from the others - which is the
- * whole reason the settlement table holds all of them.
+ * whole reason the settlement table holds all of them. Optional, because
+ * whether a linked account's settlement carries fees at all is Razorpay's
+ * to say (ADR-0007 records no fees on purpose); absent is recorded as 0.
  */
 export interface RazorpaySettlement {
   id: string;
@@ -63,30 +67,99 @@ export interface RazorpaySettlement {
   amount: number;
   /** 'created' | 'processed' | 'failed'. */
   status: string;
-  fees: number;
-  tax: number;
+  fees?: number | undefined;
+  tax?: number | undefined;
   /** Seconds. */
   created_at: number;
   utr?: string | null | undefined;
 }
 
 /**
- * One line of the recon report: a payment, a refund or an adjustment,
- * and which payout it was part of.
+ * One Route transfer: money moved from a captured payment to a linked
+ * account. Only the fields this codebase reads.
  *
- * `order_id` is the field this codebase matches on, because a payment
- * row here carries the order id rather than Razorpay's payment id - one
- * order is one row here, and a family may make several attempts against
- * it.
+ * A transfer named on an order is created by Razorpay when the payment
+ * is captured, so this is how we learn its id and, later, which of the
+ * linked account's settlements it went out in.
  */
-export interface RazorpayReconRow {
-  entity_id: string;
-  /** 'payment' | 'refund' | 'transfer' | 'adjustment'. */
-  type: string;
-  settlement_id?: string | null | undefined;
-  order_id?: string | null | undefined;
-  amount?: number | undefined;
-  settled_at?: number | null | undefined;
+export interface RazorpayTransfer {
+  id: string;
+  /**
+   * What the transfer was made from. For a transfer named on an order
+   * this may be the order id or the captured payment id - their
+   * documentation shows both shapes in different places, so matching
+   * accepts either and nothing else.
+   */
+  source: string;
+  /** The linked account it went to. */
+  recipient: string;
+  /** In paise. */
+  amount: number;
+  currency?: string | undefined;
+  amount_reversed?: number | undefined;
+  on_hold?: boolean | undefined;
+  /** Null until the linked account's settlement has happened. */
+  recipient_settlement_id?: string | null | undefined;
+  /** Present when asked for with `expand[]=recipient_settlement`. */
+  recipient_settlement?: RazorpaySettlement | null | undefined;
+  /** Seconds. */
+  created_at?: number | undefined;
+}
+
+/**
+ * The one destination every order names: the school's linked account.
+ *
+ * Only the account. The amount is never a caller's to choose - it is the
+ * whole order, because ADR-0009 settles every rupee to the school in one
+ * leg, and a caller that could pass a smaller transfer could leave the
+ * difference resting with the platform.
+ */
+export interface SchoolDestination {
+  /** The Route linked account id (`acc_...`) from the school's payout account. */
+  linkedAccount: string;
+}
+
+/**
+ * The `transfers` array for an order: one leg, the whole amount, to the
+ * school, released on the aggregator's ordinary settlement cycle.
+ *
+ * `on_hold: false` is sent rather than left to a default, because it is a
+ * decision (ADR-0009, addendum of 2026-10-22): holding a school's fees at
+ * the aggregator would make the platform the party that decides when a
+ * school is paid, which is the float ADR-0007 rejects in another shape.
+ */
+export function schoolTransfers(
+  destination: SchoolDestination,
+  amountPaise: number,
+  notes?: Record<string, string>,
+): RouteTransfer[] {
+  const account = destination.linkedAccount.trim();
+  if (!account) {
+    // Unreachable through the services, which refuse first. Here so that
+    // nothing can build an order that pays nobody.
+    throw new Error('An order must name the school’s linked account.');
+  }
+  if (!Number.isSafeInteger(amountPaise) || amountPaise < 1) {
+    throw new RangeError(`A transfer needs a whole, positive amount, not ${amountPaise}`);
+  }
+  return [
+    {
+      account,
+      amount: amountPaise,
+      currency: 'INR',
+      on_hold: false,
+      ...(notes ? { notes } : {}),
+    },
+  ];
+}
+
+/** One element of an order's `transfers`, as Route's order API takes it. */
+export interface RouteTransfer {
+  account: string;
+  amount: number;
+  currency: 'INR';
+  on_hold: boolean;
+  notes?: Record<string, string>;
 }
 
 export interface RazorpayConfig {
@@ -167,22 +240,31 @@ export class Razorpay {
   }
 
   /**
-   * Creates an order for an amount the caller has already worked out.
+   * Creates an order for an amount the caller has already worked out,
+   * paying the school it names.
    *
    * `receipt` is our own reference and is what ties the order back to an
    * invoice when somebody is looking at Razorpay's dashboard rather than
    * at this database.
+   *
+   * `destination` is required, and it is the point of S2-PAY-05: an order
+   * without a transfer settles into the platform's own account, which is
+   * the one place the handoff says school money must never rest. There is
+   * no overload without it.
    */
   async createOrder(input: {
     amountPaise: number;
     receipt: string;
+    destination: SchoolDestination;
     notes?: Record<string, string>;
   }): Promise<RazorpayOrder> {
+    const transfers = schoolTransfers(input.destination, input.amountPaise, transferNotes(input));
     const config = this.must();
     return this.call<RazorpayOrder>(config, 'POST', '/orders', {
       amount: input.amountPaise,
       currency: 'INR',
       receipt: input.receipt,
+      transfers,
       ...(input.notes ? { notes: input.notes } : {}),
     });
   }
@@ -237,12 +319,22 @@ export class Razorpay {
     customerId: string;
     amountPaise: number;
     receipt: string;
+    destination: SchoolDestination;
     maxAmountPaise: number;
     frequency: string;
     startAt: number;
     expireBy: number;
     notes?: Record<string, string>;
   }): Promise<RazorpayOrder> {
+    /*
+     * The registration rupee is money taken from a family too, so it goes
+     * to the school like any other - a rupee per registration resting with
+     * the platform is still money resting with the platform. Whether Route
+     * accepts `transfers` on an authorisation order has not been checked
+     * against a live account; if it does not, registration fails loudly at
+     * the first live attempt rather than quietly paying the platform.
+     */
+    const transfers = schoolTransfers(input.destination, input.amountPaise, transferNotes(input));
     const config = this.must();
     return this.call<RazorpayOrder>(config, 'POST', '/orders', {
       amount: input.amountPaise,
@@ -257,6 +349,7 @@ export class Razorpay {
         frequency: input.frequency,
         start_at: input.startAt,
       },
+      transfers,
       ...(input.notes ? { notes: input.notes } : {}),
     });
   }
@@ -289,73 +382,90 @@ export class Razorpay {
   }
 
   /**
-   * The payouts Razorpay has made in a window.
+   * The Route transfers created in a window, with the linked account's
+   * settlement each went out in.
    *
-   * One row per batch, with their fee and the tax on it already
-   * deducted - which is why `amount` is never the sum of the payments
-   * it covers, and why all of these numbers are recorded rather than
-   * one of them being worked out from the others.
+   * Not `GET /settlements`. That lists the *platform's* own payouts, and
+   * with every rupee transferred to a school there should be nothing of a
+   * school's in it at all - reading it per school, as this module once did,
+   * would have recorded the platform's payouts in every school's ledger. A
+   * school's money settles from its linked account, and the transfer is
+   * the thing that names both the account and the settlement.
    *
-   * Seconds, as their API counts, and inclusive at both ends.
+   * Platform-wide: the API has no filter by recipient that this codebase
+   * relies on, so the caller filters to the one school it is acting for.
+   * Paged until a short page, and capped, because a window in fee season
+   * across every school is large; `complete` says whether the cap was hit.
+   *
+   * Seconds, as their API counts.
    */
-  async listSettlements(input: { from: number; to: number; count?: number }): Promise<
-    RazorpaySettlement[]
-  > {
+  async listTransfers(input: { from: number; to: number }): Promise<{
+    items: RazorpayTransfer[];
+    complete: boolean;
+  }> {
     const config = this.must();
-    const query = new URLSearchParams({
-      from: String(input.from),
-      to: String(input.to),
-      count: String(input.count ?? 100),
-    });
-    const body = await this.call<{ items?: RazorpaySettlement[] }>(
-      config,
-      'GET',
-      `/settlements?${query.toString()}`,
+    const items: RazorpayTransfer[] = [];
+    for (let page = 0; page < TRANSFER_PAGES; page += 1) {
+      const query =
+        `expand[]=recipient_settlement&from=${input.from}&to=${input.to}` +
+        `&count=${TRANSFER_PAGE}&skip=${page * TRANSFER_PAGE}`;
+      const body = await this.call<{ items?: RazorpayTransfer[] }>(
+        config,
+        'GET',
+        `/transfers?${query}`,
+      );
+      const got = body.items ?? [];
+      items.push(...got);
+      if (got.length < TRANSFER_PAGE) return { items, complete: true };
+    }
+    this.logger.error(
+      `More than ${TRANSFER_PAGES * TRANSFER_PAGE} transfers in one window; the rest were not read.`,
     );
-    return body.items ?? [];
+    return { items, complete: false };
   }
 
   /**
-   * Which payments made up a day's payout.
+   * Every transfer one linked-account settlement paid out.
    *
-   * The settlement list says a payout happened; only the recon report
-   * says what was in it. Without this a school can see that money
-   * arrived and not which fees it was, which is the question they
-   * actually have.
-   *
-   * It is fetched a day at a time because that is how Razorpay publishes
-   * it, not by choice.
+   * A settlement found through the window may also carry transfers created
+   * before the window opened, and matching only the ones the window saw
+   * would report a settlement as disagreeing with itself.
    */
-  async settlementRecon(input: {
-    year: number;
-    month: number;
-    day?: number;
-  }): Promise<RazorpayReconRow[]> {
+  async transfersInSettlement(settlementId: string): Promise<RazorpayTransfer[]> {
     const config = this.must();
-    const query = new URLSearchParams({
-      year: String(input.year),
-      month: String(input.month),
-      ...(input.day === undefined ? {} : { day: String(input.day) }),
-      count: '1000',
-    });
-    const body = await this.call<{ items?: RazorpayReconRow[] }>(
-      config,
-      'GET',
-      `/settlements/recon/combined?${query.toString()}`,
-    );
-    return body.items ?? [];
+    const items: RazorpayTransfer[] = [];
+    for (let page = 0; page < TRANSFER_PAGES; page += 1) {
+      const query =
+        `recipient_settlement_id=${encodeURIComponent(settlementId)}` +
+        `&count=${TRANSFER_PAGE}&skip=${page * TRANSFER_PAGE}`;
+      const body = await this.call<{ items?: RazorpayTransfer[] }>(
+        config,
+        'GET',
+        `/transfers?${query}`,
+      );
+      const got = body.items ?? [];
+      items.push(...got);
+      if (got.length < TRANSFER_PAGE) break;
+    }
+    return items;
   }
 
   /**
-   * Returning a captured payment, in full.
+   * Returning a captured payment, in full, and taking it back from the
+   * school it was transferred to.
    *
    * Against Razorpay's payment id - the `pay_` one a capture carries - not
    * the order, because a refund is of money that arrived and an order is only
    * the request for it. Full, never partial: the one caller is a course
    * refund, which takes the whole entitlement back and so returns the whole
-   * amount. One settlement leg (ADR-0009) means there are no transfers to
-   * reverse alongside it; the money comes back out of the school's balance,
-   * which is the only place it ever went.
+   * amount.
+   *
+   * `reverse_all: 1` is what makes the refund come out of the school's
+   * linked account rather than the platform's balance. Without it Route
+   * refunds from the platform and leaves the transfer standing, so the
+   * family is repaid with the platform's money and the school keeps the
+   * fee - the platform holding (negative) school money is the same breach
+   * as holding positive school money.
    */
   async refundPayment(input: {
     paymentId: string;
@@ -369,6 +479,7 @@ export class Razorpay {
       `/payments/${encodeURIComponent(input.paymentId)}/refund`,
       {
         amount: input.amountPaise,
+        reverse_all: 1,
         ...(input.notes ? { notes: input.notes } : {}),
       },
     );
@@ -429,6 +540,19 @@ export class RazorpayError extends Error {
     super(`Razorpay returned ${status}: ${detail}`);
     this.name = 'RazorpayError';
   }
+}
+
+/** Route's documented page size ceiling for transfers, and how many pages a window may take. */
+const TRANSFER_PAGE = 100;
+const TRANSFER_PAGES = 200;
+
+/**
+ * What the school's dashboard can tie a transfer back to: our receipt.
+ * Never an amount or a name - a transfer's notes are read by more people
+ * than this database is.
+ */
+function transferNotes(input: { receipt: string }): Record<string, string> {
+  return { receipt: input.receipt };
 }
 
 /** Razorpay's `{ error: { description } }`, or the status on its own. */

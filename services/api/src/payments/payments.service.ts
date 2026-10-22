@@ -11,8 +11,9 @@ import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from './course-sales.service';
 import { MandatesService } from './mandates.service';
+import { collectingDestination } from './linked-account';
 import { Razorpay } from './razorpay';
-import type { RazorpayPayment } from './razorpay';
+import type { RazorpayOrder, RazorpayPayment, SchoolDestination } from './razorpay';
 import type {
   PaymentOrder,
   PaymentRecord,
@@ -125,24 +126,25 @@ export class PaymentsService {
      * ordering loses a captured payment outright, which is worse.
      */
     return this.db.mutate(async (client, audit) => {
+      // Before anything is written: a school that cannot be paid does not
+      // get a pending row, let alone an order (ADR-0007).
+      const destination = await collectingDestination(client);
+
       const paymentId = await this.insertPending(client, {
         invoiceId: invoice.id,
         branchId: invoice.branch_id,
         amountPaise,
+        destination,
       });
 
       const order = await this.razorpay.createOrder({
         amountPaise,
         receipt: `${invoice.number}/${paymentId.slice(0, 8)}`,
+        destination,
         notes: { invoice: invoice.number, invoiceId: invoice.id },
       });
 
-      await client.query(
-        `UPDATE payment
-            SET provider = $2, provider_ref = $3, provider_payload = $4
-          WHERE id = $1`,
-        [paymentId, PROVIDER, order.id, JSON.stringify({ order })],
-      );
+      await this.recordOrder(client, paymentId, order, destination);
 
       audit({
         action: 'payment.started',
@@ -150,7 +152,12 @@ export class PaymentsService {
         entityId: paymentId,
         branchId: invoice.branch_id,
         summary: `${rupees(amountPaise)} against ${invoice.number}`,
-        after: { orderId: order.id, amountPaise, invoiceId: invoice.id },
+        after: {
+          orderId: order.id,
+          amountPaise,
+          invoiceId: invoice.id,
+          transferTo: destination.linkedAccount,
+        },
       });
 
       const config = this.razorpay.config();
@@ -189,11 +196,13 @@ export class PaymentsService {
       notes: Record<string, string>;
     },
   ): Promise<PaymentOrder> {
+    const destination = await collectingDestination(client);
+
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO payment
          (tenant_id, branch_id, course_order_id, amount_paise, method, status, escrow_state,
-          provider, idempotency_key)
-       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5)
+          provider, idempotency_key, transfer_account_ref)
+       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5, $6)
        RETURNING id`,
       [
         input.branchId,
@@ -201,6 +210,7 @@ export class PaymentsService {
         input.amountPaise,
         PROVIDER,
         `course:${input.courseOrderId}`,
+        destination.linkedAccount,
       ],
     );
     const paymentId = rows[0]?.id;
@@ -209,15 +219,11 @@ export class PaymentsService {
     const order = await this.razorpay.createOrder({
       amountPaise: input.amountPaise,
       receipt: input.receipt,
+      destination,
       notes: input.notes,
     });
 
-    await client.query(
-      `UPDATE payment
-          SET provider = $2, provider_ref = $3, provider_payload = $4
-        WHERE id = $1`,
-      [paymentId, PROVIDER, order.id, JSON.stringify({ order })],
-    );
+    await this.recordOrder(client, paymentId, order, destination);
 
     audit({
       action: 'payment.started',
@@ -229,6 +235,7 @@ export class PaymentsService {
         orderId: order.id,
         amountPaise: input.amountPaise,
         courseOrderId: input.courseOrderId,
+        transferTo: destination.linkedAccount,
       },
     });
 
@@ -265,8 +272,9 @@ export class PaymentsService {
       amount_paise: string;
       branch_id: string;
       captured_id: string | null;
+      transfer_account_ref: string | null;
     }>(
-      `SELECT status, amount_paise, branch_id,
+      `SELECT status, amount_paise, branch_id, transfer_account_ref,
               provider_payload -> 'capture' ->> 'id' AS captured_id
          FROM payment WHERE id = $1 FOR UPDATE`,
       [paymentId],
@@ -282,7 +290,22 @@ export class PaymentsService {
           'refund it against. Reconcile it first.',
       );
     }
+    if (!row.transfer_account_ref) {
+      /*
+       * Taken before orders named the school (S2-PAY-05), so its money went
+       * to the platform and there is no transfer to reverse. Reversing
+       * "all" of nothing is behaviour nobody has checked; a person decides.
+       * No such payment exists anywhere - nothing was ever collected - and
+       * this keeps it that way rather than guessing.
+       */
+      throw new UnprocessableEntityException(
+        'That payment was taken without a transfer to the school’s linked account, so it ' +
+          'cannot be refunded from the school. It needs to be resolved by hand.',
+      );
+    }
 
+    // The refund comes back out of the school's linked account, which is
+    // the only place the money went (`reverse_all`).
     const refund = await this.razorpay.refundPayment({
       paymentId: row.captured_id,
       amountPaise: Number(row.amount_paise),
@@ -304,10 +327,34 @@ export class PaymentsService {
       entityId: paymentId,
       branchId: row.branch_id,
       summary: `${rupees(Number(row.amount_paise))} returned`,
-      after: { refundId: refund.id, razorpayId: row.captured_id, status: refund.status },
+      after: {
+        refundId: refund.id,
+        razorpayId: row.captured_id,
+        status: refund.status,
+        transferReversedFrom: row.transfer_account_ref,
+      },
     });
 
     return { refundId: refund.id };
+  }
+
+  /**
+   * The order's id, the order as the aggregator answered, and the account
+   * its transfer names - in one statement, so there is no committed moment
+   * at which a row holds an order and not where it pays.
+   */
+  private async recordOrder(
+    client: PoolClient,
+    paymentId: string,
+    order: RazorpayOrder,
+    destination: SchoolDestination,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE payment
+          SET provider = $2, provider_ref = $3, provider_payload = $4, transfer_account_ref = $5
+        WHERE id = $1`,
+      [paymentId, PROVIDER, order.id, JSON.stringify({ order }), destination.linkedAccount],
+    );
   }
 
   /**
@@ -320,7 +367,12 @@ export class PaymentsService {
    */
   private async insertPending(
     client: PoolClient,
-    input: { invoiceId: string; branchId: string; amountPaise: number },
+    input: {
+      invoiceId: string;
+      branchId: string;
+      amountPaise: number;
+      destination: SchoolDestination;
+    },
   ): Promise<string> {
     const minute = new Date().toISOString().slice(0, 16);
     const key = `pay:${input.invoiceId}:${input.amountPaise}:${minute}`;
@@ -328,11 +380,18 @@ export class PaymentsService {
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO payment
          (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
-          provider, idempotency_key)
-       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5)
+          provider, idempotency_key, transfer_account_ref)
+       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5, $6)
        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
        RETURNING id`,
-      [input.branchId, input.invoiceId, input.amountPaise, PROVIDER, key],
+      [
+        input.branchId,
+        input.invoiceId,
+        input.amountPaise,
+        PROVIDER,
+        key,
+        input.destination.linkedAccount,
+      ],
     );
 
     const created = rows[0]?.id;
@@ -617,6 +676,11 @@ export class PaymentsService {
    * leave a family holding a course they were paid back for. A fee payment's
    * refund is still the school's own reconciliation, as it was before, and is
    * not touched here.
+   *
+   * A refund issued at the dashboard reverses the school's transfer only if
+   * whoever issued it asked for that; this webhook cannot tell. The
+   * settlement import's transfer amounts are where a refund that left the
+   * transfer standing shows up (S2-PAY-05 follow-up).
    */
   private async refunded(
     tenantId: string,

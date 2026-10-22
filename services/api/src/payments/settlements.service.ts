@@ -1,9 +1,15 @@
-import { Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from './course-sales.service';
 import { Razorpay } from './razorpay';
-import type { RazorpayReconRow } from './razorpay';
+import type { RazorpaySettlement, RazorpayTransfer } from './razorpay';
 import type {
   ImportResult,
   PayoutAccount,
@@ -18,10 +24,10 @@ const PROVIDER = 'razorpay';
  *
  * One leg, per `ADR-0009`: there is no split to perform here, and this
  * service never moves money. It reads what the aggregator says it paid
- * out and writes that down beside what this database says was
- * collected - which is the whole job, because those two records are
- * kept by different people and the only useful question is whether they
- * agree.
+ * the school's linked account and writes that down beside what this
+ * database says was collected - which is the whole job, because those two
+ * records are kept by different people and the only useful question is
+ * whether they agree.
  *
  * Two rules shape everything below.
  *
@@ -67,7 +73,8 @@ export class SettlementsService {
    * history, and they say what arrived rather than where it was sent.
    */
   async setAccount(body: SetPayoutAccount): Promise<PayoutAccount> {
-    await this.db.mutate(async (client, audit) => {
+    await this.db
+      .mutate(async (client, audit) => {
       const { rows } = await client.query<{ provider_account_ref: string }>(
         'SELECT provider_account_ref FROM payout_account',
       );
@@ -98,7 +105,22 @@ export class SettlementsService {
         before: before ? { providerAccountRef: before } : undefined,
         after: { providerAccountRef: body.providerAccountRef, status: body.status ?? 'pending' },
       });
-    });
+      })
+      .catch((error: unknown) => {
+        /*
+         * Another school already names this linked account (0053). Two
+         * schools sharing one is how one school's fees land in the other's
+         * bank, so it is refused - and said plainly, because the likeliest
+         * cause is an id pasted from the wrong onboarding email.
+         */
+        if ((error as { constraint?: string }).constraint === 'payout_account_ref_one_school') {
+          throw new ConflictException(
+            'That linked account is already recorded for another school. One linked account ' +
+              'pays one school; check the id with the aggregator.',
+          );
+        }
+        throw error;
+      });
 
     const saved = await this.account();
     if (!saved) throw new NotFoundException('The payout account could not be saved.');
@@ -108,12 +130,22 @@ export class SettlementsService {
   // --------------------------------------------------- what actually landed
 
   /**
-   * Ask the aggregator what it has paid out, and write it down.
+   * Ask the aggregator what it has paid this school, and write it down.
    *
-   * Two calls, because Razorpay publishes two things: the payouts, and
-   * separately the report saying which payments were in each. Both are
-   * needed - the first alone tells a school money arrived without
-   * telling them what it was.
+   * Read from the school's side of Route, not the platform's. Every order
+   * carries one transfer to the school's linked account (S2-PAY-05), and it
+   * is the linked account that settles to the school's bank - so a school's
+   * settlements are found through the transfers made to it, each of which
+   * names the settlement it went out in. The platform's own payout list
+   * (`GET /settlements`) is the platform's money and is never read here;
+   * reading it per school recorded the platform's payouts in every school's
+   * ledger, which is what this replaced.
+   *
+   * Attributed to this school twice over. Only transfers whose recipient is
+   * an account this school's own payments were sent to are considered, and
+   * a transfer is only matched to a payment that row level security says is
+   * this school's - so another school's settlement can neither be recorded
+   * here nor have a payment of ours placed in it.
    */
   async importSettlements(days: number): Promise<ImportResult> {
     const account = await this.account();
@@ -130,98 +162,150 @@ export class SettlementsService {
     const to = Math.floor(Date.now() / 1000);
     const from = to - days * 24 * 60 * 60;
 
-    const payouts = await this.razorpay.listSettlements({ from, to });
+    const { mine, awaiting } = await this.destinations(account.providerAccountRef);
+    const window = await this.razorpay.listTransfers({ from, to });
+    if (!window.complete) {
+      this.logger.error('The transfer window was larger than one import reads; narrow it.');
+    }
+
+    /*
+     * This school's settled transfers, grouped by the settlement they went
+     * out in. A transfer with no settlement yet is money still on its way
+     * to the school - held, and picked up by a later pass.
+     */
+    const bySettlement = new Map<string, RazorpaySettlement>();
+    for (const transfer of window.items) {
+      if (!mine.has(transfer.recipient)) continue;
+      const settlement = transfer.recipient_settlement;
+      if (!settlement?.id) continue;
+      bySettlement.set(settlement.id, settlement);
+    }
+
     const result: ImportResult = {
-      fetched: payouts.length,
+      fetched: bySettlement.size,
       recorded: 0,
       matched: 0,
       unmatched: 0,
       needsAttention: [],
+      misdirected: [],
     };
 
     const idOf = new Map<string, string>();
 
-    for (const payout of payouts) {
+    for (const payout of bySettlement.values()) {
       const settledOn = new Date(payout.created_at * 1000).toISOString().slice(0, 10);
-      const gross = payout.amount + payout.fees + payout.tax;
+      const gross = payout.amount + (payout.fees ?? 0) + (payout.tax ?? 0);
 
-      const saved = await this.db.mutate<{ id: string | undefined; created: boolean }>(async (client, audit) => {
-        const { rows } = await client.query<{ id: string }>(
-          `INSERT INTO settlement
-             (tenant_id, provider, provider_ref, gross_paise, fee_paise, tax_paise, net_paise,
-              settled_on, status, provider_payload)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (tenant_id, provider, provider_ref) DO NOTHING
-           RETURNING id`,
-          [
-            PROVIDER,
-            payout.id,
-            gross,
-            payout.fees,
-            payout.tax,
-            payout.amount,
-            settledOn,
-            statusOf(payout.status),
-            JSON.stringify(payout),
-          ],
-        );
+      const saved = await this.db.mutate<{ id: string | undefined; created: boolean }>(
+        async (client, audit) => {
+          const { rows } = await client.query<{ id: string }>(
+            `INSERT INTO settlement
+               (tenant_id, provider, provider_ref, gross_paise, fee_paise, tax_paise, net_paise,
+                settled_on, status, provider_payload)
+             VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
+             ON CONFLICT (tenant_id, provider, provider_ref) DO NOTHING
+             RETURNING id`,
+            [
+              PROVIDER,
+              payout.id,
+              gross,
+              payout.fees ?? 0,
+              payout.tax ?? 0,
+              payout.amount,
+              settledOn,
+              statusOf(payout.status),
+              JSON.stringify(payout),
+            ],
+          );
 
-        const created = rows[0]?.id;
-        if (created) {
+          const created = rows[0]?.id;
+          if (created) {
+            audit({
+              action: 'settlement.recorded',
+              entityType: 'settlement',
+              entityId: created,
+              summary: `${rupees(payout.amount)} settled on ${settledOn}`,
+              after: {
+                providerRef: payout.id,
+                netPaise: payout.amount,
+                feePaise: payout.fees ?? 0,
+              },
+            });
+            return { id: created, created: true };
+          }
+
+          /*
+           * Already imported. Reading it back rather than failing,
+           * because a run that overlaps the last one is the normal case -
+           * the window is days wide precisely so that nothing is missed,
+           * which means most of what it fetches has been seen.
+           */
+          const { rows: existing } = await client.query<{ id: string }>(
+            'SELECT id FROM settlement WHERE provider = $1 AND provider_ref = $2',
+            [PROVIDER, payout.id],
+          );
           audit({
-            action: 'settlement.recorded',
+            action: 'settlement.already_recorded',
             entityType: 'settlement',
-            entityId: created,
-            summary: `${rupees(payout.amount)} settled on ${settledOn}`,
-            after: { providerRef: payout.id, netPaise: payout.amount, feePaise: payout.fees },
+            entityId: existing[0]?.id,
+            summary: 'A payout already recorded was fetched again.',
           });
-          return { id: created, created: true };
-        }
-
-        /*
-         * Already imported. Reading it back rather than failing,
-         * because a run that overlaps the last one is the normal case -
-         * the window is days wide precisely so that nothing is missed,
-         * which means most of what it fetches has been seen.
-         */
-        const { rows: existing } = await client.query<{ id: string }>(
-          'SELECT id FROM settlement WHERE provider = $1 AND provider_ref = $2',
-          [PROVIDER, payout.id],
-        );
-        audit({
-          action: 'settlement.already_recorded',
-          entityType: 'settlement',
-          entityId: existing[0]?.id,
-          summary: 'A payout already recorded was fetched again.',
-        });
-        return { id: existing[0]?.id, created: false };
-      });
+          return { id: existing[0]?.id, created: false };
+        },
+      );
 
       if (!saved.id) continue;
       if (saved.created) result.recorded += 1;
       idOf.set(payout.id, saved.id);
     }
 
-    if (payouts.length === 0) return result;
-
-    // The recon report, a day at a time, because that is how it is
-    // published rather than by choice.
-    const days_ = daysBetween(from, to);
-    const recon: RazorpayReconRow[] = [];
-    for (const day of days_) {
-      try {
-        recon.push(...(await this.razorpay.settlementRecon(day)));
-      } catch (error) {
-        // One unreadable day does not abandon the rest of the window.
-        this.logger.warn(
-          `Recon for ${day.year}-${day.month}-${day.day}: ${(error as Error).message}`,
-        );
+    /*
+     * The transfers worth looking at: this school's settled ones, and any
+     * transfer - to whatever account - made from one of this school's
+     * payments that has not settled yet. The second kind is how a payment
+     * whose money went somewhere its order did not name is found at all:
+     * filtering by this school's accounts alone would never see it.
+     */
+    const transfers = new Map<string, RazorpayTransfer>();
+    for (const transfer of window.items) {
+      const settledToUs = mine.has(transfer.recipient) && transfer.recipient_settlement?.id;
+      if (settledToUs || awaiting.has(transfer.source)) {
+        transfers.set(transfer.id, {
+          ...transfer,
+          recipient_settlement_id:
+            transfer.recipient_settlement_id ?? transfer.recipient_settlement?.id ?? null,
+        });
       }
     }
 
-    const { matched, unmatched } = await this.matchPayments(recon, idOf);
+    /*
+     * Everything each settlement paid out, not only what this window saw.
+     * A settlement can carry transfers created before the window opened,
+     * and matching only the visible ones would report it as disagreeing
+     * with itself. One unreadable settlement falls back to what the window
+     * showed rather than abandoning the rest.
+     */
+    for (const settlementId of bySettlement.keys()) {
+      try {
+        for (const transfer of await this.razorpay.transfersInSettlement(settlementId)) {
+          if (!mine.has(transfer.recipient)) continue;
+          transfers.set(transfer.id, {
+            ...transfer,
+            recipient_settlement_id: transfer.recipient_settlement_id ?? settlementId,
+          });
+        }
+      } catch (error) {
+        this.logger.warn(`Transfers in ${settlementId}: ${(error as Error).message}`);
+      }
+    }
+
+    const { matched, unmatched, misdirected } = await this.matchTransfers(
+      [...transfers.values()],
+      idOf,
+    );
     result.matched = matched;
     result.unmatched = unmatched;
+    result.misdirected = misdirected;
 
     for (const settlement of await this.list()) {
       if (!settlement.reconciled) result.needsAttention.push(settlement.id);
@@ -231,88 +315,161 @@ export class SettlementsService {
   }
 
   /**
-   * Put each payment in the payout it went out in.
+   * Two sets, both read under row level security and so both this school's
+   * alone.
    *
-   * Matched on the order id rather than the aggregator's payment id,
-   * because that is what a payment row here carries: one order is one
-   * row, and a family may make several attempts against it.
+   * `mine`: the linked accounts this school's money has been sent to -
+   * today's, and any earlier one its payments still name, because a school
+   * that changed bank still has transfers settling from the old account.
    *
-   * A payment only moves to settled if it succeeded. A recon line for
-   * something this database has no record of is counted and not
-   * invented - among refunds and adjustments, which legitimately are
-   * not payments, a genuine payment would be money the aggregator paid
-   * out that we never recorded collecting, and that is a person's
-   * problem rather than a service's.
-   *
-   * Three outcomes rather than two, and the third is the one worth
-   * naming: a payment already placed in this payout is neither matched
-   * nor unmatched, it is finished. The report is fetched a day at a
-   * time over a window that deliberately overlaps previous runs, so
-   * seeing a line twice is the normal case - counting the repeat as
-   * "unmatched" would report a discrepancy on every single import.
+   * `awaiting`: what a transfer from one of this school's unsettled payments
+   * would name as its source - the order id, or the captured attempt's id.
    */
-  private async matchPayments(
-    recon: readonly RazorpayReconRow[],
+  private async destinations(
+    current: string,
+  ): Promise<{ mine: Set<string>; awaiting: Set<string> }> {
+    return this.db.withCurrentTenant(async (client) => {
+      const accounts = await client.query<{ ref: string }>(
+        `SELECT DISTINCT transfer_account_ref AS ref FROM payment
+          WHERE provider = $1 AND transfer_account_ref IS NOT NULL`,
+        [PROVIDER],
+      );
+      const pending = await client.query<{ order_ref: string; captured: string | null }>(
+        `SELECT provider_ref AS order_ref, provider_payload -> 'capture' ->> 'id' AS captured
+           FROM payment
+          WHERE provider = $1 AND provider_ref IS NOT NULL AND settlement_id IS NULL
+            AND status = 'succeeded'`,
+        [PROVIDER],
+      );
+      const awaiting = new Set<string>();
+      for (const row of pending.rows) {
+        awaiting.add(row.order_ref);
+        if (row.captured) awaiting.add(row.captured);
+      }
+      return { mine: new Set([current, ...accounts.rows.map((row) => row.ref)]), awaiting };
+    });
+  }
+
+  /**
+   * Put each payment in the settlement its transfer went out in.
+   *
+   * A transfer is matched to a payment by its source - the order id this
+   * database keeps, or the captured attempt's id - and then checked three
+   * ways before anything moves, because each is a different way for money
+   * to be in the wrong place:
+   *
+   * - **the account** must be the one the payment's own order named. A
+   *   transfer to anywhere else is not this payment's money arriving, and
+   *   is the one discrepancy that would mean a school was paid another's
+   *   fees;
+   * - **the amount** must be the whole payment, because the order asked
+   *   for one leg of the whole amount;
+   * - **the payment** must have succeeded here.
+   *
+   * Anything that fails is counted as unmatched and left alone. Resolving
+   * it by moving a number is how a ledger stops being evidence.
+   *
+   * A payment already placed in this settlement is neither matched nor
+   * unmatched, it is finished. Windows overlap on purpose, so seeing a
+   * transfer twice is the normal case.
+   */
+  private async matchTransfers(
+    transfers: readonly RazorpayTransfer[],
     idOf: ReadonlyMap<string, string>,
-  ): Promise<{ matched: number; unmatched: number }> {
-    /*
-     * Deduplicated by the line's own id before anything is counted.
-     *
-     * The report is fetched a day at a time across a window that
-     * overlaps previous runs, so the same line can legitimately arrive
-     * more than once in one pass. Left as-is, a single unmatched line
-     * would be reported once per day fetched - a figure a person reads
-     * and acts on, inflated by an implementation detail.
-     */
-    const lines = [
-      ...new Map(
-        recon
-          .filter((row) => row.type === 'payment' && row.settlement_id)
-          .map((row) => [row.entity_id, row]),
-      ).values(),
-    ];
-    if (lines.length === 0) return { matched: 0, unmatched: 0 };
+  ): Promise<{ matched: number; unmatched: number; misdirected: string[] }> {
+    if (transfers.length === 0) return { matched: 0, unmatched: 0, misdirected: [] };
 
     return this.db.mutate(async (client, audit) => {
       let matched = 0;
       let unmatched = 0;
       let creatorSharesOwed = 0;
+      const misdirected: string[] = [];
 
-      for (const line of lines) {
-        const settlementId = idOf.get(line.settlement_id ?? '');
-        const orderId = line.order_id;
-        if (!settlementId || !orderId) {
+      for (const transfer of transfers) {
+        if (!transfer.source) {
           unmatched += 1;
           continue;
         }
 
-        const { rows } = await client.query<{ id: string; settlement_id: string | null }>(
-          `SELECT id, settlement_id FROM payment
-            WHERE provider = $1 AND provider_ref = $2 AND status = 'succeeded'`,
-          [PROVIDER, orderId],
+        const { rows } = await client.query<{
+          id: string;
+          status: string;
+          amount_paise: string;
+          settlement_id: string | null;
+          transfer_account_ref: string | null;
+          transfer_ref: string | null;
+        }>(
+          `SELECT id, status, amount_paise, settlement_id, transfer_account_ref, transfer_ref
+             FROM payment
+            WHERE provider = $1
+              AND (provider_ref = $2 OR provider_payload -> 'capture' ->> 'id' = $2)`,
+          [PROVIDER, transfer.source],
         );
         const payment = rows[0];
 
-        if (!payment) {
+        if (!payment || payment.status !== 'succeeded') {
+          unmatched += 1;
+          continue;
+        }
+
+        if (payment.transfer_account_ref !== transfer.recipient) {
+          // Money for this payment went to an account its order did not
+          // name. Loud, because it is the case this whole item exists for,
+          // and on the payment's own trail as well as the run's.
+          this.logger.error(
+            `Payment ${payment.id}: transfer ${transfer.id} went to ${transfer.recipient}, ` +
+              `not ${payment.transfer_account_ref ?? 'any account'}.`,
+          );
+          audit({
+            action: 'payment.transfer_misdirected',
+            entityType: 'payment',
+            entityId: payment.id,
+            summary: 'The aggregator transferred this payment to an account its order did not name.',
+            after: {
+              transferRef: transfer.id,
+              sentTo: transfer.recipient,
+              orderNamed: payment.transfer_account_ref,
+            },
+          });
+          misdirected.push(payment.id);
+          unmatched += 1;
+          continue;
+        }
+
+        // Not settled yet: on its way to the school, and a later pass
+        // will place it. Neither matched nor a discrepancy.
+        if (!transfer.recipient_settlement_id) continue;
+
+        const settlementId = idOf.get(transfer.recipient_settlement_id);
+        if (!settlementId) {
+          unmatched += 1;
+          continue;
+        }
+
+        if (Number(transfer.amount) !== Number(payment.amount_paise)) {
+          this.logger.warn(
+            `Payment ${payment.id}: transfer ${transfer.id} is ${transfer.amount}, ` +
+              `payment is ${payment.amount_paise}.`,
+          );
           unmatched += 1;
           continue;
         }
 
         if (payment.settlement_id === settlementId) {
-          // Already placed in this payout, by an earlier run or by an
-          // earlier day of this one. Finished, not a discrepancy.
+          // Already placed in this settlement, by an earlier run or by an
+          // earlier page of this one. Finished, not a discrepancy.
           continue;
         }
 
         if (payment.settlement_id) {
           /*
-           * Placed in a different payout. Not something to fix by
-           * moving it: one payment cannot have arrived in the bank
-           * twice, so one of the two reports is wrong and a person has
-           * to find out which.
+           * Placed in a different settlement. Not something to fix by
+           * moving it: one payment cannot have arrived in the bank twice,
+           * so one of the two reports is wrong and a person has to find
+           * out which.
            */
           this.logger.warn(
-            `Payment for order ${orderId} is already in another settlement; leaving it alone.`,
+            `Payment ${payment.id} is already in another settlement; leaving it alone.`,
           );
           unmatched += 1;
           continue;
@@ -322,9 +479,10 @@ export class SettlementsService {
           `UPDATE payment
               SET settlement_id = $1,
                   escrow_state = 'settled',
-                  settled_at = coalesce(settled_at, now())
+                  settled_at = coalesce(settled_at, now()),
+                  transfer_ref = coalesce(transfer_ref, $3)
             WHERE id = $2`,
-          [settlementId, payment.id],
+          [settlementId, payment.id, transfer.id],
         );
         matched += 1;
 
@@ -338,12 +496,13 @@ export class SettlementsService {
         action: 'settlement.payments_matched',
         entityType: 'settlement',
         summary:
-          `${matched} payments settled, ${unmatched} lines unmatched` +
-          (creatorSharesOwed ? `, ${creatorSharesOwed} creator shares now owed` : ''),
-        after: { matched, unmatched, creatorSharesOwed },
+          `${matched} payments settled, ${unmatched} transfers unmatched` +
+          (creatorSharesOwed ? `, ${creatorSharesOwed} creator shares now owed` : '') +
+          (misdirected.length ? `, ${misdirected.length} sent to an account their order did not name` : ''),
+        after: { matched, unmatched, creatorSharesOwed, misdirected },
       });
 
-      return { matched, unmatched };
+      return { matched, unmatched, misdirected };
     });
   }
 
@@ -398,18 +557,6 @@ function statusOf(status: string): string {
       // lie about money; this is the honest bucket until it settles.
       return 'failed';
   }
-}
-
-/** Every calendar day the window touches, in the aggregator's shape. */
-function daysBetween(from: number, to: number): { year: number; month: number; day: number }[] {
-  const out: { year: number; month: number; day: number }[] = [];
-  const start = new Date(from * 1000);
-  start.setUTCHours(0, 0, 0, 0);
-  for (let t = start.getTime(); t <= to * 1000; t += 24 * 60 * 60 * 1000) {
-    const d = new Date(t);
-    out.push({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
-  }
-  return out;
 }
 
 interface AccountRow {

@@ -60,6 +60,19 @@ const server = createServer((request, response) => {
       reply(400, { error: { code: 'BAD_REQUEST_ERROR', description: 'Order amount less than minimum amount allowed' } });
       return;
     }
+    // Stricter than Razorpay, on purpose: an order that does not pay the
+    // school its whole amount in one Route transfer is the defect S2-PAY-05
+    // fixed (ADR-0009), and a load run should fail loudly if it returns.
+    const transfers = Array.isArray(order.transfers) ? order.transfers : [];
+    if (transfers.length !== 1 || transfers[0].amount !== order.amount || !transfers[0].account) {
+      reply(400, {
+        error: {
+          code: 'BAD_REQUEST_ERROR',
+          description: 'Load stub: every order must carry one transfer of its whole amount to a linked account.',
+        },
+      });
+      return;
+    }
 
     const delay = LATENCY_MS * (1 - JITTER / 2 + Math.random() * JITTER);
     setTimeout(() => {

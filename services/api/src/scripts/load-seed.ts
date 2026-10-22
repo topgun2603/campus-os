@@ -216,6 +216,20 @@ async function buildSchool(client: PoolClient, school: number): Promise<School> 
     [tenantId],
   );
 
+  /*
+   * A linked account, so the school can collect (S2-PAY-05): without one
+   * every order is refused before the aggregator is called, and a
+   * PAYMENTS=stub run would measure a refusal rather than an order. The id
+   * is synthetic and per school - one linked account pays one school - and
+   * names nothing at any real aggregator.
+   */
+  await client.query(
+    `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)
+     VALUES ($1, 'razorpay', $2, $3, 'active')
+     ON CONFLICT (tenant_id) DO NOTHING`,
+    [tenantId, `acc_loadstub${pad(school, 4)}`, `${label} (synthetic)`],
+  );
+
   // The shipped presets, as a new school gets them: the parent row is read-only
   // and narrowed to their own children, accounts may open a payment.
   const matrix = readMatrix();

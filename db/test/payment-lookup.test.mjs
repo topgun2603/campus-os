@@ -85,9 +85,9 @@ async function school(ref) {
   const p = await db.query(
     `INSERT INTO payment
        (tenant_id, branch_id, invoice_id, amount_paise, method, status, provider, provider_ref,
-        idempotency_key)
-     VALUES ($1, $2, $3, 100000, 'upi', 'pending', 'razorpay', $4, $5) RETURNING id`,
-    [tenant, branch, i.rows[0].id, ref, `k-${stamp}`],
+        idempotency_key, transfer_account_ref)
+     VALUES ($1, $2, $3, 100000, 'upi', 'pending', 'razorpay', $4, $5, $6) RETURNING id`,
+    [tenant, branch, i.rows[0].id, ref, `k-${stamp}`, `acc_${stamp}`],
   );
 
   return { tenant, payment: p.rows[0].id };

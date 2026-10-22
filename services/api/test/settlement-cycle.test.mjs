@@ -40,18 +40,19 @@ let context;
 let activities;
 let fake;
 const id = {};
-const stub = { settlements: [], recon: [] };
+const stub = { transfers: [] };
 
 test.before(async () => {
   fake = createServer((request, response) => {
     response.setHeader('content-type', 'application/json');
     const url = request.url ?? '';
-    if (url.startsWith('/settlements/recon/combined')) {
-      response.end(JSON.stringify({ items: stub.recon }));
-      return;
-    }
-    if (url.startsWith('/settlements')) {
-      response.end(JSON.stringify({ items: stub.settlements }));
+    if (url.startsWith('/transfers?')) {
+      const query = new URLSearchParams(url.slice('/transfers?'.length));
+      const settlement = query.get('recipient_settlement_id');
+      const items = Number(query.get('skip') ?? 0) > 0
+        ? []
+        : stub.transfers.filter((t) => !settlement || t.recipient_settlement_id === settlement);
+      response.end(JSON.stringify({ items }));
       return;
     }
     response.statusCode = 404;
@@ -140,11 +141,29 @@ async function collected(amountPaise, orderId) {
   await owner.query(
     `INSERT INTO payment
        (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
-        provider, provider_ref, idempotency_key, paid_at)
-     VALUES ($1, $2, $3, $4, 'upi', 'succeeded', 'held', 'razorpay', $5, $6, now())`,
+        provider, provider_ref, idempotency_key, paid_at, transfer_account_ref)
+     VALUES ($1, $2, $3, $4, 'upi', 'succeeded', 'held', 'razorpay', $5, $6, now(), 'acc_cycle')`,
     [id.tenant, id.branch, invoice.rows[0].id, amountPaise, orderId, `k-${orderId}`],
   );
 }
+
+/** A Route transfer to this school, settled in `settlement` or not yet. */
+const transfer = (id_, orderId, amount, settlement = null) => ({
+  id: id_,
+  source: orderId,
+  recipient: 'acc_cycle',
+  amount,
+  recipient_settlement_id: settlement?.id ?? null,
+  recipient_settlement: settlement,
+});
+const settlementOf = (ref, amount, fees = 0) => ({
+  id: ref,
+  amount,
+  fees,
+  tax: 0,
+  status: 'processed',
+  created_at: Math.floor(Date.now() / 1000),
+});
 
 // ------------------------------------------------------- the activities
 
@@ -167,12 +186,7 @@ test('once there is an account, a pass records what arrived', async () => {
   );
   await collected(250000, 'order_one');
 
-  stub.settlements = [
-    { id: 'setl_day1', amount: 249000, fees: 1000, tax: 0, status: 'processed', created_at: Math.floor(Date.now() / 1000) },
-  ];
-  stub.recon = [
-    { entity_id: 'pay_1', type: 'payment', settlement_id: 'setl_day1', order_id: 'order_one', amount: 250000 },
-  ];
+  stub.transfers = [transfer('trf_1', 'order_one', 250000, settlementOf('setl_day1', 249000, 1000))];
 
   const pass = await activities.importSettlements({ tenantId: id.tenant });
   assert.equal(pass.recorded, 1);
@@ -193,32 +207,30 @@ test('tomorrow’s pass over the same window records nothing twice', async () =>
   assert.equal(pass.matched, 0);
 });
 
-test('a payment whose recon line arrives late is matched by a later pass', async () => {
+test('a payment whose transfer settles late is matched by a later pass', async () => {
   /*
-   * The reason this is a cycle rather than one call. A payout is
-   * published before the report naming what was in it, so on the first
-   * day the money is known to have arrived and not what it was for.
+   * The reason this is a cycle rather than one call. The transfer is made
+   * at capture and settles from the school's linked account on the
+   * aggregator's cycle, so on the first day the money is on its way and
+   * has not arrived.
    */
   await collected(100000, 'order_late');
-  stub.settlements = [
-    { id: 'setl_day2', amount: 100000, fees: 0, tax: 0, status: 'processed', created_at: Math.floor(Date.now() / 1000) },
-  ];
-  stub.recon = [];
+  stub.transfers = [transfer('trf_2', 'order_late', 100000)];
 
   const first = await activities.importSettlements({ tenantId: id.tenant });
-  assert.equal(first.recorded, 1);
-  assert.equal(first.matched, 0, 'the payout is known; what was in it is not');
+  assert.equal(first.recorded, 0);
+  assert.equal(first.matched, 0, 'the transfer is made; it has not settled');
+  assert.deepEqual(first.needsAttention, [], 'money in transit is not a discrepancy');
 
   const held = await owner.query(
     "SELECT escrow_state FROM payment WHERE provider_ref = 'order_late'",
   );
   assert.equal(held.rows[0].escrow_state, 'held');
 
-  // The next day the report catches up.
-  stub.recon = [
-    { entity_id: 'pay_2', type: 'payment', settlement_id: 'setl_day2', order_id: 'order_late', amount: 100000 },
-  ];
+  // The next day it has gone out.
+  stub.transfers = [transfer('trf_2', 'order_late', 100000, settlementOf('setl_day2', 100000))];
   const second = await activities.importSettlements({ tenantId: id.tenant });
+  assert.equal(second.recorded, 1);
   assert.equal(second.matched, 1);
 
   const settled = await owner.query(

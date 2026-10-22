@@ -39,7 +39,7 @@ const token = {};
 const id = {};
 
 /** What the fake Razorpay will report next. */
-const stub = { settlements: [], recon: [], calls: [] };
+const stub = { transfers: [], calls: [] };
 
 test.before(async () => {
   fake = createServer((request, response) => {
@@ -50,12 +50,22 @@ test.before(async () => {
       response.setHeader('content-type', 'application/json');
 
       const url = request.url ?? '';
-      if (url.startsWith('/settlements/recon/combined')) {
-        response.end(JSON.stringify({ items: stub.recon }));
+      if (url.startsWith('/settlements')) {
+        // The platform's own payouts. Never a school's settlement, and
+        // nothing in a school's import may ask for them (S2-PAY-05).
+        response.statusCode = 500;
+        response.end(JSON.stringify({ error: { description: 'the platform’s payouts were read' } }));
         return;
       }
-      if (url.startsWith('/settlements')) {
-        response.end(JSON.stringify({ items: stub.settlements }));
+      if (request.method === 'GET' && url.startsWith('/transfers?')) {
+        // Route's transfer list, platform-wide, as the real one is: every
+        // school's transfers, filtered by settlement only when asked.
+        const query = new URLSearchParams(url.slice('/transfers?'.length));
+        const settlement = query.get('recipient_settlement_id');
+        const items = Number(query.get('skip') ?? 0) > 0
+          ? []
+          : stub.transfers.filter((t) => !settlement || t.recipient_settlement_id === settlement);
+        response.end(JSON.stringify({ items }));
         return;
       }
       if (request.method === 'POST' && url === '/orders') {
@@ -200,6 +210,9 @@ async function buildSchool() {
   }
 }
 
+/** This school's linked account, once it is recorded below. */
+const OURS = 'acc_greenwood';
+
 /** A succeeded payment against a real invoice, as the collection path leaves it. */
 let instalment = 0;
 async function collected(amountPaise, orderId) {
@@ -218,22 +231,23 @@ async function collected(amountPaise, orderId) {
   const payment = await owner.query(
     `INSERT INTO payment
        (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
-        provider, provider_ref, idempotency_key, paid_at)
-     VALUES ($1, $2, $3, $4, 'upi', 'succeeded', 'held', 'razorpay', $5, $6, now()) RETURNING id`,
-    [id.tenant, id.branch, invoice.rows[0].id, amountPaise, orderId, `k-${orderId}`],
+        provider, provider_ref, idempotency_key, paid_at, transfer_account_ref)
+     VALUES ($1, $2, $3, $4, 'upi', 'succeeded', 'held', 'razorpay', $5, $6, now(), $7)
+     RETURNING id`,
+    [id.tenant, id.branch, invoice.rows[0].id, amountPaise, orderId, `k-${orderId}`, OURS],
   );
   return payment.rows[0].id;
 }
 
 const paymentRow = async (paymentId) => {
   const { rows } = await owner.query(
-    'SELECT escrow_state, settled_at, settlement_id FROM payment WHERE id = $1',
+    'SELECT escrow_state, settled_at, settlement_id, transfer_ref FROM payment WHERE id = $1',
     [paymentId],
   );
   return rows[0];
 };
 
-/** A payout as Razorpay reports one: net, with their cut already taken. */
+/** A linked-account settlement as Route reports one: net, with any cut already taken. */
 const payout = (ref, net, fees = 1000, tax = 180) => ({
   id: ref,
   amount: net,
@@ -244,12 +258,19 @@ const payout = (ref, net, fees = 1000, tax = 180) => ({
   utr: 'HDFCN123456789',
 });
 
-const reconLine = (orderId, settlementRef, amount) => ({
-  entity_id: `pay_${randomUUID().slice(0, 12)}`,
-  type: 'payment',
-  settlement_id: settlementRef,
-  order_id: orderId,
+/**
+ * One Route transfer: an order's money moved to a linked account, and -
+ * once it has gone out - the settlement it went out in.
+ */
+const transfer = (orderId, settlement, amount, recipient = OURS) => ({
+  id: `trf_${randomUUID().replaceAll('-', '').slice(0, 14)}`,
+  source: orderId,
+  recipient,
   amount,
+  currency: 'INR',
+  recipient_settlement_id: settlement?.id ?? null,
+  recipient_settlement: settlement ?? null,
+  created_at: Math.floor(Date.now() / 1000),
 });
 
 // ------------------------------------------------- where the money goes
@@ -322,10 +343,10 @@ test('importing a payout records what arrived and what the aggregator kept', asy
   id.paymentA = await collected(250000, 'order_aaa');
   id.paymentB = await collected(250000, 'order_bbb');
 
-  stub.settlements = [payout('setl_first', 498820, 1000, 180)];
-  stub.recon = [
-    reconLine('order_aaa', 'setl_first', 250000),
-    reconLine('order_bbb', 'setl_first', 250000),
+  const first = payout('setl_first', 498820, 1000, 180);
+  stub.transfers = [
+    transfer('order_aaa', first, 250000),
+    transfer('order_bbb', first, 250000),
   ];
 
   const { status, body } = await post('settlements/import', 'bursar');
@@ -351,11 +372,19 @@ test('importing a payout records what arrived and what the aggregator kept', asy
   id.settlement = one.id;
 });
 
-test('a matched payment moves from held to settled and names its batch', async () => {
+test('a matched payment moves from held to settled and names its batch and its transfer', async () => {
   const row = await paymentRow(id.paymentA);
   assert.equal(row.escrow_state, 'settled');
   assert.ok(row.settled_at);
   assert.ok(row.settlement_id);
+  assert.equal(row.transfer_ref, stub.transfers[0].id);
+});
+
+test('a school’s import reads its own transfers and never the platform’s payouts', async () => {
+  // The fake answers GET /settlements with a 500 precisely so that reading
+  // it would fail the import above; this says so in so many words.
+  assert.ok(stub.calls.some((c) => c.url.startsWith('/transfers?')));
+  assert.ok(!stub.calls.some((c) => c.url.startsWith('/settlements')));
 });
 
 test('importing the same window again records nothing twice', async () => {
@@ -382,8 +411,7 @@ test('a payout that does not agree with what we collected is reported, not resol
    */
   id.paymentC = await collected(100000, 'order_ccc');
 
-  stub.settlements = [payout('setl_odd', 399000, 1000, 0)];
-  stub.recon = [reconLine('order_ccc', 'setl_odd', 100000)];
+  stub.transfers = [transfer('order_ccc', payout('setl_odd', 399000, 1000, 0), 100000)];
 
   const { body } = await post('settlements/import', 'bursar');
   assert.equal(body.recorded, 1);
@@ -398,29 +426,94 @@ test('a payout that does not agree with what we collected is reported, not resol
   assert.ok(body.needsAttention.includes(odd.id));
 });
 
-test('a recon line for a payment we never recorded is counted, not invented', async () => {
-  // Among refunds and adjustments this is ordinary. A genuine payment
-  // among them is money the aggregator paid out that we have no record
-  // of collecting, which is a person's problem rather than a service's.
-  stub.settlements = [payout('setl_ghost', 50000)];
-  stub.recon = [
-    reconLine('order_nobody_has_ever_seen', 'setl_ghost', 50000),
-    { entity_id: 'rfnd_1', type: 'refund', settlement_id: 'setl_ghost', amount: -100 },
-  ];
+test('a transfer for a payment we never recorded is counted, not invented', async () => {
+  // Money the aggregator paid this school that we have no record of
+  // collecting, which is a person's problem rather than a service's.
+  stub.transfers = [transfer('order_nobody_has_ever_seen', payout('setl_ghost', 50000, 0, 0), 50000)];
 
   const { body } = await post('settlements/import', 'bursar');
   assert.equal(body.matched, 0);
   assert.equal(body.unmatched, 1);
 
   const { rows } = await owner.query('SELECT count(*)::int AS n FROM payment');
-  assert.equal(rows[0].n, 3, 'no payment was conjured out of a recon line');
+  assert.equal(rows[0].n, 3, 'no payment was conjured out of a transfer');
+});
+
+test('another school’s settlement is never recorded as this school’s', async () => {
+  /*
+   * The transfer list is platform-wide. A settlement from somebody else's
+   * linked account - even one naming an order id that looks like ours - is
+   * not this school's money and must not appear in its ledger.
+   */
+  const settlementsBefore = (await owner.query('SELECT count(*)::int AS n FROM settlement')).rows[0].n;
+  stub.transfers = [
+    transfer('order_theirs', payout('setl_theirs', 900000, 0, 0), 900000, 'acc_another_school'),
+  ];
+
+  const { body } = await post('settlements/import', 'bursar');
+  assert.equal(body.fetched, 0);
+  assert.equal(body.recorded, 0);
+  assert.equal(body.unmatched, 0);
+
+  const { rows } = await owner.query(
+    "SELECT count(*)::int AS n FROM settlement WHERE provider_ref = 'setl_theirs'",
+  );
+  assert.equal(rows[0].n, 0);
+  assert.equal(
+    (await owner.query('SELECT count(*)::int AS n FROM settlement')).rows[0].n,
+    settlementsBefore,
+  );
+});
+
+test('a payment whose transfer went to another account is flagged, not settled', async () => {
+  /*
+   * The case S2-PAY-05 exists for, seen from reconciliation: this school's
+   * order named this school's account, and the aggregator says the money
+   * went elsewhere. Nothing is moved, the payment stays held, and the
+   * payment's own trail says where its money went.
+   */
+  id.paymentD = await collected(70000, 'order_ddd');
+  stub.transfers = [
+    transfer('order_ddd', payout('setl_wrong', 70000, 0, 0), 70000, 'acc_another_school'),
+  ];
+
+  const { body } = await post('settlements/import', 'bursar');
+  assert.deepEqual(body.misdirected, [id.paymentD]);
+  assert.equal(body.matched, 0);
+  // Somebody else's settlement is still not recorded here.
+  assert.equal(body.recorded, 0);
+
+  const row = await paymentRow(id.paymentD);
+  assert.equal(row.escrow_state, 'held');
+  assert.equal(row.settlement_id, null);
+
+  const { rows } = await owner.query(
+    `SELECT after FROM audit_event WHERE entity_id = $1 AND action = 'payment.transfer_misdirected'`,
+    [id.paymentD],
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].after.sentTo, 'acc_another_school');
+  assert.equal(rows[0].after.orderNamed, OURS);
+});
+
+test('a transfer for less than the payment is not settled', async () => {
+  // One leg of the whole amount was asked for. A smaller transfer means
+  // part of a family's payment is somewhere else.
+  id.paymentE = await collected(80000, 'order_eee');
+  stub.transfers = [transfer('order_eee', payout('setl_short', 79000, 0, 0), 79000)];
+
+  const { body } = await post('settlements/import', 'bursar');
+  assert.equal(body.matched, 0);
+  assert.equal(body.unmatched, 1);
+  assert.equal((await paymentRow(id.paymentE)).escrow_state, 'held');
 });
 
 test('a payout still being created is not recorded as processed', async () => {
   // 'created' means the money has not left. Calling it processed would
   // be a lie about money on a screen a bursar trusts.
-  stub.settlements = [{ ...payout('setl_pending', 10000), status: 'created' }];
-  stub.recon = [];
+  stub.transfers = [
+    transfer('order_unseen', { ...payout('setl_pending', 10000), status: 'created' }, 10000),
+  ];
 
   await post('settlements/import', 'bursar');
   const { rows } = await owner.query(
