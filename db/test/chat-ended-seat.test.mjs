@@ -455,12 +455,24 @@ test('a message received before the seat ended but held until after it is not re
 });
 
 test('a late sync from the ended seat still lands, and its author reads their own words', async () => {
-  // 0035's softening is about posting and is unchanged; reading your own
+  // Posting from an ended seat is 0058's (S3-API-24): a message written
+  // before the end still lands when it arrives within the grace window, so
+  // this one claims to have been written a second before it. Reading your own
   // message tells you nothing the room said.
   const ctx = await school();
   const { ch } = await step(ctx, () => KINDS.group(ctx));
   await step(ctx, () => end(ch, ctx.pupil));
-  const late = await step(ctx, () => send(ctx, ch, ctx.pupil, { body: 'queued on the bus' }));
+  const late = await step(ctx, () =>
+    app
+      .query(
+        `INSERT INTO chat_message
+           (tenant_id, channel_id, author_user_id, author_label, body, client_ts, idempotency_key)
+         VALUES ($1, $2, $3, 'Pupil', 'queued on the bus', now() - interval '1 second', $4)
+         RETURNING id`,
+        [ctx.tenant, ch, ctx.pupil, randomUUID()],
+      )
+      .then((r) => r.rows[0].id),
+  );
 
   assert.equal(await reads(ctx, ctx.pupil, late), true);
   assert.equal(await reads(ctx, ctx.pupil2, late), true);

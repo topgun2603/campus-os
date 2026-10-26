@@ -13,6 +13,7 @@ import type { Level } from '../authz/permission.service';
 import { rethrowChatError, SAFEGUARDING_REFUSALS } from './chat.constraints';
 import { holdExpression, quietHours } from './quiet-hours';
 import { recordDiscussionSeats } from './course-discussion';
+import { recordEndedSeatPost } from './ended-seat';
 import type {
   ChatChannelDetail,
   ChatChannelList,
@@ -64,6 +65,9 @@ import type {
  *   a seat that ended reads only what came before   chat_seat_reads(), which every read
  *   it ended, and a gap stays hidden after a        below filters through, and triggers
  *   seat is given back                              on reports, watermarks and replies (0056)
+ *   a seat that ended posts nothing written after   an AFTER INSERT trigger on the message,
+ *   it, and an offline send from before it only     judged by the server's receipt (0058)
+ *   within a short grace window
  *
  * This service attempts the write and translates the refusal
  * (`chat.constraints.ts`). That is a deliberate inversion of the usual shape -
@@ -1054,6 +1058,7 @@ export class ChatService {
         return { message: this.message(row, true), replayed: row.replayed, held };
       });
     } catch (error) {
+      await recordEndedSeatPost(this.db, channelId, error, body);
       rethrowChatError(error);
     }
   }

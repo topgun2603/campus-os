@@ -10,7 +10,7 @@ import type { HttpException } from '@nestjs/common';
  * Turning the database's refusals into answers a client can act on.
  *
  * This file is the whole of the chat module's position on where the rules live:
- * **the rules are in 0035, 0044, 0052 and 0056, and nothing here re-states
+ * **the rules are in 0035, 0044, 0052, 0056 and 0058, and nothing here re-states
  * them.** Every safeguarding invariant - no second child in a one-to-one
  * channel, no channel of children without an adult, no posting by an observer
  * or a stranger, no message in a channel nobody has accepted, no edit, no
@@ -130,6 +130,16 @@ const ANSWERS: Record<string, () => HttpException> = {
   chat_seat_watermark_was_read: () => new NotFoundException('No such message.'),
   chat_message_reply_was_readable: () =>
     new NotFoundException('No such message to reply to.'),
+  // 0058: a seat that has ended posts nothing written after the end, and a
+  // message written before it only within the grace window. 403, and final: a
+  // client holding this in its offline queue drops it rather than retrying,
+  // because no retry will ever land.
+  chat_message_seat_has_ended: () =>
+    new ForbiddenException(
+      'Your place in this conversation has ended, so you cannot post in it. A message ' +
+        'written before it ended is accepted only if it arrives within 15 minutes of the end. ' +
+        'Nothing was sent.',
+    ),
   chat_message_report_reason_present: () =>
     new BadRequestException('A report says what was wrong, in 500 characters or fewer.'),
 

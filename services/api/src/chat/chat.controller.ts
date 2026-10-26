@@ -349,7 +349,11 @@ export class ChatController {
   })
   @ApiOkResponse({ type: ChatSendResult })
   @ApiForbiddenResponse({
-    description: 'Not in this conversation, or an observer in it - a guardian reads, and does not post.',
+    description:
+      'Not in this conversation, an observer in it - a guardian reads, and does not post - or ' +
+      'a seat that has ended. An ended seat posts nothing written after the end, and a message ' +
+      'written before it only when it arrives within 15 minutes of the end, by the server’s ' +
+      'clock. Final: a client drops such a send from its queue rather than retrying it.',
   })
   @ApiConflictResponse({
     description:
