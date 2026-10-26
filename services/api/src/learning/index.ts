@@ -8,6 +8,7 @@ export { PurchasesService } from './purchases.service';
 export { StoreService } from './store.service';
 export { HomeworkService } from './homework.service';
 export { HomeworkFilesService } from './homework-files.service';
+export { PracticeService } from './practice.service';
 export {
   byteRange,
   playbackSecret,

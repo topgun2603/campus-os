@@ -28,13 +28,16 @@ KEY_SHAPE = r"^[A-Za-z0-9._:-]+$"
 
 
 class Kind(StrEnum):
-    """ai_proposal_kind_known. The handoff's five; a sixth is a migration."""
+    """ai_proposal_kind_known. The handoff's five, and the sixth 0074 added."""
 
     RISK = "risk"
     PAPER = "paper"
     OCR = "ocr"
     ROUTE = "route"
     NUDGE = "nudge"
+    #: A practice set suggested for one pupil, chosen from approved bank items
+    #: (S3-API-36). Payload: title, subjectId, topic?, reason, itemIds[].
+    PRACTICE = "practice"
 
 
 class Status(StrEnum):
