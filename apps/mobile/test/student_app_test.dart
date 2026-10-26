@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:ai_school_api/ai_school_api.dart';
+import 'package:ai_school_api/ai_school_api.dart' hide LearningStreak;
 import 'package:ai_school_mobile/src/auth/my_access.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
-import 'package:ai_school_mobile/src/home/home_parts.dart';
+import 'package:ai_school_mobile/src/learn/homework/student_homework_tab.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:ai_school_mobile/src/student/notices_screen.dart';
 import 'package:ai_school_mobile/src/student/results_screen.dart';
@@ -54,7 +54,7 @@ Future<ProviderContainer> openStudent(
   Flavor.student,
   store: store ?? signedIn(),
   student: student,
-  homework: homework,
+  studentHomework: homework,
   access: access,
   learn: learn,
   locale: locale,
@@ -221,17 +221,19 @@ void main() {
       tester,
     ) async {
       tall(tester);
-      final student = FakeStudentGateway()
-        ..failures['me'] = const StudentFailure(StudentFailureKind.offline);
-      await openStudent(tester, student: student);
-      expect(find.byKey(const Key('state-offline')), findsOneWidget);
-      expect(find.text('You are offline'), findsOneWidget);
+      await at(thursdayMorning, () async {
+        final student = FakeStudentGateway()
+          ..failures['me'] = const StudentFailure(StudentFailureKind.offline);
+        await openStudent(tester, student: student);
+        expect(find.byKey(const Key('state-offline')), findsOneWidget);
+        expect(find.text('You are offline'), findsOneWidget);
 
-      student.failures.clear();
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(student.calls['me'], 2);
-      expect(find.text('Good morning, Aarav'), findsOneWidget);
+        student.failures.clear();
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(student.calls['me'], 2);
+        expect(find.text('Good morning, Aarav'), findsOneWidget);
+      });
     });
 
     testWidgets('an error shows the reference the office can quote', (
@@ -424,8 +426,7 @@ void main() {
         await openStudent(tester);
         await tester.tap(find.text('2 pieces of homework to hand in'));
         await tester.pumpAndSettle();
-        expect(find.byType(ComingTab), findsOneWidget);
-        expect(find.text('Homework is on its way'), findsOneWidget);
+        expect(find.byType(StudentHomeworkTab), findsOneWidget);
       });
     });
 

@@ -125,7 +125,14 @@ class AisChoiceChip extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(end: 6),
                       child: Icon(icon, size: 16, color: fg),
                     ),
-                  Text(label, style: AisMobileType.label.copyWith(color: fg)),
+                  // Flexible, so a label longer than the line wraps inside
+                  // the chip at 200% text instead of overflowing it.
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: AisMobileType.label.copyWith(color: fg),
+                    ),
+                  ),
                 ],
               ),
             ),

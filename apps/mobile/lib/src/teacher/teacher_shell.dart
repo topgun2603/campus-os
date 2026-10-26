@@ -5,14 +5,15 @@ import '../flavor.dart';
 import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/kit.dart';
+import '../learn/learn_tabs.dart';
 import 'attendance_tab.dart';
 import 'class_tab.dart';
 import 'teacher_data.dart';
 import 'today_tab.dart';
 
 /// The teacher app: Today, Attendance and Class are this item's (S3-MOB-08);
-/// Homework and Library are the learning screens' (S3-MOB-17), and stay the
-/// kit's "coming" state until they land.
+/// Homework and Library are the learning screens' (S3-MOB-17), drawn by
+/// learnTabFor.
 ///
 /// The Attendance tab carries a badge while a mark needs the teacher - not
 /// sent, or kept differently by the school - so it is not missed.
@@ -42,7 +43,9 @@ class TeacherShell extends ConsumerWidget {
         'home' => const TodayTab(),
         'attendance' => const AttendanceTab(),
         'class' => const ClassTab(),
-        _ => ComingTab(flavor: Flavor.teacher, destination: d),
+        _ =>
+          learnTabFor(Flavor.teacher, d.id) ??
+              ComingTab(flavor: Flavor.teacher, destination: d),
       },
     );
   }

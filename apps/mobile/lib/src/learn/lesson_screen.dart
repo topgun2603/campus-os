@@ -14,6 +14,7 @@ import 'learn_gateway.dart';
 import 'learn_models.dart';
 import 'learn_providers.dart';
 import 'learn_widgets.dart';
+import 'learner.dart';
 import 'lesson_video.dart';
 import 'progress_queue.dart';
 
@@ -61,11 +62,18 @@ class LessonScreen extends ConsumerStatefulWidget {
     required this.flavor,
     required this.courseId,
     required this.contentItemId,
+    this.title,
   });
 
   final Flavor flavor;
-  final String courseId;
+
+  /// The course it is played in, or null for an item opened from the class
+  /// library (S3-MOB-17), which has no playlist around it.
+  final String? courseId;
   final String contentItemId;
+
+  /// The item's title, when there is no course to read it from.
+  final String? title;
 
   @override
   ConsumerState<LessonScreen> createState() => _LessonScreenState();
@@ -211,8 +219,15 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final learner = watchLearner(ref, widget.flavor).value;
-    _studentId = learner?.studentId;
-    final course = ref.watch(courseProvider(widget.courseId)).value;
+    // A pupil's own record now comes from /v1/me/student (S3-MOB-17), so
+    // the student app records progress too.
+    _studentId =
+        learner?.studentId ??
+        ref.watch(learnerProvider(widget.flavor)).value?.studentId;
+    final courseId = widget.courseId;
+    final course = courseId == null
+        ? null
+        : ref.watch(courseProvider(courseId)).value;
     final lessons = course?.lessons ?? const <Lesson>[];
     final index = lessons.indexWhere(
       (x) => x.contentItemId == widget.contentItemId,
@@ -225,7 +240,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
 
     return Scaffold(
       appBar: AisAppBar(
-        title: lesson?.title ?? l.lessonTitle,
+        title: lesson?.title ?? widget.title ?? l.lessonTitle,
         subtitle: course?.course.title,
       ),
       body: SafeArea(

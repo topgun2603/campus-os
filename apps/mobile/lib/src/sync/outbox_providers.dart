@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
 import '../learn/learn_gateway.dart';
+import '../learn/learn_outbox.dart';
 import 'local_database.dart';
 import 'outbox.dart';
 import 'outbox_handlers.dart';
@@ -15,6 +16,7 @@ final outboxHandlersProvider = Provider<List<OutboxHandler>>(
     AttendanceMarkHandler(() => ref.read(apiProvider)),
     ChatSendHandler(() => ref.read(apiProvider)),
     LearnProgressHandler(() => ref.read(learnGatewayProvider)),
+    ...learnOutboxHandlers(ref),
   ],
 );
 

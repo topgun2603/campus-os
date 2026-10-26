@@ -31,14 +31,9 @@ class MyCoursesCard extends ConsumerWidget {
         ? l.myCoursesTitle
         : l.childCoursesTitle(learner.name!);
 
-    void browse() {
-      final shell = AisShellScope.maybeOf(context);
-      if (shell != null) {
-        shell.select('learn');
-      } else {
-        context.push('/learn');
-      }
-    }
+    // The store itself: the Learn tab is the whole of learning now (S3-MOB-17),
+    // and the store is one screen of it.
+    void browse() => context.push('/learn');
 
     return AisStack(
       key: const Key('my-courses'),

@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../theme/ais_tokens.dart';
+import '../../ui/kit.dart';
+import '../learn_parts.dart';
+import 'homework_models.dart';
+
+/// One piece of homework in a list: the subject's mark, what it is, when it
+/// is due, and where the pupil is with it - with the score and a bar once
+/// it is marked.
+class HomeworkCard extends StatelessWidget {
+  const HomeworkCard({
+    super.key,
+    required this.homework,
+    this.queued = false,
+    this.onTap,
+  });
+
+  final StudentHomework homework;
+
+  /// Handed in on this phone and not yet sent.
+  final bool queued;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final h = homework.homework;
+    final score = homework.score;
+    final late = homework.due() == Due.overdue && !queued;
+    return AisCard(
+      key: Key('homework-${h.id}'),
+      onTap: onTap,
+      semanticLabel:
+          '${h.subjectName}. ${h.title}. ${dueLine(context, homework)}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SubjectMark(subject: h.subjectName),
+              const SizedBox(width: AisSpace.base),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AisOverline(
+                      h.kind == HomeworkKind.assignment
+                          ? l.learnHwAssignmentOf(h.subjectName)
+                          : h.subjectName,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(h.title, style: context.style(AisMobileType.subtitle)),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          late
+                              ? Icons.error_outline_rounded
+                              : Icons.schedule_rounded,
+                          size: 15,
+                          color: late ? AisTone.alert.ink(t) : t.colorTextMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            dueLine(context, homework),
+                            style: context
+                                .style(
+                                  AisMobileType.caption,
+                                  late
+                                      ? AisTone.alert.ink(t)
+                                      : t.colorTextMuted,
+                                )
+                                .copyWith(
+                                  fontWeight: late ? AisWeight.semibold : null,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AisSpace.base),
+          Wrap(
+            spacing: AisSpace.tight,
+            runSpacing: AisSpace.tight,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              HomeworkStatePill(homework: homework, queued: queued),
+              if (h.setByName != null)
+                Text(
+                  l.learnHwSetBy(h.setByName!),
+                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                ),
+            ],
+          ),
+          if (score != null) ...[
+            const SizedBox(height: AisSpace.base),
+            ProgressBar(
+              value: score,
+              tone: score >= 0.5 ? AisTone.positive : AisTone.attention,
+              semanticLabel: l.percentValue((score * 100).round()),
+            ),
+          ],
+          if (queued) ...[
+            const SizedBox(height: AisSpace.tight),
+            const QueuedMarker(),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A list's skeleton: three cards' frames.
+class HomeworkListSkeleton extends StatelessWidget {
+  const HomeworkListSkeleton({super.key, this.cards = 3});
+
+  final int cards;
+
+  @override
+  Widget build(BuildContext context) => AisStack(
+    children: [
+      for (var i = 0; i < cards; i++)
+        const AisCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonBox(width: 44, height: 44, radius: AisRadius.inner),
+              SizedBox(width: AisSpace.base),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonText(
+                      style: AisMobileType.overline,
+                      widthFactor: 0.3,
+                    ),
+                    SizedBox(height: 6),
+                    SkeletonText(style: AisMobileType.subtitle, strong: true),
+                    SizedBox(height: 6),
+                    SkeletonText(
+                      style: AisMobileType.caption,
+                      widthFactor: 0.5,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}

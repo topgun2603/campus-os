@@ -50,6 +50,13 @@ dependencies:
   # store link its update screen opens.
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
+  # A homework submission's attachments (S3-MOB-17): a photo of written work
+  # from the camera or the gallery, or a document. Both hand the app a copy
+  # of what the person picked and nothing else - no storage permission, no
+  # browsing. Behind lib/src/learn/homework/attachment_picker.dart, so a test
+  # never touches a platform channel.
+  image_picker: ^1.2.4
+  file_picker: ^13.1.0
 
 dev_dependencies:
   flutter_test:
