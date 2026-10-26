@@ -389,6 +389,32 @@ test('every admissions route keyed by an id declares it as an application', () =
   );
 });
 
+test('every change-feed route reads under the module its console screen does', () => {
+  /*
+   * S3-MOB-03. A phone may hold what the console would show the same person,
+   * so each feed declares the module its console list reads under - and no
+   * `row:`, because no feed names a row: every page is narrowed by the
+   * caller's reach inside the query, with the console's own studentFilter.
+   * Listed by name, so a new feed has to be added here on purpose.
+   */
+  const feeds = routes
+    .filter((r) => r.segments[1] === 'sync')
+    .map((r) => `${r.key} ${r.requirement?.module}:${r.requirement?.level}`)
+    .sort();
+  assert.deepEqual(feeds, [
+    'GET /v1/sync/attendance-marks attendance:R',
+    'GET /v1/sync/classes student_records:R',
+    'GET /v1/sync/sections student_records:R',
+    'GET /v1/sync/students student_records:R',
+  ]);
+
+  const unexpected = routes
+    .filter((r) => r.segments[1] === 'sync')
+    .filter((r) => r.requirement?.row || r.requirement?.placement || r.pathParams.length)
+    .map((r) => r.key);
+  assert.deepEqual(unexpected, [], 'a feed names no row and places nobody');
+});
+
 test('a write that places a student in a section declares where', () => {
   /*
    * The other half of reach: not whose record this is, but where a record is

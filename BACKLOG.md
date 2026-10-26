@@ -206,7 +206,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 75 items, 208 engineer-days
+Weeks 9-15 - 76 items, 213 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -224,6 +224,7 @@ Weeks 9-15 - 75 items, 208 engineer-days
 | `S3-MOB-10` | MOB | 4 | Push notifications and WhatsApp Business templates | S3-MOB-06, S2-OPS-03 |
 | `S3-MOB-11` | MOB | 1 | iOS flavors: an Xcode scheme, bundle id and display name per app | S3-MOB-01 |
 | `S3-MOB-12` | MOB | 4 | The course store in the student and parent apps: browse, buy, learn | S3-API-11, S3-MOB-05 |
+| `S3-MOB-13` | MOB | 5 | The change feed for timetable, results, chat and LMS, and tombstone pruning | S3-MOB-03 |
 | `S3-MOB-14` | MOB | 3 | The course store, the rest: open learners, pupils, the course discussion, and lessons that are not video | S3-MOB-12, S3-API-18, S3-API-15, S3-API-16, S3-API-17 |
 | `S3-DAT-01` | DAT | 3 | Timetable, period and substitution schema | S1-DAT-02 |
 | `S3-DAT-02` | DAT | 4 | Exam, paper and question_bank schema with pgvector embeddings | S1-DAT-02 |

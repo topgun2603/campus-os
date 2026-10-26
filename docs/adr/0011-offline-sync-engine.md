@@ -66,3 +66,22 @@ The registry's estimates for S3-MOB-02, S3-MOB-03 and S3-MOB-04 change to match.
 model outside Postgres and a second stateful service holding children's data.
 Recorded here so it is not re-argued; reopen only if the change feed proves
 unworkable at real load (S3-OPS-02 measures it).
+
+## As built (S3-MOB-03)
+
+- **The cursor is not `updated_at` plus id.** `now()` is a transaction's start
+  time, so a slow transaction commits rows behind a cursor a faster one has
+  already moved past. Rows carry `sync_xid` (the writing transaction) and
+  `sync_seq` (one sequence), and the feed holds back anything at or past the
+  snapshot's xmin. The argument is in migration 0041. The cost: a long-running
+  transaction delays the feed until it ends. It never loses rows.
+- **Leaving reach is handled in three ways.** A deleted row leaves a tombstone.
+  A child who moves section leaves a `moved` tombstone: the old teacher gets a
+  removal, and an `evict` for the child's attendance; the new teacher gets the
+  child's marks. A change of reach with no row changing (a grant, a class
+  teacher, a guardianship, a field mask) changes the caller's **reach
+  fingerprint**, and the table starts over with `reset: true`. The client
+  marks what it holds as stale and deletes whatever is not sent again.
+- One route per table under `/v1/sync`, so each declares its module where the
+  guard and the route-table test can read it. Students, sections, classes and
+  attendance marks ship first. The rest is S3-MOB-13.

@@ -799,6 +799,121 @@
         ],
         "type": "object"
       },
+      "AttendanceMarkSyncChange": {
+        "properties": {
+          "id": {
+            "description": "Absent on `evict`.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "op": {
+            "description": "`upsert`: store `row` under `id`, replacing what is there. `delete`: remove the row with `id` - it was deleted, or is no longer this person’s to hold. `evict`: remove every mark held for `studentId` - the child has left this person’s reach, and their marks with them.",
+            "enum": [
+              "upsert",
+              "delete",
+              "evict"
+            ],
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/AttendanceMarkSyncRow"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "studentId"
+        ],
+        "type": "object"
+      },
+      "AttendanceMarkSyncPage": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceMarkSyncChange"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "description": "More changes are ready now. Ask again straight away; when false, the client is current and should wait before asking again.",
+            "type": "boolean"
+          },
+          "next": {
+            "description": "The cursor to send as `since` next time, whatever this page held.",
+            "type": "string"
+          },
+          "reset": {
+            "description": "Start this table over. Set when there was no cursor, or when what this person may see has changed since the cursor was issued - a grant narrowed, a section reassigned, a child unlinked, a field mask tightened. The client marks every row it holds for the table as stale, applies this page and the ones after it, and when a page arrives with `hasMore: false` deletes every row still stale. That is how a row that left this person’s reach without changing is evicted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reset",
+          "next",
+          "hasMore",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "AttendanceMarkSyncRow": {
+        "properties": {
+          "attendanceDate": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "periodId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "teacher",
+              "rfid",
+              "bus"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "attendanceDate",
+          "periodId",
+          "state",
+          "source",
+          "note",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "AttendancePoint": {
         "properties": {
           "date": {
@@ -2069,6 +2184,100 @@
           "ordinal",
           "branchId",
           "sections"
+        ],
+        "type": "object"
+      },
+      "ClassSyncChange": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "op": {
+            "description": "`upsert`: store `row` under `id`, replacing what is there. `delete`: remove the row with `id` - it was deleted, or is no longer this person’s to hold.",
+            "enum": [
+              "upsert"
+            ],
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/ClassSyncRow"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "row"
+        ],
+        "type": "object"
+      },
+      "ClassSyncPage": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassSyncChange"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "description": "More changes are ready now. Ask again straight away; when false, the client is current and should wait before asking again.",
+            "type": "boolean"
+          },
+          "next": {
+            "description": "The cursor to send as `since` next time, whatever this page held.",
+            "type": "string"
+          },
+          "reset": {
+            "description": "Start this table over. Set when there was no cursor, or when what this person may see has changed since the cursor was issued - a grant narrowed, a section reassigned, a child unlinked, a field mask tightened. The client marks every row it holds for the table as stale, applies this page and the ones after it, and when a page arrives with `hasMore: false` deletes every row still stale. That is how a row that left this person’s reach without changing is evicted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reset",
+          "next",
+          "hasMore",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "ClassSyncRow": {
+        "properties": {
+          "academicYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Grade 8",
+            "type": "string"
+          },
+          "ordinal": {
+            "example": 8,
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "academicYear",
+          "name",
+          "ordinal",
+          "active",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -8855,6 +9064,106 @@
         ],
         "type": "object"
       },
+      "SectionSyncChange": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "op": {
+            "description": "`upsert`: store `row` under `id`, replacing what is there. `delete`: remove the row with `id` - it was deleted, or is no longer this person’s to hold.",
+            "enum": [
+              "upsert"
+            ],
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/SectionSyncRow"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "row"
+        ],
+        "type": "object"
+      },
+      "SectionSyncPage": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SectionSyncChange"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "description": "More changes are ready now. Ask again straight away; when false, the client is current and should wait before asking again.",
+            "type": "boolean"
+          },
+          "next": {
+            "description": "The cursor to send as `since` next time, whatever this page held.",
+            "type": "string"
+          },
+          "reset": {
+            "description": "Start this table over. Set when there was no cursor, or when what this person may see has changed since the cursor was issued - a grant narrowed, a section reassigned, a child unlinked, a field mask tightened. The client marks every row it holds for the table as stale, applies this page and the ones after it, and when a page arrives with `hasMore: false` deletes every row still stale. That is how a row that left this person’s reach without changing is evicted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reset",
+          "next",
+          "hasMore",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "SectionSyncRow": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "nullable": true,
+            "type": "number"
+          },
+          "classId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "classTeacherId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "A",
+            "type": "string"
+          },
+          "room": {
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "name",
+          "room",
+          "capacity",
+          "classTeacherId",
+          "active",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "SendMessage": {
         "properties": {
           "aboutId": {
@@ -9936,6 +10245,134 @@
           "admissionNo",
           "fullName",
           "status"
+        ],
+        "type": "object"
+      },
+      "StudentSyncChange": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "op": {
+            "description": "`upsert`: store `row` under `id`, replacing what is there. `delete`: remove the row with `id` - it was deleted, or is no longer this person’s to hold.",
+            "enum": [
+              "upsert",
+              "delete"
+            ],
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/StudentSyncRow"
+          }
+        },
+        "required": [
+          "op",
+          "id"
+        ],
+        "type": "object"
+      },
+      "StudentSyncPage": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/StudentSyncChange"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "description": "More changes are ready now. Ask again straight away; when false, the client is current and should wait before asking again.",
+            "type": "boolean"
+          },
+          "next": {
+            "description": "The cursor to send as `since` next time, whatever this page held.",
+            "type": "string"
+          },
+          "reset": {
+            "description": "Start this table over. Set when there was no cursor, or when what this person may see has changed since the cursor was issued - a grant narrowed, a section reassigned, a child unlinked, a field mask tightened. The client marks every row it holds for the table as stale, applies this page and the ones after it, and when a page arrives with `hasMore: false` deletes every row still stale. That is how a row that left this person’s reach without changing is evicted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reset",
+          "next",
+          "hasMore",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "StudentSyncRow": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-2026-0142",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "counsellorNotes": {
+            "description": "Absent when withheld.",
+            "nullable": true,
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Asha Menon",
+            "type": "string"
+          },
+          "gender": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "medicalNotes": {
+            "description": "Absent, not null, when this person’s role may not read it - as on the roster.",
+            "nullable": true,
+            "type": "string"
+          },
+          "photoUpdatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "enrolled",
+              "suspended",
+              "withdrawn",
+              "alumni"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "sectionId",
+          "admissionNo",
+          "fullName",
+          "dateOfBirth",
+          "gender",
+          "status",
+          "photoUpdatedAt",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -20316,6 +20753,234 @@
         "summary": "Every time the platform has been in this school’s data",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/v1/sync/attendance-marks": {
+      "get": {
+        "description": "One page of the change feed the mobile apps sync through (ADR 0011). Changes since `since`, oldest first, at most `limit` of them; `next` is where the following page starts. Narrowed exactly as the console is - to this school by row level security, to what this person reaches by their grants and guardianships - and a row that leaves their reach is sent as a removal rather than going quiet. A change committed by a transaction still running elsewhere waits for it, so a cursor never passes a row that has yet to commit. A child who moves out of reach is sent as one `evict` for all their marks; one who moves in brings theirs.",
+        "operationId": "syncAttendanceMarks",
+        "parameters": [
+          {
+            "description": "The `next` of the previous page, exactly as it was returned. Omitted on a first sync. Opaque: its contents are not a contract, and a cursor from one table is not one for another.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "example": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMarkSyncPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`since` is not a cursor this feed issued."
+          },
+          "403": {
+            "description": "No read access to attendance. Drop the table."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Attendance marks changed since a cursor",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/classes": {
+      "get": {
+        "description": "One page of the change feed the mobile apps sync through (ADR 0011). Changes since `since`, oldest first, at most `limit` of them; `next` is where the following page starts. Narrowed exactly as the console is - to this school by row level security, to what this person reaches by their grants and guardianships - and a row that leaves their reach is sent as a removal rather than going quiet. A change committed by a transaction still running elsewhere waits for it, so a cursor never passes a row that has yet to commit. A class is held when one of its sections is.",
+        "operationId": "syncClasses",
+        "parameters": [
+          {
+            "description": "The `next` of the previous page, exactly as it was returned. Omitted on a first sync. Opaque: its contents are not a contract, and a cursor from one table is not one for another.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "example": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSyncPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`since` is not a cursor this feed issued."
+          },
+          "403": {
+            "description": "No read access to student records. Drop the table."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Classes changed since a cursor",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/sections": {
+      "get": {
+        "description": "One page of the change feed the mobile apps sync through (ADR 0011). Changes since `since`, oldest first, at most `limit` of them; `next` is where the following page starts. Narrowed exactly as the console is - to this school by row level security, to what this person reaches by their grants and guardianships - and a row that leaves their reach is sent as a removal rather than going quiet. A change committed by a transaction still running elsewhere waits for it, so a cursor never passes a row that has yet to commit. A section is held when an enrolled child this person reaches sits in it.",
+        "operationId": "syncSections",
+        "parameters": [
+          {
+            "description": "The `next` of the previous page, exactly as it was returned. Omitted on a first sync. Opaque: its contents are not a contract, and a cursor from one table is not one for another.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "example": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionSyncPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`since` is not a cursor this feed issued."
+          },
+          "403": {
+            "description": "No read access to student records. Drop the table."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Sections changed since a cursor",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/v1/sync/students": {
+      "get": {
+        "description": "One page of the change feed the mobile apps sync through (ADR 0011). Changes since `since`, oldest first, at most `limit` of them; `next` is where the following page starts. Narrowed exactly as the console is - to this school by row level security, to what this person reaches by their grants and guardianships - and a row that leaves their reach is sent as a removal rather than going quiet. A change committed by a transaction still running elsewhere waits for it, so a cursor never passes a row that has yet to commit. Field masks apply as on the roster: a withheld note is absent.",
+        "operationId": "syncStudents",
+        "parameters": [
+          {
+            "description": "The `next` of the previous page, exactly as it was returned. Omitted on a first sync. Opaque: its contents are not a contract, and a cursor from one table is not one for another.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "example": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentSyncPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`since` is not a cursor this feed issued."
+          },
+          "403": {
+            "description": "No read access to student records. Drop the table."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Students changed since a cursor",
+        "tags": [
+          "sync"
         ]
       }
     },

@@ -27,6 +27,7 @@ import { SmsModule } from './sms/sms.module';
 import { StaffModule } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
 import { StudentsModule } from './students/students.module';
+import { SyncModule } from './sync/sync.module';
 import { TaxModule } from './tax/tax.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
@@ -73,6 +74,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     StaffModule,
     StorageModule,
     StudentsModule,
+    SyncModule,
     TaxModule,
     WorkflowsModule,
   ],

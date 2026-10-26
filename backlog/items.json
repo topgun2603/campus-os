@@ -1876,6 +1876,17 @@
       "notes": "The owner’s LMS vision (2026-10-19): a Udemy-style course library for school students, WhatsApp-style moderated chat, usable inside the ERP or sold as its own Android app; a parent whose child’s school also uses the ERP links the two and sees the child’s activity and performance. Browse and search courses by class and subject, buy (UPI through the aggregator), and learn: the lesson player, progress, and the course’s moderated discussion. Works for an open learner and for a linked school child alike; a linked parent sees the child’s course progress beside school data."
     },
     {
+      "id": "S3-MOB-13",
+      "slice": 3,
+      "area": "MOB",
+      "days": 5,
+      "title": "The change feed for timetable, results, chat and LMS, and tombstone pruning",
+      "deps": [
+        "S3-MOB-03"
+      ],
+      "notes": "Split from S3-MOB-03, which shipped the engine (migration 0041: sync_xid/sync_seq stamps held back at the snapshot xmin, sync_tombstone, reach fingerprints) and four feeds: students, sections, classes, attendance marks. The rest of what the apps show each has a console reach rule of its own that the feed must reuse rather than re-derive: timetable_entry (no console read exists yet - lands with S3-API-01), published exam results (ExamReach, sheet published state), chat_channel and chat_message (channel membership, withdrawn messages), content_item and content_progress (library and course reach). Each adds the stamp trigger in its own migration, a tombstone or fingerprint for the ways its rows leave reach, a route under /v1/sync with its module, and a row on the route-table test. Also: prune sync_tombstone past a retention horizon, and make a cursor older than the horizon reset rather than miss deletes."
+      },
+      {
       "id": "S3-MOB-14",
       "slice": 3,
       "area": "MOB",
