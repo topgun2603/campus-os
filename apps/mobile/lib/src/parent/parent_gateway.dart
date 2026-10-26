@@ -1,0 +1,255 @@
+import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../api.dart';
+import '../learn/learn_models.dart' show Checkout;
+import 'parent_failure.dart';
+import 'parent_models.dart';
+
+/// The API calls behind the parent's own screens (S3-MOB-06), behind an
+/// interface a test can fake. Every method throws [ParentFailure] and
+/// nothing else.
+///
+/// Attendance is not here: it is read from the phone's mirror, which the
+/// change feed fills (S3-MOB-02/03), so it works with no signal at all.
+abstract interface class ParentGateway {
+  /// What each of the family's children owes, and the year's billed and
+  /// collected across them.
+  Future<FeesOverview> fees();
+
+  /// One child's invoices, newest due first.
+  ///
+  /// The API has no route a parent can list invoices through yet, so the
+  /// API's implementation throws [ParentFailureKind.unavailable].
+  Future<List<Invoice>> invoices(String studentId);
+
+  /// One child's payments, newest first. As for [invoices]: no route yet.
+  Future<List<Receipt>> receipts(String studentId);
+
+  /// Opens a payment against [invoiceId] at the aggregator. The amount is
+  /// what the server says is owed; the phone never names one.
+  ///
+  /// Today a parent gets [ParentFailureKind.forbidden]: the endpoint needs
+  /// invoicing_payments W and the parent preset holds R.
+  Future<Checkout> startPayment(String invoiceId);
+
+  /// What the server knows about a payment. Only the aggregator's signed
+  /// webhook moves it to succeeded; the checkout sheet's word is a hint.
+  Future<PaymentStatus> paymentStatus(String paymentId);
+
+  /// One child's published results, every exam.
+  Future<List<SubjectResult>> results(String studentId);
+
+  /// The school's announcements this parent is seated in.
+  Future<NoticeBoard> notices();
+
+  /// Unread messages across every conversation this parent is seated in.
+  Future<int> unreadMessages();
+}
+
+class ApiParentGateway implements ParentGateway {
+  ApiParentGateway(this.client);
+
+  final api.AiSchoolApi client;
+
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object catch (error) {
+      throw ParentFailure.of(error);
+    }
+  }
+
+  static T _body<T>(T? data) =>
+      data ?? (throw const ParentFailure(ParentFailureKind.server));
+
+  static Amount _amount(api.Money m) => Amount(m.paise.toInt(), m.display);
+
+  @override
+  Future<FeesOverview> fees() => _guard(() async {
+    final finance = client.getFinanceApi();
+    // A family is a handful of children; one page of a hundred is all of
+    // them, and the totals describe the whole result regardless.
+    // Both at once; Future.wait so a failure of one does not leave the
+    // other's error unhandled.
+    final both = await Future.wait<Object?>([
+      finance.getOutstanding(pageSize: 100).then((r) => r.data),
+      finance.getCollectionSummary().then((r) => r.data),
+    ]);
+    final page = _body(both[0] as api.OutstandingPage?);
+    final summary = _body(both[1] as api.CollectionSummary?);
+    return FeesOverview(
+      dues: [
+        for (final r in page.items)
+          ChildDues(
+            studentId: r.studentId,
+            studentName: r.studentName,
+            className: r.className,
+            outstanding: _amount(r.outstanding),
+            overdueDays: r.overdueDays.toInt(),
+            invoices: r.invoices.toInt(),
+          ),
+      ],
+      billed: _amount(summary.billed),
+      collected: _amount(summary.collected),
+      outstanding: _amount(summary.outstanding),
+      collectedPercent: summary.collectedPercent.toDouble(),
+      invoiceCount: summary.invoices.toInt(),
+      academicYear: summary.academicYear,
+    );
+  });
+
+  @override
+  Future<List<Invoice>> invoices(String studentId) async =>
+      throw const ParentFailure(ParentFailureKind.unavailable);
+
+  @override
+  Future<List<Receipt>> receipts(String studentId) async =>
+      throw const ParentFailure(ParentFailureKind.unavailable);
+
+  @override
+  Future<Checkout> startPayment(String invoiceId) => _guard(() async {
+    final order = _body(
+      (await client.getPaymentsApi().startPayment(
+        startPayment: api.StartPayment((b) => b..invoiceId = invoiceId),
+      )).data,
+    );
+    return Checkout(
+      purchaseId: order.paymentId,
+      orderId: order.orderId,
+      keyId: order.keyId,
+      amountPaise: order.amountPaise.toInt(),
+      currency: order.currency,
+    );
+  });
+
+  @override
+  Future<PaymentStatus> paymentStatus(String paymentId) => _guard(() async {
+    final record = _body(
+      (await client.getPaymentsApi().getPayment(id: paymentId)).data,
+    );
+    return switch (record.status.name) {
+      'succeeded' => PaymentStatus.succeeded,
+      'failed' => PaymentStatus.failed,
+      'refunded' => PaymentStatus.refunded,
+      _ => PaymentStatus.pending,
+    };
+  });
+
+  @override
+  Future<List<SubjectResult>> results(String studentId) => _guard(() async {
+    final rows = _body(
+      (await client.getExamsApi().listExamResults(studentId: studentId)).data,
+    );
+    return [
+      for (final r in rows)
+        SubjectResult(
+          examId: r.examId,
+          examName: r.examName,
+          academicYear: r.academicYear,
+          subjectId: r.subjectId,
+          subjectName: r.subjectName,
+          marks: r.marks,
+          totalMarks: r.totalMarks,
+          percentage: r.percentage?.toDouble(),
+          grade: r.grade,
+          gradeRemark: r.gradeRemark,
+          gradeNote: r.gradeNote,
+          passed: r.passed,
+          absent: r.absent,
+          remark: r.remark,
+          publishedAt: DateTime.parse(r.publishedAt).toLocal(),
+          signedOffBy: r.signedOffBy,
+          scaleName: r.gradingScale?.name,
+        ),
+    ];
+  });
+
+  /// The channel list, read as JSON rather than through the generated
+  /// models: those throw on an enum value they do not know, and the day the
+  /// server adds a kind of channel every phone on this build would lose its
+  /// notices and its unread count. The fields read here are checked against
+  /// contracts/openapi.json by test/parent/parent_contract_test.dart.
+  Future<List<Map<String, Object?>>> _channels() async {
+    final response = await client.dio.get<Object?>('/v1/chat/channels');
+    final body = response.data;
+    if (body is! Map || body['items'] is! List) {
+      throw const ParentFailure(ParentFailureKind.server);
+    }
+    return [
+      for (final c in body['items'] as List)
+        if (c is Map) c.cast<String, Object?>(),
+    ];
+  }
+
+  @override
+  Future<int> unreadMessages() => _guard(() async {
+    final channels = await _channels();
+    return channels.fold<int>(
+      0,
+      (sum, c) => sum + ((c['unreadCount'] as num?)?.toInt() ?? 0),
+    );
+  });
+
+  /// How many announcement channels, and how far back in each, the board
+  /// reads. A parent of three at one campus sits in four or five.
+  static const _maxChannels = 8;
+  static const _perChannel = 20;
+
+  @override
+  Future<NoticeBoard> notices() => _guard(() async {
+    final channels =
+        [
+          for (final c in await _channels())
+            if (c['kind'] == 'announcement' &&
+                c['status'] != 'pending_moderator')
+              c,
+        ]..sort(
+          (a, b) => '${b['lastMessageAt']}'.compareTo('${a['lastMessageAt']}'),
+        );
+    final shown = channels.take(_maxChannels).toList();
+    final feeds = await Future.wait([
+      for (final c in shown)
+        client.dio.get<Object?>(
+          '/v1/chat/channels/${c['id']}/messages',
+          queryParameters: {'limit': _perChannel},
+        ),
+    ]);
+    final notices = <Notice>[];
+    for (var i = 0; i < shown.length; i++) {
+      final body = feeds[i].data;
+      if (body is! Map || body['messages'] is! List) continue;
+      for (final m in body['messages'] as List) {
+        if (m is! Map) continue;
+        // A message held for quiet hours is not delivered yet; only its
+        // author and the channel's moderators see it.
+        if (m['held'] == true) continue;
+        final at = DateTime.tryParse('${m['receivedAt']}');
+        if (at == null || m['id'] is! String) continue;
+        notices.add(
+          Notice(
+            id: m['id'] as String,
+            channelId: '${shown[i]['id']}',
+            channelName: '${shown[i]['name']}',
+            author: '${m['authorLabel'] ?? ''}',
+            at: at.toLocal(),
+            body: m['body'] as String?,
+            withdrawn: m['withdrawn'] == true,
+          ),
+        );
+      }
+    }
+    notices.sort((a, b) => b.at.compareTo(a.at));
+    return NoticeBoard(
+      notices: notices,
+      unread: shown.fold<int>(
+        0,
+        (sum, c) => sum + ((c['unreadCount'] as num?)?.toInt() ?? 0),
+      ),
+    );
+  });
+}
+
+final parentGatewayProvider = Provider<ParentGateway>(
+  (ref) => ApiParentGateway(ref.watch(apiProvider)),
+);

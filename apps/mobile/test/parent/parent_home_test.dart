@@ -1,0 +1,363 @@
+import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile/src/learn/checkout.dart';
+import 'package:ai_school_mobile/src/parent/homework_due.dart';
+import 'package:ai_school_mobile/src/parent/parent_models.dart';
+import 'package:ai_school_mobile/src/parent/parent_failure.dart';
+import 'package:ai_school_mobile/src/parent/parent_providers.dart';
+import 'package:ai_school_mobile/src/store.dart';
+import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../learn_fakes.dart';
+import '../parent_fakes.dart';
+import '../support.dart';
+
+/// The parent's home (S3-MOB-06): four answers about the selected child -
+/// attendance, fees, results, messages - in every state each can be in.
+void main() {
+  MemoryKeyValueStore signedIn() =>
+      MemoryKeyValueStore({StoreKeys.session: storedSession()});
+
+  /// Thursday 22 October 2026, nine in the morning.
+  final thursday = DateTime(2026, 10, 22, 9);
+
+  Future<ProviderContainer> home(
+    WidgetTester tester, {
+    FakeParentGateway? parent,
+    FakeCheckoutLauncher? checkout,
+    FeedCondition feed = const FeedCondition(current: true),
+    bool register = true,
+  }) async {
+    phoneSized(tester);
+    return pumpApp(
+      tester,
+      Flavor.parent,
+      store: signedIn(),
+      family: FakeFamilyGateway([kavya, arjun]),
+      parent: parent ?? fullParent(),
+      checkout: checkout,
+      attendance: register ? kavyaRegister() : null,
+      feed: feed,
+    );
+  }
+
+  /// Brings [finder] on screen and taps it: a phone shows two cards at a
+  /// time, and a tap off screen lands on whatever is there instead.
+  Future<void> tapOn(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    await tester.dragUntilVisible(
+      finder,
+      find.byKey(const Key('parent-home')),
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the four answers about the selected child, in words', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(thursday), () async {
+      await home(tester);
+      expect(find.text('Kavya was at school every day this week'), findsOne);
+      expect(
+        find.text('4 of 4 days at school · 93% this month (last month 91%)'),
+        findsOne,
+      );
+      expect(find.text('₹4,200 to pay for Kavya'), findsOne);
+      await scrollTo(tester, find.byKey(const Key('insight-results')));
+      expect(find.text('Kavya scored 82% in Term 2'), findsOne);
+      expect(
+        find.text('Strongest in Mathematics (A1) · Term 1 was 76%'),
+        findsOne,
+      );
+      await scrollTo(tester, find.byKey(const Key('insight-messages')));
+      expect(find.text('3 unread messages'), findsOne);
+    });
+  });
+
+  testWidgets('switching child switches every answer', (tester) async {
+    await withClock(Clock.fixed(thursday), () async {
+      await home(tester);
+      await tester.tap(find.byKey(const ValueKey('child-chip-child-arjun')));
+      await tester.pumpAndSettle();
+      expect(find.text('No attendance for Arjun yet'), findsOne);
+      expect(find.text('₹2,100 overdue for Arjun'), findsOne);
+      expect(find.text('Oldest bill 12 days late · 1 bill'), findsOne);
+      await scrollTo(tester, find.byKey(const Key('insight-results')));
+      expect(find.text('No results for Arjun yet'), findsOne);
+      expect(find.textContaining('Kavya'), findsNothing);
+    });
+  });
+
+  testWidgets('a child who owes nothing is said to be paid up', (tester) async {
+    await withClock(Clock.fixed(thursday), () async {
+      await home(
+        tester,
+        parent: fullParent()..feesValue = familyFees(kavyaOwes: false),
+      );
+      expect(find.text("Kavya's fees are paid up"), findsOne);
+      expect(find.byKey(const ValueKey('pay-child-kavya')), findsNothing);
+    });
+  });
+
+  group('paying from the home', () {
+    testWidgets('with no route to the bills, it says so and charges nothing', (
+      tester,
+    ) async {
+      final checkout = FakeCheckoutLauncher();
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, checkout: checkout);
+        await tapOn(tester, find.byKey(const ValueKey('pay-child-kavya')));
+        expect(find.byKey(const ValueKey('pay-unavailable')), findsOne);
+        expect(find.text('Paying in the app is coming soon'), findsOne);
+        expect(checkout.opened, isEmpty);
+      });
+    });
+
+    testWidgets("today's API refuses a parent: the button gives way to why", (
+      tester,
+    ) async {
+      final checkout = FakeCheckoutLauncher();
+      final parent = fullParent(withBills: true)
+        ..startFailure = const ParentFailure(ParentFailureKind.forbidden);
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: parent, checkout: checkout);
+        await tapOn(tester, find.byKey(const ValueKey('pay-child-kavya')));
+        expect(parent.started, ['inv-t2']);
+        expect(find.byKey(const ValueKey('pay-forbidden')), findsOne);
+        expect(find.text('Paying in the app is not switched on yet'), findsOne);
+        expect(find.byKey(const ValueKey('pay-child-kavya')), findsNothing);
+        expect(checkout.opened, isEmpty);
+      });
+    });
+
+    testWidgets('the oldest bill, through the aggregator, paid on the '
+        "server's word", (tester) async {
+      final checkout = FakeCheckoutLauncher();
+      final parent = fullParent(withBills: true);
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: parent, checkout: checkout);
+        final before = parent.feesCalls;
+        await tapOn(tester, find.byKey(const ValueKey('pay-child-kavya')));
+        expect(parent.started, ['inv-t2']);
+        expect(checkout.opened.single.checkout.orderId, 'order_inv-t2');
+        expect(
+          checkout.opened.single.description,
+          'Term 2 tuition · Kavya Iyer',
+        );
+        expect(find.byKey(const ValueKey('pay-done')), findsOne);
+        // The family's figures are fetched again: the server's, not ours.
+        expect(parent.feesCalls, greaterThan(before));
+      });
+    });
+
+    testWidgets('a sheet that says paid before the bank does waits, and asks '
+        'again', (tester) async {
+      final parent = fullParent(withBills: true)
+        ..statuses = [PaymentStatus.pending];
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: parent);
+        await tapOn(tester, find.byKey(const ValueKey('pay-child-kavya')));
+        expect(find.byKey(const ValueKey('pay-awaiting')), findsOne);
+        parent.statuses = [PaymentStatus.succeeded];
+        parent.statusCalls = 0;
+        await tapOn(tester, find.text('Check again'));
+        expect(find.byKey(const ValueKey('pay-done')), findsOne);
+      });
+    });
+
+    testWidgets('closed without paying: no money taken, try again', (
+      tester,
+    ) async {
+      final checkout = FakeCheckoutLauncher()
+        ..outcome = CheckoutOutcome.dismissed;
+      final parent = fullParent(withBills: true)
+        ..statuses = [PaymentStatus.pending];
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: parent, checkout: checkout);
+        await tapOn(tester, find.byKey(const ValueKey('pay-child-kavya')));
+        expect(find.byKey(const ValueKey('pay-not-paid')), findsOne);
+        expect(find.byKey(const ValueKey('pay-child-kavya')), findsOne);
+      });
+    });
+
+    testWidgets('offline: nothing queued, nothing charged', (tester) async {
+      final parent = fullParent(withBills: true)
+        ..startFailure = const ParentFailure(ParentFailureKind.offline);
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: parent);
+        await tapOn(tester, find.byKey(const ValueKey('pay-child-kavya')));
+        expect(find.byKey(const ValueKey('pay-offline')), findsOne);
+      });
+    });
+  });
+
+  group('each card in its own states', () {
+    testWidgets('loading: skeletons where the cards will be', (tester) async {
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: fullParent()..hang = true);
+        expect(find.byKey(const Key('fees-loading')), findsOne);
+        expect(find.byKey(const Key('results-loading')), findsOne);
+        // Attendance is on the phone: it does not wait for the network.
+        expect(find.byKey(const Key('insight-attendance')), findsOne);
+      });
+    });
+
+    testWidgets('an error names a reference and retries', (tester) async {
+      final parent = fullParent()
+        ..feesFailure = const ParentFailure(
+          ParentFailureKind.server,
+          traceId: 'req_8f3a',
+        );
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, parent: parent);
+        expect(find.byKey(const ValueKey('state-error')), findsOne);
+        expect(find.textContaining('req_8f3a'), findsOne);
+        parent.feesFailure = null;
+        await tapOn(tester, find.text('Try again').first);
+        expect(find.text('₹4,200 to pay for Kavya'), findsOne);
+      });
+    });
+
+    testWidgets('fees not shared with this login say who can change it', (
+      tester,
+    ) async {
+      await withClock(Clock.fixed(thursday), () async {
+        await home(
+          tester,
+          parent: fullParent()
+            ..feesFailure = const ParentFailure(ParentFailureKind.forbidden),
+        );
+        expect(find.byKey(const ValueKey('state-noPermission')), findsOne);
+        expect(
+          find.text(
+            'Fees are not shared with this login. '
+            'The school office can change that.',
+          ),
+          findsOne,
+        );
+      });
+    });
+
+    testWidgets('a refresh that fails offline keeps the figures, and says '
+        'when they were saved', (tester) async {
+      final parent = fullParent();
+      await withClock(Clock.fixed(thursday), () async {
+        final container = await home(tester, parent: parent);
+        parent.feesFailure = const ParentFailure(ParentFailureKind.offline);
+        await container.read(feesProvider.notifier).refresh();
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('offline-banner')), findsOne);
+        expect(
+          find.text('Offline · showing what was saved at 9:00 AM'),
+          findsOne,
+        );
+        expect(find.text('₹4,200 to pay for Kavya'), findsOne);
+      });
+    });
+
+    testWidgets('an unknown unread count is not drawn as zero', (tester) async {
+      await withClock(Clock.fixed(thursday), () async {
+        await home(
+          tester,
+          parent: fullParent()
+            ..unreadFailure = const ParentFailure(ParentFailureKind.offline),
+        );
+        await scrollTo(tester, find.byKey(const Key('open-notices')));
+        expect(find.byKey(const Key('insight-messages')), findsNothing);
+      });
+    });
+
+    testWidgets('attendance not shared, and not yet on the phone offline', (
+      tester,
+    ) async {
+      await withClock(Clock.fixed(thursday), () async {
+        await home(tester, feed: const FeedCondition(denied: true));
+        expect(
+          find.text(
+            'Attendance is not shared with this login. '
+            'The school office can change that.',
+          ),
+          findsOne,
+        );
+      });
+    });
+
+    testWidgets('attendance offline before the first sync says so', (
+      tester,
+    ) async {
+      await withClock(Clock.fixed(thursday), () async {
+        await home(
+          tester,
+          register: false,
+          feed: const FeedCondition(offline: true),
+        );
+        expect(find.byKey(const ValueKey('state-offline')), findsOne);
+      });
+    });
+  });
+
+  testWidgets('homework: a greyed row until there is a source, then a card', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(thursday), () async {
+      await home(tester);
+      await scrollTo(tester, find.byKey(const Key('homework-coming')));
+      expect(find.text('Arrives with the learning update'), findsOne);
+      expect(find.byKey(const Key('insight-homework')), findsNothing);
+    });
+  });
+
+  testWidgets('a homework source (S3-MOB-17) brings its card', (tester) async {
+    phoneSized(tester);
+    await withClock(Clock.fixed(thursday), () async {
+      await pumpApp(
+        tester,
+        Flavor.parent,
+        store: signedIn(),
+        family: FakeFamilyGateway([kavya]),
+        parent: fullParent(),
+        attendance: kavyaRegister(),
+        homework: _Homework(),
+      );
+      await scrollTo(tester, find.byKey(const Key('insight-homework')));
+      expect(find.text('Kavya has 2 pieces of homework due'), findsOne);
+      expect(
+        find.text('1 past its date · Next: Fractions worksheet, Oct 24'),
+        findsOne,
+      );
+      expect(find.byKey(const Key('homework-coming')), findsNothing);
+    });
+  });
+
+  testWidgets('the cards open their detail', (tester) async {
+    await withClock(Clock.fixed(thursday), () async {
+      await home(tester);
+      await tester.tap(find.text('See attendance'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('attendance-month')), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tapOn(tester, find.text('See fees'));
+      expect(find.byKey(const Key('fees-summary')), findsOne);
+    });
+  });
+}
+
+class _Homework implements HomeworkSource {
+  @override
+  Future<HomeworkDue?> due(String studentId) async => HomeworkDue(
+    due: 2,
+    overdue: 1,
+    nextTitle: 'Fractions worksheet',
+    nextDueOn: DateTime(2026, 10, 24),
+  );
+}

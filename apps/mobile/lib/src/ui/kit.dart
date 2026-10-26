@@ -7,6 +7,7 @@
 /// (`/gallery`, debug builds only) shows every one in every state.
 library;
 
+export 'attendance_calendar.dart';
 export 'buttons.dart';
 export 'celebrate.dart';
 export 'charts.dart';

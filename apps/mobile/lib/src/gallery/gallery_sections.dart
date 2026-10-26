@@ -55,6 +55,11 @@ final List<GallerySection> gallerySections = [
     'Illustrations',
     (c, s) => const _IllustrationsSection(),
   ),
+  GallerySection(
+    'attendance',
+    'Attendance calendar',
+    (c, s) => const _AttendanceSection(),
+  ),
 ];
 
 /// A section's frame: its title, then its items with their names.
@@ -1356,4 +1361,64 @@ class _IllustrationsSection extends StatelessWidget {
       ]),
     ],
   );
+}
+
+// ------------------------------------------------------------------ register
+
+/// The attendance calendar (S3-MOB-06): a week for a home, a month for the
+/// attendance screen, and the legend. October 2026, with every state.
+class _AttendanceSection extends StatelessWidget {
+  const _AttendanceSection();
+
+  static AttendanceDay _october(DateTime d) {
+    if (d.weekday == DateTime.sunday) return AttendanceDay.noSchool;
+    if (d.day >= 22) return AttendanceDay.upcoming;
+    return switch (d.day) {
+      2 => AttendanceDay.noSchool,
+      7 => AttendanceDay.absent,
+      9 || 15 => AttendanceDay.late,
+      13 => AttendanceDay.partial,
+      17 => AttendanceDay.unmarked,
+      _ when d.weekday == DateTime.saturday => AttendanceDay.noSchool,
+      _ => AttendanceDay.present,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final monday = DateTime(2026, 10, 19);
+    final narrow = [
+      for (var i = 0; i < 7; i++)
+        DateFormat.E(locale).format(monday.add(Duration(days: i))),
+    ];
+    return GalleryFrame(
+      title: 'Attendance calendar',
+      children: [
+        const _Spec('week · unmarked is not present'),
+        AttendanceWeek(
+          days: const [
+            AttendanceDay.present,
+            AttendanceDay.partial,
+            AttendanceDay.unmarked,
+            AttendanceDay.upcoming,
+            AttendanceDay.upcoming,
+          ],
+          labels: narrow.take(5).toList(),
+          today: 3,
+        ),
+        const _Spec('month'),
+        AisCard(
+          child: AttendanceMonth(
+            month: DateTime(2026, 10),
+            dayOf: _october,
+            weekdayLabels: narrow,
+            dateLabel: (d) => DateFormat.MMMMd(locale).format(d),
+          ),
+        ),
+        const _Spec('legend'),
+        const AttendanceLegend(),
+      ],
+    );
+  }
 }

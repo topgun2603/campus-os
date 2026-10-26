@@ -109,7 +109,7 @@ its letter-spacing for Devanagari too. Numbers that change or line up use
 | --- | --- | --- |
 | `surfaces.dart` | `AisCard` (surface, tinted, ink, outline), `AisSectionHeader`, `AisOverline`, `AisListGroup`, `AisContent`, `AisStack` | One ink card per screen at most. `AisContent` is the gutter and the tablet width cap. |
 | `buttons.dart` | `AisButton` (primary, secondary, tonal, onInk, ghostOnInk, text, destructive; small/medium/large; `busy`, `done`), `AisIconButton` | One primary per screen. A confirmed action becomes its own done state (`done: true`) - no toast. Destructive is never red-filled. |
-| `pills.dart` | `StatusPill`, `AisChoiceChip`, `DeltaChip`, `CountBadge` | `DeltaChip.good` is decided by meaning, not by sign: attendance up is good, overdue up is not. |
+| `pills.dart` | `StatusPill`, `AisChoiceChip`, `DeltaChip`, `CountBadge` | `DeltaChip.good` is decided by meaning, not by sign: attendance up is good, overdue up is not. A chip's label wraps inside the chip rather than overflowing it (a sentence-long phrase at 200%). |
 | `rows.dart` | `AisListRow` | Mark, title, meta, trailing, chevron; the whole row is the target. `enabled: false` with a subtitle saying why, instead of hiding. |
 | `identity.dart` | `AisAvatar`, `AvatarStack`, `ModuleMark`, `markOf` | Initials on a hue chosen from the name. Marks over icons for subjects. |
 | `charts.dart` | `ProgressRing`, `ProgressBar`, `Sparkline`, `MiniBarChart`, `WeekStrip`, `SegmentBar` | CustomPainter, no package. One series, thin marks, text in text colours, status never colour-only. Every chart takes a `semanticLabel` sentence. |
@@ -122,6 +122,7 @@ its letter-spacing for Devanagari too. Numbers that change or line up use
 | `shell.dart` | `AisTabScaffold`, `AisShellScope`, `AisNavBar`, `AisDestination`, `AisHomeHeader`, `AisPageHeader`, `AisAppBar`, `AppMark` | See the shell, below. |
 | `child_switcher.dart` | `ChildChoice`, `ChildSwitcherBar`, `ChildPickerList` | Visual only; `parent/child_switcher.dart` wires it to the children. |
 | `chat.dart` | Messages' building blocks, below | No networking. |
+| `attendance_calendar.dart` | `AttendanceDay`, `AttendanceDisc`, `AttendanceWeek`, `AttendanceMonth`, `AttendanceLegend` | A register's days, including the two `WeekStrip` cannot say: *not marked* (never drawn as present) and *part of the day*. The month is a picture, not a control - seven columns at 360dp are under 48dp - so a screen lists absences and their notes beneath it. (S3-MOB-06) |
 | `motion.dart` | `Pressable`, `Appear`, `AnimatedFill`, `AnimatedCount`, `PopIn`, `Swap` | The only animation vocabulary. |
 | `foundation.dart` | `context.tokens`, `context.style`, `context.reduceMotion`, `AisTone`, `AisHue`, `initialsOf`, `tabularFigures` | |
 

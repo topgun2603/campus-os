@@ -117,6 +117,9 @@ void main() {
       expect(find.byKey(const Key('state-offline')), findsOneWidget);
 
       learn.entitlementsFailure = null;
+      // The courses sit under the parent's insight cards (S3-MOB-06).
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(

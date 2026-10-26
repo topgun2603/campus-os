@@ -1,0 +1,461 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ai_school_mobile/src/api.dart';
+import 'package:ai_school_mobile/src/auth/auth_controller.dart';
+import 'package:ai_school_mobile/src/parent/parent_failure.dart';
+import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
+import 'package:ai_school_mobile/src/parent/parent_models.dart';
+import 'package:ai_school_mobile/src/store.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support.dart';
+
+typedef Answer = ({int status, Object? body});
+
+/// A fake server that can also set the request id header, so a failure's
+/// reference is what the server said.
+class _Server implements HttpClientAdapter {
+  _Server(this.handle);
+
+  final Answer Function(RequestOptions options) handle;
+  final seen = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    seen.add(options);
+    final answer = handle(options);
+    return ResponseBody.fromString(
+      answer.body == null ? '' : jsonEncode(answer.body),
+      answer.status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+        'x-request-id': ['req_${options.path.hashCode.abs()}'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// The real generated client and the real token interceptor over a fake
+/// server: what is tested is the wire.
+Future<(ApiParentGateway, _Server)> gatewayOver(
+  Answer Function(RequestOptions request) handle,
+) async {
+  final server = _Server(handle);
+  final container = ProviderContainer(
+    overrides: [
+      keyValueStoreProvider.overrideWithValue(
+        MemoryKeyValueStore({StoreKeys.session: storedSession()}),
+      ),
+      authGatewayProvider.overrideWithValue(FakeAuthGateway()),
+      apiBaseUrlProvider.overrideWithValue('https://api.example.test'),
+      httpClientAdapterProvider.overrideWithValue(server),
+    ],
+  );
+  addTearDown(container.dispose);
+  await container.read(authControllerProvider.future);
+  return (ApiParentGateway(container.read(apiProvider)), server);
+}
+
+Map<String, Object?> money(int paise, String display) => {
+  'paise': paise,
+  'display': display,
+};
+
+void main() {
+  group('fees', () {
+    test('what each child owes, and the family year', () async {
+      final (gateway, server) = await gatewayOver((r) {
+        if (r.path == '/v1/finance/outstanding') {
+          return (
+            status: 200,
+            body: {
+              'items': [
+                {
+                  'studentId': 'child-kavya',
+                  'studentName': 'Kavya Iyer',
+                  'className': 'Grade 8-A',
+                  'outstanding': money(420000, '₹4,200'),
+                  'overdueDays': 12,
+                  'invoices': 2,
+                },
+              ],
+              'page': 1,
+              'pageSize': 100,
+              'total': 1,
+              'totalOutstanding': money(420000, '₹4,200'),
+            },
+          );
+        }
+        if (r.path == '/v1/finance/collection') {
+          return (
+            status: 200,
+            body: {
+              'billed': money(5800000, '₹58,000'),
+              'collected': money(5380000, '₹53,800'),
+              'outstanding': money(420000, '₹4,200'),
+              'collectedPercent': 92.8,
+              'invoices': 6,
+              'academicYear': '2026-27',
+            },
+          );
+        }
+        return (status: 404, body: null);
+      });
+
+      final fees = await gateway.fees();
+      final kavya = fees.duesFor('child-kavya')!;
+      expect(kavya.outstanding.paise, 420000);
+      expect(kavya.outstanding.display, '₹4,200');
+      expect((kavya.overdueDays, kavya.invoices), (12, 2));
+      expect(fees.collectedPercent, 92.8);
+      expect(fees.academicYear, '2026-27');
+      // A family is one page: every child at once.
+      final asked = server.seen.firstWhere(
+        (o) => o.path == '/v1/finance/outstanding',
+      );
+      expect(asked.queryParameters['pageSize'], 100);
+    });
+
+    test('a 403 is not shared, with the server reference kept', () async {
+      final (gateway, _) = await gatewayOver(
+        (r) => (status: 403, body: {'message': 'No'}),
+      );
+      await expectLater(
+        gateway.fees(),
+        throwsA(
+          isA<ParentFailure>()
+              .having((f) => f.kind, 'kind', ParentFailureKind.forbidden)
+              .having((f) => f.traceId, 'traceId', startsWith('req_')),
+        ),
+      );
+    });
+
+    test('no route lists a parent their bills or receipts yet', () async {
+      final (gateway, server) = await gatewayOver(
+        (r) => (status: 500, body: null),
+      );
+      for (final call in [
+        () => gateway.invoices('child-kavya'),
+        () => gateway.receipts('child-kavya'),
+      ]) {
+        await expectLater(
+          call(),
+          throwsA(
+            isA<ParentFailure>().having(
+              (f) => f.kind,
+              'kind',
+              ParentFailureKind.unavailable,
+            ),
+          ),
+        );
+      }
+      // And nothing was asked of the server pretending otherwise.
+      expect(server.seen, isEmpty);
+    });
+  });
+
+  group('paying', () {
+    test('opens the order for the invoice, naming no amount', () async {
+      final (gateway, server) = await gatewayOver(
+        (r) => (
+          status: 201,
+          body: {
+            'paymentId': 'pay-1',
+            'orderId': 'order_Nq8',
+            'amountPaise': 420000,
+            'currency': 'INR',
+            'keyId': 'rzp_test_1',
+          },
+        ),
+      );
+      final checkout = await gateway.startPayment('inv-1');
+      expect(checkout.purchaseId, 'pay-1');
+      expect(checkout.amountPaise, 420000);
+      final sent = server.seen.single;
+      expect(sent.path, '/v1/payments/orders');
+      expect(sent.method, 'POST');
+      final body = jsonDecode(jsonEncode(sent.data)) as Map;
+      expect(body, {'invoiceId': 'inv-1'});
+    });
+
+    test("today's answer for a parent is 403", () async {
+      final (gateway, _) = await gatewayOver(
+        (r) => (status: 403, body: {'message': 'invoicing_payments W'}),
+      );
+      await expectLater(
+        gateway.startPayment('inv-1'),
+        throwsA(
+          isA<ParentFailure>().having(
+            (f) => f.kind,
+            'kind',
+            ParentFailureKind.forbidden,
+          ),
+        ),
+      );
+    });
+
+    test('409 and 422 say paid already and not payable', () async {
+      for (final (code, kind) in [
+        (409, ParentFailureKind.alreadyPaid),
+        (422, ParentFailureKind.notPayable),
+      ]) {
+        final (gateway, _) = await gatewayOver(
+          (r) => (status: code, body: {'message': 'x'}),
+        );
+        await expectLater(
+          gateway.startPayment('inv-1'),
+          throwsA(isA<ParentFailure>().having((f) => f.kind, 'kind', kind)),
+        );
+      }
+    });
+
+    test('a payment is only as paid as the server says', () async {
+      final statuses = ['pending', 'succeeded', 'failed', 'refunded'];
+      final expected = PaymentStatus.values;
+      for (var i = 0; i < statuses.length; i++) {
+        final (gateway, _) = await gatewayOver(
+          (r) => (
+            status: 200,
+            body: {
+              'id': 'pay-1',
+              'invoiceId': 'inv-1',
+              'mandateId': null,
+              'amountPaise': 420000,
+              'amount': '₹4,200',
+              'status': statuses[i],
+              'escrowState': 'held',
+              'method': 'upi',
+              'provider': 'razorpay',
+              'providerRef': 'order_Nq8',
+              'paidAt': null,
+              'settledAt': null,
+            },
+          ),
+        );
+        expect(await gateway.paymentStatus('pay-1'), expected[i]);
+      }
+    });
+  });
+
+  test('results map onto subjects, absent and ungraded included', () async {
+    final (gateway, server) = await gatewayOver(
+      (r) => (
+        status: 200,
+        body: [
+          {
+            'absent': false,
+            'academicYear': '2026-27',
+            'examId': 'e1',
+            'examName': 'Term 2',
+            'grade': 'A1',
+            'gradeNote': null,
+            'gradePoint': 10,
+            'gradeRemark': 'Outstanding',
+            'gradingScale': {'id': 's1', 'name': 'CBSE 9-point', 'revision': 2},
+            'marks': 91,
+            'passed': true,
+            'percentage': 91,
+            'publishedAt': '2026-10-12T06:30:00.000Z',
+            'remark': 'Careful work',
+            'signedOffBy': 'Mrs. Rao',
+            'subjectId': 'maths',
+            'subjectName': 'Mathematics',
+            'totalMarks': 100,
+          },
+          {
+            'absent': true,
+            'academicYear': '2026-27',
+            'examId': 'e1',
+            'examName': 'Term 2',
+            'grade': null,
+            'gradeNote': 'Absent',
+            'gradePoint': null,
+            'gradeRemark': null,
+            'gradingScale': null,
+            'marks': null,
+            'passed': null,
+            'percentage': null,
+            'publishedAt': '2026-10-12T06:30:00.000Z',
+            'remark': null,
+            'signedOffBy': 'Mrs. Rao',
+            'subjectId': 'sci',
+            'subjectName': 'Science',
+            'totalMarks': 80,
+          },
+        ],
+      ),
+    );
+    final rows = await gateway.results('child-kavya');
+    expect(server.seen.single.queryParameters['studentId'], 'child-kavya');
+    expect(rows.first.grade, 'A1');
+    expect(rows.first.scaleName, 'CBSE 9-point');
+    expect(rows.last.absent, isTrue);
+    expect(rows.last.marks, isNull);
+    final report = reportsOf(rows).single;
+    expect(report.percent, 91);
+  });
+
+  group('notices and the unread count', () {
+    Answer chat(RequestOptions r) {
+      if (r.path == '/v1/chat/channels') {
+        return (
+          status: 200,
+          body: {
+            'items': [
+              {
+                'id': 'ch-a',
+                'branchId': 'b',
+                'kind': 'announcement',
+                'name': 'Grade 8 · A announcements',
+                'status': 'open',
+                'unreadCount': 2,
+                'lastMessageAt': '2026-10-21T10:00:00Z',
+              },
+              {
+                'id': 'ch-d',
+                'branchId': 'b',
+                'kind': 'direct',
+                'name': 'Mrs. Rao',
+                'status': 'open',
+                'unreadCount': 3,
+              },
+              // A kind this build has never heard of: counted, not fatal.
+              {
+                'id': 'ch-x',
+                'branchId': 'b',
+                'kind': 'broadcast-v2',
+                'name': 'Something new',
+                'status': 'open',
+                'unreadCount': 1,
+              },
+              {
+                'id': 'ch-p',
+                'branchId': 'b',
+                'kind': 'announcement',
+                'name': 'Pending',
+                'status': 'pending_moderator',
+                'unreadCount': 0,
+              },
+            ],
+          },
+        );
+      }
+      if (r.path == '/v1/chat/channels/ch-a/messages') {
+        return (
+          status: 200,
+          body: {
+            'channelId': 'ch-a',
+            'nextBefore': null,
+            'withheldFields': <String>[],
+            'messages': [
+              {
+                'id': 'm2',
+                'channelId': 'ch-a',
+                'authorUserId': 'u',
+                'authorLabel': 'Mrs. Rao',
+                'body': 'Project models due Monday.',
+                'clientTs': '2026-10-21T10:00:00Z',
+                'receivedAt': '2026-10-21T10:00:01Z',
+                'held': false,
+                'withdrawn': false,
+                'attachments': <Object>[],
+              },
+              {
+                'id': 'm-held',
+                'channelId': 'ch-a',
+                'authorUserId': 'u',
+                'authorLabel': 'Mrs. Rao',
+                'body': 'Held for quiet hours',
+                'clientTs': '2026-10-21T23:00:00Z',
+                'receivedAt': '2026-10-21T23:00:01Z',
+                'held': true,
+                'withdrawn': false,
+                'attachments': <Object>[],
+              },
+              {
+                'id': 'm1',
+                'channelId': 'ch-a',
+                'authorUserId': 'u',
+                'authorLabel': 'School office',
+                'clientTs': '2026-10-20T09:00:00Z',
+                'receivedAt': '2026-10-20T09:00:01Z',
+                'held': false,
+                'withdrawn': true,
+                'attachments': <Object>[],
+              },
+            ],
+          },
+        );
+      }
+      return (status: 404, body: null);
+    }
+
+    test('unread is every seat summed, whatever kind', () async {
+      final (gateway, _) = await gatewayOver(chat);
+      expect(await gateway.unreadMessages(), 6);
+    });
+
+    test('notices are announcement posts, newest first, held ones left '
+        'out and withdrawn ones kept as such', () async {
+      final (gateway, server) = await gatewayOver(chat);
+      final board = await gateway.notices();
+      expect([for (final n in board.notices) n.id], ['m2', 'm1']);
+      expect(board.notices.first.channelName, 'Grade 8 · A announcements');
+      expect(board.notices.last.withdrawn, isTrue);
+      expect(board.notices.last.body, isNull);
+      expect(board.unread, 2);
+      // Only the open announcement channel's feed was read.
+      expect(
+        server.seen.map((o) => o.path),
+        isNot(contains('/v1/chat/channels/ch-p/messages')),
+      );
+    });
+
+    test('a body that is not the envelope is a server failure', () async {
+      final (gateway, _) = await gatewayOver(
+        (r) => (status: 200, body: ['not', 'an', 'envelope']),
+      );
+      await expectLater(
+        gateway.unreadMessages(),
+        throwsA(
+          isA<ParentFailure>().having(
+            (f) => f.kind,
+            'kind',
+            ParentFailureKind.server,
+          ),
+        ),
+      );
+    });
+  });
+
+  test('no network is offline, and nothing else', () async {
+    final (gateway, _) = await gatewayOver(
+      (r) => throw DioException(
+        requestOptions: r,
+        type: DioExceptionType.connectionError,
+        error: const SocketException('down'),
+      ),
+    );
+    await expectLater(
+      gateway.results('child-kavya'),
+      throwsA(
+        isA<ParentFailure>().having(
+          (f) => f.kind,
+          'kind',
+          ParentFailureKind.offline,
+        ),
+      ),
+    );
+  });
+}
