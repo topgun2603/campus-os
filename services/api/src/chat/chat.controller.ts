@@ -26,8 +26,13 @@ import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { ChatService } from './chat.service';
 import {
+  ChatChanges,
+  ChatChangesQuery,
   ChatChannelDetail,
   ChatChannelList,
+  ChatDeliveredResult,
+  ChatMessageReceipts,
+  MarkChatDelivered,
   ChatFeed,
   ChatFeedQuery,
   ChatMessageRecord,
@@ -84,14 +89,13 @@ import {
  * teacher at W should not be able to read a counselling thread they have
  * nothing to do with.
  *
- * ## What is not here
+ * ## And in real time
  *
- * A socket. The item is titled "chat gateway over Socket.IO", and this ships
- * the HTTP half: channels, the feed, an idempotent send, the quiet-hours hold,
- * moderation and retention. A realtime transport is additive rather than
- * foundational here - the hold is a column and visibility is a predicate, so a
- * gateway added later changes no decision in this module - and it needs
- * dependencies this branch does not add.
+ * The socket (chat.gateway.ts, S3-API-25) pushes what these routes do, after
+ * they commit; it never writes a message itself. What it adds here is the
+ * delivered acknowledgement, the catch-up a handset runs on every reconnect,
+ * and the per-person ticks on one's own message. The README beside this file
+ * is the contract the mobile apps build against.
  */
 @ApiTags('chat')
 @Controller({ path: 'chat', version: '1' })
@@ -389,6 +393,73 @@ export class ChatController {
   ): Promise<ChatReadResult> {
     const { tenantId, userId } = this.caller(request);
     return this.chat.markRead(tenantId, userId, id, body.messageId);
+  }
+
+  @Post('channels/:id/delivered')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'markChatDelivered',
+    summary: 'How far messages have reached this person’s handset',
+    description:
+      'The second grey tick on the sender’s screen. A watermark like read, and like read it ' +
+      'only moves forward: an acknowledgement for a message already passed writes nothing and ' +
+      'says so. Recorded when it moves. The socket’s `delivered` event does the same; this is ' +
+      'for a handset acknowledging what a catch-up brought.',
+  })
+  @ApiOkResponse({ type: ChatDeliveredResult })
+  @ApiNotFoundResponse({ description: 'Not in this conversation, or that message is not in it.' })
+  delivered(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: MarkChatDelivered,
+    @Req() request: Request,
+  ): Promise<ChatDeliveredResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.markDelivered(tenantId, userId, id, body.messageId);
+  }
+
+  @Get('changes')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getChatChanges',
+    summary: 'Everything that changed in my conversations since a cursor',
+    description:
+      'What a handset runs on every reconnect so nothing the socket said while it was away is ' +
+      'lost: messages sent, withdrawn, or released from quiet hours since the cursor, across ' +
+      'every conversation this person has a seat in, bounded by what each seat reads. Paged in ' +
+      'the order the writes committed, held back behind any write still in flight, so a slow ' +
+      'send can never land behind a cursor already handed out. Without a cursor, the answer is ' +
+      'the cursor for now: take it before loading anything.',
+  })
+  @ApiOkResponse({ type: ChatChanges })
+  @ApiBadRequestResponse({ description: 'since is not a cursor this endpoint issued.' })
+  changes(@Query() query: ChatChangesQuery, @Req() request: Request): Promise<ChatChanges> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.changes(tenantId, userId, query);
+  }
+
+  @Get('messages/:id/receipts')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getChatMessageReceipts',
+    summary: 'Who my message has reached and who has read it',
+    description:
+      'For the message’s author only - who has read a message is the sender’s business, and ' +
+      'to anybody else it is somebody’s reading habits. The people it was for, each with ' +
+      'delivered and read: whether, not when, because a watermark records how far somebody ' +
+      'has got rather than when they passed this message. Observers are not counted: a ' +
+      'guardian watching a thread is not who it was written to.',
+  })
+  @ApiOkResponse({ type: ChatMessageReceipts })
+  @ApiNotFoundResponse({ description: 'No such message of yours.' })
+  receipts(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatMessageReceipts> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.receipts(tenantId, userId, id);
   }
 
   @Get('channels/:id/withdrawn')

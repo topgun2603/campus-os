@@ -306,6 +306,35 @@ export class ChatFeedQuery {
   limit?: number;
 }
 
+export const RECEIPT_STATES = ['sent', 'delivered', 'read'] as const;
+export type ReceiptState = (typeof RECEIPT_STATES)[number];
+
+/**
+ * The ticks on a message its reader wrote.
+ *
+ * Counts over the people it was for: the live roster, less the author, less
+ * observers (a guardian watching their child's thread with a teacher is not
+ * who the teacher wrote to), less anybody whose seat does not read it.
+ */
+export class ChatReceiptSummary {
+  @ApiProperty({ example: 3, description: 'How many people this message was for, now.' })
+  recipients!: number;
+
+  @ApiProperty({ example: 2, description: 'How many of them it has reached.' })
+  delivered!: number;
+
+  @ApiProperty({ example: 1, description: 'How many of them have read it.' })
+  read!: number;
+
+  @ApiProperty({
+    enum: RECEIPT_STATES,
+    description:
+      'One tick, two grey, two blue: read when every recipient has read it, delivered when ' +
+      'it has reached every one, sent otherwise - including when there is nobody to send it to.',
+  })
+  state!: ReceiptState;
+}
+
 /** One message, as a thread renders it. */
 export class ChatMessageRecord {
   @ApiProperty({ format: 'uuid' })
@@ -372,6 +401,14 @@ export class ChatMessageRecord {
   @ApiPropertyOptional() withdrawnAt?: string | null;
   @ApiPropertyOptional() withdrawnReason?: string | null;
   @ApiPropertyOptional({ format: 'uuid' }) withdrawnByUserId?: string | null;
+
+  @ApiPropertyOptional({
+    type: ChatReceiptSummary,
+    description:
+      'The ticks, on a message this reader wrote, in the feed and the catch-up. Absent on ' +
+      'anybody else’s: who has read what a classmate wrote is not a classmate’s business.',
+  })
+  receipt?: ChatReceiptSummary;
 }
 
 export class ChatFeed {
@@ -561,4 +598,99 @@ export class ChatReadResult {
   @ApiProperty({ format: 'uuid' }) channelId!: string;
   @ApiProperty({ format: 'uuid' }) lastReadMessageId!: string;
   @ApiProperty({ example: 0 }) unreadCount!: number;
+}
+
+// --------------------------------------------------------- real time (S3-API-25)
+
+export class MarkChatDelivered {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The newest message that has reached this handset. A watermark, like read: it only ' +
+      'moves forward, so a late acknowledgement for an older message changes nothing.',
+  })
+  @IsUUID()
+  messageId!: string;
+}
+
+export class ChatDeliveredResult {
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Where the delivered watermark stands now - which is not behind the read one.',
+  })
+  lastDeliveredMessageId!: string;
+
+  @ApiProperty({
+    description:
+      'False when the watermark was already at or past this message. Nothing was written, ' +
+      'so nothing was recorded.',
+  })
+  moved!: boolean;
+}
+
+export class ChatChangesQuery {
+  @ApiPropertyOptional({
+    description:
+      'The cursor from the last answer. Absent, the answer is the cursor for now and no ' +
+      'messages: take it before loading anything, and every change after it is yours to ' +
+      'catch up on.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  since?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 500, default: 200 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+}
+
+export class ChatChanges {
+  @ApiProperty({
+    type: [ChatMessageRecord],
+    description:
+      'Messages sent, withdrawn or released from quiet hours since the cursor, in every ' +
+      'conversation this person has a seat in - bounded by what each seat reads, exactly as ' +
+      'the feed is. A message already held is sent again as it is now: the record replaces ' +
+      'the one on the handset, by id.',
+  })
+  messages!: ChatMessageRecord[];
+
+  @ApiProperty({ type: [String] })
+  withheldFields!: string[];
+
+  @ApiProperty({ description: 'Pass as `since` next time. Opaque.' })
+  cursor!: string;
+
+  @ApiProperty({ description: 'True when there is more to fetch now, with the new cursor.' })
+  more!: boolean;
+}
+
+export class ChatReceiptMember {
+  @ApiProperty({ format: 'uuid' }) userId!: string;
+  @ApiPropertyOptional({ type: String, nullable: true }) label!: string | null;
+  @ApiProperty({ enum: PARTY_KINDS }) partyKind!: PartyKind;
+  @ApiProperty() delivered!: boolean;
+  @ApiProperty() read!: boolean;
+}
+
+export class ChatMessageReceipts {
+  @ApiProperty({ format: 'uuid' }) messageId!: string;
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+  @ApiProperty({ type: ChatReceiptSummary }) summary!: ChatReceiptSummary;
+
+  @ApiProperty({
+    type: [ChatReceiptMember],
+    description:
+      'Each person the message was for, and whether it has reached them and been read. ' +
+      'Whether, not when: a watermark records how far somebody has got, and a time beside it ' +
+      'would be when they last moved, which is not when they reached this message.',
+  })
+  members!: ChatReceiptMember[];
 }
