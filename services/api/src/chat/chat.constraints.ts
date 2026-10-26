@@ -10,11 +10,11 @@ import type { HttpException } from '@nestjs/common';
  * Turning the database's refusals into answers a client can act on.
  *
  * This file is the whole of the chat module's position on where the rules live:
- * **the rules are in 0035, 0044, 0052, 0056 and 0058, and nothing here re-states
- * them.** Every safeguarding invariant - no second child in a one-to-one
+ * **the rules are in 0035, 0044, 0052, 0056 and 0058-0062, and nothing here
+ * re-states them.** Every safeguarding invariant - no second child in a one-to-one
  * channel, no channel of children without an adult, no posting by an observer
- * or a stranger, no message in a channel nobody has accepted, no edit, no
- * un-withdrawal - is an index, a CHECK or a trigger. A handler that checked the same things first would be a second
+ * or a stranger, no message in a channel nobody has accepted, no overwrite and
+ * no edit past its window, no un-withdrawal - is an index, a CHECK or a trigger. A handler that checked the same things first would be a second
  * copy of the rule, and the day the two disagreed the one that mattered would
  * be the one in the comment nobody read.
  *
@@ -128,6 +128,8 @@ const ANSWERS: Record<string, () => HttpException> = {
   // left" is itself something the room said after you left.
   chat_message_report_reporter_saw_it: () => new NotFoundException('No such message.'),
   chat_seat_watermark_was_read: () => new NotFoundException('No such message.'),
+  // 0059: the delivered watermark, held to the same rule as read.
+  chat_seat_watermark_delivered: () => new NotFoundException('No such message.'),
   chat_message_reply_was_readable: () =>
     new NotFoundException('No such message to reply to.'),
   // 0058: a seat that has ended posts nothing written after the end, and a
@@ -140,6 +142,58 @@ const ANSWERS: Record<string, () => HttpException> = {
         'written before it ended is accepted only if it arrives within 15 minutes of the end. ' +
         'Nothing was sent.',
     ),
+  // 0060: a message's attachments are uploads by its author into its channel,
+  // each sent once, within the limits.
+  chat_message_attachment_is_an_upload: () =>
+    new BadRequestException(
+      'A message’s attachments name files uploaded to this conversation by you, as ' +
+        '{"id": …}. Upload the file first.',
+    ),
+  chat_message_attachment_sent_once: () =>
+    new ConflictException('That file has already been sent in another message. Upload it again.'),
+  chat_message_attachment_limit: () =>
+    new BadRequestException('A message carries at most 10 files, and at most one voice note.'),
+  // 0061: reacting and editing are writing, held to the rules a send is.
+  chat_writer_has_a_live_seat: () =>
+    new ForbiddenException(
+      'You are no longer in this conversation, so you cannot react or edit in it. What you ' +
+        'read before you left stays readable.',
+    ),
+  chat_writer_is_not_an_observer: () =>
+    new ForbiddenException(
+      'You read this conversation and do not write in it - reactions and edits included. A ' +
+        'guardian observes; a reaction from them would be an adult talking to children who are ' +
+        'not theirs.',
+    ),
+  chat_writer_channel_is_open: () =>
+    new ConflictException('This conversation is not open, so nothing more is written in it.'),
+  chat_writer_seat_holds: () =>
+    new ForbiddenException(
+      'Your seat in this conversation no longer holds - you are no longer on the staff ' +
+        'register, linked to the child, or on the course - so you cannot write in it.',
+    ),
+  chat_reaction_message_is_readable: () =>
+    new ConflictException('That message has been withdrawn, or is not yet delivered, and takes no reactions.'),
+  chat_message_reaction_emoji_known: () =>
+    new BadRequestException('A reaction is one of thumbs_up, heart, laugh, wow, sad or thanks.'),
+  chat_edit_by_the_author: () => new ForbiddenException('You may edit only your own messages.'),
+  chat_edit_message_stands: () =>
+    new ConflictException('That message has been withdrawn, and a withdrawn message is not edited.'),
+  chat_edit_within_the_window: () =>
+    new ConflictException(
+      'A message can be edited for fifteen minutes after it is sent. After that it is what it ' +
+        'said - send a correction instead.',
+    ),
+  chat_edit_changes_something: () =>
+    new ConflictException('That edit says what the message already says.'),
+  chat_message_edit_says_something: () =>
+    new BadRequestException('An edit says something, in 4000 characters or fewer.'),
+  chat_message_edit_is_recorded: () =>
+    new ConflictException('The text a message shows changes only by a recorded edit.'),
+  chat_pin_by_a_moderator: () =>
+    new ForbiddenException('Pinning a message is for the member of staff moderating this conversation.'),
+  chat_pin_message_stands: () =>
+    new ConflictException('A withdrawn message, or one quiet hours still hold, is not pinned.'),
   chat_message_report_reason_present: () =>
     new BadRequestException('A report says what was wrong, in 500 characters or fewer.'),
 
@@ -273,7 +327,10 @@ const FOREIGN_KEYS: Record<string, () => HttpException> = {
   chat_message_reply_same_tenant: () =>
     new NotFoundException('The message being replied to is not in this school.'),
   chat_channel_member_last_read_same_tenant: () => new NotFoundException('No such message.'),
+  chat_channel_member_last_delivered_same_tenant: () => new NotFoundException('No such message.'),
   chat_message_report_message_same_tenant: () => new NotFoundException('No such message.'),
+  chat_message_reaction_message_same_tenant: () => new NotFoundException('No such message.'),
+  chat_message_edit_message_same_tenant: () => new NotFoundException('No such message.'),
 };
 
 /**

@@ -16,6 +16,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { ChatAttachmentRecord } from './media.dto';
 
 /*
  * Every class in this file is named Chat-something, and that is not decoration.
@@ -221,13 +222,15 @@ export class PostChatMessage {
   @ApiPropertyOptional({
     type: [Object],
     description:
-      'References to objects in the file store, never the files. A message says something ' +
-      'or carries something: an empty body with no attachment is refused, because to a ' +
-      'reader it looks like the other person said nothing on purpose.',
+      'Files uploaded to this conversation first (POST /v1/chat/channels/{id}/attachments), ' +
+      'named as {"id": "<upload id>"} - at most 10, one of them a voice note. The database ' +
+      'replaces each with the upload’s own facts and attaches it to this message, once. A ' +
+      'message says something or carries something: an empty body with no attachment is ' +
+      'refused, because to a reader it looks like the other person said nothing on purpose.',
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(10)
   @IsObject({ each: true })
   attachments?: Record<string, unknown>[];
 
@@ -330,7 +333,13 @@ export class ChatMessageRecord {
   })
   body?: string;
 
-  @ApiProperty({ type: [Object] })
+  @ApiProperty({
+    type: () => [ChatAttachmentRecord],
+    description:
+      'The files, as the database wrote them from their uploads (0060) - fetch each from GET ' +
+      '/v1/chat/attachments/{id}. Empty on a withdrawn message for a reader its body is masked ' +
+      'from: a file goes where the words go.',
+  })
   attachments!: Record<string, unknown>[];
 
   @ApiPropertyOptional({ format: 'uuid' })

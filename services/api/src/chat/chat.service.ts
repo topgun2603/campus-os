@@ -13,8 +13,33 @@ import type { Level } from '../authz/permission.service';
 import { rethrowChatError, SAFEGUARDING_REFUSALS } from './chat.constraints';
 import { holdExpression, quietHours } from './quiet-hours';
 import { recordDiscussionSeats } from './course-discussion';
+import { ChatPush } from './chat-push';
+import { CONVENIENCE_COLUMNS, SHOWN_JOIN } from './chat-conveniences';
+import type { ConvenienceRow } from './chat-conveniences';
+import {
+  bodyOrNull,
+  messageRecord,
+  RECEIPT_JOIN,
+  RECEIPT_SELECT,
+  receiptSummary,
+} from './chat.records';
+import type { MessageRow } from './chat.records';
+import { decodeCursor, encodeCursor, LAST_ID } from './change-cursor';
 import { recordEndedSeatPost } from './ended-seat';
 import type {
+  ChatChanges,
+  ChatChangesQuery,
+  ChatDeliveredResult,
+  ChatMessageReceipts,
+  ChatEditHistory,
+  ChatPreferences,
+  ChatReactionResult,
+  ChatReactorList,
+  ChatSearchQuery,
+  ChatSearchResult,
+  MuteFor,
+  Reaction,
+  UpdateChatPreferences,
   ChatChannelDetail,
   ChatChannelList,
   ChatChannelSummary,
@@ -68,6 +93,13 @@ import type {
  *   a seat that ended posts nothing written after   an AFTER INSERT trigger on the message,
  *   it, and an offline send from before it only     judged by the server's receipt (0058)
  *   within a short grace window
+ *   a file is an upload by a member who may post,   triggers on chat_attachment and on the
+ *   attached to one message once, and read by who  message (0060); the bytes are served
+ *   reads its message                               by ChatMediaService (media.service.ts)
+ *   a reaction or an edit is writing: a live seat,  chat_writer_problem() in triggers on
+ *   not an observer; an edit is the author's, 15   reactions and edits; the shown text only
+ *   minutes, the original kept; a pin is the        from a recorded edit; a pin only by a
+ *   moderator's                                     moderator on the register (0061)
  *
  * This service attempts the write and translates the refusal
  * (`chat.constraints.ts`). That is a deliberate inversion of the usual shape -
@@ -137,22 +169,10 @@ interface ChannelRow {
   last_read_message_id: string | null;
   last_message_at: Date | null;
   unread_count: string | null;
-}
-
-interface MessageRow {
-  id: string;
-  channel_id: string;
-  author_user_id: string;
-  author_label: string;
-  body: string | null;
-  attachments: Record<string, unknown>[];
-  reply_to_message_id: string | null;
-  client_ts: Date;
-  received_at: Date;
-  deliver_after: Date | null;
-  deleted_at: Date | null;
-  deleted_reason: string | null;
-  deleted_by_user_id: string | null;
+  /** This reader's own list (0061); selected by the list only. */
+  muted_until?: string | null;
+  list_pinned_at?: Date | null;
+  list_archived_at?: Date | null;
 }
 
 interface MemberRow {
@@ -206,6 +226,7 @@ export class ChatService {
     private readonly db: DatabaseService,
     private readonly permissions: PermissionService,
     private readonly scope: ScopeService,
+    private readonly push: ChatPush,
   ) {}
 
   // ----------------------------------------------------------------- standing
@@ -303,18 +324,25 @@ export class ChatService {
    * Only current seats. A channel somebody has left is readable by id - the
    * record does not close - but it is not in the list they open every morning.
    */
-  async myChannels(tenantId: string, userId: string): Promise<ChatChannelList> {
+  async myChannels(tenantId: string, userId: string, archived = false): Promise<ChatChannelList> {
+    /*
+     * The person's own arrangement of it (S3-API-27): their pinned
+     * conversations first, and their archive as a list of its own rather than
+     * mixed into the one they open every morning.
+     */
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const result = await client.query<ChannelRow>(
         `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
                 c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
+                ${MUTED_UNTIL}, m.list_pinned_at, m.list_archived_at,
                 ${LAST_MESSAGE_AT},
                 ${UNREAD_COUNT}
            FROM chat_channel_member m
            JOIN chat_channel c ON c.tenant_id = m.tenant_id AND c.id = m.channel_id
           WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.left_at IS NULL
-          ORDER BY last_message_at DESC NULLS LAST, c.name`,
-        [tenantId, userId],
+            AND (m.list_archived_at IS NOT NULL) = $3
+          ORDER BY m.list_pinned_at DESC NULLS LAST, last_message_at DESC NULLS LAST, c.name`,
+        [tenantId, userId, archived],
       );
       return result.rows;
     });
@@ -852,6 +880,601 @@ export class ChatService {
     }
   }
 
+  // --------------------------------------------- conveniences (S3-API-27, 0061)
+
+  /**
+   * A reaction put on, replaced, or - with `emoji` null - taken back.
+   *
+   * One per person per message: reacting again replaces the first, which is
+   * what a person who tapped the wrong heart expects. Who may is the
+   * database's answer (0061's chat_reaction_is_allowed): a live seat that may
+   * write here, on a message their seat reads that stands and has been
+   * delivered. An observer is refused - a guardian's heart on another child's
+   * message is an adult talking to children who are not theirs. Taking one
+   * back is never refused, and never deletes: it dates the row.
+   *
+   * Somebody who cannot read the message at all is told it does not exist,
+   * as everywhere in chat. Recorded, the emoji with it - a reaction is not a
+   * message body, and which one somebody chose is the whole of the act.
+   */
+  async react(
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    emoji: Reaction | null,
+  ): Promise<ChatReactionResult> {
+    let changed = false;
+    try {
+      const result = await this.db.mutate(async (client, audit) => {
+        const target = await this.readable(client, tenantId, userId, messageId);
+
+        let before: string | null = null;
+        if (emoji) {
+          const { rows } = await client.query<{ before: string | null }>(
+            `WITH prior AS (
+               SELECT emoji FROM chat_message_reaction
+                WHERE tenant_id = $1 AND message_id = $2 AND user_id = $3 AND removed_at IS NULL
+             )
+             INSERT INTO chat_message_reaction (tenant_id, message_id, user_id, emoji)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (tenant_id, message_id, user_id)
+             DO UPDATE SET emoji = excluded.emoji, removed_at = NULL
+             RETURNING (SELECT emoji FROM prior) AS before`,
+            [tenantId, messageId, userId, emoji],
+          );
+          before = rows[0]?.before ?? null;
+        } else {
+          const { rows } = await client.query<{ emoji: string }>(
+            `UPDATE chat_message_reaction SET removed_at = now()
+              WHERE tenant_id = $1 AND message_id = $2 AND user_id = $3 AND removed_at IS NULL
+              RETURNING emoji`,
+            [tenantId, messageId, userId],
+          );
+          before = rows[0]?.emoji ?? null;
+        }
+
+        /*
+         * A reaction is a row of its own, so the message would not otherwise
+         * know it changed - and the catch-up (0059) pages through messages by
+         * the transaction that last wrote them. Touching the message writes
+         * nothing that 0035 or 0061 guards (no column changes) but restamps it,
+         * so a handset that was away catches up on the counts as they are now.
+         */
+        changed = emoji !== null || before !== null;
+        if (changed) {
+          await client.query(
+            'UPDATE chat_message SET change_seq = change_seq WHERE tenant_id = $1 AND id = $2',
+            [tenantId, messageId],
+          );
+        }
+
+        audit({
+          action: emoji ? 'chat_message.reacted' : 'chat_message.reaction_removed',
+          entityType: 'chat_message',
+          entityId: messageId,
+          branchId: target.branch_id,
+          summary: emoji
+            ? `A reaction was ${before ? 'changed' : 'put'} on a message in "${target.channel_name}"`
+            : before
+              ? `A reaction was taken back from a message in "${target.channel_name}"`
+              : `Somebody took back a reaction they had not made, in "${target.channel_name}". Nothing changed.`,
+          before: { emoji: before },
+          after: { emoji, channelId: target.channel_id },
+        });
+
+        return this.reactionsOf(client, tenantId, userId, messageId, target.whole);
+      });
+
+      // After commit, to everybody whose live seat reads it - counted as each
+      // of them may see it.
+      if (changed) this.push.messageUpdated(tenantId, messageId, 'reaction');
+      return result;
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * Who reacted to a message, and with what - the list behind a tap on the
+   * counts. Bounded by the seat as the counts are: a reaction made after this
+   * reader's seat ended is the room going on without them.
+   */
+  async reactors(tenantId: string, userId: string, messageId: string): Promise<ChatReactorList> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const target = await this.readable(client, tenantId, userId, messageId);
+      const { rows } = await client.query<{
+        user_id: string;
+        label: string | null;
+        emoji: Reaction;
+        reacted_at: Date;
+      }>(
+        `SELECT x.user_id, u.full_name AS label, x.emoji, x.reacted_at
+           FROM chat_message_reaction x
+           JOIN chat_message m ON m.tenant_id = x.tenant_id AND m.id = x.message_id
+           LEFT JOIN app_user u ON u.tenant_id = x.tenant_id AND u.id = x.user_id
+          WHERE x.tenant_id = $1 AND x.message_id = $2 AND x.removed_at IS NULL
+            AND m.deleted_at IS NULL
+            AND ($4 OR chat_seat_reads(m.tenant_id, m.channel_id, $3,
+                                       x.user_id, x.reacted_at, NULL))
+          ORDER BY x.reacted_at, x.user_id`,
+        [tenantId, messageId, userId, target.whole],
+      );
+      return {
+        messageId,
+        items: rows.map((row) => ({
+          userId: row.user_id,
+          label: row.label,
+          emoji: row.emoji,
+          reactedAt: row.reacted_at.toISOString(),
+        })),
+      };
+    });
+  }
+
+  /**
+   * An author correcting their own message, within fifteen minutes.
+   *
+   * Never an overwrite. The original stays in the message's own body, which
+   * 0035's trigger still refuses to change; the new text is a row of its own
+   * in chat_message_edit, insert only; and what the thread shows is copied
+   * from that row by trigger. Only the author, only inside the window from
+   * when the server took the message, only while it stands and only while
+   * they could still write here - each the database's answer (0061), by name.
+   *
+   * Recorded like a withdrawal: who, when, which message - never the text,
+   * which belongs to the column whose permissions were written for it. A
+   * refused attempt on somebody else's message is recorded too, as a
+   * withdrawal of somebody else's is: rewriting another person's words is a
+   * thing a school should be able to find.
+   */
+  async edit(
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    body: string,
+  ): Promise<ChatMessageRecord> {
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      const edited = await this.db.mutate(async (client, audit) => {
+        const target = await this.readable(client, tenantId, userId, messageId);
+        if (target.author_user_id !== userId) {
+          throw new NotMine(target.channel_id, target.branch_id);
+        }
+
+        const { rows: made } = await client.query<{ id: string; edited_at: Date }>(
+          `INSERT INTO chat_message_edit (tenant_id, message_id, editor_user_id, body)
+           VALUES ($1, $2, $3, $4)
+           RETURNING id, edited_at`,
+          [tenantId, messageId, userId, body],
+        );
+        const edit = made[0]!;
+
+        audit({
+          action: 'chat_message.edited',
+          entityType: 'chat_message',
+          entityId: messageId,
+          branchId: target.branch_id,
+          summary: `The author edited their message in "${target.channel_name}". The original is retained.`,
+          after: { channelId: target.channel_id, editId: edit.id, editedAt: edit.edited_at.toISOString() },
+        });
+
+        return this.oneMessage(client, tenantId, userId, messageId, standing, target.whole);
+      });
+
+      // After commit: each live seat is sent the version it reads.
+      this.push.messageUpdated(tenantId, messageId, 'edited');
+      return edited;
+    } catch (error) {
+      if (error instanceof NotMine) {
+        await this.db.mutate((_client, audit) => {
+          audit({
+            action: 'chat_message.edit_refused',
+            entityType: 'chat_message',
+            entityId: messageId,
+            branchId: error.branchId,
+            summary: 'Somebody tried to edit a message they did not write. Nothing was changed.',
+            after: { channelId: error.channelId },
+          });
+          return Promise.resolve();
+        });
+        throw new ForbiddenException('You may edit only your own messages.');
+      }
+      rethrowChatError(error);
+    }
+  }
+
+  /**
+   * Every version of a message: what was sent, then each edit, oldest first.
+   *
+   * A safeguarding read, so A within the reviewer's campuses, as reports are -
+   * the thread itself shows only the latest version a seat read, which is what
+   * the people in it saw. The withdrawn mask holds here too.
+   */
+  async editHistory(tenantId: string, userId: string, messageId: string): Promise<ChatEditHistory> {
+    const standing = await this.standing(tenantId, userId);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows: found } = await client.query<{
+        branch_id: string;
+        body: string;
+        received_at: Date;
+        deleted_at: Date | null;
+      }>(
+        `SELECT c.branch_id, m.body, m.received_at, m.deleted_at
+           FROM chat_message m
+           JOIN chat_channel c ON c.tenant_id = m.tenant_id AND c.id = m.channel_id
+          WHERE m.tenant_id = $1 AND m.id = $2`,
+        [tenantId, messageId],
+      );
+      const message = found[0];
+      if (
+        !message ||
+        !standing.mayReadAnyThread ||
+        !(await this.inReach(tenantId, userId, message.branch_id))
+      ) {
+        throw new NotFoundException('No such message.');
+      }
+
+      const masked = message.deleted_at !== null && !standing.mayReadWithdrawnBody;
+      const { rows } = await client.query<{ body: string; edited_at: Date }>(
+        `SELECT body, edited_at FROM chat_message_edit
+          WHERE tenant_id = $1 AND message_id = $2
+          ORDER BY edited_at`,
+        [tenantId, messageId],
+      );
+      const version = (body: string, at: Date) => (masked ? { at: at.toISOString() } : { body, at: at.toISOString() });
+
+      return {
+        messageId,
+        original: version(message.body, message.received_at),
+        edits: rows.map((row) => version(row.body, row.edited_at)),
+        withheldFields: masked ? [WITHDRAWN_BODY_FIELD] : [],
+      };
+    });
+  }
+
+  /**
+   * A message pinned to the top of its conversation, or unpinned.
+   *
+   * The moderator's: the channel's named moderator or a live moderator seat,
+   * on the staff register (0061 refuses anybody else by name, and this
+   * refuses them first with a sentence). Pinning is the school saying "this
+   * matters", so a withdrawn or still-held message is refused, and a
+   * withdrawal unpins in the same write.
+   */
+  async pin(
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    pinned: boolean,
+  ): Promise<ChatMessageRecord> {
+    const standing = await this.standing(tenantId, userId);
+
+    try {
+      const message = await this.db.mutate(async (client, audit) => {
+        const target = await this.readable(client, tenantId, userId, messageId);
+        if (!target.moderates) {
+          throw new ForbiddenException(
+            'Pinning a message is for the member of staff moderating this conversation.',
+          );
+        }
+
+        await client.query(
+          pinned
+            ? `UPDATE chat_message SET pinned_at = now(), pinned_by_user_id = $3
+                WHERE tenant_id = $1 AND id = $2`
+            : `UPDATE chat_message SET pinned_at = NULL, pinned_by_user_id = NULL
+                WHERE tenant_id = $1 AND id = $2`,
+          pinned ? [tenantId, messageId, userId] : [tenantId, messageId],
+        );
+
+        audit({
+          action: pinned ? 'chat_message.pinned' : 'chat_message.unpinned',
+          entityType: 'chat_message',
+          entityId: messageId,
+          branchId: target.branch_id,
+          summary: `A message in "${target.channel_name}" was ${pinned ? 'pinned' : 'unpinned'} by its moderator`,
+          after: { channelId: target.channel_id, pinned },
+        });
+
+        return this.oneMessage(client, tenantId, userId, messageId, standing, target.whole);
+      });
+
+      this.push.messageUpdated(tenantId, messageId, pinned ? 'pinned' : 'unpinned');
+      return message;
+    } catch (error) {
+      rethrowChatError(error);
+    }
+  }
+
+  /** The pinned messages in a conversation, newest pin first, as this reader's seat reads them. */
+  async pins(tenantId: string, userId: string, channelId: string): Promise<ChatFeed> {
+    const standing = await this.standing(tenantId, userId);
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { channel, isModerator, wholeThread } = await this.visible(
+        client,
+        tenantId,
+        userId,
+        channelId,
+        standing,
+      );
+      const maySeeHeld = isModerator || standing.mayReadAnyThread;
+
+      const { rows } = await client.query<MessageRow & ConvenienceRow>(
+        `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
+                ${CONVENIENCE_COLUMNS('$3', '$5', '$4')},
+                m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
+                m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
+           FROM chat_message m
+           ${SHOWN_JOIN('$3', '$5')}
+          WHERE m.tenant_id = $1 AND m.channel_id = $2 AND m.pinned_at IS NOT NULL
+            AND ($5 OR chat_seat_reads(m.tenant_id, m.channel_id, $3,
+                                       m.author_user_id, m.received_at, m.deliver_after))
+            AND ($5 OR chat_seat_reads(m.tenant_id, m.channel_id, $3,
+                                       m.pinned_by_user_id, m.pinned_at, NULL))
+            AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+                 OR m.author_user_id = $3 OR $6)
+          ORDER BY m.pinned_at DESC, m.id DESC
+          LIMIT 50`,
+        [tenantId, channel.id, userId, standing.mayReadWithdrawnBody, wholeThread, maySeeHeld],
+      );
+
+      return {
+        channelId: channel.id,
+        messages: rows.map((row) => this.message(row)),
+        withheldFields: this.withheld(standing),
+        nextBefore: null,
+      };
+    });
+  }
+
+  /**
+   * This person's own view of a conversation in their list: muted, pinned to
+   * the top, archived. Nobody else's list changes, and nothing they read does.
+   * A live seat only - a conversation somebody has left is not in their list
+   * to arrange. Recorded, as every change is.
+   */
+  async setPreferences(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    body: UpdateChatPreferences,
+  ): Promise<ChatPreferences> {
+    if (body.mute === undefined && body.pinned === undefined && body.archived === undefined) {
+      throw new BadRequestException('Say what to change: mute, pinned or archived.');
+    }
+
+    const until: Record<MuteFor, string> = {
+      '8h': "now() + interval '8 hours'",
+      '1w': "now() + interval '7 days'",
+      always: "'infinity'::timestamptz",
+      off: 'NULL::timestamptz',
+    };
+
+    return this.db.mutate(async (client, audit) => {
+      const sets: string[] = [];
+      // Fixed fragments, chosen here from an enum the validator has already
+      // held to four values. Nothing from the request is interpolated.
+      if (body.mute !== undefined) sets.push(`muted_until = ${until[body.mute]}`);
+      if (body.pinned !== undefined) {
+        sets.push(`list_pinned_at = ${body.pinned ? 'coalesce(list_pinned_at, now())' : 'NULL'}`);
+      }
+      if (body.archived !== undefined) {
+        sets.push(`list_archived_at = ${body.archived ? 'coalesce(list_archived_at, now())' : 'NULL'}`);
+      }
+
+      const { rows } = await client.query<{
+        muted_until: string | null;
+        muted: boolean;
+        list_pinned_at: Date | null;
+        list_archived_at: Date | null;
+        branch_id: string;
+      }>(
+        `UPDATE chat_channel_member m
+            SET ${sets.join(', ')}
+           FROM chat_channel c
+          WHERE m.tenant_id = $1 AND m.channel_id = $2 AND m.user_id = $3
+            AND m.left_at IS NULL
+            AND c.tenant_id = m.tenant_id AND c.id = m.channel_id
+          RETURNING ${MUTED_UNTIL},
+                    coalesce(m.muted_until > now(), false) AS muted,
+                    m.list_pinned_at, m.list_archived_at, c.branch_id`,
+        [tenantId, channelId, userId],
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No such conversation in your list.');
+
+      const result: ChatPreferences = {
+        channelId,
+        mutedUntil: row.muted_until,
+        muted: row.muted,
+        pinned: row.list_pinned_at !== null,
+        archived: row.list_archived_at !== null,
+      };
+
+      audit({
+        action: 'chat_channel.preferences_changed',
+        entityType: 'chat_channel',
+        entityId: channelId,
+        branchId: row.branch_id,
+        summary: 'A member changed how this conversation appears in their own list',
+        after: { mute: body.mute ?? null, pinned: body.pinned ?? null, archived: body.archived ?? null },
+      });
+
+      return result;
+    });
+  }
+
+  /**
+   * Search, within what this person's seats read and nowhere else.
+   *
+   * Every conversation they have a seat in (live or ended) or moderate, each
+   * message put to chat_seat_reads (0056) as the feed puts it, held messages
+   * only to their author and the people accountable, and the text matched
+   * being the version this reader is shown (0061) - so an edit made after a
+   * seat ended is not found by the words it added. A withdrawn message is
+   * never found, whatever the reader's mask: finding it would be reading it.
+   *
+   * A substring match, so a part of a word finds it and Devanagari works as
+   * well as Latin. It scans this person's conversations rather than an index,
+   * which is bounded by the conversations one person is in and is worth
+   * revisiting when a school's threads are measured in years.
+   */
+  async search(tenantId: string, userId: string, query: ChatSearchQuery): Promise<ChatSearchResult> {
+    const standing = await this.standing(tenantId, userId);
+    const limit = query.limit ?? 30;
+    // The search text is data: %, _ and \ match themselves.
+    const pattern = `%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<MessageRow & ConvenienceRow & { channel_name: string }>(
+        `SELECT p.*, c.name AS channel_name
+           FROM (
+             SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
+                    ${CONVENIENCE_COLUMNS('$2', 'false', 'false')},
+                    m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
+                    m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
+               FROM chat_message m
+               ${SHOWN_JOIN('$2', 'false')}
+              WHERE m.tenant_id = $1
+                AND m.channel_id IN (
+                  SELECT s.channel_id FROM chat_channel_member s
+                   WHERE s.tenant_id = $1 AND s.user_id = $2
+                  UNION
+                  SELECT ch.id FROM chat_channel ch
+                   WHERE ch.tenant_id = $1 AND ch.moderator_user_id = $2)
+                AND ($4::uuid IS NULL OR m.channel_id = $4)
+                AND m.deleted_at IS NULL
+                -- Cheap first: any version that could match at all.
+                AND (m.body ILIKE $3 OR m.edited_body ILIKE $3)
+                AND chat_seat_reads(m.tenant_id, m.channel_id, $2,
+                                    m.author_user_id, m.received_at, m.deliver_after)
+                AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+                     OR m.author_user_id = $2 OR $5
+                     OR EXISTS (SELECT 1 FROM chat_channel ch
+                                 WHERE ch.tenant_id = m.tenant_id AND ch.id = m.channel_id
+                                   AND ch.moderator_user_id = $2))
+                AND sh.body ILIKE $3
+                AND ($6::uuid IS NULL
+                     OR (m.received_at, m.id) <
+                        (SELECT b.received_at, b.id FROM chat_message b
+                          WHERE b.tenant_id = $1 AND b.id = $6))
+              ORDER BY m.received_at DESC, m.id DESC
+              LIMIT $7
+           ) p
+           JOIN chat_channel c ON c.tenant_id = $1 AND c.id = p.channel_id
+          ORDER BY p.received_at DESC, p.id DESC`,
+        [
+          tenantId,
+          userId,
+          pattern,
+          query.channelId ?? null,
+          standing.mayReadAnyThread,
+          query.before ?? null,
+          limit + 1,
+        ],
+      );
+
+      const page = rows.slice(0, limit);
+      return {
+        items: page.map((row) => ({ message: this.message(row), channelName: row.channel_name })),
+        nextBefore: rows.length > limit ? (page[page.length - 1]?.id ?? null) : null,
+      };
+    });
+  }
+
+  /**
+   * A message this person's seat reads - or a 404, the answer for one that
+   * does not exist - with what the conveniences need to know about it.
+   */
+  private async readable(
+    client: PoolClient,
+    tenantId: string,
+    userId: string,
+    messageId: string,
+  ): Promise<{
+    channel_id: string;
+    channel_name: string;
+    branch_id: string;
+    author_user_id: string;
+    whole: boolean;
+    moderates: boolean;
+  }> {
+    const { rows } = await client.query<{
+      channel_id: string;
+      channel_name: string;
+      branch_id: string;
+      author_user_id: string;
+      moderates: boolean;
+    }>(
+      `SELECT m.channel_id, c.name AS channel_name, c.branch_id, m.author_user_id,
+              (c.moderator_user_id = $3 OR EXISTS (
+                 SELECT 1 FROM chat_channel_member s
+                  WHERE s.tenant_id = m.tenant_id AND s.channel_id = m.channel_id
+                    AND s.user_id = $3 AND s.member_role = 'moderator' AND s.left_at IS NULL
+              )) AS moderates
+         FROM chat_message m
+         JOIN chat_channel c ON c.tenant_id = m.tenant_id AND c.id = m.channel_id
+        WHERE m.tenant_id = $1 AND m.id = $2
+          AND EXISTS (SELECT 1 FROM chat_channel_member s
+                       WHERE s.tenant_id = m.tenant_id AND s.channel_id = m.channel_id
+                         AND s.user_id = $3
+                      UNION ALL
+                      SELECT 1 WHERE c.moderator_user_id = $3)
+          AND chat_seat_reads(m.tenant_id, m.channel_id, $3,
+                              m.author_user_id, m.received_at, m.deliver_after)
+          AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+               OR m.author_user_id = $3 OR c.moderator_user_id = $3)`,
+      [tenantId, messageId, userId],
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No such message.');
+    return { ...row, whole: row.moderates };
+  }
+
+  /** One message as the feed would render it for this reader. */
+  private async oneMessage(
+    client: PoolClient,
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    standing: Standing,
+    whole: boolean,
+  ): Promise<ChatMessageRecord> {
+    const { rows } = await client.query<MessageRow & ConvenienceRow>(
+      `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
+              ${CONVENIENCE_COLUMNS('$3', '$5', '$4')},
+              m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
+              m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
+         FROM chat_message m
+         ${SHOWN_JOIN('$3', '$5')}
+        WHERE m.tenant_id = $1 AND m.id = $2`,
+      [tenantId, messageId, userId, standing.mayReadWithdrawnBody, whole],
+    );
+    return this.message(rows[0]!, rows[0]!.author_user_id === userId);
+  }
+
+  /** The counts and the reader's own, after a change. */
+  private async reactionsOf(
+    client: PoolClient,
+    tenantId: string,
+    userId: string,
+    messageId: string,
+    whole: boolean,
+  ): Promise<ChatReactionResult> {
+    const { rows } = await client.query<ConvenienceRow>(
+      `SELECT ${CONVENIENCE_COLUMNS('$3', '$4', 'false')}
+         FROM chat_message m
+         ${SHOWN_JOIN('$3', '$4')}
+        WHERE m.tenant_id = $1 AND m.id = $2`,
+      [tenantId, messageId, userId, whole],
+    );
+    const row = rows[0];
+    return { messageId, reactions: row?.reactions ?? [], myReaction: row?.my_reaction ?? null };
+  }
+
   // ----------------------------------------------------------- the messages
 
   /**
@@ -900,23 +1523,37 @@ export class ChatService {
        * message goes. A message filtered out here is absent rather than a
        * tombstone: a tombstone would say the room went on talking.
        */
+      /*
+       * The text is the version this reader is shown (0061) - an edit made
+       * after their seat ended is not theirs - behind the withdrawn mask as
+       * ever; pins and reactions likewise bounded by the seat. The ticks (0059)
+       * on the reader's own messages beside them. All computed on the page,
+       * not the thread: the inner LIMIT comes first, so neither a receipt nor
+       * a reaction is counted for every message the channel ever carried.
+       */
       const { rows } = await client.query<MessageRow>(
         `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
-                ${bodyOrNull('$7')},
+                ${CONVENIENCE_COLUMNS('$3', '$8', '$7')},
                 m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
-                m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id
-           FROM chat_message m
-          WHERE m.tenant_id = $1 AND m.channel_id = $2
-            AND ($8 OR chat_seat_reads(m.tenant_id, m.channel_id, $3,
-                                       m.author_user_id, m.received_at, m.deliver_after))
-            AND (m.deliver_after IS NULL OR m.deliver_after <= now()
-                 OR m.author_user_id = $3 OR $4)
-            AND ($5::uuid IS NULL
-                 OR (m.received_at, m.id) <
-                    (SELECT b.received_at, b.id FROM chat_message b
-                      WHERE b.tenant_id = $1 AND b.id = $5))
-          ORDER BY m.received_at DESC, m.id DESC
-          LIMIT $6`,
+                m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id,
+                ${RECEIPT_SELECT}
+           FROM (
+             SELECT m.* FROM chat_message m
+              WHERE m.tenant_id = $1 AND m.channel_id = $2
+                AND ($8 OR chat_seat_reads(m.tenant_id, m.channel_id, $3,
+                                           m.author_user_id, m.received_at, m.deliver_after))
+                AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+                     OR m.author_user_id = $3 OR $4)
+                AND ($5::uuid IS NULL
+                     OR (m.received_at, m.id) <
+                        (SELECT b.received_at, b.id FROM chat_message b
+                          WHERE b.tenant_id = $1 AND b.id = $5))
+              ORDER BY m.received_at DESC, m.id DESC
+              LIMIT $6
+           ) m
+           ${SHOWN_JOIN('$3', '$8')}
+           ${RECEIPT_JOIN('$3')}
+          ORDER BY m.received_at DESC, m.id DESC`,
         [
           tenantId,
           channel.id,
@@ -967,7 +1604,7 @@ export class ChatService {
     const window = quietHours();
 
     try {
-      return await this.db.mutate(async (client, audit) => {
+      const sent = await this.db.mutate(async (client, audit) => {
         const columns =
           'id, channel_id, author_user_id, author_label, body, attachments, ' +
           'reply_to_message_id, client_ts, received_at, deliver_after, ' +
@@ -1057,6 +1694,11 @@ export class ChatService {
 
         return { message: this.message(row, true), replayed: row.replayed, held };
       });
+
+      // After commit. A replay was pushed the first time it landed - or the
+      // handsets caught up on it since - so it is not pushed again.
+      if (!sent.replayed) this.push.messageSent(tenantId, sent.message);
+      return sent;
     } catch (error) {
       await recordEndedSeatPost(this.db, channelId, error, body);
       rethrowChatError(error);
@@ -1086,7 +1728,7 @@ export class ChatService {
     const standing = await this.standing(tenantId, userId);
 
     try {
-      return await this.db.mutate(async (client, audit) => {
+      const withdrawn = await this.db.mutate(async (client, audit) => {
         const found = await client.query<{
           channel_id: string;
           branch_id: string;
@@ -1159,6 +1801,9 @@ export class ChatService {
 
         return this.message(row);
       });
+
+      this.push.messageWithdrawn(tenantId, withdrawn.id);
+      return withdrawn;
     } catch (error) {
       if (error instanceof NotMine) {
         await this.db.mutate((_client, audit) => {
@@ -1379,6 +2024,13 @@ export class ChatService {
    * worth more here than it looks. "Was the parent ever shown this message"
    * is a question a school is asked, and a watermark with no history answers
    * only where they are now.
+   *
+   * Forward only (S3-API-25). The watermark is now also the blue tick on
+   * somebody else's screen, and a tick that turned back from read to
+   * delivered because a second handset reported an older position would be a
+   * contradiction a sender can see. Marking an older message read leaves the
+   * watermark where it is, writes nothing, and answers with where it stands.
+   * Reading also delivers: 0059 carries the delivered watermark along.
    */
   async markRead(
     tenantId: string,
@@ -1386,63 +2038,398 @@ export class ChatService {
     channelId: string,
     messageId: string,
   ): Promise<ChatReadResult> {
+    const moved = await this.moveWatermark(tenantId, userId, channelId, messageId, 'read');
+
+    const counted = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ unread_count: string; last_read_message_id: string }>(
+        `SELECT ${UNREAD_COUNT}, m.last_read_message_id
+           FROM chat_channel c
+           JOIN chat_channel_member m
+             ON m.tenant_id = c.tenant_id AND m.channel_id = c.id AND m.user_id = $2
+          WHERE c.tenant_id = $1 AND c.id = $3`,
+        [tenantId, userId, channelId],
+      );
+      return rows[0];
+    });
+
+    return {
+      channelId,
+      lastReadMessageId: counted?.last_read_message_id ?? moved.now,
+      unreadCount: Number(counted?.unread_count ?? 0),
+    };
+  }
+
+  /**
+   * How far messages have reached this person's handset: the second grey tick.
+   *
+   * The same shape as read, for the same reasons: a watermark rather than a
+   * row per message, forward only, at a message this seat reads in this
+   * conversation (0059 refuses anything else by name), and recorded when it
+   * moves. A handset acknowledges after it has stored what it was sent - over
+   * the socket or here, after a catch-up - and an acknowledgement for a
+   * position already passed writes nothing.
+   */
+  async markDelivered(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    messageId: string,
+  ): Promise<ChatDeliveredResult> {
+    const moved = await this.moveWatermark(tenantId, userId, channelId, messageId, 'delivered');
+    return { channelId, lastDeliveredMessageId: moved.now, moved: moved.moved };
+  }
+
+  /**
+   * One watermark, moved forward or left alone.
+   *
+   * Asked first, in a read: whether the seat is live, the message is in this
+   * conversation and read by this seat, and the move is forward. Not live, not
+   * here, not readable - one 404, the same answer as a message that does not
+   * exist (0056). Not forward - nothing written and nothing recorded, since
+   * nothing happened. Then the write, guarded by the same "forward" so a
+   * second handset racing this one cannot drag the watermark back between the
+   * two; if that race is lost the write is rolled back unrecorded.
+   */
+  private async moveWatermark(
+    tenantId: string,
+    userId: string,
+    channelId: string,
+    messageId: string,
+    kind: 'read' | 'delivered',
+  ): Promise<{ moved: boolean; now: string }> {
+    // Fixed column names, chosen here, never from input.
+    const column = kind === 'read' ? 'last_read_message_id' : 'last_delivered_message_id';
+
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        current: string | null;
+        advances: boolean;
+        branch_id: string;
+      }>(
+        `SELECT s.${column} AS current, c.branch_id,
+                (w.id IS NULL OR (x.received_at, x.id) > (w.received_at, w.id)) AS advances
+           FROM chat_channel_member s
+           JOIN chat_channel c ON c.tenant_id = s.tenant_id AND c.id = s.channel_id
+           -- The foreign key proves the message is this school's; this proves
+           -- it is this conversation's, and one this seat reads (0056): a
+           -- re-seated member cannot mark a message from their gap, which
+           -- would be confirming it exists. 0056 and 0059 refuse the same
+           -- writes by name.
+           JOIN chat_message x
+             ON x.tenant_id = s.tenant_id AND x.id = $4 AND x.channel_id = s.channel_id
+            AND chat_seat_reads(x.tenant_id, x.channel_id, s.user_id,
+                                x.author_user_id, x.received_at, x.deliver_after)
+            -- And one that has been delivered at all. A message quiet hours
+            -- still hold has reached nobody but its author and the people
+            -- accountable for the channel - the feed shows it to nobody else
+            -- - so anybody else marking it would be confirming a message
+            -- they cannot have seen.
+            AND (x.deliver_after IS NULL OR x.deliver_after <= now()
+                 OR x.author_user_id = s.user_id
+                 OR c.moderator_user_id = s.user_id)
+           LEFT JOIN chat_message w ON w.tenant_id = s.tenant_id AND w.id = s.${column}
+          WHERE s.tenant_id = $1 AND s.channel_id = $2 AND s.user_id = $3
+            AND s.left_at IS NULL`,
+        [tenantId, channelId, userId, messageId],
+      );
+      return rows[0];
+    });
+
+    if (!found) {
+      throw new NotFoundException(
+        'No such conversation, or that message is not in it. A watermark points at a ' +
+          'message in the thread it belongs to.',
+      );
+    }
+    if (!found.advances) return { moved: false, now: found.current ?? messageId };
+
+    let from: { read: string | null; delivered: string | null };
     try {
-      return await this.db.mutate(async (client, audit) => {
-        const { rows } = await client.query<{ last_read_message_id: string }>(
-          `UPDATE chat_channel_member m
-              SET last_read_message_id = $4
-            WHERE m.tenant_id = $1 AND m.channel_id = $2 AND m.user_id = $3
-              AND m.left_at IS NULL
-              -- The foreign key proves the message is this school's; this
-              -- proves it is this conversation's. A watermark pointing into
-              -- another thread would count the wrong unread. And it is one
-              -- this seat reads (0056): a re-seated member cannot mark a
-              -- message from their gap as read, which would be confirming it
-              -- exists. 0056's trigger refuses the same write by name.
-              AND EXISTS (
-                SELECT 1 FROM chat_message x
-                 WHERE x.tenant_id = $1 AND x.id = $4 AND x.channel_id = $2
-                   AND chat_seat_reads(x.tenant_id, x.channel_id, $3,
-                                       x.author_user_id, x.received_at, x.deliver_after)
-              )
-            RETURNING last_read_message_id`,
+      from = await this.db.mutate(async (client, audit) => {
+        const { rows } = await client.query<{
+          old_read: string | null;
+          old_delivered: string | null;
+        }>(
+          `WITH seat AS (
+             SELECT s.id, s.last_read_message_id AS old_read,
+                    s.last_delivered_message_id AS old_delivered
+               FROM chat_channel_member s
+              WHERE s.tenant_id = $1 AND s.channel_id = $2 AND s.user_id = $3
+                AND s.left_at IS NULL
+              FOR UPDATE
+           )
+           UPDATE chat_channel_member m
+              SET ${column} = $4
+             FROM seat
+            WHERE m.id = seat.id
+              AND (m.${column} IS NULL
+                   OR (SELECT (x.received_at, x.id) > (w.received_at, w.id)
+                         FROM chat_message x, chat_message w
+                        WHERE x.tenant_id = $1 AND x.id = $4
+                          AND w.tenant_id = $1 AND w.id = m.${column}))
+           RETURNING seat.old_read, seat.old_delivered`,
           [tenantId, channelId, userId, messageId],
         );
-
-        if (!rows.length) {
-          throw new NotFoundException(
-            'No such conversation, or that message is not in it. A watermark points at a ' +
-              'message in the thread it belongs to.',
-          );
-        }
-
-        const counted = await client.query<{ unread_count: string; branch_id: string }>(
-          `SELECT ${UNREAD_COUNT}, c.branch_id
-             FROM chat_channel c
-             JOIN chat_channel_member m
-               ON m.tenant_id = c.tenant_id AND m.channel_id = c.id AND m.user_id = $2
-            WHERE c.tenant_id = $1 AND c.id = $3`,
-          [tenantId, userId, channelId],
-        );
+        const row = rows[0];
+        if (!row) throw new WatermarkStood();
 
         audit({
-          action: 'chat_channel.read',
+          action: kind === 'read' ? 'chat_channel.read' : 'chat_channel.delivered',
           entityType: 'chat_channel',
           entityId: channelId,
-          branchId: counted.rows[0]?.branch_id,
-          summary: 'A reader marked this conversation read up to a message',
-          after: { lastReadMessageId: messageId },
+          branchId: found.branch_id,
+          summary:
+            kind === 'read'
+              ? 'A reader marked this conversation read up to a message'
+              : 'Messages in this conversation reached a member’s handset, up to a message',
+          before:
+            kind === 'read'
+              ? { lastReadMessageId: row.old_read }
+              : { lastDeliveredMessageId: row.old_delivered },
+          after:
+            kind === 'read' ? { lastReadMessageId: messageId } : { lastDeliveredMessageId: messageId },
         });
-
-        return {
-          channelId,
-          lastReadMessageId: rows[0]!.last_read_message_id,
-          unreadCount: Number(counted.rows[0]?.unread_count ?? 0),
-        };
+        return { read: row.old_read, delivered: row.old_delivered };
       });
     } catch (error) {
+      if (error instanceof WatermarkStood) return { moved: false, now: found.current ?? messageId };
       rethrowChatError(error);
     }
+
+    // The ticks it passed changed for their authors. Delivered never trails
+    // read, so a read that moves starts from the older of the two.
+    this.push.watermarkMoved(
+      tenantId,
+      channelId,
+      userId,
+      kind === 'read' ? from.read : from.delivered,
+      messageId,
+    );
+    return { moved: true, now: messageId };
+  }
+
+  // ------------------------------------------------------------ catching up
+
+  /**
+   * Everything that changed in this person's conversations since a cursor:
+   * what a handset asks on every reconnect, so that nothing the socket said
+   * while it was away is lost.
+   *
+   * Not "messages after the last id I hold". The feed orders by received_at,
+   * which is when the sending transaction began, not when it committed - so a
+   * slow send can commit behind a fast one, behind a handset that has already
+   * moved past both, and never be fetched. 0059 stamps every message with the
+   * transaction that last wrote it, and this pages through that order only up
+   * to the oldest transaction still running, below which nothing can ever
+   * land. A withdrawal is a write, so a message taken back while the handset
+   * was away comes back as its tombstone. So are an edit and a pin (0061), and
+   * a reaction restamps its message (react() below), so each comes back as the
+   * message with its text, pin and counts as they are now - as this reader's
+   * seat reads them.
+   *
+   * The one change that is not a write is a hold ending (quiet-hours.ts: the
+   * hold is applied when read). So the cursor keeps a second position on the
+   * clock, and a message whose morning has come since the last call is sent
+   * then - as it is now, held no longer.
+   *
+   * Narrowed exactly as the feed is: conversations this person has a seat in
+   * (live or ended) or moderates, each message put to chat_seat_reads (0056),
+   * held messages only to their author and the people accountable, and the
+   * withdrawn body behind its field mask.
+   *
+   * Without a cursor, the answer is the cursor for now and nothing else. A
+   * handset takes it before loading the list and the threads; every change
+   * after that moment is then here, and nothing before it is missed by both.
+   */
+  async changes(tenantId: string, userId: string, query: ChatChangesQuery): Promise<ChatChanges> {
+    const standing = await this.standing(tenantId, userId);
+    const limit = query.limit ?? 200;
+    const cursor = query.since ? decodeCursor(query.since) : null;
+
+    return this.db.withTenant(tenantId, async (client) => {
+      // One horizon and one clock for the whole answer: now() is fixed for the
+      // transaction, and the horizon is passed to the query that pages by it.
+      const { rows: clock } = await client.query<{ horizon: string; now: string }>(
+        'SELECT chat_change_horizon()::text AS horizon, now()::text AS now',
+      );
+      const { horizon, now } = clock[0] ?? { horizon: '0', now: '-infinity' };
+
+      if (!cursor) {
+        return {
+          messages: [],
+          withheldFields: this.withheld(standing),
+          cursor: encodeCursor({ x: horizon, s: '0', r: now, ri: LAST_ID }),
+          more: false,
+        };
+      }
+
+      const mine = `
+        m.channel_id IN (
+          SELECT s.channel_id FROM chat_channel_member s
+           WHERE s.tenant_id = $1 AND s.user_id = $2
+          UNION
+          SELECT c.id FROM chat_channel c
+           WHERE c.tenant_id = $1 AND c.moderator_user_id = $2)
+        AND chat_seat_reads(m.tenant_id, m.channel_id, $2,
+                            m.author_user_id, m.received_at, m.deliver_after)`;
+      /*
+       * The message as the feed renders it for this reader: the version of its
+       * text their seat reads, behind the withdrawn mask, with its pin and its
+       * reactions as their seat reads them (0061) and, on their own, its ticks
+       * (0059). Chosen column by column on the outside, so the raw body the
+       * inner page carries never leaves the query.
+       */
+      const select = `
+        m.id, m.channel_id, m.author_user_id, m.author_label,
+        ${CONVENIENCE_COLUMNS('$2', 'false', '$3')},
+        m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
+        m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id,
+        ${RECEIPT_SELECT}`;
+
+      const written = await client.query<MessageRow & { cx: string; cs: string }>(
+        `SELECT ${select}, m.cx, m.cs
+           FROM (
+             SELECT m.*, m.change_xid::text AS cx, m.change_seq::text AS cs
+               FROM chat_message m
+              WHERE m.tenant_id = $1
+                AND (m.change_xid, m.change_seq) > ($5::xid8, $6::bigint)
+                AND m.change_xid < $7::xid8
+                AND ${mine}
+                AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+                     OR m.author_user_id = $2 OR $4
+                     OR EXISTS (SELECT 1 FROM chat_channel c
+                                 WHERE c.tenant_id = m.tenant_id AND c.id = m.channel_id
+                                   AND c.moderator_user_id = $2))
+              ORDER BY m.change_xid, m.change_seq
+              LIMIT $8
+           ) m
+           ${SHOWN_JOIN('$2', 'false')}
+           ${RECEIPT_JOIN('$2')}
+          ORDER BY m.change_xid, m.change_seq`,
+        [
+          tenantId,
+          userId,
+          standing.mayReadWithdrawnBody,
+          standing.mayReadAnyThread,
+          cursor.x,
+          cursor.s,
+          horizon,
+          limit + 1,
+        ],
+      );
+
+      const released = await client.query<MessageRow & { da: string }>(
+        `SELECT ${select}, m.da
+           FROM (
+             SELECT m.*, m.deliver_after::text AS da
+               FROM chat_message m
+              WHERE m.tenant_id = $1
+                AND m.deliver_after IS NOT NULL
+                AND (m.deliver_after, m.id) > ($4::timestamptz, $5::uuid)
+                AND m.deliver_after <= now()
+                AND ${mine}
+              ORDER BY m.deliver_after, m.id
+              LIMIT $6
+           ) m
+           ${SHOWN_JOIN('$2', 'false')}
+           ${RECEIPT_JOIN('$2')}
+          ORDER BY m.deliver_after, m.id`,
+        [tenantId, userId, standing.mayReadWithdrawnBody, cursor.r, cursor.ri, limit + 1],
+      );
+
+      const writes = written.rows.slice(0, limit);
+      const releases = released.rows.slice(0, limit);
+      const moreWrites = written.rows.length > limit;
+      const moreReleases = released.rows.length > limit;
+      const lastWrite = writes[writes.length - 1];
+      const lastRelease = releases[releases.length - 1];
+
+      // By id, the later sighting kept: both are the row as it is now.
+      const byId = new Map<string, ChatMessageRecord>();
+      for (const row of [...writes, ...releases]) byId.set(row.id, this.message(row));
+
+      return {
+        messages: [...byId.values()],
+        withheldFields: this.withheld(standing),
+        cursor: encodeCursor({
+          x: moreWrites && lastWrite ? lastWrite.cx : horizon,
+          s: moreWrites && lastWrite ? lastWrite.cs : '0',
+          r: moreReleases && lastRelease ? lastRelease.da : now,
+          ri: moreReleases && lastRelease ? lastRelease.id : LAST_ID,
+        }),
+        more: moreWrites || moreReleases,
+      };
+    });
+  }
+
+  /**
+   * Who a message has reached and who has read it, for its author.
+   *
+   * The people it was for - the live roster less its author, its observers and
+   * anybody whose seat does not read it, as chat_message_receipt counts them -
+   * each with two booleans. Whether, not when: a watermark records how far
+   * somebody has got, and the time it last moved is not the time it passed
+   * this message, so a time here would be a guess presented as a fact.
+   *
+   * The author only. Who has read a message is the sender's business, as on
+   * any messenger; to anybody else - the moderator included - it is somebody
+   * else's reading habits, and in a class group those are a child's. 404 for
+   * everybody else, the same answer as a message that does not exist.
+   */
+  async receipts(tenantId: string, userId: string, messageId: string): Promise<ChatMessageReceipts> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows: found } = await client.query<{ channel_id: string }>(
+        `SELECT channel_id FROM chat_message
+          WHERE tenant_id = $1 AND id = $2 AND author_user_id = $3`,
+        [tenantId, messageId, userId],
+      );
+      const message = found[0];
+      if (!message) throw new NotFoundException('No such message.');
+
+      const { rows } = await client.query<{
+        user_id: string;
+        label: string | null;
+        party_kind: PartyKind;
+        delivered: boolean;
+        read: boolean;
+      }>(
+        `SELECT s.user_id, u.full_name AS label, s.party_kind,
+                (d.id IS NOT NULL AND (d.received_at, d.id) >= (x.received_at, x.id)) AS delivered,
+                (r.id IS NOT NULL AND (r.received_at, r.id) >= (x.received_at, x.id)) AS read
+           FROM chat_message x
+           JOIN chat_channel_member s
+             ON s.tenant_id = x.tenant_id AND s.channel_id = x.channel_id
+           LEFT JOIN app_user u ON u.tenant_id = s.tenant_id AND u.id = s.user_id
+           LEFT JOIN chat_message d
+             ON d.tenant_id = s.tenant_id AND d.id = s.last_delivered_message_id
+           LEFT JOIN chat_message r
+             ON r.tenant_id = s.tenant_id AND r.id = s.last_read_message_id
+          WHERE x.tenant_id = $1 AND x.id = $2
+            AND s.left_at IS NULL
+            AND s.user_id <> x.author_user_id
+            AND s.member_role <> 'observer'
+            AND chat_seat_window_covers(s.seated_during, x.received_at, x.deliver_after)
+          ORDER BY s.party_kind, u.full_name, s.user_id`,
+        [tenantId, messageId],
+      );
+
+      return {
+        messageId,
+        channelId: message.channel_id,
+        summary: receiptSummary(
+          rows.length,
+          rows.filter((row) => row.delivered).length,
+          rows.filter((row) => row.read).length,
+        ),
+        members: rows.map((row) => ({
+          userId: row.user_id,
+          label: row.label,
+          partyKind: row.party_kind,
+          delivered: row.delivered,
+          read: row.read,
+        })),
+      };
+    });
   }
 
   // ------------------------------------------------------------- the pieces
@@ -1726,40 +2713,21 @@ export class ChatService {
       myRole: row.left_at ? null : row.member_role,
       unreadCount: Number(row.unread_count ?? 0),
       lastMessageAt: row.last_message_at ? row.last_message_at.toISOString() : null,
+      ...(row.muted_until !== undefined
+        ? {
+            mutedUntil: row.muted_until,
+            muted:
+              row.muted_until === 'infinity' ||
+              (row.muted_until !== null && Date.parse(row.muted_until) > Date.now()),
+            pinned: row.list_pinned_at != null,
+            archived: row.list_archived_at != null,
+          }
+        : {}),
     };
   }
 
-  /**
-   * One message, as a thread renders it.
-   *
-   * The withheld body is an absent key rather than a null, which is the
-   * convention the student record set: a null says "there is no text", an
-   * absent key says "the text is not yours to read", and a screen should be
-   * able to say which. `withheldFields` on the page says which one it was.
-   */
   private message(row: MessageRow, mine = false): ChatMessageRecord {
-    const record: ChatMessageRecord = {
-      id: row.id,
-      channelId: row.channel_id,
-      authorUserId: row.author_user_id,
-      authorLabel: row.author_label,
-      attachments: row.attachments,
-      replyToMessageId: row.reply_to_message_id,
-      clientTs: row.client_ts.toISOString(),
-      receivedAt: row.received_at.toISOString(),
-      deliverAfter: row.deliver_after ? row.deliver_after.toISOString() : null,
-      held: row.deliver_after !== null && row.deliver_after.getTime() > Date.now(),
-      withdrawn: row.deleted_at !== null,
-      withdrawnAt: row.deleted_at ? row.deleted_at.toISOString() : null,
-      withdrawnReason: row.deleted_reason,
-      withdrawnByUserId: row.deleted_by_user_id,
-    };
-
-    // The author's own copy always carries its text back - they wrote it, and a
-    // send that answered without the message would be unusable to a client
-    // reconciling its queue.
-    if (row.body !== null || mine) record.body = row.body ?? '';
-    return record;
+    return messageRecord(row, mine);
   }
 }
 
@@ -1801,6 +2769,13 @@ const UNREAD_COUNT = `(
  * Bounded by the seat as the count is: the date of a message you may not read
  * is a fact about it.
  */
+/**
+ * When this reader's mute ends, as ISO text - or "infinity" for always, which
+ * is a timestamp Postgres has and JavaScript's Date does not.
+ */
+const MUTED_UNTIL = `CASE WHEN m.muted_until = 'infinity' THEN 'infinity'
+  ELSE to_char(m.muted_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS muted_until`;
+
 const LAST_MESSAGE_AT = `(
   SELECT max(x.received_at) FROM chat_message x
    WHERE x.tenant_id = c.tenant_id
@@ -1810,18 +2785,6 @@ const LAST_MESSAGE_AT = `(
           OR chat_seat_reads(x.tenant_id, x.channel_id, $2,
                              x.author_user_id, x.received_at, x.deliver_after))
 ) AS last_message_at`;
-
-/**
- * The body, or nothing, decided in the query.
- *
- * The placeholder carries whether this reader's role holds the grant for a
- * withdrawn body. A withdrawn message's text never leaves the database for a
- * reader without it - a stronger statement than filtering it out afterwards,
- * where a later refactor can drop the filter and nobody notices until a parent
- * reads a retracted message.
- */
-const bodyOrNull = (mayRead: string, prefix = 'm.'): string =>
-  `CASE WHEN ${prefix}deleted_at IS NULL OR ${mayRead} THEN ${prefix}body ELSE NULL END AS body`;
 
 /**
  * A withdrawal somebody is not entitled to make.
@@ -1838,5 +2801,13 @@ class NotMine extends Error {
   ) {
     super('not the author and not moderating');
     this.name = 'NotMine';
+  }
+}
+
+/** A second handset moved the watermark past this one first; nothing to record. */
+class WatermarkStood extends Error {
+  constructor() {
+    super('the watermark is already at or past this message');
+    this.name = 'WatermarkStood';
   }
 }

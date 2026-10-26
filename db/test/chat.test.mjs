@@ -1217,18 +1217,20 @@ test('a message says something or carries something', async () => {
     'chat_message_says_something',
   );
 
-  // An attachment with no words is a real message.
+  // An attachment with no words is a real message. Since 0060 an attachment
+  // is an upload into the channel, named by id.
+  const upload = await db.query(
+    `INSERT INTO chat_attachment
+       (tenant_id, channel_id, uploader_user_id, kind, content_type, byte_size, file_name, object_key)
+     VALUES ($1, $2, $3, 'document', 'application/pdf', 1024, 'worksheet.pdf', $4)
+     RETURNING id`,
+    [ctx.tenant, ch, ctx.teacher, `${ctx.tenant}/chat/${ch}/worksheet`],
+  );
   const { rows } = await db.query(
     `INSERT INTO chat_message
        (tenant_id, channel_id, author_user_id, author_label, body, attachments, client_ts, idempotency_key)
      VALUES ($1, $2, $3, 'Ms. Bhatia', '', $4::jsonb, now(), $5) RETURNING id`,
-    [
-      ctx.tenant,
-      ch,
-      ctx.teacher,
-      JSON.stringify([{ key: 'tenant/x/worksheet.pdf', content_type: 'application/pdf' }]),
-      randomUUID(),
-    ],
+    [ctx.tenant, ch, ctx.teacher, JSON.stringify([{ id: upload.rows[0].id }]), randomUUID()],
   );
   assert.ok(rows[0].id);
 });
@@ -1447,11 +1449,18 @@ test('every chat table forces row level security and has a policy', async () => 
         AND c.relname LIKE 'chat_%'
       ORDER BY c.relname`,
   );
-  assert.equal(
-    rows.length,
-    4,
-    'expected chat_channel, chat_channel_member, chat_message and chat_message_report',
-  );
+  // At least these; every chat table, whatever later items add, is held to the
+  // loop below.
+  const names = rows.map((r) => r.relname);
+  for (const table of [
+    'chat_attachment',
+    'chat_channel',
+    'chat_channel_member',
+    'chat_message',
+    'chat_message_report',
+  ]) {
+    assert.ok(names.includes(table), `expected ${table} among ${names.join(', ')}`);
+  }
   for (const row of rows) {
     assert.ok(row.relrowsecurity, `${row.relname} does not enable row level security`);
     assert.ok(row.relforcerowsecurity, `${row.relname} does not force row level security`);
