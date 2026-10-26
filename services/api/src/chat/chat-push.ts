@@ -2,8 +2,31 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import type { Server } from 'socket.io';
 import { DatabaseService } from '../database/database.service';
-import type { ChatMessageRecord } from './chat.dto';
+import type { ChatMessageRecord, ChatReactionCount, Reaction } from './chat.dto';
+import { CONVENIENCE_COLUMNS, SHOWN_JOIN, withConveniences } from './chat-conveniences';
+import type { ConvenienceRow } from './chat-conveniences';
 import { receiptSummary } from './chat.records';
+
+/**
+ * `message.updated`: a message's conveniences as one reader is shown them
+ * after a reaction, an edit or a pin (S3-API-27). Replace these fields on the
+ * message with this id when `version` is newer than the one applied last.
+ */
+export interface ChatMessageUpdate {
+  channelId: string;
+  messageId: string;
+  /** What happened - for an animation or a toast; the fields are the state. */
+  change: 'reaction' | 'edited' | 'pinned' | 'unpinned';
+  /** Larger is newer. A decimal string; compare as a big integer. */
+  version: string;
+  /** The text this reader is shown - the latest edit their seat reads. */
+  body: string;
+  edited: boolean;
+  editedAt: string | null;
+  pinnedAt: string | null;
+  reactions: ChatReactionCount[];
+  myReaction: Reaction | null;
+}
 
 /**
  * Who hears about a change in a conversation, decided when it happens.
@@ -105,6 +128,85 @@ export class ChatPush {
         withdrawnReason: found.row.deleted_reason,
         withdrawnByUserId: found.row.deleted_by_user_id,
       });
+    });
+  }
+
+  /**
+   * A reaction, an edit or a pin changed a message (S3-API-27): what each
+   * live seat that reads it now is shown of it afterwards.
+   *
+   * Per reader, because each is shown something of their own - their own
+   * reaction, and (for a seat given back after a gap) the version of the text
+   * and the reactions their seat reads, as chat_message_shown and the feed's
+   * CONVENIENCE_COLUMNS decide them (0061). Readers who would be sent the same
+   * thing are sent it in one emit.
+   *
+   * The whole of the message's conveniences rather than the change, so an
+   * event that arrives late or twice cannot leave a screen wrong: `version` is
+   * the message's place in the order the catch-up pages through (0059), and a
+   * handset applies an update only over an older one. Never a withdrawn body:
+   * a withdrawn message takes no reaction, edit or pin, and its withdrawal is
+   * pushed as a tombstone (which unpins it, by trigger).
+   */
+  messageUpdated(
+    tenantId: string,
+    messageId: string,
+    change: 'reaction' | 'edited' | 'pinned' | 'unpinned',
+  ): void {
+    this.fire('message.updated', async () => {
+      const rows = await this.db.withTenant(tenantId, async (client) => {
+        const { rows: found } = await client.query<
+          ConvenienceRow & {
+            user_id: string;
+            channel_id: string;
+            version: string;
+            body: string | null;
+            deleted_at: Date | null;
+          }
+        >(
+          `SELECT s.user_id, m.channel_id, m.change_seq::text AS version, m.deleted_at,
+                  ${CONVENIENCE_COLUMNS('s.user_id', 'false', 'false')}
+             FROM chat_message m
+             JOIN chat_channel c ON c.tenant_id = m.tenant_id AND c.id = m.channel_id
+             JOIN chat_channel_member s
+               ON s.tenant_id = m.tenant_id AND s.channel_id = m.channel_id
+             ${SHOWN_JOIN('s.user_id', 'false')}
+            WHERE m.tenant_id = $1 AND m.id = $2
+              AND s.left_at IS NULL
+              AND chat_seat_reads(m.tenant_id, m.channel_id, s.user_id,
+                                  m.author_user_id, m.received_at, m.deliver_after)
+              AND (m.deliver_after IS NULL OR m.deliver_after <= now()
+                   OR s.user_id = m.author_user_id
+                   OR s.user_id IS NOT DISTINCT FROM c.moderator_user_id)`,
+          [tenantId, messageId],
+        );
+        return found;
+      });
+
+      const byPayload = new Map<string, string[]>();
+      for (const row of rows) {
+        if (row.deleted_at) continue;
+        const shown = withConveniences({} as ChatMessageRecord, row);
+        const payload: ChatMessageUpdate = {
+          channelId: row.channel_id,
+          messageId,
+          change,
+          version: row.version,
+          body: row.body ?? '',
+          edited: shown.edited ?? false,
+          editedAt: shown.editedAt ?? null,
+          pinnedAt: shown.pinnedAt ?? null,
+          reactions: shown.reactions ?? [],
+          myReaction: shown.myReaction ?? null,
+        };
+        const key = JSON.stringify(payload);
+        const rooms = byPayload.get(key) ?? [];
+        rooms.push(ChatPush.room(tenantId, row.user_id));
+        byPayload.set(key, rooms);
+      }
+      for (const [payload, rooms] of byPayload) {
+        this.emit(rooms, 'message.updated', JSON.parse(payload) as ChatMessageUpdate);
+      }
     });
   }
 

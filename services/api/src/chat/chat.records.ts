@@ -1,4 +1,6 @@
 import type { ChatMessageRecord, ChatReceiptSummary } from './chat.dto';
+import { withConveniences } from './chat-conveniences';
+import type { ConvenienceRow } from './chat-conveniences';
 
 /**
  * One message as the database returns it, and as a thread renders it.
@@ -6,8 +8,11 @@ import type { ChatMessageRecord, ChatReceiptSummary } from './chat.dto';
  * Shared by the REST service and the socket, so a message pushed to a handset
  * and the same message fetched by the feed are one shape built one way. Two
  * mappers would be two places for a withdrawn body to leak from.
+ *
+ * The conveniences (S3-API-27, 0061) - the version of the text shown, the pin
+ * and the reactions - ride along where the query selected them.
  */
-export interface MessageRow {
+export interface MessageRow extends ConvenienceRow {
   id: string;
   channel_id: string;
   author_user_id: string;
@@ -114,5 +119,6 @@ export function messageRecord(row: MessageRow, mine = false): ChatMessageRecord 
       row.receipt_read ?? 0,
     );
   }
-  return record;
+  // Edited, pinned and reacted to (S3-API-27), where the query selected them.
+  return withConveniences(record, row);
 }

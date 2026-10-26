@@ -11,6 +11,7 @@ import { PermissionService } from '../authz/permission.service';
 import { DatabaseService } from '../database/database.service';
 import { runInTenantContext } from '../database/tenant-context';
 import { ChatPush } from './chat-push';
+import { CONVENIENCE_COLUMNS, SHOWN_JOIN } from './chat-conveniences';
 import { messageRecord } from './chat.records';
 import type { MessageRow } from './chat.records';
 import { ChatService } from './chat.service';
@@ -43,7 +44,8 @@ const TYPING_INTERVAL_MS = 2_000;
  * ## What the socket is for, and what it is not
  *
  * It tells a handset that something happened, the moment it happens: a
- * message, a withdrawal, somebody typing, the ticks on the handset's own
+ * message, a withdrawal, a reaction, an edit or a pin (S3-API-27), somebody
+ * typing, the ticks on the handset's own
  * messages moving, its own seat beginning or ending. It carries two
  * acknowledgements back - delivered and read - because those are what a
  * handset does as messages land.
@@ -494,12 +496,20 @@ export class ChatGateway implements OnApplicationBootstrap, BeforeApplicationShu
         const swept = await this.db.withTenant(tenantId, async (client) => {
           const { rows: clock } = await client.query<{ now: string }>('SELECT now()::text AS now');
           const { rows } = await client.query<MessageRow & { da: string }>(
+            /*
+             * One record for every live seat that reads it, so rendered for
+             * none of them in particular: the latest edit (an author may
+             * correct a message while it is held - S3-API-27), no reader's own
+             * reaction, and no withdrawn body. A held message takes no
+             * reactions and no pin, so there are none to differ by seat.
+             */
             `SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
-                    CASE WHEN m.deleted_at IS NULL THEN m.body END AS body,
+                    ${CONVENIENCE_COLUMNS('NULL::uuid', 'true', 'false')},
                     m.attachments, m.reply_to_message_id, m.client_ts, m.received_at,
                     m.deliver_after, m.deleted_at, m.deleted_reason, m.deleted_by_user_id,
                     m.deliver_after::text AS da
                FROM chat_message m
+               ${SHOWN_JOIN('NULL::uuid', 'true')}
               WHERE m.tenant_id = $1
                 AND m.deliver_after > $2::timestamptz
                 AND m.deliver_after <= now()

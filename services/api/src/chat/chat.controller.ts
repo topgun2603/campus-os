@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UnauthorizedException,
@@ -26,6 +28,16 @@ import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { ChatService } from './chat.service';
 import {
+  ChatChannelListQuery,
+  ChatEditHistory,
+  ChatPreferences,
+  ChatReactionResult,
+  ChatReactorList,
+  ChatSearchQuery,
+  ChatSearchResult,
+  EditChatMessage,
+  ReactToChatMessage,
+  UpdateChatPreferences,
   ChatChanges,
   ChatChangesQuery,
   ChatChannelDetail,
@@ -111,15 +123,20 @@ export class ChatController {
     operationId: 'listChatChannels',
     summary: 'The conversations this person is in',
     description:
-      'Current seats only, newest message first. A conversation somebody has left stays ' +
+      'Current seats only, this person’s pinned conversations first and then newest message ' +
+      'first; their archive is `?archived=true` and is left out otherwise. Each carries their ' +
+      'own muted, pinned and archived. A conversation somebody has left stays ' +
       'readable by id - the record does not close - but is not in the list they open every ' +
       'morning. Unread is counted the way the feed is ordered, so the badge and the list ' +
       'underneath it agree.',
   })
   @ApiOkResponse({ type: ChatChannelList })
-  channels(@Req() request: Request): Promise<ChatChannelList> {
+  channels(
+    @Query() query: ChatChannelListQuery,
+    @Req() request: Request,
+  ): Promise<ChatChannelList> {
     const { tenantId, userId } = this.caller(request);
-    return this.chat.myChannels(tenantId, userId);
+    return this.chat.myChannels(tenantId, userId, query.archived ?? false);
   }
 
   @Get('channels/awaiting-moderator')
@@ -299,6 +316,193 @@ export class ChatController {
     return this.chat.archive(tenantId, userId, id);
   }
 
+  // ------------------------------------------------ conveniences (S3-API-27)
+
+  @Patch('channels/:id/preferences')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'updateChatPreferences',
+    summary: 'Mute, pin or archive a conversation in my own list',
+    description:
+      'This person’s own view of their list, and nobody else’s: muting silences their ' +
+      'notifications, pinning keeps it at the top, archiving moves it out of the main list. ' +
+      'Nothing anybody reads changes. A live seat only. Recorded.',
+  })
+  @ApiOkResponse({ type: ChatPreferences })
+  @ApiNotFoundResponse({ description: 'Not a conversation in this person’s list.' })
+  preferences(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateChatPreferences,
+    @Req() request: Request,
+  ): Promise<ChatPreferences> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.setPreferences(tenantId, userId, id, body);
+  }
+
+  @Get('channels/:id/pins')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listChatPins',
+    summary: 'The messages pinned to the top of a conversation',
+    description:
+      'Newest pin first, as this reader’s seat reads them: a seat that has ended does not see ' +
+      'what was pinned after it ended.',
+  })
+  @ApiOkResponse({ type: ChatFeed })
+  @ApiNotFoundResponse({ description: 'No such channel, or not this person’s to read.' })
+  pins(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<ChatFeed> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.pins(tenantId, userId, id);
+  }
+
+  @Put('messages/:id/pin')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'pinChatMessage',
+    summary: 'Pin a message to the top of its conversation',
+    description:
+      'The moderator’s - the school saying "this matters". A withdrawn message, or one quiet ' +
+      'hours still hold, is not pinned; withdrawing a pinned message unpins it. Recorded.',
+  })
+  @ApiOkResponse({ type: ChatMessageRecord })
+  @ApiForbiddenResponse({ description: 'Not moderating this conversation.' })
+  pin(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<ChatMessageRecord> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.pin(tenantId, userId, id, true);
+  }
+
+  @Delete('messages/:id/pin')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'unpinChatMessage', summary: 'Unpin a message' })
+  @ApiOkResponse({ type: ChatMessageRecord })
+  @ApiForbiddenResponse({ description: 'Not moderating this conversation.' })
+  unpin(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<ChatMessageRecord> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.pin(tenantId, userId, id, false);
+  }
+
+  @Put('messages/:id/reaction')
+  /*
+   * R, like posting: the authority to react in a particular conversation is a
+   * seat that may write in it, which the database checks.
+   */
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'reactToChatMessage',
+    summary: 'React to a message, or change my reaction',
+    description:
+      'One of six, one per person per message. Held to the rules a message is held to: a live ' +
+      'seat that may write - not an observer - in an open conversation, on a message this seat ' +
+      'reads that stands and has been delivered. Recorded.',
+  })
+  @ApiOkResponse({ type: ChatReactionResult })
+  @ApiForbiddenResponse({ description: 'An observer, or a seat that has ended.' })
+  @ApiNotFoundResponse({ description: 'No such message, or not one this person reads.' })
+  react(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReactToChatMessage,
+    @Req() request: Request,
+  ): Promise<ChatReactionResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.react(tenantId, userId, id, body.emoji);
+  }
+
+  @Delete('messages/:id/reaction')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'removeChatReaction',
+    summary: 'Take my reaction back',
+    description: 'Never refused once the message is readable, and never a delete: the reaction is dated.',
+  })
+  @ApiOkResponse({ type: ChatReactionResult })
+  unreact(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatReactionResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.react(tenantId, userId, id, null);
+  }
+
+  @Get('messages/:id/reactions')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listChatReactions',
+    summary: 'Who reacted to a message, and how',
+    description: 'Bounded by the seat as the message is: nothing reacted after this seat ended.',
+  })
+  @ApiOkResponse({ type: ChatReactorList })
+  reactions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ): Promise<ChatReactorList> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.reactors(tenantId, userId, id);
+  }
+
+  @Patch('messages/:id')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'editChatMessage',
+    summary: 'Correct my own message, within fifteen minutes',
+    description:
+      'Never an overwrite: the original is kept for the record and every edit is a row of its ' +
+      'own; the thread shows the latest. The author only, within fifteen minutes of the server ' +
+      'receiving it, while it stands and while they could still post here. Recorded like a ' +
+      'withdrawal, and a refused attempt on somebody else’s message is recorded too.',
+  })
+  @ApiOkResponse({ type: ChatMessageRecord })
+  @ApiForbiddenResponse({ description: 'Not the author, or no longer able to write here.' })
+  @ApiConflictResponse({ description: 'Past the window, withdrawn, or unchanged.' })
+  edit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: EditChatMessage,
+    @Req() request: Request,
+  ): Promise<ChatMessageRecord> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.edit(tenantId, userId, id, body.body);
+  }
+
+  @Get('messages/:id/edits')
+  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listChatMessageEdits',
+    summary: 'Every version of a message',
+    description:
+      'What was sent, then each edit. A safeguarding read at A within the reviewer’s ' +
+      'campuses, as reports are; the withdrawn mask holds.',
+  })
+  @ApiOkResponse({ type: ChatEditHistory })
+  edits(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<ChatEditHistory> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.editHistory(tenantId, userId, id);
+  }
+
+  @Get('search')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'searchChat',
+    summary: 'Search my conversations',
+    description:
+      'Within what this person’s seats read and nowhere else: never past the end of a seat, ' +
+      'never a withdrawn message, never one still held for quiet hours unless they sent it, ' +
+      'and the text matched is the version they are shown. Newest first.',
+  })
+  @ApiOkResponse({ type: ChatSearchResult })
+  search(@Query() query: ChatSearchQuery, @Req() request: Request): Promise<ChatSearchResult> {
+    const { tenantId, userId } = this.caller(request);
+    return this.chat.search(tenantId, userId, query);
+  }
+
   // ---------------------------------------------------------- the messages
 
   @Get('channels/:id/messages')
@@ -426,7 +630,8 @@ export class ChatController {
     summary: 'Everything that changed in my conversations since a cursor',
     description:
       'What a handset runs on every reconnect so nothing the socket said while it was away is ' +
-      'lost: messages sent, withdrawn, or released from quiet hours since the cursor, across ' +
+      'lost: messages sent, withdrawn, edited, pinned, reacted to, or released from quiet ' +
+      'hours since the cursor, each as it is now, across ' +
       'every conversation this person has a seat in, bounded by what each seat reads. Paged in ' +
       'the order the writes committed, held back behind any write still in flight, so a slow ' +
       'send can never land behind a cursor already handed out. Without a cursor, the answer is ' +
@@ -500,8 +705,9 @@ export class ChatController {
       'intact message, and the text stays readable to a role holding the field grant for ' +
       'it - because "the sender deleted it" is not an answer to a safeguarding complaint, ' +
       'and a hard delete would make the person being complained about the one who decides ' +
-      'what the evidence is. One-way: there is no reinstating, and no editing at all - a ' +
-      'correction is a second message. Your own, or any message in a channel you moderate; ' +
+      'what the evidence is. One-way: there is no reinstating. An edit (fifteen minutes, the ' +
+      'author, the original kept) is the only other change a message takes. Your own, or any ' +
+      'message in a channel you moderate; ' +
       'a refused attempt is recorded.',
   })
   @ApiOkResponse({ type: ChatMessageRecord })

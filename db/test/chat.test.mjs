@@ -1457,6 +1457,9 @@ test('every chat table forces row level security and has a policy', async () => 
     'chat_channel',
     'chat_channel_member',
     'chat_message',
+    // 0061 (S3-API-27).
+    'chat_message_edit',
+    'chat_message_reaction',
     'chat_message_report',
   ]) {
     assert.ok(names.includes(table), `expected ${table} among ${names.join(', ')}`);

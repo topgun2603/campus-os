@@ -1,8 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsInt,
@@ -306,6 +307,18 @@ export class ChatFeedQuery {
   limit?: number;
 }
 
+/**
+ * The six reactions (S3-API-27), by name: a name survives every encoding
+ * between the database and a budget phone, and the handset draws the emoji.
+ */
+export const REACTIONS = ['thumbs_up', 'heart', 'laugh', 'wow', 'sad', 'thanks'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
+export class ChatReactionCount {
+  @ApiProperty({ enum: REACTIONS }) emoji!: Reaction;
+  @ApiProperty({ example: 3 }) count!: number;
+}
+
 export const RECEIPT_STATES = ['sent', 'delivered', 'read'] as const;
 export type ReceiptState = (typeof RECEIPT_STATES)[number];
 
@@ -401,6 +414,33 @@ export class ChatMessageRecord {
   @ApiPropertyOptional() withdrawnAt?: string | null;
   @ApiPropertyOptional() withdrawnReason?: string | null;
   @ApiPropertyOptional({ format: 'uuid' }) withdrawnByUserId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The text shown is an edit. Only the author edits, within fifteen minutes; the original ' +
+      'is kept for the record and is not what the thread shows. To a seat that has ended, the ' +
+      'version it read before it ended.',
+  })
+  edited?: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'When the version shown was written.' })
+  editedAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Pinned to the top of the conversation by its moderator, or null.',
+  })
+  pinnedAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: [ChatReactionCount],
+    description: 'How many of each reaction, most first. None on a withdrawn message.',
+  })
+  reactions?: ChatReactionCount[];
+
+  @ApiPropertyOptional({ enum: REACTIONS, nullable: true, description: 'This reader’s own.' })
+  myReaction?: Reaction | null;
 
   @ApiPropertyOptional({
     type: ChatReceiptSummary,
@@ -505,6 +545,18 @@ export class ChatChannelSummary {
 
   @ApiPropertyOptional({ description: 'When the last deliverable message landed.' })
   lastMessageAt?: string | null;
+
+  @ApiPropertyOptional({ description: 'Notifications silenced, by this reader, for now.' })
+  muted?: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: '"infinity" for always.' })
+  mutedUntil?: string | null;
+
+  @ApiPropertyOptional({ description: 'Pinned to the top of this reader’s own list.' })
+  pinned?: boolean;
+
+  @ApiPropertyOptional({ description: 'In this reader’s archive rather than their main list.' })
+  archived?: boolean;
 }
 
 export class ChatChannelList {
@@ -600,6 +652,141 @@ export class ChatReadResult {
   @ApiProperty({ example: 0 }) unreadCount!: number;
 }
 
+// --------------------------------------------------- conveniences (S3-API-27)
+
+export class ReactToChatMessage {
+  @ApiProperty({
+    enum: REACTIONS,
+    description:
+      'One of six, by name - the handset draws the emoji. One per person per message: ' +
+      'reacting again replaces it.',
+  })
+  @IsIn(REACTIONS)
+  emoji!: Reaction;
+}
+
+export class ChatReactionResult {
+  @ApiProperty({ format: 'uuid' }) messageId!: string;
+  @ApiProperty({ type: [ChatReactionCount] }) reactions!: ChatReactionCount[];
+  @ApiPropertyOptional({ enum: REACTIONS, nullable: true }) myReaction!: Reaction | null;
+}
+
+export class ChatReactor {
+  @ApiProperty({ format: 'uuid' }) userId!: string;
+  @ApiPropertyOptional({ type: String, nullable: true }) label!: string | null;
+  @ApiProperty({ enum: REACTIONS }) emoji!: Reaction;
+  @ApiProperty({ format: 'date-time' }) reactedAt!: string;
+}
+
+export class ChatReactorList {
+  @ApiProperty({ format: 'uuid' }) messageId!: string;
+  @ApiProperty({ type: [ChatReactor] }) items!: ChatReactor[];
+}
+
+export class EditChatMessage {
+  @ApiProperty({
+    example: 'Board practice at 4.30, not 4.',
+    description:
+      'The new text. Within fifteen minutes of sending, by the author, while the message ' +
+      'stands. The original is kept for the record and is not what the thread shows.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(4000)
+  body!: string;
+}
+
+export class ChatMessageVersion {
+  @ApiPropertyOptional({ description: 'Absent when the message is withdrawn and the body is masked for this reader.' })
+  body?: string;
+  @ApiProperty({ format: 'date-time' }) at!: string;
+}
+
+export class ChatEditHistory {
+  @ApiProperty({ format: 'uuid' }) messageId!: string;
+  @ApiProperty({ type: ChatMessageVersion, description: 'What was first sent.' })
+  original!: ChatMessageVersion;
+  @ApiProperty({ type: [ChatMessageVersion], description: 'Every edit, oldest first.' })
+  edits!: ChatMessageVersion[];
+  @ApiProperty({ type: [String] }) withheldFields!: string[];
+}
+
+export const MUTE_FOR = ['8h', '1w', 'always', 'off'] as const;
+export type MuteFor = (typeof MUTE_FOR)[number];
+
+export class UpdateChatPreferences {
+  @ApiPropertyOptional({
+    enum: MUTE_FOR,
+    description: 'Silence notifications from this conversation for 8 hours, a week, always, or not at all.',
+  })
+  @IsOptional()
+  @IsIn(MUTE_FOR)
+  mute?: MuteFor;
+
+  @ApiPropertyOptional({ description: 'Keep it at the top of my list.' })
+  @IsOptional()
+  @IsBoolean()
+  pinned?: boolean;
+
+  @ApiPropertyOptional({ description: 'Move it out of my main list, into my archive.' })
+  @IsOptional()
+  @IsBoolean()
+  archived?: boolean;
+}
+
+export class ChatPreferences {
+  @ApiProperty({ format: 'uuid' }) channelId!: string;
+  @ApiPropertyOptional({ type: String, nullable: true, description: '"infinity" for always.' })
+  mutedUntil!: string | null;
+  @ApiProperty() muted!: boolean;
+  @ApiProperty() pinned!: boolean;
+  @ApiProperty() archived!: boolean;
+}
+
+export class ChatChannelListQuery {
+  @ApiPropertyOptional({ description: 'true for my archive; otherwise my main list.' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  archived?: boolean;
+}
+
+export class ChatSearchQuery {
+  @ApiProperty({ minLength: 2, maxLength: 100 })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  q!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Within one conversation.' })
+  @IsOptional()
+  @IsUUID()
+  channelId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Page back from this message, exclusive.' })
+  @IsOptional()
+  @IsUUID()
+  before?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 30 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class ChatSearchHit {
+  @ApiProperty({ type: ChatMessageRecord }) message!: ChatMessageRecord;
+  @ApiProperty() channelName!: string;
+}
+
+export class ChatSearchResult {
+  @ApiProperty({ type: [ChatSearchHit] }) items!: ChatSearchHit[];
+  @ApiPropertyOptional({ format: 'uuid', nullable: true }) nextBefore!: string | null;
+}
+
 // --------------------------------------------------------- real time (S3-API-25)
 
 export class MarkChatDelivered {
@@ -655,7 +842,8 @@ export class ChatChanges {
   @ApiProperty({
     type: [ChatMessageRecord],
     description:
-      'Messages sent, withdrawn or released from quiet hours since the cursor, in every ' +
+      'Messages sent, withdrawn, edited, pinned or unpinned, reacted to, or released from ' +
+      'quiet hours since the cursor, in every ' +
       'conversation this person has a seat in - bounded by what each seat reads, exactly as ' +
       'the feed is. A message already held is sent again as it is now: the record replaces ' +
       'the one on the handset, by id.',

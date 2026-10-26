@@ -858,3 +858,117 @@ test('delivered: forward only, recorded when it moves, and never at a message th
   const fromGap = await post(`/v1/chat/channels/${ch}/delivered`, 'pupil', { messageId: gap.message.id });
   assert.equal(fromGap.status, 404);
 });
+
+// ------------------------------------------- conveniences, live (S3-API-27)
+
+const put = (path, who, body) => call('PUT', path, who, body ?? {});
+const del = (path, who) => call('DELETE', path, who);
+
+test('reactions, edits and pins arrive live, as each reader is shown them, and are caught up on', async () => {
+  const ch = await group();
+  const teacher = handset('teacher', { task: 0 });
+  const pupil = handset('pupil', { task: 1 });
+  const classmate = handset('classmate', { task: 1 });
+  await Promise.all([teacher.ready, pupil.ready, classmate.ready]);
+  const start = await catchUp('classmate', null);
+
+  const sent = await say(ch, 'teacher', 'Board practice at 4');
+  const id = sent.message.id;
+  await pupil.hear('message', (m) => m.id === id);
+
+  // A reaction, across tasks: the counts to everybody, "mine" to its maker.
+  const reacted = await put(`/v1/chat/messages/${id}/reaction`, 'pupil', { emoji: 'heart' });
+  assert.equal(reacted.status, 200, JSON.stringify(reacted.body));
+  const toTeacher = await teacher.hear(
+    'message.updated',
+    (u) => u.messageId === id && u.change === 'reaction',
+  );
+  assert.equal(toTeacher.channelId, ch);
+  assert.deepEqual(toTeacher.reactions, [{ emoji: 'heart', count: 1 }]);
+  assert.equal(toTeacher.myReaction, null);
+  assert.equal(toTeacher.body, 'Board practice at 4');
+  const toPupil = await pupil.hear(
+    'message.updated',
+    (u) => u.messageId === id && u.change === 'reaction',
+  );
+  assert.equal(toPupil.myReaction, 'heart', 'the reactor’s own devices see it as theirs');
+
+  // An edit: the new text, and a version later than the reaction's.
+  const edited = await patch(`/v1/chat/messages/${id}`, 'teacher', { body: 'Board practice at 4.30' });
+  assert.equal(edited.status, 200, JSON.stringify(edited.body));
+  const edit = await classmate.hear('message.updated', (u) => u.messageId === id && u.change === 'edited');
+  assert.equal(edit.body, 'Board practice at 4.30');
+  assert.equal(edit.edited, true);
+  assert.ok(edit.editedAt);
+  assert.deepEqual(edit.reactions, [{ emoji: 'heart', count: 1 }], 'the whole state, not the change');
+  assert.ok(BigInt(edit.version) > BigInt(toTeacher.version), 'versions only grow');
+
+  // A pin and an unpin, by the moderator.
+  assert.equal((await put(`/v1/chat/messages/${id}/pin`, 'teacher')).status, 200);
+  const pinned = await pupil.hear('message.updated', (u) => u.messageId === id && u.change === 'pinned');
+  assert.ok(pinned.pinnedAt);
+  assert.equal(pinned.body, 'Board practice at 4.30');
+  assert.equal((await del(`/v1/chat/messages/${id}/pin`, 'teacher')).status, 200);
+  const unpinned = await pupil.hear('message.updated', (u) => u.messageId === id && u.change === 'unpinned');
+  assert.equal(unpinned.pinnedAt, null);
+
+  // Caught up on by somebody who was not listening: the message as it is now.
+  const here = (messages) => messages.find((m) => m.id === id);
+  const first = await catchUp('classmate', start.cursor, (m) => here(m)?.edited === true);
+  const now = here(first.messages);
+  assert.equal(now.body, 'Board practice at 4.30');
+  assert.equal(now.edited, true);
+  assert.deepEqual(now.reactions, [{ emoji: 'heart', count: 1 }]);
+  assert.equal(now.myReaction, null);
+  assert.equal(now.pinnedAt, null);
+
+  // A reaction taken back is a change to catch up on too, though it is a row
+  // of its own: the message is restamped with it.
+  assert.equal((await del(`/v1/chat/messages/${id}/reaction`, 'pupil')).status, 200);
+  const later = await catchUp('classmate', first.cursor, (m) => here(m)?.reactions?.length === 0);
+  assert.deepEqual(here(later.messages)?.reactions, []);
+
+  // A seat that has ended hears nothing more of the message.
+  const ended = await patch(`/v1/chat/channels/${ch}/members`, 'teacher', {
+    remove: [school.people.classmate],
+  });
+  assert.equal(ended.status, 200, JSON.stringify(ended.body));
+  await classmate.hear('seat', (s) => s.channelId === ch && s.state === 'ended');
+  assert.equal(
+    (await put(`/v1/chat/messages/${id}/reaction`, 'pupil', { emoji: 'thanks' })).status,
+    200,
+  );
+  await teacher.hear(
+    'message.updated',
+    (u) => u.messageId === id && u.reactions.some((r) => r.emoji === 'thanks'),
+  );
+  await classmate.never(
+    'message.updated',
+    (u) => u.messageId === id && u.reactions.some((r) => r.emoji === 'thanks'),
+  );
+  // Its catch-up still brings the message - it read it - but as its seat
+  // reads it: a reaction made after the seat ended is not counted.
+  const afterEnd = await catchUp('classmate', later.cursor, (m) => here(m) !== undefined);
+  const seen = here(afterEnd.messages);
+  assert.ok(seen, 'the restamped message comes back to a seat that read it');
+  assert.equal(seen.reactions.some((r) => r.emoji === 'thanks'), false);
+});
+
+test('an observer hears reactions but makes none; another school hears nothing', async () => {
+  const ch = await direct();
+  const parent = handset('parent', { task: 1 });
+  const stranger = handset('stranger', { task: 0 });
+  await Promise.all([parent.ready, stranger.ready]);
+
+  const sent = await say(ch, 'teacher', 'Aarav did well today');
+  const id = sent.message.id;
+  const reacted = await put(`/v1/chat/messages/${id}/reaction`, 'pupil', { emoji: 'thumbs_up' });
+  assert.equal(reacted.status, 200, JSON.stringify(reacted.body));
+  const heard = await parent.hear('message.updated', (u) => u.messageId === id);
+  assert.deepEqual(heard.reactions, [{ emoji: 'thumbs_up', count: 1 }]);
+  assert.equal(heard.myReaction, null);
+
+  const refused = await put(`/v1/chat/messages/${id}/reaction`, 'parent', { emoji: 'heart' });
+  assert.equal(refused.status, 403, 'an observer reads and does not write - reactions included');
+  await stranger.never('message.updated', (u) => u.messageId === id, 300);
+});
