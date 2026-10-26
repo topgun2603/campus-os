@@ -168,7 +168,8 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
     picture: AisIllustrationKind.messages,
   ),
   (Flavor.parent, _) => (item: 'S3-MOB-06', picture: AisIllustrationKind.empty),
-  (Flavor.student, 'homework' || 'practice') || (Flavor.teacher, 'library') => (
+  (Flavor.student, 'homework' || 'practice') ||
+  (Flavor.teacher, 'homework' || 'library') => (
     item: 'S3-MOB-17',
     picture: AisIllustrationKind.empty,
   ),

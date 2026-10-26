@@ -181,5 +181,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(StoreScreen), findsNothing);
     expect(learn.catalogueCalls, 0);
+    // The teacher's home (S3-MOB-08) reads the local database; leaving it
+    // closes its queries, which the database finishes on a zero-length timer.
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }

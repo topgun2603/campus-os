@@ -1,0 +1,24 @@
+import 'package:go_router/go_router.dart';
+
+import 'class_tab.dart';
+import 'student_screen.dart';
+
+/// The teacher app's pushed screens (S3-MOB-08). The tabs themselves are the
+/// shell's ([TeacherShell]); these open over it.
+String sectionPath(String sectionId) => '/teacher/section/$sectionId';
+String studentPath(String studentId) => '/teacher/student/$studentId';
+
+/// In the teacher's route table only (router.dart), so a deep link to a
+/// child's profile cannot open in the parent or student app.
+final List<RouteBase> teacherRoutes = [
+  GoRoute(
+    path: '/teacher/section/:sectionId',
+    builder: (context, state) =>
+        SectionScreen(sectionId: state.pathParameters['sectionId']!),
+  ),
+  GoRoute(
+    path: '/teacher/student/:studentId',
+    builder: (context, state) =>
+        StudentScreen(studentId: state.pathParameters['studentId']!),
+  ),
+];

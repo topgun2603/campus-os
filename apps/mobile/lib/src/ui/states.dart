@@ -373,13 +373,18 @@ class OfflineBanner extends StatelessWidget {
         ],
       ),
     );
+    final shown = offline
+        ? Semantics(liveRegion: true, child: strip)
+        : const SizedBox(width: double.infinity);
+    // Under reduced motion, no AnimatedSize at all: one with a zero duration
+    // finishes its animation inside its own layout when the strip's height
+    // changes (a "waiting to send" line arriving), which Flutter asserts on.
+    if (context.reduceMotion) return shown;
     return AnimatedSize(
-      duration: context.reduceMotion ? Duration.zero : AisMotion.slow,
+      duration: AisMotion.slow,
       curve: AisMotion.ease,
       alignment: Alignment.topCenter,
-      child: offline
-          ? Semantics(liveRegion: true, child: strip)
-          : const SizedBox(width: double.infinity),
+      child: shown,
     );
   }
 }
