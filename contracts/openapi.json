@@ -487,7 +487,8 @@
             "enum": [
               "parent",
               "student",
-              "teacher"
+              "teacher",
+              "learn"
             ],
             "type": "string"
           },
@@ -537,7 +538,8 @@
             "enum": [
               "parent",
               "student",
-              "teacher"
+              "teacher",
+              "learn"
             ],
             "type": "string"
           },

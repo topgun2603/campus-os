@@ -3023,6 +3023,17 @@
       "notes": "Owner's request (2026-10-26): the LMS vision said 'usable inside the ERP or sold as its own Android app', and no item builds the second half. Add a fourth flavor to apps/mobile beside parent, student and teacher (own application id, launcher name and icon; lib/src/flavor.dart and build.gradle.kts must agree). It works like Udemy for school students and school teachers: a teacher is a creator as well as a learner. It opens on phone-OTP signup into the open learning tenant (S3-API-09) rather than school code, and ships only the learn screens: catalogue and search, buying through the aggregator, the lesson player, the course discussion under the child-safe rules, progress. A learner whose school also uses the ERP can link the two (the one-time link code) and a parent sees the child's activity. No school-only screens (attendance, fees, bus) are reachable, and the route table proves it. Settled 2026-10-26: its own Play listing; English, Tamil and Hindi; the app name is decided later (a placeholder until then); anyone may sign up behind an age gate (under 18 needs a parent's phone OTP as consent - provisional until DEC-06 settles the consent model). Same functions as the student and parent apps, but a fully different design: its own token set, theme and components (playful, rounded, illustrated, bold colour), chosen by flavor. Five screen states. Document the flavor in apps/mobile/README.md."
     },
     {
+      "id": "S3-API-39",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "The API knows the learning app: a fourth flavor in the build gate",
+      "deps": [
+        "S3-API-09"
+      ],
+      "notes": "Found by S3-MOB-20 (2026-10-26), putting the learning app on a phone: every request it sends carries X-App-Flavor: learn, and the build gate (releases/app-build.ts) answers 400 'x-app-flavor must be one of parent, student, teacher' to all of them, sign-up included - and the app then said 'we could not find the school code'. Done when learn is a fourth known flavor everywhere the three are: the header, the app_build_floor check constraint (a migration), the release DTOs and their OpenAPI enum, and the default Play link (in.aischool.learn); a test proves a learn build above and below a floor is let through and told to update, that a floor for one app does not hold another, and that an unknown flavor is still refused. The Dart client is rebuilt."
+    },
+    {
       "id": "S3-OPS-04",
       "slice": 3,
       "area": "OPS",

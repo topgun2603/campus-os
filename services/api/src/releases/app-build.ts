@@ -2,16 +2,16 @@
  * What a mobile app says about itself on every request.
  *
  *   X-App-Build    the Android versionCode - what the Play Store compares
- *   X-App-Flavor   parent | student | teacher
+ *   X-App-Flavor   parent | student | teacher | learn
  *
  * The console and the public sites send neither, and a request without
  * X-App-Build is not gated at all. That is the whole of how the gate stays out
- * of the way of everything that is not one of the three apps.
+ * of the way of everything that is not one of the four apps.
  */
 export const BUILD_HEADER = 'x-app-build';
 export const FLAVOR_HEADER = 'x-app-flavor';
 
-export const APP_FLAVORS = ['parent', 'student', 'teacher'] as const;
+export const APP_FLAVORS = ['parent', 'student', 'teacher', 'learn'] as const;
 export type AppFlavor = (typeof APP_FLAVORS)[number];
 
 export type AppIdentity =
@@ -54,7 +54,7 @@ export function readAppIdentity(
 /**
  * Where an old build is sent when nobody has set a link.
  *
- * The three application ids are fixed in android/app/build.gradle.kts, so the
+ * The four application ids are fixed in android/app/build.gradle.kts, so the
  * Play listing is knowable without a setting. A platform operator can still
  * set one - a staged listing, a regional store - and that wins.
  */

@@ -306,3 +306,49 @@ test('one school’s floor rows are invisible to another', async () => {
   const { body } = await call('GET', 'app-builds', { bearer: token.otherPrincipal });
   assert.equal(body.items.find((i) => i.flavor === 'parent').minimumBuild, 5);
 });
+
+// ------------------------------------------------------ the learning app
+
+test('the learning app is a known app, and with no floor every build is served', async () => {
+  // It was refused outright: x-app-flavor named an app the gate had not heard
+  // of, so every request - sign-up first - answered 400 (S3-API-39).
+  const { status } = await call('GET', 'auth/me', {
+    bearer: token.principal,
+    headers: phone(1, 'learn'),
+  });
+  assert.equal(status, 200);
+});
+
+test('a flavor nobody ships is still refused', async () => {
+  const { status, body } = await call('GET', 'auth/me', {
+    bearer: token.principal,
+    headers: phone(1, 'principal'),
+  });
+  assert.equal(status, 400, JSON.stringify(body));
+  assert.match(body.message, /learn/);
+});
+
+test('the learning app has a floor of its own, and its own Play listing', async () => {
+  const set = await call('PUT', 'platform/app-builds/learn', {
+    bearer: token.operator,
+    payload: { minimumBuild: 7 },
+  });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+
+  const old = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(6, 'learn') });
+  assert.equal(old.status, 426, JSON.stringify(old.body));
+  assert.equal(old.body.flavor, 'learn');
+  assert.equal(old.body.storeUrl, 'https://play.google.com/store/apps/details?id=in.aischool.learn');
+
+  const current = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(7, 'learn') });
+  assert.equal(current.status, 200);
+
+  // Its floor does not hold the others, and theirs does not hold it.
+  const student = await call('GET', 'auth/me', { bearer: token.principal, headers: phone(1, 'student') });
+  assert.equal(student.status, 200);
+});
+
+test('a school lists the learning app beside the other three', async () => {
+  const { body } = await call('GET', 'app-builds', { bearer: token.principal });
+  assert.deepEqual(body.items.map((i) => i.flavor).sort(), ['learn', 'parent', 'student', 'teacher']);
+});

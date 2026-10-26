@@ -29,7 +29,7 @@ export class SetPlatformAppBuildFloor extends SetSchoolAppBuildFloor {
 }
 
 export class AppBuildFloor {
-  @ApiProperty({ enum: ['parent', 'student', 'teacher'] }) flavor!: string;
+  @ApiProperty({ enum: ['parent', 'student', 'teacher', 'learn'] }) flavor!: string;
 
   @ApiProperty({
     type: Number,
@@ -58,7 +58,7 @@ export class AppUpgradeRequired {
   @ApiProperty({ example: 426 }) statusCode!: number;
   @ApiProperty({ example: 'Upgrade Required' }) error!: string;
   @ApiProperty() message!: string;
-  @ApiProperty({ enum: ['parent', 'student', 'teacher'] }) flavor!: string;
+  @ApiProperty({ enum: ['parent', 'student', 'teacher', 'learn'] }) flavor!: string;
   // Not `build`: the generated Dart model is built_value, where build() is taken.
   @ApiProperty({ example: 17 }) currentBuild!: number;
   @ApiProperty({ example: 42 }) minimumBuild!: number;
