@@ -711,6 +711,69 @@ test('a debit against an invoice credits that invoice', async () => {
   assert.equal(rows[0].status, 'paid');
 });
 
+test('a debit names only a bill of the mandate’s own child (S2-PAY-11)', async () => {
+  /*
+   * A mandate is one family's authorisation for one child. A debit under
+   * it against another child's bill would take this family's money to pay
+   * somebody else's.
+   */
+  const mandate = await usableMandate();
+  instalment += 1;
+  const { rows } = await owner.query(
+    `INSERT INTO invoice
+       (tenant_id, branch_id, student_id, number, academic_year, instalment_no, due_on, status)
+     VALUES ($1, $2, $3, 'INV-DIYA-1', '2026-27', $4, current_date + 7, 'issued') RETURNING id`,
+    [id.tenant, id.branch, id.diya, instalment],
+  );
+  const before = await auditCount('mandate.debit_scheduled');
+
+  const refused = await schedule(mandate, { invoiceId: rows[0].id });
+  assert.equal(refused.status, 422);
+  assert.match(refused.body.message, /not one of this child’s/);
+  assert.equal(await auditCount('mandate.debit_scheduled'), before);
+  assert.equal((await debitsUnder(mandate)), 0);
+
+  // A bill that names nobody here is the guard's refusal, before the service.
+  const nobody = await schedule(mandate, { invoiceId: randomUUID() });
+  assert.equal(nobody.status, 403);
+  assert.equal(nobody.body.message, 'Not permitted for this student.');
+
+  // The child's own bill, as before.
+  const own = await schedule(mandate, { invoiceId: await invoiceFor(1000, 'INV-AUTO-OWN') });
+  assert.equal(own.status, 201);
+});
+
+test('a debit against a bill paid meanwhile is not taken (S2-PAY-11)', async () => {
+  const mandate = await usableMandate();
+  const invoice = await invoiceFor(250000, 'INV-AUTO-PAID');
+  const { body: debit } = await schedule(mandate, { invoiceId: invoice });
+  await post(`mandates/debits/notify?dueBy=${debit.dueOn}`, 'clerk');
+  await backdateNotice(debit.id, 30);
+
+  // Paid at the counter between the notice and the charge.
+  await owner.query(
+    `INSERT INTO payment (tenant_id, branch_id, invoice_id, amount_paise, method, status,
+                          paid_at, idempotency_key, receipt_no)
+     VALUES ($1, $2, $3, 250000, 'cash', 'succeeded', now(), 'counter-paid', 'R-COUNTER-1')`,
+    [id.tenant, id.branch, invoice],
+  );
+
+  const charges = stub.calls.filter((c) => c.url === '/payments/create/recurring').length;
+  const { body } = await post('mandates/debits/charge', 'bursar');
+  assert.ok(body.needsAttention.includes(debit.id));
+  const row = await debitRow(debit.id);
+  assert.equal(row.status, 'failed');
+  assert.equal(row.payment_id, null);
+  assert.match(row.failure, /left to pay/);
+  assert.equal(
+    stub.calls.filter((c) => c.url === '/payments/create/recurring').length,
+    charges,
+    'the family was charged for a bill already paid',
+  );
+  const { rows } = await owner.query('SELECT paid_paise FROM invoice WHERE id = $1', [invoice]);
+  assert.equal(Number(rows[0].paid_paise), 250000);
+});
+
 // ------------------------------------------------------------- revoking
 
 test('revoking a mandate cancels what was queued under it', async () => {

@@ -12,6 +12,7 @@ import type { AuditRecorder } from '../database/audit';
 import { rupees } from '../finance/finance.service';
 import { SmsService } from '../sms/sms.service';
 import { collectingDestination } from './linked-account';
+import { owedOn } from './owed';
 import { Razorpay } from './razorpay';
 import type {
   ChargeResult,
@@ -361,6 +362,7 @@ export class MandatesService {
         `That mandate lapses on ${mandate.endsOn}, before ${body.dueOn}.`,
       );
     }
+    if (body.invoiceId) await this.billOfTheMandatesChild(body.invoiceId, mandate);
 
     const id = await this.db.mutate(async (client, audit) => {
       const { rows } = await client.query<{ id: string }>(
@@ -402,6 +404,31 @@ export class MandatesService {
     });
 
     return this.debit(id);
+  }
+
+  /**
+   * The bill a debit is for must be the mandate's own child's (S2-PAY-11).
+   *
+   * A mandate is one family's authorisation for one child. A debit under it
+   * against another child's bill would take this family's money to pay
+   * somebody else's - and credit that bill when it arrived. The guard has
+   * already checked the caller reaches both; this checks they are the same
+   * child. One answer for another child's bill, another school's and an id
+   * that names none, so the route cannot be used to ask which bills exist.
+   */
+  private async billOfTheMandatesChild(invoiceId: string, mandate: Mandate): Promise<void> {
+    const ours = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ ok: boolean }>(
+        'SELECT true AS ok FROM invoice WHERE id = $1 AND student_id = $2',
+        [invoiceId, mandate.studentId],
+      );
+      return rows.length > 0;
+    });
+    if (!ours) {
+      throw new UnprocessableEntityException(
+        'That bill is not one of this child’s, so it cannot be collected under this mandate.',
+      );
+    }
   }
 
   /**
@@ -582,6 +609,24 @@ export class MandatesService {
     const amount = Number(row.amount_paise);
 
     /*
+     * A bill is paid once (S2-PAY-11). A debit against a bill that has since
+     * been paid - by hand, at the counter, or by a checkout still open - is
+     * not taken: the family is not charged for a bill that no longer owes
+     * it. Thrown, so the run fails the debit with the reason, as it does
+     * one the bank refused.
+     */
+    if (row.invoice_id) {
+      const owed = await this.db.withCurrentTenant((client) => owedOn(client, row.invoice_id ?? ''));
+      const available = !owed || owed.status === 'void' ? 0 : owed.availablePaise;
+      if (amount > available) {
+        throw new UnprocessableEntityException(
+          `${rupees(amount)} is more than the ${rupees(available)} left to pay on that bill, so ` +
+            'it was not taken.',
+        );
+      }
+    }
+
+    /*
      * Where this debit's money goes, read per debit rather than once per
      * run: a school whose account is suspended part-way through a run stops
      * collecting at the next debit, not at the next run. A school that
@@ -616,7 +661,17 @@ export class MandatesService {
        * is for a payment a parent makes by hand. This does not shortcut
        * that.
        */
-      const succeeded = charged.status === 'captured';
+      let succeeded = charged.status === 'captured';
+      /*
+       * Asked again, locked, now that the money has moved: a bill paid in
+       * the moment between the check above and here is not credited twice.
+       * The row is written pending instead, and the capture webhook - which
+       * returns a payment beyond what its bill owes - decides it.
+       */
+      if (succeeded && row.invoice_id) {
+        const owed = await owedOn(client, row.invoice_id);
+        if (!owed || owed.status === 'void' || amount > owed.outstandingPaise) succeeded = false;
+      }
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO payment
            (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,

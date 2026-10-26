@@ -53,7 +53,17 @@ export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Post('orders')
-  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  /*
+   * The bill is a row the guard asks about (S2-PAY-11): a bursar whose grant
+   * is one campus opens orders on that campus's bills, and not another's.
+   * The same walk the family's pay route makes, from the invoice to its
+   * child, and the same answer for a bill out of reach and one that is not.
+   */
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'W',
+    row: { kind: 'invoice', from: 'body', key: 'invoiceId' },
+  })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'startPayment',
@@ -64,16 +74,25 @@ export class PaymentsController {
       'between the two and the family has already been charged. The amount defaults ' +
       'to what is outstanding and is computed from the invoice rather than taken from ' +
       'the caller. The same payment opened twice within the minute returns the order ' +
-      'already open rather than a second one. A guardian pays through ' +
-      '`payInvoice` instead; this route is the office’s.',
+      'already open rather than a second one. A bill is paid once: an order still open ' +
+      'on it (younger than thirty minutes) counts against what it owes, so a second ' +
+      'checkout may ask only for what is left. A guardian pays through ' +
+      '`payInvoice` instead; this route is the office’s, for a bill the caller reaches.',
   })
   @ApiCreatedResponse({ type: PaymentOrder })
   @ApiConflictResponse({
     description:
-      'That invoice is already paid in full, or a payment for this amount was made ' +
-      'against it a moment ago.',
+      'That invoice is already paid in full, a payment for this amount was made ' +
+      'against it a moment ago, or the rest of it is already in an open checkout.',
   })
-  @ApiUnprocessableEntityResponse({ description: 'Voided, not yet issued, or more than is owed.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Voided, not yet issued, or more than is owed less what open checkouts hold.',
+  })
+  @ApiForbiddenResponse({
+    description:
+      'No write access to payments, or the bill is not one the caller reaches - the same ' +
+      'answer for another campus’s bill, another school’s and an id that names none.',
+  })
   start(@Body() body: StartPayment, @Req() request: Request): Promise<PaymentOrder> {
     // Called for its 401: a payment must not be opened without a tenant
     // context, and the audit label comes from that context rather than

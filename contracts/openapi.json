@@ -25274,7 +25274,7 @@
             "description": "No write access to payments, or the mandate’s student is not one the caller reaches - including a mandate that does not exist. Nothing is scheduled."
           },
           "422": {
-            "description": "Not active, past the cap, or after the mandate lapses."
+            "description": "Not active, past the cap, after the mandate lapses, or the bill named is not the mandate’s own child’s."
           }
         },
         "security": [
@@ -25290,7 +25290,7 @@
     },
     "/v1/mandates/debits/charge": {
       "post": {
-        "description": "Approve rather than write: taking money from a family’s account with nobody present is the most consequential thing this API does. `noticeHours` has a floor of twenty-four and is clamped to it, so a deployment can be stricter and never quicker. A mandate revoked between the notice and the charge fails the debit rather than taking the money.",
+        "description": "Approve rather than write: taking money from a family’s account with nobody present is the most consequential thing this API does. `noticeHours` has a floor of twenty-four and is clamped to it, so a deployment can be stricter and never quicker. A mandate revoked between the notice and the charge fails the debit rather than taking the money, and so does a debit for more than its bill still owes - paid meanwhile by hand, or held by an open checkout.",
         "operationId": "chargeDebits",
         "parameters": [
           {
@@ -25967,7 +25967,7 @@
     },
     "/v1/payments/orders": {
       "post": {
-        "description": "Writes a pending payment here, then creates the order at the aggregator - that way round, because the reverse loses a payment entirely if this process dies between the two and the family has already been charged. The amount defaults to what is outstanding and is computed from the invoice rather than taken from the caller. The same payment opened twice within the minute returns the order already open rather than a second one. A guardian pays through `payInvoice` instead; this route is the office’s.",
+        "description": "Writes a pending payment here, then creates the order at the aggregator - that way round, because the reverse loses a payment entirely if this process dies between the two and the family has already been charged. The amount defaults to what is outstanding and is computed from the invoice rather than taken from the caller. The same payment opened twice within the minute returns the order already open rather than a second one. A bill is paid once: an order still open on it (younger than thirty minutes) counts against what it owes, so a second checkout may ask only for what is left. A guardian pays through `payInvoice` instead; this route is the office’s, for a bill the caller reaches.",
         "operationId": "startPayment",
         "parameters": [],
         "requestBody": {
@@ -25991,11 +25991,14 @@
             },
             "description": ""
           },
+          "403": {
+            "description": "No write access to payments, or the bill is not one the caller reaches - the same answer for another campus’s bill, another school’s and an id that names none."
+          },
           "409": {
-            "description": "That invoice is already paid in full, or a payment for this amount was made against it a moment ago."
+            "description": "That invoice is already paid in full, a payment for this amount was made against it a moment ago, or the rest of it is already in an open checkout."
           },
           "422": {
-            "description": "Voided, not yet issued, or more than is owed."
+            "description": "Voided, not yet issued, or more than is owed less what open checkouts hold."
           }
         },
         "security": [

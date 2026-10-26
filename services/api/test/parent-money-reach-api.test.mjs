@@ -759,9 +759,6 @@ test('every money route checks a row, narrows its list, or needs a grant with no
   const NARROWED_IN_SERVICE = new Map([
     ['GET /v1/finance/collection', 'FinanceService.collection: studentFilter'],
     ['GET /v1/finance/outstanding', 'FinanceService.outstanding: studentFilter'],
-    // Not yet: the office's order route checks the module and not whose bill.
-    // S2-PAY-11 declares the invoice as its row; remove this entry then.
-    ['POST /v1/payments/orders', 'not narrowed: S2-PAY-11'],
   ]);
   const open = routes
     .filter((r) => moneyModules.has(r.requirement?.module))

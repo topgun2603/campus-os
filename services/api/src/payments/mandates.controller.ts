@@ -160,7 +160,12 @@ export class MandatesController {
   @RequirePermission({
     module: 'invoicing_payments',
     level: 'W',
-    row: { kind: 'mandate', from: 'body', key: 'mandateId' },
+    // The mandate, and the bill when one is named: both must be within reach,
+    // and the service checks the bill is the mandate's own child's (S2-PAY-11).
+    row: [
+      { kind: 'mandate', from: 'body', key: 'mandateId' },
+      { kind: 'invoice', from: 'body', key: 'invoiceId' },
+    ],
   })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -174,7 +179,9 @@ export class MandatesController {
   })
   @ApiCreatedResponse({ type: Debit })
   @ApiUnprocessableEntityResponse({
-    description: 'Not active, past the cap, or after the mandate lapses.',
+    description:
+      'Not active, past the cap, after the mandate lapses, or the bill named is not the ' +
+      'mandate’s own child’s.',
   })
   @ApiForbiddenResponse({
     description:
@@ -215,7 +222,8 @@ export class MandatesController {
       'present is the most consequential thing this API does. `noticeHours` has a ' +
       'floor of twenty-four and is clamped to it, so a deployment can be stricter and ' +
       'never quicker. A mandate revoked between the notice and the charge fails the ' +
-      'debit rather than taking the money.',
+      'debit rather than taking the money, and so does a debit for more than its bill ' +
+      'still owes - paid meanwhile by hand, or held by an open checkout.',
   })
   @ApiCreatedResponse({ type: ChargeResult })
   charge(@Query() query: ChargeQuery): Promise<ChargeResult> {

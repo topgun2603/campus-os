@@ -46,7 +46,7 @@ const token = {};
 const id = {};
 
 /** What the fake Razorpay will answer with next. */
-const stub = { orders: [], payments: {}, orderPayments: {}, calls: [] };
+const stub = { orders: [], payments: {}, orderPayments: {}, calls: [], refundFails: null };
 
 test.before(async () => {
   // A Razorpay that never leaves this machine.
@@ -68,6 +68,25 @@ test.before(async () => {
         };
         stub.orders.push(order);
         response.end(JSON.stringify(order));
+        return;
+      }
+
+      const refund = /^\/payments\/([^/]+)\/refund$/.exec(request.url ?? '');
+      if (request.method === 'POST' && refund) {
+        if (stub.refundFails) {
+          response.statusCode = 502;
+          response.end(JSON.stringify({ error: { description: stub.refundFails } }));
+          return;
+        }
+        const sent = JSON.parse(body);
+        response.end(
+          JSON.stringify({
+            id: `rfnd_${randomUUID().replaceAll('-', '').slice(0, 14)}`,
+            payment_id: refund[1],
+            amount: sent.amount,
+            status: 'processed',
+          }),
+        );
         return;
       }
 
@@ -742,4 +761,245 @@ test('opening a payment needs write, reconciling needs approve', async () => {
   assert.equal((await post('payments/orders', null, { invoiceId: id.invoice })).status, 401);
   assert.equal((await get(`payments/${id.payment}`, null)).status, 401);
   assert.equal((await post('payments/reconcile', null, {})).status, 401);
+});
+
+// ------------------------------------- whose bill, and paid once (S2-PAY-11)
+
+const pendingOn = async (invoiceId) => {
+  const { rows } = await owner.query(
+    `SELECT count(*)::int AS n, coalesce(sum(amount_paise), 0)::int AS paise
+       FROM payment WHERE invoice_id = $1 AND status = 'pending'`,
+    [invoiceId],
+  );
+  return rows[0];
+};
+
+/** Moves an open order out of the live window, and out of its minute's key. */
+const ageOrder = (paymentId) =>
+  owner.query(
+    `UPDATE payment SET created_at = now() - interval '2 hours',
+                        idempotency_key = 'aged:' || idempotency_key
+      WHERE id = $1`,
+    [paymentId],
+  );
+
+const auditFor = async (paymentId, action) => {
+  const { rows } = await owner.query(
+    'SELECT summary FROM audit_event WHERE entity_id = $1 AND action = $2',
+    [paymentId, action],
+  );
+  return rows;
+};
+
+const refundsSent = () => stub.calls.filter((c) => /\/refund$/.test(c.url ?? ''));
+
+test('a bursar whose grant is one campus opens no order on another campus’s bill', async () => {
+  /*
+   * The office's route used to check the module and not whose bill: a
+   * bursar limited to one campus could open an order on any bill in the
+   * school. Now the bill is a row the guard asks about.
+   */
+  const east = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'EAST', 'East') RETURNING id",
+    [id.tenant],
+  );
+  const eastChild = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name, status)
+     VALUES ($1, $2, 'ADM-E1', 'Kabir East', 'enrolled') RETURNING id`,
+    [id.tenant, east.rows[0].id],
+  );
+  instalment += 1;
+  const eastBill = await owner.query(
+    `INSERT INTO invoice
+       (tenant_id, branch_id, student_id, number, academic_year, instalment_no, due_on, status)
+     VALUES ($1, $2, $3, 'INV-EAST-1', '2026-27', $4, current_date + 7, 'issued') RETURNING id`,
+    [id.tenant, east.rows[0].id, eastChild.rows[0].id, instalment],
+  );
+  await owner.query(
+    `INSERT INTO invoice_line (tenant_id, invoice_id, fee_head_id, description, amount_paise)
+     VALUES ($1, $2, $3, 'Tuition', 70000)`,
+    [id.tenant, eastBill.rows[0].id, id.feeHead],
+  );
+
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), {
+    send: () => Promise.resolve(),
+  });
+  const u = await owner.query(
+    `INSERT INTO app_user (tenant_id, full_name, email, status)
+     VALUES ($1, 'main bursar', 'main-bursar@pay.example', 'active') RETURNING id`,
+    [id.tenant],
+  );
+  await auth.setPassword(id.tenant, u.rows[0].id, PASSWORD);
+  await owner.query(
+    `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+     SELECT $1, $2, r.id, $3, NULL FROM role r WHERE r.tenant_id = $1 AND r.key = 'bursar'`,
+    [id.tenant, u.rows[0].id, id.branch],
+  );
+  token.mainBursar = await signIn('main-bursar@pay.example');
+
+  const orders = ordersSent();
+  const refused = await post('payments/orders', 'mainBursar', { invoiceId: eastBill.rows[0].id });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.body.message, 'Not permitted for this student.');
+  // The same answer for another school's bill and for an id that names none.
+  for (const invoiceId of [await invoiceFor(1000, 'INV-RIVAL-9', rival), randomUUID()]) {
+    const other = await post('payments/orders', 'mainBursar', { invoiceId });
+    assert.equal(other.status, 403);
+    assert.equal(other.body.message, refused.body.message);
+  }
+  assert.equal((await pendingOn(eastBill.rows[0].id)).n, 0);
+  assert.equal(ordersSent(), orders, 'the aggregator was asked for an order');
+
+  // Their own campus's bill, as before.
+  const own = await post('payments/orders', 'mainBursar', {
+    invoiceId: await invoiceFor(40000, 'INV-MAIN-9'),
+  });
+  assert.equal(own.status, 201);
+  // And the school-wide bursar still reaches the other campus.
+  const school = await post('payments/orders', 'bursar', { invoiceId: eastBill.rows[0].id });
+  assert.equal(school.status, 201);
+});
+
+test('an order still open counts against the bill: a second checkout asks only for what is left', async () => {
+  const invoiceId = await invoiceFor(400000, 'INV-ONCE-1');
+  const first = await post('payments/orders', 'bursar', { invoiceId, amountPaise: 150000 });
+  assert.equal(first.status, 201);
+
+  // More than is left once the open order is counted, though not more than
+  // the bill: refused, and it says why.
+  const tooMuch = await post('payments/orders', 'bursar', { invoiceId, amountPaise: 300000 });
+  assert.equal(tooMuch.status, 422);
+  assert.match(tooMuch.body.message, /left to pay/);
+
+  // Naming no amount asks for the rest, not the whole bill.
+  const rest = await post('payments/orders', 'bursar', { invoiceId });
+  assert.equal(rest.status, 201);
+  assert.equal(rest.body.amountPaise, 250000);
+
+  // Nothing is left, so a third checkout is refused - and writes nothing.
+  const third = await post('payments/orders', 'bursar', { invoiceId, amountPaise: 1000 });
+  assert.equal(third.status, 409);
+  assert.match(third.body.message, /already open/);
+  assert.deepEqual(await pendingOn(invoiceId), { n: 2, paise: 400000 });
+
+  // Pressing "pay" again for the rest returns the checkout already open.
+  const again = await post('payments/orders', 'bursar', { invoiceId });
+  assert.equal(again.status, 201);
+  assert.equal(again.body.paymentId, rest.body.paymentId);
+  assert.equal(again.body.orderId, rest.body.orderId);
+});
+
+test('checkouts opened at the same moment on one bill never add up to more than it owes', async () => {
+  /*
+   * The race the lock is for. Without it each request reads the whole
+   * balance as available and every one of them opens an order.
+   */
+  const invoiceId = await invoiceFor(300000, 'INV-RACE-1');
+  const amounts = [100000, 120000, 140000, 160000, 180000, 200000];
+  const answers = await Promise.all(
+    amounts.map((amountPaise) => post('payments/orders', 'bursar', { invoiceId, amountPaise })),
+  );
+  for (const answer of answers) {
+    assert.ok([201, 409, 422].includes(answer.status), JSON.stringify(answer));
+  }
+  const opened = answers.filter((a) => a.status === 201);
+  assert.ok(opened.length >= 1);
+  assert.ok(opened.length < amounts.length, 'every checkout was opened');
+  const pending = await pendingOn(invoiceId);
+  assert.equal(pending.n, opened.length);
+  assert.ok(pending.paise <= 300000, `${pending.paise} is open against a bill of 300000`);
+  assert.equal(
+    pending.paise,
+    opened.reduce((sum, a) => sum + a.body.amountPaise, 0),
+  );
+});
+
+test('a family paying a bill twice is refunded the second payment, not credited it', async () => {
+  /*
+   * An order older than the live window no longer holds the bill, so a
+   * second one can be opened - and then both are paid. The second capture
+   * to arrive is more than the bill owes. It is returned in full and the
+   * bill is credited once.
+   */
+  const invoiceId = await invoiceFor(200000, 'INV-TWICE-1');
+  const stale = await post('payments/orders', 'bursar', { invoiceId });
+  await ageOrder(stale.body.paymentId);
+  const fresh = await post('payments/orders', 'bursar', { invoiceId });
+  assert.equal(fresh.status, 201);
+  assert.notEqual(fresh.body.paymentId, stale.body.paymentId);
+
+  assert.equal((await webhook(captured(fresh.body.orderId, 200000))).body.status, 'applied');
+  assert.equal(Number((await invoiceRow(invoiceId)).paid_paise), 200000);
+
+  const before = refundsSent().length;
+  const late = await webhook(captured(stale.body.orderId, 200000, 'pay_secondtime'));
+  assert.equal(late.status, 200);
+  assert.equal(late.body.status, 'applied');
+
+  assert.equal(refundsSent().length, before + 1);
+  const sent = refundsSent().at(-1);
+  assert.equal(sent.url, '/payments/pay_secondtime/refund');
+  assert.equal(JSON.parse(sent.body).amount, 200000);
+  assert.equal(JSON.parse(sent.body).reverse_all, 1);
+
+  const { rows } = await owner.query('SELECT status, escrow_state FROM payment WHERE id = $1', [
+    stale.body.paymentId,
+  ]);
+  assert.deepEqual({ ...rows[0] }, { status: 'refunded', escrow_state: 'refunded' });
+  const invoice = await invoiceRow(invoiceId);
+  assert.equal(Number(invoice.paid_paise), 200000, 'the bill was credited twice');
+  assert.equal(invoice.status, 'paid');
+  assert.equal((await auditFor(stale.body.paymentId, 'payment.overpaid_refunded')).length, 1);
+
+  // The same capture again is not a second refund.
+  await webhook(captured(stale.body.orderId, 200000, 'pay_secondtime'));
+  assert.equal(refundsSent().length, before + 1);
+});
+
+test('an overpayment that cannot be returned is held for the office, never credited', async () => {
+  const invoiceId = await invoiceFor(180000, 'INV-HELD-1');
+  const stale = await post('payments/orders', 'bursar', { invoiceId });
+  await ageOrder(stale.body.paymentId);
+  const fresh = await post('payments/orders', 'bursar', { invoiceId });
+  await webhook(captured(fresh.body.orderId, 180000));
+
+  stub.refundFails = 'the aggregator is down';
+  try {
+    const late = await webhook(captured(stale.body.orderId, 180000, 'pay_heldback'));
+    // Answered, so it is not retried for days; the reconcile pass meets it.
+    assert.equal(late.status, 200);
+    assert.equal(late.body.status, 'ignored');
+  } finally {
+    stub.refundFails = null;
+  }
+
+  assert.equal((await paymentRow(stale.body.paymentId)).status, 'pending');
+  assert.equal(Number((await invoiceRow(invoiceId)).paid_paise), 180000);
+  const held = await auditFor(stale.body.paymentId, 'payment.overpaid_held');
+  assert.equal(held.length, 1);
+  assert.match(held[0].summary, /held for the office/);
+
+  // The reconcile pass finds the capture again, and this time returns it.
+  stub.orderPayments[stale.body.orderId] = [
+    { id: 'pay_heldback', order_id: stale.body.orderId, amount: 180000, status: 'captured' },
+  ];
+  const { body } = await post('payments/reconcile', 'bursar', {});
+  assert.ok(body.needsAttention.includes(stale.body.paymentId));
+  assert.equal((await paymentRow(stale.body.paymentId)).status, 'refunded');
+  assert.equal(Number((await invoiceRow(invoiceId)).paid_paise), 180000);
+});
+
+test('a capture for a bill voided meanwhile is returned', async () => {
+  const invoiceId = await invoiceFor(60000, 'INV-VOID-9');
+  const opened = await post('payments/orders', 'bursar', { invoiceId });
+  await owner.query(
+    "UPDATE invoice SET status = 'void', void_reason = 'Raised in error' WHERE id = $1",
+    [invoiceId],
+  );
+
+  await webhook(captured(opened.body.orderId, 60000));
+  assert.equal((await paymentRow(opened.body.paymentId)).status, 'refunded');
+  assert.equal(Number((await invoiceRow(invoiceId)).paid_paise), 0);
 });

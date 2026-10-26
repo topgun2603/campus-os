@@ -12,8 +12,15 @@ import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from './course-sales.service';
 import { MandatesService } from './mandates.service';
 import { collectingDestination } from './linked-account';
+import { owedOn } from './owed';
+import type { Owed } from './owed';
 import { Razorpay } from './razorpay';
-import type { RazorpayOrder, RazorpayPayment, SchoolDestination } from './razorpay';
+import type {
+  RazorpayOrder,
+  RazorpayPayment,
+  RazorpayRefund,
+  SchoolDestination,
+} from './razorpay';
 import type {
   PaymentOrder,
   PaymentRecord,
@@ -75,47 +82,6 @@ export class PaymentsService {
    * would be a second source for the same fact.
    */
   async start(body: StartPayment): Promise<PaymentOrder> {
-    const invoice = await this.db.withCurrentTenant(async (client) => {
-      const { rows } = await client.query<{
-        id: string;
-        branch_id: string;
-        number: string;
-        net_paise: string;
-        paid_paise: string;
-        status: string;
-      }>(
-        `SELECT id, branch_id, number, net_paise, paid_paise, status
-           FROM invoice WHERE id = $1`,
-        [body.invoiceId],
-      );
-      return rows[0];
-    });
-
-    if (!invoice) throw new NotFoundException('No such invoice.');
-    if (invoice.status === 'void') {
-      throw new UnprocessableEntityException('That invoice was voided and cannot be paid.');
-    }
-    if (invoice.status === 'draft') {
-      throw new UnprocessableEntityException(
-        'That invoice has not been issued yet, so there is nothing to pay.',
-      );
-    }
-
-    const outstanding = Number(invoice.net_paise) - Number(invoice.paid_paise);
-    if (outstanding <= 0) {
-      throw new ConflictException('That invoice is already paid in full.');
-    }
-
-    const amountPaise = body.amountPaise ?? outstanding;
-    if (amountPaise > outstanding) {
-      // Refusing rather than clamping: a family that meant to pay the
-      // whole bill and typed a digit too many should be told, not
-      // quietly charged a different amount.
-      throw new UnprocessableEntityException(
-        `That is more than the ${rupees(outstanding)} outstanding on this invoice.`,
-      );
-    }
-
     /*
      * The row first, then the order.
      *
@@ -124,18 +90,49 @@ export class PaymentsService {
      * order exists at Razorpay with nothing here - which reconciliation
      * finds, because the receipt carries the invoice number. The other
      * ordering loses a captured payment outright, which is worse.
+     *
+     * And the bill is read locked, in the same transaction (S2-PAY-11): two
+     * checkouts opened on one bill at once - the office's and a parent's, or
+     * a parent's on two phones - take turns, and the second sees the first's
+     * open order rather than the whole balance.
      */
     return this.db.mutate(async (client, audit) => {
+      const invoice = await owedOn(client, body.invoiceId);
+      if (!invoice) throw new NotFoundException('No such invoice.');
+      if (invoice.status === 'void') {
+        throw new UnprocessableEntityException('That invoice was voided and cannot be paid.');
+      }
+      if (invoice.status === 'draft') {
+        throw new UnprocessableEntityException(
+          'That invoice has not been issued yet, so there is nothing to pay.',
+        );
+      }
+
+      const outstanding = invoice.outstandingPaise;
+      if (outstanding <= 0) {
+        throw new ConflictException('That invoice is already paid in full.');
+      }
+      const asked = body.amountPaise ?? outstanding;
+      if (asked > outstanding) {
+        // Refusing rather than clamping: a family that meant to pay the
+        // whole bill and typed a digit too many should be told, not
+        // quietly charged a different amount.
+        throw new UnprocessableEntityException(
+          `That is more than the ${rupees(outstanding)} outstanding on this invoice.`,
+        );
+      }
+
       // Before anything is written: a school that cannot be paid does not
       // get a pending row, let alone an order (ADR-0007).
       const destination = await collectingDestination(client);
 
       const opened = await this.insertPending(client, {
-        invoiceId: invoice.id,
-        branchId: invoice.branch_id,
-        amountPaise,
+        invoice,
+        askedPaise: asked,
+        namedAmount: body.amountPaise !== undefined,
         destination,
       });
+      const amountPaise = opened.amountPaise;
 
       if (opened.existing) {
         /*
@@ -154,7 +151,7 @@ export class PaymentsService {
           action: 'payment.start_replayed',
           entityType: 'payment',
           entityId: opened.id,
-          branchId: invoice.branch_id,
+          branchId: invoice.branchId,
           summary: `${rupees(amountPaise)} against ${invoice.number}, already open`,
           after: { orderId: existing.orderId, amountPaise },
         });
@@ -181,7 +178,7 @@ export class PaymentsService {
         action: 'payment.started',
         entityType: 'payment',
         entityId: paymentId,
-        branchId: invoice.branch_id,
+        branchId: invoice.branchId,
         summary: `${rupees(amountPaise)} against ${invoice.number}`,
         after: {
           orderId: order.id,
@@ -392,21 +389,95 @@ export class PaymentsService {
    * A pending payment, before anybody has paid anything.
    *
    * `idempotency_key` is the order's own natural key: one open payment
-   * per invoice per amount per minute. A parent double-tapping "pay" gets
-   * one row rather than two orders, and the unique constraint is what
-   * enforces that rather than a check-then-insert.
+   * per invoice per minute for each amount named, and one for "the rest of
+   * the bill" - which is what a caller naming no amount asks for, whatever
+   * it comes to. A parent double-tapping "pay" gets one row rather than two
+   * orders.
+   *
+   * The bill is locked by the caller (owedOn), so the questions below are
+   * asked of a bill nobody else is opening a payment on at the same moment.
    */
   private async insertPending(
     client: PoolClient,
     input: {
-      invoiceId: string;
-      branchId: string;
-      amountPaise: number;
+      invoice: Owed;
+      /** What the caller asked for: their amount, or the whole outstanding balance. */
+      askedPaise: number;
+      /** Whether the caller named an amount, rather than leaving it to the bill. */
+      namedAmount: boolean;
       destination: SchoolDestination;
     },
-  ): Promise<{ id: string; existing: { orderId: string; currency: string } | null }> {
+  ): Promise<{
+    id: string;
+    amountPaise: number;
+    existing: { orderId: string; currency: string } | null;
+  }> {
+    const { invoice } = input;
     const minute = new Date().toISOString().slice(0, 16);
-    const key = `pay:${input.invoiceId}:${input.amountPaise}:${minute}`;
+    const key = input.namedAmount
+      ? `pay:${invoice.id}:${input.askedPaise}:${minute}`
+      : `pay:${invoice.id}:rest:${minute}`;
+
+    /*
+     * This exact payment, opened moments ago: a parent who pressed the
+     * button twice. The honest answer is the order they already have - the
+     * order, not only the row (S2-PAY-08) - rather than a second one. Asked
+     * before the live orders are counted, because that order is one of them.
+     *
+     * A row and its order are written in one transaction, so a pending row
+     * with no order is not one anybody can see. One that is no longer
+     * pending - failed within the same minute - is not an open checkout to
+     * hand back, and is refused rather than given a second order over the
+     * first.
+     */
+    const { rows: existing } = await client.query<{
+      id: string;
+      status: string;
+      provider_ref: string | null;
+      amount_paise: string;
+      currency: string | null;
+    }>(
+      `SELECT id, status, provider_ref, amount_paise,
+              provider_payload -> 'order' ->> 'currency' AS currency
+         FROM payment WHERE idempotency_key = $1 FOR UPDATE`,
+      [key],
+    );
+    const found = existing[0];
+    if (found) {
+      if (found.status !== 'pending' || !found.provider_ref) {
+        throw new ConflictException(
+          'A payment for this amount was opened against this invoice a moment ago. Check ' +
+            'whether it went through before paying again.',
+        );
+      }
+      return {
+        id: found.id,
+        amountPaise: Number(found.amount_paise),
+        existing: { orderId: found.provider_ref, currency: found.currency ?? 'INR' },
+      };
+    }
+
+    /*
+     * A bill is paid once (S2-PAY-11). An order still open on it is money
+     * somebody may be about to send, so it is spoken for: a second checkout
+     * may ask for what is left and no more. Without this, orders opened in
+     * different minutes - the office's and a parent's, or a parent's on two
+     * phones - could each be paid in full.
+     */
+    const available = invoice.availablePaise;
+    if (available <= 0) {
+      throw new ConflictException(
+        'A payment for the rest of this invoice is already open and has not finished. ' +
+          'Check whether it went through before paying again.',
+      );
+    }
+    const amountPaise = input.namedAmount ? input.askedPaise : available;
+    if (amountPaise > available) {
+      throw new UnprocessableEntityException(
+        `That is more than the ${rupees(available)} left to pay on this invoice: ` +
+          `${rupees(invoice.livePaise)} is in a payment that has not finished yet.`,
+      );
+    }
 
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO payment
@@ -416,55 +487,24 @@ export class PaymentsService {
        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
        RETURNING id`,
       [
-        input.branchId,
-        input.invoiceId,
-        input.amountPaise,
+        invoice.branchId,
+        invoice.id,
+        amountPaise,
         PROVIDER,
         key,
         input.destination.linkedAccount,
       ],
     );
-
     const created = rows[0]?.id;
-    if (created) return { id: created, existing: null };
-
-    /*
-     * The conflict path: this exact payment was opened moments ago.
-     *
-     * Returning the existing row rather than failing, because the caller
-     * is a parent who pressed the button twice and the honest answer is
-     * the order they already have - the order, not only the row
-     * (S2-PAY-08): the caller hands it back as it is rather than asking the
-     * aggregator for another one.
-     *
-     * The insert above waited for the first transaction if it was still
-     * open, so a row found here is committed, and the row and its order
-     * were written in one transaction: a pending row with no order is not
-     * one anybody can see. One that is no longer pending - paid within the
-     * same minute, or failed - is not an open checkout to hand back, and is
-     * refused rather than given a second order over the first.
-     */
-    const { rows: existing } = await client.query<{
-      id: string;
-      status: string;
-      provider_ref: string | null;
-      currency: string | null;
-    }>(
-      `SELECT id, status, provider_ref, provider_payload -> 'order' ->> 'currency' AS currency
-         FROM payment WHERE idempotency_key = $1 FOR UPDATE`,
-      [key],
-    );
-    const found = existing[0];
-    if (!found || found.status !== 'pending' || !found.provider_ref) {
+    if (!created) {
+      // The same key, written since the lookup above - which the bill's lock
+      // rules out, and which is refused rather than guessed at if it happens.
       throw new ConflictException(
         'A payment for this amount was opened against this invoice a moment ago. Check ' +
           'whether it went through before paying again.',
       );
     }
-    return {
-      id: found.id,
-      existing: { orderId: found.provider_ref, currency: found.currency ?? 'INR' },
-    };
+    return { id: created, amountPaise, existing: null };
   }
 
   /**
@@ -502,7 +542,11 @@ export class PaymentsService {
     }
 
     if (event.event === 'payment.captured') {
-      return this.capture(found.tenantId, found.id, entity);
+      // A capture returned, or held for the office, is still an event dealt
+      // with: answered 2xx, so the aggregator stops retrying it. A held one
+      // stays pending, and the reconcile pass meets it again.
+      const outcome = await this.capture(found.tenantId, found.id, entity);
+      return outcome === 'refunded' ? 'applied' : outcome === 'held' ? 'ignored' : outcome;
     }
     if (event.event === 'payment.failed') {
       return this.fail(found.tenantId, found.id, entity);
@@ -520,17 +564,32 @@ export class PaymentsService {
     tenantId: string,
     paymentId: string,
     entity: RazorpayPaymentEntity,
-  ): Promise<'applied' | 'ignored'> {
+  ): Promise<'applied' | 'ignored' | 'refunded' | 'held'> {
     return this.db.mutateAsTenant(
       { tenantId, actorLabel: 'Razorpay webhook' },
       async (client, audit) => {
+        /*
+         * The bill first, then the payment: the order start() takes them in,
+         * so a capture and a new checkout on one bill queue rather than
+         * deadlock. A payment's bill never changes, so reading which it is
+         * before either lock is safe.
+         */
+        const { rows: bill } = await client.query<{ invoice_id: string | null }>(
+          'SELECT invoice_id FROM payment WHERE id = $1',
+          [paymentId],
+        );
+        const invoiceId = bill[0]?.invoice_id ?? null;
+        const owed = invoiceId ? await owedOn(client, invoiceId, { excluding: paymentId }) : null;
+
         const { rows } = await client.query<{
           status: string;
           amount_paise: string;
+          branch_id: string;
           mandate_id: string | null;
           course_order_id: string | null;
+          transfer_account_ref: string | null;
         }>(
-          `SELECT status, amount_paise, mandate_id, course_order_id
+          `SELECT status, amount_paise, branch_id, mandate_id, course_order_id, transfer_account_ref
              FROM payment WHERE id = $1 FOR UPDATE`,
           [paymentId],
         );
@@ -602,6 +661,27 @@ export class PaymentsService {
           return 'ignored';
         }
 
+        /*
+         * A bill is paid once (S2-PAY-11). Money for a bill that no longer
+         * owes it - paid meanwhile through another checkout, by an order
+         * older than the live window, or voided - is not credited: crediting
+         * it would mark a family paid twice and leave the school holding
+         * money nobody asked for. It goes back, whole, at once.
+         */
+        if (owed) {
+          const owing = owed.status === 'void' ? 0 : owed.outstandingPaise;
+          if (Number(entity.amount) > owing) {
+            return this.returnOverpayment(client, audit, {
+              paymentId,
+              entity,
+              owingPaise: owing,
+              invoiceNumber: owed.number,
+              branchId: row.branch_id,
+              transferAccountRef: row.transfer_account_ref,
+            });
+          }
+        }
+
         await client.query(
           `UPDATE payment
               SET status = 'succeeded',
@@ -656,6 +736,101 @@ export class PaymentsService {
         return 'applied';
       },
     );
+  }
+
+  /**
+   * A capture beyond what its bill owes, returned rather than credited
+   * (S2-PAY-11).
+   *
+   * Refunded in full at the aggregator, from the school's linked account the
+   * transfer went to, and only then marked refunded here - the order
+   * refundWithin keeps, so nothing here claims money went back that did not.
+   * The family pays what is left, if anything, through a fresh checkout.
+   *
+   * When the refund cannot be made - the aggregator unreachable, or a
+   * payment with no transfer to reverse - the payment is held for the
+   * office: it stays pending and uncredited, with the capture on record and
+   * an audit row saying why, and the reconcile pass meets it again. Never
+   * credited, and never dropped without a word.
+   */
+  private async returnOverpayment(
+    client: PoolClient,
+    audit: AuditRecorder,
+    input: {
+      paymentId: string;
+      entity: RazorpayPaymentEntity;
+      owingPaise: number;
+      invoiceNumber: string;
+      branchId: string;
+      transferAccountRef: string | null;
+    },
+  ): Promise<'refunded' | 'held'> {
+    const { paymentId, entity } = input;
+    const amount = Number(entity.amount);
+    const why =
+      input.owingPaise > 0
+        ? `${rupees(amount)} arrived for ${input.invoiceNumber}, which owed ${rupees(input.owingPaise)}`
+        : `${rupees(amount)} arrived for ${input.invoiceNumber}, which owed nothing`;
+
+    let refund: RazorpayRefund | null = null;
+    let failure: string | null = null;
+    if (!input.transferAccountRef) {
+      failure = 'No transfer to the school’s linked account to reverse.';
+    } else {
+      try {
+        refund = await this.razorpay.refundPayment({
+          paymentId: entity.id,
+          amountPaise: amount,
+          notes: { reason: 'overpaid', invoice: input.invoiceNumber, paymentId },
+        });
+      } catch (error) {
+        failure = (error as Error).message;
+      }
+    }
+
+    if (refund) {
+      await client.query(
+        `UPDATE payment
+            SET status = 'refunded',
+                escrow_state = 'refunded',
+                paid_at = now(),
+                method = $2,
+                provider_payload = coalesce(provider_payload, '{}'::jsonb) || $3::jsonb
+          WHERE id = $1`,
+        [paymentId, methodOf(entity.method), JSON.stringify({ capture: entity, refund })],
+      );
+      audit({
+        action: 'payment.overpaid_refunded',
+        entityType: 'payment',
+        entityId: paymentId,
+        branchId: input.branchId,
+        summary: `${why}; returned in full`,
+        after: {
+          razorpayId: entity.id,
+          refundId: refund.id,
+          owingPaise: input.owingPaise,
+          transferReversedFrom: input.transferAccountRef,
+        },
+      });
+      return 'refunded';
+    }
+
+    this.logger.error(`Payment ${paymentId}: ${why}, and could not be returned: ${failure}`);
+    await client.query(
+      `UPDATE payment
+          SET provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+        WHERE id = $1`,
+      [paymentId, JSON.stringify({ capture: entity, overpaid: { owingPaise: input.owingPaise } })],
+    );
+    audit({
+      action: 'payment.overpaid_held',
+      entityType: 'payment',
+      entityId: paymentId,
+      branchId: input.branchId,
+      summary: `${why}; held for the office, not credited`,
+      after: { razorpayId: entity.id, owingPaise: input.owingPaise, refundFailed: failure },
+    });
+    return 'held';
   }
 
   private async fail(
@@ -877,6 +1052,9 @@ export class PaymentsService {
         }
         const outcome = await this.capture(tenantId, row.id, asEntity(captured));
         if (outcome === 'applied') result.settled += 1;
+        // More than its bill owed: returned, or held for a person (S2-PAY-11).
+        if (outcome === 'refunded' || outcome === 'held') result.needsAttention.push(row.id);
+        if (outcome === 'held') result.stillPending += 1;
         continue;
       }
 
