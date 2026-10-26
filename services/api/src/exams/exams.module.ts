@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClassComparisonModule } from '../class-comparison/class-comparison.module';
 import { ExamsController } from './exams.controller';
 import { PapersController } from './papers.controller';
 import { GradingScalesController } from './grading-scales.controller';
@@ -16,6 +17,7 @@ import { GradingScalesService } from './grading-scales.service';
  * scales, which are a school setting.
  */
 @Module({
+  imports: [ClassComparisonModule],
   controllers: [ExamsController, PapersController, GradingScalesController],
   providers: [ExamsService, MarksService, GradingScalesService],
   exports: [ExamsService, MarksService],

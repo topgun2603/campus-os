@@ -25,6 +25,8 @@ import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { ExamsService } from './exams.service';
 import { MarksService } from './marks.service';
+import { ClassComparisonService } from '../class-comparison/class-comparison.service';
+import { ExamComparison, ExamComparisonQuery } from '../class-comparison/class-comparison.dto';
 import {
   BankItemView,
   BankQuery,
@@ -60,6 +62,7 @@ export class ExamsController {
   constructor(
     private readonly exams: ExamsService,
     private readonly marks: MarksService,
+    private readonly comparison: ClassComparisonService,
   ) {}
 
   @Get()
@@ -185,6 +188,38 @@ export class ExamsController {
   })
   results(@Query() query: ResultQuery, @Req() request: Request): Promise<ExamResult[]> {
     return this.marks.results(who(request).tenantId, query.studentId);
+  }
+
+  @Get('class-comparison')
+  @RequirePermission({
+    module: 'exams_grading',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiOperation({
+    operationId: 'getExamClassComparison',
+    summary: 'A child’s published results beside their class’s average, never a classmate’s mark',
+    description:
+      'One row per subject of every exam the child has a published result in - the rows of ' +
+      '/v1/exams/results - with the average percentage of everybody who sat it: the class ' +
+      'the exam was set for, every section, which is fixed once the marks are published. ' +
+      'Rounded to a whole percent, absent children left out, only published marks. Withheld ' +
+      'when fewer than minimumOthers of the children in it are ones the caller cannot read; ' +
+      'the caller’s own children, and a teacher’s own section, do not count towards that, so ' +
+      'nobody is shown an average that is one child’s mark with their own taken away.',
+  })
+  @ApiOkResponse({ type: ExamComparison })
+  @ApiForbiddenResponse({
+    description:
+      'The child is not one the caller reaches - the same answer for another family’s ' +
+      'child, another school’s and an id that names nobody.',
+  })
+  classComparison(
+    @Query() query: ExamComparisonQuery,
+    @Req() request: Request,
+  ): Promise<ExamComparison> {
+    const { tenantId, userId } = who(request);
+    return this.comparison.exams(tenantId, userId, query);
   }
 
   // ---------------------------------------------------------- one exam

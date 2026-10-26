@@ -27,6 +27,11 @@ import { RequirePermission } from '../authz/permission.decorator';
 import type { RefusalAudit } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { AttendanceService } from './attendance.service';
+import { ClassComparisonService } from '../class-comparison/class-comparison.service';
+import {
+  AttendanceComparison,
+  AttendanceComparisonQuery,
+} from '../class-comparison/class-comparison.dto';
 import {
   AttendanceBatchResult,
   AttendanceRemark,
@@ -88,7 +93,10 @@ const remarkRefusal =
 @ApiTags('attendance')
 @Controller({ path: 'attendance', version: '1' })
 export class AttendanceController {
-  constructor(private readonly attendance: AttendanceService) {}
+  constructor(
+    private readonly attendance: AttendanceService,
+    private readonly comparison: ClassComparisonService,
+  ) {}
 
   @Get()
   /*
@@ -115,6 +123,47 @@ export class AttendanceController {
   register(@Query() query: DayRegisterQuery, @Req() request: Request): Promise<DayRegister> {
     const { tenantId, userId } = this.caller(request);
     return this.attendance.forDay(tenantId, userId, query);
+  }
+
+  @Get('class-comparison')
+  /*
+   * With `row`: this is about one child, and the guard's reach check is what
+   * makes it a parent's own child, a pupil's own record or a teacher's own
+   * section - and refuses another family's in the same words as another
+   * school's. attendance R, because a class's attendance rate is attendance.
+   */
+  @RequirePermission({
+    module: 'attendance',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getAttendanceClassComparison',
+    summary: 'A child’s attendance this month against their class’s, never a classmate’s row',
+    description:
+      'For the parent and student apps’ insight cards. The child’s own days, and one number ' +
+      'for the class - every section of it, which is a group a mid-year move between ' +
+      'sections does not change. The class figure covers only days on which at least ' +
+      'minimumOthers children the caller cannot read were marked, is rounded to a whole ' +
+      'percent, and is withheld (with the reason) when no day qualifies. Children the ' +
+      'caller already reaches - their own, a teacher’s own section - do not count towards ' +
+      'that minimum, so a caller who reaches the whole class gets no class figure: it would ' +
+      'hide nobody from them. Whole calendar months only.',
+  })
+  @ApiOkResponse({ type: AttendanceComparison })
+  @ApiBadRequestResponse({ description: 'The student id or the month is malformed, or the month has not begun.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to attendance, or the child is not one the caller reaches - the same ' +
+      'answer for another family’s child, another school’s and an id that names nobody.',
+  })
+  classComparison(
+    @Query() query: AttendanceComparisonQuery,
+    @Req() request: Request,
+  ): Promise<AttendanceComparison> {
+    const { tenantId, userId } = this.caller(request);
+    return this.comparison.attendance(tenantId, userId, query);
   }
 
   @Post('batch')
