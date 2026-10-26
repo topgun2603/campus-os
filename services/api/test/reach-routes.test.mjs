@@ -45,6 +45,13 @@ const ALLOWED = new Map([
   // query that writes the enrolments (studentFilter), and a child outside it
   // is neither enrolled nor counted. See courses.controller.ts.
   ['POST /v1/learning/courses/{id}/enrolments', 'reach checked per child in the query'],
+  // Not a gap. The child names which one-to-one is meant, and whether the
+  // caller may have it is chat_contacts() (0062) - their own child, their own
+  // record, or a child they teach by the timetable - which is narrower than a
+  // grant's reach and wider in one place a grant cannot express: a subject
+  // teacher with no section scope. Nothing about the child is read or written
+  // but the seat the database checks again (0044). See direct.service.ts.
+  ['POST /v1/chat/direct', 'reach checked by chat_contacts() in the database'],
 ]);
 
 /**
