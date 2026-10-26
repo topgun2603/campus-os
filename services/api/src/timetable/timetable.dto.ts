@@ -103,7 +103,13 @@ export class CreatePeriod {
   @Matches(TIME_SHAPE, { message: 'endsAt must be HH:MM' })
   endsAt!: string;
 
-  @ApiPropertyOptional({ enum: PERIOD_KINDS, enumName: 'PeriodKind', default: 'teaching' })
+  // No `default` here: the Dart generator emits `const ._(...)` for an enum default, which
+  // is not valid Dart. The service defaults an omitted kind to 'teaching'.
+  @ApiPropertyOptional({
+    enum: PERIOD_KINDS,
+    enumName: 'PeriodKind',
+    description: 'Defaults to teaching when omitted.',
+  })
   @IsOptional()
   @IsIn(PERIOD_KINDS)
   kind?: PeriodKind;

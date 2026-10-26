@@ -93,7 +93,7 @@ void main() {
         ..failures['results'] = const StudentFailure(
           StudentFailureKind.forbidden,
         ),
-      homework: FakeHomeworkDue()
+      studentHomework: FakeHomeworkDue()
         ..failure = const StudentFailure.notYet('S3-MOB-17'),
       locale: locale(look),
     );

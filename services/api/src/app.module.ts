@@ -34,7 +34,6 @@ import { StudentsModule } from './students/students.module';
 import { SyncModule } from './sync/sync.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { TaxModule } from './tax/tax.module';
-import { SyncModule } from './sync/sync.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
 /**
@@ -88,7 +87,6 @@ import { WorkflowsModule } from './workflows/workflows.module';
     SyncModule,
     TimetableModule,
     TaxModule,
-    SyncModule,
     WorkflowsModule,
   ],
 })

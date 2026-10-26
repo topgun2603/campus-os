@@ -1885,8 +1885,8 @@
         "S3-MOB-03"
       ],
       "notes": "Split from S3-MOB-03, which shipped the engine (migration 0041: sync_xid/sync_seq stamps held back at the snapshot xmin, sync_tombstone, reach fingerprints) and four feeds: students, sections, classes, attendance marks. The rest of what the apps show each has a console reach rule of its own that the feed must reuse rather than re-derive: timetable_entry (no console read exists yet - lands with S3-API-01), published exam results (ExamReach, sheet published state), chat_channel and chat_message (channel membership, withdrawn messages), content_item and content_progress (library and course reach). Each adds the stamp trigger in its own migration, a tombstone or fingerprint for the ways its rows leave reach, a route under /v1/sync with its module, and a row on the route-table test. Also: prune sync_tombstone past a retention horizon, and make a cursor older than the horizon reset rather than miss deletes."
-      },
-      {
+    },
+    {
       "id": "S3-MOB-14",
       "slice": 3,
       "area": "MOB",
@@ -1900,17 +1900,6 @@
         "S3-API-17"
       ],
       "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands."
-    },
-    {
-      "id": "S3-MOB-13",
-      "slice": 3,
-      "area": "MOB",
-      "days": 5,
-      "title": "The change feed for timetable, results, chat and LMS, and tombstone pruning",
-      "deps": [
-        "S3-MOB-03"
-      ],
-      "notes": "Split from S3-MOB-03, which shipped the engine (migration 0041: sync_xid/sync_seq stamps held back at the snapshot xmin, sync_tombstone, reach fingerprints) and four feeds: students, sections, classes, attendance marks. The rest of what the apps show each has a console reach rule of its own that the feed must reuse rather than re-derive: timetable_entry (no console read exists yet - lands with S3-API-01), published exam results (ExamReach, sheet published state), chat_channel and chat_message (channel membership, withdrawn messages), content_item and content_progress (library and course reach). Each adds the stamp trigger in its own migration, a tombstone or fingerprint for the ways its rows leave reach, a route under /v1/sync with its module, and a row on the route-table test. Also: prune sync_tombstone past a retention horizon, and make a cursor older than the horizon reset rather than miss deletes."
     },
     {
       "id": "S2-WEB-13",
@@ -2059,8 +2048,8 @@
         "S3-API-01"
       ],
       "notes": "Found by S3-API-01. The prototype's leave card says \"Approve & find cover\" and the teacher app says \"Substitutions land here the moment leave is approved\"; S3-API-01 built the cover one lesson at a time (POST /v1/timetable/substitutions) and left the leave approval untouched, because widening it into the staff module was a second item. Done when approving a leave request raises an unassigned substitution for every lesson that teacher has in the leave's dates, in the same transaction and audit as the approval, a half-day or a lesson already covered is not raised twice, cancelling the leave cancels the covers nobody has been assigned to, and API tests prove each - including that nobody is assigned by it, since that stays a person's call."
-      },
-      {
+    },
+    {
       "id": "S3-API-07",
       "slice": 3,
       "area": "API",
@@ -2139,8 +2128,8 @@
         "S1-API-14"
       ],
       "notes": "Found while installing the Flutter apps on the owner's phone. The apps sign in by phone OTP, and a parent reaches their children through student_guardian, which needs an app_user row. Nothing in the console turns a guardian on the roster, or a staff member, into an app login: only the demo seed links parents to children, so a real school has no way to give parents or teachers app access, and the staff users in the owner's data have no phone numbers. Endpoints to grant, list and remove a student's guardian access (find or create the app_user by phone within the tenant, link student_guardian, ensure the parent grant scoped to own_children; removing the last child revokes the grant and the sessions), set a staff member's login phone, a welcome SMS through the DLT template path carrying the school code and the app link, and a bulk grant over a class or the school that is idempotent and reports created, existing and skipped. Console: a Parent app access section on the student and an App login phone on staff."
-      },
-      {
+    },
+    {
       "id": "S3-API-14",
       "slice": 3,
       "area": "API",
@@ -2150,8 +2139,8 @@
         "S3-API-02"
       ],
       "notes": "Found by S3-WEB-02, whose title is lock and swap and whose API has neither. 0033 built the columns - exam_paper_item.locked and swapped_from_bank_item_id - and S3-API-02 shipped no route that writes either, so the studio draws both controls disabled and naming this item rather than keeping a lock in the browser (the column exists because a lock has to outlive the tab). Remove-then-add is not a swap: the question moves to the end of the paper, the swap leaves no trace, and a refusal between the two writes leaves the paper a question short. Two routes, both W on exams_grading with the paper's row check and the authoring rule (in reach, status draft): PATCH /v1/exams/papers/:paperId/items/:itemId with { locked } and POST /v1/exams/papers/:paperId/items/:itemId/swap with { bankItemId }, the swap in one transaction keeping the ordinal, writing the old bank item to swapped_from_bank_item_id, refusing a locked item (409), a retired or other-subject bank item (422) and a bank item already on the paper; each audited in the same transaction with before and after. Add swappedFromBankItemId to PaperItemView so the studio can count swaps as the prototype does. Regenerate OpenAPI and the client, then fill in `lock` and `swap` in apps/console/src/exams/exams.source.ts - the screen already draws and tests both against a source that has them. Cross-tenant: a paper or bank item of another school is the same 403 as no such row, proven by a test."
-      },
-      {
+    },
+    {
       "id": "S3-API-18",
       "slice": 3,
       "area": "API",
@@ -2197,17 +2186,6 @@
         "S3-API-12"
       ],
       "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. Chat has no link to a course: a channel is a section, a group or a direct line, and nothing finds 'the discussion for this course' or seats the children who bought or were enrolled on it. The course screen draws the discussion as present and disabled, naming this item. Done when a course can have one discussion channel with a named moderator from the school, children holding a seat or an enrolment are seated as students and their guardians as observers, seats follow refunds and withdrawals, GET /v1/learning/courses/{id} names the channel, and everything S3-API-12 enforces (an adult from the school always present, no private line) holds for it; tests prove a refunded child loses their seat and an unrelated adult cannot be seated."
-    },
-    {
-      "id": "S3-API-08",
-      "slice": 3,
-      "area": "API",
-      "days": 1.5,
-      "title": "Approving a teacher's leave raises the covers it needs",
-      "deps": [
-        "S3-API-01"
-      ],
-      "notes": "Found by S3-API-01. The prototype's leave card says \"Approve & find cover\" and the teacher app says \"Substitutions land here the moment leave is approved\"; S3-API-01 built the cover one lesson at a time (POST /v1/timetable/substitutions) and left the leave approval untouched, because widening it into the staff module was a second item. Done when approving a leave request raises an unassigned substitution for every lesson that teacher has in the leave's dates, in the same transaction and audit as the approval, a half-day or a lesson already covered is not raised twice, cancelling the leave cancels the covers nobody has been assigned to, and API tests prove each - including that nobody is assigned by it, since that stays a person's call."
     },
     {
       "id": "S3-WEB-01",
