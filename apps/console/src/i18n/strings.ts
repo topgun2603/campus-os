@@ -1156,6 +1156,73 @@ export interface Strings {
     refusedPlain: string;
     pick: string;
   };
+  /** App logins for guardians and staff, made from their records (S3-API-13). */
+  appAccess: {
+    title: string;
+    lead: string;
+    module: string;
+    loadFailed: string;
+    offline: string;
+    none: string;
+    noneLead: string;
+    add: string;
+    name: string;
+    phone: string;
+    phoneHint: string;
+    relationship: string;
+    primary: string;
+    sendWelcome: string;
+    prefilled: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    status: { invited: string; signed_in: string; disabled: string };
+    primaryTag: string;
+    noParentRole: string;
+    lastSignIn: (when: string) => string;
+    resend: string;
+    resending: string;
+    remove: string;
+    removeConfirm: (name: string) => string;
+    removing: string;
+    welcome: {
+      sent: string;
+      failed: (why: string) => string;
+      not_sent: (why: string) => string;
+      skipped: string;
+    };
+    granted: (name: string) => string;
+    removed: (name: string) => string;
+    revoked: string;
+    refused: (why: string) => string;
+    refusedPlain: string;
+    bulk: string;
+    bulkTitle: string;
+    bulkLead: (scope: string) => string;
+    bulkSchool: string;
+    bulkWelcome: string;
+    bulkRun: string;
+    bulkRunning: string;
+    bulkResult: (r: {
+      students: number;
+      created: number;
+      linked: number;
+      existing: number;
+      skippedNoPhone: number;
+      skippedDisabled: number;
+      welcomed: number;
+    }) => string;
+    close: string;
+    staffTitle: string;
+    staffLead: (name: string) => string;
+    staffNone: string;
+    staffCurrent: (phone: string) => string;
+    staffSave: string;
+    staffSaved: (phone: string) => string;
+    staffLoadFailed: string;
+    staffModule: string;
+    staffSet: string;
+  };
   /** Courses and their moderated discussions (S3-WEB-08). */
   courses: {
     title: string;
@@ -2635,6 +2702,68 @@ const en: Strings = {
     refused: (why) => `Not done. ${why}`,
     refusedPlain: 'Not done. Nothing was changed — try again.',
     pick: 'Choose a doubt to read it and its answers.',
+  },
+  appAccess: {
+    title: 'Parent app access',
+    lead: 'Guardians who can sign in to the parent app with their phone and see this child.',
+    module: 'student records',
+    loadFailed: 'App access could not be loaded.',
+    offline: 'App access cannot be loaded while this device is offline.',
+    none: 'No guardian has app access yet',
+    noneLead: 'Give one access and they sign in with their own phone number and the school code.',
+    add: 'Give a guardian access',
+    name: 'Name',
+    phone: 'Mobile number',
+    phoneHint: 'Ten digits, with or without +91.',
+    relationship: 'Relationship',
+    primary: 'Primary contact',
+    sendWelcome: 'Send the welcome SMS with the school code and app link',
+    prefilled: 'Filled in from the admission form.',
+    save: 'Give access',
+    saving: 'Giving access…',
+    cancel: 'Cancel',
+    status: { invited: 'Not signed in yet', signed_in: 'Signed in', disabled: 'Disabled' },
+    primaryTag: 'Primary',
+    noParentRole: 'No parent role',
+    lastSignIn: (when) => `Last signed in ${when}`,
+    resend: 'Resend welcome',
+    resending: 'Sending…',
+    remove: 'Remove',
+    removeConfirm: (name) => `Remove ${name}'s access to this child?`,
+    removing: 'Removing…',
+    welcome: {
+      sent: 'Welcome SMS sent.',
+      failed: (why) => `The welcome SMS failed: ${why}`,
+      not_sent: (why) => `The welcome SMS was not sent. ${why}`,
+      skipped: 'No welcome SMS was sent.',
+    },
+    granted: (name) => `${name} can now sign in to the parent app.`,
+    removed: (name) => `${name} no longer has access to this child.`,
+    revoked: 'They had no other child at this school, so their parent app access has ended.',
+    refused: (why) => `Not done. ${why}`,
+    refusedPlain: 'Not done. Nothing was changed — try again.',
+    bulk: 'Parent app access',
+    bulkTitle: 'Give parents app access',
+    bulkLead: (scope) =>
+      `Every guardian on the admission records of ${scope} who has a mobile number gets a login. Running it again changes nothing for anyone who already has one.`,
+    bulkSchool: 'every pupil you can see',
+    bulkWelcome: 'Send each new login the welcome SMS',
+    bulkRun: 'Give access',
+    bulkRunning: 'Giving access…',
+    bulkResult: (r) =>
+      `${r.students} pupils: ${r.created} new logins, ${r.linked} linked to an existing login, ${r.existing} already had access, ${r.skippedNoPhone} without a mobile number` +
+      (r.skippedDisabled ? `, ${r.skippedDisabled} disabled` : '') +
+      `. ${r.welcomed} welcome SMS sent.`,
+    close: 'Close',
+    staffTitle: 'App login phone',
+    staffLead: (name) => `The mobile number ${name} signs in to the teacher app with.`,
+    staffNone: 'No app login yet. Setting a number creates one; roles are given on the Roles screen.',
+    staffCurrent: (phone) => `Currently ${phone}`,
+    staffSave: 'Save number',
+    staffSaved: (phone) => `Saved. They can sign in with ${phone}.`,
+    staffLoadFailed: 'Their login could not be loaded.',
+    staffModule: 'staff, HR and payroll',
+    staffSet: 'Set phone',
   },
   courses: {
     title: 'Courses',
@@ -4157,6 +4286,68 @@ const hi: Strings = {
     refused: (why) => `नहीं हुआ। ${why}`,
     refusedPlain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
     pick: 'कोई शंका चुनें और उसके उत्तर पढ़ें।',
+  },
+  appAccess: {
+    title: 'अभिभावक ऐप पहुँच',
+    lead: 'वे अभिभावक जो अपने फ़ोन से अभिभावक ऐप में साइन इन करके इस बच्चे को देख सकते हैं।',
+    module: 'छात्र रिकॉर्ड',
+    loadFailed: 'ऐप पहुँच लोड नहीं हो सकी।',
+    offline: 'यह डिवाइस ऑफ़लाइन है, इसलिए ऐप पहुँच लोड नहीं हो सकती।',
+    none: 'अभी किसी अभिभावक को ऐप पहुँच नहीं है',
+    noneLead: 'पहुँच दें — वे अपने मोबाइल नंबर और स्कूल कोड से साइन इन करेंगे।',
+    add: 'अभिभावक को पहुँच दें',
+    name: 'नाम',
+    phone: 'मोबाइल नंबर',
+    phoneHint: 'दस अंक, +91 के साथ या बिना।',
+    relationship: 'संबंध',
+    primary: 'मुख्य संपर्क',
+    sendWelcome: 'स्कूल कोड और ऐप लिंक के साथ स्वागत SMS भेजें',
+    prefilled: 'प्रवेश फ़ॉर्म से भरा गया।',
+    save: 'पहुँच दें',
+    saving: 'पहुँच दी जा रही है…',
+    cancel: 'रद्द करें',
+    status: { invited: 'अभी साइन इन नहीं किया', signed_in: 'साइन इन किया', disabled: 'बंद' },
+    primaryTag: 'मुख्य',
+    noParentRole: 'अभिभावक भूमिका नहीं',
+    lastSignIn: (when) => `आख़िरी साइन इन ${when}`,
+    resend: 'स्वागत फिर भेजें',
+    resending: 'भेजा जा रहा है…',
+    remove: 'हटाएँ',
+    removeConfirm: (name) => `${name} की इस बच्चे तक पहुँच हटाएँ?`,
+    removing: 'हटाया जा रहा है…',
+    welcome: {
+      sent: 'स्वागत SMS भेजा गया।',
+      failed: (why) => `स्वागत SMS विफल रहा: ${why}`,
+      not_sent: (why) => `स्वागत SMS नहीं भेजा गया। ${why}`,
+      skipped: 'कोई स्वागत SMS नहीं भेजा गया।',
+    },
+    granted: (name) => `${name} अब अभिभावक ऐप में साइन इन कर सकते हैं।`,
+    removed: (name) => `${name} की अब इस बच्चे तक पहुँच नहीं है।`,
+    revoked: 'इस स्कूल में उनका कोई और बच्चा नहीं है, इसलिए उनकी अभिभावक ऐप पहुँच समाप्त हो गई।',
+    refused: (why) => `नहीं हुआ। ${why}`,
+    refusedPlain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
+    bulk: 'अभिभावक ऐप पहुँच',
+    bulkTitle: 'अभिभावकों को ऐप पहुँच दें',
+    bulkLead: (scope) =>
+      `${scope} के प्रवेश रिकॉर्ड पर जिन अभिभावकों का मोबाइल नंबर है, सबको लॉगिन मिलेगा। दोबारा चलाने पर जिनके पास पहले से है उनके लिए कुछ नहीं बदलता।`,
+    bulkSchool: 'आपको दिखने वाले सभी छात्र',
+    bulkWelcome: 'हर नए लॉगिन को स्वागत SMS भेजें',
+    bulkRun: 'पहुँच दें',
+    bulkRunning: 'पहुँच दी जा रही है…',
+    bulkResult: (r) =>
+      `${r.students} छात्र: ${r.created} नए लॉगिन, ${r.linked} मौजूदा लॉगिन से जोड़े गए, ${r.existing} के पास पहले से पहुँच थी, ${r.skippedNoPhone} बिना मोबाइल नंबर` +
+      (r.skippedDisabled ? `, ${r.skippedDisabled} बंद` : '') +
+      `। ${r.welcomed} स्वागत SMS भेजे गए।`,
+    close: 'बंद करें',
+    staffTitle: 'ऐप लॉगिन फ़ोन',
+    staffLead: (name) => `वह मोबाइल नंबर जिससे ${name} शिक्षक ऐप में साइन इन करते हैं।`,
+    staffNone: 'अभी कोई ऐप लॉगिन नहीं। नंबर देने पर लॉगिन बन जाएगा; भूमिकाएँ भूमिका स्क्रीन पर दी जाती हैं।',
+    staffCurrent: (phone) => `अभी ${phone}`,
+    staffSave: 'नंबर सहेजें',
+    staffSaved: (phone) => `सहेजा गया। वे ${phone} से साइन इन कर सकते हैं।`,
+    staffLoadFailed: 'उनका लॉगिन लोड नहीं हो सका।',
+    staffModule: 'स्टाफ़, HR और वेतन',
+    staffSet: 'फ़ोन दें',
   },
   courses: {
     title: 'पाठ्यक्रम',

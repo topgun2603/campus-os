@@ -206,7 +206,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 76 items, 213 engineer-days
+Weeks 9-15 - 78 items, 216.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -237,12 +237,14 @@ Weeks 9-15 - 76 items, 213 engineer-days
 | `S3-API-03` | API | 4 | LMS endpoints, video upload and signed playback URLs | S3-DAT-03 |
 | `S3-API-04` | API | 4 | Chat gateway over Socket.IO with quiet hours and persistence | S3-DAT-04 |
 | `S3-API-05` | API | 2 | Files served as streams, so a video is not read into memory whole | S1-API-20, S3-API-03 |
+| `S3-API-08` | API | 1.5 | Approving a teacher's leave raises the covers it needs | S3-API-01 |
 | `S3-API-07` | API | 0.5 | A playback grant's signature is compared as written, not as decoded | S3-API-03 |
 | `S3-API-06` | API | 2 | Grading scale: the bands a school names, and the grade a published result reads | S3-API-02 |
 | `S3-API-09` | API | 3 | Sign up without a school: phone OTP into the open learning tenant | S3-DAT-06, S1-API-02 |
 | `S3-API-10` | API | 3 | Link a family to a school: a code from the school, consent from the parent | S3-API-09 |
 | `S3-API-11` | API | 4 | Courses that can be bought: price, purchase, entitlement, payouts to their makers | S3-API-03, S2-API-01 |
 | `S3-API-12` | API | 1 | Chat that is safe for children: no private line between an adult and a child who are not linked | S3-API-04 |
+| `S3-API-13` | API | 2 | Parents and staff get app logins from their records | S1-API-02, S1-API-14 |
 | `S3-API-14` | API | 1 | Lock and swap a question on a draft paper | S3-API-02 |
 | `S3-API-18` | API | 1 | The store's catalogue in one call: on-sale courses with their price, class and subject names, and text search | S3-API-11 |
 | `S3-API-15` | API | 2 | Learners record their own progress: a pupil's grant, a guardian's write for their own child, and progress per lesson | S3-API-03, S3-API-12 |
@@ -254,7 +256,7 @@ Weeks 9-15 - 76 items, 213 engineer-days
 | `S3-WEB-04` | WEB | 4 | Lesson player with chapters and transcript search | S3-API-03, S3-OPS-01 |
 | `S3-WEB-05` | WEB | 3 | Doubts and study groups, teacher-moderated | S3-API-04, S1-WEB-03 |
 | `S3-WEB-06` | WEB | 3 | Course authoring: sections, lessons, price and review, for teachers and creators | S3-API-11, S3-OPS-01 |
-| `S3-OPS-01` | OPS | 4 | Mux or Cloudflare Stream integration and transcript pipeline | S3-DAT-03 |
+| `S3-OPS-01` | OPS | 4 | Mux integration and transcript pipeline | S3-DAT-03 |
 | `S3-OPS-02` | OPS | 3 | k6 load model for results day and fee deadline (50x normal) | S2-API-01, S3-API-02 |
 | `S3-API-19` | API | 2 | Invoices carry the supplier GSTIN and the place of supply | S3-API-11, S2-PAY-04 |
 | `S3-API-20` | API | 1 | Only a guardian or staff starts a course purchase | S3-API-11, S3-API-15 |

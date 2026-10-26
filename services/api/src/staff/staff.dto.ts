@@ -218,6 +218,15 @@ export class StaffMember {
       'says so rather than implying an account that was never created.',
   })
   hasLogin!: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '+919876543210',
+    description:
+      'The phone their login signs in to the teacher app with. Null with no login, or a ' +
+      'login that has only an email - set it with PUT /v1/staff/{id}/login-phone.',
+  })
+  loginPhone!: string | null;
 }
 
 export class StaffPage {

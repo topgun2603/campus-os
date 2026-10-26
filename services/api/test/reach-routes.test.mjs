@@ -50,7 +50,12 @@ const ALLOWED = new Map([
 /**
  * Writes that put a student in a section without declaring `placement`.
  */
-const PLACEMENT_ALLOWED = new Map([]);
+const PLACEMENT_ALLOWED = new Map([
+  // Not a placement. sectionId narrows which pupils the bulk run looks at, and
+  // nobody is moved anywhere; reach is applied to every pupil inside the query
+  // (studentFilter), so a section out of reach yields nobody (S3-API-13).
+  ['POST /v1/students/guardians/bulk', 'sectionId filters, it does not place'],
+]);
 
 /**
  * Payroll routes keyed by an id that does not declare whose it is.

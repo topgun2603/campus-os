@@ -4,6 +4,8 @@ import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
 import { StudentsScreen } from '../students/StudentsScreen.js';
 import { CameFrom } from '../students/CameFrom.js';
+import { ParentAccess } from '../students/ParentAccess.js';
+import { apiGuardianSource } from '../students/guardians.source.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
@@ -172,6 +174,8 @@ function NotFound() {
 // The real one. The development roll went with dev-fixture.ts in S1-WEB-04:
 // there is a token now, so there is nothing left for it to stand in for.
 const source = apiStudentSource(api);
+// Guardians' app logins, on the profile and as the roster's bulk action (S3-API-13).
+const guardians = apiGuardianSource(api);
 
 /*
  * Both of these take a search parameter now, and that is the whole of
@@ -193,7 +197,7 @@ const studentsRoute = createRoute({
     typeof search['q'] === 'string' && search['q'] !== '' ? { q: search['q'] } : {},
   component: () => (
     <Gated path="/students">
-      <StudentsScreen source={source} />
+      <StudentsScreen source={source} guardians={guardians} />
     </Gated>
   ),
 });
@@ -227,6 +231,13 @@ function StudentProfile() {
         the roll a school arrived with.
       */}
       <CameFrom source={source} studentId={studentId} />
+
+      {/*
+        Who can open this child in the parent app. The section asks the API
+        and draws its own five states, refusal included, so the page stays
+        usable for somebody who may read the record and not its guardians.
+      */}
+      <ParentAccess source={guardians} studentId={studentId} />
 
       <p className="ais-type-body">
         The 360° profile — risk with its reasons, the mastery heatmap, next actions — is{' '}

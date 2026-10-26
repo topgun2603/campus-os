@@ -7,6 +7,7 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { rupees } from '../money.js';
 import { StaffError } from './staff.source.js';
+import { StaffLoginPhone } from './StaffLoginPhone.js';
 import type {
   LeaveRequest,
   LeaveStatus,
@@ -128,6 +129,8 @@ function Register({ source }: { source: StaffSource }) {
   const [page, setPage] = useState(1);
   const [listed, setListed] = useState<StaffPage | null>(null);
   const [failure, setFailure] = useState<number | null>(null);
+  /** Whose app login phone is open, if anybody's. */
+  const [phoneFor, setPhoneFor] = useState<StaffMember | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -191,11 +194,18 @@ function Register({ source }: { source: StaffSource }) {
         id: 'login',
         header: t.hr.colLogin,
         // Said plainly rather than implied. Most support staff have no
-        // account, and a blank cell reads as one that failed to load.
+        // account, and a blank cell reads as one that failed to load. The
+        // phone is the teacher app's sign-in, so it is shown, and a click
+        // sets it (S3-API-13).
         cell: ({ row }) => (
-          <span className="ais-type-meta">
-            {row.original.hasLogin ? t.hr.hasLogin : t.hr.noLogin}
-          </span>
+          <button
+            type="button"
+            className="ais-type-meta cursor-pointer border-0 bg-transparent p-0 text-left underline-offset-4 hover:underline"
+            onClick={() => setPhoneFor(row.original)}
+            title={t.appAccess.staffTitle}
+          >
+            {row.original.loginPhone ?? (row.original.hasLogin ? t.hr.hasLogin : t.hr.noLogin)}
+          </button>
         ),
       },
       {
@@ -266,6 +276,16 @@ function Register({ source }: { source: StaffSource }) {
           pager={{ kind: 'pages', page, pageSize: PAGE_SIZE, total, onPage: setPage }}
         />
       </Screen>
+
+      {phoneFor ? (
+        <StaffLoginPhone
+          source={source}
+          staff={phoneFor}
+          roles={user.roles}
+          onClose={() => setPhoneFor(null)}
+          onSaved={load}
+        />
+      ) : null}
     </section>
   );
 }

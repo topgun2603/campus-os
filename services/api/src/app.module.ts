@@ -1,6 +1,7 @@
 ﻿import { Module } from '@nestjs/common';
 import { AcademicModule } from './academic/academic.module';
 import { AdmissionsModule } from './admissions/admissions.module';
+import { AppAccessModule } from './app-access/app-access.module';
 import { ApprovalsModule } from './approvals/approvals.module';
 import { AuthModule } from './auth/auth.module';
 import { AttendanceModule } from './attendance/attendance.module';
@@ -54,6 +55,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     AuthzModule,
     AcademicModule,
     AdmissionsModule,
+    AppAccessModule,
     ApprovalsModule,
     AttendanceModule,
     AuditModule,

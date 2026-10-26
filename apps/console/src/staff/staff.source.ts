@@ -15,6 +15,7 @@ export type Payslip = components['schemas']['Payslip'];
 export type LeaveRequest = components['schemas']['LeaveRequest'];
 export type LeaveType = components['schemas']['LeaveType'];
 export type SalaryComponent = components['schemas']['SalaryComponent'];
+export type StaffLogin = components['schemas']['StaffLogin'];
 
 /*
  * The statuses the contract actually declares, not a `string`.
@@ -69,6 +70,10 @@ export interface StaffSource {
   decideLeave(id: string, status: LeaveVerdict, note?: string): Promise<LeaveRequest>;
   components(): Promise<SalaryComponent[]>;
   leaveTypes(): Promise<LeaveType[]>;
+  /** Their app login: the phone they sign in to the teacher app with (S3-API-13). */
+  login(id: string): Promise<StaffLogin>;
+  /** Sets or confirms that phone, making a login if they have none. */
+  setLoginPhone(id: string, phone: string, sendWelcome: boolean): Promise<StaffLogin>;
 }
 
 export function apiStaffSource(client: ApiClient): StaffSource {
@@ -150,6 +155,26 @@ export function apiStaffSource(client: ApiClient): StaffSource {
       const r = await client.GET('/v1/staff/leave-types', {});
       return ok(r.data, r.response);
     },
+
+    async login(id) {
+      const r = await client.GET('/v1/staff/{id}/login', { params: { path: { id } } });
+      return ok(r.data, r.response);
+    },
+
+    async setLoginPhone(id, phone, sendWelcome) {
+      const r = await client.PUT('/v1/staff/{id}/login-phone', {
+        params: { path: { id } },
+        body: { phone, sendWelcome },
+      });
+      // The server's sentence is the useful part of a 409 here: the number
+      // is somebody else's login, and only the person typing can fix that.
+      if (!r.response.ok || !r.data) {
+        const body = r.error as { message?: string | string[] } | undefined;
+        const message = Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
+        throw new StaffError(r.response.status, message);
+      }
+      return r.data;
+    },
   };
 }
 
@@ -162,8 +187,11 @@ export function apiStaffSource(client: ApiClient): StaffSource {
  * both are a sentence rather than a failure.
  */
 export class StaffError extends Error {
-  constructor(readonly status: number) {
-    super(`The staff API returned ${status}`);
+  constructor(
+    readonly status: number,
+    message = '',
+  ) {
+    super(message || `The staff API returned ${status}`);
     this.name = 'StaffError';
   }
 }

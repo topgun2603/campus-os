@@ -94,13 +94,16 @@ export class StaffService {
         joined_on: string;
         left_on: string | null;
         has_login: boolean;
+        login_phone: string | null;
         total: string;
       }>(
         `SELECT s.id, s.employee_no, s.full_name, s.category, s.designation, s.status,
                 s.joined_on::text, s.left_on::text,
                 (s.user_id IS NOT NULL) AS has_login,
+                u.phone AS login_phone,
                 count(*) OVER () AS total
            FROM staff s
+           LEFT JOIN app_user u ON u.id = s.user_id
            ${where}
           ORDER BY s.full_name, s.id
           LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
@@ -118,6 +121,7 @@ export class StaffService {
           joinedOn: r.joined_on,
           leftOn: r.left_on,
           hasLogin: r.has_login,
+          loginPhone: r.login_phone,
         })),
         page,
         pageSize,

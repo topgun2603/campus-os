@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Smartphone,
   Upload,
   GraduationCap,
   MoreHorizontal,
@@ -29,6 +30,8 @@ import { EmptyRoll } from './EmptyRoll.js';
 import { StudentPhoto } from './StudentPhoto.js';
 import { forgetPhoto } from './photo-src.js';
 import { ImportStudents } from './ImportStudents.js';
+import { BulkParentAccess } from './BulkParentAccess.js';
+import type { GuardianSource } from './guardians.source.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { api } from '../auth/session.js';
 import { StudentsError, StudentWriteError } from './students.source.js';
@@ -76,6 +79,11 @@ export interface StudentsScreenProps {
   source: StudentSource;
   /** Where a row goes. The profile screen is not built yet; the link is real anyway. */
   profileHref?: (student: StudentSummary) => string;
+  /**
+   * App logins for the roster's guardians (S3-API-13). Optional so a screen
+   * rendered without it - a test, a gallery - simply offers no bulk action.
+   */
+  guardians?: GuardianSource | undefined;
 }
 
 interface Loaded {
@@ -101,7 +109,11 @@ const lookups = apiSettingsSource(api);
  */
 const defaultProfileHref = (s: StudentSummary): string => `/students/${s.id}`;
 
-export function StudentsScreen({ source, profileHref = defaultProfileHref }: StudentsScreenProps) {
+export function StudentsScreen({
+  source,
+  profileHref = defaultProfileHref,
+  guardians,
+}: StudentsScreenProps) {
   const { user, branches } = useTenant();
   const t = useStrings();
   const go = useGo();
@@ -202,6 +214,8 @@ export function StudentsScreen({ source, profileHref = defaultProfileHref }: Stu
   const [saveError, setSaveError] = useState<string | null>(null);
   /** The import dialog, opened from the empty state or the toolbar. */
   const [importing, setImporting] = useState(false);
+  /** Parent app access for the class, section or school the roster is showing. */
+  const [granting, setGranting] = useState(false);
 
   /**
    * Why a record did not open, when it did not.
@@ -533,6 +547,17 @@ export function StudentsScreen({ source, profileHref = defaultProfileHref }: Stu
             <Upload />
             {t.students.importShort}
           </Button>
+          {/*
+            Onboarding a school's parents is one click, over whatever the
+            roster is filtered to. Offered to everyone and refused by the
+            server, like Add and Import beside it.
+          */}
+          {guardians ? (
+            <Button variant="secondary" onClick={() => setGranting(true)}>
+              <Smartphone />
+              {t.appAccess.bulk}
+            </Button>
+          ) : null}
           <Button
             onClick={() => {
               setSaveError(null);
@@ -714,6 +739,19 @@ export function StudentsScreen({ source, profileHref = defaultProfileHref }: Stu
           }}
           error={saveError}
           busy={saving}
+        />
+      ) : null}
+
+      {granting && guardians ? (
+        <BulkParentAccess
+          source={guardians}
+          classId={classId ?? undefined}
+          sectionId={sectionId ?? undefined}
+          scopeLabel={
+            sections.find((s) => s.id === sectionId)?.label ??
+            classes.find((c) => c.id === classId)?.label
+          }
+          onClose={() => setGranting(false)}
         />
       ) : null}
 
