@@ -2976,6 +2976,19 @@
       "notes": "Found by S3-MOB-02/04 and S3-MOB-08 (2026-10-23). Encrypt the local database at rest (SQLCipher) for DPDP; sync while the app is closed (WorkManager); a 'needs attention' screen to retry, discard or dismiss outbox entries and a sign-out warning when changes are unsent; an outbox kind that removes an attendance remark; unsubmitted register taps survive the app being killed."
     },
     {
+      "id": "S3-MOB-20",
+      "slice": 3,
+      "area": "MOB",
+      "days": 5,
+      "title": "The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens",
+      "deps": [
+        "S3-MOB-12",
+        "S3-API-09",
+        "S3-API-16"
+      ],
+      "notes": "Owner's request (2026-10-26): the LMS vision said 'usable inside the ERP or sold as its own Android app', and no item builds the second half. Add a fourth flavor to apps/mobile beside parent, student and teacher (own application id, launcher name and icon; lib/src/flavor.dart and build.gradle.kts must agree). It opens on phone-OTP signup into the open learning tenant (S3-API-09) rather than school code, and ships only the learn screens: catalogue and search, buying through the aggregator, the lesson player, the course discussion under the child-safe rules, progress. A learner whose school also uses the ERP can link the two (the one-time link code) and a parent sees the child's activity. No school-only screens (attendance, fees, bus) are reachable, and the route table proves it. Decide before building: one Play listing per flavor and whether a minor may sign up alone (DPDP consent, see DEC-06). Five screen states; Hindi and English. Document the flavor in apps/mobile/README.md."
+    },
+    {
       "id": "S3-OPS-04",
       "slice": 3,
       "area": "OPS",

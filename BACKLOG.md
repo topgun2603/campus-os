@@ -206,7 +206,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 75 items, 208 engineer-days
+Weeks 9-15 - 76 items, 213 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -281,6 +281,7 @@ Weeks 9-15 - 75 items, 208 engineer-days
 | `S3-WEB-10` | WEB | 0.5 | The console renders Hindi in Noto Sans Devanagari | S3-MOB-15 |
 | `S3-MOB-18` | MOB | 2 | The apps’ finish: launcher icons and splash, release-safe placeholders, and every target 48dp | S3-MOB-15 |
 | `S3-MOB-19` | MOB | 3 | The phone keeps a school’s data safe and keeps going when closed | S3-MOB-04 |
+| `S3-MOB-20` | MOB | 5 | The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens | S3-MOB-12, S3-API-09, S3-API-16 |
 | `S3-OPS-04` | OPS | 2 | Chat files are kept tidy and safe: retention, measured voice notes, and scanning | S3-API-26 |
 | `S3-API-35` | API | 3 | Homework: set it, hand it in, mark it | S3-API-03, S3-API-26 |
 | `S3-API-36` | API | 3 | Practice: sets a pupil may take, attempts kept on the server | S3-API-02, S3-API-15, S4-AI-01 |
