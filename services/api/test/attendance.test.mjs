@@ -689,7 +689,9 @@ test('a day nobody marked comes back empty rather than as a roster of present ch
   // is what produced the lie in the first place.
   const { status, body } = await read('principal', { date: '2026-08-03' });
   assert.equal(status, 200);
-  assert.deepEqual(body, { date: '2026-08-03', marks: [] });
+  // And no calendar entry either (S3-API-34): an unmarked school day is not a
+  // holiday, and saying nothing is how the register says so.
+  assert.deepEqual(body, { date: '2026-08-03', calendar: [], marks: [] });
 });
 
 test('a teacher reads their own sections and not the next one along', async () => {

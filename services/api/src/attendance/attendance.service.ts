@@ -7,6 +7,7 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
+import { CalendarService } from '../calendar/calendar.service';
 import type {
   AttendanceBatchResult,
   AttendanceMarkResult,
@@ -60,6 +61,7 @@ export class AttendanceService {
   constructor(
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
+    private readonly calendar: CalendarService,
   ) {}
 
   /**
@@ -119,8 +121,26 @@ export class AttendanceService {
       return result.rows;
     });
 
+    /*
+     * The calendar beside the marks (S3-API-34), so a holiday reads as a
+     * holiday and not as forty children nobody marked. The section's campus
+     * when a section is asked about; otherwise every campus this person
+     * belongs to, which is where the students they reach are.
+     */
+    const campus = query.sectionId
+      ? await this.db.withTenant(tenantId, async (client) => {
+          const { rows: found } = await client.query<{ branch_id: string }>(
+            'SELECT c.branch_id FROM section sec JOIN class c ON c.id = sec.class_id WHERE sec.id = $1',
+            [query.sectionId],
+          );
+          return found.map((r) => r.branch_id);
+        })
+      : undefined;
+    const calendar = await this.calendar.onDay(tenantId, userId, query.date, campus);
+
     return {
       date: query.date,
+      calendar,
       marks: rows.map((row) => ({
         studentId: row.student_id,
         periodId: row.period_id,

@@ -13,6 +13,7 @@ import {
   Matches,
   ValidateNested,
 } from 'class-validator';
+import { CalendarEntry } from '../calendar/calendar.dto';
 
 export const STATES = ['present', 'absent', 'late'] as const;
 export const SOURCES = ['teacher', 'rfid', 'bus'] as const;
@@ -169,6 +170,16 @@ export class DayRegister {
       'the lie this endpoint exists to stop.',
   })
   marks!: MarkedStudent[];
+
+  @ApiProperty({
+    type: [CalendarEntry],
+    description:
+      'What the school calendar says about this day at the campuses in view - the section’s, ' +
+      'when one is asked for, otherwise every campus the caller belongs to. An entry with ' +
+      'schoolClosed means the campus was shut: a register with no marks that day is a day ' +
+      'off, not a register nobody took, and a screen says so. Empty on an ordinary day.',
+  })
+  calendar!: CalendarEntry[];
 }
 
 export class AttendanceMarkResult {
