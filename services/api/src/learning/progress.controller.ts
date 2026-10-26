@@ -1,10 +1,11 @@
-import { Body, Controller, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -13,14 +14,23 @@ import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { ProgressService } from './progress.service';
-import { MarkCheckpoint, ProgressRecord, ProgressSyncResult, SyncProgress } from './learning.dto';
+import {
+  LearningStreak,
+  LearningStreakQuery,
+  MarkCheckpoint,
+  ProgressRecord,
+  ProgressSyncResult,
+  SyncProgress,
+} from './learning.dto';
 
 /**
  * What a phone sends when it gets a signal.
  *
- * Both routes require W on `learning_progress`, not on `smart_lms`
- * (S3-API-15). Recording what a learner did is the one write the people the
- * learning belongs to have to make - a pupil on their own phone, a parent
+ * The two writes require W on `learning_progress`, not on `smart_lms`
+ * (S3-API-15), and the streak R on it (S3-API-32), so whoever records a
+ * learner's days may read them. Recording what a learner did is the one
+ * write the people the learning belongs to have to make - a pupil on their
+ * own phone, a parent
  * holding theirs - and W on smart_lms would also let them author library
  * content, replace a playlist and moderate chat. So recording is a cell of
  * its own, in authz/default-matrix.json, and the preset parent and pupil
@@ -98,6 +108,38 @@ export class ProgressController {
   checkpoint(@Body() body: MarkCheckpoint, @Req() request: Request): Promise<ProgressRecord> {
     const { tenantId, userId } = this.caller(request);
     return this.progress.markCheckpoint(tenantId, userId, body);
+  }
+
+  @Get('streak')
+  @RequirePermission({
+    module: 'learning_progress',
+    level: 'R',
+    // One child, so the guard checks reach: a pupil's own record, a parent's
+    // own child, a class teacher's own section - and refuses a classmate,
+    // another family's child and another school's in the same words.
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getLearningStreak',
+    summary: 'The days a learner learned: the streak, the best run, and the last few days',
+    description:
+      'A day counts when something the learner did moved forward that day - a lesson watched ' +
+      'further or finished, a checkpoint sat - on the school’s calendar (Asia/Kolkata) by the ' +
+      'server’s clock, never the phone’s. A replayed packet moves nothing, so it never adds a ' +
+      'day, whichever day it arrives. Practice sets and homework will count when they exist. ' +
+      'learning_progress R, which the preset parent and pupil hold (at W).',
+  })
+  @ApiOkResponse({ type: LearningStreak })
+  @ApiBadRequestResponse({ description: 'The student id or the number of days is malformed.' })
+  @ApiForbiddenResponse({
+    description:
+      'No permission to read learning progress, or a child the caller does not reach - the same ' +
+      'answer for another family’s child, a classmate, another school’s and an id that names nobody.',
+  })
+  streak(@Query() query: LearningStreakQuery, @Req() request: Request): Promise<LearningStreak> {
+    const { tenantId } = this.caller(request);
+    return this.progress.streak(tenantId, query.studentId, query.days ?? 7);
   }
 
   /** The two things every handler here needs, refused together rather than twice. */

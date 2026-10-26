@@ -1158,3 +1158,70 @@ export class StudentLessonProgress {
   })
   lessons!: LessonProgress[];
 }
+
+export class LearningStreakQuery {
+  @ApiProperty({ format: 'uuid', description: 'The learner: a pupil’s own record, or a parent’s own child.' })
+  @IsUUID()
+  studentId!: string;
+
+  @ApiPropertyOptional({
+    default: 7,
+    minimum: 1,
+    maximum: 90,
+    description: 'How many days, ending today, `days` answers for. The streak card draws seven.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  days?: number;
+}
+
+export class LearningStreakDay {
+  @ApiProperty({ example: '2026-10-23' })
+  date!: string;
+
+  @ApiProperty({ description: 'Something the learner did moved forward on this day.' })
+  learned!: boolean;
+}
+
+export class LearningStreak {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({
+    example: '2026-10-23',
+    description: 'Today at the school - the day every other field is counted from.',
+  })
+  today!: string;
+
+  @ApiProperty({
+    example: 'Asia/Kolkata',
+    description: 'Whose days these are: the school’s, on the server’s clock - never the phone’s.',
+  })
+  timeZone!: string;
+
+  @ApiProperty({
+    example: 4,
+    description:
+      'Days in a row up to today - or up to yesterday while today has nothing yet, so a ' +
+      'streak is not broken at breakfast. 0 when the last learning day was before yesterday.',
+  })
+  current!: number;
+
+  @ApiProperty({ example: 9, description: 'The longest run of days in a row there has ever been.' })
+  best!: number;
+
+  @ApiProperty()
+  learnedToday!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, example: '2026-10-23' })
+  lastLearnedOn!: string | null;
+
+  @ApiProperty({
+    type: [LearningStreakDay],
+    description: 'The last `days` days, oldest first, the last being today: the streak card’s dots.',
+  })
+  days!: LearningStreakDay[];
+}

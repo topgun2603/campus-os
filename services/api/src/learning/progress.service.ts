@@ -2,7 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { translateLearning } from './library.service';
+import { SCHOOL_TIMEZONE, schoolDay } from '../dash/dash.service';
 import type {
+  LearningStreak,
   LessonProgress,
   MarkCheckpoint,
   ProgressRecord,
@@ -63,6 +65,14 @@ interface ProgressRow {
  * actually stored. Re-implementing the clamp here would be a second copy of
  * the rule that could disagree with the first, and the first is the one the
  * sync queue depends on.
+ *
+ * THE DAY IS RECORDED IN THE SAME STATEMENT (S3-API-32).
+ *
+ * Both writes also record a learning_day (0068) for each child whose stored
+ * row actually moved - compared against the row as it stood before the
+ * statement, after the trigger's clamp - on the school's day by the server's
+ * clock. Only the write can tell "watched more" from "the same packet again",
+ * so this is where it is decided, and a replay a week later records nothing.
  */
 @Injectable()
 export class ProgressService {
@@ -118,6 +128,8 @@ export class ProgressService {
     const completions = p(body.packets.map((k) => (k.completed ? k.clientTs : null)));
     const clientTimes = p(body.packets.map((k) => k.clientTs));
     const keys = p(body.packets.map((k) => k.idempotencyKey));
+    // The school's day, on our clock: see 0068 for why never the phone's.
+    const zone = p(SCHOOL_TIMEZONE);
 
     /*
      * withTenant, not mutate. See the note at the top of this class - this is
@@ -137,29 +149,71 @@ export class ProgressService {
            -- Reach, in the query. A child this person does not reach is simply
            -- not here, and the row count is what tells the caller so.
            allowed AS (
-             SELECT i.*
+             SELECT i.*, s.branch_id
                FROM incoming i
                JOIN student s ON s.id = i.student_id
               WHERE ${filter.sql}
+           ),
+           -- The rows as they stood before this statement, from the same
+           -- snapshot, so the learning day below can tell a packet that moved
+           -- something from a replay the trigger clamped to nothing.
+           prior AS (
+             SELECT cp.student_id, cp.content_item_id, cp.furthest_position_ms,
+                    cp.watched_ms, cp.completed_at
+               FROM content_progress cp
+               JOIN allowed a
+                 ON a.student_id = cp.student_id AND a.content_item_id = cp.content_item_id
+           ),
+           written AS (
+             INSERT INTO content_progress
+               (tenant_id, student_id, content_item_id, furthest_position_ms, watched_ms,
+                completed_at, last_client_ts, last_idempotency_key)
+             SELECT ${tenant}, a.student_id, a.content_item_id, a.position_ms, a.watched_ms,
+                    a.completed_at, a.client_ts, a.idempotency_key
+               FROM allowed a
+             ON CONFLICT (tenant_id, student_id, content_item_id) DO UPDATE
+               -- Assigned plainly. content_progress_monotonic clamps every one of
+               -- these before the row lands, so there is no GREATEST here and no
+               -- second copy of the rule to disagree with it.
+               SET furthest_position_ms = excluded.furthest_position_ms,
+                   watched_ms = excluded.watched_ms,
+                   completed_at = excluded.completed_at,
+                   last_client_ts = excluded.last_client_ts,
+                   last_idempotency_key = excluded.last_idempotency_key,
+                   synced_at = now()
+             RETURNING student_id, content_item_id, furthest_position_ms, watched_ms,
+                       first_opened_at, completed_at, score_percent, attempts
+           ),
+           -- What actually moved: the stored row after the clamp against the
+           -- one before it. A replay - the same packet again, today or next
+           -- week - moves nothing and is not here.
+           advanced AS (
+             SELECT a.branch_id, w.student_id
+               FROM written w
+               JOIN allowed a
+                 ON a.student_id = w.student_id AND a.content_item_id = w.content_item_id
+               LEFT JOIN prior pr
+                 ON pr.student_id = w.student_id AND pr.content_item_id = w.content_item_id
+              WHERE w.furthest_position_ms > coalesce(pr.furthest_position_ms, 0)
+                 OR w.watched_ms > coalesce(pr.watched_ms, 0)
+                 OR (w.completed_at IS NOT NULL AND pr.completed_at IS NULL)
+           ),
+           -- One row per child per school day (0068). Grouped first, because a
+           -- batch holding three lessons for one child is one day, and ON
+           -- CONFLICT may not touch the same row twice in one statement.
+           learned AS (
+             INSERT INTO learning_day (tenant_id, branch_id, student_id, learned_on, kinds, activities)
+             SELECT ${tenant}, (array_agg(ad.branch_id))[1], ad.student_id,
+                    (now() AT TIME ZONE ${zone})::date, ARRAY['lesson'], count(*)
+               FROM advanced ad
+              GROUP BY ad.student_id
+             ON CONFLICT (tenant_id, student_id, learned_on) DO UPDATE
+               SET activities = learning_day.activities + excluded.activities,
+                   kinds = ARRAY(SELECT DISTINCT unnest(learning_day.kinds || excluded.kinds) ORDER BY 1),
+                   last_at = now()
+             RETURNING student_id
            )
-           INSERT INTO content_progress
-             (tenant_id, student_id, content_item_id, furthest_position_ms, watched_ms,
-              completed_at, last_client_ts, last_idempotency_key)
-           SELECT ${tenant}, a.student_id, a.content_item_id, a.position_ms, a.watched_ms,
-                  a.completed_at, a.client_ts, a.idempotency_key
-             FROM allowed a
-           ON CONFLICT (tenant_id, student_id, content_item_id) DO UPDATE
-             -- Assigned plainly. content_progress_monotonic clamps every one of
-             -- these before the row lands, so there is no GREATEST here and no
-             -- second copy of the rule to disagree with it.
-             SET furthest_position_ms = excluded.furthest_position_ms,
-                 watched_ms = excluded.watched_ms,
-                 completed_at = excluded.completed_at,
-                 last_client_ts = excluded.last_client_ts,
-                 last_idempotency_key = excluded.last_idempotency_key,
-                 synced_at = now()
-           RETURNING student_id, content_item_id, furthest_position_ms, watched_ms,
-                     first_opened_at, completed_at, score_percent, attempts`,
+           SELECT * FROM written`,
           params,
         );
         return result.rows;
@@ -249,6 +303,7 @@ export class ProgressService {
     const score = p(body.scorePercent);
     const clientTs = p(body.clientTs);
     const key = p(body.idempotencyKey);
+    const zone = p(SCHOOL_TIMEZONE);
 
     const row = await this.db
       .mutate(async (client, audit) => {
@@ -274,10 +329,10 @@ export class ProgressService {
 
         const { rows } = await client.query<ProgressRow & { previous_score: number | null }>(
           `WITH allowed AS (
-             SELECT s.id FROM student s WHERE s.id = ${student} AND ${filter.sql}
+             SELECT s.id, s.branch_id FROM student s WHERE s.id = ${student} AND ${filter.sql}
            ),
            prior AS (
-             SELECT score_percent, attempts FROM content_progress
+             SELECT score_percent, attempts, last_idempotency_key FROM content_progress
               WHERE student_id = ${student} AND content_item_id = ${content}
            ),
            written AS (
@@ -298,6 +353,22 @@ export class ProgressService {
                    synced_at = now()
              RETURNING student_id, content_item_id, furthest_position_ms, watched_ms,
                        first_opened_at, completed_at, score_percent, attempts
+           ),
+           -- A sitting is a day of learning (0068) - unless it is the last
+           -- sitting arriving again, which is what a phone that lost our reply
+           -- sends. The key the row last stored is how a replay is told apart.
+           learned AS (
+             INSERT INTO learning_day (tenant_id, branch_id, student_id, learned_on, kinds)
+             SELECT ${tenant}, a.branch_id, w.student_id, (now() AT TIME ZONE ${zone})::date,
+                    ARRAY['checkpoint']
+               FROM written w
+               JOIN allowed a ON a.id = w.student_id
+              WHERE NOT EXISTS (SELECT 1 FROM prior pr WHERE pr.last_idempotency_key = ${key})
+             ON CONFLICT (tenant_id, student_id, learned_on) DO UPDATE
+               SET activities = learning_day.activities + 1,
+                   kinds = ARRAY(SELECT DISTINCT unnest(learning_day.kinds || excluded.kinds) ORDER BY 1),
+                   last_at = now()
+             RETURNING student_id
            )
            SELECT w.*, pr.score_percent AS previous_score
              FROM written w LEFT JOIN prior pr ON TRUE`,
@@ -416,6 +487,72 @@ export class ProgressService {
     return { courseId, studentId, lessons };
   }
 
+  /**
+   * The days a learner learned, as the student app's streak card draws them
+   * (S3-API-32): the run up to today, the best run there has been, and a dot
+   * for each of the last few days.
+   *
+   * Read from learning_day (0068), which the two writes above fill in the
+   * statement that records the progress - so a replay, which advances
+   * nothing, was never a day. Reach is the guard's: the route declares the
+   * student, so a pupil reads their own, a parent their own child's and a
+   * class teacher their own section's; a classmate is refused before this.
+   *
+   * Calendar days, weekends and holidays included. A streak is about the
+   * learner, not the timetable, and a Sunday spent on fractions is a day.
+   */
+  async streak(tenantId: string, studentId: string, span: number): Promise<LearningStreak> {
+    const today = schoolDay(new Date());
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        best: number;
+        current: number;
+        last: string | null;
+        recent: string[];
+      }>(
+        `WITH d AS (
+           SELECT learned_on FROM learning_day WHERE student_id = $1
+         ),
+         -- Gaps and islands: consecutive days share learned_on minus their
+         -- rank, so each run is one group.
+         runs AS (
+           SELECT max(learned_on) AS ends, count(*)::int AS length
+             FROM (SELECT learned_on,
+                          learned_on - (row_number() OVER (ORDER BY learned_on))::int AS run
+                     FROM d) numbered
+            GROUP BY run
+         )
+         SELECT coalesce((SELECT max(length) FROM runs), 0) AS best,
+                -- The run that reaches today, or yesterday while today is
+                -- still empty. Anything older has ended.
+                coalesce((SELECT length FROM runs
+                           WHERE ends BETWEEN $2::date - 1 AND $2::date
+                           ORDER BY ends DESC LIMIT 1), 0) AS current,
+                (SELECT to_char(max(learned_on), 'YYYY-MM-DD') FROM d) AS last,
+                ARRAY(SELECT to_char(learned_on, 'YYYY-MM-DD') FROM d
+                       WHERE learned_on > $2::date - $3::int AND learned_on <= $2::date) AS recent`,
+        [studentId, today, span],
+      );
+      return rows[0];
+    });
+
+    const recent = new Set(row?.recent ?? []);
+    const days = Array.from({ length: span }, (_, i) => {
+      const date = shiftDay(today, i - span + 1);
+      return { date, learned: recent.has(date) };
+    });
+    return {
+      studentId,
+      today,
+      timeZone: SCHOOL_TIMEZONE,
+      current: row?.current ?? 0,
+      best: row?.best ?? 0,
+      learnedToday: recent.has(today),
+      lastLearnedOn: row?.last ?? null,
+      days,
+    };
+  }
+
   private record(row: ProgressRow): ProgressRecord {
     return {
       studentId: row.student_id,
@@ -431,4 +568,11 @@ export class ProgressService {
       attempts: row.attempts,
     };
   }
+}
+
+/** A YYYY-MM-DD day moved by whole days, on the calendar rather than the clock. */
+function shiftDay(day: string, by: number): string {
+  const date = new Date(day + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + by);
+  return date.toISOString().slice(0, 10);
 }
