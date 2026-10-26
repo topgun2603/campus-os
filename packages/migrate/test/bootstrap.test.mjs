@@ -205,9 +205,11 @@ test('with an AI password, the AI role is created, can log in, and cannot bypass
   });
 });
 
-test('the AI role gets no default privileges: a table created later is closed to it', async () => {
-  // The whole difference between the two roles. The API is granted whatever
-  // the migrations create; the AI service is granted what a migration names.
+test('neither role gets default privileges: a table created later is closed to both', async () => {
+  // S1-DAT-11. The API's role used to be handed SELECT, INSERT, UPDATE and
+  // DELETE on every table as it was created, so a migration that granted
+  // "SELECT and INSERT only" granted all four on every real database. Now
+  // each role holds what a migration names and nothing else.
   await withAiRole(async ({ url, role, aiRole }) => {
     await bootstrap({ databaseUrl: url, appPassword: 'app', role, aiPassword: 'ai', aiRole });
 
@@ -215,15 +217,46 @@ test('the AI role gets no default privileges: a table created later is closed to
       await client.query('CREATE TABLE written_next_year (id int)');
       const { rows } = await client.query(
         `SELECT has_table_privilege($1, 'written_next_year', 'SELECT') AS app_reads,
+                has_table_privilege($1, 'written_next_year', 'DELETE') AS app_deletes,
                 has_table_privilege($2, 'written_next_year', 'SELECT') AS ai_reads,
-                has_table_privilege($2, 'written_next_year', 'INSERT') AS ai_writes`,
+                has_table_privilege($2, 'written_next_year', 'INSERT') AS ai_writes,
+                (SELECT count(*)::int FROM pg_default_acl) AS defaults`,
         [role, aiRole],
       );
       return rows[0];
     });
-    assert.equal(can.app_reads, true, 'the control: the API role is granted it by default');
-    assert.equal(can.ai_reads, false);
-    assert.equal(can.ai_writes, false);
+    assert.deepEqual(can, {
+      app_reads: false,
+      app_deletes: false,
+      ai_reads: false,
+      ai_writes: false,
+      defaults: 0,
+    });
+  });
+});
+
+test('each role gets the door: it can connect and use the schema, and create nothing', async () => {
+  await withAiRole(async ({ url, role, aiRole }) => {
+    await bootstrap({ databaseUrl: url, appPassword: 'app', role, aiPassword: 'ai', aiRole });
+
+    const doors = await asking(url, async (client) => {
+      const { rows } = await client.query(
+        `SELECT r AS role,
+                has_database_privilege(r, current_database(), 'CONNECT') AS connect,
+                has_schema_privilege(r, 'public', 'USAGE') AS usage,
+                has_schema_privilege(r, 'public', 'CREATE') AS creates
+           FROM unnest($1::text[]) AS r ORDER BY r`,
+        [[role, aiRole]],
+      );
+      return rows;
+    });
+    for (const door of doors) {
+      assert.deepEqual(
+        { connect: door.connect, usage: door.usage, creates: door.creates },
+        { connect: true, usage: true, creates: false },
+        door.role,
+      );
+    }
   });
 });
 

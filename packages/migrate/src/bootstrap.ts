@@ -67,8 +67,19 @@ $$;
  * They mirror docker/postgres/init/01-roles.sql, and the "Local stack starts"
  * job in CI asserts the properties this sets - so the two cannot drift
  * without something going red.
+ *
+ * The door and nothing behind it. Deliberately no ALTER DEFAULT PRIVILEGES:
+ * each table's privileges are granted by the migration that creates it, and
+ * only by it. Until S1-DAT-11 this list set a default that handed the role
+ * SELECT, INSERT, UPDATE and DELETE on every table as it was created, so the
+ * migrations' "SELECT and INSERT only" was true on a test database and false
+ * on every real one - DELETE on the ledger, UPDATE on the audit trail, and
+ * every school's rows through a partition, which has no policy of its own.
+ * Migration 0071 takes it back out of a database that has it, and
+ * db/test/grants.test.mjs runs these statements and holds the result to what
+ * the migrations grant. Exported for that test only.
  */
-function grants(role: string, database: string): readonly string[] {
+export function databaseGrants(role: string, database: string): readonly string[] {
   const who = identifier(role);
   return [
     // The extension first: slice 4 stores question embeddings, and
@@ -77,26 +88,16 @@ function grants(role: string, database: string): readonly string[] {
 
     `GRANT CONNECT ON DATABASE ${identifier(database)} TO ${who}`,
     `GRANT USAGE ON SCHEMA public TO ${who}`,
-
-    // Covers every table the migrations are about to create. Privileges on
-    // tables that already exist are granted by the migrations themselves.
-    `ALTER DEFAULT PRIVILEGES IN SCHEMA public
-       GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${who}`,
-    `ALTER DEFAULT PRIVILEGES IN SCHEMA public
-       GRANT USAGE, SELECT ON SEQUENCES TO ${who}`,
   ];
 }
 
 /**
- * The AI role gets the door and nothing behind it.
- *
- * Deliberately no ALTER DEFAULT PRIVILEGES. The API's role is granted
- * everything the migrations create because it is the application; the AI
- * service is granted only what a migration names, table by table, so a table
- * written next year is closed to it until somebody decides otherwise in
- * writing. db/test/ai-proposal.test.mjs walks the catalogue to hold that.
+ * The AI role gets the door and nothing behind it, exactly like the API's:
+ * a migration names, table by table, what it may touch, so a table written
+ * next year is closed to it until somebody decides otherwise in writing.
+ * db/test/ai-proposal.test.mjs walks the catalogue to hold that.
  */
-function aiGrants(role: string, database: string): readonly string[] {
+export function aiDatabaseGrants(role: string, database: string): readonly string[] {
   const who = identifier(role);
   return [
     `GRANT CONNECT ON DATABASE ${identifier(database)} TO ${who}`,
@@ -166,7 +167,7 @@ export async function bootstrap(options: {
     ]);
     await client.query(roleStatement(role, 'bootstrap.app_password'));
 
-    for (const statement of grants(role, client.database ?? 'ai_school')) {
+    for (const statement of databaseGrants(role, client.database ?? 'ai_school')) {
       await client.query(statement);
     }
 
@@ -178,7 +179,7 @@ export async function bootstrap(options: {
       options.aiPassword,
     ]);
     await client.query(roleStatement(aiRole, 'bootstrap.ai_password'));
-    for (const statement of aiGrants(aiRole, client.database ?? 'ai_school')) {
+    for (const statement of aiDatabaseGrants(aiRole, client.database ?? 'ai_school')) {
       await client.query(statement);
     }
 

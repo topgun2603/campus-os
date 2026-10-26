@@ -18,7 +18,7 @@ const FILENAME = /^(\d{4})_([a-z0-9_]+)\.sql$/;
 /** Guards against two runners applying the same migration concurrently. */
 const LOCK_ID = 8675309;
 
-export { bootstrap, APP_ROLE, AI_ROLE } from './bootstrap.js';
+export { bootstrap, databaseGrants, aiDatabaseGrants, APP_ROLE, AI_ROLE } from './bootstrap.js';
 export type { BootstrapResult } from './bootstrap.js';
 
 export interface Migration {

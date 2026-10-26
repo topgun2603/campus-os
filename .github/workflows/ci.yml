@@ -356,6 +356,16 @@ jobs:
             psql -h 127.0.0.1 -U ai_school_ai -d ai_school -tAc "SELECT current_user" \
             | tr -d '\r' | grep -qx ai_school_ai
 
+      # S1-DAT-11. A default privilege hands a role every table the owner
+      # creates, whatever the migration that creates it grants. The init
+      # script used to set one; db/test/grants.test.mjs runs the script on a
+      # scratch database, and this checks the database it actually ran on.
+      - name: No role is handed tables by default
+        run: |
+          docker compose exec -T postgres \
+            psql -U postgres -d ai_school -tAc "SELECT count(*) FROM pg_default_acl" \
+            | tr -d '\r' | grep -qx 0
+
       - name: pgvector is present
         run: |
           docker compose exec -T postgres \

@@ -11,25 +11,32 @@
 -- the API connects as, owns nothing, and is subject to every policy.
 -- S1-DAT-01 additionally sets FORCE ROW LEVEL SECURITY on each table so that
 -- even the owner is covered.
+--
+-- db/test/grants.test.mjs runs the statements below against a scratch
+-- database (every one except CREATE ROLE, with the database name swapped), so
+-- keep them one per semicolon and free of DO blocks.
 
 CREATE ROLE ai_school_app LOGIN PASSWORD 'ai_school_dev' NOBYPASSRLS;
 
 GRANT CONNECT ON DATABASE ai_school TO ai_school_app;
 GRANT USAGE ON SCHEMA public TO ai_school_app;
 
--- Table privileges are granted by the migrations that create the tables.
--- This default covers anything `postgres` creates from here on.
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_school_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO ai_school_app;
+-- The door and nothing behind it. Table privileges are granted by the
+-- migration that creates each table, and only by it: no ALTER DEFAULT
+-- PRIVILEGES, so a table no migration grants on is closed to this role.
+-- There was one here until S1-DAT-11. It handed the role SELECT, INSERT,
+-- UPDATE and DELETE on every table as it was created - DELETE on the ledger,
+-- UPDATE on the audit trail, and every school's rows through each partition,
+-- which carries no policy of its own - while the migrations said otherwise.
+-- Migration 0071 takes it back out of a data directory that still has it.
+-- db/test/grants.test.mjs runs this file and holds the result to what the
+-- migrations grant.
 
 -- The AI service's role (S4-AI-01). It may write ai_proposal and nothing
--- else, so it gets the door and no default privileges: migration 0055 grants
--- it SELECT and INSERT on that one table, and a table created after it is
--- closed to it until a migration says otherwise. A data directory created
--- before this line has the role from 0055 instead, without a login -
--- README, "The AI service", says how to give it one.
+-- else: migration 0055 grants it SELECT and INSERT on that one table, and a
+-- table created after it is closed to it until a migration says otherwise. A
+-- data directory created before this line has the role from 0055 instead,
+-- without a login - README, "The AI service", says how to give it one.
 CREATE ROLE ai_school_ai LOGIN PASSWORD 'ai_school_ai_dev' NOBYPASSRLS;
 
 GRANT CONNECT ON DATABASE ai_school TO ai_school_ai;
