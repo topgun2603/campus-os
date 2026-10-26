@@ -2188,6 +2188,17 @@
       "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. Chat has no link to a course: a channel is a section, a group or a direct line, and nothing finds 'the discussion for this course' or seats the children who bought or were enrolled on it. The course screen draws the discussion as present and disabled, naming this item. Done when a course can have one discussion channel with a named moderator from the school, children holding a seat or an enrolment are seated as students and their guardians as observers, seats follow refunds and withdrawals, GET /v1/learning/courses/{id} names the channel, and everything S3-API-12 enforces (an adult from the school always present, no private line) holds for it; tests prove a refunded child loses their seat and an unrelated adult cannot be seated."
     },
     {
+      "id": "S3-API-08",
+      "slice": 3,
+      "area": "API",
+      "days": 1.5,
+      "title": "Approving a teacher's leave raises the covers it needs",
+      "deps": [
+        "S3-API-01"
+      ],
+      "notes": "Found by S3-API-01. The prototype's leave card says \"Approve & find cover\" and the teacher app says \"Substitutions land here the moment leave is approved\"; S3-API-01 built the cover one lesson at a time (POST /v1/timetable/substitutions) and left the leave approval untouched, because widening it into the staff module was a second item. Done when approving a leave request raises an unassigned substitution for every lesson that teacher has in the leave's dates, in the same transaction and audit as the approval, a half-day or a lesson already covered is not raised twice, cancelling the leave cancels the covers nobody has been assigned to, and API tests prove each - including that nobody is assigned by it, since that stays a person's call."
+    },
+    {
       "id": "S3-WEB-01",
       "slice": 3,
       "area": "WEB",

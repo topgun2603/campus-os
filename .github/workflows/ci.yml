@@ -194,6 +194,29 @@ jobs:
       - name: The image builds
         run: docker build -t ai-school/ai:ci .
 
+  # The timetable solver is Python, outside the pnpm workspace, so turbo never
+  # sees it. Its own job, with its own pinned requirements: CP-SAT placing a
+  # week with no clashes, explaining one it cannot build, and stopping when
+  # its time is up are the three things the API's fake solver cannot prove.
+  solver:
+    name: Timetable solver tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/solver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: services/solver/requirements-dev.txt
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Test
+        run: python -m pytest -q
+
   lockfile:
     name: Lockfile is in sync
     runs-on: ubuntu-latest
