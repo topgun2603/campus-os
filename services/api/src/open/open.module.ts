@@ -22,6 +22,6 @@ import { OpenTenant } from './open-tenant';
   imports: [AuthModule, ThrottlerModule.forRoot([{ ttl: ENQUIRY_WINDOW_MS, limit: ENQUIRY_LIMIT }])],
   controllers: [OpenSignupController, OpenFamilyController],
   providers: [OpenLearningService, OpenTenant, OpenLearningGuard],
-  exports: [OpenTenant],
+  exports: [OpenTenant, OpenLearningGuard],
 })
 export class OpenLearningModule {}

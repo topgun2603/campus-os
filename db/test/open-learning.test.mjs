@@ -453,8 +453,8 @@ test('the family’s side needs a school-link consent, and cannot point at itsel
     db.query(
       `INSERT INTO family_school_link
          (tenant_id, branch_id, family_id, consent_id, school_tenant_id, school_name,
-          school_link_id, school_student_id, student_label)
-       VALUES ($1, $2, $3, $4, $5, 'Greenwood', $6, $7, 'Aarav')`,
+          school_slug, school_link_id, school_student_id, student_label)
+       VALUES ($1, $2, $3, $4, $5, 'Greenwood', 'greenwood-open-test', $6, $7, 'Aarav')`,
       [id.open, id.openBranch, id.family, consentId, schoolTenant, randomUUID(), id.student],
     );
   await assert.rejects(insert(childConsent, id.school), /family_school_link_consent_for_linking/);

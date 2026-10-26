@@ -18,6 +18,7 @@ import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
+import { LinksModule } from './links/links.module';
 import { MeModule } from './me/me.module';
 import { OpenLearningModule } from './open/open.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -69,6 +70,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     FinanceModule,
     HealthModule,
     LearningModule,
+    LinksModule,
     MeModule,
     OpenLearningModule,
     PaymentsModule,
