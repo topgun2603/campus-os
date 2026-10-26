@@ -53,9 +53,6 @@ abstract final class StudentSources {
 
   /// Homework due, from the learning screens' providers.
   static const homework = 'S3-MOB-17';
-
-  /// Class chat, in the Messages work.
-  static const chat = 'S3-MOB-16';
 }
 
 class ApiStudentGateway implements StudentGateway {

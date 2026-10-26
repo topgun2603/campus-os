@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:built_collection/built_collection.dart';
+import 'package:built_value/json_object.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
@@ -200,6 +201,10 @@ class ChatSendHandler extends OutboxHandler {
             ..id = p['messageId'] as String?
             ..body = p['body'] as String?
             ..replyToMessageId = p['replyToMessageId'] as String?
+            ..attachments = ListBuilder<JsonObject>([
+              for (final id in (p['attachmentIds'] as List?) ?? const [])
+                JsonObject({'id': id as String}),
+            ])
             ..clientTs = entry.clientTs
             ..idempotencyKey = entry.idempotencyKey,
         ),
@@ -362,6 +367,7 @@ extension OutboxWrites on Outbox {
     required String body,
     String? replyToMessageId,
     String? messageId,
+    List<String> attachmentIds = const [],
   }) {
     final id = messageId ?? newIdempotencyKey();
     return enqueue(
@@ -375,6 +381,7 @@ extension OutboxWrites on Outbox {
         'messageId': id,
         'body': body,
         'replyToMessageId': ?replyToMessageId,
+        if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       },
     );
   }

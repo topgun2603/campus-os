@@ -1,19 +1,18 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../chat/chat_entry.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
-import 'student_gateway.dart';
 import 'student_models.dart';
 import 'student_providers.dart';
 import 'student_routes.dart';
 import 'student_widgets.dart';
 
-/// The pupil's class: where they sit, who teaches them, and the ways into the
-/// timetable, results and notices.
+/// The pupil's class: where they sit, who teaches them, their messages, and
+/// the ways into the timetable, results and notices.
 ///
 /// Classmates are not listed. A pupil's grant reaches their own record and
 /// nobody else's (S3-API-15, `own_record`), and the school's chat rules have
@@ -128,6 +127,8 @@ class _Class extends ConsumerWidget {
           ],
         ),
       ),
+      // Messages: the pupil's teachers and class groups, one tap away.
+      const MessagesEntry(),
       ...week.when(
         data: (w) => _week(context, w),
         error: (error, _) => [
@@ -185,19 +186,6 @@ class _Class extends ConsumerWidget {
             title: l.studentNoticesTitle,
             subtitle: l.studentRowNotices,
             onTap: () => context.push(studentNoticesPath),
-          ),
-          // Present and disabled, saying why, until Messages lands.
-          AisListRow(
-            key: const Key('class-chat'),
-            enabled: false,
-            leading: const ModuleMark(
-              icon: Icons.forum_rounded,
-              hue: AisHue.finance,
-            ),
-            title: l.studentRowChat,
-            subtitle: kDebugMode
-                ? l.studentRowChatComingItem(StudentSources.chat)
-                : l.studentRowChatComing,
           ),
         ],
       ),

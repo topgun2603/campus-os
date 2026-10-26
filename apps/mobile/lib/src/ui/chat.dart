@@ -168,7 +168,9 @@ class BubbleFrame extends StatelessWidget {
 
   /// A group's sender, shown over the first bubble of their run.
   final String? senderName;
-  final ReplyQuote? reply;
+
+  /// The quoted message, usually a [ReplyQuote].
+  final Widget? reply;
   final List<Reaction> reactions;
   final EdgeInsets padding;
 
@@ -408,6 +410,7 @@ class MessageBubble extends StatelessWidget {
     this.reactions = const [],
     this.edited = false,
     this.withdrawn = false,
+    this.withdrawnReason,
     this.onLongPress,
     this.onRetry,
   });
@@ -426,6 +429,10 @@ class MessageBubble extends StatelessWidget {
 
   /// Taken back by its sender: the bubble stays, the words do not.
   final bool withdrawn;
+
+  /// Why, in the withdrawer's words - shown under the tombstone, so a reader
+  /// is never left guessing what happened.
+  final String? withdrawnReason;
   final VoidCallback? onLongPress;
 
   /// For a failed send: the bubble becomes the retry button.
@@ -458,6 +465,13 @@ class MessageBubble extends StatelessWidget {
                   ),
                 ),
                 TextSpan(text: l.chatWithdrawn),
+                if (withdrawnReason != null && withdrawnReason!.isNotEmpty)
+                  TextSpan(
+                    text: '\n${l.chatWithdrawnReason(withdrawnReason!)}',
+                    style: AisMobileType.caption.copyWith(
+                      fontStyle: FontStyle.normal,
+                    ),
+                  ),
                 WidgetSpan(child: SizedBox(width: metaWidth + 8)),
               ],
             ),
@@ -480,6 +494,8 @@ class MessageBubble extends StatelessWidget {
     final spoken = [
       if (senderName != null && !own) senderName!,
       if (withdrawn) l.chatWithdrawn else text,
+      if (withdrawn && (withdrawnReason?.isNotEmpty ?? false))
+        l.chatWithdrawnReason(withdrawnReason!),
       time,
     ].join(', ');
 
@@ -520,9 +536,13 @@ class VoiceNoteBubble extends StatelessWidget {
     this.status,
     this.position = BubblePosition.single,
     this.senderName,
+    this.reply,
+    this.reactions = const [],
   });
 
   final bool own;
+  final ReplyQuote? reply;
+  final List<Reaction> reactions;
 
   /// "0:42".
   final String duration;
@@ -545,6 +565,8 @@ class VoiceNoteBubble extends StatelessWidget {
       own: own,
       position: position,
       senderName: senderName,
+      reply: reply,
+      reactions: reactions,
       semanticLabel: l.chatVoiceNote(duration),
       child: SizedBox(
         width: 230,
@@ -672,10 +694,14 @@ class ImageBubble extends StatelessWidget {
     this.position = BubblePosition.single,
     this.senderName,
     this.onOpen,
+    this.reply,
+    this.reactions = const [],
   });
 
   final bool own;
   final String time;
+  final ReplyQuote? reply;
+  final List<Reaction> reactions;
 
   /// Null while it downloads: a quiet placeholder of the same shape.
   final ImageProvider? image;
@@ -717,6 +743,13 @@ class ImageBubble extends StatelessWidget {
       position: position,
       senderName: senderName,
       padding: const EdgeInsets.all(4),
+      reply: reply == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: reply,
+            ),
+      reactions: reactions,
       onTap: onOpen,
       semanticLabel: [l.chatPhoto, ?caption, time].join(', '),
       child: SizedBox(
@@ -790,10 +823,14 @@ class DocumentBubble extends StatelessWidget {
     this.position = BubblePosition.single,
     this.senderName,
     this.onOpen,
+    this.reply,
+    this.reactions = const [],
   });
 
   final bool own;
   final String name;
+  final ReplyQuote? reply;
+  final List<Reaction> reactions;
 
   /// "2 pages · 1.2 MB".
   final String details;
@@ -812,6 +849,8 @@ class DocumentBubble extends StatelessWidget {
       own: own,
       position: position,
       senderName: senderName,
+      reply: reply,
+      reactions: reactions,
       onTap: onOpen,
       semanticLabel: '${l.chatDocument}, $name, $details',
       child: SizedBox(

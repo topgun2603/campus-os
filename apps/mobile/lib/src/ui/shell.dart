@@ -24,6 +24,14 @@ class AisDestination {
   final IconData icon;
   final IconData selectedIcon;
   final int badge;
+
+  AisDestination withBadge(int badge) => AisDestination(
+    id: id,
+    label: label,
+    icon: icon,
+    selectedIcon: selectedIcon,
+    badge: badge,
+  );
 }
 
 /// The status bar over the paper: dark icons in the light theme, light in

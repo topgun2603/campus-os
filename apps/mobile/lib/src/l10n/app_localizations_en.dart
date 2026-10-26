@@ -2135,17 +2135,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studentRowNotices => 'From your school and class teacher';
 
   @override
-  String get studentRowChat => 'Class chat';
-
-  @override
-  String get studentRowChatComing => 'Coming soon, with Messages';
-
-  @override
-  String studentRowChatComingItem(String item) {
-    return 'Arrives with Messages ($item)';
-  }
-
-  @override
   String get studentClassmatesNote =>
       'Classmates aren\'t listed here: each pupil\'s record is private to them and their family.';
 
@@ -3971,4 +3960,330 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnTeacherLibrarySubtitle => 'Content, doubts and study groups';
+
+  @override
+  String get messagesSearchTooltip => 'Search messages';
+
+  @override
+  String get messagesNewChat => 'New chat';
+
+  @override
+  String get messagesArchived => 'Archived chats';
+
+  @override
+  String get messagesArchivedEmpty => 'Nothing archived';
+
+  @override
+  String get messagesEmptyTitle => 'No chats yet';
+
+  @override
+  String get messagesEmptyBody =>
+      'Messages from your school will appear here. Start one with New chat.';
+
+  @override
+  String get messagesOfflineTitle => 'You\'re offline';
+
+  @override
+  String get messagesOfflineBody =>
+      'Chats will show when you have signal. Messages you write are saved on this phone and sent when you\'re back.';
+
+  @override
+  String get messagesErrorTitle => 'Chats didn\'t load';
+
+  @override
+  String get messagesErrorBody => 'Nothing was changed. Try again in a moment.';
+
+  @override
+  String get messagesRetry => 'Try again';
+
+  @override
+  String get messagesNoPermissionTitle =>
+      'Messages aren\'t switched on for this account';
+
+  @override
+  String get messagesNoPermissionBody =>
+      'Ask the school office to give you access to Messages.';
+
+  @override
+  String get messagesSavedOffline =>
+      'Showing chats saved on this phone. New messages arrive when you\'re back online.';
+
+  @override
+  String get messagesNoMessagesYet => 'No messages yet';
+
+  @override
+  String messagesYouPrefix(String text) {
+    return 'You: $text';
+  }
+
+  @override
+  String get messagesPin => 'Pin chat';
+
+  @override
+  String get messagesUnpin => 'Unpin chat';
+
+  @override
+  String get messagesMute => 'Mute';
+
+  @override
+  String get messagesUnmute => 'Unmute';
+
+  @override
+  String get messagesMute8h => 'Mute for 8 hours';
+
+  @override
+  String get messagesMute1w => 'Mute for 1 week';
+
+  @override
+  String get messagesMuteAlways => 'Mute always';
+
+  @override
+  String get messagesArchive => 'Archive';
+
+  @override
+  String get messagesUnarchive => 'Move back to chats';
+
+  @override
+  String get messagesObserverNotice =>
+      'You can read this chat but not write in it. Only the people in the conversation can.';
+
+  @override
+  String get messagesEndedNotice =>
+      'Your place in this chat has ended. You can still read what came before.';
+
+  @override
+  String get messagesPendingNotice =>
+      'Waiting for a teacher to take this chat on. Nothing can be sent yet.';
+
+  @override
+  String get messagesClosedNotice =>
+      'This chat is finished. You can still read it.';
+
+  @override
+  String get messagesHeld => 'Will be delivered at 7 AM';
+
+  @override
+  String get messagesThreadEmptyTitle => 'Say hello';
+
+  @override
+  String get messagesThreadEmptyBody =>
+      'What you write here can be read by the teachers and the school office.';
+
+  @override
+  String get messagesThreadGoneTitle => 'This chat isn\'t available';
+
+  @override
+  String get messagesThreadGoneBody =>
+      'It may have been removed, or you may not be part of it.';
+
+  @override
+  String get messagesPinnedBar => 'Pinned message';
+
+  @override
+  String get messagesPinnedMessages => 'Pinned messages';
+
+  @override
+  String get messagesReply => 'Reply';
+
+  @override
+  String get messagesCopy => 'Copy';
+
+  @override
+  String get messagesCopied => 'Copied';
+
+  @override
+  String get messagesEdit => 'Edit';
+
+  @override
+  String get messagesEditing => 'Editing message';
+
+  @override
+  String get messagesEditTooLate =>
+      'You can only edit for 15 minutes. Send a correction instead.';
+
+  @override
+  String get messagesReport => 'Report';
+
+  @override
+  String get messagesWithdraw => 'Withdraw';
+
+  @override
+  String get messagesPinMessage => 'Pin message';
+
+  @override
+  String get messagesUnpinMessage => 'Unpin message';
+
+  @override
+  String get messagesReportTitle => 'Report this message';
+
+  @override
+  String get messagesReportBody =>
+      'The school\'s safeguarding team will look at it. The sender isn\'t told who reported.';
+
+  @override
+  String get messagesReportHint => 'What\'s wrong? A few words';
+
+  @override
+  String get messagesReportSend => 'Send report';
+
+  @override
+  String get messagesReported => 'Reported. Thank you.';
+
+  @override
+  String get messagesWithdrawTitle => 'Withdraw this message';
+
+  @override
+  String get messagesWithdrawBody =>
+      'Everyone will see \"This message was withdrawn\". The school keeps a record.';
+
+  @override
+  String get messagesWithdrawHint => 'Why? A few words';
+
+  @override
+  String get messagesWithdrawn => 'Message withdrawn';
+
+  @override
+  String get messagesAttachPhoto => 'Photo from gallery';
+
+  @override
+  String get messagesAttachCamera => 'Take a photo';
+
+  @override
+  String get messagesAttachDocument => 'Document';
+
+  @override
+  String get messagesNeedsConnection =>
+      'Files need a connection to send. Try again when you have signal.';
+
+  @override
+  String get messagesUploading => 'Sending file…';
+
+  @override
+  String get messagesTooLarge => 'That file is too large.';
+
+  @override
+  String get messagesUnsupported => 'Chat can\'t carry that kind of file.';
+
+  @override
+  String get messagesMicDenied =>
+      'Allow the microphone to record voice messages.';
+
+  @override
+  String get messagesRecording => 'Recording…';
+
+  @override
+  String get messagesRecordCancel => 'Cancel recording';
+
+  @override
+  String get messagesRecordSend => 'Send voice message';
+
+  @override
+  String get messagesTooLong => 'That message is too long. Please shorten it.';
+
+  @override
+  String get messagesActionFailed => 'That didn\'t work. Nothing was changed.';
+
+  @override
+  String get messagesNotAllowed => 'You can\'t do that here.';
+
+  @override
+  String get messagesGone => 'That message is no longer available.';
+
+  @override
+  String get messagesAttachmentPending => 'File waiting to send';
+
+  @override
+  String get messagesMembers => 'Members';
+
+  @override
+  String get messagesNewTitle => 'New chat';
+
+  @override
+  String get messagesNewSearchHint => 'Search by name';
+
+  @override
+  String get messagesNewEmptyTitle => 'No one to message yet';
+
+  @override
+  String get messagesNewEmptyBody =>
+      'The school decides who you can message, usually the teachers. Others aren\'t offered, to keep everyone safe.';
+
+  @override
+  String get messagesNewNoMatch => 'No one matches';
+
+  @override
+  String get messagesNewNoMatchBody =>
+      'Check the spelling, or clear the search.';
+
+  @override
+  String get messagesNewOpenFailed => 'Couldn\'t open that chat.';
+
+  @override
+  String get messagesNewPickChild => 'About which child?';
+
+  @override
+  String get messagesNewSafety =>
+      'Only people the school allows are shown here.';
+
+  @override
+  String messagesRelClassTeacher(String child) {
+    return '$child\'s class teacher';
+  }
+
+  @override
+  String messagesRelTeacher(String child) {
+    return '$child\'s teacher';
+  }
+
+  @override
+  String messagesRelGuardian(String child) {
+    return '$child\'s parent';
+  }
+
+  @override
+  String messagesRelPupil(String child) {
+    return 'Student: $child';
+  }
+
+  @override
+  String get messagesRelColleague => 'Colleague';
+
+  @override
+  String get messagesSearchTitle => 'Search messages';
+
+  @override
+  String get messagesSearchHint => 'Search what you can read';
+
+  @override
+  String get messagesSearchMin => 'Type at least 2 letters';
+
+  @override
+  String get messagesSearchNone => 'Nothing found';
+
+  @override
+  String get messagesSearchNoneBody =>
+      'Only messages you can read are searched.';
+
+  @override
+  String messagesTabUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread chats',
+      one: '1 unread chat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chatWithdrawnReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get messagesEntryEmpty =>
+      'Chat with the people your school allows. Start one any time.';
+
+  @override
+  String get messagesEntryAllRead => 'All caught up';
 }

@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat_controller.dart';
 import 'sync_providers.dart';
 
 /// Keeps the sync running while the app is open, and tells it when the app
 /// comes and goes. Sits once above every screen (AisApp's builder).
 ///
-/// Coming to the foreground pulls at once: that is the moment somebody is
+/// Coming to the foreground pulls at once, and reconnects chat: that is the moment somebody is
 /// about to look, and the phone may have been in a pocket without signal for
 /// an hour.
 class SyncLifecycle extends ConsumerStatefulWidget {
@@ -38,6 +41,12 @@ class _SyncLifecycleState extends ConsumerState<SyncLifecycle>
     switch (state) {
       case AppLifecycleState.resumed:
         sync.resumed();
+        // Chat's socket may have dropped in the pocket: connect again and
+        // catch up (chat README section 2, step 4). Only if chat is running;
+        // the foreground is no reason to start it.
+        if (ref.exists(chatControllerProvider)) {
+          unawaited(ref.read(chatControllerProvider.notifier).resumed());
+        }
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
         sync.paused();

@@ -1,0 +1,311 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../flavor.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/ais_tokens.dart';
+import '../ui/kit.dart';
+import 'chat_controller.dart';
+import 'chat_format.dart';
+import 'chat_gateway.dart';
+import 'chat_models.dart';
+import 'chat_routes.dart';
+
+/// The Messages tab: my chats, pinned first, newest first (S3-MOB-16).
+///
+/// Everything the list shows is what the server's list gave: the chats I hold
+/// a live seat in. A person can only start a chat from the picker, which
+/// offers only who the safety rules allow.
+class ChatsTab extends ConsumerWidget {
+  const ChatsTab({super.key, required this.flavor});
+
+  final Flavor flavor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final chat = ref.watch(chatControllerProvider);
+    final list = chat.list;
+    return ListView(
+      key: const Key('chat-list'),
+      padding: EdgeInsets.zero,
+      children: [
+        AisPageHeader(
+          title: l.navMessages,
+          actions: [
+            AisIconButton(
+              icon: Icons.search_rounded,
+              tooltip: l.messagesSearchTooltip,
+              onPressed: () => context.push(chatSearchPath),
+            ),
+            AisIconButton(
+              icon: Icons.inventory_2_outlined,
+              tooltip: l.messagesArchived,
+              onPressed: () => context.push(chatArchivedPath),
+            ),
+            AisIconButton(
+              icon: Icons.add_comment_rounded,
+              tooltip: l.messagesNewChat,
+              onPressed: chat.load == ChatLoad.noPermission
+                  ? null
+                  : () => context.push(chatNewPath),
+            ),
+          ],
+        ),
+        AisContent(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AisSpace.section),
+            child: _body(context, ref, chat, list),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    WidgetRef ref,
+    ChatState chat,
+    List<ChatChannel> list,
+  ) {
+    final l = AppLocalizations.of(context);
+    void retry() => ref.read(chatControllerProvider.notifier).start();
+    if (list.isEmpty) {
+      return switch (chat.load) {
+        ChatLoad.loading => const SkeletonList(rows: 6),
+        ChatLoad.offline => StatePanel(
+          state: ScreenState.offline,
+          title: l.messagesOfflineTitle,
+          message: l.messagesOfflineBody,
+          action: l.messagesRetry,
+          onAction: retry,
+        ),
+        ChatLoad.noPermission => StatePanel(
+          state: ScreenState.noPermission,
+          title: l.messagesNoPermissionTitle,
+          message: l.messagesNoPermissionBody,
+        ),
+        ChatLoad.error => StatePanel(
+          state: ScreenState.error,
+          title: l.messagesErrorTitle,
+          message: l.messagesErrorBody,
+          action: l.messagesRetry,
+          onAction: retry,
+        ),
+        ChatLoad.ready => StatePanel(
+          state: ScreenState.empty,
+          title: l.messagesEmptyTitle,
+          message: l.messagesEmptyBody,
+          action: l.messagesNewChat,
+          onAction: () => context.push(chatNewPath),
+          illustration: AisIllustrationKind.messages,
+        ),
+      };
+    }
+    return AisStack(
+      gap: AisSpace.tight,
+      children: [
+        if (!chat.connected)
+          InlineNotice(message: l.messagesSavedOffline, offline: true),
+        for (var i = 0; i < list.length; i++)
+          Appear(
+            index: i,
+            child: ChatRow(
+              channel: list[i],
+              onLongPress: () => showChatActions(context, ref, list[i]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One conversation in a list.
+class ChatRow extends ConsumerWidget {
+  const ChatRow({super.key, required this.channel, this.onLongPress});
+
+  final ChatChannel channel;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final chat = ref.watch(chatControllerProvider);
+    final last = chat.threadOf(channel.id).messages.firstOrNull;
+    final typing = chat.typing[channel.id]?.values.firstOrNull;
+    final mine = last?.ownedBy(chat.me) ?? false;
+    var preview = last == null ? l.messagesNoMessagesYet : previewOf(l, last);
+    if (last != null && mine) {
+      preview = l.messagesYouPrefix(preview);
+    } else if (last != null && channel.isGroup && !last.withdrawn) {
+      preview = '${last.authorLabel}: $preview';
+    }
+    return ChatListRow(
+      key: Key('chat-${channel.id}'),
+      name: channel.name,
+      preview: preview,
+      time: listTime(context, last?.receivedAt ?? channel.lastMessageAt),
+      unread: channel.unreadCount,
+      pinned: channel.pinned,
+      muted: channel.muted,
+      group: channel.isGroup,
+      typing: typing != null,
+      ownStatus: mine ? statusOf(last!) : null,
+      onTap: () => context.push(chatThreadPath(channel.id)),
+      onLongPress: onLongPress,
+    );
+  }
+}
+
+/// Pin, mute, archive: my own list, one long-press away. Only the actions
+/// the server takes for a live seat are offered.
+Future<void> showChatActions(
+  BuildContext context,
+  WidgetRef ref,
+  ChatChannel channel,
+) {
+  final l = AppLocalizations.of(context);
+  final controller = ref.read(chatControllerProvider.notifier);
+  Future<void> run(Future<void> Function() act) async {
+    Navigator.of(context).pop();
+    try {
+      await act();
+    } on Object {
+      if (context.mounted) {
+        showAisToast(
+          context,
+          l.messagesActionFailed,
+          icon: Icons.error_outline_rounded,
+        );
+      }
+    }
+  }
+
+  return showAisSheet<void>(
+    context,
+    title: channel.name,
+    scrollable: true,
+    builder: (context) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AisListRow(
+          title: channel.pinned ? l.messagesUnpin : l.messagesPin,
+          leading: Icon(
+            channel.pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
+          ),
+          onTap: () => run(
+            () => controller.preferences(channel.id, pinned: !channel.pinned),
+          ),
+        ),
+        if (channel.muted)
+          AisListRow(
+            title: l.messagesUnmute,
+            leading: const Icon(Icons.notifications_active_outlined),
+            onTap: () =>
+                run(() => controller.preferences(channel.id, mute: 'off')),
+          )
+        else ...[
+          AisListRow(
+            title: l.messagesMute8h,
+            leading: const Icon(Icons.notifications_off_outlined),
+            onTap: () =>
+                run(() => controller.preferences(channel.id, mute: '8h')),
+          ),
+          AisListRow(
+            title: l.messagesMute1w,
+            leading: const Icon(Icons.notifications_off_outlined),
+            onTap: () =>
+                run(() => controller.preferences(channel.id, mute: '1w')),
+          ),
+          AisListRow(
+            title: l.messagesMuteAlways,
+            leading: const Icon(Icons.notifications_off_rounded),
+            onTap: () =>
+                run(() => controller.preferences(channel.id, mute: 'always')),
+          ),
+        ],
+        AisListRow(
+          title: channel.archived ? l.messagesUnarchive : l.messagesArchive,
+          leading: Icon(
+            channel.archived
+                ? Icons.unarchive_outlined
+                : Icons.inventory_2_outlined,
+          ),
+          onTap: () => run(
+            () =>
+                controller.preferences(channel.id, archived: !channel.archived),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The archive folder: chats I put away, one tap from coming back.
+final archivedChatsProvider = FutureProvider.autoDispose<List<ChatChannel>>(
+  (ref) => ref.watch(chatGatewayProvider).channels(archived: true),
+  retry: (_, _) => null,
+);
+
+class ArchivedChatsScreen extends ConsumerWidget {
+  const ArchivedChatsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final archived = ref.watch(archivedChatsProvider);
+    return Scaffold(
+      appBar: AisAppBar(title: l.messagesArchived),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+                child: archived.when(
+                  loading: () => const SkeletonList(rows: 3),
+                  error: (e, _) => StatePanel(
+                    state: ScreenState.error,
+                    title: l.messagesErrorTitle,
+                    message: l.messagesErrorBody,
+                    action: l.messagesRetry,
+                    onAction: () => ref.invalidate(archivedChatsProvider),
+                  ),
+                  data: (list) => list.isEmpty
+                      ? StatePanel(
+                          state: ScreenState.empty,
+                          title: l.messagesArchivedEmpty,
+                          illustration: AisIllustrationKind.messages,
+                        )
+                      : AisStack(
+                          gap: AisSpace.tight,
+                          children: [
+                            for (final c in list)
+                              ChatListRow(
+                                key: Key('archived-${c.id}'),
+                                name: c.name,
+                                preview: c.topic ?? '',
+                                time: listTime(context, c.lastMessageAt),
+                                group: c.isGroup,
+                                onTap: () => context.push(chatThreadPath(c.id)),
+                                onLongPress: () async {
+                                  await showChatActions(context, ref, c);
+                                  ref.invalidate(archivedChatsProvider);
+                                  await ref
+                                      .read(chatControllerProvider.notifier)
+                                      .refreshChannels();
+                                },
+                              ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

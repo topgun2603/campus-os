@@ -1,6 +1,8 @@
 import 'package:ai_school_mobile/src/api.dart';
 import 'package:ai_school_mobile/src/app.dart';
 import 'package:ai_school_mobile/src/auth/auth_controller.dart';
+import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
+import 'package:ai_school_mobile/src/chat/chat_socket.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
 import 'package:ai_school_mobile/src/store.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../chat_fakes.dart';
 import '../learn_fakes.dart';
 import '../support.dart';
 
@@ -99,6 +102,9 @@ Future<ProviderContainer> pumpTeacher(
       teacherUserIdProvider.overrideWithValue(me),
       teacherTodayProvider.overrideWithValue(today),
       teacherSyncProvider.overrideWithValue(sync),
+      // Messages sits in the Class tab: faked, so nothing reaches a socket.
+      chatGatewayProvider.overrideWithValue(FakeChatGateway()),
+      chatSocketProvider.overrideWithValue(FakeChatSocket()),
       ...overrides,
     ],
   );

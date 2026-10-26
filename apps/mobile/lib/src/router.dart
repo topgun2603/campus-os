@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth/sign_in_screen.dart';
+import 'chat/chat_routes.dart';
 import 'flavor.dart';
 import 'gallery/gallery_screen.dart';
 import 'home/homes.dart';
@@ -78,6 +79,7 @@ GoRouter buildRouter(
       if (flavor == Flavor.student) ...studentRoutes,
       if (flavor == Flavor.teacher) ...teacherRoutes,
       ...learnRoutes(flavor),
+      ...chatRoutes(flavor),
       if (gallery)
         GoRoute(
           path: galleryPath,

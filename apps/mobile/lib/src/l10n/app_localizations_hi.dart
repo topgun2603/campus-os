@@ -2130,17 +2130,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get studentRowNotices => 'आपके स्कूल और कक्षा शिक्षक की ओर से';
 
   @override
-  String get studentRowChat => 'कक्षा चैट';
-
-  @override
-  String get studentRowChatComing => 'संदेशों के साथ जल्द आ रहा है';
-
-  @override
-  String studentRowChatComingItem(String item) {
-    return 'संदेशों के साथ आएगा ($item)';
-  }
-
-  @override
   String get studentClassmatesNote =>
       'सहपाठियों की सूची यहाँ नहीं है: हर छात्र का रिकॉर्ड सिर्फ़ उसका और उसके परिवार का है।';
 
@@ -3966,4 +3955,330 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnTeacherLibrarySubtitle => 'सामग्री, सवाल और अध्ययन समूह';
+
+  @override
+  String get messagesSearchTooltip => 'संदेश खोजें';
+
+  @override
+  String get messagesNewChat => 'नई चैट';
+
+  @override
+  String get messagesArchived => 'संग्रहीत चैट';
+
+  @override
+  String get messagesArchivedEmpty => 'कुछ भी संग्रहीत नहीं है';
+
+  @override
+  String get messagesEmptyTitle => 'अभी कोई चैट नहीं';
+
+  @override
+  String get messagesEmptyBody =>
+      'स्कूल के संदेश यहाँ दिखेंगे। \"नई चैट\" से शुरू करें।';
+
+  @override
+  String get messagesOfflineTitle => 'आप ऑफ़लाइन हैं';
+
+  @override
+  String get messagesOfflineBody =>
+      'सिग्नल आने पर चैट दिखेंगी। आपके लिखे संदेश इस फ़ोन में सुरक्षित रहते हैं और वापस ऑनलाइन होने पर भेजे जाते हैं।';
+
+  @override
+  String get messagesErrorTitle => 'चैट लोड नहीं हुईं';
+
+  @override
+  String get messagesErrorBody =>
+      'कुछ भी बदला नहीं गया। थोड़ी देर में फिर कोशिश करें।';
+
+  @override
+  String get messagesRetry => 'फिर कोशिश करें';
+
+  @override
+  String get messagesNoPermissionTitle => 'इस खाते के लिए संदेश चालू नहीं हैं';
+
+  @override
+  String get messagesNoPermissionBody =>
+      'स्कूल कार्यालय से संदेश की अनुमति माँगें।';
+
+  @override
+  String get messagesSavedOffline =>
+      'इस फ़ोन में सहेजी चैट दिख रही हैं। ऑनलाइन होने पर नए संदेश आएँगे।';
+
+  @override
+  String get messagesNoMessagesYet => 'अभी कोई संदेश नहीं';
+
+  @override
+  String messagesYouPrefix(String text) {
+    return 'आप: $text';
+  }
+
+  @override
+  String get messagesPin => 'चैट पिन करें';
+
+  @override
+  String get messagesUnpin => 'चैट अनपिन करें';
+
+  @override
+  String get messagesMute => 'म्यूट करें';
+
+  @override
+  String get messagesUnmute => 'म्यूट हटाएँ';
+
+  @override
+  String get messagesMute8h => '8 घंटे के लिए म्यूट';
+
+  @override
+  String get messagesMute1w => '1 सप्ताह के लिए म्यूट';
+
+  @override
+  String get messagesMuteAlways => 'हमेशा के लिए म्यूट';
+
+  @override
+  String get messagesArchive => 'संग्रहीत करें';
+
+  @override
+  String get messagesUnarchive => 'चैट में वापस लाएँ';
+
+  @override
+  String get messagesObserverNotice =>
+      'आप यह चैट पढ़ सकते हैं, लिख नहीं सकते। केवल बातचीत में शामिल लोग लिख सकते हैं।';
+
+  @override
+  String get messagesEndedNotice =>
+      'इस चैट में आपकी जगह समाप्त हो गई है। पहले का संदेश आप अब भी पढ़ सकते हैं।';
+
+  @override
+  String get messagesPendingNotice =>
+      'किसी शिक्षक के इसे संभालने का इंतज़ार है। अभी कुछ भेजा नहीं जा सकता।';
+
+  @override
+  String get messagesClosedNotice =>
+      'यह चैट समाप्त हो गई है। आप इसे अब भी पढ़ सकते हैं।';
+
+  @override
+  String get messagesHeld => 'सुबह 7 बजे पहुँचेगा';
+
+  @override
+  String get messagesThreadEmptyTitle => 'नमस्ते कहें';
+
+  @override
+  String get messagesThreadEmptyBody =>
+      'आप जो यहाँ लिखेंगे उसे शिक्षक और स्कूल कार्यालय पढ़ सकते हैं।';
+
+  @override
+  String get messagesThreadGoneTitle => 'यह चैट उपलब्ध नहीं है';
+
+  @override
+  String get messagesThreadGoneBody =>
+      'हो सकता है इसे हटा दिया गया हो, या आप इसका हिस्सा न हों।';
+
+  @override
+  String get messagesPinnedBar => 'पिन किया संदेश';
+
+  @override
+  String get messagesPinnedMessages => 'पिन किए संदेश';
+
+  @override
+  String get messagesReply => 'जवाब दें';
+
+  @override
+  String get messagesCopy => 'कॉपी करें';
+
+  @override
+  String get messagesCopied => 'कॉपी हो गया';
+
+  @override
+  String get messagesEdit => 'बदलें';
+
+  @override
+  String get messagesEditing => 'संदेश बदल रहे हैं';
+
+  @override
+  String get messagesEditTooLate =>
+      'संदेश केवल 15 मिनट तक बदला जा सकता है। इसके बजाय सुधार भेजें।';
+
+  @override
+  String get messagesReport => 'रिपोर्ट करें';
+
+  @override
+  String get messagesWithdraw => 'वापस लें';
+
+  @override
+  String get messagesPinMessage => 'संदेश पिन करें';
+
+  @override
+  String get messagesUnpinMessage => 'संदेश अनपिन करें';
+
+  @override
+  String get messagesReportTitle => 'इस संदेश की रिपोर्ट करें';
+
+  @override
+  String get messagesReportBody =>
+      'स्कूल की सुरक्षा टीम इसे देखेगी। भेजने वाले को नहीं बताया जाता कि किसने रिपोर्ट की।';
+
+  @override
+  String get messagesReportHint => 'क्या गड़बड़ है? कुछ शब्द';
+
+  @override
+  String get messagesReportSend => 'रिपोर्ट भेजें';
+
+  @override
+  String get messagesReported => 'रिपोर्ट हो गई। धन्यवाद।';
+
+  @override
+  String get messagesWithdrawTitle => 'यह संदेश वापस लें';
+
+  @override
+  String get messagesWithdrawBody =>
+      'सबको \"यह संदेश वापस ले लिया गया\" दिखेगा। स्कूल रिकॉर्ड रखता है।';
+
+  @override
+  String get messagesWithdrawHint => 'क्यों? कुछ शब्द';
+
+  @override
+  String get messagesWithdrawn => 'संदेश वापस ले लिया गया';
+
+  @override
+  String get messagesAttachPhoto => 'गैलरी से फ़ोटो';
+
+  @override
+  String get messagesAttachCamera => 'फ़ोटो खींचें';
+
+  @override
+  String get messagesAttachDocument => 'दस्तावेज़';
+
+  @override
+  String get messagesNeedsConnection =>
+      'फ़ाइल भेजने के लिए इंटरनेट चाहिए। सिग्नल आने पर फिर कोशिश करें।';
+
+  @override
+  String get messagesUploading => 'फ़ाइल भेज रहे हैं…';
+
+  @override
+  String get messagesTooLarge => 'यह फ़ाइल बहुत बड़ी है।';
+
+  @override
+  String get messagesUnsupported =>
+      'चैट में इस प्रकार की फ़ाइल नहीं भेजी जा सकती।';
+
+  @override
+  String get messagesMicDenied =>
+      'वॉइस संदेश के लिए माइक्रोफ़ोन की अनुमति दें।';
+
+  @override
+  String get messagesRecording => 'रिकॉर्ड हो रहा है…';
+
+  @override
+  String get messagesRecordCancel => 'रिकॉर्डिंग रद्द करें';
+
+  @override
+  String get messagesRecordSend => 'वॉइस संदेश भेजें';
+
+  @override
+  String get messagesTooLong => 'संदेश बहुत लंबा है। कृपया छोटा करें।';
+
+  @override
+  String get messagesActionFailed => 'यह नहीं हो सका। कुछ भी नहीं बदला।';
+
+  @override
+  String get messagesNotAllowed => 'आप यहाँ यह नहीं कर सकते।';
+
+  @override
+  String get messagesGone => 'वह संदेश अब उपलब्ध नहीं है।';
+
+  @override
+  String get messagesAttachmentPending => 'फ़ाइल भेजने की प्रतीक्षा में';
+
+  @override
+  String get messagesMembers => 'सदस्य';
+
+  @override
+  String get messagesNewTitle => 'नई चैट';
+
+  @override
+  String get messagesNewSearchHint => 'नाम से खोजें';
+
+  @override
+  String get messagesNewEmptyTitle => 'अभी संदेश भेजने के लिए कोई नहीं';
+
+  @override
+  String get messagesNewEmptyBody =>
+      'आप किसे संदेश भेज सकते हैं यह स्कूल तय करता है, आमतौर पर शिक्षक। सबकी सुरक्षा के लिए बाकी लोग नहीं दिखाए जाते।';
+
+  @override
+  String get messagesNewNoMatch => 'कोई मेल नहीं खाता';
+
+  @override
+  String get messagesNewNoMatchBody => 'वर्तनी जाँचें, या खोज हटाएँ।';
+
+  @override
+  String get messagesNewOpenFailed => 'वह चैट नहीं खुल सकी।';
+
+  @override
+  String get messagesNewPickChild => 'किस बच्चे के बारे में?';
+
+  @override
+  String get messagesNewSafety =>
+      'यहाँ केवल वही लोग दिखते हैं जिनकी स्कूल अनुमति देता है।';
+
+  @override
+  String messagesRelClassTeacher(String child) {
+    return '$child के कक्षा शिक्षक';
+  }
+
+  @override
+  String messagesRelTeacher(String child) {
+    return '$child के शिक्षक';
+  }
+
+  @override
+  String messagesRelGuardian(String child) {
+    return '$child के अभिभावक';
+  }
+
+  @override
+  String messagesRelPupil(String child) {
+    return 'छात्र: $child';
+  }
+
+  @override
+  String get messagesRelColleague => 'सहकर्मी';
+
+  @override
+  String get messagesSearchTitle => 'संदेश खोजें';
+
+  @override
+  String get messagesSearchHint => 'जो पढ़ सकते हैं उसमें खोजें';
+
+  @override
+  String get messagesSearchMin => 'कम से कम 2 अक्षर लिखें';
+
+  @override
+  String get messagesSearchNone => 'कुछ नहीं मिला';
+
+  @override
+  String get messagesSearchNoneBody =>
+      'केवल वही संदेश खोजे जाते हैं जो आप पढ़ सकते हैं।';
+
+  @override
+  String messagesTabUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count अपठित चैट',
+      one: '1 अपठित चैट',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chatWithdrawnReason(String reason) {
+    return 'कारण: $reason';
+  }
+
+  @override
+  String get messagesEntryEmpty =>
+      'उन लोगों से बात करें जिनकी स्कूल अनुमति देता है। कभी भी नई चैट शुरू करें।';
+
+  @override
+  String get messagesEntryAllRead => 'सब पढ़ लिया';
 }

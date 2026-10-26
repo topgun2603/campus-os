@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat_controller.dart';
+import '../chat/chat_list_screen.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../learn/learn_tabs.dart';
@@ -44,7 +47,7 @@ class TeacherHome extends StatelessWidget {
   Widget build(BuildContext context) => const TeacherShell();
 }
 
-class _FlavorShell extends StatelessWidget {
+class _FlavorShell extends ConsumerWidget {
   const _FlavorShell({
     required this.flavor,
     required this.home,
@@ -58,12 +61,23 @@ class _FlavorShell extends StatelessWidget {
   final Map<String, Widget> tabs;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    // The unread count rides on whichever tab Messages lives in: its own
+    // (parent) or Class (student).
+    final unread = ref.watch(
+      chatControllerProvider.select((c) => c.unreadTotal),
+    );
     return AisTabScaffold(
-      destinations: destinationsFor(flavor, l),
+      destinations: [
+        for (final d in destinationsFor(flavor, l))
+          (d.id == 'messages' || d.id == 'class') && unread > 0
+              ? d.withBadge(unread)
+              : d,
+      ],
       builder: (context, d) => switch (d.id) {
         'home' => home,
+        'messages' => ChatsTab(flavor: flavor),
         final id when tabs.containsKey(id) => tabs[id]!,
         'class' when flavor == Flavor.student => const StudentClassTab(),
         _ =>

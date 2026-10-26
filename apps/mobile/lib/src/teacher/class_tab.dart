@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../chat/chat_entry.dart';
 import '../l10n/app_localizations.dart';
 import '../sync/local_database.dart';
 import '../theme/ais_tokens.dart';
@@ -11,8 +12,8 @@ import 'teacher_routes.dart';
 import 'teacher_widgets.dart';
 import 'today_tab.dart';
 
-/// The Class tab: the teacher's sections, each with today's register, and a
-/// search across every child they teach. Rows open a section's roster and a
+/// The Class tab: the way into Messages, the teacher's sections, each with
+/// today's register, and a search across every child they teach. Rows open a section's roster and a
 /// child's profile - all from the phone, so it reads without a signal.
 class ClassTab extends ConsumerStatefulWidget {
   const ClassTab({super.key});
@@ -111,7 +112,9 @@ class _ClassTabState extends ConsumerState<ClassTab> {
         AisContent(
           child: Padding(
             padding: const EdgeInsets.only(bottom: AisSpace.section),
-            child: AisStack(children: body),
+            // Messages first: parents, pupils and colleagues, whatever the
+            // register is doing.
+            child: AisStack(children: [const MessagesEntry(), ...body]),
           ),
         ),
       ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/chat_controller.dart';
 import '../flavor.dart';
 import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
@@ -16,7 +17,8 @@ import 'today_tab.dart';
 /// learnTabFor.
 ///
 /// The Attendance tab carries a badge while a mark needs the teacher - not
-/// sent, or kept differently by the school - so it is not missed.
+/// sent, or kept differently by the school - so it is not missed; the Class
+/// tab carries the unread messages it leads to.
 class TeacherShell extends ConsumerWidget {
   const TeacherShell({super.key});
 
@@ -25,17 +27,17 @@ class TeacherShell extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final queued = ref.watch(queuedMarksProvider).value ?? const [];
     final attention = queued.where((q) => !q.waiting).length;
+    // Messages live in Class: its tab carries the unread count.
+    final unread = ref.watch(
+      chatControllerProvider.select((c) => c.unreadTotal),
+    );
     final destinations = [
       for (final d in destinationsFor(Flavor.teacher, l))
-        d.id == 'attendance' && attention > 0
-            ? AisDestination(
-                id: d.id,
-                label: d.label,
-                icon: d.icon,
-                selectedIcon: d.selectedIcon,
-                badge: attention,
-              )
-            : d,
+        switch (d.id) {
+          'attendance' when attention > 0 => d.withBadge(attention),
+          'class' when unread > 0 => d.withBadge(unread),
+          _ => d,
+        },
     ];
     return AisTabScaffold(
       destinations: destinations,

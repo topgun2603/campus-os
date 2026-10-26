@@ -485,11 +485,11 @@ void main() {
         );
         // Classmates are private, and the screen says so.
         expect(find.byKey(const Key('classmates-note')), findsOneWidget);
-        // Class chat is drawn, disabled, saying why.
+        // Messages is one tap from Class.
         final chat = tester.widget<AisListRow>(
-          find.byKey(const Key('class-chat')),
+          find.byKey(const Key('messages-entry')),
         );
-        expect(chat.enabled, isFalse);
+        expect(chat.enabled, isTrue);
       });
     });
 

@@ -7,6 +7,9 @@ import 'package:ai_school_mobile/src/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
 import 'package:ai_school_mobile/src/auth/my_access.dart';
 import 'package:ai_school_mobile/src/auth/session.dart';
+import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
+import 'package:ai_school_mobile/src/chat/chat_media.dart';
+import 'package:ai_school_mobile/src/chat/chat_socket.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/learn/checkout.dart';
 import 'package:ai_school_mobile/src/learn/doubts/doubts_gateway.dart';
@@ -33,6 +36,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'learn/fakes.dart';
+import 'chat_fakes.dart';
 import 'learn_fakes.dart';
 import 'parent_fakes.dart';
 import 'student_fakes.dart';
@@ -170,6 +174,12 @@ Future<ProviderContainer> pumpApp(
   FakeDoubtsGateway? doubts,
   MemoryLearnFiles? learnFiles,
   List<Override> overrides = const [],
+  ChatGateway? chat,
+  FakeChatSocket? chatSocket,
+  FakeRecorder? recorder,
+  FakeChatPicker? picker,
+  FakePlayer? player,
+  FakeOpener? opener,
   bool reduceMotion = true,
 }) async {
   // The phone's "remove animations", on by default here: the kit skips to
@@ -223,6 +233,14 @@ Future<ProviderContainer> pumpApp(
       ),
       attendanceFeedProvider.overrideWithValue(feed),
       if (homework != null) homeworkSourceProvider.overrideWithValue(homework),
+      // Chat is faked too: nothing in a test reaches the socket or the
+      // microphone.
+      chatGatewayProvider.overrideWithValue(chat ?? FakeChatGateway()),
+      chatSocketProvider.overrideWithValue(chatSocket ?? FakeChatSocket()),
+      voiceRecorderProvider.overrideWithValue(recorder ?? FakeRecorder()),
+      attachmentPickerProvider.overrideWithValue(picker ?? FakeChatPicker()),
+      voicePlayerProvider.overrideWithValue(player ?? FakePlayer()),
+      fileOpenerProvider.overrideWithValue(opener ?? FakeOpener()),
       // The local database in memory, and no sync by itself: a widget test
       // that is not about sync never reaches for the feed.
       localDatabaseFilesProvider.overrideWithValue(MemoryDatabaseFiles()),

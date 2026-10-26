@@ -3212,24 +3212,6 @@ abstract class AppLocalizations {
   /// **'From your school and class teacher'**
   String get studentRowNotices;
 
-  /// No description provided for @studentRowChat.
-  ///
-  /// In en, this message translates to:
-  /// **'Class chat'**
-  String get studentRowChat;
-
-  /// No description provided for @studentRowChatComing.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon, with Messages'**
-  String get studentRowChatComing;
-
-  /// No description provided for @studentRowChatComingItem.
-  ///
-  /// In en, this message translates to:
-  /// **'Arrives with Messages ({item})'**
-  String studentRowChatComingItem(String item);
-
   /// No description provided for @studentClassmatesNote.
   ///
   /// In en, this message translates to:
@@ -5971,6 +5953,576 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Content, doubts and study groups'**
   String get learnTeacherLibrarySubtitle;
+
+  /// No description provided for @messagesSearchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get messagesSearchTooltip;
+
+  /// No description provided for @messagesNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get messagesNewChat;
+
+  /// No description provided for @messagesArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get messagesArchived;
+
+  /// No description provided for @messagesArchivedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing archived'**
+  String get messagesArchivedEmpty;
+
+  /// No description provided for @messagesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats yet'**
+  String get messagesEmptyTitle;
+
+  /// No description provided for @messagesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from your school will appear here. Start one with New chat.'**
+  String get messagesEmptyBody;
+
+  /// No description provided for @messagesOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get messagesOfflineTitle;
+
+  /// No description provided for @messagesOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats will show when you have signal. Messages you write are saved on this phone and sent when you\'re back.'**
+  String get messagesOfflineBody;
+
+  /// No description provided for @messagesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats didn\'t load'**
+  String get messagesErrorTitle;
+
+  /// No description provided for @messagesErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Try again in a moment.'**
+  String get messagesErrorBody;
+
+  /// No description provided for @messagesRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get messagesRetry;
+
+  /// No description provided for @messagesNoPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages aren\'t switched on for this account'**
+  String get messagesNoPermissionTitle;
+
+  /// No description provided for @messagesNoPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the school office to give you access to Messages.'**
+  String get messagesNoPermissionBody;
+
+  /// No description provided for @messagesSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing chats saved on this phone. New messages arrive when you\'re back online.'**
+  String get messagesSavedOffline;
+
+  /// No description provided for @messagesNoMessagesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get messagesNoMessagesYet;
+
+  /// No description provided for @messagesYouPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String messagesYouPrefix(String text);
+
+  /// No description provided for @messagesPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin chat'**
+  String get messagesPin;
+
+  /// No description provided for @messagesUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin chat'**
+  String get messagesUnpin;
+
+  /// No description provided for @messagesMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get messagesMute;
+
+  /// No description provided for @messagesUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get messagesUnmute;
+
+  /// No description provided for @messagesMute8h.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute for 8 hours'**
+  String get messagesMute8h;
+
+  /// No description provided for @messagesMute1w.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute for 1 week'**
+  String get messagesMute1w;
+
+  /// No description provided for @messagesMuteAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute always'**
+  String get messagesMuteAlways;
+
+  /// No description provided for @messagesArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get messagesArchive;
+
+  /// No description provided for @messagesUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Move back to chats'**
+  String get messagesUnarchive;
+
+  /// No description provided for @messagesObserverNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You can read this chat but not write in it. Only the people in the conversation can.'**
+  String get messagesObserverNotice;
+
+  /// No description provided for @messagesEndedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place in this chat has ended. You can still read what came before.'**
+  String get messagesEndedNotice;
+
+  /// No description provided for @messagesPendingNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a teacher to take this chat on. Nothing can be sent yet.'**
+  String get messagesPendingNotice;
+
+  /// No description provided for @messagesClosedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat is finished. You can still read it.'**
+  String get messagesClosedNotice;
+
+  /// No description provided for @messagesHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be delivered at 7 AM'**
+  String get messagesHeld;
+
+  /// No description provided for @messagesThreadEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello'**
+  String get messagesThreadEmptyTitle;
+
+  /// No description provided for @messagesThreadEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you write here can be read by the teachers and the school office.'**
+  String get messagesThreadEmptyBody;
+
+  /// No description provided for @messagesThreadGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat isn\'t available'**
+  String get messagesThreadGoneTitle;
+
+  /// No description provided for @messagesThreadGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been removed, or you may not be part of it.'**
+  String get messagesThreadGoneBody;
+
+  /// No description provided for @messagesPinnedBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned message'**
+  String get messagesPinnedBar;
+
+  /// No description provided for @messagesPinnedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned messages'**
+  String get messagesPinnedMessages;
+
+  /// No description provided for @messagesReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get messagesReply;
+
+  /// No description provided for @messagesCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get messagesCopy;
+
+  /// No description provided for @messagesCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get messagesCopied;
+
+  /// No description provided for @messagesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get messagesEdit;
+
+  /// No description provided for @messagesEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing message'**
+  String get messagesEditing;
+
+  /// No description provided for @messagesEditTooLate.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only edit for 15 minutes. Send a correction instead.'**
+  String get messagesEditTooLate;
+
+  /// No description provided for @messagesReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get messagesReport;
+
+  /// No description provided for @messagesWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get messagesWithdraw;
+
+  /// No description provided for @messagesPinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin message'**
+  String get messagesPinMessage;
+
+  /// No description provided for @messagesUnpinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin message'**
+  String get messagesUnpinMessage;
+
+  /// No description provided for @messagesReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this message'**
+  String get messagesReportTitle;
+
+  /// No description provided for @messagesReportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s safeguarding team will look at it. The sender isn\'t told who reported.'**
+  String get messagesReportBody;
+
+  /// No description provided for @messagesReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s wrong? A few words'**
+  String get messagesReportHint;
+
+  /// No description provided for @messagesReportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get messagesReportSend;
+
+  /// No description provided for @messagesReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported. Thank you.'**
+  String get messagesReported;
+
+  /// No description provided for @messagesWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw this message'**
+  String get messagesWithdrawTitle;
+
+  /// No description provided for @messagesWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone will see \"This message was withdrawn\". The school keeps a record.'**
+  String get messagesWithdrawBody;
+
+  /// No description provided for @messagesWithdrawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Why? A few words'**
+  String get messagesWithdrawHint;
+
+  /// No description provided for @messagesWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Message withdrawn'**
+  String get messagesWithdrawn;
+
+  /// No description provided for @messagesAttachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo from gallery'**
+  String get messagesAttachPhoto;
+
+  /// No description provided for @messagesAttachCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get messagesAttachCamera;
+
+  /// No description provided for @messagesAttachDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get messagesAttachDocument;
+
+  /// No description provided for @messagesNeedsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Files need a connection to send. Try again when you have signal.'**
+  String get messagesNeedsConnection;
+
+  /// No description provided for @messagesUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending file…'**
+  String get messagesUploading;
+
+  /// No description provided for @messagesTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large.'**
+  String get messagesTooLarge;
+
+  /// No description provided for @messagesUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat can\'t carry that kind of file.'**
+  String get messagesUnsupported;
+
+  /// No description provided for @messagesMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone to record voice messages.'**
+  String get messagesMicDenied;
+
+  /// No description provided for @messagesRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording…'**
+  String get messagesRecording;
+
+  /// No description provided for @messagesRecordCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel recording'**
+  String get messagesRecordCancel;
+
+  /// No description provided for @messagesRecordSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice message'**
+  String get messagesRecordSend;
+
+  /// No description provided for @messagesTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That message is too long. Please shorten it.'**
+  String get messagesTooLong;
+
+  /// No description provided for @messagesActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Nothing was changed.'**
+  String get messagesActionFailed;
+
+  /// No description provided for @messagesNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t do that here.'**
+  String get messagesNotAllowed;
+
+  /// No description provided for @messagesGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That message is no longer available.'**
+  String get messagesGone;
+
+  /// No description provided for @messagesAttachmentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'File waiting to send'**
+  String get messagesAttachmentPending;
+
+  /// No description provided for @messagesMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get messagesMembers;
+
+  /// No description provided for @messagesNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get messagesNewTitle;
+
+  /// No description provided for @messagesNewSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get messagesNewSearchHint;
+
+  /// No description provided for @messagesNewEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No one to message yet'**
+  String get messagesNewEmptyTitle;
+
+  /// No description provided for @messagesNewEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The school decides who you can message, usually the teachers. Others aren\'t offered, to keep everyone safe.'**
+  String get messagesNewEmptyBody;
+
+  /// No description provided for @messagesNewNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches'**
+  String get messagesNewNoMatch;
+
+  /// No description provided for @messagesNewNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling, or clear the search.'**
+  String get messagesNewNoMatchBody;
+
+  /// No description provided for @messagesNewOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that chat.'**
+  String get messagesNewOpenFailed;
+
+  /// No description provided for @messagesNewPickChild.
+  ///
+  /// In en, this message translates to:
+  /// **'About which child?'**
+  String get messagesNewPickChild;
+
+  /// No description provided for @messagesNewSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people the school allows are shown here.'**
+  String get messagesNewSafety;
+
+  /// No description provided for @messagesRelClassTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'{child}\'s class teacher'**
+  String messagesRelClassTeacher(String child);
+
+  /// No description provided for @messagesRelTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'{child}\'s teacher'**
+  String messagesRelTeacher(String child);
+
+  /// No description provided for @messagesRelGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'{child}\'s parent'**
+  String messagesRelGuardian(String child);
+
+  /// No description provided for @messagesRelPupil.
+  ///
+  /// In en, this message translates to:
+  /// **'Student: {child}'**
+  String messagesRelPupil(String child);
+
+  /// No description provided for @messagesRelColleague.
+  ///
+  /// In en, this message translates to:
+  /// **'Colleague'**
+  String get messagesRelColleague;
+
+  /// No description provided for @messagesSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get messagesSearchTitle;
+
+  /// No description provided for @messagesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search what you can read'**
+  String get messagesSearchHint;
+
+  /// No description provided for @messagesSearchMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 2 letters'**
+  String get messagesSearchMin;
+
+  /// No description provided for @messagesSearchNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get messagesSearchNone;
+
+  /// No description provided for @messagesSearchNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only messages you can read are searched.'**
+  String get messagesSearchNoneBody;
+
+  /// No description provided for @messagesTabUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread chat} other{{count} unread chats}}'**
+  String messagesTabUnread(int count);
+
+  /// No description provided for @chatWithdrawnReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String chatWithdrawnReason(String reason);
+
+  /// No description provided for @messagesEntryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with the people your school allows. Start one any time.'**
+  String get messagesEntryEmpty;
+
+  /// No description provided for @messagesEntryAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get messagesEntryAllRead;
 }
 
 class _AppLocalizationsDelegate
