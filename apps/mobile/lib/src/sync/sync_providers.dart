@@ -9,6 +9,7 @@ import 'backoff.dart';
 import 'feed.dart';
 import 'local_database.dart';
 import 'local_database_host.dart';
+import 'outbox_providers.dart';
 import 'sync_engine.dart';
 import 'sync_failure.dart';
 
@@ -163,28 +164,63 @@ class SyncController extends Notifier<SyncStatus> {
     state = state.copyWith(nextAttemptAt: () => null);
   }
 
+  /// Sends what the outbox holds, without pulling: a change was just made
+  /// and the person is looking at its "will send" marker. Runs whether or not
+  /// sync starts by itself - it is the person's own action - but a failure is
+  /// only retried by itself when it does.
+  Future<void> pushNow() => _pushing ??= _push().whenComplete(() {
+    _pushing = null;
+  });
+
+  Future<void>? _pushing;
+
+  Future<void> _push() async {
+    final outbox = ref.read(outboxProvider);
+    if (outbox == null) return;
+    final failure = (await outbox.flush()).failure;
+    if (!ref.mounted || failure == null) return;
+    state = state.copyWith(lastFailure: () => failure);
+    if (failure.kind == SyncFailureKind.unauthorized) return;
+    _scheduleIfAuto(_backoff.next(floor: failure.retryAfter));
+  }
+
+  /// One cycle: push, then pull. Push first, so the pull brings back the
+  /// server's version of what was just sent - which is how "server wins"
+  /// reaches the screen.
   Future<void> _run() async {
     final engine = ref.read(syncEngineProvider);
     if (engine == null) return;
     _cancel();
     state = state.copyWith(running: true, nextAttemptAt: () => null);
-    final result = await engine.pull();
+
+    SyncFailure? failure;
+    final outbox = ref.read(outboxProvider);
+    if (outbox != null) failure = (await outbox.flush()).failure;
+    PullResult? pulled;
+    final stopped =
+        failure != null &&
+        (failure.unreachable || failure.kind == SyncFailureKind.unauthorized);
+    if (!stopped) {
+      pulled = await engine.pull();
+      failure = SyncEngine.worse(failure, pulled.failure);
+    }
     if (!ref.mounted) return;
+
     final timing = ref.read(syncTimingProvider);
-    final failure = result.failure;
     if (failure == null) {
       _backoff.reset();
       state = state.copyWith(
         running: false,
-        lastSuccessAt: result.complete ? clock.now() : null,
+        lastSuccessAt: pulled!.complete ? clock.now() : null,
         lastFailure: () => null,
       );
-      _scheduleIfAuto(result.more ? Duration.zero : timing.refresh);
+      _scheduleIfAuto(pulled.more ? Duration.zero : timing.refresh);
       return;
     }
-    state = state.copyWith(running: false, lastFailure: () => failure);
-    if (failure.kind == SyncFailureKind.unauthorized) return;
-    _scheduleIfAuto(_backoff.next(floor: failure.retryAfter));
+    final last = failure;
+    state = state.copyWith(running: false, lastFailure: () => last);
+    if (last.kind == SyncFailureKind.unauthorized) return;
+    _scheduleIfAuto(_backoff.next(floor: last.retryAfter));
   }
 
   void _scheduleIfAuto(Duration after) {

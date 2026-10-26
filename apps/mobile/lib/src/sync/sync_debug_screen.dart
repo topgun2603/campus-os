@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
 import 'local_database.dart';
+import 'outbox.dart';
+import 'outbox_providers.dart';
 import 'sync_providers.dart';
 import 'synced_tables.dart';
 
@@ -96,6 +98,7 @@ class SyncDebugScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const _OutboxCard(),
           for (final table in syncedTables)
             _TableCard(
               feed: table.feed,
@@ -103,6 +106,36 @@ class SyncDebugScreen extends ConsumerWidget {
               rows: counts[table.feed] ?? 0,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The outbox: how much is waiting, and what went wrong with what failed -
+/// its kind and the error, never its payload.
+class _OutboxCard extends ConsumerWidget {
+  const _OutboxCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final summary =
+        ref.watch(outboxSummaryProvider).value ?? const OutboxSummary();
+    final attention = ref.watch(outboxAttentionProvider).value ?? const [];
+    return Card(
+      key: const ValueKey('sync-outbox'),
+      child: ListTile(
+        title: Text(l.syncDebugOutbox),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.syncDebugQueued(summary.queued)),
+            if (summary.needsAttention > 0)
+              Text(l.syncDebugNeedsAttention(summary.needsAttention)),
+            for (final e in attention.take(5))
+              Text('${e.kind} · ${e.state.name} · ${e.lastError ?? ''}'),
+          ],
+        ),
       ),
     );
   }

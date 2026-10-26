@@ -68,9 +68,9 @@ for openapi-generator, then `build_runner`). It is not committed, and
   hint, and the seat is shown once `GET /v1/learning/purchases/{id}` says
   paid. Lessons play the playback grant's short-lived link through
   `video_player`, fetching a fresh grant once if it expires mid-lesson.
-  Watch progress is a per-child, per-lesson tally in the key-value store
-  (`progress_queue.dart`), sent with a stable idempotency key and removed on
-  sign-out. Every screen is reached through `LearnGateway`, so tests fake it.
+  Watch progress is a per-child, per-lesson tally in the local database
+  (`progress_queue.dart`), sent through the outbox with a stable idempotency
+  key and removed on sign-out. Every screen is reached through `LearnGateway`, so tests fake it.
 - **Local data** is a Drift (SQLite) database per signed-in person, filled
   from the API's change feed and resumed from a cursor; sign-out deletes it.
   `localDatabaseProvider` and the `LocalReads` streams are what screens read;
@@ -78,6 +78,11 @@ for openapi-generator, then `build_runner`). It is not committed, and
   the feed contract it assumes, and how to add a table: `docs/sync.md`. The
   generated code is committed: `dart run build_runner build` after changing a
   table. `/debug/sync` shows each table's cursor, rows and last error.
+- **Writes** go through the outbox (`outboxProvider`): an idempotency key and
+  a client timestamp per change, sent in order per thing changed, retried
+  safely, and shown as "will send when online" until the server has them
+  (`outboxEntityProvider`). Never call a write endpoint from a screen.
+  `docs/sync.md`, "The outbox".
 - **Strings** are English and Hindi in `lib/src/l10n/*.arb`. `flutter pub get`
   regenerates `app_localizations*.dart` (`l10n.yaml`); commit the result. A
   string written into a widget is a bug, like a colour.
@@ -108,7 +113,7 @@ both.
 
 ## Not here yet
 
-The offline outbox `S3-MOB-04`; feeds for timetable, results, chat and the
+Feeds for timetable, results, chat and the
 LMS `S3-MOB-13`; the real home screens
 `S3-MOB-06`/`07`/`08`. The rest of the course store - open learners, pupils,
 the course discussion, lessons that are not video - is `S3-MOB-14`, waiting

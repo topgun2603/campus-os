@@ -76,6 +76,63 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not allowed for this account, so nothing is kept';
 
   @override
+  String get syncDebugOutbox => 'Waiting to send';
+
+  @override
+  String syncDebugQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting',
+      one: '1 change waiting',
+      zero: 'Nothing waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDebugNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count need attention',
+      one: '1 needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get outboxWillSend => 'Will send when online';
+
+  @override
+  String get outboxSending => 'Sending…';
+
+  @override
+  String get outboxFailed => 'Not sent. Tap to try again or discard.';
+
+  @override
+  String get outboxConflict =>
+      'The school\'s record shows something else, and that is what stands.';
+
+  @override
+  String get outboxTryAgain => 'Try again';
+
+  @override
+  String get outboxDiscard => 'Discard';
+
+  @override
+  String outboxSignOutWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes on this phone have not been sent. Signing out deletes them.',
+      one: '1 change on this phone has not been sent. Signing out deletes it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get schoolStepTitle => 'Your school';
 
   @override
@@ -864,4 +921,3054 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatReactions(int count, String emoji) {
     return '$count reacted with $emoji';
   }
+
+  @override
+  String get dayPartial => 'Part of the day';
+
+  @override
+  String get dayUnmarked => 'Not marked';
+
+  @override
+  String get dayNoSchool => 'No school';
+
+  @override
+  String get parentOfflineNothingSaved =>
+      'You\'re offline, and nothing from here was saved on this phone yet. Try again when you have a signal.';
+
+  @override
+  String get parentComingTitle => 'Coming to the app soon';
+
+  @override
+  String get parentComingBody =>
+      'Your school\'s system does not share this with the app yet. The school office can help meanwhile.';
+
+  @override
+  String get parentErrorTitle => 'This could not be loaded';
+
+  @override
+  String parentArrivesWith(String item) {
+    return 'Arrives with $item';
+  }
+
+  @override
+  String parentForChild(String name) {
+    return 'For $name';
+  }
+
+  @override
+  String parentVsExam(String change, String exam) {
+    return '$change since $exam';
+  }
+
+  @override
+  String get parentVsLastMonth => 'Change since last month';
+
+  @override
+  String parentResultsWas(String exam, String percent) {
+    return '$exam was $percent';
+  }
+
+  @override
+  String parentSinceExam(String exam) {
+    return 'Change since $exam';
+  }
+
+  @override
+  String get parentThisMonth => 'This month';
+
+  @override
+  String get parentThisWeek => 'This week';
+
+  @override
+  String parentLastMonthWas(String percent) {
+    return 'last month $percent';
+  }
+
+  @override
+  String get parentPreviousMonth => 'Previous month';
+
+  @override
+  String get parentNextMonth => 'Next month';
+
+  @override
+  String get parentAttendanceLabel => 'Attendance · this week';
+
+  @override
+  String get parentAttendanceTitle => 'Attendance';
+
+  @override
+  String get parentAttendanceRowSub => 'Every day, with the teacher\'s notes';
+
+  @override
+  String parentAttendanceWeekAll(String name) {
+    return '$name was at school every day this week';
+  }
+
+  @override
+  String parentAttendanceWeekMissed(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name missed $count days this week',
+      one: '$name missed 1 day this week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentAttendanceWeekPartial(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name missed part of $count days this week',
+      one: '$name missed part of a day this week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentAttendanceWeekLate(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name was late $count times this week',
+      one: '$name was late once this week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentAttendanceWeekNone => 'No register taken yet this week';
+
+  @override
+  String parentAttendanceDaysMarked(int attended, int marked) {
+    return '$attended of $marked days at school';
+  }
+
+  @override
+  String parentAttendanceLastWeek(int attended, int marked) {
+    return 'Last week $attended of $marked days';
+  }
+
+  @override
+  String parentAttendanceMonth(String percent) {
+    return '$percent this month';
+  }
+
+  @override
+  String parentAttendanceMonthVs(String percent, String previous) {
+    return '$percent this month (last month $previous)';
+  }
+
+  @override
+  String parentAttendanceNone(String name) {
+    return 'No attendance for $name yet';
+  }
+
+  @override
+  String get parentAttendanceNoneSupport =>
+      'Each day appears here once the class teacher takes the register.';
+
+  @override
+  String get parentAttendanceNotShared =>
+      'Attendance is not shared with this login. The school office can change that.';
+
+  @override
+  String get parentAttendanceOffline =>
+      'You\'re offline and the register has not reached this phone yet. It arrives the next time you have a signal.';
+
+  @override
+  String get parentSeeAttendance => 'See attendance';
+
+  @override
+  String get parentDaysAtSchool => 'days at school';
+
+  @override
+  String parentAttendanceToNote(String month) {
+    return 'To note in $month';
+  }
+
+  @override
+  String parentAttendanceAllPresent(String name) {
+    return '$name was present every day marked this month.';
+  }
+
+  @override
+  String get parentAttendanceMonthEmpty => 'No register was taken this month.';
+
+  @override
+  String get parentNoNote => 'No note from the teacher';
+
+  @override
+  String get parentAttendanceComparedNote =>
+      'Compared with your child\'s own earlier weeks and months. The class\'s figure is not shared with the app yet.';
+
+  @override
+  String get parentFeesLabel => 'Fees';
+
+  @override
+  String get parentSeeFees => 'See fees';
+
+  @override
+  String parentFeesDue(String amount, String name) {
+    return '$amount to pay for $name';
+  }
+
+  @override
+  String parentFeesOverdue(String amount, String name) {
+    return '$amount overdue for $name';
+  }
+
+  @override
+  String parentFeesClear(String name) {
+    return '$name\'s fees are paid up';
+  }
+
+  @override
+  String parentFeesOverdueDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Oldest bill $count days late',
+      one: 'Oldest bill 1 day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentFeesDueBy(String date) {
+    return 'Next due $date';
+  }
+
+  @override
+  String get parentFeesNothingOverdue => 'Nothing overdue yet';
+
+  @override
+  String parentFeesBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentFeesYear(String collected, String billed, String year) {
+    return 'Family has paid $collected of $billed for $year';
+  }
+
+  @override
+  String get parentFeesNoneBilled => 'Nothing has been billed this year yet.';
+
+  @override
+  String get parentFeesNotShared =>
+      'Fees are not shared with this login. The school office can change that.';
+
+  @override
+  String parentFeesYearLabel(String year) {
+    return 'Academic year $year';
+  }
+
+  @override
+  String get parentFeesFamilyLabel => 'Your family · to pay';
+
+  @override
+  String parentFeesToPay(String amount) {
+    return '$amount to pay';
+  }
+
+  @override
+  String get parentFeesAllPaid => 'All paid up';
+
+  @override
+  String get parentFeesNothingToPay => 'Nothing to pay right now';
+
+  @override
+  String parentFeesPaidShare(String collected, String billed, String percent) {
+    return 'Paid $collected of $billed this year · $percent';
+  }
+
+  @override
+  String get parentFeesByChild => 'By child';
+
+  @override
+  String get parentFeesChildClear => 'Paid up';
+
+  @override
+  String get parentFeesHowPaid =>
+      'Payments go through the school\'s payment partner, straight to the school. The app never holds your money.';
+
+  @override
+  String parentFeesFor(String name) {
+    return '$name\'s fees';
+  }
+
+  @override
+  String get parentFeesNotYourChild =>
+      'This child is not linked to your login. Ask the school office if that is wrong.';
+
+  @override
+  String get parentToPay => 'To pay';
+
+  @override
+  String get parentPaid => 'Paid';
+
+  @override
+  String get parentDue => 'Due';
+
+  @override
+  String get parentOverdue => 'Overdue';
+
+  @override
+  String get parentPartPaid => 'Part paid';
+
+  @override
+  String get parentVoided => 'Cancelled';
+
+  @override
+  String get parentPending => 'Pending';
+
+  @override
+  String get parentFailed => 'Failed';
+
+  @override
+  String get parentRefunded => 'Refunded';
+
+  @override
+  String get parentBillsTitle => 'Bills';
+
+  @override
+  String get parentBillsNone => 'No bills this year';
+
+  @override
+  String get parentBillsNoneBody =>
+      'When the school bills a term\'s fees, the bill appears here.';
+
+  @override
+  String get parentBillsComingTitle => 'Each bill will be listed here';
+
+  @override
+  String get parentBillsComingBody =>
+      'Your school\'s system does not share each bill with the app yet. The total above is up to date; the school office can give you a copy of any bill.';
+
+  @override
+  String parentBillOwed(String amount, String date) {
+    return '$amount due $date';
+  }
+
+  @override
+  String parentBillPaidOf(String amount) {
+    return '$amount paid';
+  }
+
+  @override
+  String get parentReceiptsTitle => 'Receipts';
+
+  @override
+  String get parentReceiptsNone => 'No payments yet';
+
+  @override
+  String get parentReceiptsNoneBody =>
+      'Every payment you make appears here with its receipt.';
+
+  @override
+  String get parentReceiptsComingTitle => 'Receipts will be listed here';
+
+  @override
+  String get parentReceiptsComingBody =>
+      'Your school\'s system does not share payment history with the app yet. Every receipt is also sent to you by the school.';
+
+  @override
+  String parentReceiptRef(String reference) {
+    return 'Ref $reference';
+  }
+
+  @override
+  String get parentMethodUpi => 'UPI';
+
+  @override
+  String get parentMethodCard => 'Card';
+
+  @override
+  String get parentMethodNetbanking => 'Net banking';
+
+  @override
+  String get parentMethodCash => 'Cash at the office';
+
+  @override
+  String parentPayAmount(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String parentPayDescription(String what, String name) {
+    return '$what · $name';
+  }
+
+  @override
+  String get parentPayInSheet => 'Finish paying in the payment window.';
+
+  @override
+  String get parentPayConfirming =>
+      'Checking with the school that the payment arrived…';
+
+  @override
+  String parentPayDone(String amount) {
+    return '$amount paid. The receipt is on its way.';
+  }
+
+  @override
+  String get parentPayAwaiting =>
+      'Your bank is still confirming. It shows here as soon as the school receives it - no need to pay again.';
+
+  @override
+  String get parentPayCheckAgain => 'Check again';
+
+  @override
+  String get parentPayFailed =>
+      'The payment did not go through. No money was taken.';
+
+  @override
+  String get parentPayClosed =>
+      'Payment closed before paying. No money was taken.';
+
+  @override
+  String get parentPayNothingDue => 'Nothing is due for this child right now.';
+
+  @override
+  String get parentPayNotAllowedTitle =>
+      'Paying in the app is not switched on yet';
+
+  @override
+  String get parentPayNotAllowedBody =>
+      'Your school has not turned on fee payments for parents in the app. Pay at the school office, or with the link the school sends, and it shows here.';
+
+  @override
+  String get parentPayUnavailableTitle => 'Paying in the app is coming soon';
+
+  @override
+  String get parentPayUnavailableBody =>
+      'The amount above is up to date. Until you can pay here, pay at the school office or with the link the school sends.';
+
+  @override
+  String get parentPayOffline =>
+      'You\'re offline. Payments never wait on the phone, so nothing was charged. Try again with a signal.';
+
+  @override
+  String get parentPayAlreadyPaid => 'This bill is already paid in full.';
+
+  @override
+  String get parentPayNotPayable =>
+      'This bill cannot be paid right now. The school office can tell you why.';
+
+  @override
+  String get parentPayNothingCharged => 'Nothing was charged.';
+
+  @override
+  String get parentResultsLabel => 'Results';
+
+  @override
+  String parentResultsLabelExam(String exam) {
+    return 'Results · $exam';
+  }
+
+  @override
+  String get parentResultsTitle => 'Results and report cards';
+
+  @override
+  String get parentResultsRowSub => 'Every exam, subject by subject';
+
+  @override
+  String parentResultsScored(String name, String percent, String exam) {
+    return '$name scored $percent in $exam';
+  }
+
+  @override
+  String parentResultsOut(String name, String exam) {
+    return '$name\'s $exam results are out';
+  }
+
+  @override
+  String parentResultsNone(String name) {
+    return 'No results for $name yet';
+  }
+
+  @override
+  String get parentResultsNoneSupport =>
+      'Marks appear once the school publishes them.';
+
+  @override
+  String get parentResultsEmptyBody =>
+      'When the school publishes an exam\'s marks, it appears here with a report card for each subject.';
+
+  @override
+  String parentResultsBest(String subject, String mark) {
+    return 'Strongest in $subject ($mark)';
+  }
+
+  @override
+  String parentResultsNeedsSupport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Needs support in $count subjects',
+      one: 'Needs support in 1 subject',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentResultsSubjects(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subjects',
+      one: '1 subject',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentResultsTrend(String values) {
+    return 'Scores across exams: $values';
+  }
+
+  @override
+  String get parentSeeResults => 'See report card';
+
+  @override
+  String get parentResultsNotShared =>
+      'Results are not shared with this login. The school office can change that.';
+
+  @override
+  String get parentResultsExams => 'Exams';
+
+  @override
+  String parentResultsExamSub(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subjects · published $date',
+      one: '1 subject · published $date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentResultsAcross => 'Across exams';
+
+  @override
+  String parentResultsUp(String name, String change, String exam) {
+    return '$name is up $change since $exam';
+  }
+
+  @override
+  String parentResultsDown(String name, String change, String exam) {
+    return '$name is down $change since $exam';
+  }
+
+  @override
+  String parentResultsSteady(String name) {
+    return '$name is holding steady';
+  }
+
+  @override
+  String parentResultsRange(String low, String high, int count) {
+    return 'Between $low and $high over $count exams';
+  }
+
+  @override
+  String get parentReportTitle => 'Report card';
+
+  @override
+  String get parentReportOverall => 'Overall';
+
+  @override
+  String parentReportTotal(String marks, String total) {
+    return '$marks of $total marks';
+  }
+
+  @override
+  String parentReportAbsences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'absent for $count papers',
+      one: 'absent for 1 paper',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get parentReportSubjects => 'Subjects';
+
+  @override
+  String parentReportSignedOff(String names) {
+    return 'Signed off by $names';
+  }
+
+  @override
+  String parentReportScale(String scale) {
+    return 'Graded on $scale';
+  }
+
+  @override
+  String parentReportPublished(String date) {
+    return 'Published $date';
+  }
+
+  @override
+  String get parentReportGoneTitle => 'This report card is not available';
+
+  @override
+  String get parentReportGoneBody =>
+      'It may be for another child, or the school is correcting it. It comes back once it is published again.';
+
+  @override
+  String parentMarksOf(String marks, String total) {
+    return '$marks / $total';
+  }
+
+  @override
+  String get parentNotPassed => 'Below the pass mark';
+
+  @override
+  String parentTeacherRemark(String remark) {
+    return '“$remark”';
+  }
+
+  @override
+  String get parentMessagesLabel => 'Messages';
+
+  @override
+  String get parentMessagesNone => 'You\'re all caught up';
+
+  @override
+  String get parentMessagesNoneSupport =>
+      'New messages from teachers and the school appear here.';
+
+  @override
+  String get parentMessagesSupport =>
+      'From your children\'s teachers and the school';
+
+  @override
+  String get parentOpenMessages => 'Open messages';
+
+  @override
+  String get parentHomeworkLabel => 'Homework';
+
+  @override
+  String parentHomeworkDue(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name has $count pieces of homework due',
+      one: '$name has 1 piece of homework due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentHomeworkNone(String name) {
+    return '$name has no homework due';
+  }
+
+  @override
+  String parentHomeworkOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count past their date',
+      one: '1 past its date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String parentHomeworkNext(String title, String date) {
+    return 'Next: $title, $date';
+  }
+
+  @override
+  String get parentHomeworkComing => 'Arrives with the learning update';
+
+  @override
+  String get parentNoticesTitle => 'Notices';
+
+  @override
+  String get parentNoticesRowSub => 'Announcements from the school';
+
+  @override
+  String get parentNoticesNone => 'No notices yet';
+
+  @override
+  String get parentNoticesNoneBody =>
+      'When the school posts an announcement - a holiday, a meeting, a change of timing - it appears here.';
+
+  @override
+  String get parentNoticesNotShared =>
+      'Notices are not shared with this login. The school office can change that.';
+
+  @override
+  String parentNoticeBy(String author, String time) {
+    return '$author · $time';
+  }
+
+  @override
+  String get parentBusComingTitle => 'Live bus tracking is on its way';
+
+  @override
+  String parentBusComingBody(String name) {
+    return 'Soon you will see where $name\'s bus is, how far it is from your stop, and when $name gets on and off - right here.';
+  }
+
+  @override
+  String get parentBusComingBodyAny =>
+      'Soon you will see where your child\'s bus is, how far it is from your stop, and when they get on and off - right here.';
+
+  @override
+  String get parentBusWhatYouSee => 'What you will see';
+
+  @override
+  String get parentBusLive => 'The bus on a map, live';
+
+  @override
+  String get parentBusLiveSub => 'Updated every few seconds while it runs';
+
+  @override
+  String get parentBusNear => 'A nudge before your stop';
+
+  @override
+  String get parentBusNearSub => '\"2 stops away\", so nobody waits in the sun';
+
+  @override
+  String get parentBusBoarded => 'Boarded and dropped';
+
+  @override
+  String get parentBusBoardedSub =>
+      'When your child\'s card is read on the bus';
+
+  @override
+  String get parentBusMeanwhile =>
+      'Until then, the school office has the route, the stops and the timings.';
+
+  @override
+  String get parentBusPicture => 'A bus on its way from home to school';
+
+  @override
+  String studentTodayGreeting(String greeting, String name) {
+    return '$greeting, $name';
+  }
+
+  @override
+  String get studentTodayError => 'Today didn\'t load';
+
+  @override
+  String get studentOfflineBody =>
+      'This needs the internet. It loads as soon as you\'re back online.';
+
+  @override
+  String get studentNoPermissionBody =>
+      'Your school decides what a pupil\'s login can show. Ask your class teacher about it.';
+
+  @override
+  String get studentNotPupilTitle => 'This login isn\'t linked to a pupil yet';
+
+  @override
+  String get studentNotPupilBody =>
+      'Your timetable and results appear here once your school links this login to your record. Your courses already work.';
+
+  @override
+  String get studentReadError =>
+      'We couldn\'t load this. Nothing was changed - try again in a moment.';
+
+  @override
+  String get studentComingSoonBody =>
+      'This part of the app is coming soon. It will work offline like the rest.';
+
+  @override
+  String get studentYourDay => 'Your day';
+
+  @override
+  String get studentFullWeek => 'Full week';
+
+  @override
+  String studentDayLabel(String day) {
+    return 'Today · $day';
+  }
+
+  @override
+  String studentNowOn(String subject, String time) {
+    return '$subject is on now, until $time';
+  }
+
+  @override
+  String studentNextUp(String subject, String time) {
+    return '$subject is next, at $time';
+  }
+
+  @override
+  String studentThenNext(String subject, String time) {
+    return 'then $subject at $time';
+  }
+
+  @override
+  String studentLessonsLeft(int left, int total) {
+    return '$left of $total lessons to go';
+  }
+
+  @override
+  String get studentDayDone => 'That\'s all your lessons for today';
+
+  @override
+  String get studentNoLessonsToday => 'No lessons today';
+
+  @override
+  String studentNextSchoolDay(String subject, String day, String time) {
+    return 'Next: $subject, $day at $time';
+  }
+
+  @override
+  String studentDayRing(int done, int total) {
+    return '$done of $total lessons done today';
+  }
+
+  @override
+  String get studentLessonUnnamed => 'Lesson';
+
+  @override
+  String get studentNow => 'Now';
+
+  @override
+  String get studentBreak => 'Break';
+
+  @override
+  String get studentFreePeriod => 'Free period';
+
+  @override
+  String get studentTimetableTitle => 'Timetable';
+
+  @override
+  String get studentTimetableError => 'Your timetable didn\'t load';
+
+  @override
+  String get studentTimetableEmptyTitle => 'No timetable yet';
+
+  @override
+  String get studentTimetableEmptyBody =>
+      'Your timetable appears here once your school publishes it.';
+
+  @override
+  String studentTimetableNoDay(String day) {
+    return 'No lessons on $day';
+  }
+
+  @override
+  String studentTimetableDay(String day, int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lessons',
+      one: '1 lesson',
+    );
+    return '$day · $_temp0, $from to $to';
+  }
+
+  @override
+  String get studentHomeworkLabel => 'Homework · this week';
+
+  @override
+  String studentHomeworkDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces of homework to hand in',
+      one: '1 piece of homework to hand in',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studentHomeworkNext(String subject, String title, String due) {
+    return 'Next: $subject · $title, $due';
+  }
+
+  @override
+  String get studentHomeworkAllDone => 'You\'re all caught up on homework';
+
+  @override
+  String get studentHomeworkNothingDue => 'Nothing due in the next 7 days';
+
+  @override
+  String studentHomeworkHandedIn(int done, int total) {
+    return '$done of $total handed in';
+  }
+
+  @override
+  String get studentHomeworkOpen => 'Open homework';
+
+  @override
+  String get studentHomeworkError => 'Homework didn\'t load';
+
+  @override
+  String get studentAllDone => 'All done';
+
+  @override
+  String get studentDueToday => 'due today';
+
+  @override
+  String get studentDueTomorrow => 'due tomorrow';
+
+  @override
+  String studentDueOn(String day) {
+    return 'due $day';
+  }
+
+  @override
+  String get studentOverdue => 'overdue';
+
+  @override
+  String studentDueTodayCount(int count) {
+    return '$count due today';
+  }
+
+  @override
+  String studentOverdueCount(int count) {
+    return '$count overdue';
+  }
+
+  @override
+  String get studentStreakLabel => 'Learning streak';
+
+  @override
+  String studentStreakSentence(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days of learning in a row',
+      one: '1 day of learning in a row',
+      zero: 'Start a streak today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studentStreakTodayDone => 'Today counts - see you tomorrow';
+
+  @override
+  String get studentStreakKeepGoing => 'Learn something today to keep it going';
+
+  @override
+  String studentStreakBest(int count) {
+    return 'your best: $count days';
+  }
+
+  @override
+  String get studentStreakPersonalBest => 'Your best yet';
+
+  @override
+  String studentStreakWeek(int count) {
+    return 'Learned on $count of the last 7 days';
+  }
+
+  @override
+  String studentStreakCelebrateTitle(int count) {
+    return '$count-day streak!';
+  }
+
+  @override
+  String studentStreakCelebrateBody(int count) {
+    return 'You\'ve learned something every day for $count days. Keep it up!';
+  }
+
+  @override
+  String get studentResultsTitle => 'Results';
+
+  @override
+  String studentResultsLabel(String exam) {
+    return 'Results · $exam';
+  }
+
+  @override
+  String studentResultsOut(String exam) {
+    return 'Your $exam results are out';
+  }
+
+  @override
+  String studentStrongest(String subject, String exam) {
+    return '$subject is your strongest subject in $exam';
+  }
+
+  @override
+  String studentOverallWas(String overall, String previous, String before) {
+    return 'Overall $overall · $previous was $before';
+  }
+
+  @override
+  String studentOverallOnly(String overall, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Overall $overall across $count subjects',
+      one: 'Overall $overall in 1 subject',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get studentSeeResults => 'See all results';
+
+  @override
+  String get studentResultsEmptyTitle => 'No results yet';
+
+  @override
+  String get studentResultsEmptyBody =>
+      'Results appear here once your teachers publish them, after the head of department signs them off.';
+
+  @override
+  String get studentResultsNoPermissionTitle =>
+      'Results aren\'t open to your login yet';
+
+  @override
+  String get studentResultsNoPermissionBody =>
+      'Your school decides what a pupil\'s login can show. Ask your class teacher about it.';
+
+  @override
+  String get studentResultsError => 'Results didn\'t load';
+
+  @override
+  String studentExamOverall(String exam) {
+    return '$exam · overall';
+  }
+
+  @override
+  String studentScored(String overall, String exam) {
+    return 'You scored $overall overall in $exam';
+  }
+
+  @override
+  String studentVsPrevious(String previous, String before) {
+    return '$previous: $before';
+  }
+
+  @override
+  String studentStrongestLine(String subject) {
+    return 'strongest: $subject';
+  }
+
+  @override
+  String studentOverallTrend(String values) {
+    return 'Overall across exams: $values';
+  }
+
+  @override
+  String get studentBySubject => 'Subject by subject';
+
+  @override
+  String studentSubjectTrend(String subject, String values) {
+    return '$subject across exams: $values';
+  }
+
+  @override
+  String studentNextBand(String points, String grade) {
+    return '$points more reaches $grade';
+  }
+
+  @override
+  String get studentTopBand => 'Top grade - keep it up';
+
+  @override
+  String get studentAbsent => 'Absent';
+
+  @override
+  String get studentAbsentBody => 'No marks for this paper';
+
+  @override
+  String get studentNoGrade => 'No grade';
+
+  @override
+  String studentTeacherSays(String remark) {
+    return '“$remark”';
+  }
+
+  @override
+  String get studentGradeMeaningTitle => 'What your grade means';
+
+  @override
+  String get studentGradeMeaningBody =>
+      'Your grade comes from your percentage, on the scale your school used when these results were published.';
+
+  @override
+  String get studentGradeMeaningError => 'The grade scale didn\'t load';
+
+  @override
+  String studentScaleName(String name, int revision) {
+    return '$name · revision $revision';
+  }
+
+  @override
+  String studentGradeRange(String from, String to) {
+    return '$from–$to%';
+  }
+
+  @override
+  String studentGradePoint(String point) {
+    return 'grade point $point';
+  }
+
+  @override
+  String get studentBelowPass => 'below the pass mark';
+
+  @override
+  String get studentNoticesTitle => 'From school';
+
+  @override
+  String get studentSeeAll => 'See all';
+
+  @override
+  String get studentNoticesEmptyTitle => 'No notices right now';
+
+  @override
+  String get studentNoticesEmptyBody =>
+      'Notices from your school and class teacher appear here.';
+
+  @override
+  String get studentNoticesError => 'Notices didn\'t load';
+
+  @override
+  String studentNoticeFrom(String from, String when) {
+    return '$from · $when';
+  }
+
+  @override
+  String get studentPinned => 'Pinned';
+
+  @override
+  String studentPostedToday(String time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String get studentPostedYesterday => 'Yesterday';
+
+  @override
+  String get studentClassError => 'Your class didn\'t load';
+
+  @override
+  String get studentClassUnplaced => 'Not placed in a class yet';
+
+  @override
+  String studentClassAdmission(String number) {
+    return 'Admission no. $number';
+  }
+
+  @override
+  String get studentClassInsightLabel => 'Your class · each week';
+
+  @override
+  String studentClassWeek(String subjects, String teachers) {
+    return '$subjects with $teachers';
+  }
+
+  @override
+  String studentSubjectsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subjects',
+      one: '1 subject',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studentTeachersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teachers',
+      one: '1 teacher',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studentLessonsAWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lessons a week',
+      one: '1 lesson a week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studentMostOften(String subject, int count) {
+    return 'most often $subject ($count)';
+  }
+
+  @override
+  String studentSubjectLoad(String subject, int count) {
+    return '$subject: $count a week';
+  }
+
+  @override
+  String get studentTeachersTitle => 'Your teachers';
+
+  @override
+  String get studentTeachersEmpty =>
+      'Your teachers appear here once the timetable names them.';
+
+  @override
+  String get studentClassAndSchool => 'Class and school';
+
+  @override
+  String get studentRowTimetable => 'The whole week, period by period';
+
+  @override
+  String get studentRowResults => 'Every exam, subject by subject';
+
+  @override
+  String get studentRowNotices => 'From your school and class teacher';
+
+  @override
+  String get studentRowChat => 'Class chat';
+
+  @override
+  String get studentRowChatComing => 'Coming soon, with Messages';
+
+  @override
+  String studentRowChatComingItem(String item) {
+    return 'Arrives with Messages ($item)';
+  }
+
+  @override
+  String get studentClassmatesNote =>
+      'Classmates aren\'t listed here: each pupil\'s record is private to them and their family.';
+
+  @override
+  String get studentAskParentTitle => 'Ask a parent to get this course';
+
+  @override
+  String get studentAskParentBody =>
+      'Courses are bought by a parent or your school. Show them this course in their app.';
+
+  @override
+  String get studentBuyCheckFailed =>
+      'We couldn\'t check who can buy this course. Nothing was bought - try again.';
+
+  @override
+  String get teacherOfflineBody =>
+      'Your classes show here once the phone has connected once. After that they work without a signal.';
+
+  @override
+  String get teacherErrorTitle => 'Could not load your classes';
+
+  @override
+  String get teacherErrorBody =>
+      'The school\'s server did not answer properly. Nothing on this phone was changed, so it is safe to try again.';
+
+  @override
+  String get teacherNoPermissionBody =>
+      'Your role does not include attendance or student records. The school\'s admin can add them to your role.';
+
+  @override
+  String get teacherNoSectionsTitle => 'No classes yet';
+
+  @override
+  String get teacherNoSectionsBody =>
+      'Your sections appear here once the school office places children in a class you teach.';
+
+  @override
+  String get teacherNoStudentsYet => 'Your sections have no children yet';
+
+  @override
+  String get teacherRegistersLabel => 'Registers · today';
+
+  @override
+  String get teacherRegistersAllTaken => 'Every register is taken for today';
+
+  @override
+  String teacherRegistersNone(int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'None of your $total registers is taken yet',
+      one: 'Today\'s register is not taken yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherRegistersSome(int taken, int total) {
+    return '$taken of $total registers taken';
+  }
+
+  @override
+  String teacherRegistersLeft(String sections) {
+    return 'Still to take: $sections';
+  }
+
+  @override
+  String teacherChildrenMarked(int marked, int children) {
+    return '$marked of $children children marked';
+  }
+
+  @override
+  String teacherTakeRegister(String section) {
+    return 'Take $section\'s register';
+  }
+
+  @override
+  String get teacherAttendanceLabel => 'Attendance · today';
+
+  @override
+  String teacherAttendanceToday(int percent) {
+    return '$percent% of your children are in today';
+  }
+
+  @override
+  String teacherAttendanceSoFar(int percent) {
+    return '$percent% in so far today';
+  }
+
+  @override
+  String teacherAttendanceLastDay(int percent) {
+    return '$percent% were in on the last school day';
+  }
+
+  @override
+  String teacherAttendanceAverage(int days, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Last $days school days: $percent% on average',
+      one: 'The school day before: $percent%',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherAttendanceTrend(int days, int from, int to) {
+    return 'In the room over the last $days school days, from $from% to $to%';
+  }
+
+  @override
+  String get teacherMarkingLabel => 'Homework · to mark';
+
+  @override
+  String teacherMarkingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count submissions to mark',
+      one: '1 submission to mark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherMarkingAcross(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces of homework',
+      one: '1 piece of homework',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherMarkingOldest(String day) {
+    return 'oldest from $day';
+  }
+
+  @override
+  String get teacherMarkingNone => 'Nothing waiting to be marked';
+
+  @override
+  String get teacherMarkingOpen => 'Start marking';
+
+  @override
+  String get teacherAlertsTitle => 'Needs a look';
+
+  @override
+  String teacherAlertAbsent(String name, int days) {
+    return '$name has been absent $days days running';
+  }
+
+  @override
+  String teacherAlertSince(String day) {
+    return 'since $day';
+  }
+
+  @override
+  String teacherAlertLastIn(String day) {
+    return 'last in on $day';
+  }
+
+  @override
+  String teacherAlertFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks were not sent',
+      one: '1 mark was not sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherAlertConflict(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The school kept different marks for $count children',
+      one: 'The school kept a different mark for 1 child',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teacherAlertOpenRegister => 'Open the register to see it';
+
+  @override
+  String get teacherPeriodsTitle => 'Your periods today';
+
+  @override
+  String get teacherNoPeriods => 'No lessons on your timetable today';
+
+  @override
+  String get teacherPeriodNow => 'Now';
+
+  @override
+  String get teacherPeriodCover => 'Cover';
+
+  @override
+  String get teacherTimetablePending =>
+      'Your periods will show here once the school\'s timetable reaches the app.';
+
+  @override
+  String get teacherSectionsTitle => 'Your sections';
+
+  @override
+  String get teacherClassTeacher => 'Class teacher';
+
+  @override
+  String teacherStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count children',
+      one: '1 child',
+      zero: 'No children',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherRoom(String room) {
+    return 'Room $room';
+  }
+
+  @override
+  String get teacherRegisterTaken => 'Register taken';
+
+  @override
+  String teacherRegisterTakenAt(String time) {
+    return 'Taken · last saved at $time';
+  }
+
+  @override
+  String get teacherRegisterNotTaken => 'Not taken';
+
+  @override
+  String teacherRegisterPartial(int marked, int total) {
+    return '$marked of $total marked';
+  }
+
+  @override
+  String get teacherPillTaken => 'Taken';
+
+  @override
+  String get teacherPillWaiting => 'To send';
+
+  @override
+  String teacherPillPartial(int marked, int total) {
+    return '$marked/$total';
+  }
+
+  @override
+  String get teacherRegisterNew =>
+      'Not taken yet. Everyone starts present: tap anyone who is not here.';
+
+  @override
+  String get teacherAttendanceTitle => 'Attendance';
+
+  @override
+  String get teacherChooseSection => 'Section';
+
+  @override
+  String get teacherDateToday => 'Today';
+
+  @override
+  String get teacherDateYesterday => 'Yesterday';
+
+  @override
+  String get teacherPreviousDay => 'Previous day';
+
+  @override
+  String get teacherNextDay => 'Next day';
+
+  @override
+  String teacherPastDayNotice(String day) {
+    return 'You are looking at the register for $day. A change here corrects that day.';
+  }
+
+  @override
+  String teacherEmptySectionTitle(String section) {
+    return 'No children in $section yet';
+  }
+
+  @override
+  String get teacherEmptySectionBody =>
+      'Children appear here once the school office places them in this section.';
+
+  @override
+  String teacherOfTotal(int total) {
+    return 'of $total';
+  }
+
+  @override
+  String teacherSummarySemantics(int present, int absent, int late, int total) {
+    return '$present present, $absent absent, $late late, of $total';
+  }
+
+  @override
+  String teacherMarksWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marks will send when online',
+      one: '1 mark will send when online',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get teacherAllPresent => 'All present';
+
+  @override
+  String get teacherAllAbsent => 'All absent';
+
+  @override
+  String get teacherUndoChanges => 'Undo changes';
+
+  @override
+  String teacherSubmitRegister(int count) {
+    return 'Submit register · $count';
+  }
+
+  @override
+  String teacherSaveChanges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save $count changes',
+      one: 'Save 1 change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teacherConfirmTitle(String section) {
+    return 'Register taken for $section';
+  }
+
+  @override
+  String teacherConfirmBody(int present, int absent, int late) {
+    return '$present present · $absent absent · $late late';
+  }
+
+  @override
+  String get teacherConfirmSent => 'Sent to the school';
+
+  @override
+  String get teacherRowChanged => 'Changed · not submitted yet';
+
+  @override
+  String get teacherRowNotSent => 'Not sent. Try again, or discard the change.';
+
+  @override
+  String get teacherConflictOk => 'Got it';
+
+  @override
+  String get teacherMarkedByBus => 'From the bus · the register confirms it';
+
+  @override
+  String get teacherMarkedByGate =>
+      'From the gate reader · the register confirms it';
+
+  @override
+  String get teacherHintMarkAbsent => 'Double tap to mark absent';
+
+  @override
+  String get teacherHintMarkPresent => 'Double tap to mark present';
+
+  @override
+  String get teacherActionPresent => 'Mark present';
+
+  @override
+  String get teacherActionAbsent => 'Mark absent';
+
+  @override
+  String get teacherActionLate => 'Mark late';
+
+  @override
+  String get teacherActionRemark => 'Add a remark';
+
+  @override
+  String get teacherSwipeRemark => 'Remark';
+
+  @override
+  String teacherRemarkFor(String day) {
+    return 'Remark for $day';
+  }
+
+  @override
+  String get teacherRemarkLabel => 'Remark';
+
+  @override
+  String get teacherRemarkHint => 'e.g. Left at noon, dentist';
+
+  @override
+  String get teacherRemarkHelp =>
+      'Goes with the register when you submit. Parents may ask about it, so keep it to the facts.';
+
+  @override
+  String get teacherRemarkKept =>
+      'A remark already saved stays until the school office removes it.';
+
+  @override
+  String get teacherClassTitle => 'Class';
+
+  @override
+  String get teacherClassSubtitle => 'Your sections and the children in them';
+
+  @override
+  String get teacherSearchHint => 'Search your students';
+
+  @override
+  String teacherSearchEmpty(String query) {
+    return 'No child in your classes matches “$query”';
+  }
+
+  @override
+  String get teacherSectionGoneTitle => 'This section is not one of yours';
+
+  @override
+  String get teacherGoneBody =>
+      'They may have moved, or your access changed. The school office can tell you more.';
+
+  @override
+  String get teacherRosterTitle => 'Children';
+
+  @override
+  String get teacherEnrolled => 'Enrolled in this section';
+
+  @override
+  String teacherCapacity(int capacity) {
+    return 'Room for $capacity';
+  }
+
+  @override
+  String get teacherThisWeek => 'This week';
+
+  @override
+  String teacherLastWeek(int percent) {
+    return 'Last week $percent%';
+  }
+
+  @override
+  String get teacherNoMarksLastWeek => 'No marks last week';
+
+  @override
+  String get teacherNoMarksYet => 'No attendance marked yet';
+
+  @override
+  String teacherAttendedShare(int percent, int weeks) {
+    return 'in the room $percent% of the time over the last $weeks weeks';
+  }
+
+  @override
+  String get teacherStudentTitle => 'Student';
+
+  @override
+  String get teacherStudentGoneTitle => 'This child is not in your classes';
+
+  @override
+  String teacherAdmissionNo(String number) {
+    return 'Adm. $number';
+  }
+
+  @override
+  String teacherStudentAttendanceLabel(int weeks) {
+    return 'Attendance · last $weeks weeks';
+  }
+
+  @override
+  String teacherStudentInRoom(int attended, int days) {
+    return 'In the room $attended of $days school days';
+  }
+
+  @override
+  String teacherPercentOfDays(int percent) {
+    return '$percent% of the days marked · this week below';
+  }
+
+  @override
+  String get teacherRecentAbsences => 'Recent absences and late days';
+
+  @override
+  String get teacherNoAbsences => 'Not absent or late in the last six weeks';
+
+  @override
+  String get teacherMedicalNote => 'Medical note';
+
+  @override
+  String get teacherCounsellorNote => 'Counsellor\'s note';
+
+  @override
+  String get teacherDetails => 'Details';
+
+  @override
+  String teacherBorn(int age) {
+    return 'Date of birth · $age years old';
+  }
+
+  @override
+  String get teacherGender => 'Gender';
+
+  @override
+  String get teacherStatus => 'Status';
+
+  @override
+  String get teacherStatusEnrolled => 'Enrolled';
+
+  @override
+  String get teacherStatusSuspended => 'Suspended';
+
+  @override
+  String get teacherStatusWithdrawn => 'Withdrawn';
+
+  @override
+  String get teacherStatusAlumni => 'Alumni';
+
+  @override
+  String get teacherMaskNote =>
+      'You see what your role allows. Some details are kept for the school office.';
+
+  @override
+  String get learnPreviewLabel => 'Preview:';
+
+  @override
+  String get learnComingTitle => 'Coming soon';
+
+  @override
+  String get learnComingBody =>
+      'The school\'s system does not offer this yet. It will appear here on its own when it does.';
+
+  @override
+  String get learnOfflineGeneric =>
+      'This will show here when the connection is back.';
+
+  @override
+  String learnDueLate(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learnDueToday(String time) {
+    return 'Due today, $time';
+  }
+
+  @override
+  String learnDueTomorrow(String time) {
+    return 'Due tomorrow, $time';
+  }
+
+  @override
+  String learnDueOn(String day) {
+    return 'Due $day';
+  }
+
+  @override
+  String learnDueWas(String day) {
+    return 'Was due $day';
+  }
+
+  @override
+  String get learnHwQueued => 'Handed in · will send';
+
+  @override
+  String get learnHwChecked => 'Checked';
+
+  @override
+  String learnHwMarks(String marks, int max) {
+    return '$marks / $max';
+  }
+
+  @override
+  String get learnHwSubmitted => 'Handed in';
+
+  @override
+  String get learnHwSubmittedLate => 'Handed in late';
+
+  @override
+  String get learnHwReturned => 'Redo';
+
+  @override
+  String get learnHwOverdue => 'Overdue';
+
+  @override
+  String get learnHwDueToday => 'Due today';
+
+  @override
+  String get learnHwToDo => 'To do';
+
+  @override
+  String learnWhenToday(String time) {
+    return 'today, $time';
+  }
+
+  @override
+  String learnWhenTomorrow(String time) {
+    return 'tomorrow, $time';
+  }
+
+  @override
+  String learnHwAssignmentOf(String subject) {
+    return 'Assignment · $subject';
+  }
+
+  @override
+  String learnHwSetBy(String name) {
+    return 'Set by $name';
+  }
+
+  @override
+  String get learnHwTabSubtitle => 'Due, handed in and marked';
+
+  @override
+  String get learnHwErrorTitle => 'Could not load the homework';
+
+  @override
+  String get learnNoStudentTitle => 'No student record on this login';
+
+  @override
+  String get learnNoStudentBody =>
+      'This account is not linked to a student yet. The school office can link it.';
+
+  @override
+  String get learnHwPreview =>
+      'sample homework, so you can try this screen. Nothing here reaches the school.';
+
+  @override
+  String get learnHwComingTitle => 'Homework is coming to the app';
+
+  @override
+  String get learnHwComingBody =>
+      'Homework from your teachers will appear here as soon as the school\'s system offers it. Until then it is shared in class.';
+
+  @override
+  String learnHwFilterTodo(int count) {
+    return 'To do · $count';
+  }
+
+  @override
+  String learnHwFilterHandedIn(int count) {
+    return 'Handed in · $count';
+  }
+
+  @override
+  String learnHwFilterMarked(int count) {
+    return 'Marked · $count';
+  }
+
+  @override
+  String get learnHwAllDoneTitle => 'All caught up!';
+
+  @override
+  String get learnHwAllDoneBody =>
+      'Nothing left to do. New homework from your teachers will appear here.';
+
+  @override
+  String get learnHwNoneWaitingTitle => 'Nothing waiting for a teacher';
+
+  @override
+  String get learnHwNoneWaitingBody =>
+      'Work you hand in waits here until it is marked.';
+
+  @override
+  String get learnHwNoneMarkedTitle => 'Nothing marked yet';
+
+  @override
+  String get learnHwNoneMarkedBody =>
+      'Marks and your teachers\' notes will show here.';
+
+  @override
+  String get learnHwWeekLabel => 'Homework · this week';
+
+  @override
+  String get learnHwWeekClear => 'You are all caught up this week.';
+
+  @override
+  String learnHwWeekOnlyLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces are late. Hand them in today.',
+      one: '1 piece is late. Hand it in today.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learnHwWeekNext(int count, String subject, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces due',
+      one: '1 piece due',
+    );
+    return '$_temp0. Next is $subject, $when.';
+  }
+
+  @override
+  String learnHwWeekDone(int done, int total) {
+    return '$done of $total this week handed in';
+  }
+
+  @override
+  String learnHwWeekLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count are overdue',
+      one: '1 is overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnHwAssignment => 'Assignment';
+
+  @override
+  String get learnHwHomework => 'Homework';
+
+  @override
+  String get learnHwNotFoundTitle => 'This homework is not here any more';
+
+  @override
+  String get learnHwNotFoundBody =>
+      'The teacher may have taken it down. Pull down on the list to refresh it.';
+
+  @override
+  String learnHwOutOf(int max) {
+    return 'Out of $max';
+  }
+
+  @override
+  String learnHwSetByOn(String name, String day) {
+    return 'Set by $name on $day';
+  }
+
+  @override
+  String get learnHwReturnedTitle => 'Sent back to do again';
+
+  @override
+  String get learnHwHandedInQueued => 'Handed in on this phone';
+
+  @override
+  String learnHwHandedInAt(String day, String time) {
+    return 'Handed in $day, $time';
+  }
+
+  @override
+  String get learnHwParentNotYet => 'Not handed in yet.';
+
+  @override
+  String get learnHwResult => 'Result';
+
+  @override
+  String learnHwNoteBy(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get learnHwAttachFailed => 'Could not attach that. Try again.';
+
+  @override
+  String get learnHwYourAnswer => 'Your answer';
+
+  @override
+  String get learnHwAnswerHint =>
+      'Type your answer, or add photos of your notebook';
+
+  @override
+  String get learnHwTakePhoto => 'Take a photo';
+
+  @override
+  String get learnHwFromGallery => 'Gallery';
+
+  @override
+  String get learnHwAttachFile => 'Attach a file';
+
+  @override
+  String get learnHwDraftHint =>
+      'Your answer is saved on this phone as you go.';
+
+  @override
+  String learnHwDraftSaved(String time) {
+    return 'Draft saved on this phone at $time';
+  }
+
+  @override
+  String get learnHwLateNotice =>
+      'This is past its due date. Your teacher will see it was handed in late.';
+
+  @override
+  String get learnHwHandIn => 'Hand in';
+
+  @override
+  String get learnHwRemove => 'Remove';
+
+  @override
+  String get learnHwTeacherSubtitle => 'Set, collect and mark';
+
+  @override
+  String get learnHwTeacherPreview =>
+      'sample classes and hand-ins, so you can try marking. Nothing here reaches pupils.';
+
+  @override
+  String get learnHwTeacherComingBody =>
+      'Setting and marking homework on the phone will appear here as soon as the school\'s system offers it.';
+
+  @override
+  String get learnMarkLabel => 'Marking';
+
+  @override
+  String get learnMarkNone => 'Nothing waiting to be marked.';
+
+  @override
+  String get learnMarkNoneSupport => 'New hand-ins will wait here for you.';
+
+  @override
+  String learnMarkWaiting(int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hand-ins to mark',
+      one: '1 hand-in to mark',
+    );
+    return '$_temp0, most on $title.';
+  }
+
+  @override
+  String learnMarkAcross(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Across $count pieces of homework',
+      one: 'On 1 piece of homework',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnMarkStart => 'Start marking';
+
+  @override
+  String learnMarkRing(int marked, int total) {
+    return '$marked of $total hand-ins marked';
+  }
+
+  @override
+  String get learnHwSetNew => 'Set homework';
+
+  @override
+  String get learnMarkSection => 'To mark';
+
+  @override
+  String get learnHwAllSet => 'Everything you set';
+
+  @override
+  String get learnHwTeacherEmptyTitle => 'No homework set yet';
+
+  @override
+  String get learnHwTeacherEmptyBody =>
+      'Homework you set for your sections appears here, with who handed in and who is marked.';
+
+  @override
+  String learnSetCounts(int marked, int toMark, int missing) {
+    return '$marked marked · $toMark to mark · $missing not in';
+  }
+
+  @override
+  String learnMarkCount(int count) {
+    return 'Mark $count';
+  }
+
+  @override
+  String get learnMarkTitle => 'Marking';
+
+  @override
+  String learnMarkPosition(int index, int total) {
+    return '$index of $total';
+  }
+
+  @override
+  String get learnMarkErrorTitle => 'Could not load the hand-ins';
+
+  @override
+  String get learnMarkEmptyTitle => 'Nothing handed in yet';
+
+  @override
+  String get learnMarkEmptyBody =>
+      'Hand-ins arrive here as pupils send them, in the order they come.';
+
+  @override
+  String get learnMarkSayWhy => 'Write what to fix before sending it back.';
+
+  @override
+  String get learnMarkPhraseWell => 'Well done.';
+
+  @override
+  String get learnMarkPhraseWorking => 'Show your working.';
+
+  @override
+  String get learnMarkPhraseNeat => 'Neat and clear.';
+
+  @override
+  String get learnMarkPhraseCheck => 'Check your answer again.';
+
+  @override
+  String get learnMarkPhraseSeeMe => 'See me in class.';
+
+  @override
+  String get learnMarkLate => 'Late';
+
+  @override
+  String get learnMarkCheckedOnly => 'Checked, not scored';
+
+  @override
+  String get learnMarkGive => 'Marks';
+
+  @override
+  String get learnMarkFeedbackHint => 'A note for the pupil (optional)';
+
+  @override
+  String get learnMarkUpdate => 'Update';
+
+  @override
+  String get learnMarkSaveNext => 'Save and next';
+
+  @override
+  String get learnMarkSendBack => 'Send back to redo';
+
+  @override
+  String get learnMarkLess => 'One less';
+
+  @override
+  String get learnMarkMore => 'One more';
+
+  @override
+  String get learnMarkAllDoneTitle => 'All marked';
+
+  @override
+  String get learnMarkSomeLeftTitle => 'Some still to mark';
+
+  @override
+  String get learnMarkBack => 'Back to homework';
+
+  @override
+  String learnSetDone(String sections) {
+    return 'Set for $sections. Pupils see it once it is sent.';
+  }
+
+  @override
+  String get learnSetOffline =>
+      'No connection. It will be set as soon as there is one.';
+
+  @override
+  String get learnSetTitle => 'What to do';
+
+  @override
+  String get learnSetTitleHint => 'Exercise 4.2, questions 1 to 8';
+
+  @override
+  String get learnSetRequired => 'Needed';
+
+  @override
+  String get learnSetSubject => 'Subject';
+
+  @override
+  String get learnSetFor => 'For';
+
+  @override
+  String get learnSetNoSections =>
+      'No sections on this phone yet. They arrive with the next sync.';
+
+  @override
+  String get learnSetPickSection => 'Pick at least one section.';
+
+  @override
+  String get learnSetDue => 'Due';
+
+  @override
+  String get learnSetMarks => 'Out of';
+
+  @override
+  String get learnSetNoMarks => 'No marks';
+
+  @override
+  String get learnSetHandIn => 'Pupils hand in';
+
+  @override
+  String get learnSetFormatText => 'Typed answer';
+
+  @override
+  String get learnSetFormatPhoto => 'Photos';
+
+  @override
+  String get learnSetFormatFile => 'Files';
+
+  @override
+  String get learnSetInstructions => 'Instructions';
+
+  @override
+  String get learnSetInstructionsHint => 'What a good answer looks like';
+
+  @override
+  String get learnPracticeSubtitle => 'A few minutes a day';
+
+  @override
+  String get learnPracticeErrorTitle => 'Could not load practice';
+
+  @override
+  String get learnPracticePreview =>
+      'sample practice sets, so you can try this screen. Your streak and scores stay on this phone.';
+
+  @override
+  String get learnPracticeComingTitle => 'Practice is coming to the app';
+
+  @override
+  String get learnPracticeComingBody =>
+      'Practice sets from your teachers will appear here as soon as the school\'s system offers them.';
+
+  @override
+  String get learnPracticeSuggested => 'Suggested for you';
+
+  @override
+  String get learnPracticeFromTeachers => 'From your teachers';
+
+  @override
+  String get learnPracticeEmptyTitle => 'No practice sets yet';
+
+  @override
+  String get learnPracticeEmptyBody =>
+      'When your teachers share practice, it appears here. A few minutes a day builds a streak.';
+
+  @override
+  String get learnPracticeBadges => 'Badges';
+
+  @override
+  String get learnPracticeStreakLabel => 'Your streak';
+
+  @override
+  String get learnPracticeStreakStart => 'Practise today to start a streak.';
+
+  @override
+  String learnPracticeStreakKept(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days in a row. Kept for today!',
+      one: 'Day 1 done. Come back tomorrow!',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learnPracticeStreakKeep(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Practise today to keep your $days days going.',
+      one: 'Practise today to make it 2 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learnPracticeNow(int minutes) {
+    return 'Practise now · $minutes min';
+  }
+
+  @override
+  String learnPracticeDayDone(String day) {
+    return '$day: practised';
+  }
+
+  @override
+  String learnPracticeDayNot(String day) {
+    return '$day: no practice';
+  }
+
+  @override
+  String get learnPracticeWeekLabel => 'Practice · this week';
+
+  @override
+  String get learnPracticeWeekNone => 'No right answers yet this week.';
+
+  @override
+  String learnPracticeWeekRight(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count right answers this week.',
+      one: '1 right answer this week.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnPracticeWeekHint => 'One short set a day adds up fast.';
+
+  @override
+  String learnPracticeWeekVs(int count) {
+    return 'Last week: $count';
+  }
+
+  @override
+  String learnPracticeSize(int count, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0 · about $minutes min';
+  }
+
+  @override
+  String get learnPracticeNew => 'New';
+
+  @override
+  String learnPracticeBest(int percent) {
+    return 'Best score $percent percent';
+  }
+
+  @override
+  String get learnPracticeStart => 'Start';
+
+  @override
+  String get learnPracticeAgain => 'Try again';
+
+  @override
+  String get learnBadgeFirst => 'First set';
+
+  @override
+  String get learnBadgeStreak3 => '3 days in a row';
+
+  @override
+  String get learnBadgePerfect => 'Perfect score';
+
+  @override
+  String get learnBadgeStreak7 => '7 days in a row';
+
+  @override
+  String get learnPracticeRight => 'Right!';
+
+  @override
+  String learnPracticeWrong(String answer) {
+    return 'Not quite. The answer is $answer.';
+  }
+
+  @override
+  String get learnPracticePerfect => 'Perfect score!';
+
+  @override
+  String get learnPracticeGreat => 'Great work!';
+
+  @override
+  String learnPracticeCelebrate(int correct, int total, int streak) {
+    String _temp0 = intl.Intl.pluralLogic(
+      streak,
+      locale: localeName,
+      other: '$streak days in a row.',
+      one: 'Day 1 of your streak.',
+      zero: 'Keep going!',
+    );
+    return '$correct of $total right. $_temp0';
+  }
+
+  @override
+  String learnPracticeStreakGrew(int days) {
+    return '$days days in a row!';
+  }
+
+  @override
+  String learnPracticeQuestionOf(int index, int total) {
+    return 'Question $index of $total';
+  }
+
+  @override
+  String get learnPracticeGoneTitle => 'This set is not here any more';
+
+  @override
+  String get learnPracticeGoneBody =>
+      'Go back to Practice to see what is there now.';
+
+  @override
+  String get learnPracticeSeeScore => 'See my score';
+
+  @override
+  String get learnPracticeNext => 'Next question';
+
+  @override
+  String get learnPracticeRightAnswer => 'the right answer';
+
+  @override
+  String get learnPracticeYourAnswer => 'your answer';
+
+  @override
+  String learnPracticeScore(int correct, int total) {
+    return '$correct of $total right';
+  }
+
+  @override
+  String get learnPracticeFirstGo => 'Your first go at this set.';
+
+  @override
+  String learnPracticeNewBest(int percent) {
+    return 'A new best! Before, it was $percent%.';
+  }
+
+  @override
+  String learnPracticeBestWas(int percent) {
+    return 'Your best is $percent%.';
+  }
+
+  @override
+  String get learnPracticeLookAgain => 'Worth another look';
+
+  @override
+  String learnPracticeAnswerIs(String answer) {
+    return 'Answer: $answer';
+  }
+
+  @override
+  String get learnLibTitle => 'Library';
+
+  @override
+  String get learnLibAll => 'All';
+
+  @override
+  String get learnLibVideos => 'Videos';
+
+  @override
+  String get learnLibNotes => 'Notes';
+
+  @override
+  String get learnLibQuestions => 'Question banks';
+
+  @override
+  String get learnLibSearchHint => 'Search the library';
+
+  @override
+  String get learnLibErrorTitle => 'Could not load the library';
+
+  @override
+  String get learnLibOfflineBody =>
+      'The library will show here when the connection is back. Notes you save can be read with no signal.';
+
+  @override
+  String get learnLibOfflineSaved =>
+      'You are offline. What is saved on this phone is above, ready to read.';
+
+  @override
+  String get learnLibNoMatchTitle => 'Nothing matches';
+
+  @override
+  String get learnLibNoMatchBody => 'Try other words, or fewer filters.';
+
+  @override
+  String get learnLibEmptyTitle => 'The library is empty';
+
+  @override
+  String get learnLibEmptyBody =>
+      'Videos and notes from teachers appear here once the school approves them.';
+
+  @override
+  String learnLibSaved(int count) {
+    return 'Saved on this phone · $count';
+  }
+
+  @override
+  String learnLibSavedMeta(String size) {
+    return 'Reads offline · $size';
+  }
+
+  @override
+  String get learnLibPending => 'Awaiting review';
+
+  @override
+  String get learnLibRejected => 'Turned down';
+
+  @override
+  String get learnLibSavedLabel => 'Saved on this phone';
+
+  @override
+  String get learnLibAi => 'AI notes';
+
+  @override
+  String get learnLibKindVideo => 'Video';
+
+  @override
+  String get learnLibKindNotes => 'Notes';
+
+  @override
+  String get learnLibKindQuestions => 'Question bank';
+
+  @override
+  String get learnLibKindPack => 'Pack';
+
+  @override
+  String get learnLibKindCheckpoint => 'Checkpoint';
+
+  @override
+  String get learnLibItemErrorTitle => 'Could not open this';
+
+  @override
+  String get learnLibSaveOffline =>
+      'No connection. Saving needs one, just once.';
+
+  @override
+  String get learnLibPremium =>
+      'This is part of a paid course. A seat on the course opens it.';
+
+  @override
+  String get learnLibSaveFailed => 'Could not save it. Try again in a moment.';
+
+  @override
+  String get learnLibPremiumPill => 'Course';
+
+  @override
+  String learnLibBy(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String learnLibApprovedBy(String name) {
+    return 'Made by AI, checked and approved by $name';
+  }
+
+  @override
+  String get learnLibPendingBody =>
+      'Waiting for the school to review it. Pupils and parents cannot see it yet.';
+
+  @override
+  String get learnLibRejectedTitle => 'Turned down in review';
+
+  @override
+  String get learnLibProgressLabel => 'On this phone';
+
+  @override
+  String get learnLibProgressDone => 'Watched to the end.';
+
+  @override
+  String learnLibProgressAt(String time) {
+    return 'Watched up to $time.';
+  }
+
+  @override
+  String get learnLibNoMedia =>
+      'The file has not been uploaded yet, so there is nothing to open.';
+
+  @override
+  String get learnLibWatch => 'Watch';
+
+  @override
+  String get learnLibResume => 'Carry on watching';
+
+  @override
+  String get learnLibRead => 'Read';
+
+  @override
+  String get learnLibSaveAndRead => 'Save and read';
+
+  @override
+  String get learnLibRemove => 'Remove from this phone';
+
+  @override
+  String get learnLibSaveHint =>
+      'Saved notes open with no signal, until you remove them or sign out.';
+
+  @override
+  String get learnLibSearchInside => 'Search inside this lesson';
+
+  @override
+  String get learnLibSearchInsideHint => 'A word the teacher said';
+
+  @override
+  String get learnLibSearchNone => 'Nothing in this lesson matches.';
+
+  @override
+  String get learnLibReaderTitle => 'Reader';
+
+  @override
+  String learnLibReaderPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0 · saved on this phone';
+  }
+
+  @override
+  String learnLibReaderPage(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String get learnLibNotSavedTitle => 'Not saved on this phone';
+
+  @override
+  String get learnLibNotSavedBody =>
+      'Open it from the library and save it to read here.';
+
+  @override
+  String get learnLibCannotShowTitle => 'This phone cannot show it here';
+
+  @override
+  String get learnLibCannotShowBody =>
+      'It is saved, but it is not a kind of file the app can open yet.';
+
+  @override
+  String get learnLibReaderError => 'Could not open the pages';
+
+  @override
+  String get learnAgoNow => 'now';
+
+  @override
+  String learnAgoMinutes(int count) {
+    return '$count m';
+  }
+
+  @override
+  String learnAgoHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String learnAgoDays(int count) {
+    return '$count d';
+  }
+
+  @override
+  String get learnDoubtAsk => 'Ask a doubt';
+
+  @override
+  String get learnDoubtAskSubtitle =>
+      'Your teacher answers in the class channel. Classmates can see it too.';
+
+  @override
+  String get learnDoubtErrorTitle => 'Could not load the doubts';
+
+  @override
+  String learnDoubtOpen(int count) {
+    return 'Open · $count';
+  }
+
+  @override
+  String learnDoubtAnswered(int count) {
+    return 'Answered · $count';
+  }
+
+  @override
+  String learnDoubtWaiting(int count) {
+    return 'Waiting groups · $count';
+  }
+
+  @override
+  String get learnDoubtNoneOpenTitle => 'No open doubts';
+
+  @override
+  String get learnDoubtNoneOpenBody =>
+      'Stuck on something? Ask - your teacher answers here.';
+
+  @override
+  String get learnDoubtNoneOpenStaff =>
+      'Every doubt in your channels has an answer.';
+
+  @override
+  String get learnDoubtNoneAnsweredTitle => 'Nothing answered yet';
+
+  @override
+  String get learnDoubtNoneAnsweredBody =>
+      'Doubts move here once a teacher has replied.';
+
+  @override
+  String get learnDoubtYours => 'You asked';
+
+  @override
+  String get learnDoubtAnsweredPill => 'Answered';
+
+  @override
+  String get learnDoubtOpenPill => 'Open';
+
+  @override
+  String learnGroupTakenOn(String name) {
+    return 'You are now moderating $name.';
+  }
+
+  @override
+  String get learnNeedsConnection =>
+      'This needs a connection. Try again when you are back online.';
+
+  @override
+  String get learnGroupTakeOnFailed =>
+      'Could not take it on. Someone may have already.';
+
+  @override
+  String get learnGroupNoneWaitingTitle => 'No groups waiting';
+
+  @override
+  String get learnGroupNoneWaitingBody =>
+      'When pupils ask for a study group, it waits here for a teacher.';
+
+  @override
+  String get learnGroupTakeOnHint =>
+      'Taking it on seats you as its moderator. It opens for messages then.';
+
+  @override
+  String get learnGroupTakeOn => 'Take it on';
+
+  @override
+  String get learnDoubtAsked =>
+      'Asked. It shows in your doubts until a teacher answers.';
+
+  @override
+  String get learnDoubtNowhereTitle => 'No class channel yet';
+
+  @override
+  String get learnDoubtNowhereBody =>
+      'Doubts are asked in your class channel. The school adds you to it.';
+
+  @override
+  String get learnDoubtHint =>
+      'What are you stuck on? Say which question or page.';
+
+  @override
+  String get learnDoubtSend => 'Ask';
+
+  @override
+  String get learnDoubtTitle => 'Doubt';
+
+  @override
+  String get learnDoubtGoneTitle => 'This doubt is not here any more';
+
+  @override
+  String get learnDoubtGoneBody =>
+      'It may have been taken back. Go back to see the others.';
+
+  @override
+  String learnGroupModeratedBy(String name) {
+    return 'Moderated by $name. Teachers and the school office can read this.';
+  }
+
+  @override
+  String get learnDoubtNoAnswerYet =>
+      'No answer yet. Your teacher has been told.';
+
+  @override
+  String get learnGroupReadOnlyTitle => 'You can read this';
+
+  @override
+  String get learnGroupReadOnlyBody => 'Only members of this group post here.';
+
+  @override
+  String get learnGroupArchivedTitle => 'This group has ended';
+
+  @override
+  String get learnGroupArchivedBody => 'Its messages stay here to read.';
+
+  @override
+  String get learnGroupMessageActions => 'Message';
+
+  @override
+  String get learnGroupReply => 'Reply';
+
+  @override
+  String get learnGroupWithdraw => 'Take back this message';
+
+  @override
+  String get learnGroupWithdrawHint =>
+      'As the moderator. Its place stays, its words go.';
+
+  @override
+  String get learnGroupWithdrawWhy => 'Say why. It is kept with the record.';
+
+  @override
+  String get learnGroupWithdrawReasonHint =>
+      'For example: shared a phone number';
+
+  @override
+  String get learnGroupWithdrawn => 'Message taken back.';
+
+  @override
+  String get learnGroupWithdrawFailed => 'Could not take it back. Try again.';
+
+  @override
+  String get learnGroupTitle => 'Study group';
+
+  @override
+  String get learnGroupErrorTitle => 'Could not load the groups';
+
+  @override
+  String get learnGroupEmptyTitle => 'No messages yet';
+
+  @override
+  String get learnGroupEmptyBody =>
+      'Say hello, or share what you are working on.';
+
+  @override
+  String get learnGroupSendFailed => 'A message did not send.';
+
+  @override
+  String get learnGroupRequest => 'Ask for a study group';
+
+  @override
+  String get learnGroupNoneTitle => 'No groups yet';
+
+  @override
+  String get learnGroupNoneBody =>
+      'Study groups are moderated by a teacher. Ask the school for one.';
+
+  @override
+  String get learnGroupNoneStaff =>
+      'Groups and class channels you are part of appear here.';
+
+  @override
+  String get learnGroupClassChannel => 'Class channel';
+
+  @override
+  String get learnGroupStudyGroup => 'Study group';
+
+  @override
+  String get learnGroupWaitingSection => 'Waiting for a teacher';
+
+  @override
+  String get learnGroupRequestSubtitle =>
+      'A teacher takes it on and moderates it. Until then it stays empty.';
+
+  @override
+  String get learnGroupRequested => 'Asked. A teacher will take it on.';
+
+  @override
+  String get learnGroupRequestFailed => 'Could not ask for it. Try again.';
+
+  @override
+  String get learnGroupNoCampus =>
+      'A study group belongs to your campus, and this account is not in a class channel there yet.';
+
+  @override
+  String get learnGroupName => 'Name';
+
+  @override
+  String get learnGroupNameHint => 'Board practice · Class 10';
+
+  @override
+  String get learnGroupTopic => 'What it is for';
+
+  @override
+  String get learnGroupTopicHint => 'Weekend practice before the boards';
+
+  @override
+  String get learnGroupRequestNote =>
+      'Every study group is moderated by a teacher, who can read every message.';
+
+  @override
+  String get learnGroupRequestSend => 'Send the request';
+
+  @override
+  String get learnCoursesErrorTitle => 'Could not load the courses';
+
+  @override
+  String get learnCoursesNoneSelf => 'You are not on a course yet';
+
+  @override
+  String learnCoursesNone(String name) {
+    return '$name is not on a course yet';
+  }
+
+  @override
+  String get learnCoursesNoneBody =>
+      'Courses the school enrols the class on, and any you buy, appear here with their progress.';
+
+  @override
+  String get learnCourseTitle => 'Course';
+
+  @override
+  String get learnLessonByLesson => 'Lesson by lesson';
+
+  @override
+  String get learnCourseSoFar => 'So far';
+
+  @override
+  String get learnCourseAllDone => 'Every required lesson is done.';
+
+  @override
+  String learnCourseDone(int done, int total) {
+    return '$done of $total required lessons done.';
+  }
+
+  @override
+  String learnCourseNext(String title) {
+    return 'Next: $title';
+  }
+
+  @override
+  String get learnCourseCountsNote =>
+      'A lesson finished in another course counts here too.';
+
+  @override
+  String get learnStepDone => 'Done';
+
+  @override
+  String learnStepScored(int percent) {
+    return 'Done · $percent%';
+  }
+
+  @override
+  String learnStepStarted(int minutes) {
+    return 'Started · $minutes min watched';
+  }
+
+  @override
+  String get learnStepNotStarted => 'Not started';
+
+  @override
+  String get learnParentSubtitle => 'Homework, scores and courses';
+
+  @override
+  String get learnParentPreview =>
+      'the homework here is sample data while the school\'s system does not offer it. The courses are real.';
+
+  @override
+  String learnParentHwComing(String name) {
+    return '$name\'s homework will show here as soon as the school\'s system offers it.';
+  }
+
+  @override
+  String learnParentHomework(String name) {
+    return '$name\'s homework';
+  }
+
+  @override
+  String learnParentCourses(String name) {
+    return '$name\'s courses';
+  }
+
+  @override
+  String learnParentAllDone(String name) {
+    return '$name has nothing due. All caught up.';
+  }
+
+  @override
+  String learnParentOverdue(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name has $count pieces of homework overdue.',
+      one: '$name has 1 piece of homework overdue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learnParentDue(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name has $count pieces of homework due this week.',
+      one: '$name has 1 piece of homework due this week.',
+      zero: '$name has nothing due this week.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String learnParentNext(String subject, String when) {
+    return 'Next: $subject, $when';
+  }
+
+  @override
+  String get learnParentScoresLabel => 'Homework scores';
+
+  @override
+  String learnParentAverage(String name, int percent) {
+    return '$name averaged $percent% on marked homework.';
+  }
+
+  @override
+  String learnParentAcross(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Across $count marked pieces',
+      one: 'Across 1 marked piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnParentCoursesLabel => 'Courses';
+
+  @override
+  String learnParentLessons(String name, int done, int total) {
+    return '$name has done $done of $total required lessons.';
+  }
+
+  @override
+  String learnParentCourseCounts(int active, int finished) {
+    return '$active in progress · $finished finished';
+  }
+
+  @override
+  String get learnCoursesTab => 'Courses';
+
+  @override
+  String get learnDoubtsTab => 'Doubts';
+
+  @override
+  String get learnGroupsTab => 'Groups';
+
+  @override
+  String get learnStudentSubtitle => 'Library, courses, doubts and groups';
+
+  @override
+  String get learnTeacherLibrarySubtitle => 'Content, doubts and study groups';
 }

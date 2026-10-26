@@ -4,11 +4,13 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/auth_controller.dart';
 import '../store.dart';
-import 'learn_failure.dart';
-import 'learn_gateway.dart';
-import 'learn_models.dart';
+import '../sync/local_database.dart';
+import '../sync/outbox.dart';
+import '../sync/outbox_handlers.dart';
+import '../sync/outbox_providers.dart';
+import '../sync/sync_failure.dart';
+import '../sync/sync_providers.dart';
 
 /// How far one child got through one lesson, as this phone knows it.
 ///
@@ -27,7 +29,7 @@ class LessonTally {
     required this.completed,
     required this.clientTs,
     required this.rev,
-    this.sentRev = 0,
+    this.unsent = false,
   });
 
   final String studentId;
@@ -47,65 +49,26 @@ class LessonTally {
   /// retry of the same numbers carries the same key and new numbers a new one.
   final int rev;
 
-  /// The [rev] the server last accepted. Equal means nothing to send.
-  final int sentRev;
+  /// The outbox still holds a packet for it.
+  final bool unsent;
 
   String get key => keyOf(studentId, contentItemId);
-  bool get unsent => rev != sentRev;
   String get idempotencyKey => 'progress:$studentId:$contentItemId:$rev';
 
   static String keyOf(String studentId, String contentItemId) =>
       '$studentId/$contentItemId';
 
-  ProgressPacket toPacket() => ProgressPacket(
-    studentId: studentId,
-    contentItemId: contentItemId,
-    furthestPositionMs: furthestPositionMs,
-    watchedMs: watchedMs,
-    completed: completed,
-    clientTs: clientTs,
-    idempotencyKey: idempotencyKey,
-  );
-
-  LessonTally copyWith({
-    int? furthestPositionMs,
-    int? watchedMs,
-    bool? completed,
-    DateTime? clientTs,
-    int? rev,
-    int? sentRev,
-  }) => LessonTally(
-    studentId: studentId,
-    contentItemId: contentItemId,
-    furthestPositionMs: furthestPositionMs ?? this.furthestPositionMs,
-    watchedMs: watchedMs ?? this.watchedMs,
-    completed: completed ?? this.completed,
-    clientTs: clientTs ?? this.clientTs,
-    rev: rev ?? this.rev,
-    sentRev: sentRev ?? this.sentRev,
-  );
-
-  Map<String, Object?> toJson() => {
-    's': studentId,
-    'c': contentItemId,
-    'f': furthestPositionMs,
-    'w': watchedMs,
-    'd': completed,
-    't': clientTs.toUtc().toIso8601String(),
-    'r': rev,
-    'x': sentRev,
-  };
-
-  static LessonTally fromJson(Map<String, dynamic> json) => LessonTally(
-    studentId: json['s'] as String,
-    contentItemId: json['c'] as String,
-    furthestPositionMs: json['f'] as int,
-    watchedMs: json['w'] as int,
-    completed: json['d'] as bool,
-    clientTs: DateTime.parse(json['t'] as String),
-    rev: json['r'] as int,
-    sentRev: json['x'] as int,
-  );
+  static LessonTally fromRow(LessonTallyRow row, {required bool unsent}) =>
+      LessonTally(
+        studentId: row.studentId,
+        contentItemId: row.contentItemId,
+        furthestPositionMs: row.furthestPositionMs,
+        watchedMs: row.watchedMs,
+        completed: row.completed,
+        clientTs: DateTime.parse(row.clientTs),
+        rev: row.rev,
+        unsent: unsent,
+      );
 }
 
 /// What the last attempt to send came to.
@@ -117,8 +80,9 @@ enum SyncOutcome {
   /// Kept for later: no network, or the server had a bad moment.
   kept,
 
-  /// Kept for later because the server refused this account: today a parent
-  /// holds R on the LMS and the progress endpoint wants W (S3-API-15).
+  /// Kept, and waiting for the person: the server refused this account
+  /// (403) - a guardian without the write S3-API-15 gives, or a child no
+  /// longer theirs. A newer tally for the lesson tries again.
   refused,
 }
 
@@ -136,75 +100,105 @@ class ProgressQueueState {
 
 /// Watch progress, kept on the phone and sent when it can be.
 ///
-/// Offline-first (CLAUDE.md): the tallies live in the key-value store, so a
-/// lesson watched on a bus with no signal is still recorded when the phone
-/// next reaches the server - after a restart too. They belong to the person
-/// and are removed on sign-out (StoreKeys.personal): the next person to sign
-/// in on this phone must not send somebody else's child's progress.
+/// Offline-first (CLAUDE.md): each tally lives in the person's local database
+/// (`lesson_tallies`), and every change to one queues its packet on the
+/// general outbox (S3-MOB-04) in the same transaction - kind
+/// `learn.progress`, one entity per child and lesson, a newer tally replacing
+/// an unsent older one. So a lesson watched on a bus with no signal is still
+/// recorded when the phone next reaches the server, after a restart too, and
+/// sign-out deletes both with the database: the next person to sign in on
+/// this phone never sends somebody else's child's progress.
 ///
-/// A small purpose-built queue rather than the general outbox, which is
-/// S3-MOB-04 and does not exist yet. Progress is the easy case for it - one
-/// row per child per lesson, and every packet idempotent by construction -
-/// so when the outbox arrives this can move onto it without changing what
-/// the server sees.
+/// What the server sees is what S3-MOB-12's purpose-built queue sent: the
+/// whole tally, under `progress:<child>:<lesson>:<rev>`.
 final progressQueueProvider =
     AsyncNotifierProvider<ProgressQueue, ProgressQueueState>(ProgressQueue.new);
 
 class ProgressQueue extends AsyncNotifier<ProgressQueueState> {
-  /// The endpoint takes at most this many packets at once.
-  static const batch = 500;
+  SyncOutcome? _last;
 
-  Future<SyncOutcome>? _flushing;
-
-  KeyValueStore get _store => ref.read(keyValueStoreProvider);
+  Outbox? get _outbox => ref.read(outboxProvider);
 
   @override
   Future<ProgressQueueState> build() async {
-    // Sign-out removes the stored tallies (StoreKeys.personal); this drops
-    // the ones held in memory, so the next person to sign in never sends the
-    // last one's. Listened to rather than watched: a rebuild would replace
-    // this notifier under a lesson that is writing to it.
-    ref.listen(authControllerProvider.select((s) => s.value != null), (
-      wasSignedIn,
-      isSignedIn,
-    ) {
-      if (wasSignedIn == true && !isSignedIn) {
-        state = const AsyncData(ProgressQueueState());
-      }
-    });
-    return ProgressQueueState(
-      tallies: _decode(await _store.read(StoreKeys.learnProgress)),
-    );
+    // Rebuilt when the person changes: a new database, their own tallies.
+    final outbox = ref.watch(outboxProvider);
+    _last = null;
+    if (outbox == null) return const ProgressQueueState();
+    await _importLegacy(outbox);
+    return _read(outbox);
   }
 
-  static Map<String, LessonTally> _decode(String? raw) {
-    if (raw == null || raw.isEmpty) return {};
+  /// S3-MOB-12 kept tallies in the key-value store. Moved into the database
+  /// once, unsent ones queued, and the key removed.
+  Future<void> _importLegacy(Outbox outbox) async {
+    final store = ref.read(keyValueStoreProvider);
+    final raw = await store.read(StoreKeys.learnProgress);
+    if (raw == null) return;
     try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      final tallies = [
-        for (final row in list)
-          LessonTally.fromJson(row as Map<String, dynamic>),
-      ];
-      return {for (final t in tallies) t.key: t};
+      for (final row in jsonDecode(raw) as List<dynamic>) {
+        final json = row as Map<String, dynamic>;
+        final rev = json['r'] as int;
+        final tally = LessonTallyRow(
+          studentId: json['s'] as String,
+          contentItemId: json['c'] as String,
+          furthestPositionMs: json['f'] as int,
+          watchedMs: json['w'] as int,
+          completed: json['d'] as bool,
+          clientTs: json['t'] as String,
+          rev: rev,
+        );
+        if (rev != json['x']) {
+          await recordTally(outbox, tally);
+        } else {
+          await outbox.db
+              .into(outbox.db.lessonTallies)
+              .insertOnConflictUpdate(tally);
+        }
+      }
     } on Object {
       // A corrupt entry costs the unsent tallies, not the app. The server
       // still has everything it accepted.
-      return {};
     }
+    await store.delete(StoreKeys.learnProgress);
   }
 
-  Future<void> _save(ProgressQueueState next) async {
-    state = AsyncData(next);
-    await _store.write(
-      StoreKeys.learnProgress,
-      jsonEncode([for (final t in next.tallies.values) t.toJson()]),
+  Future<ProgressQueueState> _read(Outbox outbox) async {
+    final unsent = {
+      for (final e in await outbox.db.select(outbox.db.outboxEntries).get())
+        if (e.kind == LearnProgressHandler.kindName &&
+            e.state != OutboxState.conflict)
+          e.entity,
+    };
+    return ProgressQueueState(
+      tallies: {
+        for (final row in await outbox.db.allTallies())
+          LessonTally.keyOf(
+            row.studentId,
+            row.contentItemId,
+          ): LessonTally.fromRow(
+            row,
+            unsent: unsent.contains(
+              LearnProgressHandler.entityOf(row.studentId, row.contentItemId),
+            ),
+          ),
+      },
+      last: _last,
     );
   }
 
-  /// Adds to the tally for one child and one lesson.
+  Future<void> _refresh(Outbox outbox) async {
+    if (!ref.mounted) return;
+    final next = await _read(outbox);
+    if (ref.mounted) state = AsyncData(next);
+  }
+
+  /// Adds to the tally for one child and one lesson, and queues it.
   ///
   /// [positionMs] is where the player is; the tally keeps the furthest. A
-  /// lesson once finished stays finished.
+  /// lesson once finished stays finished. It is sent with the next [flush]
+  /// or the next sync, not at once: this is called every few seconds while a
+  /// lesson plays.
   Future<void> record({
     required String studentId,
     required String contentItemId,
@@ -212,9 +206,10 @@ class ProgressQueue extends AsyncNotifier<ProgressQueueState> {
     int watchedDeltaMs = 0,
     bool completed = false,
   }) async {
-    final current = await future;
-    final key = LessonTally.keyOf(studentId, contentItemId);
-    final before = current.tallies[key];
+    await future;
+    final outbox = _outbox;
+    if (outbox == null) return;
+    final before = await outbox.db.tallyOf(studentId, contentItemId);
     final furthest = math.max(before?.furthestPositionMs ?? 0, positionMs);
     final watched = (before?.watchedMs ?? 0) + math.max<int>(0, watchedDeltaMs);
     final done = (before?.completed ?? false) || completed;
@@ -224,85 +219,53 @@ class ProgressQueue extends AsyncNotifier<ProgressQueueState> {
         before.completed == done) {
       return;
     }
-    final tally = LessonTally(
-      studentId: studentId,
-      contentItemId: contentItemId,
-      furthestPositionMs: furthest,
-      watchedMs: watched,
-      completed: done,
-      clientTs: clock.now(),
-      rev: (before?.rev ?? 0) + 1,
-      sentRev: before?.sentRev ?? 0,
-    );
-    await _save(
-      ProgressQueueState(
-        tallies: {...current.tallies, key: tally},
-        last: current.last,
+    await recordTally(
+      outbox,
+      LessonTallyRow(
+        studentId: studentId,
+        contentItemId: contentItemId,
+        furthestPositionMs: furthest,
+        watchedMs: watched,
+        completed: done,
+        clientTs: clock.now().toUtc().toIso8601String(),
+        rev: (before?.rev ?? 0) + 1,
       ),
     );
+    await _refresh(outbox);
   }
 
-  /// Sends whatever is unsent. One send at a time: a second call while one is
-  /// in flight waits for it rather than sending the same packets twice.
-  Future<SyncOutcome> flush() =>
-      _flushing ??= _flush().whenComplete(() => _flushing = null);
-
-  Future<SyncOutcome> _flush() async {
-    final current = await future;
-    final sending = current.tallies.values
-        .where((t) => t.unsent)
-        .take(batch)
-        .toList();
-    if (sending.isEmpty) return _finish(SyncOutcome.nothingToSend);
-
-    final List<StoredProgress> stored;
-    try {
-      stored = await ref.read(learnGatewayProvider).syncProgress([
-        for (final t in sending) t.toPacket(),
-      ]);
-    } on LearnFailure catch (failure) {
-      return _finish(switch (failure.kind) {
-        LearnFailureKind.forbidden => SyncOutcome.refused,
-        _ => SyncOutcome.kept,
-      });
-    }
-
-    // Recorded while the request was out: those tallies moved on and are
-    // still unsent. The rest are marked sent at the rev that went.
-    final now = (await future).tallies;
-    final next = {...now};
-    for (final sent in sending) {
-      final tally = now[sent.key];
-      if (tally == null) continue;
-      next[sent.key] = tally.copyWith(
-        sentRev: tally.rev == sent.rev ? sent.rev : tally.sentRev,
-      );
-    }
-    // The server's numbers can be higher than ours - another phone, or a
-    // tally this phone lost. Taking them keeps the next packet from being one
-    // the server would only clamp back up.
-    for (final row in stored) {
-      final key = LessonTally.keyOf(row.studentId, row.contentItemId);
-      final tally = next[key];
-      if (tally == null) continue;
-      next[key] = tally.copyWith(
-        furthestPositionMs: math.max(
-          tally.furthestPositionMs,
-          row.furthestPositionMs,
-        ),
-        watchedMs: math.max(tally.watchedMs, row.watchedMs),
-        completed: tally.completed || row.completed,
-      );
-    }
-    await _save(ProgressQueueState(tallies: next, last: SyncOutcome.sent));
-    return SyncOutcome.sent;
-  }
-
-  Future<SyncOutcome> _finish(SyncOutcome outcome) async {
-    final current = await future;
-    state = AsyncData(
-      ProgressQueueState(tallies: current.tallies, last: outcome),
+  /// Sends whatever is waiting - on the general outbox, so whatever else is
+  /// queued goes too. One send at a time: a second call while one is in
+  /// flight joins it.
+  Future<SyncOutcome> flush() async {
+    await future;
+    final outbox = _outbox;
+    if (outbox == null) return SyncOutcome.nothingToSend;
+    final before = (await _read(outbox)).unsent;
+    // Through the sync controller, so a send that fails is tried again with
+    // its backoff rather than waiting for the next lesson.
+    await ref.read(syncControllerProvider.notifier).pushNow();
+    final progress = [
+      for (final e in await outbox.db.select(outbox.db.outboxEntries).get())
+        if (e.kind == LearnProgressHandler.kindName) e,
+    ];
+    final refused = progress.any(
+      (e) =>
+          e.state == OutboxState.failed &&
+          (e.lastError?.startsWith(SyncFailureKind.forbidden.name) ?? false),
     );
+    final SyncOutcome outcome;
+    if (refused) {
+      outcome = SyncOutcome.refused;
+    } else if (progress.any((e) => e.state != OutboxState.conflict)) {
+      outcome = SyncOutcome.kept;
+    } else if (before == 0) {
+      outcome = SyncOutcome.nothingToSend;
+    } else {
+      outcome = SyncOutcome.sent;
+    }
+    _last = outcome;
+    await _refresh(outbox);
     return outcome;
   }
 }

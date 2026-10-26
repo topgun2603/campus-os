@@ -150,8 +150,12 @@ class SyncEngine {
 
   /// The failure that should decide the retry: the one that stops everything
   /// beats one that only cost a table.
-  static SyncFailure _worse(SyncFailure? a, SyncFailure b) {
+  static SyncFailure _worse(SyncFailure? a, SyncFailure b) => worse(a, b)!;
+
+  /// The worse of two failures, either of which may be null.
+  static SyncFailure? worse(SyncFailure? a, SyncFailure? b) {
     if (a == null) return b;
+    if (b == null) return a;
     int rank(SyncFailure f) => switch (f.kind) {
       SyncFailureKind.unauthorized => 3,
       SyncFailureKind.offline || SyncFailureKind.timeout => 2,

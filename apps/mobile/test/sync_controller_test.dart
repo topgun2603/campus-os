@@ -131,9 +131,13 @@ void main() {
     },
   );
 
-  testWidgets('the debug screen shows cursors, counts and the last error', (
-    tester,
-  ) async {
+  testWidgets('the debug screen shows cursors, counts, the queue and the '
+      'last error', (tester) async {
+    // Tall enough for every card without scrolling.
+    tester.view
+      ..physicalSize = const Size(1080, 4000)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     final feed = FakeFeed()
       ..script('students', [
         page(
@@ -187,5 +191,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Last error: server (503)'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('sync-outbox')),
+        matching: find.text('Nothing waiting'),
+      ),
+      findsOneWidget,
+    );
   });
 }

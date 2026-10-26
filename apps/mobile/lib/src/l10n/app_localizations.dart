@@ -194,6 +194,66 @@ abstract class AppLocalizations {
   /// **'Not allowed for this account, so nothing is kept'**
   String get syncDebugDenied;
 
+  /// No description provided for @syncDebugOutbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get syncDebugOutbox;
+
+  /// No description provided for @syncDebugQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing waiting} =1{1 change waiting} other{{count} changes waiting}}'**
+  String syncDebugQueued(int count);
+
+  /// No description provided for @syncDebugNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs attention} other{{count} need attention}}'**
+  String syncDebugNeedsAttention(int count);
+
+  /// The marker on anything changed on the phone and not yet sent (S3-MOB-04): a register mark, a message, homework.
+  ///
+  /// In en, this message translates to:
+  /// **'Will send when online'**
+  String get outboxWillSend;
+
+  /// No description provided for @outboxSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get outboxSending;
+
+  /// No description provided for @outboxFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Tap to try again or discard.'**
+  String get outboxFailed;
+
+  /// No description provided for @outboxConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s record shows something else, and that is what stands.'**
+  String get outboxConflict;
+
+  /// No description provided for @outboxTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get outboxTryAgain;
+
+  /// No description provided for @outboxDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get outboxDiscard;
+
+  /// No description provided for @outboxSignOutWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change on this phone has not been sent. Signing out deletes it.} other{{count} changes on this phone have not been sent. Signing out deletes them.}}'**
+  String outboxSignOutWarning(int count);
+
   /// No description provided for @schoolStepTitle.
   ///
   /// In en, this message translates to:
@@ -1459,6 +1519,4458 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} reacted with {emoji}'**
   String chatReactions(int count, String emoji);
+
+  /// Attendance calendar (kit): marked by period, present for some and absent for others.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the day'**
+  String get dayPartial;
+
+  /// Attendance calendar (kit): a past school day with no mark. Never the same as present.
+  ///
+  /// In en, this message translates to:
+  /// **'Not marked'**
+  String get dayUnmarked;
+
+  /// No description provided for @dayNoSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'No school'**
+  String get dayNoSchool;
+
+  /// Parent app (S3-MOB-06): the offline state of a screen fetched from the API with nothing kept from before.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline, and nothing from here was saved on this phone yet. Try again when you have a signal.'**
+  String get parentOfflineNothingSaved;
+
+  /// No description provided for @parentComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming to the app soon'**
+  String get parentComingTitle;
+
+  /// No description provided for @parentComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school\'s system does not share this with the app yet. The school office can help meanwhile.'**
+  String get parentComingBody;
+
+  /// No description provided for @parentErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be loaded'**
+  String get parentErrorTitle;
+
+  /// Debug builds only: the backlog item that brings a coming screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with {item}'**
+  String parentArrivesWith(String item);
+
+  /// No description provided for @parentForChild.
+  ///
+  /// In en, this message translates to:
+  /// **'For {name}'**
+  String parentForChild(String name);
+
+  /// No description provided for @parentVsExam.
+  ///
+  /// In en, this message translates to:
+  /// **'{change} since {exam}'**
+  String parentVsExam(String change, String exam);
+
+  /// No description provided for @parentVsLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Change since last month'**
+  String get parentVsLastMonth;
+
+  /// No description provided for @parentResultsWas.
+  ///
+  /// In en, this message translates to:
+  /// **'{exam} was {percent}'**
+  String parentResultsWas(String exam, String percent);
+
+  /// No description provided for @parentSinceExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Change since {exam}'**
+  String parentSinceExam(String exam);
+
+  /// No description provided for @parentThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get parentThisMonth;
+
+  /// No description provided for @parentThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get parentThisWeek;
+
+  /// No description provided for @parentLastMonthWas.
+  ///
+  /// In en, this message translates to:
+  /// **'last month {percent}'**
+  String parentLastMonthWas(String percent);
+
+  /// No description provided for @parentPreviousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get parentPreviousMonth;
+
+  /// No description provided for @parentNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get parentNextMonth;
+
+  /// No description provided for @parentAttendanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance · this week'**
+  String get parentAttendanceLabel;
+
+  /// No description provided for @parentAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get parentAttendanceTitle;
+
+  /// No description provided for @parentAttendanceRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day, with the teacher\'s notes'**
+  String get parentAttendanceRowSub;
+
+  /// No description provided for @parentAttendanceWeekAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was at school every day this week'**
+  String parentAttendanceWeekAll(String name);
+
+  /// No description provided for @parentAttendanceWeekMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name} missed 1 day this week} other{{name} missed {count} days this week}}'**
+  String parentAttendanceWeekMissed(String name, int count);
+
+  /// No description provided for @parentAttendanceWeekPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name} missed part of a day this week} other{{name} missed part of {count} days this week}}'**
+  String parentAttendanceWeekPartial(String name, int count);
+
+  /// No description provided for @parentAttendanceWeekLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name} was late once this week} other{{name} was late {count} times this week}}'**
+  String parentAttendanceWeekLate(String name, int count);
+
+  /// No description provided for @parentAttendanceWeekNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No register taken yet this week'**
+  String get parentAttendanceWeekNone;
+
+  /// No description provided for @parentAttendanceDaysMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'{attended} of {marked} days at school'**
+  String parentAttendanceDaysMarked(int attended, int marked);
+
+  /// No description provided for @parentAttendanceLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week {attended} of {marked} days'**
+  String parentAttendanceLastWeek(int attended, int marked);
+
+  /// No description provided for @parentAttendanceMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} this month'**
+  String parentAttendanceMonth(String percent);
+
+  /// No description provided for @parentAttendanceMonthVs.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} this month (last month {previous})'**
+  String parentAttendanceMonthVs(String percent, String previous);
+
+  /// No description provided for @parentAttendanceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance for {name} yet'**
+  String parentAttendanceNone(String name);
+
+  /// No description provided for @parentAttendanceNoneSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Each day appears here once the class teacher takes the register.'**
+  String get parentAttendanceNoneSupport;
+
+  /// No description provided for @parentAttendanceNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance is not shared with this login. The school office can change that.'**
+  String get parentAttendanceNotShared;
+
+  /// No description provided for @parentAttendanceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline and the register has not reached this phone yet. It arrives the next time you have a signal.'**
+  String get parentAttendanceOffline;
+
+  /// No description provided for @parentSeeAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'See attendance'**
+  String get parentSeeAttendance;
+
+  /// No description provided for @parentDaysAtSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'days at school'**
+  String get parentDaysAtSchool;
+
+  /// No description provided for @parentAttendanceToNote.
+  ///
+  /// In en, this message translates to:
+  /// **'To note in {month}'**
+  String parentAttendanceToNote(String month);
+
+  /// No description provided for @parentAttendanceAllPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was present every day marked this month.'**
+  String parentAttendanceAllPresent(String name);
+
+  /// No description provided for @parentAttendanceMonthEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No register was taken this month.'**
+  String get parentAttendanceMonthEmpty;
+
+  /// No description provided for @parentNoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No note from the teacher'**
+  String get parentNoNote;
+
+  /// No description provided for @parentAttendanceComparedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with your child\'s own earlier weeks and months. The class\'s figure is not shared with the app yet.'**
+  String get parentAttendanceComparedNote;
+
+  /// No description provided for @parentFeesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get parentFeesLabel;
+
+  /// No description provided for @parentSeeFees.
+  ///
+  /// In en, this message translates to:
+  /// **'See fees'**
+  String get parentSeeFees;
+
+  /// No description provided for @parentFeesDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to pay for {name}'**
+  String parentFeesDue(String amount, String name);
+
+  /// No description provided for @parentFeesOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue for {name}'**
+  String parentFeesOverdue(String amount, String name);
+
+  /// No description provided for @parentFeesClear.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s fees are paid up'**
+  String parentFeesClear(String name);
+
+  /// No description provided for @parentFeesOverdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Oldest bill 1 day late} other{Oldest bill {count} days late}}'**
+  String parentFeesOverdueDays(int count);
+
+  /// No description provided for @parentFeesDueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due {date}'**
+  String parentFeesDueBy(String date);
+
+  /// No description provided for @parentFeesNothingOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing overdue yet'**
+  String get parentFeesNothingOverdue;
+
+  /// No description provided for @parentFeesBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String parentFeesBills(int count);
+
+  /// No description provided for @parentFeesYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Family has paid {collected} of {billed} for {year}'**
+  String parentFeesYear(String collected, String billed, String year);
+
+  /// No description provided for @parentFeesNoneBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been billed this year yet.'**
+  String get parentFeesNoneBilled;
+
+  /// No description provided for @parentFeesNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees are not shared with this login. The school office can change that.'**
+  String get parentFeesNotShared;
+
+  /// No description provided for @parentFeesYearLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic year {year}'**
+  String parentFeesYearLabel(String year);
+
+  /// No description provided for @parentFeesFamilyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your family · to pay'**
+  String get parentFeesFamilyLabel;
+
+  /// No description provided for @parentFeesToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to pay'**
+  String parentFeesToPay(String amount);
+
+  /// No description provided for @parentFeesAllPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'All paid up'**
+  String get parentFeesAllPaid;
+
+  /// No description provided for @parentFeesNothingToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to pay right now'**
+  String get parentFeesNothingToPay;
+
+  /// No description provided for @parentFeesPaidShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {collected} of {billed} this year · {percent}'**
+  String parentFeesPaidShare(String collected, String billed, String percent);
+
+  /// No description provided for @parentFeesByChild.
+  ///
+  /// In en, this message translates to:
+  /// **'By child'**
+  String get parentFeesByChild;
+
+  /// No description provided for @parentFeesChildClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid up'**
+  String get parentFeesChildClear;
+
+  /// No description provided for @parentFeesHowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments go through the school\'s payment partner, straight to the school. The app never holds your money.'**
+  String get parentFeesHowPaid;
+
+  /// No description provided for @parentFeesFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s fees'**
+  String parentFeesFor(String name);
+
+  /// No description provided for @parentFeesNotYourChild.
+  ///
+  /// In en, this message translates to:
+  /// **'This child is not linked to your login. Ask the school office if that is wrong.'**
+  String get parentFeesNotYourChild;
+
+  /// No description provided for @parentToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get parentToPay;
+
+  /// No description provided for @parentPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get parentPaid;
+
+  /// No description provided for @parentDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get parentDue;
+
+  /// No description provided for @parentOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get parentOverdue;
+
+  /// No description provided for @parentPartPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Part paid'**
+  String get parentPartPaid;
+
+  /// No description provided for @parentVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get parentVoided;
+
+  /// No description provided for @parentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get parentPending;
+
+  /// No description provided for @parentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get parentFailed;
+
+  /// No description provided for @parentRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get parentRefunded;
+
+  /// No description provided for @parentBillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get parentBillsTitle;
+
+  /// No description provided for @parentBillsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills this year'**
+  String get parentBillsNone;
+
+  /// No description provided for @parentBillsNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school bills a term\'s fees, the bill appears here.'**
+  String get parentBillsNoneBody;
+
+  /// No description provided for @parentBillsComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each bill will be listed here'**
+  String get parentBillsComingTitle;
+
+  /// No description provided for @parentBillsComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school\'s system does not share each bill with the app yet. The total above is up to date; the school office can give you a copy of any bill.'**
+  String get parentBillsComingBody;
+
+  /// No description provided for @parentBillOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} due {date}'**
+  String parentBillOwed(String amount, String date);
+
+  /// No description provided for @parentBillPaidOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid'**
+  String parentBillPaidOf(String amount);
+
+  /// No description provided for @parentReceiptsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts'**
+  String get parentReceiptsTitle;
+
+  /// No description provided for @parentReceiptsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get parentReceiptsNone;
+
+  /// No description provided for @parentReceiptsNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every payment you make appears here with its receipt.'**
+  String get parentReceiptsNoneBody;
+
+  /// No description provided for @parentReceiptsComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts will be listed here'**
+  String get parentReceiptsComingTitle;
+
+  /// No description provided for @parentReceiptsComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school\'s system does not share payment history with the app yet. Every receipt is also sent to you by the school.'**
+  String get parentReceiptsComingBody;
+
+  /// No description provided for @parentReceiptRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Ref {reference}'**
+  String parentReceiptRef(String reference);
+
+  /// No description provided for @parentMethodUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get parentMethodUpi;
+
+  /// No description provided for @parentMethodCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get parentMethodCard;
+
+  /// No description provided for @parentMethodNetbanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Net banking'**
+  String get parentMethodNetbanking;
+
+  /// No description provided for @parentMethodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash at the office'**
+  String get parentMethodCash;
+
+  /// No description provided for @parentPayAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String parentPayAmount(String amount);
+
+  /// What the payment partner's sheet says is being paid for.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} · {name}'**
+  String parentPayDescription(String what, String name);
+
+  /// No description provided for @parentPayInSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish paying in the payment window.'**
+  String get parentPayInSheet;
+
+  /// No description provided for @parentPayConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking with the school that the payment arrived…'**
+  String get parentPayConfirming;
+
+  /// No description provided for @parentPayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid. The receipt is on its way.'**
+  String parentPayDone(String amount);
+
+  /// No description provided for @parentPayAwaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bank is still confirming. It shows here as soon as the school receives it - no need to pay again.'**
+  String get parentPayAwaiting;
+
+  /// No description provided for @parentPayCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get parentPayCheckAgain;
+
+  /// No description provided for @parentPayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment did not go through. No money was taken.'**
+  String get parentPayFailed;
+
+  /// No description provided for @parentPayClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment closed before paying. No money was taken.'**
+  String get parentPayClosed;
+
+  /// No description provided for @parentPayNothingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is due for this child right now.'**
+  String get parentPayNothingDue;
+
+  /// No description provided for @parentPayNotAllowedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying in the app is not switched on yet'**
+  String get parentPayNotAllowedTitle;
+
+  /// No description provided for @parentPayNotAllowedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school has not turned on fee payments for parents in the app. Pay at the school office, or with the link the school sends, and it shows here.'**
+  String get parentPayNotAllowedBody;
+
+  /// No description provided for @parentPayUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying in the app is coming soon'**
+  String get parentPayUnavailableTitle;
+
+  /// No description provided for @parentPayUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount above is up to date. Until you can pay here, pay at the school office or with the link the school sends.'**
+  String get parentPayUnavailableBody;
+
+  /// No description provided for @parentPayOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Payments never wait on the phone, so nothing was charged. Try again with a signal.'**
+  String get parentPayOffline;
+
+  /// No description provided for @parentPayAlreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill is already paid in full.'**
+  String get parentPayAlreadyPaid;
+
+  /// No description provided for @parentPayNotPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill cannot be paid right now. The school office can tell you why.'**
+  String get parentPayNotPayable;
+
+  /// No description provided for @parentPayNothingCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was charged.'**
+  String get parentPayNothingCharged;
+
+  /// No description provided for @parentResultsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get parentResultsLabel;
+
+  /// No description provided for @parentResultsLabelExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Results · {exam}'**
+  String parentResultsLabelExam(String exam);
+
+  /// No description provided for @parentResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results and report cards'**
+  String get parentResultsTitle;
+
+  /// No description provided for @parentResultsRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Every exam, subject by subject'**
+  String get parentResultsRowSub;
+
+  /// No description provided for @parentResultsScored.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} scored {percent} in {exam}'**
+  String parentResultsScored(String name, String percent, String exam);
+
+  /// No description provided for @parentResultsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s {exam} results are out'**
+  String parentResultsOut(String name, String exam);
+
+  /// No description provided for @parentResultsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for {name} yet'**
+  String parentResultsNone(String name);
+
+  /// No description provided for @parentResultsNoneSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks appear once the school publishes them.'**
+  String get parentResultsNoneSupport;
+
+  /// No description provided for @parentResultsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school publishes an exam\'s marks, it appears here with a report card for each subject.'**
+  String get parentResultsEmptyBody;
+
+  /// No description provided for @parentResultsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Strongest in {subject} ({mark})'**
+  String parentResultsBest(String subject, String mark);
+
+  /// No description provided for @parentResultsNeedsSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Needs support in 1 subject} other{Needs support in {count} subjects}}'**
+  String parentResultsNeedsSupport(int count);
+
+  /// No description provided for @parentResultsSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subject} other{{count} subjects}}'**
+  String parentResultsSubjects(int count);
+
+  /// No description provided for @parentResultsTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores across exams: {values}'**
+  String parentResultsTrend(String values);
+
+  /// No description provided for @parentSeeResults.
+  ///
+  /// In en, this message translates to:
+  /// **'See report card'**
+  String get parentSeeResults;
+
+  /// No description provided for @parentResultsNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Results are not shared with this login. The school office can change that.'**
+  String get parentResultsNotShared;
+
+  /// No description provided for @parentResultsExams.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams'**
+  String get parentResultsExams;
+
+  /// No description provided for @parentResultsExamSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subject · published {date}} other{{count} subjects · published {date}}}'**
+  String parentResultsExamSub(int count, String date);
+
+  /// No description provided for @parentResultsAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Across exams'**
+  String get parentResultsAcross;
+
+  /// No description provided for @parentResultsUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is up {change} since {exam}'**
+  String parentResultsUp(String name, String change, String exam);
+
+  /// No description provided for @parentResultsDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is down {change} since {exam}'**
+  String parentResultsDown(String name, String change, String exam);
+
+  /// No description provided for @parentResultsSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is holding steady'**
+  String parentResultsSteady(String name);
+
+  /// No description provided for @parentResultsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {low} and {high} over {count} exams'**
+  String parentResultsRange(String low, String high, int count);
+
+  /// No description provided for @parentReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report card'**
+  String get parentReportTitle;
+
+  /// No description provided for @parentReportOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get parentReportOverall;
+
+  /// No description provided for @parentReportTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{marks} of {total} marks'**
+  String parentReportTotal(String marks, String total);
+
+  /// No description provided for @parentReportAbsences.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{absent for 1 paper} other{absent for {count} papers}}'**
+  String parentReportAbsences(int count);
+
+  /// No description provided for @parentReportSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get parentReportSubjects;
+
+  /// No description provided for @parentReportSignedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed off by {names}'**
+  String parentReportSignedOff(String names);
+
+  /// No description provided for @parentReportScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Graded on {scale}'**
+  String parentReportScale(String scale);
+
+  /// No description provided for @parentReportPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published {date}'**
+  String parentReportPublished(String date);
+
+  /// No description provided for @parentReportGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This report card is not available'**
+  String get parentReportGoneTitle;
+
+  /// No description provided for @parentReportGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may be for another child, or the school is correcting it. It comes back once it is published again.'**
+  String get parentReportGoneBody;
+
+  /// No description provided for @parentMarksOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{marks} / {total}'**
+  String parentMarksOf(String marks, String total);
+
+  /// No description provided for @parentNotPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Below the pass mark'**
+  String get parentNotPassed;
+
+  /// No description provided for @parentTeacherRemark.
+  ///
+  /// In en, this message translates to:
+  /// **'“{remark}”'**
+  String parentTeacherRemark(String remark);
+
+  /// No description provided for @parentMessagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get parentMessagesLabel;
+
+  /// No description provided for @parentMessagesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up'**
+  String get parentMessagesNone;
+
+  /// No description provided for @parentMessagesNoneSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages from teachers and the school appear here.'**
+  String get parentMessagesNoneSupport;
+
+  /// No description provided for @parentMessagesSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'From your children\'s teachers and the school'**
+  String get parentMessagesSupport;
+
+  /// No description provided for @parentOpenMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Open messages'**
+  String get parentOpenMessages;
+
+  /// No description provided for @parentHomeworkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get parentHomeworkLabel;
+
+  /// No description provided for @parentHomeworkDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name} has 1 piece of homework due} other{{name} has {count} pieces of homework due}}'**
+  String parentHomeworkDue(String name, int count);
+
+  /// No description provided for @parentHomeworkNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no homework due'**
+  String parentHomeworkNone(String name);
+
+  /// No description provided for @parentHomeworkOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 past its date} other{{count} past their date}}'**
+  String parentHomeworkOverdue(int count);
+
+  /// No description provided for @parentHomeworkNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {title}, {date}'**
+  String parentHomeworkNext(String title, String date);
+
+  /// No description provided for @parentHomeworkComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with the learning update'**
+  String get parentHomeworkComing;
+
+  /// No description provided for @parentNoticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices'**
+  String get parentNoticesTitle;
+
+  /// No description provided for @parentNoticesRowSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements from the school'**
+  String get parentNoticesRowSub;
+
+  /// No description provided for @parentNoticesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No notices yet'**
+  String get parentNoticesNone;
+
+  /// No description provided for @parentNoticesNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school posts an announcement - a holiday, a meeting, a change of timing - it appears here.'**
+  String get parentNoticesNoneBody;
+
+  /// No description provided for @parentNoticesNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices are not shared with this login. The school office can change that.'**
+  String get parentNoticesNotShared;
+
+  /// No description provided for @parentNoticeBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} · {time}'**
+  String parentNoticeBy(String author, String time);
+
+  /// No description provided for @parentBusComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live bus tracking is on its way'**
+  String get parentBusComingTitle;
+
+  /// No description provided for @parentBusComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon you will see where {name}\'s bus is, how far it is from your stop, and when {name} gets on and off - right here.'**
+  String parentBusComingBody(String name);
+
+  /// No description provided for @parentBusComingBodyAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon you will see where your child\'s bus is, how far it is from your stop, and when they get on and off - right here.'**
+  String get parentBusComingBodyAny;
+
+  /// No description provided for @parentBusWhatYouSee.
+  ///
+  /// In en, this message translates to:
+  /// **'What you will see'**
+  String get parentBusWhatYouSee;
+
+  /// No description provided for @parentBusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'The bus on a map, live'**
+  String get parentBusLive;
+
+  /// No description provided for @parentBusLiveSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated every few seconds while it runs'**
+  String get parentBusLiveSub;
+
+  /// No description provided for @parentBusNear.
+  ///
+  /// In en, this message translates to:
+  /// **'A nudge before your stop'**
+  String get parentBusNear;
+
+  /// No description provided for @parentBusNearSub.
+  ///
+  /// In en, this message translates to:
+  /// **'\"2 stops away\", so nobody waits in the sun'**
+  String get parentBusNearSub;
+
+  /// No description provided for @parentBusBoarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Boarded and dropped'**
+  String get parentBusBoarded;
+
+  /// No description provided for @parentBusBoardedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'When your child\'s card is read on the bus'**
+  String get parentBusBoardedSub;
+
+  /// No description provided for @parentBusMeanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'Until then, the school office has the route, the stops and the timings.'**
+  String get parentBusMeanwhile;
+
+  /// No description provided for @parentBusPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'A bus on its way from home to school'**
+  String get parentBusPicture;
+
+  /// No description provided for @studentTodayGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}, {name}'**
+  String studentTodayGreeting(String greeting, String name);
+
+  /// No description provided for @studentTodayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Today didn\'t load'**
+  String get studentTodayError;
+
+  /// No description provided for @studentOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs the internet. It loads as soon as you\'re back online.'**
+  String get studentOfflineBody;
+
+  /// No description provided for @studentNoPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school decides what a pupil\'s login can show. Ask your class teacher about it.'**
+  String get studentNoPermissionBody;
+
+  /// No description provided for @studentNotPupilTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This login isn\'t linked to a pupil yet'**
+  String get studentNotPupilTitle;
+
+  /// No description provided for @studentNotPupilBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your timetable and results appear here once your school links this login to your record. Your courses already work.'**
+  String get studentNotPupilBody;
+
+  /// No description provided for @studentReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this. Nothing was changed - try again in a moment.'**
+  String get studentReadError;
+
+  /// No description provided for @studentComingSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This part of the app is coming soon. It will work offline like the rest.'**
+  String get studentComingSoonBody;
+
+  /// No description provided for @studentYourDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your day'**
+  String get studentYourDay;
+
+  /// No description provided for @studentFullWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Full week'**
+  String get studentFullWeek;
+
+  /// No description provided for @studentDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today · {day}'**
+  String studentDayLabel(String day);
+
+  /// No description provided for @studentNowOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} is on now, until {time}'**
+  String studentNowOn(String subject, String time);
+
+  /// No description provided for @studentNextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} is next, at {time}'**
+  String studentNextUp(String subject, String time);
+
+  /// No description provided for @studentThenNext.
+  ///
+  /// In en, this message translates to:
+  /// **'then {subject} at {time}'**
+  String studentThenNext(String subject, String time);
+
+  /// No description provided for @studentLessonsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {total} lessons to go'**
+  String studentLessonsLeft(int left, int total);
+
+  /// No description provided for @studentDayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s all your lessons for today'**
+  String get studentDayDone;
+
+  /// No description provided for @studentNoLessonsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No lessons today'**
+  String get studentNoLessonsToday;
+
+  /// No description provided for @studentNextSchoolDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {subject}, {day} at {time}'**
+  String studentNextSchoolDay(String subject, String day, String time);
+
+  /// No description provided for @studentDayRing.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} lessons done today'**
+  String studentDayRing(int done, int total);
+
+  /// No description provided for @studentLessonUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson'**
+  String get studentLessonUnnamed;
+
+  /// No description provided for @studentNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get studentNow;
+
+  /// No description provided for @studentBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Break'**
+  String get studentBreak;
+
+  /// No description provided for @studentFreePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Free period'**
+  String get studentFreePeriod;
+
+  /// No description provided for @studentTimetableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable'**
+  String get studentTimetableTitle;
+
+  /// No description provided for @studentTimetableError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your timetable didn\'t load'**
+  String get studentTimetableError;
+
+  /// No description provided for @studentTimetableEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No timetable yet'**
+  String get studentTimetableEmptyTitle;
+
+  /// No description provided for @studentTimetableEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your timetable appears here once your school publishes it.'**
+  String get studentTimetableEmptyBody;
+
+  /// No description provided for @studentTimetableNoDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No lessons on {day}'**
+  String studentTimetableNoDay(String day);
+
+  /// No description provided for @studentTimetableDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {count, plural, =1{1 lesson} other{{count} lessons}}, {from} to {to}'**
+  String studentTimetableDay(String day, int count, String from, String to);
+
+  /// No description provided for @studentHomeworkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework · this week'**
+  String get studentHomeworkLabel;
+
+  /// No description provided for @studentHomeworkDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 piece of homework to hand in} other{{count} pieces of homework to hand in}}'**
+  String studentHomeworkDue(int count);
+
+  /// No description provided for @studentHomeworkNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {subject} · {title}, {due}'**
+  String studentHomeworkNext(String subject, String title, String due);
+
+  /// No description provided for @studentHomeworkAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up on homework'**
+  String get studentHomeworkAllDone;
+
+  /// No description provided for @studentHomeworkNothingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due in the next 7 days'**
+  String get studentHomeworkNothingDue;
+
+  /// No description provided for @studentHomeworkHandedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} handed in'**
+  String studentHomeworkHandedIn(int done, int total);
+
+  /// No description provided for @studentHomeworkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open homework'**
+  String get studentHomeworkOpen;
+
+  /// No description provided for @studentHomeworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework didn\'t load'**
+  String get studentHomeworkError;
+
+  /// No description provided for @studentAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All done'**
+  String get studentAllDone;
+
+  /// No description provided for @studentDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'due today'**
+  String get studentDueToday;
+
+  /// No description provided for @studentDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'due tomorrow'**
+  String get studentDueTomorrow;
+
+  /// No description provided for @studentDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'due {day}'**
+  String studentDueOn(String day);
+
+  /// No description provided for @studentOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'overdue'**
+  String get studentOverdue;
+
+  /// No description provided for @studentDueTodayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} due today'**
+  String studentDueTodayCount(int count);
+
+  /// No description provided for @studentOverdueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} overdue'**
+  String studentOverdueCount(int count);
+
+  /// No description provided for @studentStreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning streak'**
+  String get studentStreakLabel;
+
+  /// No description provided for @studentStreakSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Start a streak today} =1{1 day of learning in a row} other{{count} days of learning in a row}}'**
+  String studentStreakSentence(int count);
+
+  /// No description provided for @studentStreakTodayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Today counts - see you tomorrow'**
+  String get studentStreakTodayDone;
+
+  /// No description provided for @studentStreakKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn something today to keep it going'**
+  String get studentStreakKeepGoing;
+
+  /// No description provided for @studentStreakBest.
+  ///
+  /// In en, this message translates to:
+  /// **'your best: {count} days'**
+  String studentStreakBest(int count);
+
+  /// No description provided for @studentStreakPersonalBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best yet'**
+  String get studentStreakPersonalBest;
+
+  /// No description provided for @studentStreakWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Learned on {count} of the last 7 days'**
+  String studentStreakWeek(int count);
+
+  /// No description provided for @studentStreakCelebrateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-day streak!'**
+  String studentStreakCelebrateTitle(int count);
+
+  /// No description provided for @studentStreakCelebrateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve learned something every day for {count} days. Keep it up!'**
+  String studentStreakCelebrateBody(int count);
+
+  /// No description provided for @studentResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get studentResultsTitle;
+
+  /// No description provided for @studentResultsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Results · {exam}'**
+  String studentResultsLabel(String exam);
+
+  /// No description provided for @studentResultsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {exam} results are out'**
+  String studentResultsOut(String exam);
+
+  /// No description provided for @studentStrongest.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} is your strongest subject in {exam}'**
+  String studentStrongest(String subject, String exam);
+
+  /// No description provided for @studentOverallWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall {overall} · {previous} was {before}'**
+  String studentOverallWas(String overall, String previous, String before);
+
+  /// No description provided for @studentOverallOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Overall {overall} in 1 subject} other{Overall {overall} across {count} subjects}}'**
+  String studentOverallOnly(String overall, int count);
+
+  /// No description provided for @studentSeeResults.
+  ///
+  /// In en, this message translates to:
+  /// **'See all results'**
+  String get studentSeeResults;
+
+  /// No description provided for @studentResultsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No results yet'**
+  String get studentResultsEmptyTitle;
+
+  /// No description provided for @studentResultsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Results appear here once your teachers publish them, after the head of department signs them off.'**
+  String get studentResultsEmptyBody;
+
+  /// No description provided for @studentResultsNoPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results aren\'t open to your login yet'**
+  String get studentResultsNoPermissionTitle;
+
+  /// No description provided for @studentResultsNoPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school decides what a pupil\'s login can show. Ask your class teacher about it.'**
+  String get studentResultsNoPermissionBody;
+
+  /// No description provided for @studentResultsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Results didn\'t load'**
+  String get studentResultsError;
+
+  /// No description provided for @studentExamOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'{exam} · overall'**
+  String studentExamOverall(String exam);
+
+  /// No description provided for @studentScored.
+  ///
+  /// In en, this message translates to:
+  /// **'You scored {overall} overall in {exam}'**
+  String studentScored(String overall, String exam);
+
+  /// No description provided for @studentVsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'{previous}: {before}'**
+  String studentVsPrevious(String previous, String before);
+
+  /// No description provided for @studentStrongestLine.
+  ///
+  /// In en, this message translates to:
+  /// **'strongest: {subject}'**
+  String studentStrongestLine(String subject);
+
+  /// No description provided for @studentOverallTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall across exams: {values}'**
+  String studentOverallTrend(String values);
+
+  /// No description provided for @studentBySubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject by subject'**
+  String get studentBySubject;
+
+  /// No description provided for @studentSubjectTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} across exams: {values}'**
+  String studentSubjectTrend(String subject, String values);
+
+  /// No description provided for @studentNextBand.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} more reaches {grade}'**
+  String studentNextBand(String points, String grade);
+
+  /// No description provided for @studentTopBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Top grade - keep it up'**
+  String get studentTopBand;
+
+  /// No description provided for @studentAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get studentAbsent;
+
+  /// No description provided for @studentAbsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks for this paper'**
+  String get studentAbsentBody;
+
+  /// No description provided for @studentNoGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'No grade'**
+  String get studentNoGrade;
+
+  /// No description provided for @studentTeacherSays.
+  ///
+  /// In en, this message translates to:
+  /// **'“{remark}”'**
+  String studentTeacherSays(String remark);
+
+  /// No description provided for @studentGradeMeaningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your grade means'**
+  String get studentGradeMeaningTitle;
+
+  /// No description provided for @studentGradeMeaningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your grade comes from your percentage, on the scale your school used when these results were published.'**
+  String get studentGradeMeaningBody;
+
+  /// No description provided for @studentGradeMeaningError.
+  ///
+  /// In en, this message translates to:
+  /// **'The grade scale didn\'t load'**
+  String get studentGradeMeaningError;
+
+  /// No description provided for @studentScaleName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · revision {revision}'**
+  String studentScaleName(String name, int revision);
+
+  /// No description provided for @studentGradeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from}–{to}%'**
+  String studentGradeRange(String from, String to);
+
+  /// No description provided for @studentGradePoint.
+  ///
+  /// In en, this message translates to:
+  /// **'grade point {point}'**
+  String studentGradePoint(String point);
+
+  /// No description provided for @studentBelowPass.
+  ///
+  /// In en, this message translates to:
+  /// **'below the pass mark'**
+  String get studentBelowPass;
+
+  /// No description provided for @studentNoticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From school'**
+  String get studentNoticesTitle;
+
+  /// No description provided for @studentSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get studentSeeAll;
+
+  /// No description provided for @studentNoticesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No notices right now'**
+  String get studentNoticesEmptyTitle;
+
+  /// No description provided for @studentNoticesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices from your school and class teacher appear here.'**
+  String get studentNoticesEmptyBody;
+
+  /// No description provided for @studentNoticesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices didn\'t load'**
+  String get studentNoticesError;
+
+  /// No description provided for @studentNoticeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} · {when}'**
+  String studentNoticeFrom(String from, String when);
+
+  /// No description provided for @studentPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get studentPinned;
+
+  /// No description provided for @studentPostedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String studentPostedToday(String time);
+
+  /// No description provided for @studentPostedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get studentPostedYesterday;
+
+  /// No description provided for @studentClassError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your class didn\'t load'**
+  String get studentClassError;
+
+  /// No description provided for @studentClassUnplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not placed in a class yet'**
+  String get studentClassUnplaced;
+
+  /// No description provided for @studentClassAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission no. {number}'**
+  String studentClassAdmission(String number);
+
+  /// No description provided for @studentClassInsightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your class · each week'**
+  String get studentClassInsightLabel;
+
+  /// No description provided for @studentClassWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{subjects} with {teachers}'**
+  String studentClassWeek(String subjects, String teachers);
+
+  /// No description provided for @studentSubjectsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subject} other{{count} subjects}}'**
+  String studentSubjectsCount(int count);
+
+  /// No description provided for @studentTeachersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 teacher} other{{count} teachers}}'**
+  String studentTeachersCount(int count);
+
+  /// No description provided for @studentLessonsAWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lesson a week} other{{count} lessons a week}}'**
+  String studentLessonsAWeek(int count);
+
+  /// No description provided for @studentMostOften.
+  ///
+  /// In en, this message translates to:
+  /// **'most often {subject} ({count})'**
+  String studentMostOften(String subject, int count);
+
+  /// No description provided for @studentSubjectLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}: {count} a week'**
+  String studentSubjectLoad(String subject, int count);
+
+  /// No description provided for @studentTeachersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your teachers'**
+  String get studentTeachersTitle;
+
+  /// No description provided for @studentTeachersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your teachers appear here once the timetable names them.'**
+  String get studentTeachersEmpty;
+
+  /// No description provided for @studentClassAndSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Class and school'**
+  String get studentClassAndSchool;
+
+  /// No description provided for @studentRowTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole week, period by period'**
+  String get studentRowTimetable;
+
+  /// No description provided for @studentRowResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Every exam, subject by subject'**
+  String get studentRowResults;
+
+  /// No description provided for @studentRowNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'From your school and class teacher'**
+  String get studentRowNotices;
+
+  /// No description provided for @studentRowChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Class chat'**
+  String get studentRowChat;
+
+  /// No description provided for @studentRowChatComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon, with Messages'**
+  String get studentRowChatComing;
+
+  /// No description provided for @studentRowChatComingItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives with Messages ({item})'**
+  String studentRowChatComingItem(String item);
+
+  /// No description provided for @studentClassmatesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Classmates aren\'t listed here: each pupil\'s record is private to them and their family.'**
+  String get studentClassmatesNote;
+
+  /// No description provided for @studentAskParentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a parent to get this course'**
+  String get studentAskParentTitle;
+
+  /// No description provided for @studentAskParentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses are bought by a parent or your school. Show them this course in their app.'**
+  String get studentAskParentBody;
+
+  /// No description provided for @studentBuyCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check who can buy this course. Nothing was bought - try again.'**
+  String get studentBuyCheckFailed;
+
+  /// S3-MOB-08, the teacher app. Offline with nothing on the phone yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your classes show here once the phone has connected once. After that they work without a signal.'**
+  String get teacherOfflineBody;
+
+  /// No description provided for @teacherErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your classes'**
+  String get teacherErrorTitle;
+
+  /// No description provided for @teacherErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s server did not answer properly. Nothing on this phone was changed, so it is safe to try again.'**
+  String get teacherErrorBody;
+
+  /// No description provided for @teacherNoPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role does not include attendance or student records. The school\'s admin can add them to your role.'**
+  String get teacherNoPermissionBody;
+
+  /// No description provided for @teacherNoSectionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes yet'**
+  String get teacherNoSectionsTitle;
+
+  /// No description provided for @teacherNoSectionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sections appear here once the school office places children in a class you teach.'**
+  String get teacherNoSectionsBody;
+
+  /// No description provided for @teacherNoStudentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sections have no children yet'**
+  String get teacherNoStudentsYet;
+
+  /// No description provided for @teacherRegistersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Registers · today'**
+  String get teacherRegistersLabel;
+
+  /// No description provided for @teacherRegistersAllTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Every register is taken for today'**
+  String get teacherRegistersAllTaken;
+
+  /// No description provided for @teacherRegistersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Today\'s register is not taken yet} other{None of your {total} registers is taken yet}}'**
+  String teacherRegistersNone(int total);
+
+  /// No description provided for @teacherRegistersSome.
+  ///
+  /// In en, this message translates to:
+  /// **'{taken} of {total} registers taken'**
+  String teacherRegistersSome(int taken, int total);
+
+  /// No description provided for @teacherRegistersLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to take: {sections}'**
+  String teacherRegistersLeft(String sections);
+
+  /// No description provided for @teacherChildrenMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked} of {children} children marked'**
+  String teacherChildrenMarked(int marked, int children);
+
+  /// No description provided for @teacherTakeRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {section}\'s register'**
+  String teacherTakeRegister(String section);
+
+  /// No description provided for @teacherAttendanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance · today'**
+  String get teacherAttendanceLabel;
+
+  /// No description provided for @teacherAttendanceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of your children are in today'**
+  String teacherAttendanceToday(int percent);
+
+  /// No description provided for @teacherAttendanceSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% in so far today'**
+  String teacherAttendanceSoFar(int percent);
+
+  /// No description provided for @teacherAttendanceLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% were in on the last school day'**
+  String teacherAttendanceLastDay(int percent);
+
+  /// No description provided for @teacherAttendanceAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{The school day before: {percent}%} other{Last {days} school days: {percent}% on average}}'**
+  String teacherAttendanceAverage(int days, int percent);
+
+  /// No description provided for @teacherAttendanceTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'In the room over the last {days} school days, from {from}% to {to}%'**
+  String teacherAttendanceTrend(int days, int from, int to);
+
+  /// No description provided for @teacherMarkingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework · to mark'**
+  String get teacherMarkingLabel;
+
+  /// No description provided for @teacherMarkingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 submission to mark} other{{count} submissions to mark}}'**
+  String teacherMarkingCount(int count);
+
+  /// No description provided for @teacherMarkingAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 piece of homework} other{{count} pieces of homework}}'**
+  String teacherMarkingAcross(int count);
+
+  /// No description provided for @teacherMarkingOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'oldest from {day}'**
+  String teacherMarkingOldest(String day);
+
+  /// No description provided for @teacherMarkingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting to be marked'**
+  String get teacherMarkingNone;
+
+  /// No description provided for @teacherMarkingOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Start marking'**
+  String get teacherMarkingOpen;
+
+  /// No description provided for @teacherAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a look'**
+  String get teacherAlertsTitle;
+
+  /// No description provided for @teacherAlertAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been absent {days} days running'**
+  String teacherAlertAbsent(String name, int days);
+
+  /// No description provided for @teacherAlertSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {day}'**
+  String teacherAlertSince(String day);
+
+  /// No description provided for @teacherAlertLastIn.
+  ///
+  /// In en, this message translates to:
+  /// **'last in on {day}'**
+  String teacherAlertLastIn(String day);
+
+  /// No description provided for @teacherAlertFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark was not sent} other{{count} marks were not sent}}'**
+  String teacherAlertFailed(int count);
+
+  /// No description provided for @teacherAlertConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The school kept a different mark for 1 child} other{The school kept different marks for {count} children}}'**
+  String teacherAlertConflict(int count);
+
+  /// No description provided for @teacherAlertOpenRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the register to see it'**
+  String get teacherAlertOpenRegister;
+
+  /// No description provided for @teacherPeriodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your periods today'**
+  String get teacherPeriodsTitle;
+
+  /// No description provided for @teacherNoPeriods.
+  ///
+  /// In en, this message translates to:
+  /// **'No lessons on your timetable today'**
+  String get teacherNoPeriods;
+
+  /// No description provided for @teacherPeriodNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get teacherPeriodNow;
+
+  /// No description provided for @teacherPeriodCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get teacherPeriodCover;
+
+  /// No description provided for @teacherTimetablePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your periods will show here once the school\'s timetable reaches the app.'**
+  String get teacherTimetablePending;
+
+  /// No description provided for @teacherSectionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sections'**
+  String get teacherSectionsTitle;
+
+  /// No description provided for @teacherClassTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Class teacher'**
+  String get teacherClassTeacher;
+
+  /// No description provided for @teacherStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No children} =1{1 child} other{{count} children}}'**
+  String teacherStudents(int count);
+
+  /// No description provided for @teacherRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room {room}'**
+  String teacherRoom(String room);
+
+  /// No description provided for @teacherRegisterTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Register taken'**
+  String get teacherRegisterTaken;
+
+  /// No description provided for @teacherRegisterTakenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken · last saved at {time}'**
+  String teacherRegisterTakenAt(String time);
+
+  /// No description provided for @teacherRegisterNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Not taken'**
+  String get teacherRegisterNotTaken;
+
+  /// No description provided for @teacherRegisterPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked} of {total} marked'**
+  String teacherRegisterPartial(int marked, int total);
+
+  /// No description provided for @teacherPillTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get teacherPillTaken;
+
+  /// No description provided for @teacherPillWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'To send'**
+  String get teacherPillWaiting;
+
+  /// No description provided for @teacherPillPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked}/{total}'**
+  String teacherPillPartial(int marked, int total);
+
+  /// No description provided for @teacherRegisterNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Not taken yet. Everyone starts present: tap anyone who is not here.'**
+  String get teacherRegisterNew;
+
+  /// No description provided for @teacherAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get teacherAttendanceTitle;
+
+  /// No description provided for @teacherChooseSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get teacherChooseSection;
+
+  /// No description provided for @teacherDateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get teacherDateToday;
+
+  /// No description provided for @teacherDateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get teacherDateYesterday;
+
+  /// No description provided for @teacherPreviousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get teacherPreviousDay;
+
+  /// No description provided for @teacherNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get teacherNextDay;
+
+  /// No description provided for @teacherPastDayNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You are looking at the register for {day}. A change here corrects that day.'**
+  String teacherPastDayNotice(String day);
+
+  /// No description provided for @teacherEmptySectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No children in {section} yet'**
+  String teacherEmptySectionTitle(String section);
+
+  /// No description provided for @teacherEmptySectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Children appear here once the school office places them in this section.'**
+  String get teacherEmptySectionBody;
+
+  /// No description provided for @teacherOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String teacherOfTotal(int total);
+
+  /// No description provided for @teacherSummarySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{present} present, {absent} absent, {late} late, of {total}'**
+  String teacherSummarySemantics(int present, int absent, int late, int total);
+
+  /// No description provided for @teacherMarksWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mark will send when online} other{{count} marks will send when online}}'**
+  String teacherMarksWaiting(int count);
+
+  /// No description provided for @teacherAllPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'All present'**
+  String get teacherAllPresent;
+
+  /// No description provided for @teacherAllAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'All absent'**
+  String get teacherAllAbsent;
+
+  /// No description provided for @teacherUndoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo changes'**
+  String get teacherUndoChanges;
+
+  /// No description provided for @teacherSubmitRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit register · {count}'**
+  String teacherSubmitRegister(int count);
+
+  /// No description provided for @teacherSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Save 1 change} other{Save {count} changes}}'**
+  String teacherSaveChanges(int count);
+
+  /// No description provided for @teacherConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register taken for {section}'**
+  String teacherConfirmTitle(String section);
+
+  /// No description provided for @teacherConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{present} present · {absent} absent · {late} late'**
+  String teacherConfirmBody(int present, int absent, int late);
+
+  /// No description provided for @teacherConfirmSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the school'**
+  String get teacherConfirmSent;
+
+  /// No description provided for @teacherRowChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed · not submitted yet'**
+  String get teacherRowChanged;
+
+  /// No description provided for @teacherRowNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Try again, or discard the change.'**
+  String get teacherRowNotSent;
+
+  /// No description provided for @teacherConflictOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get teacherConflictOk;
+
+  /// No description provided for @teacherMarkedByBus.
+  ///
+  /// In en, this message translates to:
+  /// **'From the bus · the register confirms it'**
+  String get teacherMarkedByBus;
+
+  /// No description provided for @teacherMarkedByGate.
+  ///
+  /// In en, this message translates to:
+  /// **'From the gate reader · the register confirms it'**
+  String get teacherMarkedByGate;
+
+  /// No description provided for @teacherHintMarkAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap to mark absent'**
+  String get teacherHintMarkAbsent;
+
+  /// No description provided for @teacherHintMarkPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap to mark present'**
+  String get teacherHintMarkPresent;
+
+  /// No description provided for @teacherActionPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark present'**
+  String get teacherActionPresent;
+
+  /// No description provided for @teacherActionAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark absent'**
+  String get teacherActionAbsent;
+
+  /// No description provided for @teacherActionLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark late'**
+  String get teacherActionLate;
+
+  /// No description provided for @teacherActionRemark.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a remark'**
+  String get teacherActionRemark;
+
+  /// No description provided for @teacherSwipeRemark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remark'**
+  String get teacherSwipeRemark;
+
+  /// No description provided for @teacherRemarkFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Remark for {day}'**
+  String teacherRemarkFor(String day);
+
+  /// No description provided for @teacherRemarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remark'**
+  String get teacherRemarkLabel;
+
+  /// No description provided for @teacherRemarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Left at noon, dentist'**
+  String get teacherRemarkHint;
+
+  /// No description provided for @teacherRemarkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes with the register when you submit. Parents may ask about it, so keep it to the facts.'**
+  String get teacherRemarkHelp;
+
+  /// No description provided for @teacherRemarkKept.
+  ///
+  /// In en, this message translates to:
+  /// **'A remark already saved stays until the school office removes it.'**
+  String get teacherRemarkKept;
+
+  /// No description provided for @teacherClassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get teacherClassTitle;
+
+  /// No description provided for @teacherClassSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sections and the children in them'**
+  String get teacherClassSubtitle;
+
+  /// No description provided for @teacherSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your students'**
+  String get teacherSearchHint;
+
+  /// No description provided for @teacherSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No child in your classes matches “{query}”'**
+  String teacherSearchEmpty(String query);
+
+  /// No description provided for @teacherSectionGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This section is not one of yours'**
+  String get teacherSectionGoneTitle;
+
+  /// No description provided for @teacherGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They may have moved, or your access changed. The school office can tell you more.'**
+  String get teacherGoneBody;
+
+  /// No description provided for @teacherRosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get teacherRosterTitle;
+
+  /// No description provided for @teacherEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled in this section'**
+  String get teacherEnrolled;
+
+  /// No description provided for @teacherCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Room for {capacity}'**
+  String teacherCapacity(int capacity);
+
+  /// No description provided for @teacherThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get teacherThisWeek;
+
+  /// No description provided for @teacherLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week {percent}%'**
+  String teacherLastWeek(int percent);
+
+  /// No description provided for @teacherNoMarksLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks last week'**
+  String get teacherNoMarksLastWeek;
+
+  /// No description provided for @teacherNoMarksYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance marked yet'**
+  String get teacherNoMarksYet;
+
+  /// No description provided for @teacherAttendedShare.
+  ///
+  /// In en, this message translates to:
+  /// **'in the room {percent}% of the time over the last {weeks} weeks'**
+  String teacherAttendedShare(int percent, int weeks);
+
+  /// No description provided for @teacherStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get teacherStudentTitle;
+
+  /// No description provided for @teacherStudentGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This child is not in your classes'**
+  String get teacherStudentGoneTitle;
+
+  /// No description provided for @teacherAdmissionNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Adm. {number}'**
+  String teacherAdmissionNo(String number);
+
+  /// No description provided for @teacherStudentAttendanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance · last {weeks} weeks'**
+  String teacherStudentAttendanceLabel(int weeks);
+
+  /// No description provided for @teacherStudentInRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'In the room {attended} of {days} school days'**
+  String teacherStudentInRoom(int attended, int days);
+
+  /// No description provided for @teacherPercentOfDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the days marked · this week below'**
+  String teacherPercentOfDays(int percent);
+
+  /// No description provided for @teacherRecentAbsences.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent absences and late days'**
+  String get teacherRecentAbsences;
+
+  /// No description provided for @teacherNoAbsences.
+  ///
+  /// In en, this message translates to:
+  /// **'Not absent or late in the last six weeks'**
+  String get teacherNoAbsences;
+
+  /// No description provided for @teacherMedicalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical note'**
+  String get teacherMedicalNote;
+
+  /// No description provided for @teacherCounsellorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Counsellor\'s note'**
+  String get teacherCounsellorNote;
+
+  /// No description provided for @teacherDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get teacherDetails;
+
+  /// No description provided for @teacherBorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth · {age} years old'**
+  String teacherBorn(int age);
+
+  /// No description provided for @teacherGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get teacherGender;
+
+  /// No description provided for @teacherStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get teacherStatus;
+
+  /// No description provided for @teacherStatusEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled'**
+  String get teacherStatusEnrolled;
+
+  /// No description provided for @teacherStatusSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get teacherStatusSuspended;
+
+  /// No description provided for @teacherStatusWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get teacherStatusWithdrawn;
+
+  /// No description provided for @teacherStatusAlumni.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni'**
+  String get teacherStatusAlumni;
+
+  /// No description provided for @teacherMaskNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You see what your role allows. Some details are kept for the school office.'**
+  String get teacherMaskNote;
+
+  /// No description provided for @learnPreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview:'**
+  String get learnPreviewLabel;
+
+  /// No description provided for @learnComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get learnComingTitle;
+
+  /// No description provided for @learnComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s system does not offer this yet. It will appear here on its own when it does.'**
+  String get learnComingBody;
+
+  /// No description provided for @learnOfflineGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'This will show here when the connection is back.'**
+  String get learnOfflineGeneric;
+
+  /// No description provided for @learnDueLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day late} other{{days} days late}}'**
+  String learnDueLate(int days);
+
+  /// No description provided for @learnDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today, {time}'**
+  String learnDueToday(String time);
+
+  /// No description provided for @learnDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow, {time}'**
+  String learnDueTomorrow(String time);
+
+  /// No description provided for @learnDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {day}'**
+  String learnDueOn(String day);
+
+  /// No description provided for @learnDueWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Was due {day}'**
+  String learnDueWas(String day);
+
+  /// No description provided for @learnHwQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in · will send'**
+  String get learnHwQueued;
+
+  /// No description provided for @learnHwChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked'**
+  String get learnHwChecked;
+
+  /// No description provided for @learnHwMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'{marks} / {max}'**
+  String learnHwMarks(String marks, int max);
+
+  /// No description provided for @learnHwSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get learnHwSubmitted;
+
+  /// No description provided for @learnHwSubmittedLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in late'**
+  String get learnHwSubmittedLate;
+
+  /// No description provided for @learnHwReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get learnHwReturned;
+
+  /// No description provided for @learnHwOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get learnHwOverdue;
+
+  /// No description provided for @learnHwDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get learnHwDueToday;
+
+  /// No description provided for @learnHwToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get learnHwToDo;
+
+  /// No description provided for @learnWhenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today, {time}'**
+  String learnWhenToday(String time);
+
+  /// No description provided for @learnWhenTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow, {time}'**
+  String learnWhenTomorrow(String time);
+
+  /// No description provided for @learnHwAssignmentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment · {subject}'**
+  String learnHwAssignmentOf(String subject);
+
+  /// No description provided for @learnHwSetBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by {name}'**
+  String learnHwSetBy(String name);
+
+  /// No description provided for @learnHwTabSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Due, handed in and marked'**
+  String get learnHwTabSubtitle;
+
+  /// No description provided for @learnHwErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the homework'**
+  String get learnHwErrorTitle;
+
+  /// No description provided for @learnNoStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No student record on this login'**
+  String get learnNoStudentTitle;
+
+  /// No description provided for @learnNoStudentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is not linked to a student yet. The school office can link it.'**
+  String get learnNoStudentBody;
+
+  /// No description provided for @learnHwPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'sample homework, so you can try this screen. Nothing here reaches the school.'**
+  String get learnHwPreview;
+
+  /// No description provided for @learnHwComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework is coming to the app'**
+  String get learnHwComingTitle;
+
+  /// No description provided for @learnHwComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework from your teachers will appear here as soon as the school\'s system offers it. Until then it is shared in class.'**
+  String get learnHwComingBody;
+
+  /// No description provided for @learnHwFilterTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do · {count}'**
+  String learnHwFilterTodo(int count);
+
+  /// No description provided for @learnHwFilterHandedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in · {count}'**
+  String learnHwFilterHandedIn(int count);
+
+  /// No description provided for @learnHwFilterMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked · {count}'**
+  String learnHwFilterMarked(int count);
+
+  /// No description provided for @learnHwAllDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up!'**
+  String get learnHwAllDoneTitle;
+
+  /// No description provided for @learnHwAllDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to do. New homework from your teachers will appear here.'**
+  String get learnHwAllDoneBody;
+
+  /// No description provided for @learnHwNoneWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting for a teacher'**
+  String get learnHwNoneWaitingTitle;
+
+  /// No description provided for @learnHwNoneWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Work you hand in waits here until it is marked.'**
+  String get learnHwNoneWaitingBody;
+
+  /// No description provided for @learnHwNoneMarkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing marked yet'**
+  String get learnHwNoneMarkedTitle;
+
+  /// No description provided for @learnHwNoneMarkedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks and your teachers\' notes will show here.'**
+  String get learnHwNoneMarkedBody;
+
+  /// No description provided for @learnHwWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework · this week'**
+  String get learnHwWeekLabel;
+
+  /// No description provided for @learnHwWeekClear.
+  ///
+  /// In en, this message translates to:
+  /// **'You are all caught up this week.'**
+  String get learnHwWeekClear;
+
+  /// No description provided for @learnHwWeekOnlyLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 piece is late. Hand it in today.} other{{count} pieces are late. Hand them in today.}}'**
+  String learnHwWeekOnlyLate(int count);
+
+  /// No description provided for @learnHwWeekNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 piece due} other{{count} pieces due}}. Next is {subject}, {when}.'**
+  String learnHwWeekNext(int count, String subject, String when);
+
+  /// No description provided for @learnHwWeekDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} this week handed in'**
+  String learnHwWeekDone(int done, int total);
+
+  /// No description provided for @learnHwWeekLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 is overdue} other{{count} are overdue}}'**
+  String learnHwWeekLate(int count);
+
+  /// No description provided for @learnHwAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get learnHwAssignment;
+
+  /// No description provided for @learnHwHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get learnHwHomework;
+
+  /// No description provided for @learnHwNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This homework is not here any more'**
+  String get learnHwNotFoundTitle;
+
+  /// No description provided for @learnHwNotFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The teacher may have taken it down. Pull down on the list to refresh it.'**
+  String get learnHwNotFoundBody;
+
+  /// No description provided for @learnHwOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of {max}'**
+  String learnHwOutOf(int max);
+
+  /// No description provided for @learnHwSetByOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by {name} on {day}'**
+  String learnHwSetByOn(String name, String day);
+
+  /// No description provided for @learnHwReturnedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back to do again'**
+  String get learnHwReturnedTitle;
+
+  /// No description provided for @learnHwHandedInQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in on this phone'**
+  String get learnHwHandedInQueued;
+
+  /// No description provided for @learnHwHandedInAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in {day}, {time}'**
+  String learnHwHandedInAt(String day, String time);
+
+  /// No description provided for @learnHwParentNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not handed in yet.'**
+  String get learnHwParentNotYet;
+
+  /// No description provided for @learnHwResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get learnHwResult;
+
+  /// No description provided for @learnHwNoteBy.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String learnHwNoteBy(String name);
+
+  /// No description provided for @learnHwAttachFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not attach that. Try again.'**
+  String get learnHwAttachFailed;
+
+  /// No description provided for @learnHwYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get learnHwYourAnswer;
+
+  /// No description provided for @learnHwAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer, or add photos of your notebook'**
+  String get learnHwAnswerHint;
+
+  /// No description provided for @learnHwTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get learnHwTakePhoto;
+
+  /// No description provided for @learnHwFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get learnHwFromGallery;
+
+  /// No description provided for @learnHwAttachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a file'**
+  String get learnHwAttachFile;
+
+  /// No description provided for @learnHwDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer is saved on this phone as you go.'**
+  String get learnHwDraftHint;
+
+  /// No description provided for @learnHwDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft saved on this phone at {time}'**
+  String learnHwDraftSaved(String time);
+
+  /// No description provided for @learnHwLateNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This is past its due date. Your teacher will see it was handed in late.'**
+  String get learnHwLateNotice;
+
+  /// No description provided for @learnHwHandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in'**
+  String get learnHwHandIn;
+
+  /// No description provided for @learnHwRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get learnHwRemove;
+
+  /// No description provided for @learnHwTeacherSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set, collect and mark'**
+  String get learnHwTeacherSubtitle;
+
+  /// No description provided for @learnHwTeacherPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'sample classes and hand-ins, so you can try marking. Nothing here reaches pupils.'**
+  String get learnHwTeacherPreview;
+
+  /// No description provided for @learnHwTeacherComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting and marking homework on the phone will appear here as soon as the school\'s system offers it.'**
+  String get learnHwTeacherComingBody;
+
+  /// No description provided for @learnMarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking'**
+  String get learnMarkLabel;
+
+  /// No description provided for @learnMarkNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting to be marked.'**
+  String get learnMarkNone;
+
+  /// No description provided for @learnMarkNoneSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'New hand-ins will wait here for you.'**
+  String get learnMarkNoneSupport;
+
+  /// No description provided for @learnMarkWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hand-in to mark} other{{count} hand-ins to mark}}, most on {title}.'**
+  String learnMarkWaiting(int count, String title);
+
+  /// No description provided for @learnMarkAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{On 1 piece of homework} other{Across {count} pieces of homework}}'**
+  String learnMarkAcross(int count);
+
+  /// No description provided for @learnMarkStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start marking'**
+  String get learnMarkStart;
+
+  /// No description provided for @learnMarkRing.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked} of {total} hand-ins marked'**
+  String learnMarkRing(int marked, int total);
+
+  /// No description provided for @learnHwSetNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Set homework'**
+  String get learnHwSetNew;
+
+  /// No description provided for @learnMarkSection.
+  ///
+  /// In en, this message translates to:
+  /// **'To mark'**
+  String get learnMarkSection;
+
+  /// No description provided for @learnHwAllSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you set'**
+  String get learnHwAllSet;
+
+  /// No description provided for @learnHwTeacherEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No homework set yet'**
+  String get learnHwTeacherEmptyTitle;
+
+  /// No description provided for @learnHwTeacherEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework you set for your sections appears here, with who handed in and who is marked.'**
+  String get learnHwTeacherEmptyBody;
+
+  /// No description provided for @learnSetCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{marked} marked · {toMark} to mark · {missing} not in'**
+  String learnSetCounts(int marked, int toMark, int missing);
+
+  /// No description provided for @learnMarkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {count}'**
+  String learnMarkCount(int count);
+
+  /// No description provided for @learnMarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking'**
+  String get learnMarkTitle;
+
+  /// No description provided for @learnMarkPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String learnMarkPosition(int index, int total);
+
+  /// No description provided for @learnMarkErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the hand-ins'**
+  String get learnMarkErrorTitle;
+
+  /// No description provided for @learnMarkEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing handed in yet'**
+  String get learnMarkEmptyTitle;
+
+  /// No description provided for @learnMarkEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand-ins arrive here as pupils send them, in the order they come.'**
+  String get learnMarkEmptyBody;
+
+  /// No description provided for @learnMarkSayWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what to fix before sending it back.'**
+  String get learnMarkSayWhy;
+
+  /// No description provided for @learnMarkPhraseWell.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done.'**
+  String get learnMarkPhraseWell;
+
+  /// No description provided for @learnMarkPhraseWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Show your working.'**
+  String get learnMarkPhraseWorking;
+
+  /// No description provided for @learnMarkPhraseNeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Neat and clear.'**
+  String get learnMarkPhraseNeat;
+
+  /// No description provided for @learnMarkPhraseCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your answer again.'**
+  String get learnMarkPhraseCheck;
+
+  /// No description provided for @learnMarkPhraseSeeMe.
+  ///
+  /// In en, this message translates to:
+  /// **'See me in class.'**
+  String get learnMarkPhraseSeeMe;
+
+  /// No description provided for @learnMarkLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get learnMarkLate;
+
+  /// No description provided for @learnMarkCheckedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked, not scored'**
+  String get learnMarkCheckedOnly;
+
+  /// No description provided for @learnMarkGive.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get learnMarkGive;
+
+  /// No description provided for @learnMarkFeedbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A note for the pupil (optional)'**
+  String get learnMarkFeedbackHint;
+
+  /// No description provided for @learnMarkUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get learnMarkUpdate;
+
+  /// No description provided for @learnMarkSaveNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and next'**
+  String get learnMarkSaveNext;
+
+  /// No description provided for @learnMarkSendBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back to redo'**
+  String get learnMarkSendBack;
+
+  /// No description provided for @learnMarkLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One less'**
+  String get learnMarkLess;
+
+  /// No description provided for @learnMarkMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get learnMarkMore;
+
+  /// No description provided for @learnMarkAllDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All marked'**
+  String get learnMarkAllDoneTitle;
+
+  /// No description provided for @learnMarkSomeLeftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some still to mark'**
+  String get learnMarkSomeLeftTitle;
+
+  /// No description provided for @learnMarkBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to homework'**
+  String get learnMarkBack;
+
+  /// No description provided for @learnSetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Set for {sections}. Pupils see it once it is sent.'**
+  String learnSetDone(String sections);
+
+  /// No description provided for @learnSetOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. It will be set as soon as there is one.'**
+  String get learnSetOffline;
+
+  /// No description provided for @learnSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get learnSetTitle;
+
+  /// No description provided for @learnSetTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise 4.2, questions 1 to 8'**
+  String get learnSetTitleHint;
+
+  /// No description provided for @learnSetRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed'**
+  String get learnSetRequired;
+
+  /// No description provided for @learnSetSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get learnSetSubject;
+
+  /// No description provided for @learnSetFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get learnSetFor;
+
+  /// No description provided for @learnSetNoSections.
+  ///
+  /// In en, this message translates to:
+  /// **'No sections on this phone yet. They arrive with the next sync.'**
+  String get learnSetNoSections;
+
+  /// No description provided for @learnSetPickSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one section.'**
+  String get learnSetPickSection;
+
+  /// No description provided for @learnSetDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get learnSetDue;
+
+  /// No description provided for @learnSetMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of'**
+  String get learnSetMarks;
+
+  /// No description provided for @learnSetNoMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'No marks'**
+  String get learnSetNoMarks;
+
+  /// No description provided for @learnSetHandIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pupils hand in'**
+  String get learnSetHandIn;
+
+  /// No description provided for @learnSetFormatText.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed answer'**
+  String get learnSetFormatText;
+
+  /// No description provided for @learnSetFormatPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get learnSetFormatPhoto;
+
+  /// No description provided for @learnSetFormatFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get learnSetFormatFile;
+
+  /// No description provided for @learnSetInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions'**
+  String get learnSetInstructions;
+
+  /// No description provided for @learnSetInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What a good answer looks like'**
+  String get learnSetInstructionsHint;
+
+  /// No description provided for @learnPracticeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A few minutes a day'**
+  String get learnPracticeSubtitle;
+
+  /// No description provided for @learnPracticeErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load practice'**
+  String get learnPracticeErrorTitle;
+
+  /// No description provided for @learnPracticePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'sample practice sets, so you can try this screen. Your streak and scores stay on this phone.'**
+  String get learnPracticePreview;
+
+  /// No description provided for @learnPracticeComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice is coming to the app'**
+  String get learnPracticeComingTitle;
+
+  /// No description provided for @learnPracticeComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice sets from your teachers will appear here as soon as the school\'s system offers them.'**
+  String get learnPracticeComingBody;
+
+  /// No description provided for @learnPracticeSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested for you'**
+  String get learnPracticeSuggested;
+
+  /// No description provided for @learnPracticeFromTeachers.
+  ///
+  /// In en, this message translates to:
+  /// **'From your teachers'**
+  String get learnPracticeFromTeachers;
+
+  /// No description provided for @learnPracticeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No practice sets yet'**
+  String get learnPracticeEmptyTitle;
+
+  /// No description provided for @learnPracticeEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When your teachers share practice, it appears here. A few minutes a day builds a streak.'**
+  String get learnPracticeEmptyBody;
+
+  /// No description provided for @learnPracticeBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Badges'**
+  String get learnPracticeBadges;
+
+  /// No description provided for @learnPracticeStreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your streak'**
+  String get learnPracticeStreakLabel;
+
+  /// No description provided for @learnPracticeStreakStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise today to start a streak.'**
+  String get learnPracticeStreakStart;
+
+  /// No description provided for @learnPracticeStreakKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Day 1 done. Come back tomorrow!} other{{days} days in a row. Kept for today!}}'**
+  String learnPracticeStreakKept(int days);
+
+  /// No description provided for @learnPracticeStreakKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Practise today to make it 2 days.} other{Practise today to keep your {days} days going.}}'**
+  String learnPracticeStreakKeep(int days);
+
+  /// No description provided for @learnPracticeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise now · {minutes} min'**
+  String learnPracticeNow(int minutes);
+
+  /// No description provided for @learnPracticeDayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: practised'**
+  String learnPracticeDayDone(String day);
+
+  /// No description provided for @learnPracticeDayNot.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: no practice'**
+  String learnPracticeDayNot(String day);
+
+  /// No description provided for @learnPracticeWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice · this week'**
+  String get learnPracticeWeekLabel;
+
+  /// No description provided for @learnPracticeWeekNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No right answers yet this week.'**
+  String get learnPracticeWeekNone;
+
+  /// No description provided for @learnPracticeWeekRight.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 right answer this week.} other{{count} right answers this week.}}'**
+  String learnPracticeWeekRight(int count);
+
+  /// No description provided for @learnPracticeWeekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One short set a day adds up fast.'**
+  String get learnPracticeWeekHint;
+
+  /// No description provided for @learnPracticeWeekVs.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week: {count}'**
+  String learnPracticeWeekVs(int count);
+
+  /// No description provided for @learnPracticeSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}} · about {minutes} min'**
+  String learnPracticeSize(int count, int minutes);
+
+  /// No description provided for @learnPracticeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get learnPracticeNew;
+
+  /// No description provided for @learnPracticeBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best score {percent} percent'**
+  String learnPracticeBest(int percent);
+
+  /// No description provided for @learnPracticeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get learnPracticeStart;
+
+  /// No description provided for @learnPracticeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get learnPracticeAgain;
+
+  /// No description provided for @learnBadgeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First set'**
+  String get learnBadgeFirst;
+
+  /// No description provided for @learnBadgeStreak3.
+  ///
+  /// In en, this message translates to:
+  /// **'3 days in a row'**
+  String get learnBadgeStreak3;
+
+  /// No description provided for @learnBadgePerfect.
+  ///
+  /// In en, this message translates to:
+  /// **'Perfect score'**
+  String get learnBadgePerfect;
+
+  /// No description provided for @learnBadgeStreak7.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days in a row'**
+  String get learnBadgeStreak7;
+
+  /// No description provided for @learnPracticeRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right!'**
+  String get learnPracticeRight;
+
+  /// No description provided for @learnPracticeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite. The answer is {answer}.'**
+  String learnPracticeWrong(String answer);
+
+  /// No description provided for @learnPracticePerfect.
+  ///
+  /// In en, this message translates to:
+  /// **'Perfect score!'**
+  String get learnPracticePerfect;
+
+  /// No description provided for @learnPracticeGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Great work!'**
+  String get learnPracticeGreat;
+
+  /// No description provided for @learnPracticeCelebrate.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {total} right. {streak, plural, =0{Keep going!} =1{Day 1 of your streak.} other{{streak} days in a row.}}'**
+  String learnPracticeCelebrate(int correct, int total, int streak);
+
+  /// No description provided for @learnPracticeStreakGrew.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days in a row!'**
+  String learnPracticeStreakGrew(int days);
+
+  /// No description provided for @learnPracticeQuestionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {index} of {total}'**
+  String learnPracticeQuestionOf(int index, int total);
+
+  /// No description provided for @learnPracticeGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This set is not here any more'**
+  String get learnPracticeGoneTitle;
+
+  /// No description provided for @learnPracticeGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to Practice to see what is there now.'**
+  String get learnPracticeGoneBody;
+
+  /// No description provided for @learnPracticeSeeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'See my score'**
+  String get learnPracticeSeeScore;
+
+  /// No description provided for @learnPracticeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next question'**
+  String get learnPracticeNext;
+
+  /// No description provided for @learnPracticeRightAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'the right answer'**
+  String get learnPracticeRightAnswer;
+
+  /// No description provided for @learnPracticeYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'your answer'**
+  String get learnPracticeYourAnswer;
+
+  /// No description provided for @learnPracticeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {total} right'**
+  String learnPracticeScore(int correct, int total);
+
+  /// No description provided for @learnPracticeFirstGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first go at this set.'**
+  String get learnPracticeFirstGo;
+
+  /// No description provided for @learnPracticeNewBest.
+  ///
+  /// In en, this message translates to:
+  /// **'A new best! Before, it was {percent}%.'**
+  String learnPracticeNewBest(int percent);
+
+  /// No description provided for @learnPracticeBestWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best is {percent}%.'**
+  String learnPracticeBestWas(int percent);
+
+  /// No description provided for @learnPracticeLookAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth another look'**
+  String get learnPracticeLookAgain;
+
+  /// No description provided for @learnPracticeAnswerIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answer}'**
+  String learnPracticeAnswerIs(String answer);
+
+  /// No description provided for @learnLibTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get learnLibTitle;
+
+  /// No description provided for @learnLibAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get learnLibAll;
+
+  /// No description provided for @learnLibVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get learnLibVideos;
+
+  /// No description provided for @learnLibNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get learnLibNotes;
+
+  /// No description provided for @learnLibQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Question banks'**
+  String get learnLibQuestions;
+
+  /// No description provided for @learnLibSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the library'**
+  String get learnLibSearchHint;
+
+  /// No description provided for @learnLibErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the library'**
+  String get learnLibErrorTitle;
+
+  /// No description provided for @learnLibOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The library will show here when the connection is back. Notes you save can be read with no signal.'**
+  String get learnLibOfflineBody;
+
+  /// No description provided for @learnLibOfflineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. What is saved on this phone is above, ready to read.'**
+  String get learnLibOfflineSaved;
+
+  /// No description provided for @learnLibNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get learnLibNoMatchTitle;
+
+  /// No description provided for @learnLibNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words, or fewer filters.'**
+  String get learnLibNoMatchBody;
+
+  /// No description provided for @learnLibEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The library is empty'**
+  String get learnLibEmptyTitle;
+
+  /// No description provided for @learnLibEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos and notes from teachers appear here once the school approves them.'**
+  String get learnLibEmptyBody;
+
+  /// No description provided for @learnLibSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone · {count}'**
+  String learnLibSaved(int count);
+
+  /// No description provided for @learnLibSavedMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads offline · {size}'**
+  String learnLibSavedMeta(String size);
+
+  /// No description provided for @learnLibPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting review'**
+  String get learnLibPending;
+
+  /// No description provided for @learnLibRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned down'**
+  String get learnLibRejected;
+
+  /// No description provided for @learnLibSavedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone'**
+  String get learnLibSavedLabel;
+
+  /// No description provided for @learnLibAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI notes'**
+  String get learnLibAi;
+
+  /// No description provided for @learnLibKindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get learnLibKindVideo;
+
+  /// No description provided for @learnLibKindNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get learnLibKindNotes;
+
+  /// No description provided for @learnLibKindQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Question bank'**
+  String get learnLibKindQuestions;
+
+  /// No description provided for @learnLibKindPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack'**
+  String get learnLibKindPack;
+
+  /// No description provided for @learnLibKindCheckpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoint'**
+  String get learnLibKindCheckpoint;
+
+  /// No description provided for @learnLibItemErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this'**
+  String get learnLibItemErrorTitle;
+
+  /// No description provided for @learnLibSaveOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Saving needs one, just once.'**
+  String get learnLibSaveOffline;
+
+  /// No description provided for @learnLibPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'This is part of a paid course. A seat on the course opens it.'**
+  String get learnLibPremium;
+
+  /// No description provided for @learnLibSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save it. Try again in a moment.'**
+  String get learnLibSaveFailed;
+
+  /// No description provided for @learnLibPremiumPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Course'**
+  String get learnLibPremiumPill;
+
+  /// No description provided for @learnLibBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String learnLibBy(String name);
+
+  /// No description provided for @learnLibApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by AI, checked and approved by {name}'**
+  String learnLibApprovedBy(String name);
+
+  /// No description provided for @learnLibPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the school to review it. Pupils and parents cannot see it yet.'**
+  String get learnLibPendingBody;
+
+  /// No description provided for @learnLibRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned down in review'**
+  String get learnLibRejectedTitle;
+
+  /// No description provided for @learnLibProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get learnLibProgressLabel;
+
+  /// No description provided for @learnLibProgressDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched to the end.'**
+  String get learnLibProgressDone;
+
+  /// No description provided for @learnLibProgressAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched up to {time}.'**
+  String learnLibProgressAt(String time);
+
+  /// No description provided for @learnLibNoMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has not been uploaded yet, so there is nothing to open.'**
+  String get learnLibNoMedia;
+
+  /// No description provided for @learnLibWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get learnLibWatch;
+
+  /// No description provided for @learnLibResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on watching'**
+  String get learnLibResume;
+
+  /// No description provided for @learnLibRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get learnLibRead;
+
+  /// No description provided for @learnLibSaveAndRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and read'**
+  String get learnLibSaveAndRead;
+
+  /// No description provided for @learnLibRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this phone'**
+  String get learnLibRemove;
+
+  /// No description provided for @learnLibSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved notes open with no signal, until you remove them or sign out.'**
+  String get learnLibSaveHint;
+
+  /// No description provided for @learnLibSearchInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Search inside this lesson'**
+  String get learnLibSearchInside;
+
+  /// No description provided for @learnLibSearchInsideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A word the teacher said'**
+  String get learnLibSearchInsideHint;
+
+  /// No description provided for @learnLibSearchNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this lesson matches.'**
+  String get learnLibSearchNone;
+
+  /// No description provided for @learnLibReaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get learnLibReaderTitle;
+
+  /// No description provided for @learnLibReaderPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}} · saved on this phone'**
+  String learnLibReaderPages(int count);
+
+  /// No description provided for @learnLibReaderPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String learnLibReaderPage(int page, int total);
+
+  /// No description provided for @learnLibNotSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved on this phone'**
+  String get learnLibNotSavedTitle;
+
+  /// No description provided for @learnLibNotSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it from the library and save it to read here.'**
+  String get learnLibNotSavedBody;
+
+  /// No description provided for @learnLibCannotShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot show it here'**
+  String get learnLibCannotShowTitle;
+
+  /// No description provided for @learnLibCannotShowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is saved, but it is not a kind of file the app can open yet.'**
+  String get learnLibCannotShowBody;
+
+  /// No description provided for @learnLibReaderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the pages'**
+  String get learnLibReaderError;
+
+  /// No description provided for @learnAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get learnAgoNow;
+
+  /// No description provided for @learnAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} m'**
+  String learnAgoMinutes(int count);
+
+  /// No description provided for @learnAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h'**
+  String learnAgoHours(int count);
+
+  /// No description provided for @learnAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} d'**
+  String learnAgoDays(int count);
+
+  /// No description provided for @learnDoubtAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a doubt'**
+  String get learnDoubtAsk;
+
+  /// No description provided for @learnDoubtAskSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your teacher answers in the class channel. Classmates can see it too.'**
+  String get learnDoubtAskSubtitle;
+
+  /// No description provided for @learnDoubtErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the doubts'**
+  String get learnDoubtErrorTitle;
+
+  /// No description provided for @learnDoubtOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open · {count}'**
+  String learnDoubtOpen(int count);
+
+  /// No description provided for @learnDoubtAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered · {count}'**
+  String learnDoubtAnswered(int count);
+
+  /// No description provided for @learnDoubtWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting groups · {count}'**
+  String learnDoubtWaiting(int count);
+
+  /// No description provided for @learnDoubtNoneOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No open doubts'**
+  String get learnDoubtNoneOpenTitle;
+
+  /// No description provided for @learnDoubtNoneOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stuck on something? Ask - your teacher answers here.'**
+  String get learnDoubtNoneOpenBody;
+
+  /// No description provided for @learnDoubtNoneOpenStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Every doubt in your channels has an answer.'**
+  String get learnDoubtNoneOpenStaff;
+
+  /// No description provided for @learnDoubtNoneAnsweredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answered yet'**
+  String get learnDoubtNoneAnsweredTitle;
+
+  /// No description provided for @learnDoubtNoneAnsweredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubts move here once a teacher has replied.'**
+  String get learnDoubtNoneAnsweredBody;
+
+  /// No description provided for @learnDoubtYours.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked'**
+  String get learnDoubtYours;
+
+  /// No description provided for @learnDoubtAnsweredPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get learnDoubtAnsweredPill;
+
+  /// No description provided for @learnDoubtOpenPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get learnDoubtOpenPill;
+
+  /// No description provided for @learnGroupTakenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are now moderating {name}.'**
+  String learnGroupTakenOn(String name);
+
+  /// No description provided for @learnNeedsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a connection. Try again when you are back online.'**
+  String get learnNeedsConnection;
+
+  /// No description provided for @learnGroupTakeOnFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not take it on. Someone may have already.'**
+  String get learnGroupTakeOnFailed;
+
+  /// No description provided for @learnGroupNoneWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups waiting'**
+  String get learnGroupNoneWaitingTitle;
+
+  /// No description provided for @learnGroupNoneWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When pupils ask for a study group, it waits here for a teacher.'**
+  String get learnGroupNoneWaitingBody;
+
+  /// No description provided for @learnGroupTakeOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Taking it on seats you as its moderator. It opens for messages then.'**
+  String get learnGroupTakeOnHint;
+
+  /// No description provided for @learnGroupTakeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it on'**
+  String get learnGroupTakeOn;
+
+  /// No description provided for @learnDoubtAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked. It shows in your doubts until a teacher answers.'**
+  String get learnDoubtAsked;
+
+  /// No description provided for @learnDoubtNowhereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No class channel yet'**
+  String get learnDoubtNowhereTitle;
+
+  /// No description provided for @learnDoubtNowhereBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubts are asked in your class channel. The school adds you to it.'**
+  String get learnDoubtNowhereBody;
+
+  /// No description provided for @learnDoubtHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you stuck on? Say which question or page.'**
+  String get learnDoubtHint;
+
+  /// No description provided for @learnDoubtSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get learnDoubtSend;
+
+  /// No description provided for @learnDoubtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubt'**
+  String get learnDoubtTitle;
+
+  /// No description provided for @learnDoubtGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This doubt is not here any more'**
+  String get learnDoubtGoneTitle;
+
+  /// No description provided for @learnDoubtGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been taken back. Go back to see the others.'**
+  String get learnDoubtGoneBody;
+
+  /// No description provided for @learnGroupModeratedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderated by {name}. Teachers and the school office can read this.'**
+  String learnGroupModeratedBy(String name);
+
+  /// No description provided for @learnDoubtNoAnswerYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet. Your teacher has been told.'**
+  String get learnDoubtNoAnswerYet;
+
+  /// No description provided for @learnGroupReadOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can read this'**
+  String get learnGroupReadOnlyTitle;
+
+  /// No description provided for @learnGroupReadOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only members of this group post here.'**
+  String get learnGroupReadOnlyBody;
+
+  /// No description provided for @learnGroupArchivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This group has ended'**
+  String get learnGroupArchivedTitle;
+
+  /// No description provided for @learnGroupArchivedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages stay here to read.'**
+  String get learnGroupArchivedBody;
+
+  /// No description provided for @learnGroupMessageActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get learnGroupMessageActions;
+
+  /// No description provided for @learnGroupReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get learnGroupReply;
+
+  /// No description provided for @learnGroupWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back this message'**
+  String get learnGroupWithdraw;
+
+  /// No description provided for @learnGroupWithdrawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As the moderator. Its place stays, its words go.'**
+  String get learnGroupWithdrawHint;
+
+  /// No description provided for @learnGroupWithdrawWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Say why. It is kept with the record.'**
+  String get learnGroupWithdrawWhy;
+
+  /// No description provided for @learnGroupWithdrawReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: shared a phone number'**
+  String get learnGroupWithdrawReasonHint;
+
+  /// No description provided for @learnGroupWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Message taken back.'**
+  String get learnGroupWithdrawn;
+
+  /// No description provided for @learnGroupWithdrawFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not take it back. Try again.'**
+  String get learnGroupWithdrawFailed;
+
+  /// No description provided for @learnGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Study group'**
+  String get learnGroupTitle;
+
+  /// No description provided for @learnGroupErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the groups'**
+  String get learnGroupErrorTitle;
+
+  /// No description provided for @learnGroupEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get learnGroupEmptyTitle;
+
+  /// No description provided for @learnGroupEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello, or share what you are working on.'**
+  String get learnGroupEmptyBody;
+
+  /// No description provided for @learnGroupSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A message did not send.'**
+  String get learnGroupSendFailed;
+
+  /// No description provided for @learnGroupRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a study group'**
+  String get learnGroupRequest;
+
+  /// No description provided for @learnGroupNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet'**
+  String get learnGroupNoneTitle;
+
+  /// No description provided for @learnGroupNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Study groups are moderated by a teacher. Ask the school for one.'**
+  String get learnGroupNoneBody;
+
+  /// No description provided for @learnGroupNoneStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and class channels you are part of appear here.'**
+  String get learnGroupNoneStaff;
+
+  /// No description provided for @learnGroupClassChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Class channel'**
+  String get learnGroupClassChannel;
+
+  /// No description provided for @learnGroupStudyGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Study group'**
+  String get learnGroupStudyGroup;
+
+  /// No description provided for @learnGroupWaitingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a teacher'**
+  String get learnGroupWaitingSection;
+
+  /// No description provided for @learnGroupRequestSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A teacher takes it on and moderates it. Until then it stays empty.'**
+  String get learnGroupRequestSubtitle;
+
+  /// No description provided for @learnGroupRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked. A teacher will take it on.'**
+  String get learnGroupRequested;
+
+  /// No description provided for @learnGroupRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not ask for it. Try again.'**
+  String get learnGroupRequestFailed;
+
+  /// No description provided for @learnGroupNoCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'A study group belongs to your campus, and this account is not in a class channel there yet.'**
+  String get learnGroupNoCampus;
+
+  /// No description provided for @learnGroupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get learnGroupName;
+
+  /// No description provided for @learnGroupNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Board practice · Class 10'**
+  String get learnGroupNameHint;
+
+  /// No description provided for @learnGroupTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'What it is for'**
+  String get learnGroupTopic;
+
+  /// No description provided for @learnGroupTopicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekend practice before the boards'**
+  String get learnGroupTopicHint;
+
+  /// No description provided for @learnGroupRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Every study group is moderated by a teacher, who can read every message.'**
+  String get learnGroupRequestNote;
+
+  /// No description provided for @learnGroupRequestSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the request'**
+  String get learnGroupRequestSend;
+
+  /// No description provided for @learnCoursesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the courses'**
+  String get learnCoursesErrorTitle;
+
+  /// No description provided for @learnCoursesNoneSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not on a course yet'**
+  String get learnCoursesNoneSelf;
+
+  /// No description provided for @learnCoursesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not on a course yet'**
+  String learnCoursesNone(String name);
+
+  /// No description provided for @learnCoursesNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses the school enrols the class on, and any you buy, appear here with their progress.'**
+  String get learnCoursesNoneBody;
+
+  /// No description provided for @learnCourseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course'**
+  String get learnCourseTitle;
+
+  /// No description provided for @learnLessonByLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson by lesson'**
+  String get learnLessonByLesson;
+
+  /// No description provided for @learnCourseSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'So far'**
+  String get learnCourseSoFar;
+
+  /// No description provided for @learnCourseAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Every required lesson is done.'**
+  String get learnCourseAllDone;
+
+  /// No description provided for @learnCourseDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} required lessons done.'**
+  String learnCourseDone(int done, int total);
+
+  /// No description provided for @learnCourseNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {title}'**
+  String learnCourseNext(String title);
+
+  /// No description provided for @learnCourseCountsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A lesson finished in another course counts here too.'**
+  String get learnCourseCountsNote;
+
+  /// No description provided for @learnStepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get learnStepDone;
+
+  /// No description provided for @learnStepScored.
+  ///
+  /// In en, this message translates to:
+  /// **'Done · {percent}%'**
+  String learnStepScored(int percent);
+
+  /// No description provided for @learnStepStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started · {minutes} min watched'**
+  String learnStepStarted(int minutes);
+
+  /// No description provided for @learnStepNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get learnStepNotStarted;
+
+  /// No description provided for @learnParentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework, scores and courses'**
+  String get learnParentSubtitle;
+
+  /// No description provided for @learnParentPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'the homework here is sample data while the school\'s system does not offer it. The courses are real.'**
+  String get learnParentPreview;
+
+  /// No description provided for @learnParentHwComing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s homework will show here as soon as the school\'s system offers it.'**
+  String learnParentHwComing(String name);
+
+  /// No description provided for @learnParentHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s homework'**
+  String learnParentHomework(String name);
+
+  /// No description provided for @learnParentCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s courses'**
+  String learnParentCourses(String name);
+
+  /// No description provided for @learnParentAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has nothing due. All caught up.'**
+  String learnParentAllDone(String name);
+
+  /// No description provided for @learnParentOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name} has 1 piece of homework overdue.} other{{name} has {count} pieces of homework overdue.}}'**
+  String learnParentOverdue(String name, int count);
+
+  /// No description provided for @learnParentDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{{name} has nothing due this week.} =1{{name} has 1 piece of homework due this week.} other{{name} has {count} pieces of homework due this week.}}'**
+  String learnParentDue(String name, int count);
+
+  /// No description provided for @learnParentNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {subject}, {when}'**
+  String learnParentNext(String subject, String when);
+
+  /// No description provided for @learnParentScoresLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework scores'**
+  String get learnParentScoresLabel;
+
+  /// No description provided for @learnParentAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} averaged {percent}% on marked homework.'**
+  String learnParentAverage(String name, int percent);
+
+  /// No description provided for @learnParentAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Across 1 marked piece} other{Across {count} marked pieces}}'**
+  String learnParentAcross(int count);
+
+  /// No description provided for @learnParentCoursesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get learnParentCoursesLabel;
+
+  /// No description provided for @learnParentLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has done {done} of {total} required lessons.'**
+  String learnParentLessons(String name, int done, int total);
+
+  /// No description provided for @learnParentCourseCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} in progress · {finished} finished'**
+  String learnParentCourseCounts(int active, int finished);
+
+  /// No description provided for @learnCoursesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get learnCoursesTab;
+
+  /// No description provided for @learnDoubtsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Doubts'**
+  String get learnDoubtsTab;
+
+  /// No description provided for @learnGroupsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get learnGroupsTab;
+
+  /// No description provided for @learnStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library, courses, doubts and groups'**
+  String get learnStudentSubtitle;
+
+  /// No description provided for @learnTeacherLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Content, doubts and study groups'**
+  String get learnTeacherLibrarySubtitle;
 }
 
 class _AppLocalizationsDelegate

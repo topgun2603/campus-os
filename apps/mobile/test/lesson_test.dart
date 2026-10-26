@@ -113,7 +113,9 @@ void main() {
     expect(packet.furthestPositionMs, 5000);
     expect(packet.completed, isFalse);
     expect(packet.idempotencyKey, 'progress:child-kavya:item-1:1');
-    expect(store.values[StoreKeys.learnProgress], isNotNull);
+    // The tally lives in the local database and goes through the outbox
+    // (S3-MOB-04), not the key-value store.
+    expect(store.values.containsKey(StoreKeys.learnProgress), isFalse);
     expect(find.byKey(const Key('progress-notice')), findsNothing);
   });
 

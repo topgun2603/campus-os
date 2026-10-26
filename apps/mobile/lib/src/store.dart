@@ -21,9 +21,10 @@ abstract final class StoreKeys {
   /// sign in on this phone must not open on somebody else's child.
   static const selectedChild = 'parent.selected_child';
 
-  /// Lesson watch progress not yet accepted by the server, per child per
-  /// lesson. Belongs to the person: unsent progress goes with the session
-  /// rather than being sent later under somebody else's.
+  /// Where S3-MOB-12 kept lesson watch progress. Read once by the progress
+  /// queue, moved into the local database (S3-MOB-04) and deleted; still on
+  /// the sign-out list so a phone that never opened a lesson since loses it
+  /// with the session too.
   static const learnProgress = 'learn.progress';
 
   /// The school last signed in to. Belongs to the phone - a family shares one.

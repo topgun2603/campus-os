@@ -85,3 +85,26 @@ unworkable at real load (S3-OPS-02 measures it).
 - One route per table under `/v1/sync`, so each declares its module where the
   guard and the route-table test can read it. Students, sections, classes and
   attendance marks ship first. The rest is S3-MOB-13.
+
+## As built (S3-MOB-02, S3-MOB-04): the phone's half
+
+- **The conflict rule is server wins, and the person is told.** This ADR did
+  not state one, so it is recorded here. Conflicts are the server's to settle,
+  on apply: teacher beats rfid beats bus for attendance, and between equals the
+  last write the server receives stands. The client's timestamp is recorded
+  and never compared - it is a phone's clock. The phone never writes its
+  mirrors from its own changes: screens draw queued changes over the server's
+  rows, a sync pushes before it pulls, and the pull brings back whatever the
+  server kept. When the server answers that it kept something else (a mark
+  outranked), the change is kept as a conflict until the person has seen it.
+  Rejected: last-writer-wins by client timestamp (a wrong clock would win
+  arguments) and merging on the phone (a second copy of rules the server
+  already enforces).
+- **One outbox for every write**, in the person's local database: an
+  idempotency key and a client timestamp minted when the change is made and
+  sent unchanged on every retry; one entry at a time per entity, in order;
+  a 4xx waits for the person rather than retrying forever; offline never
+  counts as a failure. Details in `apps/mobile/docs/sync.md`.
+- **The phone holds one person's data at a time**: one database file per
+  school and user, opening it deletes any other, sign-out deletes it, unsent
+  changes included.

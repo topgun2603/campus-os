@@ -2982,6 +2982,1217 @@ class SyncStatesCompanion extends UpdateCompanion<SyncStateRow> {
   }
 }
 
+class $OutboxEntriesTable extends OutboxEntries
+    with TableInfo<$OutboxEntriesTable, OutboxEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityMeta = const VerificationMeta('entity');
+  @override
+  late final GeneratedColumn<String> entity = GeneratedColumn<String>(
+    'entity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idempotencyKeyMeta = const VerificationMeta(
+    'idempotencyKey',
+  );
+  @override
+  late final GeneratedColumn<String> idempotencyKey = GeneratedColumn<String>(
+    'idempotency_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clientTsMeta = const VerificationMeta(
+    'clientTs',
+  );
+  @override
+  late final GeneratedColumn<String> clientTs = GeneratedColumn<String>(
+    'client_ts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<OutboxState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<OutboxState>($OutboxEntriesTable.$converterstate);
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _soloMeta = const VerificationMeta('solo');
+  @override
+  late final GeneratedColumn<bool> solo = GeneratedColumn<bool>(
+    'solo',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("solo" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    entity,
+    idempotencyKey,
+    payload,
+    clientTs,
+    createdAt,
+    updatedAt,
+    state,
+    attempts,
+    solo,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('entity')) {
+      context.handle(
+        _entityMeta,
+        entity.isAcceptableOrUnknown(data['entity']!, _entityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityMeta);
+    }
+    if (data.containsKey('idempotency_key')) {
+      context.handle(
+        _idempotencyKeyMeta,
+        idempotencyKey.isAcceptableOrUnknown(
+          data['idempotency_key']!,
+          _idempotencyKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_idempotencyKeyMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('client_ts')) {
+      context.handle(
+        _clientTsMeta,
+        clientTs.isAcceptableOrUnknown(data['client_ts']!, _clientTsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientTsMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('solo')) {
+      context.handle(
+        _soloMeta,
+        solo.isAcceptableOrUnknown(data['solo']!, _soloMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OutboxEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      entity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity'],
+      )!,
+      idempotencyKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idempotency_key'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      clientTs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_ts'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      state: $OutboxEntriesTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      solo: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}solo'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $OutboxEntriesTable createAlias(String alias) {
+    return $OutboxEntriesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<OutboxState, String, String> $converterstate =
+      const EnumNameConverter<OutboxState>(OutboxState.values);
+}
+
+class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
+  /// Also the order: within one [entity], entries are sent in id order, one
+  /// at a time.
+  final int id;
+
+  /// What it is, which decides who sends it: `attendance.mark`, `chat.send`,
+  /// `learn.progress`.
+  final String kind;
+
+  /// What it changes. Two entries for one entity are never in flight
+  /// together, and never overtake each other: a register corrected twice
+  /// lands as corrected twice, in that order.
+  final String entity;
+
+  /// Minted on the phone when the change was made, and sent unchanged on
+  /// every retry. Unique, so the same change is never queued twice.
+  final String idempotencyKey;
+
+  /// The request's own fields, as JSON. No secrets: the token is added when
+  /// it is sent.
+  final String payload;
+
+  /// When the person made the change, by the phone's clock (ISO 8601, UTC),
+  /// exactly as sent. The server records it and orders nothing by it.
+  final String clientTs;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final OutboxState state;
+
+  /// Answers from the server that were failures (5xx, 429, an unreadable
+  /// body). No answer at all - offline - does not count: a week without
+  /// signal is not a week of failures.
+  final int attempts;
+
+  /// Send on its own. Set when a batch was refused whole, so the entry the
+  /// server objects to can be told from the ones it would have taken.
+  final bool solo;
+
+  /// Why it is failed or in conflict, in a word the screens map to a
+  /// sentence: `forbidden (403)`, `outranked`, `not accepted`.
+  final String? lastError;
+  const OutboxEntry({
+    required this.id,
+    required this.kind,
+    required this.entity,
+    required this.idempotencyKey,
+    required this.payload,
+    required this.clientTs,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.state,
+    required this.attempts,
+    required this.solo,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['entity'] = Variable<String>(entity);
+    map['idempotency_key'] = Variable<String>(idempotencyKey);
+    map['payload'] = Variable<String>(payload);
+    map['client_ts'] = Variable<String>(clientTs);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    {
+      map['state'] = Variable<String>(
+        $OutboxEntriesTable.$converterstate.toSql(state),
+      );
+    }
+    map['attempts'] = Variable<int>(attempts);
+    map['solo'] = Variable<bool>(solo);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  OutboxEntriesCompanion toCompanion(bool nullToAbsent) {
+    return OutboxEntriesCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      entity: Value(entity),
+      idempotencyKey: Value(idempotencyKey),
+      payload: Value(payload),
+      clientTs: Value(clientTs),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      state: Value(state),
+      attempts: Value(attempts),
+      solo: Value(solo),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory OutboxEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxEntry(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      entity: serializer.fromJson<String>(json['entity']),
+      idempotencyKey: serializer.fromJson<String>(json['idempotencyKey']),
+      payload: serializer.fromJson<String>(json['payload']),
+      clientTs: serializer.fromJson<String>(json['clientTs']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      state: $OutboxEntriesTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      solo: serializer.fromJson<bool>(json['solo']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'entity': serializer.toJson<String>(entity),
+      'idempotencyKey': serializer.toJson<String>(idempotencyKey),
+      'payload': serializer.toJson<String>(payload),
+      'clientTs': serializer.toJson<String>(clientTs),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'state': serializer.toJson<String>(
+        $OutboxEntriesTable.$converterstate.toJson(state),
+      ),
+      'attempts': serializer.toJson<int>(attempts),
+      'solo': serializer.toJson<bool>(solo),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  OutboxEntry copyWith({
+    int? id,
+    String? kind,
+    String? entity,
+    String? idempotencyKey,
+    String? payload,
+    String? clientTs,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    OutboxState? state,
+    int? attempts,
+    bool? solo,
+    Value<String?> lastError = const Value.absent(),
+  }) => OutboxEntry(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    entity: entity ?? this.entity,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+    payload: payload ?? this.payload,
+    clientTs: clientTs ?? this.clientTs,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    state: state ?? this.state,
+    attempts: attempts ?? this.attempts,
+    solo: solo ?? this.solo,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  OutboxEntry copyWithCompanion(OutboxEntriesCompanion data) {
+    return OutboxEntry(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      entity: data.entity.present ? data.entity.value : this.entity,
+      idempotencyKey: data.idempotencyKey.present
+          ? data.idempotencyKey.value
+          : this.idempotencyKey,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      clientTs: data.clientTs.present ? data.clientTs.value : this.clientTs,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      state: data.state.present ? data.state.value : this.state,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      solo: data.solo.present ? data.solo.value : this.solo,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxEntry(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('entity: $entity, ')
+          ..write('idempotencyKey: $idempotencyKey, ')
+          ..write('payload: $payload, ')
+          ..write('clientTs: $clientTs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('state: $state, ')
+          ..write('attempts: $attempts, ')
+          ..write('solo: $solo, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    entity,
+    idempotencyKey,
+    payload,
+    clientTs,
+    createdAt,
+    updatedAt,
+    state,
+    attempts,
+    solo,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxEntry &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.entity == this.entity &&
+          other.idempotencyKey == this.idempotencyKey &&
+          other.payload == this.payload &&
+          other.clientTs == this.clientTs &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.state == this.state &&
+          other.attempts == this.attempts &&
+          other.solo == this.solo &&
+          other.lastError == this.lastError);
+}
+
+class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> entity;
+  final Value<String> idempotencyKey;
+  final Value<String> payload;
+  final Value<String> clientTs;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<OutboxState> state;
+  final Value<int> attempts;
+  final Value<bool> solo;
+  final Value<String?> lastError;
+  const OutboxEntriesCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.entity = const Value.absent(),
+    this.idempotencyKey = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.clientTs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.state = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.solo = const Value.absent(),
+    this.lastError = const Value.absent(),
+  });
+  OutboxEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String entity,
+    required String idempotencyKey,
+    required String payload,
+    required String clientTs,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required OutboxState state,
+    this.attempts = const Value.absent(),
+    this.solo = const Value.absent(),
+    this.lastError = const Value.absent(),
+  }) : kind = Value(kind),
+       entity = Value(entity),
+       idempotencyKey = Value(idempotencyKey),
+       payload = Value(payload),
+       clientTs = Value(clientTs),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       state = Value(state);
+  static Insertable<OutboxEntry> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? entity,
+    Expression<String>? idempotencyKey,
+    Expression<String>? payload,
+    Expression<String>? clientTs,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? state,
+    Expression<int>? attempts,
+    Expression<bool>? solo,
+    Expression<String>? lastError,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (entity != null) 'entity': entity,
+      if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
+      if (payload != null) 'payload': payload,
+      if (clientTs != null) 'client_ts': clientTs,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (state != null) 'state': state,
+      if (attempts != null) 'attempts': attempts,
+      if (solo != null) 'solo': solo,
+      if (lastError != null) 'last_error': lastError,
+    });
+  }
+
+  OutboxEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? entity,
+    Value<String>? idempotencyKey,
+    Value<String>? payload,
+    Value<String>? clientTs,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<OutboxState>? state,
+    Value<int>? attempts,
+    Value<bool>? solo,
+    Value<String?>? lastError,
+  }) {
+    return OutboxEntriesCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      entity: entity ?? this.entity,
+      idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+      payload: payload ?? this.payload,
+      clientTs: clientTs ?? this.clientTs,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      state: state ?? this.state,
+      attempts: attempts ?? this.attempts,
+      solo: solo ?? this.solo,
+      lastError: lastError ?? this.lastError,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (entity.present) {
+      map['entity'] = Variable<String>(entity.value);
+    }
+    if (idempotencyKey.present) {
+      map['idempotency_key'] = Variable<String>(idempotencyKey.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (clientTs.present) {
+      map['client_ts'] = Variable<String>(clientTs.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $OutboxEntriesTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (solo.present) {
+      map['solo'] = Variable<bool>(solo.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('entity: $entity, ')
+          ..write('idempotencyKey: $idempotencyKey, ')
+          ..write('payload: $payload, ')
+          ..write('clientTs: $clientTs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('state: $state, ')
+          ..write('attempts: $attempts, ')
+          ..write('solo: $solo, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LessonTalliesTable extends LessonTallies
+    with TableInfo<$LessonTalliesTable, LessonTallyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LessonTalliesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _studentIdMeta = const VerificationMeta(
+    'studentId',
+  );
+  @override
+  late final GeneratedColumn<String> studentId = GeneratedColumn<String>(
+    'student_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentItemIdMeta = const VerificationMeta(
+    'contentItemId',
+  );
+  @override
+  late final GeneratedColumn<String> contentItemId = GeneratedColumn<String>(
+    'content_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _furthestPositionMsMeta =
+      const VerificationMeta('furthestPositionMs');
+  @override
+  late final GeneratedColumn<int> furthestPositionMs = GeneratedColumn<int>(
+    'furthest_position_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _watchedMsMeta = const VerificationMeta(
+    'watchedMs',
+  );
+  @override
+  late final GeneratedColumn<int> watchedMs = GeneratedColumn<int>(
+    'watched_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedMeta = const VerificationMeta(
+    'completed',
+  );
+  @override
+  late final GeneratedColumn<bool> completed = GeneratedColumn<bool>(
+    'completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("completed" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _clientTsMeta = const VerificationMeta(
+    'clientTs',
+  );
+  @override
+  late final GeneratedColumn<String> clientTs = GeneratedColumn<String>(
+    'client_ts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    studentId,
+    contentItemId,
+    furthestPositionMs,
+    watchedMs,
+    completed,
+    clientTs,
+    rev,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lesson_tallies';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LessonTallyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('student_id')) {
+      context.handle(
+        _studentIdMeta,
+        studentId.isAcceptableOrUnknown(data['student_id']!, _studentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studentIdMeta);
+    }
+    if (data.containsKey('content_item_id')) {
+      context.handle(
+        _contentItemIdMeta,
+        contentItemId.isAcceptableOrUnknown(
+          data['content_item_id']!,
+          _contentItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_contentItemIdMeta);
+    }
+    if (data.containsKey('furthest_position_ms')) {
+      context.handle(
+        _furthestPositionMsMeta,
+        furthestPositionMs.isAcceptableOrUnknown(
+          data['furthest_position_ms']!,
+          _furthestPositionMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_furthestPositionMsMeta);
+    }
+    if (data.containsKey('watched_ms')) {
+      context.handle(
+        _watchedMsMeta,
+        watchedMs.isAcceptableOrUnknown(data['watched_ms']!, _watchedMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_watchedMsMeta);
+    }
+    if (data.containsKey('completed')) {
+      context.handle(
+        _completedMeta,
+        completed.isAcceptableOrUnknown(data['completed']!, _completedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_completedMeta);
+    }
+    if (data.containsKey('client_ts')) {
+      context.handle(
+        _clientTsMeta,
+        clientTs.isAcceptableOrUnknown(data['client_ts']!, _clientTsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientTsMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {studentId, contentItemId};
+  @override
+  LessonTallyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LessonTallyRow(
+      studentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}student_id'],
+      )!,
+      contentItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_item_id'],
+      )!,
+      furthestPositionMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}furthest_position_ms'],
+      )!,
+      watchedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}watched_ms'],
+      )!,
+      completed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}completed'],
+      )!,
+      clientTs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_ts'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+    );
+  }
+
+  @override
+  $LessonTalliesTable createAlias(String alias) {
+    return $LessonTalliesTable(attachedDatabase, alias);
+  }
+}
+
+class LessonTallyRow extends DataClass implements Insertable<LessonTallyRow> {
+  final String studentId;
+  final String contentItemId;
+  final int furthestPositionMs;
+  final int watchedMs;
+  final bool completed;
+
+  /// When this phone last added to it (ISO 8601, UTC).
+  final String clientTs;
+
+  /// Bumped on every change; the packet's idempotency key is made from it.
+  final int rev;
+  const LessonTallyRow({
+    required this.studentId,
+    required this.contentItemId,
+    required this.furthestPositionMs,
+    required this.watchedMs,
+    required this.completed,
+    required this.clientTs,
+    required this.rev,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['student_id'] = Variable<String>(studentId);
+    map['content_item_id'] = Variable<String>(contentItemId);
+    map['furthest_position_ms'] = Variable<int>(furthestPositionMs);
+    map['watched_ms'] = Variable<int>(watchedMs);
+    map['completed'] = Variable<bool>(completed);
+    map['client_ts'] = Variable<String>(clientTs);
+    map['rev'] = Variable<int>(rev);
+    return map;
+  }
+
+  LessonTalliesCompanion toCompanion(bool nullToAbsent) {
+    return LessonTalliesCompanion(
+      studentId: Value(studentId),
+      contentItemId: Value(contentItemId),
+      furthestPositionMs: Value(furthestPositionMs),
+      watchedMs: Value(watchedMs),
+      completed: Value(completed),
+      clientTs: Value(clientTs),
+      rev: Value(rev),
+    );
+  }
+
+  factory LessonTallyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LessonTallyRow(
+      studentId: serializer.fromJson<String>(json['studentId']),
+      contentItemId: serializer.fromJson<String>(json['contentItemId']),
+      furthestPositionMs: serializer.fromJson<int>(json['furthestPositionMs']),
+      watchedMs: serializer.fromJson<int>(json['watchedMs']),
+      completed: serializer.fromJson<bool>(json['completed']),
+      clientTs: serializer.fromJson<String>(json['clientTs']),
+      rev: serializer.fromJson<int>(json['rev']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'studentId': serializer.toJson<String>(studentId),
+      'contentItemId': serializer.toJson<String>(contentItemId),
+      'furthestPositionMs': serializer.toJson<int>(furthestPositionMs),
+      'watchedMs': serializer.toJson<int>(watchedMs),
+      'completed': serializer.toJson<bool>(completed),
+      'clientTs': serializer.toJson<String>(clientTs),
+      'rev': serializer.toJson<int>(rev),
+    };
+  }
+
+  LessonTallyRow copyWith({
+    String? studentId,
+    String? contentItemId,
+    int? furthestPositionMs,
+    int? watchedMs,
+    bool? completed,
+    String? clientTs,
+    int? rev,
+  }) => LessonTallyRow(
+    studentId: studentId ?? this.studentId,
+    contentItemId: contentItemId ?? this.contentItemId,
+    furthestPositionMs: furthestPositionMs ?? this.furthestPositionMs,
+    watchedMs: watchedMs ?? this.watchedMs,
+    completed: completed ?? this.completed,
+    clientTs: clientTs ?? this.clientTs,
+    rev: rev ?? this.rev,
+  );
+  LessonTallyRow copyWithCompanion(LessonTalliesCompanion data) {
+    return LessonTallyRow(
+      studentId: data.studentId.present ? data.studentId.value : this.studentId,
+      contentItemId: data.contentItemId.present
+          ? data.contentItemId.value
+          : this.contentItemId,
+      furthestPositionMs: data.furthestPositionMs.present
+          ? data.furthestPositionMs.value
+          : this.furthestPositionMs,
+      watchedMs: data.watchedMs.present ? data.watchedMs.value : this.watchedMs,
+      completed: data.completed.present ? data.completed.value : this.completed,
+      clientTs: data.clientTs.present ? data.clientTs.value : this.clientTs,
+      rev: data.rev.present ? data.rev.value : this.rev,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonTallyRow(')
+          ..write('studentId: $studentId, ')
+          ..write('contentItemId: $contentItemId, ')
+          ..write('furthestPositionMs: $furthestPositionMs, ')
+          ..write('watchedMs: $watchedMs, ')
+          ..write('completed: $completed, ')
+          ..write('clientTs: $clientTs, ')
+          ..write('rev: $rev')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    studentId,
+    contentItemId,
+    furthestPositionMs,
+    watchedMs,
+    completed,
+    clientTs,
+    rev,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LessonTallyRow &&
+          other.studentId == this.studentId &&
+          other.contentItemId == this.contentItemId &&
+          other.furthestPositionMs == this.furthestPositionMs &&
+          other.watchedMs == this.watchedMs &&
+          other.completed == this.completed &&
+          other.clientTs == this.clientTs &&
+          other.rev == this.rev);
+}
+
+class LessonTalliesCompanion extends UpdateCompanion<LessonTallyRow> {
+  final Value<String> studentId;
+  final Value<String> contentItemId;
+  final Value<int> furthestPositionMs;
+  final Value<int> watchedMs;
+  final Value<bool> completed;
+  final Value<String> clientTs;
+  final Value<int> rev;
+  final Value<int> rowid;
+  const LessonTalliesCompanion({
+    this.studentId = const Value.absent(),
+    this.contentItemId = const Value.absent(),
+    this.furthestPositionMs = const Value.absent(),
+    this.watchedMs = const Value.absent(),
+    this.completed = const Value.absent(),
+    this.clientTs = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LessonTalliesCompanion.insert({
+    required String studentId,
+    required String contentItemId,
+    required int furthestPositionMs,
+    required int watchedMs,
+    required bool completed,
+    required String clientTs,
+    required int rev,
+    this.rowid = const Value.absent(),
+  }) : studentId = Value(studentId),
+       contentItemId = Value(contentItemId),
+       furthestPositionMs = Value(furthestPositionMs),
+       watchedMs = Value(watchedMs),
+       completed = Value(completed),
+       clientTs = Value(clientTs),
+       rev = Value(rev);
+  static Insertable<LessonTallyRow> custom({
+    Expression<String>? studentId,
+    Expression<String>? contentItemId,
+    Expression<int>? furthestPositionMs,
+    Expression<int>? watchedMs,
+    Expression<bool>? completed,
+    Expression<String>? clientTs,
+    Expression<int>? rev,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (studentId != null) 'student_id': studentId,
+      if (contentItemId != null) 'content_item_id': contentItemId,
+      if (furthestPositionMs != null)
+        'furthest_position_ms': furthestPositionMs,
+      if (watchedMs != null) 'watched_ms': watchedMs,
+      if (completed != null) 'completed': completed,
+      if (clientTs != null) 'client_ts': clientTs,
+      if (rev != null) 'rev': rev,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LessonTalliesCompanion copyWith({
+    Value<String>? studentId,
+    Value<String>? contentItemId,
+    Value<int>? furthestPositionMs,
+    Value<int>? watchedMs,
+    Value<bool>? completed,
+    Value<String>? clientTs,
+    Value<int>? rev,
+    Value<int>? rowid,
+  }) {
+    return LessonTalliesCompanion(
+      studentId: studentId ?? this.studentId,
+      contentItemId: contentItemId ?? this.contentItemId,
+      furthestPositionMs: furthestPositionMs ?? this.furthestPositionMs,
+      watchedMs: watchedMs ?? this.watchedMs,
+      completed: completed ?? this.completed,
+      clientTs: clientTs ?? this.clientTs,
+      rev: rev ?? this.rev,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (studentId.present) {
+      map['student_id'] = Variable<String>(studentId.value);
+    }
+    if (contentItemId.present) {
+      map['content_item_id'] = Variable<String>(contentItemId.value);
+    }
+    if (furthestPositionMs.present) {
+      map['furthest_position_ms'] = Variable<int>(furthestPositionMs.value);
+    }
+    if (watchedMs.present) {
+      map['watched_ms'] = Variable<int>(watchedMs.value);
+    }
+    if (completed.present) {
+      map['completed'] = Variable<bool>(completed.value);
+    }
+    if (clientTs.present) {
+      map['client_ts'] = Variable<String>(clientTs.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonTalliesCompanion(')
+          ..write('studentId: $studentId, ')
+          ..write('contentItemId: $contentItemId, ')
+          ..write('furthestPositionMs: $furthestPositionMs, ')
+          ..write('watchedMs: $watchedMs, ')
+          ..write('completed: $completed, ')
+          ..write('clientTs: $clientTs, ')
+          ..write('rev: $rev, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -2992,9 +4203,15 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     this,
   );
   late final $SyncStatesTable syncStates = $SyncStatesTable(this);
+  late final $OutboxEntriesTable outboxEntries = $OutboxEntriesTable(this);
+  late final $LessonTalliesTable lessonTallies = $LessonTalliesTable(this);
   late final Index attendanceMarksByStudent = Index(
     'attendance_marks_by_student',
     'CREATE INDEX attendance_marks_by_student ON attendance_marks (student_id, attendance_date)',
+  );
+  late final Index outboxByEntity = Index(
+    'outbox_by_entity',
+    'CREATE INDEX outbox_by_entity ON outbox (entity, id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3006,7 +4223,10 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     schoolClasses,
     attendanceMarks,
     syncStates,
+    outboxEntries,
+    lessonTallies,
     attendanceMarksByStudent,
+    outboxByEntity,
   ];
 }
 
@@ -4458,6 +5678,586 @@ typedef $$SyncStatesTableProcessedTableManager =
       SyncStateRow,
       PrefetchHooks Function()
     >;
+typedef $$OutboxEntriesTableCreateCompanionBuilder =
+    OutboxEntriesCompanion Function({
+      Value<int> id,
+      required String kind,
+      required String entity,
+      required String idempotencyKey,
+      required String payload,
+      required String clientTs,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      required OutboxState state,
+      Value<int> attempts,
+      Value<bool> solo,
+      Value<String?> lastError,
+    });
+typedef $$OutboxEntriesTableUpdateCompanionBuilder =
+    OutboxEntriesCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<String> entity,
+      Value<String> idempotencyKey,
+      Value<String> payload,
+      Value<String> clientTs,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<OutboxState> state,
+      Value<int> attempts,
+      Value<bool> solo,
+      Value<String?> lastError,
+    });
+
+class $$OutboxEntriesTableFilterComposer
+    extends Composer<_$LocalDatabase, $OutboxEntriesTable> {
+  $$OutboxEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clientTs => $composableBuilder(
+    column: $table.clientTs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<OutboxState, OutboxState, String> get state =>
+      $composableBuilder(
+        column: $table.state,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get solo => $composableBuilder(
+    column: $table.solo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OutboxEntriesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $OutboxEntriesTable> {
+  $$OutboxEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clientTs => $composableBuilder(
+    column: $table.clientTs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get solo => $composableBuilder(
+    column: $table.solo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OutboxEntriesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $OutboxEntriesTable> {
+  $$OutboxEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get entity =>
+      $composableBuilder(column: $table.entity, builder: (column) => column);
+
+  GeneratedColumn<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<String> get clientTs =>
+      $composableBuilder(column: $table.clientTs, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<OutboxState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<bool> get solo =>
+      $composableBuilder(column: $table.solo, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+}
+
+class $$OutboxEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $OutboxEntriesTable,
+          OutboxEntry,
+          $$OutboxEntriesTableFilterComposer,
+          $$OutboxEntriesTableOrderingComposer,
+          $$OutboxEntriesTableAnnotationComposer,
+          $$OutboxEntriesTableCreateCompanionBuilder,
+          $$OutboxEntriesTableUpdateCompanionBuilder,
+          (
+            OutboxEntry,
+            BaseReferences<_$LocalDatabase, $OutboxEntriesTable, OutboxEntry>,
+          ),
+          OutboxEntry,
+          PrefetchHooks Function()
+        > {
+  $$OutboxEntriesTableTableManager(
+    _$LocalDatabase db,
+    $OutboxEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> entity = const Value.absent(),
+                Value<String> idempotencyKey = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<String> clientTs = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<OutboxState> state = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<bool> solo = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+              }) => OutboxEntriesCompanion(
+                id: id,
+                kind: kind,
+                entity: entity,
+                idempotencyKey: idempotencyKey,
+                payload: payload,
+                clientTs: clientTs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                state: state,
+                attempts: attempts,
+                solo: solo,
+                lastError: lastError,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String entity,
+                required String idempotencyKey,
+                required String payload,
+                required String clientTs,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                required OutboxState state,
+                Value<int> attempts = const Value.absent(),
+                Value<bool> solo = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+              }) => OutboxEntriesCompanion.insert(
+                id: id,
+                kind: kind,
+                entity: entity,
+                idempotencyKey: idempotencyKey,
+                payload: payload,
+                clientTs: clientTs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                state: state,
+                attempts: attempts,
+                solo: solo,
+                lastError: lastError,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OutboxEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $OutboxEntriesTable,
+      OutboxEntry,
+      $$OutboxEntriesTableFilterComposer,
+      $$OutboxEntriesTableOrderingComposer,
+      $$OutboxEntriesTableAnnotationComposer,
+      $$OutboxEntriesTableCreateCompanionBuilder,
+      $$OutboxEntriesTableUpdateCompanionBuilder,
+      (
+        OutboxEntry,
+        BaseReferences<_$LocalDatabase, $OutboxEntriesTable, OutboxEntry>,
+      ),
+      OutboxEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$LessonTalliesTableCreateCompanionBuilder =
+    LessonTalliesCompanion Function({
+      required String studentId,
+      required String contentItemId,
+      required int furthestPositionMs,
+      required int watchedMs,
+      required bool completed,
+      required String clientTs,
+      required int rev,
+      Value<int> rowid,
+    });
+typedef $$LessonTalliesTableUpdateCompanionBuilder =
+    LessonTalliesCompanion Function({
+      Value<String> studentId,
+      Value<String> contentItemId,
+      Value<int> furthestPositionMs,
+      Value<int> watchedMs,
+      Value<bool> completed,
+      Value<String> clientTs,
+      Value<int> rev,
+      Value<int> rowid,
+    });
+
+class $$LessonTalliesTableFilterComposer
+    extends Composer<_$LocalDatabase, $LessonTalliesTable> {
+  $$LessonTalliesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get studentId => $composableBuilder(
+    column: $table.studentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentItemId => $composableBuilder(
+    column: $table.contentItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get furthestPositionMs => $composableBuilder(
+    column: $table.furthestPositionMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get watchedMs => $composableBuilder(
+    column: $table.watchedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clientTs => $composableBuilder(
+    column: $table.clientTs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LessonTalliesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $LessonTalliesTable> {
+  $$LessonTalliesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get studentId => $composableBuilder(
+    column: $table.studentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentItemId => $composableBuilder(
+    column: $table.contentItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get furthestPositionMs => $composableBuilder(
+    column: $table.furthestPositionMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get watchedMs => $composableBuilder(
+    column: $table.watchedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get completed => $composableBuilder(
+    column: $table.completed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clientTs => $composableBuilder(
+    column: $table.clientTs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LessonTalliesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $LessonTalliesTable> {
+  $$LessonTalliesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get studentId =>
+      $composableBuilder(column: $table.studentId, builder: (column) => column);
+
+  GeneratedColumn<String> get contentItemId => $composableBuilder(
+    column: $table.contentItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get furthestPositionMs => $composableBuilder(
+    column: $table.furthestPositionMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get watchedMs =>
+      $composableBuilder(column: $table.watchedMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get completed =>
+      $composableBuilder(column: $table.completed, builder: (column) => column);
+
+  GeneratedColumn<String> get clientTs =>
+      $composableBuilder(column: $table.clientTs, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+}
+
+class $$LessonTalliesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $LessonTalliesTable,
+          LessonTallyRow,
+          $$LessonTalliesTableFilterComposer,
+          $$LessonTalliesTableOrderingComposer,
+          $$LessonTalliesTableAnnotationComposer,
+          $$LessonTalliesTableCreateCompanionBuilder,
+          $$LessonTalliesTableUpdateCompanionBuilder,
+          (
+            LessonTallyRow,
+            BaseReferences<
+              _$LocalDatabase,
+              $LessonTalliesTable,
+              LessonTallyRow
+            >,
+          ),
+          LessonTallyRow,
+          PrefetchHooks Function()
+        > {
+  $$LessonTalliesTableTableManager(
+    _$LocalDatabase db,
+    $LessonTalliesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LessonTalliesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LessonTalliesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LessonTalliesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> studentId = const Value.absent(),
+                Value<String> contentItemId = const Value.absent(),
+                Value<int> furthestPositionMs = const Value.absent(),
+                Value<int> watchedMs = const Value.absent(),
+                Value<bool> completed = const Value.absent(),
+                Value<String> clientTs = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LessonTalliesCompanion(
+                studentId: studentId,
+                contentItemId: contentItemId,
+                furthestPositionMs: furthestPositionMs,
+                watchedMs: watchedMs,
+                completed: completed,
+                clientTs: clientTs,
+                rev: rev,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String studentId,
+                required String contentItemId,
+                required int furthestPositionMs,
+                required int watchedMs,
+                required bool completed,
+                required String clientTs,
+                required int rev,
+                Value<int> rowid = const Value.absent(),
+              }) => LessonTalliesCompanion.insert(
+                studentId: studentId,
+                contentItemId: contentItemId,
+                furthestPositionMs: furthestPositionMs,
+                watchedMs: watchedMs,
+                completed: completed,
+                clientTs: clientTs,
+                rev: rev,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LessonTalliesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $LessonTalliesTable,
+      LessonTallyRow,
+      $$LessonTalliesTableFilterComposer,
+      $$LessonTalliesTableOrderingComposer,
+      $$LessonTalliesTableAnnotationComposer,
+      $$LessonTalliesTableCreateCompanionBuilder,
+      $$LessonTalliesTableUpdateCompanionBuilder,
+      (
+        LessonTallyRow,
+        BaseReferences<_$LocalDatabase, $LessonTalliesTable, LessonTallyRow>,
+      ),
+      LessonTallyRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -4472,4 +6272,8 @@ class $LocalDatabaseManager {
       $$AttendanceMarksTableTableManager(_db, _db.attendanceMarks);
   $$SyncStatesTableTableManager get syncStates =>
       $$SyncStatesTableTableManager(_db, _db.syncStates);
+  $$OutboxEntriesTableTableManager get outboxEntries =>
+      $$OutboxEntriesTableTableManager(_db, _db.outboxEntries);
+  $$LessonTalliesTableTableManager get lessonTallies =>
+      $$LessonTalliesTableTableManager(_db, _db.lessonTallies);
 }

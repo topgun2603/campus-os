@@ -15,6 +15,10 @@ part 'local_database.g.dart';
 /// - **Bookkeeping** ([SyncStates]): one row per synced table, holding the
 ///   cursor the next pull starts from. Lost, it costs a full re-pull; never
 ///   data.
+/// - **Made on the phone** ([OutboxEntries], [LessonTallies]): what the person
+///   did that the server has not yet accepted, and the running watch tally
+///   it is sent from. The one thing here the server does not have: never
+///   dropped by a migration, only by sign-out.
 ///
 /// Every mirror row carries `sync_epoch`, the table's epoch when the row was
 /// last sent. A page with `reset: true` starts a new epoch; when the last page
@@ -28,7 +32,15 @@ part 'local_database.g.dart';
 /// One database per signed-in person, in a file named for them
 /// (`LocalDatabaseHost`). Sign-out closes and deletes it.
 @DriftDatabase(
-  tables: [Students, Sections, SchoolClasses, AttendanceMarks, SyncStates],
+  tables: [
+    Students,
+    Sections,
+    SchoolClasses,
+    AttendanceMarks,
+    SyncStates,
+    OutboxEntries,
+    LessonTallies,
+  ],
 )
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.e);
@@ -36,8 +48,9 @@ class LocalDatabase extends _$LocalDatabase {
   /// Bump with every change to a table here, and add the step to [migration].
   ///
   /// 1. S3-MOB-02: the four mirrors and the sync cursors.
+  /// 2. S3-MOB-04: the outbox, and the lesson tallies it sends progress from.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -50,6 +63,10 @@ class LocalDatabase extends _$LocalDatabase {
       // of a cache. A step that touches anything the person made on the phone
       // (the outbox, S3-MOB-04) migrates it row by row and never drops it -
       // that is the one thing here the server does not have.
+      if (from < 2) {
+        await m.createTable(outboxEntries);
+        await m.createTable(lessonTallies);
+      }
     },
   );
 
@@ -200,4 +217,97 @@ class SyncStates extends Table {
 
   @override
   Set<Column> get primaryKey => {feed};
+}
+
+/// Where an outbox entry is.
+enum OutboxState {
+  /// Waiting to be sent: no network yet, or behind an earlier change to the
+  /// same thing.
+  pending,
+
+  /// In a request right now. Found like this at launch, it was in a request
+  /// when the app died; it goes back to pending and is sent again under the
+  /// same key, which the server recognises.
+  sending,
+
+  /// The server refused it for a reason asking again will not change (a 4xx),
+  /// or kept failing on it. It waits for the person: try again, or discard.
+  /// Later changes to the same thing wait behind it, so they are not applied
+  /// out of order.
+  failed,
+
+  /// Accepted, but the server kept something other than what was sent (an
+  /// attendance mark outranked). The server's version stands; this stays
+  /// until the person has been told.
+  conflict,
+}
+
+/// One change made on the phone, waiting to reach the server (S3-MOB-04).
+@DataClassName('OutboxEntry')
+@TableIndex(name: 'outbox_by_entity', columns: {#entity, #id})
+class OutboxEntries extends Table {
+  @override
+  String get tableName => 'outbox';
+
+  /// Also the order: within one [entity], entries are sent in id order, one
+  /// at a time.
+  IntColumn get id => integer().autoIncrement()();
+
+  /// What it is, which decides who sends it: `attendance.mark`, `chat.send`,
+  /// `learn.progress`.
+  TextColumn get kind => text()();
+
+  /// What it changes. Two entries for one entity are never in flight
+  /// together, and never overtake each other: a register corrected twice
+  /// lands as corrected twice, in that order.
+  TextColumn get entity => text()();
+
+  /// Minted on the phone when the change was made, and sent unchanged on
+  /// every retry. Unique, so the same change is never queued twice.
+  TextColumn get idempotencyKey => text().unique()();
+
+  /// The request's own fields, as JSON. No secrets: the token is added when
+  /// it is sent.
+  TextColumn get payload => text()();
+
+  /// When the person made the change, by the phone's clock (ISO 8601, UTC),
+  /// exactly as sent. The server records it and orders nothing by it.
+  TextColumn get clientTs => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get state => textEnum<OutboxState>()();
+
+  /// Answers from the server that were failures (5xx, 429, an unreadable
+  /// body). No answer at all - offline - does not count: a week without
+  /// signal is not a week of failures.
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+
+  /// Send on its own. Set when a batch was refused whole, so the entry the
+  /// server objects to can be told from the ones it would have taken.
+  BoolColumn get solo => boolean().withDefault(const Constant(false))();
+
+  /// Why it is failed or in conflict, in a word the screens map to a
+  /// sentence: `forbidden (403)`, `outranked`, `not accepted`.
+  TextColumn get lastError => text().nullable()();
+}
+
+/// How far one child got through one lesson, as this phone knows it: the
+/// running tally progress packets are made from. Moved here from the
+/// key-value store by S3-MOB-04, so it is deleted with everything else.
+@DataClassName('LessonTallyRow')
+class LessonTallies extends Table {
+  TextColumn get studentId => text()();
+  TextColumn get contentItemId => text()();
+  IntColumn get furthestPositionMs => integer()();
+  IntColumn get watchedMs => integer()();
+  BoolColumn get completed => boolean()();
+
+  /// When this phone last added to it (ISO 8601, UTC).
+  TextColumn get clientTs => text()();
+
+  /// Bumped on every change; the packet's idempotency key is made from it.
+  IntColumn get rev => integer()();
+
+  @override
+  Set<Column> get primaryKey => {studentId, contentItemId};
 }
