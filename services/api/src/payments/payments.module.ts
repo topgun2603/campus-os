@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SmsModule } from '../sms/sms.module';
 import { CourseSalesService } from './course-sales.service';
+import { InvoicePaymentsController } from './invoice-payments.controller';
 import { MandatesController } from './mandates.controller';
 import { MandatesService } from './mandates.service';
 import { PaymentsController, PaymentWebhookController } from './payments.controller';
@@ -20,6 +21,7 @@ import { SettlementsService } from './settlements.service';
   controllers: [
     PaymentsController,
     PaymentWebhookController,
+    InvoicePaymentsController,
     MandatesController,
     SettlementsController,
   ],

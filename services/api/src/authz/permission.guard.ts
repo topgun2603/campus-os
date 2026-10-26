@@ -39,6 +39,10 @@ const REFUSED_FOR: Record<RowKind, string> = {
   // and the answer cannot be a way to ask which families pay by AutoPay.
   mandate: 'Not permitted for this student.',
   debit: 'Not permitted for this student.',
+  // And an invoice: the answer for another family's bill, another school's
+  // and an id that names no bill is the child's one sentence, so the route
+  // cannot be used to ask which bills exist.
+  invoice: 'Not permitted for this student.',
   staff: 'Not permitted for this member of staff.',
   leave_request: 'Not permitted for this member of staff.',
   payroll_run: 'Not permitted for this payroll run.',
@@ -290,7 +294,13 @@ export class PermissionGuard implements CanActivate {
       id = runId;
     }
     const kind = check.kind;
-    if (kind === 'student' || kind === 'certificate' || kind === 'mandate' || kind === 'debit') {
+    if (
+      kind === 'student' ||
+      kind === 'certificate' ||
+      kind === 'mandate' ||
+      kind === 'debit' ||
+      kind === 'invoice'
+    ) {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id);
     }
     if (isCampusRowKind(kind)) {

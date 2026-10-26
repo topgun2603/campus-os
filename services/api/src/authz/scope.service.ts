@@ -3,7 +3,7 @@ import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 
 /** The row kinds the student rule answers for: a student, or a row about one. */
-export type StudentRowKind = 'student' | 'certificate' | 'mandate' | 'debit';
+export type StudentRowKind = 'student' | 'certificate' | 'mandate' | 'debit' | 'invoice';
 
 /**
  * How each kind of student row finds its student, as the FROM and WHERE of a
@@ -19,6 +19,9 @@ const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
             JOIN payment_mandate m ON m.id = d.mandate_id
             JOIN student s ON s.id = m.student_id
            WHERE d.id = $2`,
+  // A bill is one child's (invoice.student_id is NOT NULL), so paying it is
+  // reached exactly when the child is (S2-PAY-08).
+  invoice: 'invoice i JOIN student s ON s.id = i.student_id WHERE i.id = $2',
 };
 
 /**

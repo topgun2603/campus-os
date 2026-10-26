@@ -32,7 +32,9 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * exactly when its student is - its id is walked back to the student, and one
  * that names no certificate is out of reach like any other. A `mandate` (a
  * family's UPI AutoPay authorisation for one child) and a `debit` taken under
- * one are reached the same way, walked back to the mandate's student. The
+ * one are reached the same way, walked back to the mandate's student. So is an
+ * `invoice`: a bill is one child's, and it is reached exactly when that child
+ * is - a guardian pays their own child's and nobody else's (S2-PAY-08). The
  * next three are the staff rule, and they differ only in how the id is walked
  * back to a campus - a member of staff is on one, a leave request belongs to a
  * member of staff, and a payroll run pays one. See ScopeService.staffScope for
@@ -56,6 +58,7 @@ export type RowKind =
   | 'certificate'
   | 'mandate'
   | 'debit'
+  | 'invoice'
   | 'staff'
   | 'leave_request'
   | 'payroll_run'

@@ -130,12 +130,43 @@ export class PaymentsService {
       // get a pending row, let alone an order (ADR-0007).
       const destination = await collectingDestination(client);
 
-      const paymentId = await this.insertPending(client, {
+      const opened = await this.insertPending(client, {
         invoiceId: invoice.id,
         branchId: invoice.branch_id,
         amountPaise,
         destination,
       });
+
+      if (opened.existing) {
+        /*
+         * The same payment, opened moments ago - a parent's second tap.
+         *
+         * The order they already have is the answer, not a second one. A
+         * second order would be written over the first on this row, and a
+         * family that then paid the first - the checkout their phone was
+         * already showing - would be charged against an order nobody here
+         * can find: the webhook would be "unknown", reconciliation asks
+         * about the second order, and the money would reach the school
+         * with no invoice credited.
+         */
+        const existing = opened.existing;
+        audit({
+          action: 'payment.start_replayed',
+          entityType: 'payment',
+          entityId: opened.id,
+          branchId: invoice.branch_id,
+          summary: `${rupees(amountPaise)} against ${invoice.number}, already open`,
+          after: { orderId: existing.orderId, amountPaise },
+        });
+        return {
+          paymentId: opened.id,
+          orderId: existing.orderId,
+          amountPaise,
+          currency: existing.currency,
+          keyId: this.razorpay.config()?.keyId ?? '',
+        };
+      }
+      const paymentId = opened.id;
 
       const order = await this.razorpay.createOrder({
         amountPaise,
@@ -373,7 +404,7 @@ export class PaymentsService {
       amountPaise: number;
       destination: SchoolDestination;
     },
-  ): Promise<string> {
+  ): Promise<{ id: string; existing: { orderId: string; currency: string } | null }> {
     const minute = new Date().toISOString().slice(0, 16);
     const key = `pay:${input.invoiceId}:${input.amountPaise}:${minute}`;
 
@@ -395,22 +426,45 @@ export class PaymentsService {
     );
 
     const created = rows[0]?.id;
-    if (created) return created;
+    if (created) return { id: created, existing: null };
 
     /*
      * The conflict path: this exact payment was opened moments ago.
      *
      * Returning the existing row rather than failing, because the caller
      * is a parent who pressed the button twice and the honest answer is
-     * the order they already have.
+     * the order they already have - the order, not only the row
+     * (S2-PAY-08): the caller hands it back as it is rather than asking the
+     * aggregator for another one.
+     *
+     * The insert above waited for the first transaction if it was still
+     * open, so a row found here is committed, and the row and its order
+     * were written in one transaction: a pending row with no order is not
+     * one anybody can see. One that is no longer pending - paid within the
+     * same minute, or failed - is not an open checkout to hand back, and is
+     * refused rather than given a second order over the first.
      */
-    const { rows: existing } = await client.query<{ id: string }>(
-      'SELECT id FROM payment WHERE idempotency_key = $1',
+    const { rows: existing } = await client.query<{
+      id: string;
+      status: string;
+      provider_ref: string | null;
+      currency: string | null;
+    }>(
+      `SELECT id, status, provider_ref, provider_payload -> 'order' ->> 'currency' AS currency
+         FROM payment WHERE idempotency_key = $1 FOR UPDATE`,
       [key],
     );
-    const found = existing[0]?.id;
-    if (!found) throw new ConflictException('That payment could not be opened.');
-    return found;
+    const found = existing[0];
+    if (!found || found.status !== 'pending' || !found.provider_ref) {
+      throw new ConflictException(
+        'A payment for this amount was opened against this invoice a moment ago. Check ' +
+          'whether it went through before paying again.',
+      );
+    }
+    return {
+      id: found.id,
+      existing: { orderId: found.provider_ref, currency: found.currency ?? 'INR' },
+    };
   }
 
   /**

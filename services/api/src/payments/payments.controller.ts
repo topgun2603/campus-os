@@ -60,10 +60,16 @@ export class PaymentsController {
       'way round, because the reverse loses a payment entirely if this process dies ' +
       'between the two and the family has already been charged. The amount defaults ' +
       'to what is outstanding and is computed from the invoice rather than taken from ' +
-      'the caller.',
+      'the caller. The same payment opened twice within the minute returns the order ' +
+      'already open rather than a second one. A guardian pays through ' +
+      '`payInvoice` instead; this route is the office’s.',
   })
   @ApiCreatedResponse({ type: PaymentOrder })
-  @ApiConflictResponse({ description: 'That invoice is already paid in full.' })
+  @ApiConflictResponse({
+    description:
+      'That invoice is already paid in full, or a payment for this amount was made ' +
+      'against it a moment ago.',
+  })
   @ApiUnprocessableEntityResponse({ description: 'Voided, not yet issued, or more than is owed.' })
   start(@Body() body: StartPayment, @Req() request: Request): Promise<PaymentOrder> {
     // Called for its 401: a payment must not be opened without a tenant

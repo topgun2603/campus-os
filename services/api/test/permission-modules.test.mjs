@@ -69,20 +69,23 @@ function declarations() {
   );
 }
 
-test('the matrix has the ten modules the handoff names, and the two it does not', () => {
+test('the matrix has the ten modules the handoff names, and the three it does not', () => {
   // So that the two tests below cannot pass by reading an empty set.
   //
-  // Twelve, not ten: learning_progress is split out of smart_lms (S3-API-15)
-  // so that recording a learner's progress is a cell a parent and a pupil can
-  // hold without holding the library; course_purchases is split out of it
-  // (S3-API-20) so that starting a purchase is a cell a guardian and staff
-  // hold and a pupil does not. Both are recorded as deviations from the
-  // handoff in docs/design/README.md. Another module is a decision of the
-  // same weight, and should have to change this number to land.
-  assert.equal(known.size, 12);
+  // Thirteen, not ten: learning_progress is split out of smart_lms
+  // (S3-API-15) so that recording a learner's progress is a cell a parent and
+  // a pupil can hold without holding the library; course_purchases is split
+  // out of it (S3-API-20) so that starting a purchase is a cell a guardian and
+  // staff hold and a pupil does not; fee_payments is split out of
+  // invoicing_payments (S2-PAY-08) so that paying a child's bill is a cell a
+  // guardian holds without holding the office's. All three are recorded as
+  // deviations from the handoff in docs/design/README.md. Another module is a
+  // decision of the same weight, and should have to change this number to land.
+  assert.equal(known.size, 13);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
+  assert.ok(known.has('fee_payments'));
 });
 
 test('every module a route requires is one of them', () => {

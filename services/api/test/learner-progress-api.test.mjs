@@ -317,9 +317,11 @@ test('the presets: a pupil writes learning progress and nothing else; a parent a
   );
   const writes = rows.filter((r) => r.level !== 'R').map((r) => `${r.key}:${r.module}`);
   // course_purchases is the parent's and not the pupil's (S3-API-20): only a
-  // guardian or staff starts a purchase.
+  // guardian or staff starts a purchase. So is fee_payments (S2-PAY-08): a
+  // guardian pays a child's bill.
   assert.deepEqual(writes, [
     'parent:course_purchases',
+    'parent:fee_payments',
     'parent:learning_progress',
     'pupil:learning_progress',
   ]);

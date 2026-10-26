@@ -165,7 +165,11 @@ pupil read the LMS and write `learning_progress`, the cell that records
 a lesson watched or a checkpoint sat, never `smart_lms`, which authors it.
 A parent also writes `course_purchases`, the cell that starts buying a seat
 on a course, and a pupil does not: only a guardian or staff starts a
-purchase. That is the matrix too, not a test of who is asking.
+purchase. That is the matrix too, not a test of who is asking. Likewise a
+parent writes `fee_payments`, the cell that pays what is owed on one of
+their own child's bills, and not `invoicing_payments`, the office's: they
+read their children's bills and receipts with R there, and pay through a
+route of their own whose invoice is walked back to the child it bills.
 
 No scope means the whole branch, and no branch means the whole school — so the
 narrowing has to be written down. Unknown keys are refused by a constraint,

@@ -120,11 +120,11 @@ test('the permission matrix is applied, with the cells the handoff specifies', a
 });
 
 test('parents hold a read-only role, narrowed to their own children', async () => {
-  // Every parent cell is R but two: a parent reads, and the row scope is what
-  // makes it their own child rather than the campus. The exceptions are
-  // recording their child's learning (S3-API-15) and starting a course
-  // purchase for them (S3-API-20), each a cell of its own so that it carries
-  // nothing else with it.
+  // Every parent cell is R but three: a parent reads, and the row scope is
+  // what makes it their own child rather than the campus. The exceptions are
+  // recording their child's learning (S3-API-15), starting a course purchase
+  // for them (S3-API-20) and paying their bill (S2-PAY-08), each a cell of its
+  // own so that it carries nothing else with it.
   const { rows } = await db.query(
     `SELECT p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE r.key = 'parent'`,
@@ -135,8 +135,8 @@ test('parents hold a read-only role, narrowed to their own children', async () =
       .filter((r) => r.level !== 'R')
       .map((r) => `${r.module} ${r.level}`)
       .sort(),
-    ['course_purchases W', 'learning_progress W'],
-    'no parent cell but recording progress and starting a purchase should be W or A',
+    ['course_purchases W', 'fee_payments W', 'learning_progress W'],
+    'no parent cell but recording progress, starting a purchase and paying a bill should be W or A',
   );
 
   // The narrowing has to be written down: a grant with no scope reaches the

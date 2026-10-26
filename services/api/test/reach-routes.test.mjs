@@ -52,6 +52,13 @@ const ALLOWED = new Map([
   // teacher with no section scope. Nothing about the child is read or written
   // but the seat the database checks again (0044). See direct.service.ts.
   ['POST /v1/chat/direct', 'reach checked by chat_contacts() in the database'],
+  // A known gap, found by S2-PAY-08 and left as it was: the office's own
+  // payment route checks invoicing_payments W and not whose bill. A bursar
+  // whose grant is one campus can open an order on another campus's invoice.
+  // A guardian pays through POST /v1/finance/invoices/{invoiceId}/payments,
+  // which does declare the invoice. Proposed as a follow-up item; remove this
+  // entry when the route declares `row: { kind: 'invoice', ... }`.
+  ['POST /v1/payments/orders', 'office route: reach not checked yet (S2-PAY-08 follow-up)'],
 ]);
 
 /**
@@ -91,7 +98,11 @@ const RESOLVES_TO_A_PERSON = new Map([
  * A field or parameter whose id resolves to a person, and the row kind that
  * says how: scheduling a debit, or listing them, names a mandate.
  */
-const RESOLVING_KEY = new Map([['mandateId', 'mandate']]);
+const RESOLVING_KEY = new Map([
+  ['mandateId', 'mandate'],
+  // An invoice is one child's bill (S2-PAY-08).
+  ['invoiceId', 'invoice'],
+]);
 
 let app;
 let routes;
@@ -191,7 +202,7 @@ function namesAPerson(route) {
     const segment = route.segments[i];
     if (!segment.startsWith(':')) continue;
     const name = segment.slice(1);
-    if (PERSON_KEY.test(name)) return `path :${name}`;
+    if (PERSON_KEY.test(name) || RESOLVING_KEY.has(name)) return `path :${name}`;
     if (
       name === 'id' &&
       (PERSON_COLLECTION.has(route.segments[i - 1]) ||
