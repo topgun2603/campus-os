@@ -5,12 +5,16 @@ import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { FinanceService } from './finance.service';
+import { StudentFeesService } from './student-fees.service';
 import {
   CollectionSummary,
   FinanceQuery,
   OutstandingPage,
   OutstandingQuery,
   SettlementSummary,
+  StudentFeesQuery,
+  StudentInvoice,
+  StudentReceipt,
 } from './finance.dto';
 
 /**
@@ -27,11 +31,19 @@ import {
  * outstanding list is additionally narrowed to the students the caller may
  * see, so a class teacher with the module granted sees their own class's
  * arrears rather than the school's.
+ *
+ * Two more, per child, for the family's own view (S2-API-21): one child's
+ * bills and one child's receipts, reached through the guard's row check
+ * rather than a list filter, so a parent names a child and is refused
+ * every child but their own.
  */
 @ApiTags('finance')
 @Controller({ path: 'finance', version: '1' })
 export class FinanceController {
-  constructor(private readonly finance: FinanceService) {}
+  constructor(
+    private readonly finance: FinanceService,
+    private readonly studentFees: StudentFeesService,
+  ) {}
 
   @Get('collection')
   @RequirePermission({ module: 'invoicing_payments', level: 'R' })
@@ -89,6 +101,72 @@ export class FinanceController {
   settlements(@Query() query: FinanceQuery, @Req() request: Request): Promise<SettlementSummary> {
     const { tenantId } = who(request);
     return this.finance.settlements(tenantId, query);
+  }
+
+  /*
+   * One child's bills and receipts (S2-API-21).
+   *
+   * R on invoicing_payments, and the child named in the query is a row the
+   * guard asks about: a guardian reaches their own children through
+   * student_guardian whatever their role, a bursar their campus, the
+   * principal the school. Another family's child, another school's and an
+   * id that names nobody all get the same 403, so the route cannot be used
+   * to ask whether a child attends. The parent preset holds R here already
+   * (it is how the Fees tab reads what each child owes); what it lacked was
+   * a route that lists the bills themselves.
+   */
+  @Get('invoices')
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listStudentInvoices',
+    summary: 'One child’s bills, newest due first',
+    description:
+      'Every issued, part-paid, paid or voided invoice of one child; drafts are not ' +
+      'bills yet and are left out. A guardian reads their own children’s, staff the ' +
+      'children they reach. Every amount is the database’s - net after concessions, ' +
+      'paid from money that arrived, and owed the difference, zero on a voided bill.',
+  })
+  @ApiOkResponse({ type: [StudentInvoice] })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to invoicing and payments, or the child is not one the caller ' +
+      'reaches - the same answer for another family’s child, another school’s and an ' +
+      'id that names nobody.',
+  })
+  invoices(@Query() query: StudentFeesQuery, @Req() request: Request): Promise<StudentInvoice[]> {
+    return this.studentFees.invoices(who(request).tenantId, query);
+  }
+
+  @Get('receipts')
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listStudentReceipts',
+    summary: 'Money that arrived against one child’s bills, newest first',
+    description:
+      'Succeeded and refunded payments against the child’s invoices, with how and when ' +
+      'each was paid and the reference a bank or the office asks for. A pending ' +
+      'checkout and a failed attempt are not receipts and are not listed; nor is the ' +
+      'rupee that registers a UPI mandate, or a course purchase.',
+  })
+  @ApiOkResponse({ type: [StudentReceipt] })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to invoicing and payments, or the child is not one the caller ' +
+      'reaches - the same answer for another family’s child, another school’s and an ' +
+      'id that names nobody.',
+  })
+  receipts(@Query() query: StudentFeesQuery, @Req() request: Request): Promise<StudentReceipt[]> {
+    return this.studentFees.receipts(who(request).tenantId, query);
   }
 }
 

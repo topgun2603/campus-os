@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
 
 /**
  * The finance screen's three questions.
@@ -145,6 +145,148 @@ export class OutstandingQuery extends FinanceQuery {
   @IsOptional()
   @IsIn(['amount', 'overdue', 'name'])
   sort?: 'amount' | 'overdue' | 'name';
+}
+
+/**
+ * One child's bills and receipts (S2-API-21).
+ *
+ * Asked about one child at a time, because the question a family asks is
+ * "what does Asha owe", and a guardian's grant reaches their own children and
+ * nobody else's: the route names the child and the guard decides whether the
+ * caller reaches them, the same way the exam results do.
+ */
+export class StudentFeesQuery {
+  @ApiProperty({ format: 'uuid', description: 'The child whose bills these are.' })
+  @IsUUID()
+  studentId!: string;
+
+  @ApiPropertyOptional({
+    example: '2026-27',
+    description: 'One academic year. Omitted means every year the child has been billed in.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}$/)
+  academicYear?: string;
+}
+
+export class StudentInvoice {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiProperty({
+    example: 'ADM-0142-Q2',
+    description: 'The number the school prints and a parent quotes.',
+  })
+  number!: string;
+
+  @ApiProperty({
+    example: 'Tuition, second instalment',
+    description:
+      'What the bill is for, from its own lines in the school’s head order - the ' +
+      'descriptions copied onto the invoice when it was raised, so a head renamed since ' +
+      'does not rewrite it. "Instalment 2" for a bill with no lines.',
+  })
+  title!: string;
+
+  @ApiProperty({ example: '2026-27' })
+  academicYear!: string;
+
+  @ApiProperty({ example: 2 })
+  instalmentNo!: number;
+
+  @ApiProperty({ example: '2026-09-15', format: 'date' })
+  issuedOn!: string;
+
+  @ApiProperty({ example: '2026-10-15', format: 'date' })
+  dueOn!: string;
+
+  @ApiProperty({ type: Money, description: 'What the bill comes to after concessions.' })
+  net!: Money;
+
+  @ApiProperty({
+    type: Money,
+    description: 'Money that arrived against it. A payment still pending is not counted.',
+  })
+  paid!: Money;
+
+  @ApiProperty({
+    type: Money,
+    description:
+      'Net less paid, never below zero, and zero on a voided bill: a voided bill is ' +
+      'one the school decided should not exist, so nothing is owed on it.',
+  })
+  owed!: Money;
+
+  @ApiProperty({
+    enum: ['issued', 'part_paid', 'paid', 'void'],
+    description:
+      'Derived from the arithmetic by the database, never set by hand. A draft is not ' +
+      'here: it has not been issued, so it is not yet a bill anybody owes.',
+  })
+  status!: string;
+
+  @ApiProperty({
+    description:
+      'Whether a payment can be opened against it now: issued or part paid, with ' +
+      'something owed. Overdue is the client’s to work out from the due date.',
+  })
+  payable!: boolean;
+}
+
+export class StudentReceipt {
+  @ApiProperty({ format: 'uuid', description: 'The payment.' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  invoiceId!: string;
+
+  @ApiProperty({ example: 'ADM-0142-Q2' })
+  invoiceNumber!: string;
+
+  @ApiProperty({ example: 'Tuition, second instalment', description: 'As on the invoice.' })
+  invoiceTitle!: string;
+
+  @ApiProperty({ type: Money })
+  amount!: Money;
+
+  @ApiProperty({
+    enum: ['upi', 'card', 'netbanking', 'cash', 'cheque', 'bank_transfer'],
+    example: 'upi',
+  })
+  method!: string;
+
+  @ApiProperty({
+    enum: ['succeeded', 'refunded'],
+    description:
+      'Money that arrived, or arrived and went back. A payment still pending or one ' +
+      'that failed is an attempt, not a receipt, and is not listed.',
+  })
+  status!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'When the money was recorded as arriving.',
+    example: '2026-09-20T10:15:00.000Z',
+  })
+  paidAt!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'order_Nq8xYz1234abcd',
+    description:
+      'The aggregator’s order id, which is what a bank or the school office asks for. ' +
+      'Null for cash or a cheque taken at the counter.',
+  })
+  reference!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'The school’s own receipt number, where it gave one.',
+  })
+  receiptNo!: string | null;
 }
 
 export class SettlementRow {
