@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth/auth_controller.dart';
 import 'auth/auth_interceptor.dart';
 import 'config.dart';
+import 'upgrade/upgrade_gate.dart';
 
 /// The API base URL for this build. Overridden in tests.
 final apiBaseUrlProvider = Provider<String>((ref) => resolveApiBaseUrl());
@@ -16,10 +17,10 @@ final httpClientAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
 /// The generated client (contracts/openapi.json, dart-dio), signed in.
 ///
 /// Built here once, on one Dio, because everything that rides on every
-/// request lives on that Dio: the token interceptor now, the outbox's
-/// idempotency key (S3-MOB-04) next. The generated client's own auth
-/// interceptors are left off - [AuthInterceptor] is the only thing that puts a
-/// token on a request.
+/// request lives on that Dio: the forced-upgrade gate (S3-MOB-09) and the
+/// token interceptor now, the outbox's idempotency key (S3-MOB-04) next. The
+/// generated client's own auth interceptors are left off - [AuthInterceptor]
+/// is the only thing that puts a token on a request.
 final apiProvider = Provider<AiSchoolApi>((ref) {
   final dio = Dio(
     BaseOptions(
@@ -32,6 +33,9 @@ final apiProvider = Provider<AiSchoolApi>((ref) {
   final adapter = ref.watch(httpClientAdapterProvider);
   if (adapter != null) dio.httpClientAdapter = adapter;
   final auth = ref.read(authControllerProvider.notifier);
+  // The gate first: its headers go on every request, a token's retry
+  // included, and a 426 closes it whatever else the response causes.
+  dio.interceptors.add(AppBuildInterceptor(ref));
   dio.interceptors.add(
     AuthInterceptor(
       dio: dio,

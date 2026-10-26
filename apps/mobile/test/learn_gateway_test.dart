@@ -6,6 +6,7 @@ import 'package:ai_school_mobile/src/learn/learn_failure.dart';
 import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
 import 'package:ai_school_mobile/src/learn/learn_models.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,7 @@ Future<(ApiLearnGateway, FakeHttp)> gatewayOver(
   final http = FakeHttp(handle);
   final container = ProviderContainer(
     overrides: [
+      appBuildProvider.overrideWith((ref) async => 0),
       keyValueStoreProvider.overrideWithValue(
         MemoryKeyValueStore({StoreKeys.session: storedSession()}),
       ),

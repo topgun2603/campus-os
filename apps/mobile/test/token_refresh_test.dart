@@ -6,6 +6,7 @@ import 'package:ai_school_mobile/src/auth/sign_in_screen.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/home/homes.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,8 @@ Future<ProviderContainer> signedIn({
 }) async {
   final container = ProviderContainer(
     overrides: [
+      // Not the platform's build number: no X-App-Build, as the console.
+      appBuildProvider.overrideWith((ref) async => 0),
       keyValueStoreProvider.overrideWithValue(store),
       authGatewayProvider.overrideWithValue(auth),
       apiBaseUrlProvider.overrideWithValue('https://api.example.test'),

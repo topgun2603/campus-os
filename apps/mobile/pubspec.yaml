@@ -39,6 +39,10 @@ dependencies:
   razorpay_flutter: ^1.4.7
   # The lesson player. Loads the short-lived signed URL a playback grant gives.
   video_player: ^2.11.1
+  # The forced-upgrade gate (S3-MOB-09): the build number it sends, and the
+  # store link its update screen opens.
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

@@ -402,6 +402,97 @@
         },
         "type": "object"
       },
+      "AppBuildFloor": {
+        "properties": {
+          "effectiveMinimumBuild": {
+            "description": "What a phone of this flavor is held to here: the higher of platform and school.",
+            "nullable": true,
+            "type": "number"
+          },
+          "flavor": {
+            "enum": [
+              "parent",
+              "student",
+              "teacher"
+            ],
+            "type": "string"
+          },
+          "minimumBuild": {
+            "description": "The floor this row sets, or null when it sets none.",
+            "nullable": true,
+            "type": "number"
+          },
+          "storeUrl": {
+            "description": "Where an older build is sent.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flavor",
+          "minimumBuild",
+          "effectiveMinimumBuild",
+          "storeUrl"
+        ],
+        "type": "object"
+      },
+      "AppBuildFloorList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppBuildFloor"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AppUpgradeRequired": {
+        "properties": {
+          "currentBuild": {
+            "example": 17,
+            "type": "number"
+          },
+          "error": {
+            "example": "Upgrade Required",
+            "type": "string"
+          },
+          "flavor": {
+            "enum": [
+              "parent",
+              "student",
+              "teacher"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "minimumBuild": {
+            "example": 42,
+            "type": "number"
+          },
+          "statusCode": {
+            "example": 426,
+            "type": "number"
+          },
+          "storeUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message",
+          "flavor",
+          "currentBuild",
+          "minimumBuild",
+          "storeUrl"
+        ],
+        "type": "object"
+      },
       "Applicant": {
         "properties": {
           "createdAt": {
@@ -9507,6 +9598,28 @@
         ],
         "type": "object"
       },
+      "SetPlatformAppBuildFloor": {
+        "properties": {
+          "minimumBuild": {
+            "description": "The oldest build of this app the school will serve. Only ever stricter than the platform: the effective floor is the higher of the two.",
+            "example": 42,
+            "maximum": 2100000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "storeUrl": {
+            "description": "Where an older build is sent. Defaults to the Play listing for the flavor’s application id. https only.",
+            "example": "https://play.google.com/store/apps/details?id=in.aischool.parent",
+            "maxLength": 500,
+            "pattern": "^https:\\/\\/\\S+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minimumBuild"
+        ],
+        "type": "object"
+      },
       "SetSalaryLine": {
         "properties": {
           "amountPaise": {
@@ -9539,6 +9652,21 @@
           "componentId",
           "amountPaise",
           "effectiveFrom"
+        ],
+        "type": "object"
+      },
+      "SetSchoolAppBuildFloor": {
+        "properties": {
+          "minimumBuild": {
+            "description": "The oldest build of this app the school will serve. Only ever stricter than the platform: the effective floor is the higher of the two.",
+            "example": 42,
+            "maximum": 2100000000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "minimumBuild"
         ],
         "type": "object"
       },
@@ -11977,6 +12105,91 @@
         "summary": "Move an application to another stage",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/v1/app-builds": {
+      "get": {
+        "description": "Per flavor: the floor this school has set, if any, and the one its phones are held to - the higher of the school’s and the platform’s.",
+        "operationId": "listAppBuildFloors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBuildFloorList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppUpgradeRequired"
+                }
+              }
+            },
+            "description": "Any route, for an app build below the floor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The oldest build of each app this school serves",
+        "tags": [
+          "app-builds"
+        ]
+      }
+    },
+    "/v1/app-builds/{flavor}": {
+      "put": {
+        "description": "Only ever stricter than the platform: a lower number has no effect, because the floor a phone is held to is the higher of the two. The store link is the platform’s and cannot be set here. Audited.",
+        "operationId": "setSchoolAppBuildFloor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flavor",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSchoolAppBuildFloor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBuildFloor"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set a stricter floor for one app in this school",
+        "tags": [
+          "app-builds"
         ]
       }
     },
@@ -18211,6 +18424,80 @@
         "summary": "One payment",
         "tags": [
           "payments"
+        ]
+      }
+    },
+    "/v1/platform/app-builds": {
+      "get": {
+        "operationId": "listPlatformAppBuildFloors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBuildFloorList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The platform’s floor for each app",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/app-builds/{flavor}": {
+      "put": {
+        "description": "The floor for every school, and the store link an older build is sent to. Takes effect on every instance within thirty seconds. Audited.",
+        "operationId": "setPlatformAppBuildFloor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flavor",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPlatformAppBuildFloor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppBuildFloor"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
         ]
       }
     },

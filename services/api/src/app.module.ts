@@ -21,6 +21,7 @@ import { MeModule } from './me/me.module';
 import { OpenLearningModule } from './open/open.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PlatformModule } from './platform/platform.module';
+import { ReleasesModule } from './releases/releases.module';
 import { RolesModule } from './roles/roles.module';
 import { SettingsModule } from './settings/settings.module';
 import { SmsModule } from './sms/sms.module';
@@ -47,6 +48,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
 @Module({
   imports: [
     DatabaseModule,
+    // Before AuthModule: the forced-upgrade gate answers ahead of sign-in.
+    ReleasesModule,
     AuthModule,
     AuthzModule,
     AcademicModule,

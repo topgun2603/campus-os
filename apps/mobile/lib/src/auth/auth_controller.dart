@@ -6,16 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
 import '../store.dart';
+import '../upgrade/upgrade_gate.dart';
 import 'auth_gateway.dart';
 import 'session.dart';
 
 /// The auth endpoints, on a client of their own with no token interceptor.
 /// Overridden in tests.
+///
+/// The forced-upgrade gate is on it all the same (S3-MOB-09): the API answers
+/// sign-in and refresh with 426 too, because "sign in again" is a loop a
+/// build too old for the contract cannot get out of.
 final authGatewayProvider = Provider<AuthGateway>(
   (ref) => ApiAuthGateway(
     AiSchoolApi(
       basePathOverride: ref.watch(apiBaseUrlProvider),
-      interceptors: const [],
+      interceptors: [AppBuildInterceptor(ref)],
     ),
   ),
 );

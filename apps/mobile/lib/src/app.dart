@@ -8,6 +8,8 @@ import 'l10n/app_localizations.dart';
 import 'locale.dart';
 import 'router.dart';
 import 'theme/theme.dart';
+import 'upgrade/update_screen.dart';
+import 'upgrade/upgrade_gate.dart';
 
 /// One of the three apps. Which one is [flavor]; everything else is shared.
 class AisApp extends ConsumerStatefulWidget {
@@ -66,6 +68,23 @@ class _AisAppState extends ConsumerState<AisApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: _router,
+      // Above the router, so a 426 replaces whatever screen is showing -
+      // and keeps the theme, because it is still inside MaterialApp.
+      builder: (context, child) => _UpgradeGateView(child: child),
     );
+  }
+}
+
+/// The app, or the update screen once the API has refused this build.
+class _UpgradeGateView extends ConsumerWidget {
+  const _UpgradeGateView({required this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final required = ref.watch(upgradeGateProvider);
+    if (required != null) return UpdateScreen(required: required);
+    return child ?? const SizedBox.shrink();
   }
 }

@@ -12,6 +12,7 @@ import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
 import 'package:ai_school_mobile/src/learn/lesson_video.dart';
 import 'package:ai_school_mobile/src/parent/children.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
@@ -138,9 +139,17 @@ Future<ProviderContainer> pumpApp(
   FakeLearnGateway? learn,
   FakeCheckoutLauncher? checkout,
   FakeVideos? videos,
+  int build = 0,
+  Future<void> Function(Uri)? storeLauncher,
 }) async {
   final container = ProviderContainer(
     overrides: [
+      // The build number is the platform's; 0 sends no X-App-Build, as the
+      // console does, unless a test of the upgrade gate asks for one.
+      appBuildProvider.overrideWith((ref) async => build),
+      appFlavorProvider.overrideWithValue(flavor),
+      if (storeLauncher != null)
+        storeLauncherProvider.overrideWithValue(storeLauncher),
       keyValueStoreProvider.overrideWithValue(store ?? MemoryKeyValueStore()),
       authGatewayProvider.overrideWithValue(auth ?? FakeAuthGateway()),
       apiBaseUrlProvider.overrideWithValue('https://api.example.test'),

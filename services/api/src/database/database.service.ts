@@ -215,6 +215,32 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * The oldest build of one app the API still serves, and where to send an
+   * older one.
+   *
+   * Another named exception to "every statement declares its tenant", for
+   * the forced-upgrade gate: it runs on every request from a phone,
+   * including sign-in, where there is no tenant yet, and the platform's floor
+   * is a row in a tenant the caller is never in. Like the others it calls a
+   * SECURITY DEFINER function that takes a flavor and an optional school and
+   * returns a number and a link, neither of them a secret.
+   */
+  async appBuildFloor(
+    flavor: string,
+    tenantId: string | null,
+  ): Promise<{ minimumBuild: number | null; storeUrl: string | null }> {
+    const { rows } = await this.getPool().query<{
+      minimum_build: number | null;
+      store_url: string | null;
+    }>('SELECT minimum_build, store_url FROM app_build_floor_for($1, $2)', [
+      flavor,
+      tenantId && UUID.test(tenantId) ? tenantId : null,
+    ]);
+    const row = rows[0];
+    return { minimumBuild: row?.minimum_build ?? null, storeUrl: row?.store_url ?? null };
+  }
+
+  /**
    * Every school on this deployment, for a platform operator choosing
    * one to open.
    *

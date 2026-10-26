@@ -66,6 +66,17 @@ for openapi-generator, then `build_runner`). It is not committed, and
   regenerates `app_localizations*.dart` (`l10n.yaml`); commit the result. A
   string written into a widget is a bug, like a colour.
 
+## Updates and the forced-upgrade gate
+
+Updates go through the Play Store (DEC-04, no Shorebird). Every request sends
+`X-App-Build` (the versionCode from `--build-number`) and `X-App-Flavor`. When
+the build is below the floor a platform operator or the school has set, the
+API answers **426** with the store link, and the app swaps whatever is on
+screen for the update screen (`lib/src/upgrade/`). Raise the floor with
+`PUT /v1/platform/app-builds/<flavor>` after a release that breaks the
+contract; a school can only make its own floor stricter, with
+`PUT /v1/app-builds/<flavor>`.
+
 ## Checks
 
 ```bash
