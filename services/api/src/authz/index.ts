@@ -1,5 +1,5 @@
 export { AuthzModule } from './authz.module';
-export { PermissionService, LEVELS, isLevel } from './permission.service';
+export { PermissionService, LEVELS, MONEY_MODULES, isLevel } from './permission.service';
 export { ScopeService, staffWithin } from './scope.service';
 export { RequirePermission } from './permission.decorator';
 export type { Level, PermissionQuery, ModuleAccess } from './permission.service';

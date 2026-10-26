@@ -11,11 +11,34 @@ const RANK: Record<Level, number> = { R: 1, W: 2, A: 3 };
 export const isLevel = (value: string): value is Level =>
   (LEVELS as readonly string[]).includes(value);
 
+/**
+ * The modules about money: what a family is charged and pays, what the school
+ * collects and settles, and what it pays its staff (S2-PAY-10).
+ *
+ * Named so that a question asked of "money" in general - the approval queue,
+ * which is not one module's - asks it of the same set the parent-reach test
+ * walks. On these, anything that is not a row the caller reaches is read only
+ * through a grant that names no scope; see PermissionRequirement.unscoped.
+ */
+export const MONEY_MODULES: ReadonlySet<string> = new Set([
+  'fee_structure',
+  'invoicing_payments',
+  'fee_payments',
+  'course_purchases',
+  'staff_hr_payroll',
+]);
+
 export interface PermissionQuery {
   readonly tenantId: string;
   readonly userId: string;
   readonly module: string;
   readonly level: Level;
+  /**
+   * Count only grants that name no scope - the whole school, or a whole
+   * campus. See PermissionRequirement.unscoped for why a route about no one
+   * child asks this.
+   */
+  readonly unscoped?: boolean;
 }
 
 export interface ModuleAccess {
@@ -69,8 +92,12 @@ export class PermissionService {
             -- matrix says what their role reaches, this says what exists.
             AND app_tenant_has_module(g.tenant_id, p.module)
             AND g.valid_from <= now()
-            AND (g.valid_until IS NULL OR g.valid_until > now())`,
-        [query.userId, query.module],
+            AND (g.valid_until IS NULL OR g.valid_until > now())
+            -- A grant narrowed to particular children reaches those children's
+            -- rows; asked about the school's money as a whole, it holds
+            -- nothing (S2-PAY-10).
+            AND ($3::boolean IS NOT TRUE OR g.scope IS NULL)`,
+        [query.userId, query.module, query.unscoped === true],
       );
       return result.rows;
     });
@@ -99,7 +126,12 @@ export class PermissionService {
    * ten times would be ten round trips to build one WHERE clause, and the
    * screen that shows the queue loads it on every page view.
    */
-  async modulesAtLeast(tenantId: string, userId: string, level: Level): Promise<string[]> {
+  async modulesAtLeast(
+    tenantId: string,
+    userId: string,
+    level: Level,
+    options: { unscoped?: boolean } = {},
+  ): Promise<string[]> {
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const result = await client.query<{ module: string; level: Level }>(
         `SELECT DISTINCT p.module, p.level
@@ -109,8 +141,9 @@ export class PermissionService {
           WHERE g.user_id = $1
             AND app_tenant_has_module(g.tenant_id, p.module)
             AND g.valid_from <= now()
-            AND (g.valid_until IS NULL OR g.valid_until > now())`,
-        [userId],
+            AND (g.valid_until IS NULL OR g.valid_until > now())
+            AND ($2::boolean IS NOT TRUE OR g.scope IS NULL)`,
+        [userId, options.unscoped === true],
       );
       return result.rows;
     });

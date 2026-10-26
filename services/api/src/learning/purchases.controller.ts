@@ -185,8 +185,9 @@ export class PurchasesController {
     operationId: 'getCoursePurchase',
     summary: 'One purchase',
     description:
-      'For the person who made it, or anybody with R on invoicing_payments. A checkout polls ' +
-      'this after the aggregator’s screen closes: paid means the webhook has arrived.',
+      'For the person who made it, or finance: R on invoicing_payments through a grant ' +
+      'with no scope - a guardian’s R, narrowed to their own children, is not finance. ' +
+      'A checkout polls this after the aggregator’s screen closes: paid means the webhook has arrived.',
   })
   @ApiOkResponse({ type: CoursePurchase })
   @ApiNotFoundResponse({ description: 'No such purchase that this person may see.' })
@@ -198,7 +199,7 @@ export class PurchasesController {
   @Post('purchases/:id/refund')
   // A, on the money module. Returning a payment is a finance decision, not a
   // teaching one, and it is the same level that reconciles payments.
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'refundCoursePurchase',
@@ -228,7 +229,8 @@ export class PurchasesController {
     operationId: 'listCourseSales',
     summary: 'Sales, and each one’s split',
     description:
-      'Finance sees every sale on its campuses; anybody else sees the sales they are the ' +
+      'Finance (R on invoicing_payments through a grant with no scope) sees every sale on its ' +
+      'campuses; anybody else, a guardian included, sees the sales they are the ' +
       'creator of. Each carries the creator’s and the school’s share to the paisa and where ' +
       'the creator’s share is: held by the aggregator, owed by the school once settled, or ' +
       'reversed by a refund. The school pays its creators outside the payment rail (ADR-0009).',

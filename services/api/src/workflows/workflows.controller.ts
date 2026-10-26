@@ -33,6 +33,10 @@ import {
  * the run is not here and will not be: that happens on the payroll
  * endpoint a person already uses, which knows nothing about workflows -
  * so approving payroll cannot fail because a workflow engine is down.
+ *
+ * And the school's settlement cycle, which is about every family's money and
+ * no one child's: both its routes need their level through a grant that
+ * names no scope (S2-PAY-10).
  */
 @ApiTags('staff')
 @Controller({ path: 'workflows', version: '1' })
@@ -76,7 +80,7 @@ export class WorkflowsController {
   }
 
   @Post('settlement')
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'startSettlementCycle',
@@ -95,7 +99,7 @@ export class WorkflowsController {
   }
 
   @Get('settlement')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getSettlementCycleState',

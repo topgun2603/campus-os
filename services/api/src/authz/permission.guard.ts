@@ -43,6 +43,9 @@ const REFUSED_FOR: Record<RowKind, string> = {
   // and an id that names no bill is the child's one sentence, so the route
   // cannot be used to ask which bills exist.
   invoice: 'Not permitted for this student.',
+  // And a payment, which is a bill's, a mandate's or a course order's: the
+  // answer cannot be a way to ask which payments exist (S2-PAY-10).
+  payment: 'Not permitted for this student.',
   staff: 'Not permitted for this member of staff.',
   leave_request: 'Not permitted for this member of staff.',
   payroll_run: 'Not permitted for this payroll run.',
@@ -165,6 +168,8 @@ export class PermissionGuard implements CanActivate {
       userId: claims.sub,
       module: requirement.module,
       level: requirement.level,
+      // A route about no one child: only a grant with no scope carries it.
+      unscoped: requirement.unscoped === true,
     });
 
     const rows = this.rowsFrom(request, requirement);
@@ -294,6 +299,7 @@ export class PermissionGuard implements CanActivate {
       id = runId;
     }
     const kind = check.kind;
+    if (kind === 'payment') return this.scope.canReachPayment(tenantId, userId, id);
     if (
       kind === 'student' ||
       kind === 'certificate' ||

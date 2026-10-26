@@ -24837,7 +24837,7 @@
     },
     "/v1/learning/purchases/{id}": {
       "get": {
-        "description": "For the person who made it, or anybody with R on invoicing_payments. A checkout polls this after the aggregator’s screen closes: paid means the webhook has arrived.",
+        "description": "For the person who made it, or finance: R on invoicing_payments through a grant with no scope - a guardian’s R, narrowed to their own children, is not finance. A checkout polls this after the aggregator’s screen closes: paid means the webhook has arrived.",
         "operationId": "getCoursePurchase",
         "parameters": [
           {
@@ -24930,7 +24930,7 @@
     },
     "/v1/learning/sales": {
       "get": {
-        "description": "Finance sees every sale on its campuses; anybody else sees the sales they are the creator of. Each carries the creator’s and the school’s share to the paisa and where the creator’s share is: held by the aggregator, owed by the school once settled, or reversed by a refund. The school pays its creators outside the payment rail (ADR-0009).",
+        "description": "Finance (R on invoicing_payments through a grant with no scope) sees every sale on its campuses; anybody else, a guardian included, sees the sales they are the creator of. Each carries the creator’s and the school’s share to the paisa and where the creator’s share is: held by the aggregator, owed by the school once settled, or reversed by a refund. The school pays its creators outside the payment rail (ADR-0009).",
         "operationId": "listCourseSales",
         "parameters": [
           {
@@ -26051,6 +26051,7 @@
     },
     "/v1/payments/{id}": {
       "get": {
+        "description": "A guardian reads the payments against their own children’s bills and mandates - the status a checkout polls - the person who bought a course the payment for it, and the office the payments at its campus.",
         "operationId": "getPayment",
         "parameters": [
           {
@@ -26072,6 +26073,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "No read access to payments, or the payment is not one the caller reaches - the same answer for another family’s payment, another school’s and an id that names none."
           }
         },
         "security": [

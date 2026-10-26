@@ -24,6 +24,53 @@ const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
   invoice: 'invoice i JOIN student s ON s.id = i.student_id WHERE i.id = $2',
 };
 
+/** The caller's live grants, as a CTE named `grants`; the caller is $1. */
+const LIVE_GRANTS = `grants AS (
+           SELECT branch_id, scope FROM role_grant
+            WHERE user_id = $1
+              AND valid_from <= now()
+              AND (valid_until IS NULL OR valid_until > now())
+         )`;
+
+/**
+ * Whether the student `s` is within the reach of the caller ($1), given the
+ * `grants` CTE above. The roster's one rule, written once so that every kind
+ * of row about a student asks it in the same words.
+ */
+const STUDENT_REACHED = `(
+                -- the whole school
+                EXISTS (SELECT 1 FROM grants g WHERE g.branch_id IS NULL AND g.scope IS NULL)
+                -- a whole branch
+                OR EXISTS (
+                  SELECT 1 FROM grants g
+                   WHERE g.scope IS NULL AND g.branch_id = s.branch_id
+                )
+                -- the sections this person is class teacher of
+                OR EXISTS (
+                  SELECT 1 FROM grants g
+                    JOIN section sec ON sec.id = s.section_id
+                   WHERE (g.scope -> 'own_sections')::boolean IS TRUE
+                     AND sec.class_teacher_id = $1
+                )
+                -- named classes
+                OR EXISTS (
+                  SELECT 1 FROM grants g
+                    JOIN section sec ON sec.id = s.section_id
+                   WHERE sec.class_id::text = ANY (
+                     SELECT jsonb_array_elements_text(coalesce(g.scope -> 'class_ids', '[]'::jsonb))
+                   )
+                )
+                -- their own child, which is not a role and cannot be revoked
+                -- by changing one
+                OR EXISTS (
+                  SELECT 1 FROM student_guardian sg
+                   WHERE sg.student_id = s.id AND sg.user_id = $1
+                )
+                -- their own record: this login is the child's own (0044).
+                -- Not a classmate's, not a sibling's - one row, by its user_id
+                OR s.user_id = $1
+              )`;
+
 /**
  * Whether this request is a platform operator inside a school.
  *
@@ -390,46 +437,59 @@ export class ScopeService {
     const subject = RESOLVES_TO_STUDENT[kind];
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ reachable: boolean }>(
-        `WITH grants AS (
-           SELECT branch_id, scope FROM role_grant
-            WHERE user_id = $1
-              AND valid_from <= now()
-              AND (valid_until IS NULL OR valid_until > now())
-         )
+        `WITH ${LIVE_GRANTS}
          SELECT EXISTS (
            SELECT 1 FROM ${subject}
+              AND ${STUDENT_REACHED}
+         ) AS reachable`,
+        [userId, id],
+      );
+      return rows[0]?.reachable ?? false;
+    });
+  }
+
+  /**
+   * Whether one payment is within reach (S2-PAY-10).
+   *
+   * A payment belongs to a bill, a mandate or a course order (0043's
+   * `payment_belongs_to_something`), and is reached by whichever it is:
+   *
+   *   a bill's or a mandate's is the child's, and reached exactly as the
+   *   child is - a guardian their own children's, a class teacher their
+   *   sections', the office its campus;
+   *
+   *   a course order's is reached by the person who placed the order - the
+   *   checkout that opened it - as the order itself is (PurchasesService.get);
+   *
+   *   and any of them by a grant that names no scope across the school or
+   *   the payment's own campus, which is how the office reads a payment that
+   *   is about no one child.
+   *
+   * One answer for another family's payment, another school's and an id
+   * that names no payment, so the route cannot be used to ask which exist.
+   */
+  async canReachPayment(tenantId: string, userId: string, id: string): Promise<boolean> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ reachable: boolean }>(
+        `WITH ${LIVE_GRANTS}
+         SELECT EXISTS (
+           SELECT 1 FROM payment p
+             LEFT JOIN invoice i ON i.id = p.invoice_id
+             LEFT JOIN payment_mandate m ON m.id = p.mandate_id
+             LEFT JOIN course_order o ON o.id = p.course_order_id
+             LEFT JOIN student s ON s.id = coalesce(i.student_id, m.student_id)
+            WHERE p.id = $2
               AND (
-                -- the whole school
-                EXISTS (SELECT 1 FROM grants g WHERE g.branch_id IS NULL AND g.scope IS NULL)
-                -- a whole branch
-                OR EXISTS (
+                -- the office, at the payment's own campus or across the school
+                EXISTS (
                   SELECT 1 FROM grants g
-                   WHERE g.scope IS NULL AND g.branch_id = s.branch_id
+                   WHERE g.scope IS NULL
+                     AND (g.branch_id IS NULL OR g.branch_id = p.branch_id)
                 )
-                -- the sections this person is class teacher of
-                OR EXISTS (
-                  SELECT 1 FROM grants g
-                    JOIN section sec ON sec.id = s.section_id
-                   WHERE (g.scope -> 'own_sections')::boolean IS TRUE
-                     AND sec.class_teacher_id = $1
-                )
-                -- named classes
-                OR EXISTS (
-                  SELECT 1 FROM grants g
-                    JOIN section sec ON sec.id = s.section_id
-                   WHERE sec.class_id::text = ANY (
-                     SELECT jsonb_array_elements_text(coalesce(g.scope -> 'class_ids', '[]'::jsonb))
-                   )
-                )
-                -- their own child, which is not a role and cannot be revoked
-                -- by changing one
-                OR EXISTS (
-                  SELECT 1 FROM student_guardian sg
-                   WHERE sg.student_id = s.id AND sg.user_id = $1
-                )
-                -- their own record: this login is the child's own (0044).
-                -- Not a classmate's, not a sibling's - one row, by its user_id
-                OR s.user_id = $1
+                -- the person whose checkout opened a course order
+                OR o.buyer_user_id = $1
+                -- the child a bill or a mandate is about, as the child is
+                OR (s.id IS NOT NULL AND ${STUDENT_REACHED})
               )
          ) AS reachable`,
         [userId, id],

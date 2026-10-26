@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import type { DatabaseError } from 'pg';
 import { DatabaseService } from '../database/database.service';
-import { PermissionService } from '../authz/permission.service';
+import { MONEY_MODULES, PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import { rupees } from '../finance/finance.service';
 import type {
@@ -57,8 +57,8 @@ export class ApprovalsService {
    * also the one that does not tell them which modules exist.
    */
   async list(tenantId: string, userId: string, query: ApprovalQuery): Promise<ApprovalRequest[]> {
-    const readable = await this.permissions.modulesAtLeast(tenantId, userId, 'R');
-    const decidable = await this.permissions.modulesAtLeast(tenantId, userId, 'A');
+    const readable = await this.queueModules(tenantId, userId, 'R');
+    const decidable = await this.queueModules(tenantId, userId, 'A');
     const modules = query.waitingOnMe ? decidable : readable;
     if (!modules.length) return [];
 
@@ -294,6 +294,35 @@ export class ApprovalsService {
   // ------------------------------------------------------------- internals
 
   /**
+   * The modules whose requests this person's queue holds, at a level.
+   *
+   * A request is not a row any grant's scope can be asked about - it names
+   * an entity by type and id, and its summary and reason are free text - so a
+   * grant narrowed to particular children cannot be narrowed to the requests
+   * about them. On a money module that matters: "waive a term's tuition for
+   * Aarav, whose father lost his job" sat in every parent's queue at that
+   * campus, because the parent preset holds R on invoicing_payments for its
+   * own children (S2-PAY-10). So a money module's requests are read through
+   * a grant that names no scope - the office's - and not through a parent's.
+   *
+   * Only the money modules, deliberately: the same question asked of every
+   * module would take attendance and exam requests away from class teachers,
+   * whose grants are narrowed to their sections. That is a change to staff
+   * behaviour and belongs in its own item.
+   */
+  private async queueModules(
+    tenantId: string,
+    userId: string,
+    level: 'R' | 'A',
+  ): Promise<string[]> {
+    const [held, wholeSchool] = await Promise.all([
+      this.permissions.modulesAtLeast(tenantId, userId, level),
+      this.permissions.modulesAtLeast(tenantId, userId, level, { unscoped: true }),
+    ]);
+    return held.filter((module) => !MONEY_MODULES.has(module) || wholeSchool.includes(module));
+  }
+
+  /**
    * The row, or a 404.
    *
    * Row level security means another school's request is simply not there, so
@@ -327,6 +356,9 @@ export class ApprovalsService {
       userId,
       module: row.module,
       level: 'R',
+      // A request about money, through a grant that names no scope: see
+      // queueModules.
+      unscoped: MONEY_MODULES.has(row.module),
     });
     if (!readable) throw new NotFoundException('No such approval request.');
     return row;

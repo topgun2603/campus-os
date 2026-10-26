@@ -608,6 +608,10 @@ export class PurchasesService {
    *
    * Anybody else is told it does not exist, which is what row level security
    * says about another school's and what this says about a neighbour's.
+   *
+   * Finance is R on invoicing_payments through a grant that names no scope
+   * (S2-PAY-10). The parent preset holds R there narrowed to its own
+   * children, and that is not finance: it read every family's purchase by id.
    */
   async get(tenantId: string, userId: string, id: string): Promise<CoursePurchase> {
     const finance = await this.permissions.isAllowed({
@@ -615,6 +619,7 @@ export class PurchasesService {
       userId,
       module: 'invoicing_payments',
       level: 'R',
+      unscoped: true,
     });
     const rows = await this.db.withTenant(tenantId, (client) =>
       this.select(client, 'o.id = $1 AND ($2::boolean OR o.buyer_user_id = $3)', [
@@ -643,6 +648,10 @@ export class PurchasesService {
    * works at. Anybody else sees only the sales they are the creator of -
    * which for a parent is none, and for a teacher who made a course is the
    * payout screen.
+   *
+   * Finance is R through a grant that names no scope, as in `get`: a
+   * parent's R is narrowed to their own children, and read as finance it
+   * listed every sale at their campus with its split (S2-PAY-10).
    */
   async sales(tenantId: string, userId: string, query: CourseSaleQuery): Promise<CourseSaleReport> {
     const finance = await this.permissions.isAllowed({
@@ -650,6 +659,7 @@ export class PurchasesService {
       userId,
       module: 'invoicing_payments',
       level: 'R',
+      unscoped: true,
     });
 
     const params: unknown[] = [];

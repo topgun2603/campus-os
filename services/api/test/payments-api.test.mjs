@@ -407,9 +407,18 @@ test('one school’s payment never names another school’s account', async () =
     ['acc_rival'],
   );
 
-  // Cross-tenant: neither school can read the other's payment.
-  assert.equal((await get(`payments/${theirs.body.paymentId}`, 'bursar')).status, 404);
-  assert.equal((await get(`payments/${ours.body.paymentId}`, 'rival')).status, 404);
+  // Cross-tenant: neither school can read the other's payment. The guard
+  // refuses it as a row out of reach (S2-PAY-10) - the same 403 as another
+  // family's payment and an id that names none, so it cannot be used to ask
+  // which payments exist.
+  for (const [id, who] of [
+    [theirs.body.paymentId, 'bursar'],
+    [ours.body.paymentId, 'rival'],
+  ]) {
+    const refused = await get(`payments/${id}`, who);
+    assert.equal(refused.status, 403);
+    assert.equal(refused.body.message, 'Not permitted for this student.');
+  }
 });
 
 test('a school cannot claim another school’s linked account', async () => {

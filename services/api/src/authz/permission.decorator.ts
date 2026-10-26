@@ -52,6 +52,11 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * The timetable's rows follow the campus rule too: a `section` a lesson is
  * written into, a `period` of a bell schedule, a `timetable_entry`, a
  * `substitution` and a `timetable_proposal` are each at one campus.
+ * A `payment` is reached as the child it is about - the invoice's or the
+ * mandate's - or, for one that pays a course order, by the person who placed
+ * the order; and by a grant that names no scope across the school or the
+ * payment's own campus, which is how the office reads a payment that is about
+ * no child at all (S2-PAY-10). See ScopeService.canReachPayment.
  */
 export type RowKind =
   | 'student'
@@ -59,6 +64,7 @@ export type RowKind =
   | 'mandate'
   | 'debit'
   | 'invoice'
+  | 'payment'
   | 'staff'
   | 'leave_request'
   | 'payroll_run'
@@ -124,6 +130,26 @@ export interface PermissionRequirement {
    * putting somebody on a payroll run is about the run and about the person.
    */
   readonly row?: RowCheck | readonly RowCheck[];
+
+  /**
+   * The level must be held through a grant that names no scope.
+   *
+   * For a route about no one child - the school's settlements, its linked
+   * account, a pass that sends every family's pre-debit notice - there is no
+   * row for the guard to ask about, and a grant narrowed to particular
+   * children cannot be narrowed to an answer that is about all of them. So
+   * the cell has to come from a grant whose `scope` is null: the whole school,
+   * or a whole campus. A parent's grant is narrowed to their own children, so
+   * R on invoicing_payments - which reads their own child's bills - does not
+   * read the school's payouts (S2-PAY-10). A class teacher's grant, narrowed
+   * to their own sections, is refused in the same way should a school give it
+   * the cell.
+   *
+   * It asks which grant carries the level, not whose role it is: a school
+   * that gives a role R on invoicing_payments with no scope gets the school's
+   * money, and one that narrows the same role gets its own children's.
+   */
+  readonly unscoped?: boolean;
 
   /**
    * Where this call puts a student, when it puts one somewhere: admitting a

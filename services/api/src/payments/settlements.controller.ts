@@ -25,6 +25,12 @@ import {
  * `A`, and the first of those is the most consequential write in this
  * API - changing a school's payout account is the single most valuable
  * thing an attacker could do here.
+ *
+ * Every route here is about the school's money as a whole - its payouts and
+ * the account they go to - and about no one child, so each needs its level
+ * through a grant that names no scope (S2-PAY-10). The parent preset holds R
+ * on invoicing_payments narrowed to its own children; that reads their bills
+ * and receipts, and not the school's payouts or its linked account.
  */
 @ApiTags('payments')
 @Controller({ path: 'settlements', version: '1' })
@@ -32,7 +38,7 @@ export class SettlementsController {
   constructor(private readonly settlements: SettlementsService) {}
 
   @Get('account')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getPayoutAccount',
@@ -48,7 +54,7 @@ export class SettlementsController {
   }
 
   @Put('account')
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'setPayoutAccount',
@@ -67,7 +73,7 @@ export class SettlementsController {
   }
 
   @Post('import')
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'importSettlements',
@@ -87,7 +93,7 @@ export class SettlementsController {
   }
 
   @Get()
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'listSettlements',
@@ -99,7 +105,7 @@ export class SettlementsController {
   }
 
   @Get(':id')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getSettlement',

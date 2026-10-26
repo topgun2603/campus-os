@@ -60,7 +60,9 @@ import {
  * mandate or a debit rather than a child; the guard walks each back to the
  * mandate's student and asks the same question, with the same 403. The
  * debits list is narrowed to the reachable children's, as the mandates list
- * is. The notice and charge passes name nobody and stay school-wide.
+ * is. The notice and charge passes name nobody and stay school-wide, so they
+ * need their level through a grant that names no scope (S2-PAY-10): a grant
+ * narrowed to some children cannot send every family's notice.
  */
 @ApiTags('payments')
 @Controller({ path: 'mandates', version: '1' })
@@ -184,7 +186,7 @@ export class MandatesController {
   }
 
   @Post('debits/notify')
-  @RequirePermission({ module: 'invoicing_payments', level: 'W' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'W', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'notifyDebits',
@@ -203,7 +205,7 @@ export class MandatesController {
   }
 
   @Post('debits/charge')
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'chargeDebits',

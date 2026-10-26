@@ -19,6 +19,11 @@ import { GstRegistrationService } from './gst-registration.service';
  * invoice: reading is R, and changing them is A - the same level as setting
  * the account the school's money settles to, and for a similar reason. A
  * wrong GSTIN puts the school's sales on somebody else's return.
+ *
+ * A school setting, about no one child, so each level is held through a
+ * grant that names no scope (S2-PAY-10): the parent preset's R, narrowed to
+ * its own children, reads their bills - which carry the GSTIN they were
+ * issued under - and not the school's tax settings.
  */
 @ApiTags('settings')
 @Controller({ path: 'settings/gst', version: '1' })
@@ -26,7 +31,7 @@ export class GstRegistrationController {
   constructor(private readonly registrations: GstRegistrationService) {}
 
   @Get()
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getGstRegistration',
@@ -42,7 +47,7 @@ export class GstRegistrationController {
   }
 
   @Put()
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'setSchoolGstRegistration',
@@ -61,7 +66,7 @@ export class GstRegistrationController {
   }
 
   @Put('campuses/:branchId')
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'setCampusGstRegistration',

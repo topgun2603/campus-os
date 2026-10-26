@@ -17,6 +17,7 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiExcludeEndpoint,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -42,7 +43,9 @@ import {
  * Collecting a fee.
  *
  * Gated on `invoicing_payments`: opening a payment is W, because it puts
- * an order in front of a family, and reading one is R.
+ * an order in front of a family, and reading one is R - of a payment the
+ * caller reaches. Reconciling is a pass over every family's payments, so it
+ * needs its level through a grant with no scope (S2-PAY-10).
  */
 @ApiTags('payments')
 @Controller({ path: 'payments', version: '1' })
@@ -80,16 +83,39 @@ export class PaymentsController {
   }
 
   @Get(':id')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  /*
+   * The payment is a row the guard asks about (S2-PAY-10). R on
+   * invoicing_payments alone used to read any payment in the school by id,
+   * and the parent preset holds R - for its own children. A payment is
+   * reached as the child its bill or mandate is about, by the person whose
+   * checkout opened a course order, or by the office at its campus.
+   */
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'payment', from: 'params', key: 'id' },
+  })
   @ApiBearerAuth('tenant-jwt')
-  @ApiOperation({ operationId: 'getPayment', summary: 'One payment' })
+  @ApiOperation({
+    operationId: 'getPayment',
+    summary: 'One payment',
+    description:
+      'A guardian reads the payments against their own children’s bills and mandates - ' +
+      'the status a checkout polls - the person who bought a course the payment for it, ' +
+      'and the office the payments at its campus.',
+  })
   @ApiOkResponse({ type: PaymentRecord })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to payments, or the payment is not one the caller reaches - the same ' +
+      'answer for another family’s payment, another school’s and an id that names none.',
+  })
   get(@Param('id', ParseUUIDPipe) id: string): Promise<PaymentRecord> {
     return this.payments.get(id);
   }
 
   @Post('reconcile')
-  @RequirePermission({ module: 'invoicing_payments', level: 'A' })
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'reconcilePayments',

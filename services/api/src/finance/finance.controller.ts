@@ -30,7 +30,11 @@ import {
  * grants to its accounts staff and withholds from its teachers - and the
  * outstanding list is additionally narrowed to the students the caller may
  * see, so a class teacher with the module granted sees their own class's
- * arrears rather than the school's.
+ * arrears rather than the school's. The settlements are narrowed to nobody -
+ * they are the school's escrow - so they need R through a grant with no scope,
+ * and a parent's grant, narrowed to their own children, does not carry it
+ * (S2-PAY-10). The collection summary and the outstanding list narrow to
+ * whoever the caller reaches, so a parent sees their own children's.
  *
  * Two more, per child, for the family's own view (S2-API-21): one child's
  * bills and one child's receipts, reached through the guard's row check
@@ -84,7 +88,10 @@ export class FinanceController {
   }
 
   @Get('settlements')
-  @RequirePermission({ module: 'invoicing_payments', level: 'R' })
+  // The school's money as a whole, narrowed to nobody: R through a grant that
+  // names no scope (S2-PAY-10). The parent preset's R is narrowed to its own
+  // children, and reads their bills and receipts, not the school's escrow.
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
     operationId: 'getSettlements',
