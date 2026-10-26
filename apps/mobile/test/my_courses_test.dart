@@ -155,6 +155,10 @@ void main() {
     );
     await pumpApp(tester, Flavor.student, store: signedIn(), learn: learn);
 
+    // Today leads with the day, homework and results (S3-MOB-07); the
+    // courses are further down the scroll.
+    await tester.ensureVisible(find.byKey(const Key('browse-courses')));
+    await tester.pumpAndSettle();
     expect(find.text('Your courses'), findsOneWidget);
     expect(find.byKey(Key('my-course-${motion.id}')), findsOneWidget);
 

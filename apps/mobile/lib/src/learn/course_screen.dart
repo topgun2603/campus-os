@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../auth/my_access.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
@@ -377,6 +378,28 @@ class _BuyCard extends ConsumerWidget {
       return [InlineNotice(message: l.buyNeedsChild, tone: AisTone.info)];
     }
 
+    // Only a guardian or staff starts a purchase (S3-API-20). Whether this
+    // person may is the server's rows (GET /v1/me/context), never a guess
+    // from the app or a role: until it answers there is no button, and a
+    // pupil never sees one - they are told who can.
+    final access = ref.watch(myAccessProvider);
+    if (access.value case final a? when !a.canStartPurchase) {
+      return [const _AskAParent()];
+    }
+    if (access.hasError && !access.hasValue) {
+      return [
+        InlineNotice(
+          key: const Key('buy-check-failed'),
+          message: l.studentBuyCheckFailed,
+        ),
+        TextButton(
+          onPressed: () => ref.invalidate(myAccessProvider),
+          child: Text(l.retry),
+        ),
+      ];
+    }
+    final allowed = access.value?.canStartPurchase ?? false;
+
     final label = who.name == null
         ? l.courseBuy(amount)
         : l.courseBuyFor(who.name!, amount);
@@ -389,7 +412,7 @@ class _BuyCard extends ConsumerWidget {
       expand: true,
       icon: Icons.lock_rounded,
       busy: working,
-      onPressed: buy.busy || !ready || !price.onSale
+      onPressed: buy.busy || !ready || !allowed || !price.onSale
           ? null
           : () => controller.buy(studentId: who.studentId, description: title),
     );
@@ -569,4 +592,47 @@ class _CourseSkeleton extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// In place of the buy button for somebody who may not start a purchase - a
+/// pupil, under the presets: who can, said kindly.
+class _AskAParent extends StatelessWidget {
+  const _AskAParent();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    return Semantics(
+      container: true,
+      child: Row(
+        key: const Key('ask-a-parent'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ModuleMark(
+            icon: Icons.family_restroom_rounded,
+            tone: AisTone.accent,
+            size: 40,
+          ),
+          const SizedBox(width: AisSpace.base),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.studentAskParentTitle,
+                  style: context.style(AisMobileType.subtitle),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l.studentAskParentBody,
+                  style: context.style(AisMobileType.caption, t.colorTextMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
