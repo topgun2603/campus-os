@@ -1050,6 +1050,16 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String parentAttendanceClass(String percent) {
+    return 'कक्षा: $percent';
+  }
+
+  @override
+  String parentResultsClass(String percent) {
+    return 'कक्षा का औसत $percent';
+  }
+
+  @override
   String parentAttendanceMonth(String percent) {
     return 'इस महीने $percent';
   }
@@ -3327,6 +3337,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get learnPracticeNext => 'अगला प्रश्न';
+
+  @override
+  String get learnPracticeKept =>
+      'उत्तर सहेज लिया गया। पूरा करने पर आपको सही उत्तर दिखेंगे।';
+
+  @override
+  String get learnPracticeQueuedTitle => 'इस फ़ोन में सहेजा गया';
+
+  @override
+  String get learnPracticeQueuedBody =>
+      'अभी सिग्नल नहीं है। ऑनलाइन होते ही आपके उत्तर भेजे और जाँचे जाएँगे, और आपका स्कोर यहाँ दिखेगा।';
 
   @override
   String get learnPracticeRightAnswer => 'सही उत्तर';

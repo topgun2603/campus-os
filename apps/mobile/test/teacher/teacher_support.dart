@@ -14,6 +14,7 @@ import 'package:ai_school_mobile/src/sync/outbox_providers.dart';
 import 'package:ai_school_mobile/src/sync/sync_failure.dart';
 import 'package:ai_school_mobile/src/sync/sync_providers.dart';
 import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
+import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,6 +106,12 @@ Future<ProviderContainer> pumpTeacher(
       // Messages sits in the Class tab: faked, so nothing reaches a socket.
       chatGatewayProvider.overrideWithValue(FakeChatGateway()),
       chatSocketProvider.overrideWithValue(FakeChatSocket()),
+      // The server's day and its marking queue are the API's. Here it
+      // answers 404 to everything, so Today sees neither, at once.
+      appBuildProvider.overrideWith((ref) async => 0),
+      httpClientAdapterProvider.overrideWithValue(
+        FakeHttp((r) => (status: 404, body: null)),
+      ),
       ...overrides,
     ],
   );
@@ -275,3 +282,4 @@ Future<List<Map<String, Object?>>> outboxMarks(ProviderContainer c) async {
       {...QueuedMarkPayload.of(e), 'outboxState': e.state.name},
   ];
 }
+

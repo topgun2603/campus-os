@@ -83,9 +83,7 @@ class FeesOverview {
 
 enum InvoiceStatus { due, partPaid, paid, voided }
 
-/// One bill. No API route lists a parent's invoices yet (see the item's
-/// report); the screens are built against this shape so the day one does,
-/// only the gateway changes.
+/// One bill (`GET /v1/finance/invoices?studentId=`).
 class Invoice {
   const Invoice({
     required this.id,

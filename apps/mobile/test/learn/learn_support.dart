@@ -51,6 +51,7 @@ Future<ProviderContainer> pumpLearn(
     tester,
     flavor,
     store: signedIn(),
+    homeworkFromLearning: true,
     library: library ?? FakeLibraryGateway(self: asha),
     doubts: doubts,
     learn: learn,

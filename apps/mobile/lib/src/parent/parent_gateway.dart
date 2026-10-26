@@ -18,19 +18,13 @@ abstract interface class ParentGateway {
   Future<FeesOverview> fees();
 
   /// One child's invoices, newest due first.
-  ///
-  /// The API has no route a parent can list invoices through yet, so the
-  /// API's implementation throws [ParentFailureKind.unavailable].
   Future<List<Invoice>> invoices(String studentId);
 
-  /// One child's payments, newest first. As for [invoices]: no route yet.
+  /// One child's payments, newest first.
   Future<List<Receipt>> receipts(String studentId);
 
   /// Opens a payment against [invoiceId] at the aggregator. The amount is
   /// what the server says is owed; the phone never names one.
-  ///
-  /// Today a parent gets [ParentFailureKind.forbidden]: the endpoint needs
-  /// invoicing_payments W and the parent preset holds R.
   Future<Checkout> startPayment(String invoiceId);
 
   /// What the server knows about a payment. Only the aggregator's signed
@@ -45,6 +39,18 @@ abstract interface class ParentGateway {
 
   /// Unread messages across every conversation this parent is seated in.
   Future<int> unreadMessages();
+
+  /// The days in [from, to] the school calendar says it is closed (a
+  /// holiday or a non-working day), as dates with no time.
+  Future<Set<DateTime>> closedDays(DateTime from, DateTime to);
+
+  /// The child's class's attendance this month, as a percentage; null when
+  /// the school withholds it (a class too small to be anonymous).
+  Future<double?> classAttendance(String studentId);
+
+  /// The class's average percentage in each exam the child sat, by exam id.
+  /// An exam whose average is withheld is missing from the map.
+  Future<Map<String, double>> classExamAverages(String studentId);
 }
 
 class ApiParentGateway implements ParentGateway {
@@ -100,19 +106,66 @@ class ApiParentGateway implements ParentGateway {
   });
 
   @override
-  Future<List<Invoice>> invoices(String studentId) async =>
-      throw const ParentFailure(ParentFailureKind.unavailable);
+  Future<List<Invoice>> invoices(String studentId) => _guard(() async {
+    final rows = _body(
+      (await client.getFinanceApi().listStudentInvoices(
+        studentId: studentId,
+      )).data,
+    );
+    return [
+      for (final r in rows)
+        Invoice(
+          id: r.id,
+          studentId: r.studentId,
+          number: r.number,
+          title: r.title,
+          net: _amount(r.net),
+          paid: _amount(r.paid),
+          owed: _amount(r.owed),
+          dueOn: r.dueOn.toDateTime(),
+          status: switch (r.status.name) {
+            'paid' => InvoiceStatus.paid,
+            'partPaid' => InvoiceStatus.partPaid,
+            'void_' => InvoiceStatus.voided,
+            _ => InvoiceStatus.due,
+          },
+        ),
+    ];
+  });
 
   @override
-  Future<List<Receipt>> receipts(String studentId) async =>
-      throw const ParentFailure(ParentFailureKind.unavailable);
+  Future<List<Receipt>> receipts(String studentId) => _guard(() async {
+    final rows = _body(
+      (await client.getFinanceApi().listStudentReceipts(
+        studentId: studentId,
+      )).data,
+    );
+    return [
+      for (final r in rows)
+        Receipt(
+          id: r.id,
+          invoiceId: r.invoiceId,
+          invoiceTitle: r.invoiceTitle,
+          amount: _amount(r.amount),
+          method: switch (r.method.name) {
+            'bankTransfer' => 'bank_transfer',
+            final other => other,
+          },
+          status: r.status.name == 'refunded'
+              ? PaymentStatus.refunded
+              : PaymentStatus.succeeded,
+          paidAt: r.paidAt == null
+              ? null
+              : DateTime.tryParse(r.paidAt!)?.toLocal(),
+          reference: r.reference,
+        ),
+    ];
+  });
 
   @override
   Future<Checkout> startPayment(String invoiceId) => _guard(() async {
     final order = _body(
-      (await client.getPaymentsApi().startPayment(
-        startPayment: api.StartPayment((b) => b..invoiceId = invoiceId),
-      )).data,
+      (await client.getPaymentsApi().payInvoice(invoiceId: invoiceId)).data,
     );
     return Checkout(
       purchaseId: order.paymentId,
@@ -164,6 +217,67 @@ class ApiParentGateway implements ParentGateway {
         ),
     ];
   });
+
+  @override
+  Future<Set<DateTime>> closedDays(DateTime from, DateTime to) =>
+      _guard(() async {
+        String iso(DateTime d) =>
+            '${d.year.toString().padLeft(4, '0')}-'
+            '${d.month.toString().padLeft(2, '0')}-'
+            '${d.day.toString().padLeft(2, '0')}';
+        final cal = _body(
+          (await client.getCalendarApi().getSchoolCalendar(
+            from: iso(from),
+            to: iso(to),
+          )).data,
+        );
+        final out = <DateTime>{};
+        for (final e in cal.entries) {
+          if (!e.schoolClosed) continue;
+          final start = DateTime.tryParse(e.startsOn);
+          final end = DateTime.tryParse(e.endsOn);
+          if (start == null || end == null) continue;
+          for (
+            var d = DateTime(start.year, start.month, start.day);
+            !d.isAfter(end) && out.length < 400;
+            d = DateTime(d.year, d.month, d.day + 1)
+          ) {
+            out.add(d);
+          }
+        }
+        return out;
+      });
+
+  @override
+  Future<double?> classAttendance(String studentId) => _guard(() async {
+    final c = _body(
+      (await client.getAttendanceApi().getAttendanceClassComparison(
+        studentId: studentId,
+      )).data,
+    );
+    final whole = c.wholeClass;
+    return whole.withheld != null ? null : whole.ratePercent?.toDouble();
+  });
+
+  @override
+  Future<Map<String, double>> classExamAverages(String studentId) =>
+      _guard(() async {
+        final c = _body(
+          (await client.getExamsApi().getExamClassComparison(
+            studentId: studentId,
+          )).data,
+        );
+        final byExam = <String, List<double>>{};
+        for (final s in c.subjects) {
+          final avg = s.classAveragePercent;
+          if (s.withheld != null || avg == null) continue;
+          (byExam[s.examId] ??= []).add(avg.toDouble());
+        }
+        return {
+          for (final e in byExam.entries)
+            e.key: e.value.reduce((a, b) => a + b) / e.value.length,
+        };
+      });
 
   /// The channel list, read as JSON rather than through the generated
   /// models: those throw on an enum value they do not know, and the day the

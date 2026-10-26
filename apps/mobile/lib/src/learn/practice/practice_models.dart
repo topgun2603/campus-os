@@ -8,7 +8,7 @@ class PracticeQuestion {
     required this.id,
     required this.prompt,
     required this.options,
-    required this.answer,
+    this.answer,
     this.explanation,
   });
 
@@ -16,8 +16,10 @@ class PracticeQuestion {
   final String prompt;
   final List<String> options;
 
-  /// The index of the right option.
-  final int answer;
+  /// The index of the right option; null while the server has not revealed
+  /// it. The server serves a set without its answers and returns them, with
+  /// the explanations, only once an attempt is recorded.
+  final int? answer;
 
   /// Why the answer is right: shown the moment a pupil answers, right or
   /// wrong - instant feedback is the point of practice.
@@ -58,6 +60,22 @@ class PracticeSet {
 
   /// About 40 seconds a question, rounded up.
   int get minutes => (questions.length * 40 / 60).ceil().clamp(1, 60);
+}
+
+/// What the server made of one attempt: it marked the choices against the
+/// bank and returns every question with its answer and explanation.
+class PracticeResult {
+  const PracticeResult({
+    required this.correct,
+    required this.total,
+    required this.revealed,
+  });
+
+  final int correct;
+  final int total;
+
+  /// The set's questions, now with answers and explanations.
+  final List<PracticeQuestion> revealed;
 }
 
 /// One go at one set.

@@ -25,6 +25,12 @@ abstract interface class DoubtsGateway {
   /// Study groups pupils asked for that no member of staff has taken on.
   Future<List<LearnChannel>> awaitingModerator();
 
+  /// How many pupils' doubts this teacher still owes an answer (GET
+  /// /v1/chat/doubts/unanswered, S3-API-37): the server's own count over the
+  /// teacher's sections, not a guess from the latest messages. A pupil or a
+  /// parent holds no staff seat and gets zero.
+  Future<int> unansweredCount();
+
   /// A pupil asks the school for a study group.
   Future<void> requestGroup({
     required String branchId,
@@ -98,6 +104,15 @@ class ApiDoubtsGateway implements DoubtsGateway {
           messageOf(_map(m)),
       ],
     );
+  });
+
+  @override
+  Future<int> unansweredCount() => _guard(() async {
+    final r = await _dio.get<Object?>(
+      '/v1/chat/doubts/unanswered',
+      queryParameters: {'limit': 1},
+    );
+    return (_map(r.data)['total'] as num?)?.toInt() ?? 0;
   });
 
   @override

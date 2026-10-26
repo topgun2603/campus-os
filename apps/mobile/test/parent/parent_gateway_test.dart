@@ -141,27 +141,96 @@ void main() {
       );
     });
 
-    test('no route lists a parent their bills or receipts yet', () async {
-      final (gateway, server) = await gatewayOver(
-        (r) => (status: 500, body: null),
-      );
-      for (final call in [
-        () => gateway.invoices('child-kavya'),
-        () => gateway.receipts('child-kavya'),
-      ]) {
-        await expectLater(
-          call(),
-          throwsA(
-            isA<ParentFailure>().having(
-              (f) => f.kind,
-              'kind',
-              ParentFailureKind.unavailable,
-            ),
-          ),
-        );
+    test('a child\'s bills and receipts, asked by studentId', () async {
+      final (gateway, server) = await gatewayOver((r) {
+        if (r.path == '/v1/finance/invoices') {
+          return (
+            status: 200,
+            body: [
+              {
+                'id': 'inv-1',
+                'studentId': 'child-kavya',
+                'number': 'INV/2026-27/0142',
+                'title': 'Term 2 tuition',
+                'academicYear': '2026-27',
+                'instalmentNo': 2,
+                'issuedOn': '2026-09-01',
+                'dueOn': '2026-10-10',
+                'net': money(420000, '₹4,200'),
+                'paid': money(100000, '₹1,000'),
+                'owed': money(320000, '₹3,200'),
+                'payable': true,
+                'status': 'part_paid',
+              },
+              {
+                'id': 'inv-0',
+                'studentId': 'child-kavya',
+                'number': 'INV/2026-27/0090',
+                'title': 'Term 1 tuition',
+                'academicYear': '2026-27',
+                'instalmentNo': 1,
+                'issuedOn': '2026-04-01',
+                'dueOn': '2026-04-10',
+                'net': money(420000, '₹4,200'),
+                'paid': money(420000, '₹4,200'),
+                'owed': money(0, '₹0'),
+                'payable': false,
+                'status': 'void',
+              },
+            ],
+          );
+        }
+        if (r.path == '/v1/finance/receipts') {
+          return (
+            status: 200,
+            body: [
+              {
+                'id': 'rcpt-1',
+                'invoiceId': 'inv-0',
+                'invoiceNumber': 'INV/2026-27/0090',
+                'invoiceTitle': 'Term 1 tuition',
+                'amount': money(420000, '₹4,200'),
+                'method': 'bank_transfer',
+                'status': 'succeeded',
+                'paidAt': '2026-04-05T08:00:00.000Z',
+                'receiptNo': 'R-1',
+                'reference': 'order_1',
+              },
+            ],
+          );
+        }
+        return (status: 404, body: null);
+      });
+
+      final invoices = await gateway.invoices('child-kavya');
+      expect(invoices.first.status, InvoiceStatus.partPaid);
+      expect(invoices.first.owed.paise, 320000);
+      expect(invoices.first.dueOn, DateTime(2026, 10, 10));
+      expect(invoices.first.payable, isTrue);
+      expect(invoices.last.status, InvoiceStatus.voided);
+      final receipts = await gateway.receipts('child-kavya');
+      expect(receipts.single.method, 'bank_transfer');
+      expect(receipts.single.status, PaymentStatus.succeeded);
+      expect(receipts.single.reference, 'order_1');
+      for (final o in server.seen) {
+        expect(o.queryParameters['studentId'], 'child-kavya');
       }
-      // And nothing was asked of the server pretending otherwise.
-      expect(server.seen, isEmpty);
+    });
+
+    test('a 403 on bills is not shared, not "unavailable"', () async {
+      final (gateway, _) = await gatewayOver(
+        (r) => (status: 403, body: {'message': 'No'}),
+      );
+      await expectLater(
+        gateway.invoices('child-kavya'),
+        throwsA(
+          isA<ParentFailure>().having(
+            (f) => f.kind,
+            'kind',
+            ParentFailureKind.forbidden,
+          ),
+        ),
+      );
     });
   });
 
@@ -183,10 +252,10 @@ void main() {
       expect(checkout.purchaseId, 'pay-1');
       expect(checkout.amountPaise, 420000);
       final sent = server.seen.single;
-      expect(sent.path, '/v1/payments/orders');
+      expect(sent.path, '/v1/finance/invoices/inv-1/payments');
       expect(sent.method, 'POST');
-      final body = jsonDecode(jsonEncode(sent.data)) as Map;
-      expect(body, {'invoiceId': 'inv-1'});
+      // The invoice is in the path and the amount is the server's: no body.
+      expect(sent.data, isNull);
     });
 
     test("today's answer for a parent is 403", () async {

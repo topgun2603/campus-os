@@ -129,6 +129,13 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
     });
   }
 
+  String? _subjectIdFor(String name) {
+    final subjects = ref.read(librarySubjectsProvider).value ?? const [];
+    final ids = subjects.where((s) => s.name == name).expand((s) => s.ids);
+    final unique = ids.toSet();
+    return unique.length == 1 ? unique.first : null;
+  }
+
   Future<void> _submit(List<SectionChoice> sections) async {
     setState(() => _tried = true);
     if (!_valid) return;
@@ -140,6 +147,10 @@ class _SetHomeworkScreenState extends ConsumerState<SetHomeworkScreen> {
         title: _title.text.trim(),
         kind: _kind,
         subjectName: _subject.text.trim(),
+        // Two campuses' "Maths" are one chip with two ids; the server wants
+        // the one on the sections' campus, so send an id only when it is
+        // unambiguous.
+        subjectId: _subjectIdFor(_subject.text.trim()),
         sectionIds: _sections.toList(),
         dueAt: _due,
         instructions: _instructions.text.trim(),

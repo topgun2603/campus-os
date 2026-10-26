@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,7 +12,7 @@ import '../ui/kit.dart';
 /// goldens; off in a release build, where those screens say calmly that the
 /// feature is coming and never show a number that did not come from the
 /// school. The missing endpoints are listed in apps/mobile/docs/learn.md.
-final learnPreviewProvider = Provider<bool>((ref) => kDebugMode);
+final learnPreviewProvider = Provider<bool>((ref) => false);
 
 /// Thrown by a gateway whose endpoints the API does not have yet, in a build
 /// that does not run on sample data.

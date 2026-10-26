@@ -1688,6 +1688,18 @@ abstract class AppLocalizations {
   /// **'Last week {attended} of {marked} days'**
   String parentAttendanceLastWeek(int attended, int marked);
 
+  /// No description provided for @parentAttendanceClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class: {percent}'**
+  String parentAttendanceClass(String percent);
+
+  /// No description provided for @parentResultsClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class average {percent}'**
+  String parentResultsClass(String percent);
+
   /// No description provided for @parentAttendanceMonth.
   ///
   /// In en, this message translates to:
@@ -4957,6 +4969,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next question'**
   String get learnPracticeNext;
+
+  /// No description provided for @learnPracticeKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer saved. You will see what was right when you finish.'**
+  String get learnPracticeKept;
+
+  /// No description provided for @learnPracticeQueuedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone'**
+  String get learnPracticeQueuedTitle;
+
+  /// No description provided for @learnPracticeQueuedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no signal right now. Your answers will be sent and marked as soon as you are back online, and your score will be here then.'**
+  String get learnPracticeQueuedBody;
 
   /// No description provided for @learnPracticeRightAnswer.
   ///

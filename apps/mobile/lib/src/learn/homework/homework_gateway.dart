@@ -1,16 +1,16 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api.dart';
 import '../preview.dart';
+import 'homework_api_gateway.dart';
 import 'homework_models.dart';
 
 /// Homework and assignments: what is set, what is handed in, what is marked.
 ///
-/// **The API has no homework yet.** The screens are built against this
-/// interface; [PreviewHomeworkGateway] serves sample data in a debug build
-/// and [UnavailableHomeworkGateway] says "not yet" in a release one. When the
-/// endpoints land (apps/mobile/docs/learn.md, "Proposed endpoints"), an
-/// `ApiHomeworkGateway` replaces both and nothing above this file changes.
+/// [ApiHomeworkGateway] is what the app runs on (S3-API-35). The preview and
+/// unavailable gateways below are fixtures for tests and the gallery; no
+/// provider hands them to a build.
 ///
 /// Reads throw `LearnFailure` or [FeatureUnavailable]. Writes are only ever
 /// called by the outbox's handlers (homework_outbox.dart), never by a screen.
@@ -473,10 +473,7 @@ class PreviewHomeworkGateway implements HomeworkGateway {
   }
 }
 
-/// Homework's gateway: sample data where the build previews, "coming"
-/// where it does not. A test overrides it with a fake.
+/// Homework's gateway: the school's server. A test overrides it with a fake.
 final homeworkGatewayProvider = Provider<HomeworkGateway>(
-  (ref) => ref.watch(learnPreviewProvider)
-      ? PreviewHomeworkGateway()
-      : const UnavailableHomeworkGateway(),
+  (ref) => ApiHomeworkGateway(ref.watch(apiProvider)),
 );

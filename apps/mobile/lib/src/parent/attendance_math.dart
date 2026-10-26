@@ -82,9 +82,18 @@ DateTime mondayOf(DateTime d) =>
 /// for the day); otherwise the period marks decide - all absent is absent,
 /// all there is present (late if any was late), and a mix is a part day.
 class AttendanceHistory {
-  AttendanceHistory._(this._days, {required this.saturdays});
+  AttendanceHistory._(
+    this._days, {
+    required this.saturdays,
+    Set<DateTime> closed = const {},
+  }) : _closed = closed;
 
-  factory AttendanceHistory.fold(Iterable<MarkInput> marks) {
+  /// [closed] are the days the school calendar says it does not sit
+  /// (holidays, non-working days): drawn as no school, not as a gap.
+  factory AttendanceHistory.fold(
+    Iterable<MarkInput> marks, {
+    Set<DateTime> closed = const {},
+  }) {
     final byDay = <DateTime, List<MarkInput>>{};
     for (final m in marks) {
       final day = parseDay(m.date);
@@ -107,6 +116,7 @@ class AttendanceHistory {
     return AttendanceHistory._(
       days,
       saturdays: days.keys.any((d) => d.weekday == DateTime.saturday),
+      closed: closed,
     );
   }
 
@@ -131,6 +141,7 @@ class AttendanceHistory {
   }
 
   final Map<DateTime, DayRecord> _days;
+  final Set<DateTime> _closed;
 
   /// Whether this school sits on Saturdays - it has marked one. A school
   /// that never has gets its Saturdays drawn as no-school, not as gaps.
@@ -145,6 +156,7 @@ class AttendanceHistory {
       _days.isEmpty ? null : _days.keys.reduce((a, b) => a.isBefore(b) ? a : b);
 
   bool _schoolDay(DateTime d) =>
+      !_closed.contains(d) &&
       d.weekday != DateTime.sunday &&
       (d.weekday != DateTime.saturday || saturdays);
 

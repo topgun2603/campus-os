@@ -105,6 +105,24 @@ class FakeParentGateway implements ParentGateway {
 
   @override
   Future<int> unreadMessages() => _answer(() => unread, unreadFailure);
+
+  /// The class's rate and exam averages, null / empty where the school
+  /// withholds them.
+  double? classRate;
+  Map<String, double> classAverages = {};
+
+  Set<DateTime> closed = {};
+
+  @override
+  Future<Set<DateTime>> closedDays(DateTime from, DateTime to) async =>
+      closed;
+
+  @override
+  Future<double?> classAttendance(String studentId) async => classRate;
+
+  @override
+  Future<Map<String, double>> classExamAverages(String studentId) async =>
+      classAverages;
 }
 
 /// Marks handed in as if the mirror held them.

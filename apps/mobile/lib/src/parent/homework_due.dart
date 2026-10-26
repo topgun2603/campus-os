@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../learn/homework/homework_models.dart';
+import '../learn/homework/homework_providers.dart';
+
 /// What a child has due, as the parent's home needs it.
 class HomeworkDue {
   const HomeworkDue({
@@ -21,28 +24,43 @@ class HomeworkDue {
 }
 
 /// Where the home reads homework from.
-///
-/// Homework belongs to S3-MOB-17, which builds the parent's Learn tab and
-/// exposes providers for the homes; it has not landed, and the API has no
-/// homework route yet. So this is a small interface the home reads through,
-/// and S3-MOB-17 overrides [homeworkSourceProvider] with its own (or the home
-/// switches to its provider) when it lands.
 abstract interface class HomeworkSource {
-  /// Null when there is nothing to read homework from yet - which the home
-  /// says plainly rather than drawing "0 due".
+  /// Null when homework could not be read - which the home says plainly
+  /// rather than drawing "0 due".
   Future<HomeworkDue?> due(String studentId);
 }
 
-/// Today's source: none.
-class NoHomeworkYet implements HomeworkSource {
-  const NoHomeworkYet();
+/// The learning screens' list for the child (`studentHomeworkProvider`), so
+/// the home and the Learn tab never disagree.
+class LearnHomeworkSource implements HomeworkSource {
+  LearnHomeworkSource(this.ref);
+
+  final Ref ref;
 
   @override
-  Future<HomeworkDue?> due(String studentId) async => null;
+  Future<HomeworkDue?> due(String studentId) async {
+    final List<StudentHomework> all;
+    try {
+      all = await ref.read(studentHomeworkProvider(studentId).future);
+    } on Object {
+      return null;
+    }
+    final open = [
+      for (final h in all)
+        if (!h.handedIn) h,
+    ]..sort((a, b) => a.homework.dueAt.compareTo(b.homework.dueAt));
+    final upcoming = open.where((h) => h.due() != Due.overdue).toList();
+    return HomeworkDue(
+      due: open.length,
+      overdue: open.length - upcoming.length,
+      nextTitle: upcoming.firstOrNull?.homework.title,
+      nextDueOn: upcoming.firstOrNull?.homework.dueAt,
+    );
+  }
 }
 
 final homeworkSourceProvider = Provider<HomeworkSource>(
-  (ref) => const NoHomeworkYet(),
+  LearnHomeworkSource.new,
 );
 
 final homeworkDueProvider = FutureProvider.autoDispose

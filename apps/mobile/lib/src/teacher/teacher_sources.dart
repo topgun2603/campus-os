@@ -1,17 +1,14 @@
+import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// What the teacher's Today shows that this item does not own, behind small
-// interfaces so the screen is built now and wired later:
-//
-// - the teacher's periods today come from the timetable (S3-API-01 builds
-//   the endpoints; nothing yet answers "my day" for the signed-in teacher,
-//   and the timetable is not in the change feed - S3-MOB-13);
-// - homework waiting to be marked comes from the learning screens
-//   (S3-MOB-17, `pendingMarkingProvider`).
-//
-// Until each lands its provider answers null - "not available in this
-// build" - and Today leaves that part out rather than inventing it. Wiring
-// one is a single override of the provider below.
+import '../api.dart';
+import '../learn/homework/homework_models.dart';
+import '../learn/homework/homework_providers.dart';
+
+// What the teacher's Today shows that the attendance work does not own: the
+// day's lessons (GET /v1/me/timetable) and the homework waiting to be marked
+// (the learning screens' `teacherHomeworkProvider`). Behind small interfaces
+// so a test hands in its own.
 
 /// One lesson in the teacher's day.
 class TeacherPeriod {
@@ -55,16 +52,37 @@ abstract interface class TeacherTimetable {
   Future<List<TeacherPeriod>?> periodsOn(String date);
 }
 
-/// The timetable is not reachable from the phone yet: see the note above.
-class TimetableNotConnected implements TeacherTimetable {
-  const TimetableNotConnected();
+/// The signed-in teacher's own day, covers included (`GET /v1/me/timetable`).
+class ApiTeacherTimetable implements TeacherTimetable {
+  ApiTeacherTimetable(this.client);
+
+  final api.AiSchoolApi client;
 
   @override
-  Future<List<TeacherPeriod>?> periodsOn(String date) async => null;
+  Future<List<TeacherPeriod>?> periodsOn(String date) async {
+    final t = (await client.getMeApi().getMyTimetable(date: date)).data;
+    if (t == null) return null;
+    final lessons = [for (final day in t.days) ...day.lessons]
+      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    return [
+      for (final l in lessons)
+        TeacherPeriod(
+          periodId: l.periodId,
+          name: l.periodName,
+          startsAt: l.startsAt,
+          endsAt: l.endsAt,
+          sectionId: l.sectionId,
+          sectionLabel: l.sectionLabel,
+          subjectName: l.subjectName,
+          room: l.room,
+          cover: l.covering,
+        ),
+    ];
+  }
 }
 
 final teacherTimetableProvider = Provider<TeacherTimetable>(
-  (ref) => const TimetableNotConnected(),
+  (ref) => ApiTeacherTimetable(ref.watch(apiProvider)),
 );
 
 /// The teacher's lessons on a day; null when not available.
@@ -90,7 +108,25 @@ class PendingMarking {
   final DateTime? oldestSubmittedAt;
 }
 
-/// What S3-MOB-17's `pendingMarkingProvider` will answer. Null until it is
-/// wired in: Today then shows no marking card at all.
+/// What waits for this teacher's marking, from the same list the Homework
+/// tab shows. Null when it cannot be read: Today then shows no marking card
+/// rather than "0 waiting".
 final teacherPendingMarkingProvider =
-    FutureProvider.autoDispose<PendingMarking?>((ref) async => null);
+    FutureProvider.autoDispose<PendingMarking?>((ref) async {
+      final List<HomeworkSet> sets;
+      try {
+        sets = await ref.watch(teacherHomeworkProvider.future);
+      } on Object {
+        return null;
+      }
+      final waiting = [
+        for (final s in sets)
+          if (s.toMark > 0) s,
+      ];
+      final oldest = [for (final s in waiting) ?s.oldestUnmarkedAt]..sort();
+      return PendingMarking(
+        submissions: waiting.fold(0, (n, s) => n + s.toMark),
+        assignments: waiting.length,
+        oldestSubmittedAt: oldest.firstOrNull,
+      );
+    });

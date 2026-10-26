@@ -382,6 +382,34 @@ class FakePracticeGateway implements PracticeGateway {
   List<PracticeSet> sets_;
   Object? failure;
 
+  /// Every attempt sent, with its key; [attemptFailure] makes the next ones
+  /// fail, and [reveal] is what the server answers with.
+  final attempts = <({String setId, Map<String, int?> choices, String key})>[];
+  Object? attemptFailure;
+  PracticeResult? reveal;
+
+  @override
+  Future<PracticeResult> attempt({
+    required String studentId,
+    required String setId,
+    required Map<String, int?> choices,
+    required String clientTs,
+    required String idempotencyKey,
+  }) async {
+    attempts.add((setId: setId, choices: choices, key: idempotencyKey));
+    if (attemptFailure != null) throw attemptFailure!;
+    final set = sets_.firstWhere((s) => s.id == setId);
+    return reveal ??
+        PracticeResult(
+          correct: [
+            for (final q in set.questions)
+              if (choices[q.id] == q.answer) q,
+          ].length,
+          total: set.questions.length,
+          revealed: set.questions,
+        );
+  }
+
   @override
   Future<List<PracticeSet>> sets(String studentId) async {
     if (failure != null) throw failure!;
@@ -412,6 +440,43 @@ const checkpointSet = PracticeSet(
     ),
   ],
 );
+
+/// The same two questions as [checkpointSet], as the server serves them: no
+/// answers, no explanations.
+const unmarkedSet = PracticeSet(
+  id: 'ps-unmarked',
+  title: 'Speed check',
+  subjectName: 'Physics',
+  questions: [
+    PracticeQuestion(
+      id: 'u1',
+      prompt: 'Speed is distance divided by…',
+      options: ['time', 'mass'],
+    ),
+    PracticeQuestion(
+      id: 'u2',
+      prompt: '100 m in 20 s is…',
+      options: ['5 m/s', '2 m/s'],
+    ),
+  ],
+);
+
+/// What the server reveals once those are attempted.
+const unmarkedRevealed = [
+  PracticeQuestion(
+    id: 'u1',
+    prompt: 'Speed is distance divided by…',
+    options: ['time', 'mass'],
+    answer: 0,
+  ),
+  PracticeQuestion(
+    id: 'u2',
+    prompt: '100 m in 20 s is…',
+    options: ['5 m/s', '2 m/s'],
+    answer: 0,
+    explanation: 'Dividing 100 by 20 gives 5.',
+  ),
+];
 
 const unavailable = FeatureUnavailable('homework');
 
@@ -494,7 +559,17 @@ class FakeDoubtsGateway implements DoubtsGateway {
   List<LearnChannel> channelsValue;
   Map<String, ChannelThread> threads;
   List<LearnChannel> awaitingValue;
+
+  /// What the server counts as unanswered for this teacher.
+  int unanswered = 0;
   Object? failure;
+
+  @override
+  Future<int> unansweredCount() async {
+    if (failure != null) throw failure!;
+    return unanswered;
+  }
+
   Object? writeFailure;
   final requested = <({String branchId, String name, String? topic})>[];
   final takenOn = <({String channelId, String userId})>[];

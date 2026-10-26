@@ -9,8 +9,13 @@ import '../../flavor.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/ais_tokens.dart';
 import '../../ui/kit.dart';
+import '../../sync/outbox.dart' show newIdempotencyKey;
+import '../../sync/outbox_providers.dart';
+import '../learn_failure.dart';
+import '../learn_outbox.dart';
 import '../learn_parts.dart';
 import '../learner.dart';
+import 'practice_gateway.dart';
 import 'practice_models.dart';
 import 'practice_providers.dart';
 
@@ -38,49 +43,120 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
   PracticeAttempt? _previousBest;
   int _round = 0;
 
+  /// The set with its answers revealed, once the server has marked a go.
+  PracticeSet? _revealed;
+
+  /// The go is saved on this phone and will be marked when it can be sent.
+  bool _queued = false;
+  bool _sending = false;
+
   void _choose(PracticeQuestion q, List<int> order, int shown) {
     if (_chosen.containsKey(_index)) return;
     setState(() => _chosen[_index] = shown);
-    final right = order[shown] == q.answer;
+    final answer = q.answer;
     final l = AppLocalizations.of(context);
     SemanticsService.sendAnnouncement(
       View.of(context),
-      right ? l.learnPracticeRight : l.learnPracticeWrong(q.options[q.answer]),
+      answer == null
+          ? l.learnPracticeKept
+          : order[shown] == answer
+          ? l.learnPracticeRight
+          : l.learnPracticeWrong(q.options[answer]),
       Directionality.of(context),
     );
   }
 
-  Future<void> _finish(PracticeSet set, String? studentId) async {
+  /// A set served without its answers: the server marks the go, so it is
+  /// sent, and what was right comes back with it.
+  Future<void> _finishUnmarked(PracticeSet set, String? studentId) async {
+    if (studentId == null || _sending) return;
     final log = ref.read(practiceLogProvider).value ?? const PracticeLog();
     final before = log.streak;
     _previousBest = log.bestFor(set.id);
-    final correct = [
+    final choices = <String, int?>{
       for (var i = 0; i < set.questions.length; i++)
-        if (_chosen[i] != null &&
-            _orderOf(set, i)[_chosen[i]!] == set.questions[i].answer)
-          i,
-    ].length;
-    final attempt = PracticeAttempt(
-      setId: set.id,
-      at: clock.now(),
-      correct: correct,
-      total: set.questions.length,
-    );
-    setState(() => _finished = true);
-    await ref
-        .read(practiceLogProvider.notifier)
-        .record(
-          attempt,
-          studentId: studentId,
-          checkpointItemId: set.checkpointItemId,
-        );
-    if (!mounted) return;
-    final after = (ref.read(practiceLogProvider).value ?? log).streak;
+        set.questions[i].id: _chosen[i] == null
+            ? null
+            : _orderOf(set, i)[_chosen[i]!],
+    };
+    final key = 'practice-${newIdempotencyKey()}';
+    setState(() => _sending = true);
+    try {
+      final result = await ref
+          .read(practiceGatewayProvider)
+          .attempt(
+            studentId: studentId,
+            setId: set.id,
+            choices: choices,
+            clientTs: clock.now().toUtc().toIso8601String(),
+            idempotencyKey: key,
+          );
+      if (!mounted) return;
+      final byId = {for (final q in result.revealed) q.id: q};
+      final revealed = PracticeSet(
+        id: set.id,
+        title: set.title,
+        subjectName: set.subjectName,
+        topic: set.topic,
+        source: set.source,
+        reason: set.reason,
+        questions: [for (final q in set.questions) byId[q.id] ?? q],
+      );
+      final attempt = PracticeAttempt(
+        setId: set.id,
+        at: clock.now(),
+        correct: result.correct,
+        total: result.total,
+      );
+      setState(() {
+        _revealed = revealed;
+        _sending = false;
+        _finished = true;
+      });
+      await ref.read(practiceLogProvider.notifier).record(attempt);
+      if (!mounted) return;
+      await _celebrate(attempt, before, ref.read(practiceLogProvider).value);
+    } on LearnFailure catch (failure) {
+      if (!mounted) return;
+      final unsent =
+          failure.kind == LearnFailureKind.offline ||
+          failure.kind == LearnFailureKind.server;
+      if (unsent) {
+        // The same key goes through the outbox, so the server counts the
+        // go once whichever of the two reaches it.
+        await ref
+            .read(outboxProvider)
+            ?.queuePracticeAttempt(
+              studentId: studentId,
+              setId: set.id,
+              choices: choices,
+              idempotencyKey: key,
+            );
+        if (!mounted) return;
+        setState(() {
+          _queued = true;
+          _sending = false;
+          _finished = true;
+        });
+      } else {
+        setState(() => _sending = false);
+        final l = AppLocalizations.of(context);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.learnPracticeErrorTitle)));
+      }
+    }
+  }
+
+  Future<void> _celebrate(
+    PracticeAttempt attempt,
+    int before,
+    PracticeLog? log,
+  ) async {
+    final after = (log ?? const PracticeLog()).streak;
     final best = _previousBest;
     final newBest = best == null || attempt.score > best.score;
     final l = AppLocalizations.of(context);
-    // Celebrated: a strong go, a new best on a set tried before, or a streak
-    // that grew today. Short and skippable; never for a poor score.
     if (attempt.score >= 0.8 ||
         (best != null && newBest && attempt.score >= 0.5)) {
       await showCelebration(
@@ -108,7 +184,46 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
     }
   }
 
+  Future<void> _finish(PracticeSet set, String? studentId) async {
+    if (set.questions.any((q) => q.answer == null)) {
+      return _finishUnmarked(set, studentId);
+    }
+    final log = ref.read(practiceLogProvider).value ?? const PracticeLog();
+    final before = log.streak;
+    _previousBest = log.bestFor(set.id);
+    final correct = [
+      for (var i = 0; i < set.questions.length; i++)
+        if (_chosen[i] != null &&
+            _orderOf(set, i)[_chosen[i]!] == set.questions[i].answer)
+          i,
+    ].length;
+    final attempt = PracticeAttempt(
+      setId: set.id,
+      at: clock.now(),
+      correct: correct,
+      total: set.questions.length,
+    );
+    setState(() => _finished = true);
+    await ref
+        .read(practiceLogProvider.notifier)
+        .record(
+          attempt,
+          studentId: studentId,
+          checkpointItemId: set.checkpointItemId,
+        );
+    if (!mounted) return;
+    // Celebrated: a strong go, a new best on a set tried before, or a streak
+    // that grew today. Short and skippable; never for a poor score.
+    await _celebrate(
+      attempt,
+      before,
+      ref.read(practiceLogProvider).value ?? log,
+    );
+  }
+
   void _again() => setState(() {
+    _revealed = null;
+    _queued = false;
     _index = 0;
     _chosen.clear();
     _finished = false;
@@ -187,8 +302,28 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
               message: l.learnPracticeGoneBody,
             ),
           ),
+          _ when _finished && _queued => Padding(
+            padding: const EdgeInsets.all(AisMobileLayout.gutter),
+            child: Column(
+              children: [
+                StatePanel(
+                  key: const Key('practice-queued'),
+                  state: ScreenState.offline,
+                  title: l.learnPracticeQueuedTitle,
+                  message: l.learnPracticeQueuedBody,
+                ),
+                const SizedBox(height: AisSpace.loose),
+                AisButton(
+                  key: const Key('practice-done'),
+                  label: l.done,
+                  expand: true,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
+          ),
           _ when _finished => _Results(
-            set: set,
+            set: _revealed ?? set,
             chosen: _chosen,
             orderOf: (i) => _orderOf(set, i),
             previousBest: _previousBest,
@@ -207,7 +342,8 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
     final order = _orderOf(set, _index);
     final chosen = _chosen[_index];
     final answered = chosen != null;
-    final right = answered && order[chosen] == q.answer;
+    final marked = q.answer != null;
+    final right = answered && marked && order[chosen] == q.answer;
     final last = _index == set.questions.length - 1;
     final letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -237,6 +373,8 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
             text: q.options[order[k]],
             state: !answered
                 ? _OptionState.open
+                : !marked
+                ? (k == chosen ? _OptionState.picked : _OptionState.faded)
                 : order[k] == q.answer
                 ? _OptionState.right
                 : k == chosen
@@ -246,7 +384,33 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
           ),
           const SizedBox(height: AisSpace.tight + 2),
         ],
-        if (answered) ...[
+        if (answered && !marked) ...[
+          const SizedBox(height: AisSpace.tight),
+          Appear(
+            child: AisCard(
+              key: const Key('practice-kept'),
+              kind: AisCardKind.tinted,
+              tone: AisTone.info,
+              child: Text(
+                l.learnPracticeKept,
+                style: context.style(AisMobileType.subtitle),
+              ),
+            ),
+          ),
+          const SizedBox(height: AisSpace.loose),
+          AisButton(
+            key: const Key('practice-next'),
+            label: last ? l.learnPracticeSeeScore : l.learnPracticeNext,
+            icon: last ? Icons.flag_rounded : Icons.arrow_forward_rounded,
+            size: AisButtonSize.large,
+            expand: true,
+            onPressed: _sending
+                ? null
+                : last
+                ? () => _finish(set, studentId)
+                : () => setState(() => _index++),
+          ),
+        ] else if (answered) ...[
           const SizedBox(height: AisSpace.tight),
           Appear(
             child: AisCard(
@@ -272,7 +436,7 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
                         child: Text(
                           right
                               ? l.learnPracticeRight
-                              : l.learnPracticeWrong(q.options[q.answer]),
+                              : l.learnPracticeWrong(q.options[q.answer!]),
                           style: context.style(
                             AisMobileType.subtitle,
                             (right ? AisTone.positive : AisTone.attention).ink(
@@ -311,7 +475,7 @@ class _PracticeSessionScreenState extends ConsumerState<PracticeSessionScreen> {
   }
 }
 
-enum _OptionState { open, right, wrong, faded }
+enum _OptionState { open, right, wrong, picked, faded }
 
 /// One choice: a letter and the words, the whole card the target.
 class _Option extends StatelessWidget {
@@ -347,6 +511,11 @@ class _Option extends StatelessWidget {
         AisTone.alert.bg(t),
         AisTone.alert.mark(t),
         AisTone.alert.ink(t),
+      ),
+      _OptionState.picked => (
+        AisTone.info.bg(t),
+        AisTone.info.mark(t),
+        AisTone.info.ink(t),
       ),
       _OptionState.faded => (
         t.colorSurfaceCard,
@@ -535,7 +704,7 @@ class _Results extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      l.learnPracticeAnswerIs(q.options[q.answer]),
+                      l.learnPracticeAnswerIs(q.options[q.answer!]),
                       style: context.style(
                         AisMobileType.body,
                         AisTone.positive.ink(t),

@@ -99,6 +99,34 @@ class ResultsNotifier extends SnapshotNotifier<List<ExamReport>> {
       reportsOf(await ref.read(parentGatewayProvider).results(studentId));
 }
 
+// ------------------------------------------------------------ class compare
+
+/// The child's class's attendance this month, or null when the school
+/// withholds it or it could not be read - the card then simply says less.
+final classAttendanceProvider = FutureProvider.autoDispose
+    .family<double?, String>((ref, studentId) async {
+      try {
+        return await ref
+            .watch(parentGatewayProvider)
+            .classAttendance(studentId);
+      } on ParentFailure {
+        return null;
+      }
+    }, retry: (_, _) => null);
+
+/// The class's average in each exam the child sat, by exam id; empty when
+/// withheld or unreadable.
+final classExamAveragesProvider = FutureProvider.autoDispose
+    .family<Map<String, double>, String>((ref, studentId) async {
+      try {
+        return await ref
+            .watch(parentGatewayProvider)
+            .classExamAverages(studentId);
+      } on ParentFailure {
+        return const {};
+      }
+    }, retry: (_, _) => null);
+
 // ------------------------------------------------------------------ notices
 
 final noticesProvider =
@@ -166,13 +194,34 @@ final attendanceSourceProvider = Provider.autoDispose<AttendanceSource>(
   MirrorAttendanceSource.new,
 );
 
+/// The days the school is closed, from the calendar (`GET /v1/calendar`),
+/// across the months a parent can page back through. Empty when it cannot be
+/// read: a closed day then shows as it did before, a gap, never wrongly as
+/// attended.
+final closedDaysProvider = FutureProvider.autoDispose<Set<DateTime>>((
+  ref,
+) async {
+  final today = dayOnly(clock.now());
+  try {
+    return await ref
+        .watch(parentGatewayProvider)
+        .closedDays(
+          DateTime(today.year, today.month - 5),
+          DateTime(today.year, today.month + 1, 0),
+        );
+  } on ParentFailure {
+    return const {};
+  }
+}, retry: (_, _) => null);
+
 final childAttendanceProvider = StreamProvider.autoDispose
-    .family<AttendanceHistory, String>(
-      (ref, studentId) => ref
+    .family<AttendanceHistory, String>((ref, studentId) {
+      final closed = ref.watch(closedDaysProvider).value ?? const {};
+      return ref
           .watch(attendanceSourceProvider)
           .marks(studentId)
-          .map(AttendanceHistory.fold),
-    );
+          .map((marks) => AttendanceHistory.fold(marks, closed: closed));
+    });
 
 /// Where the attendance feed stands on this phone, for the screen's states.
 class FeedCondition {

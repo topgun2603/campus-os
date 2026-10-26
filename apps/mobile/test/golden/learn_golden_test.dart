@@ -26,7 +26,7 @@ void main() {
       classChannel.id: ChannelThreadFixture.classThread(asked),
       boardGroup.id: ChannelThreadFixture.groupThread(asked),
     },
-  );
+  )..unanswered = 1; // what the server counts for the teacher (S3-API-37)
 
   FakeLearnGateway courses(String studentId) => FakeLearnGateway(
     catalogueValue: catalogue,

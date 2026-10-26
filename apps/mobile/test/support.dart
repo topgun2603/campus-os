@@ -165,6 +165,9 @@ Future<ProviderContainer> pumpApp(
   AttendanceSource? attendance,
   FeedCondition feed = const FeedCondition(current: true),
   HomeworkSource? homework,
+  // The learning screens bring their own homework gateway, and the homes read
+  // through it; every other test gets a home with no homework to read.
+  bool homeworkFromLearning = false,
   FakeStudentGateway? student,
   FakeHomeworkDue? studentHomework,
   FakeAccessGateway? access,
@@ -232,7 +235,10 @@ Future<ProviderContainer> pumpApp(
         attendance ?? FakeAttendanceSource(),
       ),
       attendanceFeedProvider.overrideWithValue(feed),
-      if (homework != null) homeworkSourceProvider.overrideWithValue(homework),
+      if (homework != null)
+        homeworkSourceProvider.overrideWithValue(homework)
+      else if (!homeworkFromLearning)
+        homeworkSourceProvider.overrideWithValue(const _NoHomework()),
       // Chat is faked too: nothing in a test reaches the socket or the
       // microphone.
       chatGatewayProvider.overrideWithValue(chat ?? FakeChatGateway()),
@@ -323,4 +329,12 @@ void phoneSized(WidgetTester tester) {
     ..physicalSize = const Size(1080, 2340)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+}
+
+/// A parent home with no homework to read: no request, no "0 due".
+class _NoHomework implements HomeworkSource {
+  const _NoHomework();
+
+  @override
+  Future<HomeworkDue?> due(String studentId) async => null;
 }

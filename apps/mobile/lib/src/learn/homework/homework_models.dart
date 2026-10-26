@@ -34,7 +34,11 @@ class HomeworkFile {
     required this.kind,
     this.sizeBytes,
     this.path,
+    this.id,
   });
+
+  /// The server's id for a file it holds; null for a draft's local copy.
+  final String? id;
 
   final String name;
   final HomeworkFileKind kind;
@@ -49,6 +53,7 @@ class HomeworkFile {
     'kind': kind.name,
     'sizeBytes': ?sizeBytes,
     'path': ?path,
+    'id': ?id,
   };
 
   static HomeworkFile fromJson(Map<String, Object?> j) => HomeworkFile(
@@ -57,6 +62,7 @@ class HomeworkFile {
         HomeworkFileKind.values.asNameMap()[j['kind']] ?? HomeworkFileKind.file,
     sizeBytes: (j['sizeBytes'] as num?)?.toInt(),
     path: j['path'] as String?,
+    id: j['id'] as String?,
   );
 }
 
@@ -173,12 +179,16 @@ class HomeworkSet {
     required this.rosterCount,
     required this.submittedCount,
     required this.markedCount,
+    this.oldestUnmarkedAt,
   });
 
   final Homework homework;
   final int rosterCount;
   final int submittedCount;
   final int markedCount;
+
+  /// The longest-waiting hand-in still to mark.
+  final DateTime? oldestUnmarkedAt;
 
   int get toMark => submittedCount - markedCount;
   int get missing => rosterCount - submittedCount;
@@ -237,6 +247,7 @@ class NewHomework {
     required this.subjectName,
     required this.sectionIds,
     required this.dueAt,
+    this.subjectId,
     this.kind = HomeworkKind.homework,
     this.instructions = '',
     this.maxMarks,
@@ -246,6 +257,10 @@ class NewHomework {
   final String title;
   final HomeworkKind kind;
   final String subjectName;
+
+  /// The subject's id on the section's campus; null when the teacher typed a
+  /// name the school has no subject for (the server takes none then).
+  final String? subjectId;
   final List<String> sectionIds;
   final DateTime dueAt;
   final String instructions;
@@ -256,6 +271,7 @@ class NewHomework {
     'title': title,
     'kind': kind.name,
     'subjectName': subjectName,
+    'subjectId': ?subjectId,
     'sectionIds': sectionIds,
     'dueAt': dueAt.toUtc().toIso8601String(),
     'instructions': instructions,
@@ -267,6 +283,7 @@ class NewHomework {
     title: j['title'] as String? ?? '',
     kind: HomeworkKind.values.asNameMap()[j['kind']] ?? HomeworkKind.homework,
     subjectName: j['subjectName'] as String? ?? '',
+    subjectId: j['subjectId'] as String?,
     sectionIds: [for (final s in (j['sectionIds'] as List? ?? [])) '$s'],
     dueAt:
         DateTime.tryParse(j['dueAt'] as String? ?? '')?.toLocal() ??

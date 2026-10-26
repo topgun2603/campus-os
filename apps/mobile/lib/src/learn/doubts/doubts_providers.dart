@@ -135,9 +135,9 @@ final awaitingGroupsProvider = FutureProvider.autoDispose<List<LearnChannel>>((
   }
 }, retry: (_, _) => null);
 
-/// Open doubts waiting for an answer, for the teacher's Today (S3-MOB-08).
-final openDoubtsProvider = Provider.autoDispose<AsyncValue<int>>(
-  (ref) => ref
-      .watch(doubtsProvider)
-      .whenData((all) => all.where((d) => !d.answered).length),
+/// Open doubts waiting for this teacher's answer, for the library tab's
+/// badge and Today: the server's count (S3-API-37).
+final openDoubtsProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.watch(doubtsGatewayProvider).unansweredCount(),
+  retry: (_, _) => null,
 );

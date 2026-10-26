@@ -1,4 +1,5 @@
 import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
@@ -9,20 +10,15 @@ import 'student_models.dart';
 /// behind an interface a test can fake. Every method throws
 /// [StudentFailure] and nothing else.
 ///
-/// What a pupil's login may read today (S3-API-15's preset: smart_lms R and
-/// learning_progress W, scoped to their own record) decides what is real:
+/// Where each call reads from:
 ///
-/// * [me] - GET /v1/me/student. Real.
+/// * [me] - GET /v1/me/student.
+/// * [week] - GET /v1/me/timetable, a Monday-to-Sunday range.
 /// * [results], [gradingScale] - GET /v1/exams/results and
-///   /v1/settings/grading-scales/{id}. Real routes, and both answer a pupil
-///   403 until the school grants exams_grading R on the pupil role (a cell in
-///   authz/default-matrix.json; the results route already reaches
-///   `own_record`). The screens show that as no-permission, not as an error.
-/// * [week] - the timetable. GET /v1/timetable (S3-API-01) needs
-///   student_records R and a branch, year and section the pupil's record does
-///   not carry, so there is nothing a pupil may call. Not yet.
-/// * [announcements] - no notices route exists at all. Not yet.
-/// * [streak] - nothing records which days a pupil learned on. Not yet.
+///   /v1/settings/grading-scales/{id}; a pupil reads their own.
+/// * [streak] - GET /v1/learning/progress/streak.
+/// * [announcements] - no pupil-readable notices route exists (the Messages
+///   work owns it), so the screen says "coming soon".
 abstract interface class StudentGateway {
   /// The pupil this login is. [StudentFailureKind.notAPupil] when it is
   /// nobody's own record.
@@ -99,8 +95,51 @@ class ApiStudentGateway implements StudentGateway {
   }
 
   @override
-  Future<StudentWeek> week(StudentSelf me) =>
-      Future.error(const StudentFailure.notYet(StudentSources.timetable));
+  Future<StudentWeek> week(StudentSelf me) => _guard(() async {
+    final now = clock.now();
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final sunday = DateTime(monday.year, monday.month, monday.day + 6);
+    final t = _body(
+      (await client.getMeApi().getMyTimetable(
+        from: _date(monday),
+        to: _date(sunday),
+      )).data,
+    );
+    return StudentWeek(
+      periods: [
+        for (final p in t.periods)
+          if (SchoolPeriod.minutesOf(p.startsAt) case final from?)
+            SchoolPeriod(
+              id: p.id,
+              ordinal: p.ordinal.toInt(),
+              name: p.name,
+              startsAt: from,
+              endsAt: SchoolPeriod.minutesOf(p.endsAt) ?? from,
+              kind: switch (p.kind.name) {
+                'teaching' => PeriodKind.teaching,
+                'break_' => PeriodKind.breakTime,
+                _ => PeriodKind.other,
+              },
+            ),
+      ],
+      lessons: [
+        for (final day in t.days)
+          for (final l in day.lessons)
+            TimetableLesson(
+              periodId: l.periodId,
+              weekday: day.dayOfWeek.toInt(),
+              subjectName: l.subjectName,
+              teacherName: l.teacherName,
+              room: l.room,
+            ),
+      ],
+    );
+  });
+
+  static String _date(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
   @override
   Future<List<SubjectResult>> results(String studentId) => _guard(() async {
@@ -161,8 +200,21 @@ class ApiStudentGateway implements StudentGateway {
       Future.error(const StudentFailure.notYet(StudentSources.announcements));
 
   @override
-  Future<LearningStreak> streak(String studentId) =>
-      Future.error(const StudentFailure.notYet('streak'));
+  Future<LearningStreak> streak(String studentId) => _guard(() async {
+    final s = _body(
+      (await client.getLearningApi().getLearningStreak(
+        studentId: studentId,
+        days: 7,
+      )).data,
+    );
+    // Oldest first, the last being today, as the card draws them.
+    final days = [for (final d in s.days) d.learned];
+    return LearningStreak(
+      current: s.current.toInt(),
+      best: s.best.toInt(),
+      lastSevenDays: days.length > 7 ? days.sublist(days.length - 7) : days,
+    );
+  });
 }
 
 final studentGatewayProvider = Provider<StudentGateway>(

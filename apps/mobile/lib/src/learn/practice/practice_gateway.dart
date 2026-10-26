@@ -1,19 +1,31 @@
+import 'package:ai_school_api/ai_school_api.dart' as api;
+import 'package:built_collection/built_collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api.dart';
+import '../learn_failure.dart';
 import '../preview.dart';
 import 'practice_models.dart';
 
-/// Practice sets: questions a pupil answers with instant feedback.
+/// Practice sets (S3-API-36): questions a pupil answers, marked by the
+/// server. [ApiPracticeGateway] is what the app runs on; the preview and
+/// unavailable gateways are fixtures for tests and the gallery.
 ///
-/// **The API serves no practice questions to a pupil yet.** The question
-/// bank (`/v1/exams/bank`) is staff-only and holds answer keys, and a
-/// checkpoint's score can be recorded (`POST /v1/learning/progress/
-/// checkpoint`) but not its questions read. So this is an interface with
-/// sample sets in a debug build and "coming" in a release one, like
-/// homework. The endpoint it needs is in apps/mobile/docs/learn.md.
+/// The server serves a set with no answers or explanations: those come back
+/// with a recorded attempt, so [attempt] is how a pupil learns what was right.
 abstract interface class PracticeGateway {
   /// The sets offered to [studentId]: the teacher's, then suggested ones.
   Future<List<PracticeSet>> sets(String studentId);
+
+  /// Records one go and returns the server's marking. Idempotent on
+  /// [idempotencyKey]: a replay returns the same attempt.
+  Future<PracticeResult> attempt({
+    required String studentId,
+    required String setId,
+    required Map<String, int?> choices,
+    required String clientTs,
+    required String idempotencyKey,
+  });
 }
 
 class UnavailablePracticeGateway implements PracticeGateway {
@@ -22,6 +34,106 @@ class UnavailablePracticeGateway implements PracticeGateway {
   @override
   Future<List<PracticeSet>> sets(String studentId) async =>
       throw const FeatureUnavailable('practice');
+
+  @override
+  Future<PracticeResult> attempt({
+    required String studentId,
+    required String setId,
+    required Map<String, int?> choices,
+    required String clientTs,
+    required String idempotencyKey,
+  }) async => throw const FeatureUnavailable('practice');
+}
+
+/// Over the generated client. Every method throws [LearnFailure].
+class ApiPracticeGateway implements PracticeGateway {
+  ApiPracticeGateway(this.client);
+
+  final api.AiSchoolApi client;
+
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object catch (error) {
+      throw LearnFailure.of(error);
+    }
+  }
+
+  static T _body<T>(T? data) =>
+      data ?? (throw const LearnFailure(LearnFailureKind.server));
+
+  @override
+  Future<List<PracticeSet>> sets(String studentId) => _guard(() async {
+    final rows = _body(
+      (await client.getLearningApi().listPracticeSets(
+        studentId: studentId,
+      )).data,
+    );
+    return [
+      for (final r in rows)
+        PracticeSet(
+          id: r.id,
+          title: r.title,
+          subjectName: r.subjectName,
+          topic: r.topic,
+          source: r.source_.name == 'suggested'
+              ? PracticeSource.suggested
+              : PracticeSource.teacher,
+          reason: r.reason,
+          questions: [
+            for (final q in r.questions)
+              PracticeQuestion(
+                id: q.id,
+                prompt: q.prompt,
+                options: q.options.toList(),
+              ),
+          ],
+        ),
+    ];
+  });
+
+  @override
+  Future<PracticeResult> attempt({
+    required String studentId,
+    required String setId,
+    required Map<String, int?> choices,
+    required String clientTs,
+    required String idempotencyKey,
+  }) => _guard(() async {
+    final record = _body(
+      (await client.getLearningApi().recordPracticeAttempt(
+        setId: setId,
+        recordPracticeAttempt: api.RecordPracticeAttempt(
+          (b) => b
+            ..studentId = studentId
+            ..responses = ListBuilder([
+              for (final e in choices.entries)
+                api.PracticeResponse(
+                  (r) => r
+                    ..questionId = e.key
+                    ..choice = e.value,
+                ),
+            ])
+            ..clientTs = clientTs
+            ..idempotencyKey = idempotencyKey,
+        ),
+      )).data,
+    );
+    return PracticeResult(
+      correct: record.correct.toInt(),
+      total: record.total.toInt(),
+      revealed: [
+        for (final i in record.review)
+          PracticeQuestion(
+            id: i.questionId,
+            prompt: i.prompt,
+            options: i.options.toList(),
+            answer: i.answer.toInt(),
+            explanation: i.explanation,
+          ),
+      ],
+    );
+  });
 }
 
 class PreviewPracticeGateway implements PracticeGateway {
@@ -29,6 +141,25 @@ class PreviewPracticeGateway implements PracticeGateway {
 
   @override
   Future<List<PracticeSet>> sets(String studentId) async => previewSets;
+
+  @override
+  Future<PracticeResult> attempt({
+    required String studentId,
+    required String setId,
+    required Map<String, int?> choices,
+    required String clientTs,
+    required String idempotencyKey,
+  }) async {
+    final set = previewSets.firstWhere((s) => s.id == setId);
+    return PracticeResult(
+      correct: [
+        for (final q in set.questions)
+          if (choices[q.id] == q.answer) q,
+      ].length,
+      total: set.questions.length,
+      revealed: set.questions,
+    );
+  }
 
   static const previewSets = [
     PracticeSet(
@@ -200,7 +331,5 @@ class PreviewPracticeGateway implements PracticeGateway {
 }
 
 final practiceGatewayProvider = Provider<PracticeGateway>(
-  (ref) => ref.watch(learnPreviewProvider)
-      ? const PreviewPracticeGateway()
-      : const UnavailablePracticeGateway(),
+  (ref) => ApiPracticeGateway(ref.watch(apiProvider)),
 );

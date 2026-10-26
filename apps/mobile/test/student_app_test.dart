@@ -1085,20 +1085,104 @@ void main() {
       },
     );
 
-    test('what a pupil cannot read yet is "not yet", without a request', () {
-      final gateway = ApiStudentGateway(api);
-      expect(
-        gateway.week(aarav),
-        throwsA(
-          isA<StudentFailure>().having(
-            (f) => f.item,
-            'item',
-            StudentSources.timetable,
-          ),
-        ),
+    test('the week is GET /v1/me/timetable, Monday to Sunday', () async {
+      server.answers['/v1/me/timetable'] = (
+        200,
+        {
+          'as': 'pupil',
+          'studentId': 'student-aarav',
+          'from': '2026-10-19',
+          'to': '2026-10-25',
+          'periods': [
+            {
+              'id': 'p1',
+              'branchId': 'b',
+              'academicYear': '2026-27',
+              'ordinal': 1,
+              'name': 'Period 1',
+              'startsAt': '08:40',
+              'endsAt': '09:20',
+              'kind': 'teaching',
+            },
+            {
+              'id': 'pb',
+              'branchId': 'b',
+              'academicYear': '2026-27',
+              'ordinal': 2,
+              'name': 'Break',
+              'startsAt': '09:20',
+              'endsAt': '09:40',
+              'kind': 'break',
+            },
+          ],
+          'days': [
+            {
+              'date': '2026-10-22',
+              'dayOfWeek': 4,
+              'lessons': [
+                {
+                  'periodId': 'p1',
+                  'periodName': 'Period 1',
+                  'periodOrdinal': 1,
+                  'startsAt': '08:40',
+                  'endsAt': '09:20',
+                  'branchId': 'b',
+                  'sectionId': 'sec',
+                  'sectionLabel': '8-A',
+                  'subjectId': 's',
+                  'subjectName': 'Mathematics',
+                  'teacherName': 'Ms Iyer',
+                  'room': '12',
+                  'covering': false,
+                },
+              ],
+            },
+          ],
+        },
       );
-      expect(gateway.announcements(aarav), throwsA(isA<StudentFailure>()));
-      expect(gateway.streak(aarav.id), throwsA(isA<StudentFailure>()));
+      final week = await withClock(
+        Clock.fixed(DateTime(2026, 10, 22, 9)),
+        () => ApiStudentGateway(api).week(aarav),
+      );
+      final asked = server.seen.single;
+      expect(asked.queryParameters['from'], '2026-10-19');
+      expect(asked.queryParameters['to'], '2026-10-25');
+      expect(week.periods.map((p) => p.name), ['Period 1', 'Break']);
+      expect(week.periods.last.kind.name, 'breakTime');
+      final thursday = week.day(4).single;
+      expect(thursday.lesson!.subjectName, 'Mathematics');
+      expect(thursday.lesson!.teacherName, 'Ms Iyer');
+    });
+
+    test('the streak is GET /v1/learning/progress/streak', () async {
+      server.answers['/v1/learning/progress/streak'] = (
+        200,
+        {
+          'studentId': 'student-aarav',
+          'current': 3,
+          'best': 9,
+          'learnedToday': true,
+          'lastLearnedOn': '2026-10-22',
+          'today': '2026-10-22',
+          'timeZone': 'Asia/Kolkata',
+          'days': [
+            for (var i = 0; i < 7; i++)
+              {'date': '2026-10-${16 + i}', 'learned': i >= 4},
+          ],
+        },
+      );
+      final streak = await ApiStudentGateway(api).streak('student-aarav');
+      expect((streak.current, streak.best), (3, 9));
+      expect(streak.lastSevenDays.last, isTrue);
+      expect(streak.lastSevenDays.first, isFalse);
+      expect(server.seen.single.queryParameters['studentId'], 'student-aarav');
+    });
+
+    test('notices have no pupil route yet, and ask nothing', () {
+      expect(
+        ApiStudentGateway(api).announcements(aarav),
+        throwsA(isA<StudentFailure>()),
+      );
       expect(server.seen, isEmpty);
     });
 

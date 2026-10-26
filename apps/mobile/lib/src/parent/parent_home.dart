@@ -240,6 +240,7 @@ class AttendanceInsight extends ConsumerWidget {
     };
 
     final monthRate = month.rate;
+    final classRate = ref.watch(classAttendanceProvider(child.id)).value;
     final support = [
       if (now.marked > 0)
         l.parentAttendanceDaysMarked(now.attended.round(), now.marked)
@@ -252,6 +253,7 @@ class AttendanceInsight extends ConsumerWidget {
                 percentText(monthRate),
                 percentText(lastMonth.rate!),
               ),
+      if (classRate != null) l.parentAttendanceClass(percentText(classRate)),
     ].join(' · ');
 
     // This month against last: a week is too few days for a percentage
@@ -458,6 +460,9 @@ class ResultsInsight extends ConsumerWidget {
     final latest = reports.last;
     final previous = reports.length > 1 ? reports[reports.length - 2] : null;
     final percent = latest.percent;
+    final classAverage = ref
+        .watch(classExamAveragesProvider(child.id))
+        .value?[latest.examId];
     final best = latest.best;
     final trend = [
       for (final r in reports)
@@ -500,6 +505,8 @@ class ResultsInsight extends ConsumerWidget {
           l.parentResultsWas(previous!.examName, percentText(previous.percent!))
         else
           l.parentResultsSubjects(latest.subjects.length),
+        if (classAverage != null)
+          l.parentResultsClass(percentText(classAverage)),
       ].join(' · '),
       delta: delta,
       visual: trend.length < 2

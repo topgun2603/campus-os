@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../sync/outbox_providers.dart';
 import '../learn_files.dart';
 import '../learn_outbox.dart';
-import '../preview.dart';
 import 'practice_gateway.dart';
 import 'practice_models.dart';
 
@@ -76,7 +75,7 @@ class PracticeSummary {
 /// false where this build has no practice sets to offer.
 final practiceSummaryProvider =
     Provider.autoDispose<AsyncValue<PracticeSummary>>((ref) {
-      final available = ref.watch(learnPreviewProvider);
+      const available = true;
       return ref.watch(practiceLogProvider).whenData((log) {
         final right = log.rightAnswers;
         return PracticeSummary(

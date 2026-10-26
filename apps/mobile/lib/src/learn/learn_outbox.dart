@@ -11,6 +11,7 @@ import '../sync/sync_failure.dart';
 import 'homework/homework_gateway.dart';
 import 'homework/homework_models.dart';
 import 'learn_failure.dart';
+import 'practice/practice_gateway.dart';
 import 'preview.dart';
 
 // Learning's writes through the outbox (apps/mobile/docs/sync.md, "Adding a
@@ -144,6 +145,39 @@ class HomeworkCreateHandler extends OutboxHandler {
   }
 }
 
+// ---------------------------------------------------------------- practice
+
+/// A finished practice set that could not be sent at once. The server marks
+/// it and counts it once per key; the review comes back on the next visit.
+class PracticeAttemptHandler extends OutboxHandler {
+  const PracticeAttemptHandler(this.gateway);
+
+  final PracticeGateway Function() gateway;
+
+  static const kindName = 'practice.attempt';
+
+  @override
+  String get kind => kindName;
+
+  @override
+  Future<List<OutboxOutcome>> send(List<OutboxEntry> batch, LocalDatabase db) {
+    final e = batch.single;
+    final p = _payload(e);
+    return _one(
+      () => gateway().attempt(
+        studentId: p['studentId'] as String,
+        setId: p['setId'] as String,
+        choices: {
+          for (final c in (p['choices'] as Map).entries)
+            '${c.key}': (c.value as num?)?.toInt(),
+        },
+        clientTs: e.clientTs,
+        idempotencyKey: e.idempotencyKey,
+      ),
+    );
+  }
+}
+
 // -------------------------------------------------------------- checkpoint
 
 /// A practice checkpoint's score: `POST /v1/learning/progress/checkpoint`
@@ -199,6 +233,7 @@ List<OutboxHandler> learnOutboxHandlers(Ref ref) => [
   HomeworkSubmitHandler(() => ref.read(homeworkGatewayProvider)),
   HomeworkMarkHandler(() => ref.read(homeworkGatewayProvider)),
   HomeworkCreateHandler(() => ref.read(homeworkGatewayProvider)),
+  PracticeAttemptHandler(() => ref.read(practiceGatewayProvider)),
   CheckpointHandler(() => ref.read(apiProvider)),
 ];
 
@@ -249,6 +284,21 @@ extension LearnOutboxWrites on Outbox {
       payload: homework.toJson(),
     );
   }
+
+  /// Queues a finished practice set under [idempotencyKey] - the key the
+  /// first, direct try used, so the server counts the go once whichever
+  /// arrives.
+  Future<OutboxEntry> queuePracticeAttempt({
+    required String studentId,
+    required String setId,
+    required Map<String, int?> choices,
+    required String idempotencyKey,
+  }) => enqueue(
+    kind: PracticeAttemptHandler.kindName,
+    entity: 'practice:$studentId:$idempotencyKey',
+    idempotencyKey: idempotencyKey,
+    payload: {'studentId': studentId, 'setId': setId, 'choices': choices},
+  );
 
   Future<OutboxEntry> recordCheckpoint({
     required String studentId,

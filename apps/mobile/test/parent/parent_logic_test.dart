@@ -10,6 +10,19 @@ import '../parent_fakes.dart';
 void main() {
   final thursday = DateTime(2026, 10, 22);
 
+  group('the school calendar', () {
+    test('a closed day is no school, not a gap - but a mark still wins', () {
+      final h = AttendanceHistory.fold(
+        [mark('2026-10-20', 'present')],
+        closed: {DateTime(2026, 10, 19), DateTime(2026, 10, 20)},
+      );
+      final today = DateTime(2026, 10, 22);
+      expect(h.dayOf(DateTime(2026, 10, 19), today), AttendanceDay.noSchool);
+      expect(h.dayOf(DateTime(2026, 10, 20), today), AttendanceDay.present);
+      expect(h.dayOf(DateTime(2026, 10, 21), today), AttendanceDay.unmarked);
+    });
+  });
+
   group('a day folded from its marks', () {
     test('a mark for the day itself is the day', () {
       final h = AttendanceHistory.fold([

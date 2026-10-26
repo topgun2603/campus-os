@@ -57,7 +57,8 @@ class DeviceAttachmentPicker implements AttachmentPicker {
   Future<PickedAttachment?> document() async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'],
+      // The server reads JPEG, PNG, WebP and PDF; anything else is a 415.
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
     );
     if (file == null) return null;
     final ext = (file.extension ?? '').toLowerCase();
@@ -66,7 +67,7 @@ class DeviceAttachmentPicker implements AttachmentPicker {
       bytes: await file.readAsBytes(),
       kind: switch (ext) {
         'pdf' => HomeworkFileKind.pdf,
-        'jpg' || 'jpeg' || 'png' => HomeworkFileKind.photo,
+        'jpg' || 'jpeg' || 'png' || 'webp' => HomeworkFileKind.photo,
         _ => HomeworkFileKind.file,
       },
     );

@@ -1051,6 +1051,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String parentAttendanceClass(String percent) {
+    return 'Class: $percent';
+  }
+
+  @override
+  String parentResultsClass(String percent) {
+    return 'Class average $percent';
+  }
+
+  @override
   String parentAttendanceMonth(String percent) {
     return '$percent this month';
   }
@@ -3333,6 +3343,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnPracticeNext => 'Next question';
+
+  @override
+  String get learnPracticeKept =>
+      'Answer saved. You will see what was right when you finish.';
+
+  @override
+  String get learnPracticeQueuedTitle => 'Saved on this phone';
+
+  @override
+  String get learnPracticeQueuedBody =>
+      'There is no signal right now. Your answers will be sent and marked as soon as you are back online, and your score will be here then.';
 
   @override
   String get learnPracticeRightAnswer => 'the right answer';

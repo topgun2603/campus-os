@@ -147,6 +147,81 @@ void main() {
       });
     });
 
+    testWidgets('served without answers: the server marks the go and the '
+        'answers come back with it', (tester) async {
+      await fixed(() async {
+        final gateway = FakePracticeGateway([unmarkedSet])
+          ..reveal = const PracticeResult(
+            correct: 1,
+            total: 2,
+            revealed: unmarkedRevealed,
+          );
+        await pumpLearn(
+          tester,
+          Flavor.student,
+          practice: gateway,
+          tab: 'practice',
+        );
+        await tapIn(tester, find.byKey(const Key('practice-ps-unmarked')));
+        await tester.tap(find.text('time'));
+        await tester.pumpAndSettle();
+        // Nothing to say about right or wrong yet.
+        expect(find.byKey(const Key('practice-kept')), findsOneWidget);
+        expect(find.text('Right!'), findsNothing);
+        await tapIn(tester, find.byKey(const Key('practice-next')));
+        await tester.tap(find.text('2 m/s'));
+        await tester.pumpAndSettle();
+        await tapIn(tester, find.byKey(const Key('practice-next')));
+
+        expect(find.byKey(const Key('practice-results')), findsOneWidget);
+        expect(find.text('1 of 2 right'), findsOneWidget);
+        // What the server revealed with the attempt, for the one missed.
+        expect(find.text('Dividing 100 by 20 gives 5.'), findsOneWidget);
+        final sent = gateway.attempts.single;
+        expect(sent.setId, 'ps-unmarked');
+        expect(sent.choices.keys, ['u1', 'u2']);
+        expect(sent.key, startsWith('practice-'));
+      });
+    });
+
+    testWidgets('with no signal the go is saved on the phone, with the same '
+        'key, and says so', (tester) async {
+      await fixed(() async {
+        final gateway = FakePracticeGateway([unmarkedSet])
+          ..attemptFailure = const LearnFailure(LearnFailureKind.offline);
+        final container = await pumpLearn(
+          tester,
+          Flavor.student,
+          practice: gateway,
+          tab: 'practice',
+        );
+        await tapIn(tester, find.byKey(const Key('practice-ps-unmarked')));
+        await tester.tap(find.text('time'));
+        await tester.pumpAndSettle();
+        await tapIn(tester, find.byKey(const Key('practice-next')));
+        await tester.tap(find.text('2 m/s'));
+        await tester.pumpAndSettle();
+        await tapIn(tester, find.byKey(const Key('practice-next')));
+
+        expect(find.byKey(const Key('practice-queued')), findsOneWidget);
+        expect(find.byKey(const Key('practice-results')), findsNothing);
+        final entries = (await tester.runAsync(
+          () => container
+              .read(outboxProvider)!
+              .watchUnsent(kind: PracticeAttemptHandler.kindName)
+              .first,
+        ))!;
+        final all = entries.isNotEmpty
+            ? entries
+            : (await tester.runAsync(
+                () => container.read(outboxProvider)!.watchAttention().first,
+              ))!;
+        // The outbox may already have retried it: every try carries the one key.
+        expect({for (final a in gateway.attempts) a.key}.length, 1);
+        expect(all.single.idempotencyKey, gateway.attempts.first.key);
+      });
+    });
+
     testWidgets(
       'a checkpoint score goes to the progress record via the outbox',
       (tester) async {
