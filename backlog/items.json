@@ -3135,6 +3135,24 @@
         "S3-API-30"
       ],
       "notes": "Found by S3-API-30 (2026-10-23): GET /v1/me/timetable answers a pupil and a teacher, not a guardian. GET /v1/me/children/{id}/timetable for a guardian's own child (own_children), the same shape, holidays from S3-API-34 where it has landed; tests for scope and cross-tenant."
+    },
+    {
+      "id": "S3-MOB-22",
+      "slice": 3,
+      "area": "MOB",
+      "days": 3,
+      "title": "The apps read the real API: fees, timetable, comparisons, streaks, homework, practice and the calendar",
+      "deps": [
+        "S3-MOB-06",
+        "S3-MOB-07",
+        "S3-MOB-08",
+        "S3-MOB-17",
+        "S3-API-30",
+        "S3-API-35",
+        "S3-API-36",
+        "S2-API-21"
+      ],
+      "notes": "The parent, student, teacher and learning screens were built against fakes because the server routes did not exist (2026-10-23); they now do. Replace every coming-soon and sample-data provider with the real route (S2-API-21, S2-PAY-08, S3-API-30..37), keep the UI, and make sure release builds never show sample data."
     }
   ]
 }
