@@ -20,6 +20,9 @@ apps/mobile/android/local.properties
 *.g.dart
 *.freezed.dart
 !lib/**/*.g.dart
+# Drift's generated database code (S3-MOB-02) is committed, like the l10n
+# output, so CI and a reader need no build_runner.
+!apps/mobile/lib/**/*.g.dart
 
 # ---- python / ai service ----
 __pycache__/

@@ -304,6 +304,17 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get
 
+      # The local database's generated code is committed, like the tokens;
+      # regenerating and diffing is what stops it drifting from the tables.
+      - name: Generated Drift code matches the tables
+        working-directory: apps/mobile
+        run: |
+          dart run build_runner build
+          if ! git diff --exit-code -- lib; then
+            echo "::error::Drift's generated code is stale. Run 'dart run build_runner build' in apps/mobile and commit the result."
+            exit 1
+          fi
+
       - name: Analyze
         working-directory: apps/mobile
         run: flutter analyze

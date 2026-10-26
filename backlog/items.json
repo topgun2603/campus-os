@@ -1902,6 +1902,17 @@
       "notes": "What S3-MOB-12 could not build because the API refuses it today. S3-MOB-12 ships browse, search by class and subject, the price from the listing, buying through Razorpay's sheet with the server's word on whether it was paid, the video lesson player with an offline progress queue, and the selected child's course progress on the parent home - for a parent at a school, though the server refuses that parent's progress packets until S3-API-15, so they wait on the phone. Left: move the store onto S3-API-18's catalogue; record a pupil's own progress and enforce lesson locks from per-lesson progress (S3-API-15); the open learner's store (S3-API-16); the course discussion, reusing the chat thread with its offline send queue and report button (S3-API-17); notes, packs and checkpoints in the player (a PDF viewer, and the checkpoint questions, which have no endpoint yet); and putting the progress queue onto the general outbox when S3-MOB-04 lands."
     },
     {
+      "id": "S3-MOB-13",
+      "slice": 3,
+      "area": "MOB",
+      "days": 5,
+      "title": "The change feed for timetable, results, chat and LMS, and tombstone pruning",
+      "deps": [
+        "S3-MOB-03"
+      ],
+      "notes": "Split from S3-MOB-03, which shipped the engine (migration 0041: sync_xid/sync_seq stamps held back at the snapshot xmin, sync_tombstone, reach fingerprints) and four feeds: students, sections, classes, attendance marks. The rest of what the apps show each has a console reach rule of its own that the feed must reuse rather than re-derive: timetable_entry (no console read exists yet - lands with S3-API-01), published exam results (ExamReach, sheet published state), chat_channel and chat_message (channel membership, withdrawn messages), content_item and content_progress (library and course reach). Each adds the stamp trigger in its own migration, a tombstone or fingerprint for the ways its rows leave reach, a route under /v1/sync with its module, and a row on the route-table test. Also: prune sync_tombstone past a retention horizon, and make a cursor older than the horizon reset rather than miss deletes."
+    },
+    {
       "id": "S2-WEB-13",
       "slice": 2,
       "area": "WEB",

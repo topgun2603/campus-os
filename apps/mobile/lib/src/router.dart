@@ -7,8 +7,13 @@ import 'flavor.dart';
 import 'gallery/gallery_screen.dart';
 import 'home/homes.dart';
 import 'learn/course_screen.dart';
+import 'learn/learn_routes.dart';
 import 'learn/lesson_screen.dart';
 import 'learn/store_screen.dart';
+import 'parent/parent_routes.dart';
+import 'student/student_routes.dart';
+import 'sync/sync_debug_screen.dart';
+import 'teacher/teacher_routes.dart';
 import 'theme/ais_tokens.dart';
 import 'ui/kit.dart';
 
@@ -69,11 +74,21 @@ GoRouter buildRouter(
         builder: (context, state) => _Starting(flavor: flavor),
       ),
       if (flavor != Flavor.teacher) _learn(flavor),
+      if (flavor == Flavor.parent) ...parentRoutes(),
+      if (flavor == Flavor.student) ...studentRoutes,
+      if (flavor == Flavor.teacher) ...teacherRoutes,
+      ...learnRoutes(flavor),
       if (gallery)
         GoRoute(
           path: galleryPath,
           builder: (context, state) => GalleryScreen(flavor: flavor),
         ),
+      // Cursors, counts and the last error (S3-MOB-02). No link to it in the
+      // apps; support asks for it by name.
+      GoRoute(
+        path: '/debug/sync',
+        builder: (context, state) => const SyncDebugScreen(),
+      ),
     ],
   );
 }

@@ -15,6 +15,67 @@ class AppLocalizationsHi extends AppLocalizations {
   String get languageToggle => 'English';
 
   @override
+  String get syncDebugTitle => 'सिंक';
+
+  @override
+  String get syncDebugRunning => 'सिंक हो रहा है…';
+
+  @override
+  String get syncDebugIdle => 'अभी सिंक नहीं हो रहा';
+
+  @override
+  String get syncDebugNow => 'अभी सिंक करें';
+
+  @override
+  String get syncDebugNever => 'अभी तक नहीं';
+
+  @override
+  String syncDebugLastComplete(String time) {
+    return 'पिछला पूरा सिंक: $time';
+  }
+
+  @override
+  String syncDebugNextAttempt(String time) {
+    return 'अगला प्रयास: $time';
+  }
+
+  @override
+  String syncDebugLastError(String error) {
+    return 'पिछली त्रुटि: $error';
+  }
+
+  @override
+  String syncDebugRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'इस फ़ोन पर $count पंक्तियाँ',
+      one: 'इस फ़ोन पर 1 पंक्ति',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDebugCursor(String cursor) {
+    return 'कर्सर $cursor';
+  }
+
+  @override
+  String get syncDebugNoCursor => 'अभी कोई कर्सर नहीं';
+
+  @override
+  String syncDebugPulledAt(String time) {
+    return 'पिछला पेज: $time';
+  }
+
+  @override
+  String get syncDebugRestarting => 'फिर से शुरू हो रहा है';
+
+  @override
+  String get syncDebugDenied =>
+      'इस खाते के लिए अनुमति नहीं, इसलिए कुछ नहीं रखा गया';
+
+  @override
   String get schoolStepTitle => 'आपका स्कूल';
 
   @override

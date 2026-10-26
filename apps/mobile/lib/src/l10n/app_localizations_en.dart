@@ -15,6 +15,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageToggle => 'हिन्दी';
 
   @override
+  String get syncDebugTitle => 'Sync';
+
+  @override
+  String get syncDebugRunning => 'Syncing…';
+
+  @override
+  String get syncDebugIdle => 'Not syncing right now';
+
+  @override
+  String get syncDebugNow => 'Sync now';
+
+  @override
+  String get syncDebugNever => 'not yet';
+
+  @override
+  String syncDebugLastComplete(String time) {
+    return 'Last complete sync: $time';
+  }
+
+  @override
+  String syncDebugNextAttempt(String time) {
+    return 'Next try: $time';
+  }
+
+  @override
+  String syncDebugLastError(String error) {
+    return 'Last error: $error';
+  }
+
+  @override
+  String syncDebugRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows on this phone',
+      one: '1 row on this phone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDebugCursor(String cursor) {
+    return 'Cursor $cursor';
+  }
+
+  @override
+  String get syncDebugNoCursor => 'No cursor yet';
+
+  @override
+  String syncDebugPulledAt(String time) {
+    return 'Last page: $time';
+  }
+
+  @override
+  String get syncDebugRestarting => 'Starting over';
+
+  @override
+  String get syncDebugDenied =>
+      'Not allowed for this account, so nothing is kept';
+
+  @override
   String get schoolStepTitle => 'Your school';
 
   @override

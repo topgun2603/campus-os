@@ -71,6 +71,13 @@ for openapi-generator, then `build_runner`). It is not committed, and
   Watch progress is a per-child, per-lesson tally in the key-value store
   (`progress_queue.dart`), sent with a stable idempotency key and removed on
   sign-out. Every screen is reached through `LearnGateway`, so tests fake it.
+- **Local data** is a Drift (SQLite) database per signed-in person, filled
+  from the API's change feed and resumed from a cursor; sign-out deletes it.
+  `localDatabaseProvider` and the `LocalReads` streams are what screens read;
+  `syncControllerProvider` says whether the phone is offline. How it works,
+  the feed contract it assumes, and how to add a table: `docs/sync.md`. The
+  generated code is committed: `dart run build_runner build` after changing a
+  table. `/debug/sync` shows each table's cursor, rows and last error.
 - **Strings** are English and Hindi in `lib/src/l10n/*.arb`. `flutter pub get`
   regenerates `app_localizations*.dart` (`l10n.yaml`); commit the result. A
   string written into a widget is a bug, like a colour.
@@ -101,7 +108,8 @@ both.
 
 ## Not here yet
 
-Local database and sync `S3-MOB-02`/`03`/`04`; the real home screens
+The offline outbox `S3-MOB-04`; feeds for timetable, results, chat and the
+LMS `S3-MOB-13`; the real home screens
 `S3-MOB-06`/`07`/`08`. The rest of the course store - open learners, pupils,
 the course discussion, lessons that are not video - is `S3-MOB-14`, waiting
 on `S3-API-18` to `17`: today the API refuses a parent's progress packets

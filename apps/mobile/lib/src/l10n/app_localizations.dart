@@ -110,6 +110,90 @@ abstract class AppLocalizations {
   /// **'हिन्दी'**
   String get languageToggle;
 
+  /// The sync debug screen (/debug/sync): cursors, counts and errors, for support.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncDebugTitle;
+
+  /// No description provided for @syncDebugRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncDebugRunning;
+
+  /// No description provided for @syncDebugIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not syncing right now'**
+  String get syncDebugIdle;
+
+  /// No description provided for @syncDebugNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncDebugNow;
+
+  /// No description provided for @syncDebugNever.
+  ///
+  /// In en, this message translates to:
+  /// **'not yet'**
+  String get syncDebugNever;
+
+  /// No description provided for @syncDebugLastComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Last complete sync: {time}'**
+  String syncDebugLastComplete(String time);
+
+  /// No description provided for @syncDebugNextAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Next try: {time}'**
+  String syncDebugNextAttempt(String time);
+
+  /// No description provided for @syncDebugLastError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error: {error}'**
+  String syncDebugLastError(String error);
+
+  /// No description provided for @syncDebugRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row on this phone} other{{count} rows on this phone}}'**
+  String syncDebugRows(int count);
+
+  /// No description provided for @syncDebugCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor {cursor}'**
+  String syncDebugCursor(String cursor);
+
+  /// No description provided for @syncDebugNoCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'No cursor yet'**
+  String get syncDebugNoCursor;
+
+  /// No description provided for @syncDebugPulledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last page: {time}'**
+  String syncDebugPulledAt(String time);
+
+  /// No description provided for @syncDebugRestarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting over'**
+  String get syncDebugRestarting;
+
+  /// No description provided for @syncDebugDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed for this account, so nothing is kept'**
+  String get syncDebugDenied;
+
   /// No description provided for @schoolStepTitle.
   ///
   /// In en, this message translates to:

@@ -7,6 +7,7 @@ import 'flavor.dart';
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
 import 'router.dart';
+import 'sync/sync_lifecycle.dart';
 import 'theme/theme.dart';
 import 'upgrade/update_screen.dart';
 import 'upgrade/upgrade_gate.dart';
@@ -70,8 +71,12 @@ class _AisAppState extends ConsumerState<AisApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: _router,
       // Above the router, so a 426 replaces whatever screen is showing -
-      // and keeps the theme, because it is still inside MaterialApp.
-      builder: (context, child) => _UpgradeGateView(child: child),
+      // and keeps the theme, because it is still inside MaterialApp. Inside
+      // it, once, sync pulls at sign-in, on coming to the foreground and on a
+      // timer while the app is open.
+      builder: (context, child) => _UpgradeGateView(
+        child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

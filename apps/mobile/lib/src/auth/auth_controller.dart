@@ -5,8 +5,10 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../learn/learn_files.dart';
 import '../store.dart';
 import '../upgrade/upgrade_gate.dart';
+import '../sync/sync_providers.dart';
 import 'auth_gateway.dart';
 import 'session.dart';
 
@@ -105,5 +107,21 @@ class AuthController extends AsyncNotifier<Session?> {
       await _store.delete(key);
     }
     state = const AsyncData(null);
+    // The person's local database goes with them: the mirrors and anything
+    // still waiting to be sent. After the state change, not before, so
+    // nothing reopens it for the person who just left.
+    try {
+      await ref.read(localDatabaseHostProvider).wipe();
+    } on Object {
+      // A file that would not delete is deleted on the next open, which
+      // removes every file but the new person's. Sign-out does not wait on it.
+    }
+    // Downloaded reading, homework drafts and the practice log (S3-MOB-17),
+    // on the same terms.
+    try {
+      await ref.read(learnFilesProvider).deleteAll();
+    } on Object {
+      // Deleted on the next person's first use, like the database.
+    }
   }
 }
