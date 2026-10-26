@@ -308,7 +308,7 @@ async function buildSchool(slug, domain) {
 
 // ============================================================ the presets
 
-test('the presets: a pupil writes learning progress and nothing else; a parent also starts purchases', async () => {
+test('the presets: a pupil writes learning progress and hands in homework; a parent also starts purchases', async () => {
   const { rows } = await owner.query(
     `SELECT r.key, p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE p.tenant_id = $1 AND r.key IN ('parent', 'pupil')
@@ -318,11 +318,14 @@ test('the presets: a pupil writes learning progress and nothing else; a parent a
   const writes = rows.filter((r) => r.level !== 'R').map((r) => `${r.key}:${r.module}`);
   // course_purchases is the parent's and not the pupil's (S3-API-20): only a
   // guardian or staff starts a purchase. So is fee_payments (S2-PAY-08): a
-  // guardian pays a child's bill.
+  // guardian pays a child's bill. homework_submissions is the pupil's and not
+  // the parent's (S3-API-35): a school lets a guardian hand in by adding the
+  // cell.
   assert.deepEqual(writes, [
     'parent:course_purchases',
     'parent:fee_payments',
     'parent:learning_progress',
+    'pupil:homework_submissions',
     'pupil:learning_progress',
   ]);
 
@@ -330,7 +333,7 @@ test('the presets: a pupil writes learning progress and nothing else; a parent a
   // exams_grading R is their own published results (S3-API-31), read only.
   assert.deepEqual(
     pupil,
-    ['exams_grading R', 'learning_progress W', 'smart_lms R'],
+    ['exams_grading R', 'homework_submissions W', 'learning_progress W', 'smart_lms R'],
     'the LMS cells, their own results, and no more',
   );
 });

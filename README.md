@@ -81,6 +81,14 @@ connected as either would pass every tenant-isolation test while enforcing
 nothing at all — and the leak would only appear once a second school existed.
 `DATABASE_URL` and `DATABASE_MIGRATION_URL` are separate for that reason.
 
+`ai_school_app` holds exactly what the migrations grant, table by table, and
+nothing by default: neither `docker/postgres/init` nor `bootstrap` sets default
+privileges, so a table no migration grants on is closed to it. Until migration
+`0071` they did, and every real database gave the API DELETE on the ledger,
+UPDATE on the audit trail and every school's rows through a partition.
+`db/test/grants.test.mjs` prepares databases both ways and fails on any
+privilege a migration did not grant.
+
 ## The worker
 
 Long-running work — a payroll run that waits for an approval, a settlement
@@ -165,7 +173,7 @@ pupil read the LMS and write `learning_progress`, the cell that records
 a lesson watched or a checkpoint sat, never `smart_lms`, which authors it.
 A parent also writes `course_purchases`, the cell that starts buying a seat
 on a course, and a pupil does not: only a guardian or staff starts a
-purchase. That is the matrix too, not a test of who is asking. Likewise a
+purchase. A pupil writes `homework_submissions`, the cell that hands homework in, and a parent does not unless the school adds it to its parent role. That is the matrix too, not a test of who is asking. Likewise a
 parent writes `fee_payments`, the cell that pays what is owed on one of
 their own child's bills, and not `invoicing_payments`, the office's: they
 read their children's bills and receipts with R there, and pay through a
@@ -249,6 +257,16 @@ next — the leak that only appears under load, when connections are reused.
 The API connects as `ai_school_app`, which is neither a superuser nor the owner
 of any table. Postgres exempts both from row level security, so connecting as
 either would leave every policy in place and enforcing nothing.
+
+The owner is the other half. A `SECURITY DEFINER` function — the admissions
+and exam guards, the AI service's audit trigger, the three lookups that run
+before a session — runs as the owner, and every table FORCEs row level
+security. Locally the owner is the superuser `postgres` and bypasses that; on
+RDS it is the master user, which does not. Migration `0072` gives the owner a
+policy for exactly what those functions touch, scoped to the request's tenant
+except for the three lookups, and `db/test/owner-not-superuser.test.mjs`
+migrates as an owner with neither SUPERUSER nor BYPASSRLS and calls every one
+of them. A new definer fails that file until it is added there.
 
 Changing anything goes through `mutate`, which hands you an `audit` function you
 have to call:

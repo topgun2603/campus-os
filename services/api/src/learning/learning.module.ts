@@ -10,12 +10,17 @@ import { PlaybackController } from './playback.controller';
 import { ProgressController } from './progress.controller';
 import { ProgressService } from './progress.service';
 import { VideoWebhookController } from './video-webhook.controller';
+import { PracticeController } from './practice.controller';
+import { PracticeService } from './practice.service';
 import { PaymentsModule } from '../payments/payments.module';
 import { ChatModule } from '../chat/chat.module';
 import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
 import { StoreController } from './store.controller';
 import { StoreService } from './store.service';
+import { HomeworkController } from './homework.controller';
+import { HomeworkService } from './homework.service';
+import { HomeworkFilesService } from './homework-files.service';
 
 /**
  * Smart LMS: the library, the courses, the progress and the transcript.
@@ -51,6 +56,10 @@ import { StoreService } from './store.service';
     PurchasesController,
     // The store's shelf (S3-API-18): what is on sale, priced and named, in one call.
     StoreController,
+    // Homework (S3-API-35): set it, hand it in, mark it. HOMEWORK.md.
+    HomeworkController,
+    // Practice sets and attempts (S3-API-36).
+    PracticeController,
   ],
   providers: [
     LibraryService,
@@ -59,6 +68,9 @@ import { StoreService } from './store.service';
     ProgressService,
     PurchasesService,
     StoreService,
+    HomeworkService,
+    HomeworkFilesService,
+    PracticeService,
   ],
   exports: [
     LibraryService,
@@ -67,6 +79,7 @@ import { StoreService } from './store.service';
     ProgressService,
     PurchasesService,
     StoreService,
+    PracticeService,
   ],
 })
 export class LearningModule {}
