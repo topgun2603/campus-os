@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ChatController } from './chat.controller';
 import { ChatService } from './chat.service';
+import { ChatContactsController } from './contacts.controller';
+import { ChatContactsService } from './contacts.service';
 
 /**
  * Chat and doubts over the channel and message tables.
@@ -9,8 +11,8 @@ import { ChatService } from './chat.service';
  * the same way every other feature module reaches them.
  */
 @Module({
-  controllers: [ChatController],
-  providers: [ChatService],
+  controllers: [ChatController, ChatContactsController],
+  providers: [ChatService, ChatContactsService],
   exports: [ChatService],
 })
 export class ChatModule {}
