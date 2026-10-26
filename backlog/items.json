@@ -2249,7 +2249,7 @@
       "slice": 3,
       "area": "OPS",
       "days": 4,
-      "title": "Mux or Cloudflare Stream integration and transcript pipeline",
+      "title": "Mux integration and transcript pipeline",
       "deps": [
         "S3-DAT-03"
       ]

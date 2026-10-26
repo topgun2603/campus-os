@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common';
+import { VideoModule } from '../video/video.module';
 import { CoursesController } from './courses.controller';
 import { CoursesService } from './courses.service';
+import { LessonVideoController } from './lesson-video.controller';
+import { LessonVideoService } from './lesson-video.service';
 import { LibraryController } from './library.controller';
 import { LibraryService } from './library.service';
 import { PlaybackController } from './playback.controller';
 import { ProgressController } from './progress.controller';
 import { ProgressService } from './progress.service';
+import { VideoWebhookController } from './video-webhook.controller';
 import { PaymentsModule } from '../payments/payments.module';
 import { ChatModule } from '../chat/chat.module';
 import { PurchasesController } from './purchases.controller';
@@ -16,14 +20,16 @@ import { StoreService } from './store.service';
 /**
  * Smart LMS: the library, the courses, the progress and the transcript.
  *
- * Four controllers rather than one, split along the lines that matter when
- * something goes wrong: the library and its review gates, the courses and their
- * playlists, the progress a phone sends, and - in a file of its own - the one
- * @Public route in the module, where a signed playback URL is redeemed.
+ * Controllers split along the lines that matter when something goes wrong:
+ * the library and its review gates, the courses and their playlists, the
+ * progress a phone sends, the upload to the video service - and, in files of
+ * their own, the two @Public routes in the module: where a signed playback URL
+ * is redeemed, and where Mux's webhooks land.
  *
  * No FileStore provider here. StorageModule is global and binds it once, so
  * which implementation serves a two hundred megabyte lesson is the same
  * decision as which one serves a forty kilobyte photograph, made in one place.
+ * VideoModule binds which video service hosts lessons, ADR-0013's Mux.
  */
 @Module({
   // PaymentsModule because a course is bought through the same order, webhook
@@ -32,17 +38,35 @@ import { StoreService } from './store.service';
   //
   // ChatModule because a course's discussion is a chat channel (S3-API-17),
   // opened from the course and governed by every rule chat already has.
-  imports: [PaymentsModule, ChatModule],
+  //
+  // VideoModule because a lesson can be hosted on Mux (S3-OPS-01).
+  imports: [PaymentsModule, ChatModule, VideoModule],
   controllers: [
     LibraryController,
+    LessonVideoController,
     PlaybackController,
+    VideoWebhookController,
     CoursesController,
     ProgressController,
     PurchasesController,
     // The store's shelf (S3-API-18): what is on sale, priced and named, in one call.
     StoreController,
   ],
-  providers: [LibraryService, CoursesService, ProgressService, PurchasesService, StoreService],
-  exports: [LibraryService, CoursesService, ProgressService, PurchasesService, StoreService],
+  providers: [
+    LibraryService,
+    LessonVideoService,
+    CoursesService,
+    ProgressService,
+    PurchasesService,
+    StoreService,
+  ],
+  exports: [
+    LibraryService,
+    LessonVideoService,
+    CoursesService,
+    ProgressService,
+    PurchasesService,
+    StoreService,
+  ],
 })
 export class LearningModule {}

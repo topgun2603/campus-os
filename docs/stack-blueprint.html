@@ -460,7 +460,7 @@ a:focus-visible,.chip:focus-visible{outline:2px solid var(--indigo);outline-offs
           <tr><td class="k">AI service</td><td><span class="pk">FastAPI</span> + Python</td><td class="n">Separate regardless of the API language. The ML ecosystem lives here.</td></tr>
           <tr><td class="k">Authorization</td><td><span class="pk">OpenFGA</span> (or SpiceDB)</td><td class="n">Zanzibar-style relationship auth. Postgres RLS underneath as the backstop, so an application bug still cannot cross a tenant.</td></tr>
           <tr><td class="k">Auth</td><td>Phone OTP &middot; email &middot; Google &middot; Microsoft</td><td class="n">Phone OTP is the primary factor for parents &mdash; most do not have email. Keycloak only if enterprise SAML becomes a requirement.</td></tr>
-          <tr><td class="k">Video</td><td><span class="pk">Mux</span> or <span class="pk">Cloudflare Stream</span></td><td class="n">HLS with auto-transcripts, which the lesson-player transcript search depends on. Do not serve LMS video from S3 in India; egress will dominate the bill.</td></tr>
+          <tr><td class="k">Video</td><td><span class="pk">Mux</span></td><td class="n">HLS with auto-transcripts, which the lesson-player transcript search depends on, and signed playback for Premium lessons. Chosen over Cloudflare Stream in ADR-0013. Do not serve LMS video from S3 in India; egress will dominate the bill.</td></tr>
           <tr><td class="k">Realtime</td><td><span class="pk">Socket.IO</span> for chat &middot; <span class="pk">EMQX</span> MQTT for GPS</td><td class="n">Bus positions land in Redis and fan out over SSE. Chat messages persist to Postgres for the retention rule.</td></tr>
           <tr><td class="k">Jobs</td><td><span class="pk">BullMQ</span> &middot; <span class="pk">Temporal</span></td><td class="n">BullMQ for ordinary work. Temporal for payroll runs and settlement cycles &mdash; long-running, resumable, and auditable by construction.</td></tr>
         </tbody>
@@ -920,7 +920,7 @@ a:focus-visible,.chip:focus-visible{outline:2px solid var(--indigo);outline-offs
           <text x="273" y="176">PDF certificates</text>
 
           <text x="464" y="128">Flutter + PowerSync</text>
-          <text x="464" y="144">Mux / Stream</text>
+          <text x="464" y="144">Mux</text>
           <text x="464" y="160">Socket.IO chat</text>
           <text x="464" y="176">OR-Tools CP-SAT</text>
 

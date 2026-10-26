@@ -107,8 +107,12 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 
 data "aws_iam_policy_document" "execution_secret" {
   statement {
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.db.arn, aws_secretsmanager_secret.jwt.arn]
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      aws_secretsmanager_secret.db.arn,
+      aws_secretsmanager_secret.jwt.arn,
+      aws_secretsmanager_secret.mux.arn,
+    ]
   }
 }
 
@@ -208,6 +212,28 @@ resource "aws_ecs_task_definition" "api" {
       {
         name      = "AUTH_JWT_PUBLIC_KEY"
         valueFrom = "${aws_secretsmanager_secret.jwt.arn}:public::"
+      },
+      # Mux, see video.tf. Empty until set by hand: video answers 503, the
+      # rest of the API runs.
+      {
+        name      = "MUX_TOKEN_ID"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:token_id::"
+      },
+      {
+        name      = "MUX_TOKEN_SECRET"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:token_secret::"
+      },
+      {
+        name      = "MUX_WEBHOOK_SECRET"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:webhook_secret::"
+      },
+      {
+        name      = "MUX_SIGNING_KEY_ID"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:signing_key_id::"
+      },
+      {
+        name      = "MUX_SIGNING_KEY_PRIVATE"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:signing_key_private::"
       },
     ]
 

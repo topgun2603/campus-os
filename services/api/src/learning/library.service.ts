@@ -5,7 +5,9 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
@@ -13,6 +15,7 @@ import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+import { VideoNotConfiguredError, VideoProvider } from '../video/video-provider';
 import {
   playbackSecret,
   playbackTtlSeconds,
@@ -23,6 +26,7 @@ import type {
   ContentPage,
   ContentReviewDecision,
   ContentSummary,
+  ContentVideoState,
   CreateContentItem,
   LessonTranscript,
   LibraryQuery,
@@ -54,6 +58,10 @@ interface ContentRow {
   review_note: string | null;
   cue_count: string;
   used_in_courses: string;
+  video_status: ContentVideoState['status'] | null;
+  video_failure_reason: string | null;
+  video_caption_language: string | null;
+  video_has_transcript: boolean | null;
   total: string;
 }
 
@@ -107,11 +115,14 @@ const RANK = { R: 1, W: 2, A: 3 } as const;
  */
 @Injectable()
 export class LibraryService {
+  private readonly logger = new Logger('Library');
+
   constructor(
     private readonly db: DatabaseService,
     private readonly permissions: PermissionService,
     private readonly scope: ScopeService,
     private readonly files: FileStore,
+    private readonly video: VideoProvider,
   ) {}
 
   // ----------------------------------------------------------------- reading
@@ -155,7 +166,20 @@ export class LibraryService {
     if (query.classId) where.push(`ci.class_id = ${p(query.classId)}`);
     if (query.subjectId) where.push(`ci.subject_id = ${p(query.subjectId)}`);
     if (query.q) {
-      where.push(`(ci.title ILIKE ${p(`%${query.q}%`)} OR ci.description ILIKE $${params.length})`);
+      /*
+       * The title, the description, and what was said in the lesson.
+       *
+       * The third arm is the generated transcript (0045), and it is what the
+       * lesson player's empty state promises: "search across the whole
+       * subject to look in other teachers' lessons". 'simple' to match the
+       * generated column, for the reason content_transcript_cue gives.
+       */
+      const like = p(`%${query.q}%`);
+      const words = p(query.q);
+      where.push(
+        `(ci.title ILIKE ${like} OR ci.description ILIKE ${like}` +
+          ` OR v.transcript_search @@ websearch_to_tsquery('simple', ${words}))`,
+      );
     }
 
     if (!unapproved) {
@@ -234,15 +258,22 @@ export class LibraryService {
         `SELECT ci.id, ci.kind, ci.title, ci.description, ci.branch_id, ci.class_id,
                 ci.subject_id, ci.origin, author.full_name AS author_name, ci.language,
                 ci.visibility, ci.school_review_state, ci.network_review_state,
-                ci.duration_seconds, (ci.media_key IS NOT NULL) AS has_media, ci.created_at,
+                ci.duration_seconds,
+                -- A Mux lesson has no object key; it has media once it can play.
+                (ci.media_key IS NOT NULL OR v.status IS NOT DISTINCT FROM 'ready') AS has_media,
+                ci.created_at,
                 reviewer.full_name AS reviewed_by_name, ci.school_reviewed_at AS reviewed_at,
                 ci.school_review_note AS review_note,
                 (SELECT count(*) FROM content_transcript_cue c
                   WHERE c.content_item_id = ci.id) AS cue_count,
                 (SELECT count(*) FROM course_item cx
                   WHERE cx.content_item_id = ci.id) AS used_in_courses,
+                v.status AS video_status, v.failure_reason AS video_failure_reason,
+                v.caption_language AS video_caption_language,
+                (v.transcript_text IS NOT NULL) AS video_has_transcript,
                 count(*) OVER () AS total
            FROM content_item ci
+           LEFT JOIN content_video v ON v.content_item_id = ci.id
            LEFT JOIN app_user author ON author.id = ci.author_user_id
            LEFT JOIN app_user reviewer ON reviewer.id = ci.school_reviewed_by
           WHERE ${where}
@@ -462,19 +493,38 @@ export class LibraryService {
           [id, key, contentType, wasReviewed],
         );
 
+        /*
+         * One source of media per lesson. A file in our store replaces a Mux
+         * video the same way a Mux upload replaces a file (S3-OPS-01): the
+         * video row goes, so playback cannot keep serving the old film from
+         * the other place. The Mux asset itself is removed after commit.
+         */
+        const video = await client.query<{ asset_id: string | null }>(
+          'DELETE FROM content_video WHERE content_item_id = $1 RETURNING asset_id',
+          [id],
+        );
+        const replacedVideo = video.rows[0];
+
         audit({
-          action: was.media_key ? 'content.media_replaced' : 'content.media_uploaded',
+          action:
+            was.media_key || replacedVideo ? 'content.media_replaced' : 'content.media_uploaded',
           entityType: 'content_item',
           entityId: id,
           branchId: was.branch_id ?? undefined,
           summary:
             `${Math.round(body.byteLength / 1024)} KB of ${contentType} uploaded for ` +
             `"${was.title}"` +
+            (replacedVideo ? ', replacing its hosted video' : '') +
             (wasReviewed ? '; the review was cleared because the file changed' : ''),
-          after: { contentType, bytes: body.byteLength, returnedToReview: wasReviewed },
+          after: {
+            contentType,
+            bytes: body.byteLength,
+            returnedToReview: wasReviewed,
+            replacedHostedVideo: Boolean(replacedVideo),
+          },
         });
 
-        return was.media_key;
+        return { mediaKey: was.media_key, assetId: replacedVideo?.asset_id ?? null };
       })
       .catch(async (error: unknown) => {
         // The row did not take it, so the object has no owner.
@@ -482,7 +532,8 @@ export class LibraryService {
         throw translateLearning(error);
       });
 
-    if (previous) await this.files.remove(previous).catch(() => undefined);
+    if (previous.mediaKey) await this.files.remove(previous.mediaKey).catch(() => undefined);
+    if (previous.assetId) await this.removeHostedAsset(previous.assetId);
     return this.get(tenantId, userId, id);
   }
 
@@ -750,7 +801,8 @@ export class LibraryService {
    * minutes rather than a day.
    */
   async playback(tenantId: string, userId: string, id: string): Promise<PlaybackGrant> {
-    await this.row(tenantId, userId, id);
+    const item = await this.row(tenantId, userId, id);
+    await this.assertMayPlay(tenantId, userId, item);
 
     const media = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{
@@ -759,16 +811,25 @@ export class LibraryService {
         duration_seconds: number | null;
         visibility: ContentSummary['visibility'];
         entitled: boolean;
+        video_status: ContentVideoState['status'] | null;
+        video_failure_reason: string | null;
+        playback_id: string | null;
       }>(
-        `SELECT media_key, media_content_type, duration_seconds, visibility,
-                course_content_entitled(id, $2) AS entitled
-           FROM content_item WHERE id = $1`,
+        `SELECT ci.media_key, ci.media_content_type, ci.duration_seconds, ci.visibility,
+                course_content_entitled(ci.id, $2) AS entitled,
+                v.status AS video_status, v.failure_reason AS video_failure_reason,
+                v.playback_id
+           FROM content_item ci
+           LEFT JOIN content_video v ON v.content_item_id = ci.id
+          WHERE ci.id = $1`,
         [id, userId],
       );
       return rows[0];
     });
 
-    if (!media?.media_key || !media.media_content_type) {
+    // A Mux lesson has no object key; it has a video row (S3-OPS-01).
+    const hosted = Boolean(media?.video_status);
+    if (!media || (!hosted && (!media.media_key || !media.media_content_type))) {
       throw new NotFoundException('That library item has no media to play.');
     }
 
@@ -800,6 +861,11 @@ export class LibraryService {
       );
     }
 
+    if (hosted) return this.hostedPlayback(id, media);
+    if (!media.media_key || !media.media_content_type) {
+      throw new NotFoundException('That library item has no media to play.');
+    }
+
     // The row came from this tenant's own view, so a key naming another school
     // means something upstream is wrong and the right answer is nothing at all.
     if (tenantOf(media.media_key) !== tenantId) {
@@ -820,7 +886,85 @@ export class LibraryService {
       expiresInSeconds: ttl,
       contentType: media.media_content_type,
       durationSeconds: media.duration_seconds,
+      provider: 'file',
+      playbackId: null,
+      playbackToken: null,
     };
+  }
+
+  /**
+   * A Mux signed playback token, for a lesson hosted there (S3-OPS-01).
+   *
+   * Same trade as our own grant and the same ten minutes: the permission is
+   * checked here, when the token is minted, and the token is what Mux checks.
+   * The asset has no public playback id at all, so there is no URL for a
+   * Premium lesson that works without one of these.
+   */
+  private async hostedPlayback(
+    id: string,
+    media: {
+      duration_seconds: number | null;
+      video_status: ContentVideoState['status'] | null;
+      video_failure_reason: string | null;
+      playback_id: string | null;
+    },
+  ): Promise<PlaybackGrant> {
+    if (media.video_status !== 'ready' || !media.playback_id) {
+      // 409 rather than 404: the lesson exists and the caller may watch it,
+      // it just cannot be played yet - and a player should say "processing",
+      // not "not found".
+      throw new ConflictException(
+        media.video_status === 'errored'
+          ? `That lesson's video could not be processed: ${media.video_failure_reason ?? 'no reason given'}`
+          : 'That lesson is still being processed. Try again in a few minutes.',
+      );
+    }
+
+    const ttl = playbackTtlSeconds();
+    try {
+      const signed = await this.video.signPlayback(media.playback_id, ttl);
+      return {
+        contentItemId: id,
+        url: signed.url,
+        expiresAt: signed.expiresAt.toISOString(),
+        expiresInSeconds: ttl,
+        contentType: signed.contentType,
+        durationSeconds: media.duration_seconds,
+        provider: 'mux',
+        playbackId: signed.playbackId,
+        playbackToken: signed.token,
+      };
+    } catch (error) {
+      throw videoUnavailable(error);
+    }
+  }
+
+  /**
+   * Who may play a lesson, beyond who may see it in the library: the campus.
+   *
+   * A lesson filmed at one campus is listed only to people who work there
+   * (`list` narrows by branchReach), and minting a link to it for somebody the
+   * list hides it from would make the listing decorative. The same 404 as a
+   * lesson that does not exist.
+   *
+   * Premium is not asked here. Whether somebody holds a paid lesson is
+   * playback's own check, on a live course entitlement (S3-API-11), and it
+   * applies to a Mux-hosted lesson exactly as to a file.
+   */
+  private async assertMayPlay(tenantId: string, userId: string, item: ContentRow): Promise<void> {
+    if (!item.branch_id) return;
+    const reach = await this.scope.branchReach(tenantId, userId);
+    if (!reach.everyone && !reach.branchIds.includes(item.branch_id)) {
+      throw new NotFoundException('No such library item.');
+    }
+  }
+
+  /** Best effort: an asset nobody points at costs storage, not correctness. */
+  private async removeHostedAsset(assetId: string): Promise<void> {
+    if (this.video.missingConfiguration().length) return;
+    await this.video.deleteAsset(assetId).catch((error: unknown) => {
+      this.logger.warn(`Could not remove replaced video asset: ${(error as Error).message}`);
+    });
   }
 
   // ------------------------------------------------------------------ helpers
@@ -865,6 +1009,15 @@ export class LibraryService {
   private detail(row: ContentRow): ContentDetail {
     return {
       ...this.summary(row),
+      video: row.video_status
+        ? {
+            provider: 'mux',
+            status: row.video_status,
+            failureReason: row.video_failure_reason,
+            captionLanguage: row.video_caption_language,
+            hasTranscript: row.video_has_transcript ?? false,
+          }
+        : null,
       reviewedByName: row.reviewed_by_name,
       reviewedAt: row.reviewed_at?.toISOString() ?? null,
       reviewNote: row.review_note,
@@ -872,6 +1025,19 @@ export class LibraryService {
       usedInCourses: Number(row.used_in_courses),
     };
   }
+}
+
+/**
+ * The video service's credentials are missing: a 503 that names which.
+ *
+ * 503 rather than 500 because nothing is broken - the deployment has not been
+ * given its Mux keys yet - and the rest of the API keeps working without them.
+ */
+export function videoUnavailable(error: unknown): unknown {
+  if (error instanceof VideoNotConfiguredError) {
+    return new ServiceUnavailableException(error.message);
+  }
+  return error;
 }
 
 /** A decision met again. Thrown inside the transaction so it rolls back with it. */

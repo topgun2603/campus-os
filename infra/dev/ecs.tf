@@ -108,16 +108,20 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 }
 
 /*
- * Two secrets, by ARN.
+ * Three secrets, by ARN.
  *
  * Not secretsmanager:GetSecretValue on "*". The execution role exists to
- * inject the database URL and the token signing keys, and has no business
- * reading anything else that lands in this account later.
+ * inject the database URL, the token signing keys and the Mux credentials,
+ * and has no business reading anything else that lands in this account later.
  */
 data "aws_iam_policy_document" "execution_secret" {
   statement {
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.db.arn, aws_secretsmanager_secret.jwt.arn]
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      aws_secretsmanager_secret.db.arn,
+      aws_secretsmanager_secret.jwt.arn,
+      aws_secretsmanager_secret.mux.arn,
+    ]
   }
 }
 
@@ -274,6 +278,28 @@ resource "aws_ecs_task_definition" "api" {
       {
         name      = "AUTH_JWT_PUBLIC_KEY"
         valueFrom = "${aws_secretsmanager_secret.jwt.arn}:public::"
+      },
+      # Mux, see video.tf. Empty until set by hand, which the API reads as
+      # "video not configured" and answers 503 for video alone.
+      {
+        name      = "MUX_TOKEN_ID"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:token_id::"
+      },
+      {
+        name      = "MUX_TOKEN_SECRET"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:token_secret::"
+      },
+      {
+        name      = "MUX_WEBHOOK_SECRET"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:webhook_secret::"
+      },
+      {
+        name      = "MUX_SIGNING_KEY_ID"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:signing_key_id::"
+      },
+      {
+        name      = "MUX_SIGNING_KEY_PRIVATE"
+        valueFrom = "${aws_secretsmanager_secret.mux.arn}:signing_key_private::"
       },
     ]
 

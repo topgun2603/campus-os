@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Client, Pool } from 'pg';
 import type { PoolClient } from 'pg';
 import { currentContext, NoTenantContextError } from './tenant-context';
 import type { RequestContext } from './tenant-context';
@@ -241,16 +241,38 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * Maps a video provider's upload or asset id to our content_video row and
+   * the school it belongs to.
+   *
+   * `resolvePaymentByRef` again, for the video webhook (S3-OPS-01, 0045): it
+   * arrives with no token and no school, and the tenant is found from ids we
+   * stored when we created the upload - never from anything the payload says
+   * about itself. One opaque value in, two ids out, nothing else read.
+   */
+  async resolveVideoByRef(
+    provider: string,
+    uploadId: string | null,
+    assetId: string | null,
+  ): Promise<{ id: string; tenantId: string } | null> {
+    if (!uploadId && !assetId) return null;
+    const { rows } = await this.getPool().query<{ id: string; tenant_id: string }>(
+      'SELECT id, tenant_id FROM app_resolve_video($1, $2, $3)',
+      [provider, uploadId, assetId],
+    );
+    const row = rows[0];
+    return row ? { id: row.id, tenantId: row.tenant_id } : null;
+  }
+
+  /**
    * Every school on this deployment, for a platform operator choosing
    * one to open.
    *
-   * The third and last exception to "every statement declares its
-   * tenant", and the only one whose caller is a person rather than a
-   * webhook. Support is signed into the platform tenant, which is not
+   * Another exception to "every statement declares its tenant", and the
+   * only one whose caller is a person rather than a webhook. Support is signed into the platform tenant, which is not
    * a school, so row level security correctly shows them nothing -
    * and they cannot choose a school to open without seeing the list.
    *
-   * Like the other two this calls a SECURITY DEFINER function that
+   * Like the others this calls a SECURITY DEFINER function that
    * takes nothing, reads one table and returns four columns. What it
    * gives away is which schools exist. Opening one is a separate act
    * that writes a row the school can see.
@@ -318,6 +340,81 @@ export class DatabaseService implements OnModuleDestroy {
       this.logger.warn(`Database unreachable: ${(error as Error).message}`);
       return false;
     }
+  }
+
+  /**
+   * Notifications on one fixed channel, for as long as the caller wants them.
+   *
+   * The fourth exception to "every statement declares its tenant", and the
+   * narrowest: LISTEN reads no table and no row. What arrives is whatever a
+   * trigger chose to say with pg_notify - for `chat_seat` (0059), four ids and
+   * a word, never a message - and the caller routes it to the connections of
+   * the one person it names. Nothing here can be used to read data.
+   *
+   * A connection of its own rather than one from the pool, because LISTEN
+   * belongs to a session: a pooled client would hand the subscription to
+   * whichever request borrowed it next. Reconnects with a growing delay when
+   * the connection drops, because a listener that died quietly is a socket
+   * that stops saying seats ended - which the delivery rule does not depend on,
+   * and a handset would still be told late.
+   */
+  listen(channel: 'chat_seat', onPayload: (payload: string) => void): { close(): Promise<void> } {
+    const connectionString = process.env['DATABASE_URL'];
+    let client: Client | undefined;
+    let closed = false;
+    let delay = 500;
+    let timer: NodeJS.Timeout | undefined;
+
+    const connect = async (): Promise<void> => {
+      if (closed || !connectionString) return;
+      const next = new Client({ connectionString, application_name: 'ai-school-api-listen' });
+      next.on('notification', (message) => {
+        if (message.channel === channel && message.payload) onPayload(message.payload);
+      });
+      next.on('error', (error) => {
+        this.logger.warn(`Listener on ${channel} dropped: ${error.message}`);
+        retry();
+      });
+      try {
+        await next.connect();
+        // A fixed identifier, never interpolated from input: `channel` is a
+        // literal type, so there is nothing to quote.
+        await next.query(`LISTEN ${channel}`);
+        if (closed) {
+          await next.end();
+          return;
+        }
+        client = next;
+        delay = 500;
+      } catch (error) {
+        this.logger.warn(`Could not listen on ${channel}: ${(error as Error).message}`);
+        await next.end().catch(() => undefined);
+        retry();
+      }
+    };
+
+    const retry = (): void => {
+      if (closed || timer) return;
+      const stale = client;
+      client = undefined;
+      void stale?.end().catch(() => undefined);
+      timer = setTimeout(() => {
+        timer = undefined;
+        void connect();
+      }, delay);
+      timer.unref();
+      delay = Math.min(delay * 2, 30_000);
+    };
+
+    void connect();
+
+    return {
+      close: async () => {
+        closed = true;
+        if (timer) clearTimeout(timer);
+        await client?.end().catch(() => undefined);
+      },
+    };
   }
 
   async onModuleDestroy(): Promise<void> {

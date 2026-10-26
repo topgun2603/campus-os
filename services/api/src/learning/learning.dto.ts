@@ -220,7 +220,67 @@ export class ContentSummary {
   createdAt!: string;
 }
 
+export const VIDEO_STATUSES = ['awaiting_upload', 'processing', 'ready', 'errored'] as const;
+
+/** Where a Mux-hosted lesson is in processing. ADR-0013. */
+export class ContentVideoState {
+  @ApiProperty({ enum: ['mux'] })
+  provider!: 'mux';
+
+  @ApiProperty({
+    enum: VIDEO_STATUSES,
+    description:
+      'awaiting_upload until the browser has sent the file, processing while Mux encodes ' +
+      'it, ready once it can be played, errored with a reason if it cannot.',
+  })
+  status!: (typeof VIDEO_STATUSES)[number];
+
+  @ApiPropertyOptional({ nullable: true, description: 'Why it failed, for the teacher.' })
+  failureReason?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'en',
+    description:
+      'The language captions were generated in, or null when none were - which is the ' +
+      'answer for a Hindi lesson, because Mux does not generate Hindi captions.',
+  })
+  captionLanguage?: string | null;
+
+  @ApiProperty({ description: 'Whether the generated transcript has been stored for search.' })
+  hasTranscript!: boolean;
+}
+
+/** A one-time URL the teacher's browser uploads a lesson to, straight to Mux. */
+export class ContentVideoUpload {
+  @ApiProperty({ format: 'uuid' })
+  contentItemId!: string;
+
+  @ApiProperty({
+    description:
+      'PUT the file here, from the browser. It goes to Mux and never through this API. ' +
+      'Single use; ask again for a new one.',
+  })
+  uploadUrl!: string;
+
+  @ApiProperty({ example: '2026-10-19T07:00:00.000Z' })
+  expiresAt!: string;
+
+  @ApiProperty({ enum: VIDEO_STATUSES, example: 'awaiting_upload' })
+  status!: (typeof VIDEO_STATUSES)[number];
+
+  @ApiPropertyOptional({ nullable: true, example: 'en' })
+  captionLanguage?: string | null;
+}
+
 export class ContentDetail extends ContentSummary {
+  @ApiPropertyOptional({
+    type: ContentVideoState,
+    nullable: true,
+    description: 'Present when the media is hosted on the video service rather than our store.',
+  })
+  video?: ContentVideoState | null;
+
   @ApiPropertyOptional({ nullable: true, description: 'Who approved or turned this down.' })
   reviewedByName?: string | null;
 
@@ -499,6 +559,21 @@ export class PlaybackGrant {
 
   @ApiPropertyOptional({ nullable: true, example: 842 })
   durationSeconds?: number | null;
+
+  @ApiProperty({
+    enum: ['file', 'mux'],
+    description:
+      'file: url is our own signed media route. mux: url is a Mux HLS stream with a signed ' +
+      'token in it, and playbackId and playbackToken are the same thing in the two pieces ' +
+      'Mux Player takes.',
+  })
+  provider!: 'file' | 'mux';
+
+  @ApiPropertyOptional({ nullable: true })
+  playbackId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'A Mux signed playback JWT.' })
+  playbackToken?: string | null;
 }
 
 // ------------------------------------------------------------------ the course
