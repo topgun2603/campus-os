@@ -12,10 +12,11 @@
     "of this file invented eleven roles and fourteen modules, had no HOD, and gave",
     "Accounts approval over money. See ADR-0006.",
     "",
-    "Three modules and one role are NOT the handoff's, and say so:",
-    "learning_progress, course_purchases, fee_payments and pupil. See",
-    "$learning_progress_note, $course_purchases_note and $fee_payments_note",
-    "below, and docs/design/README.md."
+    "Four modules and one role are NOT the handoff's, and say so:",
+    "learning_progress, course_purchases, fee_payments, homework_submissions and",
+    "pupil. See $learning_progress_note, $course_purchases_note,",
+    "$fee_payments_note and $homework_submissions_note below, and",
+    "docs/design/README.md."
   ],
   "$learning_progress_note": [
     "learning_progress is split out of smart_lms (S3-API-15). The handoff has ten",
@@ -31,7 +32,13 @@
     "",
     "Staff keep exactly what they had: every role with W or A on smart_lms",
     "could post progress before the split, and holds W here after it. The",
-    "course-level progress report stays on smart_lms R, where it was."
+    "course-level progress report stays on smart_lms R, where it was.",
+    "",
+    "Practice (S3-API-36) is the same kind of thing as a checkpoint, and rides on",
+    "this cell rather than a new one: R reads the sets offered to a learner, their",
+    "attempts and their summary, W records an attempt. Writing a set and deciding",
+    "a model's practice suggestion is authoring, and stays on smart_lms W (with",
+    "exams_grading R, because the questions come out of the bank)."
   ],
   "$course_purchases_note": [
     "course_purchases is split out of smart_lms (S3-API-20), for the same kind",
@@ -69,6 +76,29 @@
     "so no staff role and no role a school authored itself lost anything. A",
     "pupil does not pay, as they do not buy (S3-API-20)."
   ],
+  "$homework_submissions_note": [
+    "homework_submissions is split out of smart_lms (S3-API-35), for the same kind",
+    "of reason as the two before it. Setting homework, marking it and sending it",
+    "back are authoring and stay on smart_lms W - the handoff files assignments",
+    "under Smart LMS, and every teacher preset already holds W there. Reading",
+    "homework, a hand-in or a mark stays on smart_lms R, narrowed by the grant's",
+    "row scope. But the people who hand homework in - a pupil, and a guardian",
+    "for their own child where the school allows it - have to WRITE, and W on",
+    "smart_lms would also let them author the library, set homework and mark it.",
+    "learning_progress W is the nearest cell and is wrong twice: the parent",
+    "preset holds it, so a school could not let a guardian record a lesson",
+    "watched without also letting them hand in their child's homework; and it",
+    "means \"record what happened\", not \"submit work to be judged\". So handing",
+    "in is its own cell: W hands in a piece of homework for a learner in reach.",
+    "Whose learner is the grant's row scope - own_record for a pupil,",
+    "own_children for a guardian - never the role.",
+    "",
+    "The pupil preset holds W. The parent preset does NOT: the parent app shows",
+    "homework read-only (S3-MOB-17), and the item's words are \"a guardian for",
+    "their own child, if the school allows\" - so allowing it is a school adding",
+    "this cell to its parent role, with no code change. No staff preset holds it:",
+    "a teacher marks what was handed in and does not hand in for a child."
+  ],
   "modules": {
     "student_records": "Student records, guardians and enrolment",
     "attendance": "Daily and period attendance",
@@ -78,9 +108,10 @@
     "staff_hr_payroll": "Staff register, payroll runs and leave",
     "ai_student_insights": "Risk and performance proposals, none of which commit",
     "smart_lms": "Content, assignments and progress",
-    "learning_progress": "Recording a learner's progress: lessons watched and checkpoints sat",
+    "learning_progress": "Recording a learner's progress: lessons watched, checkpoints sat and practice attempted",
     "course_purchases": "Starting a course purchase: an order for a seat, for oneself or a child in reach",
     "fee_payments": "Paying a fee: opening a payment for what is owed on an invoice of a child in reach",
+    "homework_submissions": "Handing in homework: a learner's answer, typed, photographed or a PDF, for a learner in reach",
     "transport": "Routes, stops, vehicles and tracking",
     "roles_audit": "Roles, permissions and the audit trail"
   },
@@ -156,9 +187,11 @@
     },
     "pupil": {
       "$name": "Pupil",
-      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells only (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. Attendance, exams and insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20). No fee_payments either, for the same reason: a guardian pays a child's bill (S2-PAY-08).",
+      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. exams_grading R (S3-API-31), so a pupil reads their own published results and the school's grading scale - the parent's cell, about the same child; the mark sheet, papers and the question bank are reached by teaching or signing off a paper, which a pupil never does. homework_submissions W (S3-API-35), so a pupil hands their own homework in. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. A school that does not want its pupils reading results removes the cell; 0066 wrote it for schools that existed before it. Attendance and insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20). No fee_payments either, for the same reason: a guardian pays a child's bill (S2-PAY-08).",      "smart_lms": "R",
       "smart_lms": "R",
-      "learning_progress": "W"
+      "learning_progress": "W",
+      "exams_grading": "R",
+      "homework_submissions": "W"
     }
   },
   "field_masks": {

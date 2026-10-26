@@ -327,7 +327,12 @@ test('the presets: a pupil writes learning progress and nothing else; a parent a
   ]);
 
   const pupil = rows.filter((r) => r.key === 'pupil').map((r) => `${r.module} ${r.level}`);
-  assert.deepEqual(pupil, ['learning_progress W', 'smart_lms R'], 'the LMS cells and no more');
+  // exams_grading R is their own published results (S3-API-31), read only.
+  assert.deepEqual(
+    pupil,
+    ['exams_grading R', 'learning_progress W', 'smart_lms R'],
+    'the LMS cells, their own results, and no more',
+  );
 });
 
 test('and every role that could post progress before the split still can', async () => {
