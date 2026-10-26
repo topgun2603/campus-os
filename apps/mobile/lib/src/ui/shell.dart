@@ -1,0 +1,645 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../theme/ais_tokens.dart';
+import 'buttons.dart';
+import 'foundation.dart';
+import 'motion.dart';
+import 'pills.dart';
+
+/// One place in an app's bottom navigation.
+@immutable
+class AisDestination {
+  const AisDestination({
+    required this.id,
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    this.badge = 0,
+  });
+
+  /// Stable across languages: what a deep link or a shortcut names.
+  final String id;
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final int badge;
+}
+
+/// The status bar over the paper: dark icons in the light theme, light in
+/// the dark. An ink header lays its own light style over this while it is
+/// at the top of the screen; once it scrolls away, this is what shows.
+class PaperStatusBar extends StatelessWidget {
+  const PaperStatusBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: Theme.of(context).brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark,
+    child: child,
+  );
+}
+
+/// The shell of each app: a bottom navigation over lazily built tabs.
+///
+/// A tab is built the first time it is opened and kept after, so the home
+/// does not fetch the store's catalogue nobody asked for, and coming back to
+/// a tab finds it where it was left. Back from any tab but the first goes to
+/// the first, as Android people expect; back from the first leaves the app.
+///
+/// Anything inside can switch tabs through [AisShellScope.of] - the home's
+/// "Browse courses" opens the Learn tab rather than pushing a second store.
+class AisTabScaffold extends StatefulWidget {
+  const AisTabScaffold({
+    super.key,
+    required this.destinations,
+    required this.builder,
+  });
+
+  final List<AisDestination> destinations;
+  final Widget Function(BuildContext context, AisDestination destination)
+  builder;
+
+  @override
+  State<AisTabScaffold> createState() => _AisTabScaffoldState();
+}
+
+class _AisTabScaffoldState extends State<AisTabScaffold> {
+  int _index = 0;
+  late final Set<int> _built = {0};
+
+  void _select(int index) {
+    if (index == _index) return;
+    setState(() {
+      _index = index;
+      _built.add(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AisShellScope(
+      select: (id) {
+        final i = widget.destinations.indexWhere((d) => d.id == id);
+        if (i >= 0) _select(i);
+      },
+      current: widget.destinations[_index].id,
+      child: PopScope(
+        canPop: _index == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _select(0);
+        },
+        child: Scaffold(
+          body: PaperStatusBar(
+            child: IndexedStack(
+              index: _index,
+              children: [
+                for (var i = 0; i < widget.destinations.length; i++)
+                  _built.contains(i)
+                      ? TickerMode(
+                          enabled: i == _index,
+                          child: widget.builder(
+                            context,
+                            widget.destinations[i],
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+              ],
+            ),
+          ),
+          bottomNavigationBar: AisNavBar(
+            destinations: widget.destinations,
+            selected: _index,
+            onSelect: _select,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lets a widget inside a tab switch to another tab.
+class AisShellScope extends InheritedWidget {
+  const AisShellScope({
+    super.key,
+    required this.select,
+    required this.current,
+    required super.child,
+  });
+
+  final void Function(String id) select;
+  final String current;
+
+  static AisShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AisShellScope>();
+
+  @override
+  bool updateShouldNotify(AisShellScope old) => old.current != current;
+}
+
+/// The bottom navigation: icons with labels always shown (a label-less icon
+/// is a guess), the current one in a pill of the accent's tint.
+class AisNavBar extends StatelessWidget {
+  const AisNavBar({
+    super.key,
+    required this.destinations,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<AisDestination> destinations;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.colorSurfaceCard,
+        border: Border(top: BorderSide(color: t.colorBorderHairline)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        // Labels stop growing at 1.3x: five of them must share a phone's
+        // width, and TalkBack reads each one whole regardless.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AisMobileLayout.navBar,
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      key: Key('nav-${destinations[i].id}'),
+                      destination: destinations[i],
+                      selected: i == selected,
+                      index: i,
+                      count: destinations.length,
+                      onTap: () => onSelect(i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    super.key,
+    required this.destination,
+    required this.selected,
+    required this.index,
+    required this.count,
+    required this.onTap,
+  });
+
+  final AisDestination destination;
+  final bool selected;
+  final int index;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final duration = context.reduceMotion ? Duration.zero : AisMotion.base;
+    final ink = selected ? t.pillSelectedInk : t.colorTextMuted;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: destination.label,
+      hint: MaterialLocalizations.of(
+        context,
+      ).tabLabel(tabIndex: index + 1, tabCount: count),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkResponse(
+        onTap: onTap,
+        containedInkWell: true,
+        highlightShape: BoxShape.rectangle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedContainer(
+                    duration: duration,
+                    curve: AisMotion.ease,
+                    width: selected ? 60 : 44,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? t.pillSelectedBg
+                          : t.pillSelectedBg.withValues(alpha: 0),
+                      borderRadius: BorderRadius.circular(AisRadius.pill),
+                    ),
+                    child: Swap(
+                      child: Icon(
+                        selected ? destination.selectedIcon : destination.icon,
+                        key: ValueKey(selected),
+                        size: 24,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                  if (destination.badge > 0)
+                    PositionedDirectional(
+                      top: -4,
+                      end: selected ? 4 : -4,
+                      child: CountBadge(count: destination.badge),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                destination.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AisMobileType.caption.copyWith(
+                  fontSize: 12,
+                  height: 1.25,
+                  color: selected ? t.colorTextPrimary : t.colorTextMuted,
+                  fontWeight: selected ? AisWeight.bold : AisWeight.semibold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of a home: the ink surface, rounded at the foot, under a light
+/// status bar. A brand line, who this is about, the actions, and an optional
+/// [bottom] - the child switcher, a live strip.
+///
+/// The design system's mobile rule: "ink header, paper body, one ink card per
+/// screen". The ink is the flavour's own (plum, indigo, teal).
+class AisHomeHeader extends StatelessWidget {
+  const AisHomeHeader({
+    super.key,
+    required this.brand,
+    required this.title,
+    this.kicker,
+    this.subtitle,
+    this.leading,
+    this.actions = const [],
+    this.bottom,
+    this.onTitleTap,
+    this.titleKey,
+    this.titleTapKey,
+    this.titleSemantics,
+    this.loading = false,
+  });
+
+  /// The app's name, small, at the very top.
+  final String brand;
+  final String? kicker;
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final List<Widget> actions;
+  final Widget? bottom;
+
+  /// Tapping the name: the parent's child picker.
+  final VoidCallback? onTitleTap;
+  final Key? titleKey;
+  final Key? titleTapKey;
+  final String? titleSemantics;
+
+  /// Bars in place of the words, the same height, while who this is about
+  /// is still loading - the skeleton rule, on ink.
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final top = MediaQuery.paddingOf(context).top;
+
+    Widget bar(double width, TextStyle style) {
+      final h =
+          MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+          style.height!;
+      return SizedBox(
+        height: h,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            width: width,
+            height: h * 0.6,
+            decoration: BoxDecoration(
+              color: t.colorBorderOnInk,
+              borderRadius: BorderRadius.circular(AisRadius.chip),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget who = loading
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              bar(64, AisMobileType.caption),
+              bar(170, AisMobileType.title),
+              bar(200, AisMobileType.caption),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (kicker != null)
+                Text(
+                  kicker!,
+                  style: AisMobileType.caption.copyWith(
+                    color: t.colorTextOnInkMuted,
+                  ),
+                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      key: titleKey,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.style(
+                        AisMobileType.title,
+                        t.colorTextOnInk,
+                      ),
+                    ),
+                  ),
+                  if (onTitleTap != null)
+                    Icon(
+                      Icons.expand_more_rounded,
+                      color: t.colorTextOnInkSoft,
+                      size: 22,
+                    ),
+                ],
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: AisMobileType.caption.copyWith(
+                    color: t.colorTextOnInkSoft,
+                  ),
+                ),
+            ],
+          );
+    if (onTitleTap != null && !loading) {
+      who = Pressable(
+        key: titleTapKey,
+        onTap: onTitleTap,
+        borderRadius: BorderRadius.circular(AisRadius.inner),
+        semanticLabel: titleSemantics,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AisMobileLayout.touchTarget,
+          ),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: who),
+        ),
+      );
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          AisMobileLayout.gutter,
+          top + AisSpace.tight,
+          AisSpace.base,
+          AisMobileLayout.gutter,
+        ),
+        decoration: BoxDecoration(
+          color: t.colorSurfaceInk,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(AisMobileRadius.sheet),
+          ),
+        ),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: t.colorTextOnInk),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  _BrandMark(),
+                  const SizedBox(width: AisSpace.tight),
+                  Expanded(
+                    child: Text(
+                      brand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AisMobileType.label.copyWith(
+                        color: t.colorTextOnInkSoft,
+                      ),
+                    ),
+                  ),
+                  ...actions,
+                ],
+              ),
+              const SizedBox(height: AisSpace.tight),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+                child: Row(
+                  children: [
+                    if (leading != null) ...[
+                      leading!,
+                      const SizedBox(width: AisSpace.base),
+                    ],
+                    Expanded(child: who),
+                  ],
+                ),
+              ),
+              if (bottom != null) ...[
+                const SizedBox(height: AisSpace.base + 2),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    end: AisSpace.tight,
+                  ),
+                  child: bottom!,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The app's mark: the accent's square with an open book - the same mark in
+/// all three apps, in each one's own colour.
+class _BrandMark extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const AppMark(size: 28, onInk: true);
+}
+
+/// The product mark. On ink it sits in lime-free accent; on paper, in the
+/// accent with white.
+class AppMark extends StatelessWidget {
+  const AppMark({super.key, this.size = 40, this.onInk = false});
+
+  final double size;
+  final bool onInk;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: t.colorAccentIndigo,
+          borderRadius: BorderRadius.circular(size * 0.3),
+          border: onInk
+              ? Border.all(color: t.colorBorderOnInk, width: 1)
+              : null,
+        ),
+        child: Icon(
+          Icons.auto_stories_rounded,
+          size: size * 0.56,
+          color: t.colorTextOnAccent,
+        ),
+      ),
+    );
+  }
+}
+
+/// The title of a tab that is not home: large, on the paper, with room for
+/// an action. Scrolls with the content.
+class AisPageHeader extends StatelessWidget {
+  const AisPageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final top = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AisMobileLayout.gutter,
+        top + AisSpace.loose,
+        AisSpace.base,
+        AisSpace.base,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: context.style(AisMobileType.headline),
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: context.style(
+                      AisMobileType.caption,
+                      t.colorTextMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          ...actions,
+        ],
+      ),
+    );
+  }
+}
+
+/// The bar on a pushed screen: a round back button, the title, actions.
+class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const AisAppBar({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(AisMobileLayout.appBar);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    return AppBar(
+      automaticallyImplyLeading: false,
+      titleSpacing: canPop ? 0 : AisMobileLayout.gutter,
+      systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      leading: canPop
+          ? AisIconButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              filled: true,
+              onPressed: () => Navigator.of(context).maybePop(),
+            )
+          : null,
+      leadingWidth: canPop ? 64 : null,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.style(AisMobileType.title),
+          ),
+          if (subtitle != null)
+            Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.style(AisMobileType.caption, t.colorTextMuted),
+            ),
+        ],
+      ),
+      actions: [...actions, const SizedBox(width: 4)],
+    );
+  }
+}

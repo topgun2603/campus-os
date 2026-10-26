@@ -454,4 +454,350 @@ class AppLocalizationsHi extends AppLocalizations {
   String lessonProgressRefused(String name) {
     return '$name की प्रगति इस फ़ोन पर सहेजी गई है। स्कूल ने अभी इस खाते को इसे दर्ज करने की अनुमति नहीं दी है।';
   }
+
+  @override
+  String get lessonComplete => 'पाठ पूरा हुआ';
+
+  @override
+  String get taglineParent => 'आपके बच्चे का स्कूल का दिन, एक नज़र में।';
+
+  @override
+  String get taglineStudent =>
+      'सीखें, अभ्यास करें, और देखें कि आप कितना आगे आए।';
+
+  @override
+  String get taglineTeacher => 'आपकी कक्षाएँ, आधे मिनट में।';
+
+  @override
+  String signInStep(int number, int total) {
+    return 'चरण $number / $total';
+  }
+
+  @override
+  String get greetingMorning => 'सुप्रभात';
+
+  @override
+  String get greetingAfternoon => 'नमस्ते';
+
+  @override
+  String get greetingEvening => 'शुभ संध्या';
+
+  @override
+  String get parentOf => 'अभिभावक';
+
+  @override
+  String get notifications => 'सूचनाएँ';
+
+  @override
+  String get account => 'खाता';
+
+  @override
+  String get designKit => 'डिज़ाइन किट';
+
+  @override
+  String childChosen(String name) {
+    return '$name, अभी दिखाया जा रहा है';
+  }
+
+  @override
+  String childChoose(String name) {
+    return '$name को दिखाएँ';
+  }
+
+  @override
+  String get navHome => 'होम';
+
+  @override
+  String get navToday => 'आज';
+
+  @override
+  String get navBus => 'बस';
+
+  @override
+  String get navFees => 'फ़ीस';
+
+  @override
+  String get navLearn => 'सीखें';
+
+  @override
+  String get navMessages => 'संदेश';
+
+  @override
+  String get navHomework => 'होमवर्क';
+
+  @override
+  String get navPractice => 'अभ्यास';
+
+  @override
+  String get navClass => 'कक्षा';
+
+  @override
+  String get navAttendance => 'हाज़िरी';
+
+  @override
+  String get navLibrary => 'लाइब्रेरी';
+
+  @override
+  String comingSoonTitle(String feature) {
+    return 'जल्द ही: $feature';
+  }
+
+  @override
+  String comingSoonBody(String item) {
+    return 'ऐप का यह हिस्सा बन रहा है, और $item के साथ आएगा। यह भी बाकी ऐप की तरह ऑफ़लाइन चलेगा।';
+  }
+
+  @override
+  String get homeLearningTitle => 'पढ़ाई';
+
+  @override
+  String get homeShortcutsTitle => 'शॉर्टकट';
+
+  @override
+  String get homeTodayTitle => 'आपका दिन';
+
+  @override
+  String insightCourseFinished(String name, String course) {
+    return '$name ने $course पूरा किया';
+  }
+
+  @override
+  String insightCourseNotStarted(String name, String course) {
+    return '$name ने अभी $course शुरू नहीं किया है';
+  }
+
+  @override
+  String insightCourseProgress(String name, int percent, String course) {
+    return '$name ने $course का $percent% पूरा किया';
+  }
+
+  @override
+  String insightCourseFinishedSelf(String course) {
+    return 'आपने $course पूरा किया';
+  }
+
+  @override
+  String insightCourseNotStartedSelf(String course) {
+    return 'आपने अभी $course शुरू नहीं किया है';
+  }
+
+  @override
+  String insightCourseProgressSelf(int percent, String course) {
+    return 'आपने $course का $percent% पूरा किया';
+  }
+
+  @override
+  String offlineSince(String time) {
+    return 'ऑफ़लाइन · $time तक सहेजी गई जानकारी';
+  }
+
+  @override
+  String queuedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count भेजने के लिए रुके हैं',
+      one: '1 भेजने के लिए रुका है',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get willSendOnline => 'ऑनलाइन होने पर भेजा जाएगा';
+
+  @override
+  String errorReference(String id) {
+    return 'संदर्भ $id';
+  }
+
+  @override
+  String get copyReference => 'संदर्भ कॉपी करें';
+
+  @override
+  String get copied => 'कॉपी हो गया';
+
+  @override
+  String get nothingWritten =>
+      'कुछ भी सहेजा नहीं गया, इसलिए फिर कोशिश करना सुरक्षित है।';
+
+  @override
+  String get done => 'हो गया';
+
+  @override
+  String percentValue(int value) {
+    return '$value प्रतिशत';
+  }
+
+  @override
+  String deltaUp(String value) {
+    return '$value बढ़ा';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return '$value घटा';
+  }
+
+  @override
+  String get deltaSame => 'कोई बदलाव नहीं';
+
+  @override
+  String get dayPresent => 'उपस्थित';
+
+  @override
+  String get dayAbsent => 'अनुपस्थित';
+
+  @override
+  String get dayLate => 'देर से';
+
+  @override
+  String get dayHoliday => 'छुट्टी';
+
+  @override
+  String get dayUpcoming => 'अभी नहीं';
+
+  @override
+  String get celebrateSkip => 'आगे बढ़ने के लिए कहीं भी टैप करें';
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'लगातार $count दिन',
+      one: 'लगातार 1 दिन',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get badgeEarned => 'मिल गया';
+
+  @override
+  String get badgeLocked => 'अभी नहीं मिला';
+
+  @override
+  String get chatYou => 'आप';
+
+  @override
+  String get chatToday => 'आज';
+
+  @override
+  String get chatYesterday => 'कल';
+
+  @override
+  String get chatTyping => 'लिख रहे हैं…';
+
+  @override
+  String chatTypingName(String name) {
+    return '$name लिख रहे हैं…';
+  }
+
+  @override
+  String get chatStatusQueued => 'भेजने के लिए रुका है';
+
+  @override
+  String get chatStatusSent => 'भेजा गया';
+
+  @override
+  String get chatStatusDelivered => 'पहुँच गया';
+
+  @override
+  String get chatStatusRead => 'पढ़ लिया गया';
+
+  @override
+  String get chatStatusFailed =>
+      'नहीं भेजा गया। फिर कोशिश करने के लिए टैप करें।';
+
+  @override
+  String get chatEdited => 'संपादित';
+
+  @override
+  String get chatWithdrawn => 'यह संदेश वापस ले लिया गया';
+
+  @override
+  String chatVoiceNote(String duration) {
+    return 'वॉइस संदेश, $duration';
+  }
+
+  @override
+  String get chatPhoto => 'फ़ोटो';
+
+  @override
+  String get chatDocument => 'दस्तावेज़';
+
+  @override
+  String chatReplyingTo(String name) {
+    return '$name को जवाब';
+  }
+
+  @override
+  String get chatComposerHint => 'संदेश लिखें';
+
+  @override
+  String get chatAttach => 'फ़ाइल जोड़ें';
+
+  @override
+  String get chatRecordVoice => 'वॉइस संदेश रिकॉर्ड करें';
+
+  @override
+  String get chatSend => 'भेजें';
+
+  @override
+  String get chatCancelReply => 'जवाब रद्द करें';
+
+  @override
+  String get chatModerated => 'स्कूल की निगरानी में';
+
+  @override
+  String get chatModeratedBody => 'शिक्षक और स्कूल ऑफ़िस यह चैट पढ़ सकते हैं।';
+
+  @override
+  String get chatAnnouncementTitle => 'केवल घोषणाएँ';
+
+  @override
+  String get chatAnnouncementBody =>
+      'यहाँ केवल शिक्षक पोस्ट करते हैं। आप पढ़ सकते हैं और प्रतिक्रिया दे सकते हैं।';
+
+  @override
+  String chatMembers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count सदस्य',
+      one: '1 सदस्य',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatModerator => 'मॉडरेटर';
+
+  @override
+  String get chatPinned => 'पिन किया गया';
+
+  @override
+  String get chatMuted => 'म्यूट';
+
+  @override
+  String chatUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count नए संदेश',
+      one: '1 नया संदेश',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatDraft => 'ड्राफ़्ट';
+
+  @override
+  String get chatOpen => 'खोलें';
+
+  @override
+  String chatReactions(int count, String emoji) {
+    return '$count ने $emoji से प्रतिक्रिया दी';
+  }
 }

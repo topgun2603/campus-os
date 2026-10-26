@@ -5,21 +5,37 @@ import 'package:ai_school_mobile/src/api.dart';
 import 'package:ai_school_mobile/src/app.dart';
 import 'package:ai_school_mobile/src/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
+import 'package:ai_school_mobile/src/auth/my_access.dart';
 import 'package:ai_school_mobile/src/auth/session.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/learn/checkout.dart';
+import 'package:ai_school_mobile/src/learn/doubts/doubts_gateway.dart';
+import 'package:ai_school_mobile/src/learn/learn_files.dart';
 import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
 import 'package:ai_school_mobile/src/learn/lesson_video.dart';
+import 'package:ai_school_mobile/src/learn/library/library_gateway.dart';
 import 'package:ai_school_mobile/src/parent/children.dart';
+import 'package:ai_school_mobile/src/parent/homework_due.dart';
+import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
+import 'package:ai_school_mobile/src/parent/parent_models.dart';
+import 'package:ai_school_mobile/src/parent/parent_providers.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/student/homework_due.dart' hide HomeworkDue;
+import 'package:ai_school_mobile/src/student/student_gateway.dart';
 import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
+import 'package:ai_school_mobile/src/sync/local_database_host.dart';
+import 'package:ai_school_mobile/src/sync/sync_providers.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'learn/fakes.dart';
 import 'learn_fakes.dart';
+import 'parent_fakes.dart';
+import 'student_fakes.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
 class FakeAuthGateway implements AuthGateway {
@@ -141,7 +157,30 @@ Future<ProviderContainer> pumpApp(
   FakeVideos? videos,
   int build = 0,
   Future<void> Function(Uri)? storeLauncher,
+  FakeParentGateway? parent,
+  AttendanceSource? attendance,
+  FeedCondition feed = const FeedCondition(current: true),
+  HomeworkSource? homework,
+  FakeStudentGateway? student,
+  FakeHomeworkDue? studentHomework,
+  FakeAccessGateway? access,
+  // Learning (S3-MOB-17): faked unless a test brings its own, so a screen
+  // that is not about it never reaches for the network or the disk.
+  FakeLibraryGateway? library,
+  FakeDoubtsGateway? doubts,
+  MemoryLearnFiles? learnFiles,
+  List<Override> overrides = const [],
+  bool reduceMotion = true,
 }) async {
+  // The phone's "remove animations", on by default here: the kit skips to
+  // the end of every animation, and a skeleton's shimmer holds still, so a
+  // test can pumpAndSettle on a loading screen. Motion is tested on its own
+  // (test/ui/motion_test.dart).
+  if (reduceMotion) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
   final container = ProviderContainer(
     overrides: [
       // The build number is the platform's; 0 sends no X-App-Build, as the
@@ -164,10 +203,34 @@ Future<ProviderContainer> pumpApp(
       lessonVideoFactoryProvider.overrideWithValue(
         (videos ?? FakeVideos()).create,
       ),
+      // The student app's sources (S3-MOB-07), and what the person may do:
+      // faked unless a test asks otherwise, a guardian's cells by default.
+      studentGatewayProvider.overrideWithValue(student ?? FakeStudentGateway()),
+      homeworkDueSourceProvider.overrideWithValue(
+        studentHomework ?? FakeHomeworkDue(),
+      ),
+      accessGatewayProvider.overrideWithValue(access ?? FakeAccessGateway()),
       purchasePollingProvider.overrideWithValue((
         interval: Duration.zero,
         attempts: 3,
       )),
+      // The parent's own screens (S3-MOB-06): an API that answers with a
+      // family that owes nothing, and a register with no marks yet - unless
+      // a test asks otherwise.
+      parentGatewayProvider.overrideWithValue(parent ?? quietParent()),
+      attendanceSourceProvider.overrideWithValue(
+        attendance ?? FakeAttendanceSource(),
+      ),
+      attendanceFeedProvider.overrideWithValue(feed),
+      if (homework != null) homeworkSourceProvider.overrideWithValue(homework),
+      // The local database in memory, and no sync by itself: a widget test
+      // that is not about sync never reaches for the feed.
+      localDatabaseFilesProvider.overrideWithValue(MemoryDatabaseFiles()),
+      syncAutoStartProvider.overrideWithValue(false),
+      learnFilesProvider.overrideWithValue(learnFiles ?? MemoryLearnFiles()),
+      libraryGatewayProvider.overrideWithValue(library ?? FakeLibraryGateway()),
+      doubtsGatewayProvider.overrideWithValue(doubts ?? FakeDoubtsGateway()),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);
@@ -188,6 +251,19 @@ Future<ProviderContainer> pumpApp(
   await tester.pumpAndSettle();
   return container;
 }
+
+/// A parent API with nothing to say: nothing billed, no results, no notices.
+FakeParentGateway quietParent() => FakeParentGateway(
+  feesValue: const FeesOverview(
+    dues: [],
+    billed: Amount(0, '₹0'),
+    collected: Amount(0, '₹0'),
+    outstanding: Amount(0, '₹0'),
+    collectedPercent: 0,
+    invoiceCount: 0,
+    academicYear: '2026-27',
+  ),
+);
 
 /// A fake API server for the real Dio: [handle] answers each request.
 class FakeHttp implements HttpClientAdapter {

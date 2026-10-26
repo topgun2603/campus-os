@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+
+import '../theme/ais_tokens.dart';
+import 'foundation.dart';
+import 'motion.dart';
+
+/// Which surface a card is painted on.
+///
+/// * [surface] - nearly everything: a white (or lifted navy) record card.
+/// * [tinted] - a card that carries a tone: a gentle "all good" or "needs a
+///   look", in the tone's own tint. Never for decoration.
+/// * [ink] - the one card per screen that is not an ordinary record: live,
+///   AI, or the money (the design system's mobile rule).
+/// * [outline] - a card inside a card, or a row that wants a box.
+enum AisCardKind { surface, tinted, ink, outline }
+
+/// A card. The kit's one container.
+///
+/// Padding, corners and depth come from the tokens; give it a child. With
+/// [onTap] the whole card is the target and answers the press.
+class AisCard extends StatelessWidget {
+  const AisCard({
+    super.key,
+    required this.child,
+    this.kind = AisCardKind.surface,
+    this.tone = AisTone.neutral,
+    this.onTap,
+    this.padding = const EdgeInsets.all(AisMobileLayout.cardPadding),
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final AisCardKind kind;
+
+  /// The tint of an [AisCardKind.tinted] card.
+  final AisTone tone;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final radius = BorderRadius.circular(AisMobileRadius.card);
+    final decoration = switch (kind) {
+      AisCardKind.surface => BoxDecoration(
+        color: t.colorSurfaceCard,
+        borderRadius: radius,
+        border: Border.all(color: t.colorBorderHairline),
+        boxShadow: t.shadowCard,
+      ),
+      AisCardKind.tinted => BoxDecoration(
+        color: tone.bg(t),
+        borderRadius: radius,
+      ),
+      AisCardKind.ink => BoxDecoration(
+        color: t.colorSurfaceInk,
+        borderRadius: radius,
+        boxShadow: t.shadowRaised,
+      ),
+      AisCardKind.outline => BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: t.colorBorderHairline),
+      ),
+    };
+
+    Widget content = Padding(padding: padding, child: child);
+    if (kind == AisCardKind.ink) {
+      // Everything inside an ink card reads on ink without being told.
+      content = DefaultTextStyle.merge(
+        style: TextStyle(color: t.colorTextOnInk),
+        child: IconTheme.merge(
+          data: IconThemeData(color: t.colorTextOnInkSoft),
+          child: content,
+        ),
+      );
+    }
+    if (onTap != null) {
+      return Pressable(
+        onTap: onTap,
+        borderRadius: radius,
+        semanticLabel: semanticLabel,
+        decoration: decoration,
+        child: content,
+      );
+    }
+    return DecoratedBox(decoration: decoration, child: content);
+  }
+}
+
+/// The heading above a group of cards: a title, and the one action that
+/// opens the rest ("See all").
+class AisSectionHeader extends StatelessWidget {
+  const AisSectionHeader({
+    super.key,
+    required this.title,
+    this.action,
+    this.onAction,
+    this.padding = const EdgeInsets.fromLTRB(4, AisSpace.tight, 0, 4),
+  });
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: padding,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: context.style(AisMobileType.title)),
+            ),
+          ),
+          if (action != null && onAction != null)
+            // Flexible, so at large text the action wraps under itself
+            // rather than pushing the title off the screen.
+            Flexible(
+              child: TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  foregroundColor: t.colorAccentIndigo,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AisSpace.base,
+                  ),
+                ),
+                child: Text(action!, textAlign: TextAlign.end),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A standing label above a group - the console's section label at a
+/// phone's size. Upper case in English; Hindi has no case and keeps its own.
+class AisOverline extends StatelessWidget {
+  const AisOverline(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  static final _devanagari = RegExp('[ऀ-ॿ]');
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.style(
+      AisMobileType.overline,
+      color ?? context.tokens.colorTextFaint,
+    );
+    // Tracking pulls a Devanagari word's letters off its head-line, so Hindi
+    // keeps the weight and the size and drops the spacing.
+    final hindi = _devanagari.hasMatch(text);
+    return Text(
+      text.toUpperCase(),
+      style: hindi ? style.copyWith(letterSpacing: 0) : style,
+    );
+  }
+}
+
+/// Rows in one card, divided by hairlines inset past their leading marks.
+class AisListGroup extends StatelessWidget {
+  const AisListGroup({super.key, required this.children, this.inset = 68});
+
+  final List<Widget> children;
+
+  /// Where the hairline starts: past the leading mark, like a mail app.
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AisCard(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: inset),
+                child: Divider(height: 1, color: t.colorBorderHairline),
+              ),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A screen's column: the gutter on both sides, and centred at
+/// [AisMobileLayout.contentMax] on a tablet or a phone on its side.
+class AisContent extends StatelessWidget {
+  const AisContent({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AisMobileLayout.contentMax),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AisMobileLayout.gutter),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// Vertical rhythm: [children] with [gap] between them. The design system
+/// spaces siblings with gaps, never with margins.
+class AisStack extends StatelessWidget {
+  const AisStack({
+    super.key,
+    required this.children,
+    this.gap = AisSpace.base,
+    this.crossAxisAlignment = CrossAxisAlignment.stretch,
+  });
+
+  final List<Widget> children;
+  final double gap;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: crossAxisAlignment,
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) SizedBox(height: gap),
+        children[i],
+      ],
+    ],
+  );
+}

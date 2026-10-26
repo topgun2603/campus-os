@@ -19,7 +19,21 @@ Future<void> boot(WidgetTester tester, Flavor flavor) => pumpApp(
 );
 
 AisTokens tokensOf(WidgetTester tester) =>
-    AisTokens.of(tester.element(find.byType(Scaffold)));
+    AisTokens.of(tester.element(find.byType(Scaffold).first));
+
+/// [actual] is [base] with [accent] over it: the five accent colours moved,
+/// and the rest of the theme did not.
+void expectAccented(AisTokens actual, AisTokens base, AisAccentShades accent) {
+  expect(actual.colorAccentIndigo, accent.base);
+  expect(actual.colorAccentIndigoDeep, accent.deep);
+  expect(actual.pillSelectedBg, accent.selectedBg);
+  expect(actual.pillSelectedInk, accent.selectedInk);
+  expect(actual.colorSurfaceInk, accent.ink);
+  expect(actual.colorSurfacePaper, base.colorSurfacePaper);
+  expect(actual.colorSurfaceCard, base.colorSurfaceCard);
+  expect(actual.colorTextPrimary, base.colorTextPrimary);
+  expect(actual.stateErrorInk, base.stateErrorInk);
+}
 
 void main() {
   const homes = {
@@ -42,15 +56,17 @@ void main() {
         }
         expect(find.text(flavor.title), findsWidgets);
 
-        final tokens = tokensOf(tester);
-        expect(tokens, same(AisTokens.light));
+        // The design system's light theme, with this flavour's accent laid
+        // over it and nothing else changed.
+        expectAccented(tokensOf(tester), AisTokens.light, flavor.accent.light);
 
         final theme = Theme.of(tester.element(find.byType(Scaffold)));
         expect(
           theme.scaffoldBackgroundColor,
           AisTokens.light.colorSurfacePaper,
         );
-        expect(theme.colorScheme.primary, AisTokens.light.colorAccentIndigo);
+        expect(theme.colorScheme.primary, flavor.accent.light.base);
+        expect(theme.colorScheme.secondary, flavor.accent.light.ink);
         expect(theme.colorScheme.brightness, Brightness.light);
       });
 
@@ -62,13 +78,21 @@ void main() {
 
         await boot(tester, flavor);
 
-        expect(tokensOf(tester), same(AisTokens.dark));
+        expectAccented(tokensOf(tester), AisTokens.dark, flavor.accent.dark);
         final theme = Theme.of(tester.element(find.byType(Scaffold)));
         expect(theme.scaffoldBackgroundColor, AisTokens.dark.colorSurfacePaper);
+        expect(theme.colorScheme.primary, flavor.accent.dark.base);
         expect(theme.colorScheme.brightness, Brightness.dark);
       });
     });
   }
+
+  test('the three apps wear three different accents', () {
+    // One product, three flavours: the accent and the navigation are the
+    // only things that differ (apps/mobile/docs/design.md).
+    final accents = Flavor.values.map((f) => f.accent.key).toSet();
+    expect(accents, hasLength(3));
+  });
 
   test('a build without a known flavor refuses to guess one', () {
     expect(() => Flavor.fromName(null), throwsStateError);

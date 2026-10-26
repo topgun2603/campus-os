@@ -9,10 +9,15 @@ import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
 import '../theme/ais_tokens.dart';
-import '../widgets/state_panel.dart';
+import '../ui/kit.dart';
 import 'sign_in_controller.dart';
 
 /// Sign-in for all three apps: school, phone, one-time code.
+///
+/// The app's ink across the top with its mark and a line about what it is
+/// for, the language switch where somebody who does not read English meets
+/// it first, and one step at a time on a card below, with where they are in
+/// three.
 class SignInScreen extends ConsumerWidget {
   const SignInScreen({super.key, required this.flavor});
 
@@ -22,48 +27,228 @@ class SignInScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final state = ref.watch(signInControllerProvider);
-    final text = Theme.of(context).textTheme;
-    final t = AisTokens.of(context);
+    final t = context.tokens;
+    final step = switch (state.step) {
+      SignInStep.school => 1,
+      SignInStep.phone => 2,
+      SignInStep.code => 3,
+    };
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(flavor.title),
-        actions: [
-          TextButton(
-            key: const Key('language-toggle'),
-            onPressed: () => ref
-                .read(localeProvider.notifier)
-                .toggle(Localizations.localeOf(context)),
-            child: Text(l.languageToggle),
-          ),
-        ],
-      ),
-      body: SafeArea(
+      body: PaperStatusBar(
         child: ListView(
-          padding: const EdgeInsets.all(AisSpace.loose),
+          padding: EdgeInsets.zero,
           children: [
-            Text(l.signInTitle, style: text.headlineMedium),
-            const SizedBox(height: AisSpace.tight),
-            Text(switch (state.step) {
-              SignInStep.school => l.schoolStepTitle,
-              SignInStep.phone => l.phoneStepTitle,
-              SignInStep.code => l.codeStepTitle,
-            }, style: text.titleMedium?.copyWith(color: t.colorTextSecondary)),
-            const SizedBox(height: AisSpace.loose),
-            switch (state.step) {
-              SignInStep.school => const _SchoolStep(),
-              SignInStep.phone => const _PhoneStep(),
-              SignInStep.code => const _CodeStep(),
-            },
-            if (state.error != null) ...[
-              const SizedBox(height: AisSpace.base),
-              InlineNotice(
-                message: signInErrorText(l, state.error!),
-                offline: state.error == SignInError.offline,
+            _Hero(flavor: flavor, step: step),
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: AisSpace.loose,
+                  bottom: AisSpace.section,
+                ),
+                child: AisCard(
+                  padding: const EdgeInsets.all(AisMobileLayout.gutter),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(switch (state.step) {
+                          SignInStep.school => l.schoolStepTitle,
+                          SignInStep.phone => l.phoneStepTitle,
+                          SignInStep.code => l.codeStepTitle,
+                        }, style: context.style(AisMobileType.title)),
+                      ),
+                      const SizedBox(height: AisSpace.loose),
+                      Swap(
+                        child: KeyedSubtree(
+                          key: ValueKey(state.step),
+                          child: switch (state.step) {
+                            SignInStep.school => const _SchoolStep(),
+                            SignInStep.phone => const _PhoneStep(),
+                            SignInStep.code => const _CodeStep(),
+                          },
+                        ),
+                      ),
+                      if (state.error != null) ...[
+                        const SizedBox(height: AisSpace.base),
+                        InlineNotice(
+                          message: signInErrorText(l, state.error!),
+                          offline: state.error == SignInError.offline,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-            ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.lock_rounded, size: 14, color: t.colorTextFaint),
+                  const SizedBox(width: 6),
+                  Text(
+                    flavor.title,
+                    style: context.style(
+                      AisMobileType.caption,
+                      t.colorTextFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Hero extends ConsumerWidget {
+  const _Hero({required this.flavor, required this.step});
+
+  final Flavor flavor;
+  final int step;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final l = AppLocalizations.of(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final tagline = switch (flavor) {
+      Flavor.parent => l.taglineParent,
+      Flavor.student => l.taglineStudent,
+      Flavor.teacher => l.taglineTeacher,
+    };
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          AisMobileLayout.gutter,
+          top + AisSpace.base,
+          AisSpace.base,
+          AisSpace.section - 4,
+        ),
+        decoration: BoxDecoration(
+          color: t.colorSurfaceInk,
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(AisMobileRadius.sheet),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const AppMark(size: 36, onInk: true),
+                const SizedBox(width: AisSpace.base),
+                Expanded(
+                  child: Text(
+                    flavor.title,
+                    style: AisMobileType.label.copyWith(
+                      color: t.colorTextOnInkSoft,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: const Key('language-toggle'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: t.colorTextOnInk,
+                    side: BorderSide(color: t.colorTextOnInkMuted),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  onPressed: () => ref
+                      .read(localeProvider.notifier)
+                      .toggle(Localizations.localeOf(context)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.translate_rounded, size: 18),
+                      const SizedBox(width: 6),
+                      Text(l.languageToggle),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AisSpace.section),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l.signInTitle,
+                      style: context.style(
+                        AisMobileType.display,
+                        t.colorTextOnInk,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AisSpace.tight),
+                  Text(
+                    tagline,
+                    style: AisMobileType.body.copyWith(
+                      color: t.colorTextOnInkSoft,
+                    ),
+                  ),
+                  const SizedBox(height: AisSpace.loose),
+                  _StepDots(step: step, of: 3),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Three short bars on the ink: done, here, to come.
+class _StepDots extends StatelessWidget {
+  const _StepDots({required this.step, required this.of});
+
+  final int step;
+  final int of;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l = AppLocalizations.of(context);
+    final duration = context.reduceMotion ? Duration.zero : AisMotion.slow;
+    return Semantics(
+      label: l.signInStep(step, of),
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          for (var i = 1; i <= of; i++) ...[
+            AnimatedContainer(
+              duration: duration,
+              curve: AisMotion.ease,
+              width: i == step ? 28 : 12,
+              height: 6,
+              decoration: BoxDecoration(
+                color: i <= step ? t.colorAccentLime : t.colorBorderOnInk,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              l.signInStep(step, of),
+              style: AisMobileType.caption.copyWith(
+                color: t.colorTextOnInkMuted,
+                fontWeight: AisWeight.semibold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -98,25 +283,15 @@ class _Submit extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: AisLayout.touchTarget,
-      child: FilledButton(
-        key: buttonKey,
-        onPressed: busy ? null : onPressed,
-        child: busy
-            ? SizedBox.square(
-                key: const Key('busy'),
-                dimension: AisSpace.loose,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AisTokens.of(context).colorTextMuted,
-                ),
-              )
-            : Text(label),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AisButton(
+    key: buttonKey,
+    label: label,
+    busy: busy,
+    onPressed: onPressed,
+    size: AisButtonSize.large,
+    trailingIcon: Icons.arrow_forward_rounded,
+    expand: true,
+  );
 }
 
 class _SchoolStep extends ConsumerStatefulWidget {
@@ -172,6 +347,7 @@ class _SchoolStepState extends ConsumerState<_SchoolStep> {
             hintText: l.schoolHint,
             helperText: l.schoolHelp,
             helperMaxLines: 3,
+            prefixIcon: const Icon(Icons.school_rounded),
           ),
           onSubmitted: (_) => _submit(),
         ),
@@ -226,9 +402,11 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
           textInputAction: TextInputAction.done,
+          style: AisMobileType.body.copyWith(fontFeatures: tabularFigures),
           decoration: InputDecoration(
             labelText: l.phoneLabel,
             prefixText: '+91 ',
+            prefixIcon: const Icon(Icons.phone_iphone_rounded),
             helperText: l.phoneHelp,
             helperMaxLines: 2,
           ),
@@ -289,7 +467,7 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
     final l = AppLocalizations.of(context);
     final state = ref.watch(signInControllerProvider);
     final controller = ref.read(signInControllerProvider.notifier);
-    final text = Theme.of(context).textTheme;
+    final t = context.tokens;
 
     final resendAt = state.resendAt;
     final wait = resendAt == null
@@ -303,7 +481,10 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.codeSentTo(state.phone), style: text.bodyMedium),
+        Text(
+          l.codeSentTo(state.phone),
+          style: context.style(AisMobileType.body, t.colorTextSecondary),
+        ),
         const SizedBox(height: AisSpace.base),
         TextField(
           key: const Key('code-field'),
@@ -316,8 +497,15 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(6),
           ],
+          // The code is read digit by digit off an SMS: wide and even.
+          style: AisMobileType.headline.copyWith(
+            letterSpacing: 8,
+            fontFeatures: tabularFigures,
+            color: t.colorTextPrimary,
+          ),
           decoration: InputDecoration(
             labelText: l.codeLabel,
+            prefixIcon: const Icon(Icons.sms_rounded),
             helperText: showAttempts
                 ? l.attemptsLeft(state.attemptsLeft)
                 : null,
@@ -332,20 +520,25 @@ class _CodeStepState extends ConsumerState<_CodeStep> {
           onPressed: _submit,
         ),
         const SizedBox(height: AisSpace.tight),
-        TextButton(
-          key: const Key('code-resend'),
-          onPressed: canResend
-              ? () {
-                  _controller.clear();
-                  controller.resend();
-                }
-              : null,
-          child: Text(wait > 0 ? l.resendIn(wait) : l.resendNow),
-        ),
-        TextButton(
-          key: const Key('change-number'),
-          onPressed: state.busy ? null : controller.back,
-          child: Text(l.changeNumber),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            TextButton(
+              key: const Key('code-resend'),
+              onPressed: canResend
+                  ? () {
+                      _controller.clear();
+                      controller.resend();
+                    }
+                  : null,
+              child: Text(wait > 0 ? l.resendIn(wait) : l.resendNow),
+            ),
+            TextButton(
+              key: const Key('change-number'),
+              onPressed: state.busy ? null : controller.back,
+              child: Text(l.changeNumber),
+            ),
+          ],
         ),
       ],
     );

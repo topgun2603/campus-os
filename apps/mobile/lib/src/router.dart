@@ -1,15 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth/sign_in_screen.dart';
 import 'flavor.dart';
+import 'gallery/gallery_screen.dart';
 import 'home/homes.dart';
-import 'l10n/app_localizations.dart';
 import 'learn/course_screen.dart';
 import 'learn/lesson_screen.dart';
 import 'learn/store_screen.dart';
 import 'theme/ais_tokens.dart';
-import 'widgets/state_panel.dart';
+import 'ui/kit.dart';
 
 /// Whether anybody is signed in, as far as routing cares.
 enum AuthStatus {
@@ -18,6 +19,12 @@ enum AuthStatus {
   signedOut,
   signedIn,
 }
+
+/// The design kit's gallery (S3-MOB-15): every component in every state.
+/// Debug builds only - a release build has no route to it at all. Open it at
+/// launch with `--dart-define=AIS_GALLERY=true`, or from the account menu.
+const bool galleryAtLaunch = bool.fromEnvironment('AIS_GALLERY');
+const String galleryPath = '/gallery';
 
 /// The routes for one flavor.
 ///
@@ -30,17 +37,20 @@ enum AuthStatus {
 /// teacher's: a teacher's courses are the console's authoring screens.
 ///
 /// Signed out, every route leads to sign-in; signed in, sign-in leads home.
-/// [refresh] fires when [status] changes.
+/// [refresh] fires when [status] changes. The gallery is outside both: it
+/// shows components, not anybody's data.
 GoRouter buildRouter(
   Flavor flavor, {
   required AuthStatus Function() status,
   required Listenable refresh,
+  bool gallery = kDebugMode,
 }) {
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: gallery && galleryAtLaunch ? galleryPath : '/',
     refreshListenable: refresh,
     redirect: (context, state) {
       final at = state.matchedLocation;
+      if (gallery && at == galleryPath) return null;
       return switch (status()) {
         AuthStatus.unknown => at == '/starting' ? null : '/starting',
         AuthStatus.signedOut => at == '/sign-in' ? null : '/sign-in',
@@ -56,9 +66,14 @@ GoRouter buildRouter(
       ),
       GoRoute(
         path: '/starting',
-        builder: (context, state) => const _Starting(),
+        builder: (context, state) => _Starting(flavor: flavor),
       ),
       if (flavor != Flavor.teacher) _learn(flavor),
+      if (gallery)
+        GoRoute(
+          path: galleryPath,
+          builder: (context, state) => GalleryScreen(flavor: flavor),
+        ),
     ],
   );
 }
@@ -94,20 +109,33 @@ Widget _home(Flavor flavor) => switch (flavor) {
   Flavor.teacher => const TeacherHome(),
 };
 
-/// The moment at launch while the stored session is read.
+/// The moment at launch while the stored session is read: the app's own ink
+/// and its mark, the same colour the system splash fades from. No spinner -
+/// it is gone before one would be read.
 class _Starting extends StatelessWidget {
-  const _Starting();
+  const _Starting({required this.flavor});
+
+  final Flavor flavor;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AisSpace.loose),
-        child: StatePanel(
-          state: ScreenState.loading,
-          title: AppLocalizations.of(context).loading,
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Scaffold(
+      key: const Key('launch'),
+      backgroundColor: t.colorSurfaceInk,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppMark(size: 72, onInk: true),
+            const SizedBox(height: AisSpace.loose),
+            Text(
+              flavor.title,
+              style: context.style(AisMobileType.title, t.colorTextOnInk),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }

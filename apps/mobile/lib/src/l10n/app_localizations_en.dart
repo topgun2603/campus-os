@@ -459,4 +459,348 @@ class AppLocalizationsEn extends AppLocalizations {
   String lessonProgressRefused(String name) {
     return '$name\'s progress is saved on this phone. The school has not let this account record it yet.';
   }
+
+  @override
+  String get lessonComplete => 'Lesson complete';
+
+  @override
+  String get taglineParent => 'Your child\'s school day, at a glance.';
+
+  @override
+  String get taglineStudent => 'Learn, practise, and see how far you\'ve come.';
+
+  @override
+  String get taglineTeacher => 'Your classes, in half a minute.';
+
+  @override
+  String signInStep(int number, int total) {
+    return 'Step $number of $total';
+  }
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get parentOf => 'Parent of';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get account => 'Account';
+
+  @override
+  String get designKit => 'Design kit';
+
+  @override
+  String childChosen(String name) {
+    return '$name, showing now';
+  }
+
+  @override
+  String childChoose(String name) {
+    return 'Show $name';
+  }
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navToday => 'Today';
+
+  @override
+  String get navBus => 'Bus';
+
+  @override
+  String get navFees => 'Fees';
+
+  @override
+  String get navLearn => 'Learn';
+
+  @override
+  String get navMessages => 'Messages';
+
+  @override
+  String get navHomework => 'Homework';
+
+  @override
+  String get navPractice => 'Practice';
+
+  @override
+  String get navClass => 'Class';
+
+  @override
+  String get navAttendance => 'Attend';
+
+  @override
+  String get navLibrary => 'Library';
+
+  @override
+  String comingSoonTitle(String feature) {
+    return '$feature is on its way';
+  }
+
+  @override
+  String comingSoonBody(String item) {
+    return 'This part of the app is being built, and arrives with $item. It will work offline like the rest.';
+  }
+
+  @override
+  String get homeLearningTitle => 'Learning';
+
+  @override
+  String get homeShortcutsTitle => 'Shortcuts';
+
+  @override
+  String get homeTodayTitle => 'Your day';
+
+  @override
+  String insightCourseFinished(String name, String course) {
+    return '$name finished $course';
+  }
+
+  @override
+  String insightCourseNotStarted(String name, String course) {
+    return '$name has not started $course yet';
+  }
+
+  @override
+  String insightCourseProgress(String name, int percent, String course) {
+    return '$name is $percent% through $course';
+  }
+
+  @override
+  String insightCourseFinishedSelf(String course) {
+    return 'You finished $course';
+  }
+
+  @override
+  String insightCourseNotStartedSelf(String course) {
+    return 'You have not started $course yet';
+  }
+
+  @override
+  String insightCourseProgressSelf(int percent, String course) {
+    return 'You are $percent% through $course';
+  }
+
+  @override
+  String offlineSince(String time) {
+    return 'Offline · showing what was saved at $time';
+  }
+
+  @override
+  String queuedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waiting to send',
+      one: '1 waiting to send',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get willSendOnline => 'Will send when online';
+
+  @override
+  String errorReference(String id) {
+    return 'Reference $id';
+  }
+
+  @override
+  String get copyReference => 'Copy reference';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get nothingWritten => 'Nothing was saved, so it is safe to try again.';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String percentValue(int value) {
+    return '$value percent';
+  }
+
+  @override
+  String deltaUp(String value) {
+    return 'up $value';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return 'down $value';
+  }
+
+  @override
+  String get deltaSame => 'no change';
+
+  @override
+  String get dayPresent => 'Present';
+
+  @override
+  String get dayAbsent => 'Absent';
+
+  @override
+  String get dayLate => 'Late';
+
+  @override
+  String get dayHoliday => 'Holiday';
+
+  @override
+  String get dayUpcoming => 'Not yet';
+
+  @override
+  String get celebrateSkip => 'Tap anywhere to continue';
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-day streak',
+      one: '1-day streak',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get badgeEarned => 'Earned';
+
+  @override
+  String get badgeLocked => 'Not earned yet';
+
+  @override
+  String get chatYou => 'You';
+
+  @override
+  String get chatToday => 'Today';
+
+  @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatTyping => 'typing…';
+
+  @override
+  String chatTypingName(String name) {
+    return '$name is typing…';
+  }
+
+  @override
+  String get chatStatusQueued => 'Waiting to send';
+
+  @override
+  String get chatStatusSent => 'Sent';
+
+  @override
+  String get chatStatusDelivered => 'Delivered';
+
+  @override
+  String get chatStatusRead => 'Read';
+
+  @override
+  String get chatStatusFailed => 'Not sent. Tap to try again.';
+
+  @override
+  String get chatEdited => 'edited';
+
+  @override
+  String get chatWithdrawn => 'This message was withdrawn';
+
+  @override
+  String chatVoiceNote(String duration) {
+    return 'Voice message, $duration';
+  }
+
+  @override
+  String get chatPhoto => 'Photo';
+
+  @override
+  String get chatDocument => 'Document';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Replying to $name';
+  }
+
+  @override
+  String get chatComposerHint => 'Message';
+
+  @override
+  String get chatAttach => 'Attach';
+
+  @override
+  String get chatRecordVoice => 'Record a voice message';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get chatCancelReply => 'Cancel reply';
+
+  @override
+  String get chatModerated => 'Moderated by the school';
+
+  @override
+  String get chatModeratedBody =>
+      'Teachers and the school office can read this chat.';
+
+  @override
+  String get chatAnnouncementTitle => 'Announcements only';
+
+  @override
+  String get chatAnnouncementBody =>
+      'Only teachers post here. You can read and react.';
+
+  @override
+  String chatMembers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatModerator => 'Moderator';
+
+  @override
+  String get chatPinned => 'Pinned';
+
+  @override
+  String get chatMuted => 'Muted';
+
+  @override
+  String chatUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '1 unread message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatDraft => 'Draft';
+
+  @override
+  String get chatOpen => 'Open';
+
+  @override
+  String chatReactions(int count, String emoji) {
+    return '$count reacted with $emoji';
+  }
 }

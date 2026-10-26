@@ -33,6 +33,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ACCENT_FIELDS, darkField } from './accent-fields.mjs';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tokens = JSON.parse(readFileSync(join(PKG, 'src', 'tokens.json'), 'utf8'));
@@ -166,22 +167,15 @@ if (darkVars.length) {
 if (tokens.accent) {
   const accents = Object.entries(tokens.accent).filter(([key]) => !key.startsWith('$'));
 
-  // Which token each field overrides. The field names are short because they
-  // are written six times over; this is where they mean something.
-  const LIGHT = {
-    base: '--ais-color-accent-indigo',
-    deep: '--ais-color-accent-indigo-deep',
-    selectedBg: '--ais-pill-selected-bg',
-    selectedInk: '--ais-pill-selected-ink',
-    ink: '--ais-color-surface-ink',
-  };
-  const DARK = {
-    darkBase: '--ais-color-accent-indigo',
-    darkDeep: '--ais-color-accent-indigo-deep',
-    darkSelectedBg: '--ais-pill-selected-bg',
-    darkSelectedInk: '--ais-pill-selected-ink',
-    darkInk: '--ais-color-surface-ink',
-  };
+  // Which token each field overrides: the table build-dart.mjs reads too, so
+  // an accent repaints the same five things in the console and on a phone.
+  const prop = (path) => `--ais-${path.split('.').map(kebab).join('-')}`;
+  const LIGHT = Object.fromEntries(
+    Object.entries(ACCENT_FIELDS).map(([field, path]) => [field, prop(path)]),
+  );
+  const DARK = Object.fromEntries(
+    Object.entries(ACCENT_FIELDS).map(([field, path]) => [darkField(field), prop(path)]),
+  );
 
   lines.push('');
   lines.push('/* Accents. One attribute on <html> repaints the product. */');

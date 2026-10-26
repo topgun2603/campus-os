@@ -481,3 +481,75 @@ test('motion is named rather than typed in at each call site', () => {
   assert.ok(Number(tokens.motion.pressScale) >= 0.95, 'a press this deep moves the label');
   assert.match(tokens.motion.ease, /^cubic-bezier\(/);
 });
+
+// ------------------------------------------------------------------ mobile
+
+test("the phone's type scale descends, and reads at arm's length", () => {
+  /*
+   * S3-MOB-15. The phone has its own scale because it is read further away,
+   * in worse light, on worse screens - and in Hindi. Three rules, each a way
+   * the scale could quietly stop doing its job.
+   */
+  const scale = tokens.mobile.type;
+  const order = ['display', 'metric', 'headline', 'title', 'subtitle', 'body', 'label', 'caption', 'overline'];
+  assert.deepEqual(Object.keys(scale).filter((k) => !k.startsWith('$')), order);
+  const size = (name) => parseFloat(scale[name].size);
+  for (let i = 1; i < order.length; i += 1) {
+    assert.ok(size(order[i]) < size(order[i - 1]), `mobile.type.${order[i]} is not below ${order[i - 1]}`);
+  }
+
+  // Body on a phone is never the console's 13: that is where Devanagari's
+  // matras start to merge on a 720p screen.
+  assert.ok(size('body') >= 15, 'mobile body copy has shrunk below 15px');
+  assert.ok(size('caption') >= 12, 'a caption under 12px is small print');
+
+  // Anything that wraps needs room above and below the line for Hindi.
+  for (const name of ['title', 'subtitle', 'body', 'caption']) {
+    assert.ok(Number(scale[name].leading) >= 1.3, `mobile.type.${name} leading is too tight for Devanagari`);
+  }
+  for (const name of order) {
+    for (const part of ['size', 'weight', 'leading', 'tracking']) {
+      assert.ok(scale[name][part] !== undefined, `mobile.type.${name} is missing ${part}`);
+    }
+  }
+});
+
+test('a phone target is a thumb, not a mouse', () => {
+  const phone = parseFloat(tokens.mobile.layout.touchTarget);
+  assert.ok(phone >= 48, 'mobile touch target is under 48dp');
+  assert.ok(phone > parseFloat(tokens.layout.touchTarget), 'the phone target should be larger than the console one');
+});
+
+test("the phone's corners stay under the ceiling too", () => {
+  for (const [name, value] of Object.entries(tokens.mobile.radius)) {
+    if (name.startsWith('$')) continue;
+    assert.ok(parseInt(value, 10) <= 22, `mobile.radius.${name} = ${value} breaks the 22px ceiling`);
+  }
+});
+
+test('the phone adds no colour', () => {
+  // The kit is built from the palette, not beside it. A colour under
+  // `mobile` would be one the console never sees and no contrast test reads.
+  const colourish = /^(#|rgba?\()/;
+  for (const [path, value] of leaves(tokens.mobile)) {
+    assert.ok(!colourish.test(value), `mobile.${path} = "${value}" is a colour; it belongs in the palette`);
+  }
+});
+
+test('phone motion is quick, except where watching it is the point', () => {
+  const ms = (v) => parseInt(v, 10);
+  const { enter, stagger, fill, shimmer, celebrate } = tokens.mobile.motion;
+  assert.ok(ms(enter) >= 150 && ms(enter) <= 300, 'an entrance outside 150-300ms');
+  assert.ok(ms(stagger) <= 60, 'a stagger long enough to be waited for');
+  assert.ok(ms(fill) <= 900, 'a ring that takes longer than a glance to fill');
+  assert.ok(ms(shimmer) >= 1000, 'a shimmer fast enough to flicker');
+  assert.ok(ms(celebrate) <= 2000, 'a celebration long enough to be in the way');
+});
+
+test('Hindi has a face of its own in both stacks', () => {
+  // Plus Jakarta Sans and JetBrains Mono have no Devanagari. Without a named
+  // second family, a Hindi screen falls through to whatever the phone ships.
+  for (const name of ['sans', 'mono']) {
+    assert.match(tokens.font[name], /^'[^']+', 'Noto Sans Devanagari'/, `font.${name} has no Devanagari fallback`);
+  }
+});

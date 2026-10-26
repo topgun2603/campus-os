@@ -13,6 +13,7 @@
     "dev": "turbo run dev",
     "backlog": "node scripts/backlog.mjs",
     "mobile:client": "node scripts/dart-client.mjs",
+    "mobile:goldens": "node scripts/mobile-goldens.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d --wait",

@@ -6,6 +6,7 @@ import 'package:ai_school_mobile/src/learn/learn_failure.dart';
 import 'package:ai_school_mobile/src/learn/learn_models.dart';
 import 'package:ai_school_mobile/src/learn/store_screen.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -281,10 +282,10 @@ void main() {
       );
       final tile = find.descendant(
         of: find.byKey(const Key('course-discussion')),
-        matching: find.byType(ListTile),
+        matching: find.byType(AisListRow),
       );
       await tester.ensureVisible(tile);
-      expect(tester.widget<ListTile>(tile).enabled, isFalse);
+      expect(tester.widget<AisListRow>(tile).enabled, isFalse);
       expect(find.textContaining('S3-API-17'), findsOneWidget);
     });
   });
@@ -343,6 +344,8 @@ void main() {
           ..purchaseStatuses = [PurchaseStatus.paid]
           ..onPaid = () =>
               learn.entitlementsValue = [held(motion.id, studentId: kavya.id)];
+        await tester.ensureVisible(find.text('Check again'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Check again'));
         await tester.pumpAndSettle();
         expect(find.text('Kavya Iyer has this course'), findsOneWidget);
@@ -370,7 +373,7 @@ void main() {
       expect(learn.purchaseCalls, 1);
       // Nothing is held, and buying again is still on offer.
       expect(
-        tester.widget<FilledButton>(find.byKey(const Key('buy'))).onPressed,
+        tester.widget<AisButton>(find.byKey(const Key('buy'))).onPressed,
         isNotNull,
       );
     });

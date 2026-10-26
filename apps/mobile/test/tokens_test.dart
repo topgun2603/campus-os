@@ -29,6 +29,26 @@ void main() {
     expect(AisType.sectionLabel.fontFamily, AisFont.mono);
   });
 
+  test('the six accents arrive, each with a light and a dark set', () {
+    expect(AisAccents.all, hasLength(6));
+    // accent.plum in tokens.json.
+    expect(AisAccents.plum.light.base, const Color(0xFF8B2C7E));
+    expect(AisAccents.plum.dark.base, const Color(0xFFDB8ACF));
+    // Indigo is the base theme's own values, so it changes nothing.
+    expect(AisAccents.indigo.light.base, AisTokens.light.colorAccentIndigo);
+    expect(AisAccents.indigo.dark.ink, AisTokens.dark.colorSurfaceInk);
+  });
+
+  test("the phone's register is generated, and larger than the console's", () {
+    expect(AisMobileType.body.fontSize, 15);
+    expect(AisMobileType.body.fontSize, greaterThan(AisType.body.fontSize!));
+    expect(AisMobileLayout.touchTarget, 48);
+    expect(AisMobileType.overline.fontFamily, AisFont.mono);
+    // Hindi finds its face through the fallback on every style.
+    expect(AisMobileType.body.fontFamilyFallback, ['Noto Sans Devanagari']);
+    expect(AisType.body.fontFamilyFallback, ['Noto Sans Devanagari']);
+  });
+
   test('lerp reaches both ends', () {
     expect(
       AisTokens.light.lerp(AisTokens.dark, 0).colorSurfaceCard,

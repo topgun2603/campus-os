@@ -61,6 +61,16 @@ widens the system without arguing for it:
 | every colour is uppercase hex or spaced rgba | One notation, so diffs stay readable |
 | every type style carries all four values | A type style is size, weight, leading and tracking together |
 | documentation keys never reach the CSS | `$` keys are for humans |
+| the phone's type scale descends, and reads at arm's length | `mobile.type`: body never under 15px, leading never under 1.3 where Hindi wraps |
+| a phone target is a thumb, not a mouse | `mobile.layout.touchTarget` is at least 48 |
+| the phone adds no colour | The apps are built from the palette, not beside it |
+| Hindi has a face of its own in both stacks | Noto Sans Devanagari is second in `font.sans` and `font.mono` |
+
+`mobile` is the phone's register (S3-MOB-15): a larger type scale, layout,
+corners and durations. `build-dart.mjs` emits it as `AisMobileType`,
+`AisMobileLayout`, `AisMobileRadius` and `AisMobileMotion`, and emits the six
+school accents as `AisAccents` with `AisTokens.withAccent` - the same five
+overrides `[data-accent]` makes, from one table (`scripts/accent-fields.mjs`).
 
 Adding a fifth module tint should fail CI. If the product genuinely needs one,
 change the test in the same PR and say why in the description — that is the

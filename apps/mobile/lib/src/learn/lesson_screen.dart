@@ -8,7 +8,7 @@ import '../api.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
-import '../widgets/state_panel.dart';
+import '../ui/kit.dart';
 import 'learn_failure.dart';
 import 'learn_gateway.dart';
 import 'learn_models.dart';
@@ -221,38 +221,112 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final next = index >= 0 && index + 1 < lessons.length
         ? lessons[index + 1]
         : null;
-    final text = Theme.of(context).textTheme;
+    final t = context.tokens;
 
     return Scaffold(
-      appBar: AppBar(title: Text(lesson?.title ?? l.lessonTitle)),
+      appBar: AisAppBar(
+        title: lesson?.title ?? l.lessonTitle,
+        subtitle: course?.course.title,
+      ),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(AisSpace.loose),
+          padding: EdgeInsets.zero,
           children: [
-            _player(context),
-            const SizedBox(height: AisSpace.loose),
-            if (lesson != null) ...[
-              Text(lesson.title, style: text.titleMedium),
-              const SizedBox(height: AisSpace.tight / 2),
-              Text(
-                l.lessonOf(index + 1, lessons.length),
-                style: text.bodySmall?.copyWith(
-                  color: AisTokens.of(context).colorTextMuted,
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: AisSpace.tight,
+                  bottom: AisSpace.section,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _player(context),
+                    const SizedBox(height: AisSpace.loose),
+                    if (lesson != null)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l.lessonOf(index + 1, lessons.length),
+                                  style: context
+                                      .style(
+                                        AisMobileType.caption,
+                                        t.colorAccentIndigo,
+                                      )
+                                      .copyWith(fontWeight: AisWeight.bold),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  lesson.title,
+                                  style: context.style(AisMobileType.headline),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_completed)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: AisSpace.tight,
+                              ),
+                              child: PopIn(
+                                child: StatusPill(
+                                  key: const Key('lesson-complete'),
+                                  label: l.lessonComplete,
+                                  tone: AisTone.positive,
+                                  icon: Icons.check_rounded,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (lesson != null && lessons.length > 1) ...[
+                      const SizedBox(height: AisSpace.base),
+                      ProgressBar(
+                        value: (index + 1) / lessons.length,
+                        height: 6,
+                        semanticLabel: l.lessonOf(index + 1, lessons.length),
+                      ),
+                    ],
+                    _ProgressNotice(learner: learner),
+                    if (next != null) ...[
+                      const SizedBox(height: AisSpace.loose),
+                      AisCard(
+                        key: const Key('next-lesson'),
+                        onTap: () => context.pushReplacement(
+                          '/learn/course/${widget.courseId}/lesson/${next.contentItemId}',
+                        ),
+                        semanticLabel: l.lessonNext(next.title),
+                        child: Row(
+                          children: [
+                            ModuleMark(
+                              icon: Icons.skip_next_rounded,
+                              hue: AisHue.academics,
+                            ),
+                            const SizedBox(width: AisSpace.base),
+                            Expanded(
+                              child: Text(
+                                l.lessonNext(next.title),
+                                style: context.style(AisMobileType.subtitle),
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              color: t.colorAccentIndigo,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
-            _ProgressNotice(learner: learner),
-            if (next != null) ...[
-              const SizedBox(height: AisSpace.loose),
-              OutlinedButton.icon(
-                key: const Key('next-lesson'),
-                icon: const Icon(Icons.skip_next),
-                label: Text(l.lessonNext(next.title)),
-                onPressed: () => context.pushReplacement(
-                  '/learn/course/${widget.courseId}/lesson/${next.contentItemId}',
-                ),
-              ),
-            ],
+            ),
           ],
         ),
       ),
@@ -287,13 +361,19 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       };
     }
     if (_loading) {
+      // The player's own frame, in ink, with nothing in it yet.
       return AspectRatio(
         aspectRatio: 16 / 9,
         child: Container(
           key: const Key('state-loading'),
           decoration: BoxDecoration(
-            color: AisTokens.of(context).stateLoadingBg,
-            borderRadius: BorderRadius.circular(AisRadius.card),
+            color: context.tokens.colorSurfaceInk,
+            borderRadius: BorderRadius.circular(AisMobileRadius.card),
+          ),
+          child: Icon(
+            Icons.play_circle_rounded,
+            size: 56,
+            color: context.tokens.colorBorderOnInk,
           ),
         ),
       );
@@ -308,41 +388,75 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       );
     }
 
+    final t = context.tokens;
     final duration = video.duration;
     final at = video.position;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AisRadius.card),
-          child: AspectRatio(
-            aspectRatio: video.aspectRatio,
-            child: video.view(),
-          ),
-        ),
-        const SizedBox(height: AisSpace.tight),
-        LinearProgressIndicator(
-          value: duration > Duration.zero
-              ? (at.inMilliseconds / duration.inMilliseconds).clamp(0, 1)
-              : 0,
-        ),
-        Row(
-          children: [
-            IconButton(
-              key: const Key('play-pause'),
-              tooltip: video.isPlaying ? l.lessonPause : l.lessonPlay,
-              iconSize: AisLayout.touchTarget,
-              icon: Icon(
-                video.isPlaying
-                    ? Icons.pause_circle_filled
-                    : Icons.play_circle_filled,
-              ),
-              onPressed: () => video.isPlaying ? video.pause() : video.play(),
+    final share = duration > Duration.zero
+        ? (at.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+    // The picture on ink, and under it the controls on the same ink, so the
+    // player reads as one object - the "one ink card per screen".
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.colorSurfaceInk,
+        borderRadius: BorderRadius.circular(AisMobileRadius.card),
+        boxShadow: t.shadowRaised,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AisMobileRadius.card),
             ),
-            Text('${_clock(at)} / ${_clock(duration)}'),
-          ],
-        ),
-      ],
+            child: AspectRatio(
+              aspectRatio: video.aspectRatio,
+              child: video.view(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, AisSpace.base + 4, 4),
+            child: Row(
+              children: [
+                Tooltip(
+                  message: video.isPlaying ? l.lessonPause : l.lessonPlay,
+                  child: IconButton(
+                    key: const Key('play-pause'),
+                    iconSize: 40,
+                    color: t.colorTextOnInk,
+                    icon: Swap(
+                      child: Icon(
+                        video.isPlaying
+                            ? Icons.pause_circle_filled_rounded
+                            : Icons.play_circle_fill_rounded,
+                        key: ValueKey(video.isPlaying),
+                      ),
+                    ),
+                    onPressed: () =>
+                        video.isPlaying ? video.pause() : video.play(),
+                  ),
+                ),
+                Expanded(
+                  child: ProgressBar(
+                    value: share,
+                    height: 6,
+                    onInk: true,
+                    semanticLabel: '${_clock(at)} / ${_clock(duration)}',
+                  ),
+                ),
+                const SizedBox(width: AisSpace.base),
+                Text(
+                  '${_clock(at)} / ${_clock(duration)}',
+                  style: AisMobileType.caption.copyWith(
+                    color: t.colorTextOnInkSoft,
+                    fontFeatures: tabularFigures,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

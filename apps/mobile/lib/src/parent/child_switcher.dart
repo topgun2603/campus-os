@@ -2,17 +2,93 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_gateway.dart';
+import '../flavor.dart';
+import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
-import '../widgets/state_panel.dart';
+import '../ui/kit.dart';
 import 'children.dart';
 
-/// The child the parent app is showing, and the way to switch to another.
+/// The parent app's header: the child it is showing, and the way to switch
+/// to another - chips on the ink for a quick tap, the name for the full list.
 ///
 /// One login per family (docs/design/README.md, open questions): every parent
 /// screen reads [selectedChildProvider], so switching here switches them all.
-class SelectedChildCard extends ConsumerWidget {
-  const SelectedChildCard({super.key});
+class ParentHeader extends ConsumerWidget {
+  const ParentHeader({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final selected = ref.watch(selectedChildProvider);
+    final children = ref.watch(childrenProvider).value ?? const <Child>[];
+    final actions = [
+      AisIconButton(
+        icon: Icons.notifications_none_rounded,
+        tooltip: l.notifications,
+        onInk: true,
+        onPressed: null,
+      ),
+      const AccountMenu(),
+    ];
+
+    if (selected case AsyncData(value: final child?)) {
+      final canSwitch = children.length > 1;
+      return KeyedSubtree(
+        key: const Key('selected-child'),
+        child: AisHomeHeader(
+          brand: Flavor.parent.title,
+          kicker: l.parentOf,
+          title: child.fullName,
+          titleKey: const Key('selected-child-name'),
+          subtitle: describeChild(l, child),
+          leading: AisAvatar(name: child.fullName, size: 48),
+          actions: actions,
+          onTitleTap: canSwitch ? () => showChildPicker(context) : null,
+          titleTapKey: const Key('switch-child'),
+          titleSemantics: '${child.fullName}. ${l.switchChild}',
+          bottom: canSwitch
+              ? ChildSwitcherBar(
+                  children: [for (final c in children) choiceOf(l, c)],
+                  selectedId: child.id,
+                  onSelect: (id) =>
+                      ref.read(chosenChildIdProvider.notifier).choose(id),
+                )
+              : null,
+        ),
+      );
+    }
+    if (selected.isLoading) {
+      return AisHomeHeader(
+        key: const Key('state-loading'),
+        brand: Flavor.parent.title,
+        title: '',
+        loading: true,
+        leading: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: context.tokens.colorBorderOnInk,
+            shape: BoxShape.circle,
+          ),
+        ),
+        actions: actions,
+      );
+    }
+    // No child to show: the header says whose app this is, and the body says
+    // why (ParentChildState).
+    return AisHomeHeader(
+      brand: Flavor.parent.title,
+      title: greeting(l),
+      actions: actions,
+    );
+  }
+}
+
+/// What the body says when there is no child to show: none linked, offline,
+/// not allowed, or an error. Nothing while loading - the header's skeleton
+/// says that - and nothing once a child is showing.
+class ParentChildState extends ConsumerWidget {
+  const ParentChildState({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,14 +97,11 @@ class SelectedChildCard extends ConsumerWidget {
     void retry() => ref.invalidate(childrenProvider);
 
     return switch (selected) {
-      AsyncData(value: final child?) => _ChildCard(
-        child: child,
-        canSwitch: (ref.watch(childrenProvider).value?.length ?? 0) > 1,
-      ),
-      AsyncData() => StatePanel(
+      AsyncData(value: null) => StatePanel(
         state: ScreenState.empty,
         title: l.noChildrenTitle,
         message: l.noChildrenBody,
+        illustration: AisIllustrationKind.family,
       ),
       AsyncError(:final error) => switch (AuthFailure.of(error).kind) {
         AuthFailureKind.offline => StatePanel(
@@ -46,157 +119,52 @@ class SelectedChildCard extends ConsumerWidget {
         _ => StatePanel(
           state: ScreenState.error,
           title: l.childrenErrorTitle,
-          message: l.errUnknown,
+          message: '${l.errUnknown} ${l.nothingWritten}',
           action: l.retry,
           onAction: retry,
         ),
       },
-      _ => const _ChildCardSkeleton(),
+      _ => const SizedBox.shrink(),
     };
   }
 }
 
-class _ChildCard extends StatelessWidget {
-  const _ChildCard({required this.child, required this.canSwitch});
+/// "Grade 8 · A · Anna Nagar Campus".
+String describeChild(AppLocalizations l, Child child) =>
+    '${child.classLabel ?? l.childUnplaced} · ${child.branchName}';
 
-  final Child child;
-  final bool canSwitch;
+ChildChoice choiceOf(AppLocalizations l, Child child) => ChildChoice(
+  id: child.id,
+  name: child.fullName,
+  detail: describeChild(l, child),
+);
 
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = AisTokens.of(context);
-    final text = Theme.of(context).textTheme;
-
-    return Card(
-      key: const Key('selected-child'),
-      child: Padding(
-        padding: const EdgeInsets.all(AisSpace.loose),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.selectedChild.toUpperCase(),
-                    style: text.labelSmall?.copyWith(color: t.colorTextFaint),
-                  ),
-                  const SizedBox(height: AisSpace.tight),
-                  Text(
-                    child.fullName,
-                    key: const Key('selected-child-name'),
-                    style: text.titleMedium,
-                  ),
-                  const SizedBox(height: AisSpace.tight / 2),
-                  Text(
-                    '${child.classLabel ?? l.childUnplaced} · ${child.branchName}',
-                    style: text.bodySmall?.copyWith(color: t.colorTextMuted),
-                  ),
-                ],
-              ),
-            ),
-            if (canSwitch)
-              TextButton(
-                key: const Key('switch-child'),
-                onPressed: () => _showSwitcher(context),
-                child: Text(l.switchChild),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showSwitcher(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => const ChildSwitcherSheet(),
-    );
-  }
+/// The full list of children in a sheet, the one showing ticked.
+void showChildPicker(BuildContext context) {
+  final l = AppLocalizations.of(context);
+  showAisSheet<void>(
+    context,
+    title: l.childrenTitle,
+    builder: (_) => const ChildSwitcherSheet(),
+  );
 }
 
-/// The list of the parent's children, the selected one ticked.
+/// The sheet's list, wired to the parent's children.
 class ChildSwitcherSheet extends ConsumerWidget {
   const ChildSwitcherSheet({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final t = AisTokens.of(context);
     final children = ref.watch(childrenProvider).value ?? const <Child>[];
     final selectedId = ref.watch(selectedChildProvider).value?.id;
-
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AisSpace.loose),
-            child: Text(
-              l.childrenTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          const SizedBox(height: AisSpace.tight),
-          for (final child in children)
-            ListTile(
-              key: Key('child-${child.id}'),
-              minTileHeight: AisLayout.touchTarget,
-              title: Text(child.fullName),
-              subtitle: Text(
-                '${child.classLabel ?? l.childUnplaced} · ${child.branchName}',
-              ),
-              trailing: child.id == selectedId
-                  ? Icon(Icons.check, color: t.colorAccentIndigo)
-                  : null,
-              selected: child.id == selectedId,
-              onTap: () {
-                ref.read(chosenChildIdProvider.notifier).choose(child.id);
-                Navigator.of(context).pop();
-              },
-            ),
-          const SizedBox(height: AisSpace.base),
-        ],
-      ),
-    );
-  }
-}
-
-/// The loading state, the same shape as the card it stands in for so nothing
-/// moves when the children arrive.
-class _ChildCardSkeleton extends StatelessWidget {
-  const _ChildCardSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AisTokens.of(context);
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: t.stateLoadingBg,
-        borderRadius: BorderRadius.circular(AisRadius.chip),
-      ),
-    );
-
-    return Card(
-      key: const Key('state-loading'),
-      child: Padding(
-        padding: const EdgeInsets.all(AisSpace.loose),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            bar(64, 10),
-            const SizedBox(height: AisSpace.tight),
-            bar(180, 20),
-            const SizedBox(height: AisSpace.tight / 2),
-            bar(140, 14),
-          ],
-        ),
-      ),
+    return ChildPickerList(
+      children: [for (final c in children) choiceOf(l, c)],
+      selectedId: selectedId,
+      onSelect: (id) {
+        ref.read(chosenChildIdProvider.notifier).choose(id);
+        Navigator.of(context).pop();
+      },
     );
   }
 }

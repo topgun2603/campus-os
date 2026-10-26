@@ -58,8 +58,9 @@ class _AisAppState extends ConsumerState<AisApp> {
     return MaterialApp.router(
       title: widget.flavor.title,
       debugShowCheckedModeBanner: false,
-      theme: aisTheme(Brightness.light),
-      darkTheme: aisTheme(Brightness.dark),
+      // The flavour's accent over the design system: plum, indigo or teal.
+      theme: aisTheme(Brightness.light, accent: widget.flavor.accent),
+      darkTheme: aisTheme(Brightness.dark, accent: widget.flavor.accent),
       // The phone decides. A switch in settings can come later; the tokens
       // already carry both.
       themeMode: ThemeMode.system,

@@ -18,9 +18,11 @@
  * Node to run the app, so CI regenerates it and fails on a diff instead - the
  * same arrangement as contracts/openapi.json.
  *
- * Not emitted yet: the school accents (`accent` at the root). They repaint the
- * console through an attribute on <html>; on a phone they arrive with the
- * school's branding, and until then the base indigo is the accent.
+ * The school accents (`accent` at the root) are emitted as `AisAccents`, with
+ * `AisTokens.withAccent` to lay one over a theme - the same five overrides the
+ * console's [data-accent] makes (scripts/accent-fields.mjs). The phone's own
+ * register (`mobile` at the root) becomes AisMobileType, AisMobileLayout,
+ * AisMobileRadius and AisMobileMotion.
  *
  * Run: pnpm --filter @ai-school/tokens build:dart
  */
@@ -28,6 +30,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { ACCENT_FIELDS, darkField } from './accent-fields.mjs';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = join(PKG, '..', '..');
@@ -132,6 +135,16 @@ function family(value) {
   return m ? m[1] : value.split(',')[0].trim();
 }
 
+/**
+ * The named families after the first: "'Plus Jakarta Sans', 'Noto Sans
+ * Devanagari', system-ui" -> ['Noto Sans Devanagari']. Flutter's
+ * fontFamilyFallback, which is how a Hindi glyph finds a face that has it.
+ * Only quoted names: the unquoted ones are CSS generics a phone does not have.
+ */
+function fallbacks(value) {
+  return [...value.matchAll(/'([^']+)'/g)].map((m) => m[1]).slice(1);
+}
+
 // ------------------------------------------------------------------ themed
 
 const lightColors = THEMED_COLOR.flatMap((g) => flatten(tokens[g], [g]));
@@ -182,26 +195,142 @@ function weight(value, where) {
   return `FontWeight.${WEIGHTS[value]}`;
 }
 
-function typeStyles() {
-  const lines = [
-    '/// Type styles. Size, weight, leading and tracking travel together - a',
-    '/// widget that picks three of them is a bug. Colour comes from the theme.',
-    'abstract final class AisType {',
-  ];
-  for (const [name, style] of doc(tokens.type)) {
-    const size = Number(px(style.size, `type.${name}.size`));
+/**
+ * One class of TextStyles from a group of type tokens. A style is mono when
+ * it says so (`family: "mono"`) or is the console's sectionLabel, which
+ * predates the field.
+ */
+function typeStyles(className, group, where, describe) {
+  const lines = [...describe.map((d) => `/// ${d}`), `abstract final class ${className} {`];
+  for (const [name, style] of doc(group)) {
+    const size = Number(px(style.size, `${where}.${name}.size`));
     // em tracking is relative to the size; Flutter wants logical pixels.
     const tracking = style.tracking.endsWith('em')
       ? num(Number((parseFloat(style.tracking) * size).toFixed(3)))
-      : px(style.tracking, `type.${name}.tracking`);
-    const fam = name === 'sectionLabel' ? 'AisFont.mono' : 'AisFont.sans';
+      : px(style.tracking, `${where}.${name}.tracking`);
+    const mono = style.family === 'mono' || name === 'sectionLabel';
+    if (style.family && !['mono', 'sans'].includes(style.family)) {
+      fail(`${where}.${name}.family is "${style.family}"; expected sans or mono.`);
+    }
+    const fam = mono ? 'AisFont.mono' : 'AisFont.sans';
+    const fallback = mono ? 'AisFont.monoFallback' : 'AisFont.sansFallback';
     lines.push(
-      `  static const TextStyle ${name} = TextStyle(fontFamily: ${fam}, fontSize: ${num(size)}, fontWeight: ${weight(style.weight, `type.${name}.weight`)}, height: ${num(style.leading)}, letterSpacing: ${tracking});`,
+      `  static const TextStyle ${name} = TextStyle(fontFamily: ${fam}, fontFamilyFallback: ${fallback}, fontSize: ${num(size)}, fontWeight: ${weight(style.weight, `${where}.${name}.weight`)}, height: ${num(style.leading)}, letterSpacing: ${tracking});`,
     );
   }
   lines.push('}');
   return lines;
 }
+
+// ------------------------------------------------------------------ accents
+
+/*
+ * The six school accents, each a light and a dark set of five colours, and
+ * `AisTokens.withAccent`, which lays one over the theme the way
+ * [data-accent] does in the console. The phone uses them for its flavour
+ * (parent, student, teacher - lib/src/flavor.dart says which is which); a
+ * school's own choice can arrive through the same method.
+ */
+const accentKeys = doc(tokens.accent ?? {}).map(([k]) => k);
+const accentFieldNames = Object.keys(ACCENT_FIELDS);
+const dartField = (path) => camel(path.split('.'));
+
+for (const key of accentKeys) {
+  for (const field of accentFieldNames) {
+    for (const f of [field, darkField(field)]) {
+      if (!tokens.accent[key][f]) fail(`accent.${key} has no ${f}.`);
+    }
+  }
+}
+
+function accentShades(key, theme) {
+  const a = tokens.accent[key];
+  const args = accentFieldNames.map((field) => {
+    const v = theme === 'dark' ? a[darkField(field)] : a[field];
+    return `${field}: ${color(v, `accent.${key}.${field}`)}`;
+  });
+  return `AisAccentShades(${args.join(', ')})`;
+}
+
+const accentLines = [
+  '/// One accent in one theme: the five colours an accent repaints.',
+  '@immutable',
+  'class AisAccentShades {',
+  `  const AisAccentShades({${accentFieldNames.map((f) => `required this.${f}`).join(', ')}});`,
+  '',
+  ...accentFieldNames.map((f) => `  /// Lays over \`${dartField(ACCENT_FIELDS[f])}\`.\n  final Color ${f};`),
+  '}',
+  '',
+  '/// A school accent, both themes. `name` is what a picker shows.',
+  '@immutable',
+  'class AisAccent {',
+  '  const AisAccent({required this.key, required this.name, required this.light, required this.dark});',
+  '',
+  '  final String key;',
+  '  final String name;',
+  '  final AisAccentShades light;',
+  '  final AisAccentShades dark;',
+  '',
+  '  AisAccentShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;',
+  '}',
+  '',
+  '/// The six accents a school can choose, contrast-checked in packages/tokens.',
+  'abstract final class AisAccents {',
+  ...accentKeys.map(
+    (key) =>
+      `  static const AisAccent ${key} = AisAccent(key: '${key}', name: '${tokens.accent[key].$name ?? key}', light: ${accentShades(key, 'light')}, dark: ${accentShades(key, 'dark')});`,
+  ),
+  '',
+  `  static const List<AisAccent> all = [${accentKeys.join(', ')}];`,
+  '}',
+];
+
+const withAccent = [
+  '  /// These tokens with [accent] laid over them: the action colour, its',
+  '  /// hover, the selected tint and the ink surface - what [data-accent] does',
+  '  /// in the console, from the same table (scripts/accent-fields.mjs).',
+  '  AisTokens withAccent(AisAccentShades accent) => copyWith(',
+  ...accentFieldNames.map((f) => `    ${dartField(ACCENT_FIELDS[f])}: accent.${f},`),
+  '  );',
+];
+
+// ------------------------------------------------------------------ mobile
+
+const mobile = tokens.mobile ?? {};
+const KNOWN_MOBILE = ['type', 'layout', 'radius', 'motion'];
+const unknownMobile = doc(mobile).map(([k]) => k).filter((k) => !KNOWN_MOBILE.includes(k));
+if (unknownMobile.length) fail(`mobile.${unknownMobile.join(', mobile.')} has no Dart emitter.`);
+
+function mobileConstants(className, group, describe, render) {
+  const lines = [`/// ${describe}`, `abstract final class ${className} {`];
+  for (const [name, v] of flatten(mobile[group] ?? {})) {
+    const [type, expr] = render(name, v, `mobile.${group}.${name}`);
+    lines.push(`  static const ${type} ${name} = ${expr};`);
+  }
+  lines.push('}');
+  return lines;
+}
+
+const mobileLines = [
+  ...typeStyles('AisMobileType', mobile.type ?? {}, 'mobile.type', [
+    "The phone's type scale (tokens.json, mobile.type). Larger than AisType,",
+    'which is the console\'s: these are read at arm\'s length. Colour comes',
+    'from the theme; the Devanagari fallback travels with every style.',
+  ]),
+  '',
+  ...mobileConstants('AisMobileLayout', 'layout', "The phone's layout dimensions. `touchTarget` is 48, not the console's 44.", (n, v, w) => [
+    'double',
+    px(v, w),
+  ]),
+  '',
+  ...mobileConstants('AisMobileRadius', 'radius', 'Corners only a phone has, under the same 22px ceiling.', (n, v, w) => ['double', px(v, w)]),
+  '',
+  ...mobileConstants('AisMobileMotion', 'motion', 'Durations only a phone animates. All skipped under reduced motion.', (n, v, w) => {
+    if (v.endsWith('ms')) return ['Duration', ms(v, w)];
+    if (v.startsWith('cubic-bezier')) return ['Curve', cubic(v, w)];
+    return ['double', num(v)];
+  }),
+];
 
 // ------------------------------------------------------------------ emit
 
@@ -261,17 +390,31 @@ const lines = [
   ...lerpBody,
   '    );',
   '  }',
+  '',
+  ...withAccent,
   '}',
   '',
-  '/// Font families. Only the first CSS family survives; the generic fallbacks',
-  '/// are a browser concept.',
+  ...accentLines,
+  '',
+  '/// Font families. The first CSS family is the family; the other named ones',
+  '/// are its fallbacks, which is how Hindi finds a face. The unquoted generics',
+  '/// are a browser concept and are dropped.',
   'abstract final class AisFont {',
-  ...doc(tokens.font).map(([name, v]) => `  static const String ${name} = '${family(v)}';`),
+  ...doc(tokens.font).flatMap(([name, v]) => [
+    `  static const String ${name} = '${family(v)}';`,
+    `  static const List<String> ${name}Fallback = [${fallbacks(v).map((f) => `'${f}'`).join(', ')}];`,
+  ]),
   '}',
   '',
   ...constants('AisWeight', 'weight', 'Font weights.', (n, v, w) => ['FontWeight', weight(v, w)]),
   '',
-  ...typeStyles(),
+  ...typeStyles('AisType', tokens.type, 'type', [
+    "Type styles - the console's scale. Size, weight, leading and tracking",
+    'travel together; a widget that picks three of them is a bug. Colour',
+    'comes from the theme. A phone screen reads AisMobileType instead.',
+  ]),
+  '',
+  ...mobileLines,
   '',
   ...constants('AisRadius', 'radius', 'Corner radii, in logical pixels.', (n, v, w) => ['double', px(v, w)]),
   '',

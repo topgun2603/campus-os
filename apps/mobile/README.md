@@ -26,12 +26,21 @@ for openapi-generator, then `build_runner`). It is not committed, and
 
 ## Where things come from
 
+- **The look** is the kit in `lib/src/ui/` (S3-MOB-15): every screen is built
+  from it, and [docs/design.md](docs/design.md) says what each piece is for.
+  A debug build has a gallery of every component in every state - run with
+  `--dart-define=AIS_GALLERY=true`, or account menu → Design kit.
 - **The theme** is `lib/src/theme/ais_tokens.dart`, generated from
   `packages/tokens/src/tokens.json` by `pnpm --filter @ai-school/tokens
   build:dart` and committed, so running the app needs no Node. CI regenerates
-  it and fails on a diff. Read it with `AisTokens.of(context)`, plus
-  `AisType`, `AisSpace`, `AisRadius` and `AisMotion` for what does not change
-  with the theme. A colour or size written into a widget is a bug.
+  it and fails on a diff. Read it with `context.tokens` (or
+  `AisTokens.of(context)`), plus `AisMobileType`, `AisMobileLayout`,
+  `AisSpace`, `AisMobileRadius` and `AisMotion` for what does not change with
+  the theme. Each flavour lays its accent over it (`Flavor.accent`: parent
+  plum, student indigo, teacher teal). A colour or size written into a widget
+  is a bug.
+- **The fonts** are bundled in `assets/fonts` (Plus Jakarta Sans, Noto Sans
+  Devanagari for Hindi, JetBrains Mono; SIL OFL, licences beside them).
 - **The API base URL** is the compile-time define `API_BASE_URL`, one file per
   environment under `env/`. A debug build without it talks to the emulator's
   host (`10.0.2.2:3000`); a release build without it, or with plain http,
@@ -81,8 +90,14 @@ contract; a school can only make its own floor stricter, with
 
 ```bash
 flutter analyze
-flutter test
+flutter test                         # goldens included (test/golden)
+flutter test --update-goldens test/golden   # after an intended visual change
+corepack pnpm mobile:goldens         # and Linux's set, which CI checks (Docker)
 ```
+
+Goldens are kept per platform (`test/golden/goldens/{windows,linux}`):
+Windows and Linux draw text differently enough that one set cannot serve
+both.
 
 ## Not here yet
 

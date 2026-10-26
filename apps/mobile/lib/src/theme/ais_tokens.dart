@@ -425,13 +425,69 @@ class AisTokens extends ThemeExtension<AisTokens> {
       shadowModal: BoxShadow.lerpList(shadowModal, other.shadowModal, t)!,
     );
   }
+
+  /// These tokens with [accent] laid over them: the action colour, its
+  /// hover, the selected tint and the ink surface - what [data-accent] does
+  /// in the console, from the same table (scripts/accent-fields.mjs).
+  AisTokens withAccent(AisAccentShades accent) => copyWith(
+    colorAccentIndigo: accent.base,
+    colorAccentIndigoDeep: accent.deep,
+    pillSelectedBg: accent.selectedBg,
+    pillSelectedInk: accent.selectedInk,
+    colorSurfaceInk: accent.ink,
+  );
 }
 
-/// Font families. Only the first CSS family survives; the generic fallbacks
-/// are a browser concept.
+/// One accent in one theme: the five colours an accent repaints.
+@immutable
+class AisAccentShades {
+  const AisAccentShades({required this.base, required this.deep, required this.selectedBg, required this.selectedInk, required this.ink});
+
+  /// Lays over `colorAccentIndigo`.
+  final Color base;
+  /// Lays over `colorAccentIndigoDeep`.
+  final Color deep;
+  /// Lays over `pillSelectedBg`.
+  final Color selectedBg;
+  /// Lays over `pillSelectedInk`.
+  final Color selectedInk;
+  /// Lays over `colorSurfaceInk`.
+  final Color ink;
+}
+
+/// A school accent, both themes. `name` is what a picker shows.
+@immutable
+class AisAccent {
+  const AisAccent({required this.key, required this.name, required this.light, required this.dark});
+
+  final String key;
+  final String name;
+  final AisAccentShades light;
+  final AisAccentShades dark;
+
+  AisAccentShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
+}
+
+/// The six accents a school can choose, contrast-checked in packages/tokens.
+abstract final class AisAccents {
+  static const AisAccent indigo = AisAccent(key: 'indigo', name: 'Indigo', light: AisAccentShades(base: Color(0xFF4F46E5), deep: Color(0xFF3730A3), selectedBg: Color(0xFFE4E1FB), selectedInk: Color(0xFF4F46E5), ink: Color(0xFF2E3A69)), dark: AisAccentShades(base: Color(0xFF8B84F7), deep: Color(0xFFA9A3FA), selectedBg: Color(0xFF2B2850), selectedInk: Color(0xFFA9A2FB), ink: Color(0xFF2A3356)));
+  static const AisAccent teal = AisAccent(key: 'teal', name: 'Teal', light: AisAccentShades(base: Color(0xFF0C767F), deep: Color(0xFF095A61), selectedBg: Color(0xFFEBF8F9), selectedInk: Color(0xFF0C767F), ink: Color(0xFF1B4145)), dark: AisAccentShades(base: Color(0xFF5AC8D2), deep: Color(0xFF86DBE2), selectedBg: Color(0xFF1C3F43), selectedInk: Color(0xFF7ED4DD), ink: Color(0xFF1C3F46)));
+  static const AisAccent emerald = AisAccent(key: 'emerald', name: 'Emerald', light: AisAccentShades(base: Color(0xFF0F7B4F), deep: Color(0xFF0A5A39), selectedBg: Color(0xFFE3F5EC), selectedInk: Color(0xFF0F7B4F), ink: Color(0xFF1C4034)), dark: AisAccentShades(base: Color(0xFF4FC98B), deep: Color(0xFF7FDCAB), selectedBg: Color(0xFF193D2C), selectedInk: Color(0xFF66D49B), ink: Color(0xFF1C4135)));
+  static const AisAccent plum = AisAccent(key: 'plum', name: 'Plum', light: AisAccentShades(base: Color(0xFF8B2C7E), deep: Color(0xFF661E5C), selectedBg: Color(0xFFF6DFF3), selectedInk: Color(0xFF8B2C7E), ink: Color(0xFF4A2145)), dark: AisAccentShades(base: Color(0xFFDB8ACF), deep: Color(0xFFE9AEE0), selectedBg: Color(0xFF44283F), selectedInk: Color(0xFFE09BD5), ink: Color(0xFF472644)));
+  static const AisAccent amber = AisAccent(key: 'amber', name: 'Amber', light: AisAccentShades(base: Color(0xFFA65A0B), deep: Color(0xFF7C4207), selectedBg: Color(0xFFFDF0DF), selectedInk: Color(0xFFA65A0B), ink: Color(0xFF4A331A)), dark: AisAccentShades(base: Color(0xFFE5A85A), deep: Color(0xFFF0BE7A), selectedBg: Color(0xFF43331D), selectedInk: Color(0xFFEDB169), ink: Color(0xFF493620)));
+  static const AisAccent slate = AisAccent(key: 'slate', name: 'Slate', light: AisAccentShades(base: Color(0xFF41506B), deep: Color(0xFF2C3850), selectedBg: Color(0xFFE2E6EE), selectedInk: Color(0xFF41506B), ink: Color(0xFF28303F)), dark: AisAccentShades(base: Color(0xFF9AACC9), deep: Color(0xFFB8C6DC), selectedBg: Color(0xFF2C3444), selectedInk: Color(0xFFA9B8D2), ink: Color(0xFF2B3242)));
+
+  static const List<AisAccent> all = [indigo, teal, emerald, plum, amber, slate];
+}
+
+/// Font families. The first CSS family is the family; the other named ones
+/// are its fallbacks, which is how Hindi finds a face. The unquoted generics
+/// are a browser concept and are dropped.
 abstract final class AisFont {
   static const String sans = 'Plus Jakarta Sans';
+  static const List<String> sansFallback = ['Noto Sans Devanagari'];
   static const String mono = 'JetBrains Mono';
+  static const List<String> monoFallback = ['Noto Sans Devanagari'];
 }
 
 /// Font weights.
@@ -443,16 +499,61 @@ abstract final class AisWeight {
   static const FontWeight black = FontWeight.w800;
 }
 
-/// Type styles. Size, weight, leading and tracking travel together - a
-/// widget that picks three of them is a bug. Colour comes from the theme.
+/// Type styles - the console's scale. Size, weight, leading and tracking
+/// travel together; a widget that picks three of them is a bug. Colour
+/// comes from the theme. A phone screen reads AisMobileType instead.
 abstract final class AisType {
-  static const TextStyle pageTitle = TextStyle(fontFamily: AisFont.sans, fontSize: 30.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
-  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontSize: 27.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8);
-  static const TextStyle cardTitle = TextStyle(fontFamily: AisFont.sans, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -0.2);
-  static const TextStyle rowTitle = TextStyle(fontFamily: AisFont.sans, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.1);
-  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.6, letterSpacing: 0.0);
-  static const TextStyle meta = TextStyle(fontFamily: AisFont.sans, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
-  static const TextStyle sectionLabel = TextStyle(fontFamily: AisFont.mono, fontSize: 10.5, fontWeight: FontWeight.w700, height: 1.0, letterSpacing: 1.05);
+  static const TextStyle pageTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 30.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
+  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 27.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8);
+  static const TextStyle cardTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -0.2);
+  static const TextStyle rowTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.1);
+  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.6, letterSpacing: 0.0);
+  static const TextStyle meta = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
+  static const TextStyle sectionLabel = TextStyle(fontFamily: AisFont.mono, fontFamilyFallback: AisFont.monoFallback, fontSize: 10.5, fontWeight: FontWeight.w700, height: 1.0, letterSpacing: 1.05);
+}
+
+/// The phone's type scale (tokens.json, mobile.type). Larger than AisType,
+/// which is the console's: these are read at arm's length. Colour comes
+/// from the theme; the Devanagari fallback travels with every style.
+abstract final class AisMobileType {
+  static const TextStyle display = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 32.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
+  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.6);
+  static const TextStyle headline = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 24.0, fontWeight: FontWeight.w800, height: 1.25, letterSpacing: -0.5);
+  static const TextStyle title = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 18.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.2);
+  static const TextStyle subtitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.35, letterSpacing: -0.1);
+  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w500, height: 1.5, letterSpacing: 0.0);
+  static const TextStyle label = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.0);
+  static const TextStyle caption = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
+  static const TextStyle overline = TextStyle(fontFamily: AisFont.mono, fontFamilyFallback: AisFont.monoFallback, fontSize: 11.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0.88);
+}
+
+/// The phone's layout dimensions. `touchTarget` is 48, not the console's 44.
+abstract final class AisMobileLayout {
+  static const double gutter = 20.0;
+  static const double cardPadding = 16.0;
+  static const double touchTarget = 48.0;
+  static const double navBar = 72.0;
+  static const double appBar = 60.0;
+  static const double avatar = 40.0;
+  static const double avatarLarge = 48.0;
+  static const double contentMax = 600.0;
+}
+
+/// Corners only a phone has, under the same 22px ceiling.
+abstract final class AisMobileRadius {
+  static const double card = 20.0;
+  static const double sheet = 22.0;
+  static const double bubble = 18.0;
+  static const double control = 14.0;
+}
+
+/// Durations only a phone animates. All skipped under reduced motion.
+abstract final class AisMobileMotion {
+  static const Duration enter = Duration(milliseconds: 240);
+  static const Duration stagger = Duration(milliseconds: 40);
+  static const Duration fill = Duration(milliseconds: 700);
+  static const Duration shimmer = Duration(milliseconds: 1400);
+  static const Duration celebrate = Duration(milliseconds: 1600);
 }
 
 /// Corner radii, in logical pixels.

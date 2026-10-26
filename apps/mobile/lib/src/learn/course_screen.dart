@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
-import '../widgets/state_panel.dart';
+import '../ui/kit.dart';
 import 'checkout.dart';
 import 'learn_failure.dart';
 import 'learn_models.dart';
@@ -25,24 +25,38 @@ class CourseScreen extends ConsumerWidget {
     final detail = ref.watch(courseProvider(courseId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(detail.value?.course.title ?? l.learnTitle)),
+      appBar: AisAppBar(title: detail.value?.course.title ?? l.learnTitle),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(AisSpace.loose),
-          children: switch (detail) {
-            AsyncData(:final value) => _course(context, ref, value),
-            AsyncError(:final error) => [
-              LearnFailurePanel(
-                error: error,
-                errorTitle: l.courseErrorTitle,
-                offlineBody: l.learnOfflineBody,
-                notFoundTitle: l.courseNotFoundTitle,
-                notFoundBody: l.courseNotFoundBody,
-                onRetry: () => ref.invalidate(courseProvider(courseId)),
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: AisSpace.tight,
+                  bottom: AisSpace.section,
+                ),
+                child: AisStack(
+                  gap: AisSpace.loose,
+                  children: switch (detail) {
+                    AsyncData(:final value) => _course(context, ref, value),
+                    AsyncError(:final error) => [
+                      LearnFailurePanel(
+                        error: error,
+                        errorTitle: l.courseErrorTitle,
+                        offlineBody: l.learnOfflineBody,
+                        notFoundTitle: l.courseNotFoundTitle,
+                        notFoundBody: l.courseNotFoundBody,
+                        onRetry: () => ref.invalidate(courseProvider(courseId)),
+                      ),
+                    ],
+                    _ => [const _CourseSkeleton()],
+                  },
+                ),
               ),
-            ],
-            _ => [const SkeletonRows(count: 3)],
-          },
+            ),
+          ],
         ),
       ),
     );
@@ -54,10 +68,18 @@ class CourseScreen extends ConsumerWidget {
     CourseDetail detail,
   ) {
     final l = AppLocalizations.of(context);
-    final t = AisTokens.of(context);
-    final text = Theme.of(context).textTheme;
+    final t = context.tokens;
     final learner = watchLearner(ref, flavor).value;
     final entitlements = ref.watch(entitlementsProvider);
+    // The subject's mark, as the store drew it, when the store is open
+    // beneath (so the mark flies across unchanged). Never fetched for this:
+    // opened from a link, the course's own title gives the mark.
+    final subject = ref.exists(catalogueProvider)
+        ? ref
+              .read(catalogueProvider)
+              .value
+              ?.subjectName(detail.course.subjectId)
+        : null;
     final held =
         learner != null &&
         (entitlements.value ?? const []).any(
@@ -65,19 +87,55 @@ class CourseScreen extends ConsumerWidget {
         );
 
     return [
-      Text(detail.course.title, style: text.headlineSmall),
-      if (detail.ownerName != null) ...[
-        const SizedBox(height: AisSpace.tight / 2),
-        Text(
-          l.courseBy(detail.ownerName!),
-          style: text.bodySmall?.copyWith(color: t.colorTextMuted),
+      // What it is.
+      AisCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Hero(
+                  tag: courseMarkTag(detail.course.id),
+                  child: ModuleMark(
+                    mark: markOf(subject ?? detail.course.title),
+                    seed: subject ?? detail.course.title,
+                    size: 56,
+                  ),
+                ),
+                const SizedBox(width: AisSpace.base + 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        detail.course.title,
+                        style: context.style(AisMobileType.headline),
+                      ),
+                      if (detail.ownerName != null)
+                        Text(
+                          l.courseBy(detail.ownerName!),
+                          style: context.style(
+                            AisMobileType.caption,
+                            t.colorTextMuted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (detail.course.summary != null) ...[
+              const SizedBox(height: AisSpace.base),
+              Text(
+                detail.course.summary!,
+                style: context.style(AisMobileType.body, t.colorTextSecondary),
+              ),
+            ],
+            if (learner != null)
+              _ProgressLine(courseId: detail.course.id, learner: learner),
+          ],
         ),
-      ],
-      if (detail.course.summary != null) ...[
-        const SizedBox(height: AisSpace.base),
-        Text(detail.course.summary!, style: text.bodyMedium),
-      ],
-      const SizedBox(height: AisSpace.loose),
+      ),
       _BuyCard(
         courseId: detail.course.id,
         title: detail.course.title,
@@ -86,68 +144,93 @@ class CourseScreen extends ConsumerWidget {
         // Entitlements still loading: not yet known whether to offer a buy.
         ready: entitlements.hasValue || entitlements.hasError,
       ),
-      if (learner != null)
-        _ProgressLine(courseId: detail.course.id, learner: learner),
-      const SizedBox(height: AisSpace.loose),
-      Text(
-        l.courseLessonsTitle.toUpperCase(),
-        style: text.labelSmall?.copyWith(color: t.colorTextFaint),
-      ),
-      const SizedBox(height: AisSpace.tight),
-      if (detail.lessons.isEmpty)
-        StatePanel(state: ScreenState.empty, title: l.courseNoLessons)
-      else
-        Card(
-          child: Column(
-            children: [
-              for (final lesson in detail.lessons)
-                ListTile(
-                  key: Key('lesson-${lesson.contentItemId}'),
-                  minTileHeight: AisLayout.touchTarget,
-                  leading: Icon(_icon(lesson.kind), color: t.colorAccentIndigo),
-                  title: Text(lesson.title),
-                  subtitle: Text(
-                    [
-                      if (lesson.durationSeconds != null)
-                        l.lessonMinutes((lesson.durationSeconds! / 60).ceil()),
-                      if (!lesson.isRequired) l.courseLessonOptional,
-                      // Shown, not enforced: the API keeps no per-lesson
-                      // record a phone can read yet (S3-API-15), and a lock
-                      // the phone guessed at would shut out a child who
-                      // finished the lesson before on another device.
-                      if (lesson.lockedUntilPreviousComplete)
-                        l.courseLessonLocked,
-                    ].join(' · '),
-                  ),
-                  onTap: () => context.push(
-                    '/learn/course/${detail.course.id}/lesson/${lesson.contentItemId}',
-                  ),
-                ),
-            ],
+      // Its lessons.
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: AisSpace.tight),
+            child: AisOverline(l.courseLessonsTitle),
           ),
-        ),
-      const SizedBox(height: AisSpace.loose),
+          if (detail.lessons.isEmpty)
+            StatePanel(state: ScreenState.empty, title: l.courseNoLessons)
+          else
+            AisListGroup(
+              children: [
+                for (var i = 0; i < detail.lessons.length; i++)
+                  _LessonRow(
+                    lesson: detail.lessons[i],
+                    number: i + 1,
+                    courseId: detail.course.id,
+                  ),
+              ],
+            ),
+        ],
+      ),
       // Present and disabled, naming the item that builds it - the way the
       // sign-in screen's SSO buttons are (docs/design/README.md, row 11).
-      Card(
+      AisCard(
         key: const Key('course-discussion'),
-        child: ListTile(
+        padding: EdgeInsets.zero,
+        child: AisListRow(
           enabled: false,
-          minTileHeight: AisLayout.touchTarget,
-          leading: const Icon(Icons.forum_outlined),
-          title: Text(l.courseDiscussion),
-          subtitle: Text(l.courseDiscussionArrives('S3-API-17')),
+          leading: const ModuleMark(
+            icon: Icons.forum_rounded,
+            hue: AisHue.operations,
+          ),
+          title: l.courseDiscussion,
+          subtitle: l.courseDiscussionArrives('S3-API-17'),
         ),
       ),
     ];
   }
+}
 
-  static IconData _icon(LessonKind kind) => switch (kind) {
-    LessonKind.video => Icons.play_circle_outline,
-    LessonKind.notes => Icons.description_outlined,
-    LessonKind.checkpoint => Icons.quiz_outlined,
-    _ => Icons.folder_outlined,
-  };
+class _LessonRow extends StatelessWidget {
+  const _LessonRow({
+    required this.lesson,
+    required this.number,
+    required this.courseId,
+  });
+
+  final Lesson lesson;
+  final int number;
+  final String courseId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final meta = [
+      if (lesson.durationSeconds != null)
+        l.lessonMinutes((lesson.durationSeconds! / 60).ceil()),
+      if (!lesson.isRequired) l.courseLessonOptional,
+      // Shown, not enforced: a lock the phone guessed at would shut out a
+      // child who finished the lesson before on another device.
+      if (lesson.lockedUntilPreviousComplete) l.courseLessonLocked,
+    ].join(' · ');
+    return AisListRow(
+      key: Key('lesson-${lesson.contentItemId}'),
+      leading: ModuleMark(
+        icon: switch (lesson.kind) {
+          LessonKind.video => Icons.play_arrow_rounded,
+          LessonKind.notes => Icons.description_rounded,
+          LessonKind.checkpoint => Icons.quiz_rounded,
+          _ => Icons.folder_rounded,
+        },
+        hue: switch (lesson.kind) {
+          LessonKind.video => AisHue.academics,
+          LessonKind.notes => AisHue.operations,
+          LessonKind.checkpoint => AisHue.exams,
+          _ => AisHue.finance,
+        },
+      ),
+      title: lesson.title,
+      subtitle: meta.isEmpty ? null : meta,
+      onTap: () => context.push(
+        '/learn/course/$courseId/lesson/${lesson.contentItemId}',
+      ),
+    );
+  }
 }
 
 /// What the course costs, and the way to buy it - or the fact of holding it.
@@ -169,64 +252,78 @@ class _BuyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final t = AisTokens.of(context);
-    final text = Theme.of(context).textTheme;
+    final t = context.tokens;
     final price = ref.watch(priceProvider(courseId));
     final buy = ref.watch(buyProvider(courseId));
 
     if (held) {
-      return Card(
+      return AisCard(
         key: const Key('course-held'),
-        child: Padding(
-          padding: const EdgeInsets.all(AisSpace.loose),
-          child: Row(
-            children: [
-              Icon(Icons.check_circle, color: t.colorSemanticSuccess),
-              const SizedBox(width: AisSpace.tight),
-              Expanded(
-                child: Text(
-                  learner?.name == null
-                      ? l.courseHeld
-                      : l.courseHeldBy(learner!.name!),
-                  style: text.titleSmall,
-                ),
+        kind: AisCardKind.tinted,
+        tone: AisTone.positive,
+        child: Row(
+          children: [
+            PopIn(
+              child: Icon(
+                Icons.check_circle_rounded,
+                color: t.pillPaidInk,
+                size: 28,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: AisSpace.base),
+            Expanded(
+              child: Text(
+                learner?.name == null
+                    ? l.courseHeld
+                    : l.courseHeldBy(learner!.name!),
+                style: context.style(AisMobileType.subtitle, t.pillPaidInk),
+              ),
+            ),
+          ],
         ),
       );
     }
 
     return switch (price) {
-      AsyncData(value: null) => Card(
+      AsyncData(value: null) => AisCard(
         key: const Key('course-not-for-sale'),
-        child: Padding(
-          padding: const EdgeInsets.all(AisSpace.loose),
-          child: Text(l.courseNotForSale, style: text.bodyMedium),
+        kind: AisCardKind.tinted,
+        tone: AisTone.neutral,
+        child: Row(
+          children: [
+            Icon(Icons.storefront_rounded, color: t.pillSkippedInk),
+            const SizedBox(width: AisSpace.base),
+            Expanded(
+              child: Text(
+                l.courseNotForSale,
+                style: context.style(AisMobileType.body, t.pillSkippedInk),
+              ),
+            ),
+          ],
         ),
       ),
-      AsyncData(value: final Price p) => Card(
+      AsyncData(value: final Price p) => AisCard(
         key: const Key('course-price'),
-        child: Padding(
-          padding: const EdgeInsets.all(AisSpace.loose),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _amount(context, l.coursePrice, p.pricePaise),
-              _amount(context, l.courseGst(percent(p.gstRateBp)), p.taxPaise),
-              const Divider(),
-              _amount(context, l.courseTotal, p.totalPaise, strong: true),
-              if (p.creatorName != null) ...[
-                const SizedBox(height: AisSpace.tight),
-                Text(
-                  l.courseBy(p.creatorName!),
-                  style: text.bodySmall?.copyWith(color: t.colorTextMuted),
-                ),
-              ],
-              const SizedBox(height: AisSpace.base),
-              ..._action(context, ref, p, buy),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _amount(context, l.coursePrice, p.pricePaise),
+            _amount(context, l.courseGst(percent(p.gstRateBp)), p.taxPaise),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AisSpace.tight),
+              child: Divider(),
+            ),
+            _amount(context, l.courseTotal, p.totalPaise, strong: true),
+            if (p.creatorName != null) ...[
+              const SizedBox(height: AisSpace.tight),
+              Text(
+                l.courseBy(p.creatorName!),
+                style: context.style(AisMobileType.caption, t.colorTextMuted),
+              ),
             ],
-          ),
+            const SizedBox(height: AisSpace.base + 4),
+            ..._action(context, ref, p, buy),
+          ],
         ),
       ),
       AsyncError(:final error) => LearnFailurePanel(
@@ -234,8 +331,9 @@ class _BuyCard extends ConsumerWidget {
         errorTitle: l.coursePriceErrorTitle,
         offlineBody: l.learnOfflineBody,
         onRetry: () => ref.invalidate(priceProvider(courseId)),
+        compact: true,
       ),
-      _ => const SkeletonRows(count: 1),
+      _ => const Shimmer(child: SkeletonStatTile()),
     };
   }
 
@@ -245,14 +343,19 @@ class _BuyCard extends ConsumerWidget {
     int paise, {
     bool strong = false,
   }) {
-    final text = Theme.of(context).textTheme;
-    final style = strong ? text.titleSmall : text.bodyMedium;
+    final t = context.tokens;
+    final style = strong
+        ? context.style(AisMobileType.title)
+        : context.style(AisMobileType.body, t.colorTextSecondary);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AisSpace.tight / 4),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(rupees(paise), style: style),
+          Text(
+            rupees(paise),
+            style: style.copyWith(fontFeatures: tabularFigures),
+          ),
         ],
       ),
     );
@@ -271,18 +374,24 @@ class _BuyCard extends ConsumerWidget {
 
     if (who == null) {
       // A parent with no child linked has nobody to buy a seat for.
-      return [InlineNotice(message: l.buyNeedsChild)];
+      return [InlineNotice(message: l.buyNeedsChild, tone: AisTone.info)];
     }
 
     final label = who.name == null
         ? l.courseBuy(amount)
         : l.courseBuyFor(who.name!, amount);
-    final button = FilledButton(
+    final working =
+        buy is BuyOpening || buy is BuyPaying || buy is BuyConfirming;
+    final button = AisButton(
       key: const Key('buy'),
+      label: label,
+      size: AisButtonSize.large,
+      expand: true,
+      icon: Icons.lock_rounded,
+      busy: working,
       onPressed: buy.busy || !ready || !price.onSale
           ? null
           : () => controller.buy(studentId: who.studentId, description: title),
-      child: Text(label),
     );
 
     return [
@@ -293,18 +402,44 @@ class _BuyCard extends ConsumerWidget {
         BuyPaying() || BuyConfirming() => [_working(context, l.buyConfirming)],
         BuyPaid(:final purchase) => [
           const SizedBox(height: AisSpace.base),
-          Text(
-            who.name == null ? l.buyPaidSelf : l.buyPaid(who.name!),
-            key: const Key('buy-paid'),
+          Row(
+            children: [
+              PopIn(
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: context.tokens.colorSemanticSuccess,
+                ),
+              ),
+              const SizedBox(width: AisSpace.tight),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      who.name == null ? l.buyPaidSelf : l.buyPaid(who.name!),
+                      key: const Key('buy-paid'),
+                      style: context.style(AisMobileType.subtitle),
+                    ),
+                    if (purchase.invoiceNumber != null)
+                      Text(
+                        l.buyInvoice(purchase.invoiceNumber!),
+                        style: context.style(
+                          AisMobileType.caption,
+                          context.tokens.colorTextMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (purchase.invoiceNumber != null)
-            Text(l.buyInvoice(purchase.invoiceNumber!)),
         ],
         BuyAwaitingBank() => [
           const SizedBox(height: AisSpace.base),
           InlineNotice(
             key: const Key('buy-awaiting'),
             message: l.buyAwaitingBank,
+            tone: AisTone.attention,
           ),
           TextButton(
             onPressed: controller.checkAgain,
@@ -338,15 +473,14 @@ class _BuyCard extends ConsumerWidget {
 
   Widget _working(BuildContext context, String message) => Padding(
     padding: const EdgeInsets.only(top: AisSpace.base),
-    child: Row(
-      children: [
-        const SizedBox.square(
-          dimension: 16,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-        const SizedBox(width: AisSpace.tight),
-        Expanded(child: Text(message, key: const Key('buy-working'))),
-      ],
+    child: Text(
+      message,
+      key: const Key('buy-working'),
+      textAlign: TextAlign.center,
+      style: context.style(
+        AisMobileType.caption,
+        context.tokens.colorTextMuted,
+      ),
     ),
   );
 }
@@ -364,33 +498,75 @@ class _ProgressLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final t = AisTokens.of(context);
+    final t = context.tokens;
     final rows = ref.watch(courseProgressProvider(courseId)).value;
     final mine = rows == null ? null : progressFor(rows, learner);
     if (mine == null || (mine.requiredComplete == 0 && mine.watchedMs == 0)) {
       return const SizedBox.shrink();
     }
     return Padding(
-      padding: const EdgeInsets.only(top: AisSpace.base),
+      padding: const EdgeInsets.only(top: AisSpace.base + 2),
       child: Column(
         key: const Key('course-progress'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LinearProgressIndicator(
+          ProgressBar(
             value: mine.requiredTotal == 0
                 ? 0
                 : mine.requiredComplete / mine.requiredTotal,
-            backgroundColor: t.stateLoadingBg,
+            tone: mine.finished ? AisTone.positive : AisTone.accent,
           ),
-          const SizedBox(height: AisSpace.tight / 2),
+          const SizedBox(height: 6),
           Text(
             mine.finished
                 ? l.courseFinished
                 : l.courseProgress(mine.requiredComplete, mine.requiredTotal),
-            style: Theme.of(context).textTheme.bodySmall,
+            style: context.style(AisMobileType.caption, t.colorTextMuted),
           ),
         ],
       ),
     );
   }
+}
+
+/// The frame of the course while it loads: the heading card, a price card,
+/// and three lessons.
+class _CourseSkeleton extends StatelessWidget {
+  const _CourseSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Shimmer(
+    key: Key('state-loading'),
+    child: AisStack(
+      gap: AisSpace.loose,
+      children: [
+        AisCard(
+          child: Row(
+            children: [
+              SkeletonBox(width: 56, height: 56, radius: 16.8),
+              SizedBox(width: AisSpace.base + 2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonText(
+                      style: AisMobileType.headline,
+                      widthFactor: 0.8,
+                      strong: true,
+                    ),
+                    SkeletonText(
+                      style: AisMobileType.caption,
+                      widthFactor: 0.4,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SkeletonStatTile(),
+        SkeletonList(rows: 3),
+      ],
+    ),
+  );
 }

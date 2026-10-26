@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/ais_tokens.dart';
-import '../widgets/state_panel.dart';
+import '../ui/kit.dart';
 import 'learn_failure.dart';
 
 /// A failed load as one of the design system's screen states.
@@ -20,6 +19,7 @@ class LearnFailurePanel extends StatelessWidget {
     this.onRetry,
     this.notFoundTitle,
     this.notFoundBody,
+    this.compact = false,
   });
 
   final Object error;
@@ -30,6 +30,9 @@ class LearnFailurePanel extends StatelessWidget {
   /// For a 404, when the screen has something better to say than "error".
   final String? notFoundTitle;
   final String? notFoundBody;
+
+  /// A strip inside a card rather than a whole screen's panel.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -42,16 +45,20 @@ class LearnFailurePanel extends StatelessWidget {
         message: offlineBody,
         action: onRetry == null ? null : l.retry,
         onAction: onRetry,
+        compact: compact,
       ),
       LearnFailureKind.forbidden => StatePanel(
         state: ScreenState.noPermission,
         title: l.noPermissionTitle,
         message: l.learnNoPermissionBody,
+        compact: compact,
       ),
       LearnFailureKind.notFound when notFoundTitle != null => StatePanel(
         state: ScreenState.empty,
         title: notFoundTitle!,
         message: notFoundBody,
+        illustration: AisIllustrationKind.search,
+        compact: compact,
       ),
       _ => StatePanel(
         state: ScreenState.error,
@@ -59,60 +66,13 @@ class LearnFailurePanel extends StatelessWidget {
         message: l.errUnknown,
         action: onRetry == null ? null : l.retry,
         onAction: onRetry,
+        compact: compact,
       ),
     };
   }
 }
 
-/// Grey bars in the shape of the rows they stand in for, so nothing moves
-/// when the data lands (the design system's loading rule).
-class SkeletonRows extends StatelessWidget {
-  const SkeletonRows({super.key, this.count = 4});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AisTokens.of(context);
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: t.stateLoadingBg,
-        borderRadius: BorderRadius.circular(AisRadius.chip),
-      ),
-    );
-    return Column(
-      key: const Key('state-loading'),
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AisSpace.loose),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        bar(200, 16),
-                        const SizedBox(height: AisSpace.tight),
-                        bar(140, 12),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AisSpace.tight),
-        ],
-      ],
-    );
-  }
-}
-
-/// A pill in the design system's colours: "Bought", "Finished".
+/// A pill for a course's state: "Bought", "Finished".
 class LearnPill extends StatelessWidget {
   const LearnPill({super.key, required this.label, this.done = false});
 
@@ -120,27 +80,15 @@ class LearnPill extends StatelessWidget {
   final bool done;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AisTokens.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AisSpace.tight,
-        vertical: AisSpace.tight / 2,
-      ),
-      decoration: BoxDecoration(
-        color: done ? t.pillPaidBg : t.pillSelectedBg,
-        borderRadius: BorderRadius.circular(AisRadius.pill),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: done ? t.pillPaidInk : t.pillSelectedInk,
-          fontWeight: AisWeight.bold,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StatusPill(
+    label: label,
+    tone: done ? AisTone.positive : AisTone.accent,
+    icon: done ? Icons.check_rounded : null,
+  );
 }
+
+/// The Hero tag a course's mark flies under, from the store to the course.
+String courseMarkTag(String courseId) => 'course-mark-$courseId';
 
 /// Paise as rupees, grouped the Indian way: ₹1,23,456.00. The same digits in
 /// both languages, as on a bank statement.

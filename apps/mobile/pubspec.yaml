@@ -53,3 +53,46 @@ flutter:
   uses-material-design: true
   # English and Hindi from lib/src/l10n/*.arb (l10n.yaml).
   generate: true
+
+  # Bundled, not fetched: a phone on a weak signal must not render its first
+  # screen in a fallback face and then jump. Plus Jakarta Sans is the design
+  # system's face and has no Devanagari; Noto Sans Devanagari is its fallback
+  # (tokens.json, font.sans), so Hindi gets a face with matching weights.
+  # Static weights rather than variable fonts, so FontWeight selects a file
+  # on every engine. All three are SIL OFL 1.1; the licence texts ship beside
+  # them and are registered with LicenseRegistry in lib/main.dart.
+  assets:
+    - assets/fonts/OFL-PlusJakartaSans.txt
+    - assets/fonts/OFL-NotoSansDevanagari.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
+  fonts:
+    - family: Plus Jakarta Sans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+    - family: Noto Sans Devanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansDevanagari-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansDevanagari-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansDevanagari-ExtraBold.ttf
+          weight: 800
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700

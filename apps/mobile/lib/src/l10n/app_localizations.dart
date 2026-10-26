@@ -835,6 +835,546 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}\'s progress is saved on this phone. The school has not let this account record it yet.'**
   String lessonProgressRefused(String name);
+
+  /// No description provided for @lessonComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson complete'**
+  String get lessonComplete;
+
+  /// No description provided for @taglineParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child\'s school day, at a glance.'**
+  String get taglineParent;
+
+  /// No description provided for @taglineStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn, practise, and see how far you\'ve come.'**
+  String get taglineStudent;
+
+  /// No description provided for @taglineTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Your classes, in half a minute.'**
+  String get taglineTeacher;
+
+  /// No description provided for @signInStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number} of {total}'**
+  String signInStep(int number, int total);
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @parentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent of'**
+  String get parentOf;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @designKit.
+  ///
+  /// In en, this message translates to:
+  /// **'Design kit'**
+  String get designKit;
+
+  /// No description provided for @childChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, showing now'**
+  String childChosen(String name);
+
+  /// No description provided for @childChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name}'**
+  String childChoose(String name);
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get navToday;
+
+  /// No description provided for @navBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get navBus;
+
+  /// No description provided for @navFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get navFees;
+
+  /// No description provided for @navLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get navLearn;
+
+  /// No description provided for @navMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get navMessages;
+
+  /// No description provided for @navHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get navHomework;
+
+  /// No description provided for @navPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get navPractice;
+
+  /// No description provided for @navClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get navClass;
+
+  /// No description provided for @navAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attend'**
+  String get navAttendance;
+
+  /// No description provided for @navLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get navLibrary;
+
+  /// No description provided for @comingSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{feature} is on its way'**
+  String comingSoonTitle(String feature);
+
+  /// No description provided for @comingSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This part of the app is being built, and arrives with {item}. It will work offline like the rest.'**
+  String comingSoonBody(String item);
+
+  /// No description provided for @homeLearningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get homeLearningTitle;
+
+  /// No description provided for @homeShortcutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get homeShortcutsTitle;
+
+  /// No description provided for @homeTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your day'**
+  String get homeTodayTitle;
+
+  /// No description provided for @insightCourseFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} finished {course}'**
+  String insightCourseFinished(String name, String course);
+
+  /// No description provided for @insightCourseNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has not started {course} yet'**
+  String insightCourseNotStarted(String name, String course);
+
+  /// No description provided for @insightCourseProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is {percent}% through {course}'**
+  String insightCourseProgress(String name, int percent, String course);
+
+  /// No description provided for @insightCourseFinishedSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished {course}'**
+  String insightCourseFinishedSelf(String course);
+
+  /// No description provided for @insightCourseNotStartedSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not started {course} yet'**
+  String insightCourseNotStartedSelf(String course);
+
+  /// No description provided for @insightCourseProgressSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {percent}% through {course}'**
+  String insightCourseProgressSelf(int percent, String course);
+
+  /// No description provided for @offlineSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · showing what was saved at {time}'**
+  String offlineSince(String time);
+
+  /// No description provided for @queuedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 waiting to send} other{{count} waiting to send}}'**
+  String queuedCount(int count);
+
+  /// No description provided for @willSendOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Will send when online'**
+  String get willSendOnline;
+
+  /// No description provided for @errorReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference {id}'**
+  String errorReference(String id);
+
+  /// No description provided for @copyReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy reference'**
+  String get copyReference;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @nothingWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was saved, so it is safe to try again.'**
+  String get nothingWritten;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @percentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} percent'**
+  String percentValue(int value);
+
+  /// No description provided for @deltaUp.
+  ///
+  /// In en, this message translates to:
+  /// **'up {value}'**
+  String deltaUp(String value);
+
+  /// No description provided for @deltaDown.
+  ///
+  /// In en, this message translates to:
+  /// **'down {value}'**
+  String deltaDown(String value);
+
+  /// No description provided for @deltaSame.
+  ///
+  /// In en, this message translates to:
+  /// **'no change'**
+  String get deltaSame;
+
+  /// No description provided for @dayPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get dayPresent;
+
+  /// No description provided for @dayAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get dayAbsent;
+
+  /// No description provided for @dayLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get dayLate;
+
+  /// No description provided for @dayHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get dayHoliday;
+
+  /// No description provided for @dayUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get dayUpcoming;
+
+  /// No description provided for @celebrateSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere to continue'**
+  String get celebrateSkip;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1-day streak} other{{count}-day streak}}'**
+  String streakDays(int count);
+
+  /// No description provided for @badgeEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get badgeEarned;
+
+  /// No description provided for @badgeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not earned yet'**
+  String get badgeLocked;
+
+  /// No description provided for @chatYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chatYou;
+
+  /// No description provided for @chatToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatToday;
+
+  /// No description provided for @chatYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatYesterday;
+
+  /// No description provided for @chatTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'typing…'**
+  String get chatTyping;
+
+  /// No description provided for @chatTypingName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing…'**
+  String chatTypingName(String name);
+
+  /// No description provided for @chatStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get chatStatusQueued;
+
+  /// No description provided for @chatStatusSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get chatStatusSent;
+
+  /// No description provided for @chatStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get chatStatusDelivered;
+
+  /// No description provided for @chatStatusRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get chatStatusRead;
+
+  /// No description provided for @chatStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Tap to try again.'**
+  String get chatStatusFailed;
+
+  /// No description provided for @chatEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get chatEdited;
+
+  /// No description provided for @chatWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'This message was withdrawn'**
+  String get chatWithdrawn;
+
+  /// No description provided for @chatVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message, {duration}'**
+  String chatVoiceNote(String duration);
+
+  /// No description provided for @chatPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get chatPhoto;
+
+  /// No description provided for @chatDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get chatDocument;
+
+  /// No description provided for @chatReplyingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {name}'**
+  String chatReplyingTo(String name);
+
+  /// No description provided for @chatComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get chatComposerHint;
+
+  /// No description provided for @chatAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get chatAttach;
+
+  /// No description provided for @chatRecordVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get chatRecordVoice;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// No description provided for @chatCancelReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel reply'**
+  String get chatCancelReply;
+
+  /// No description provided for @chatModerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderated by the school'**
+  String get chatModerated;
+
+  /// No description provided for @chatModeratedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers and the school office can read this chat.'**
+  String get chatModeratedBody;
+
+  /// No description provided for @chatAnnouncementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements only'**
+  String get chatAnnouncementTitle;
+
+  /// No description provided for @chatAnnouncementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only teachers post here. You can read and react.'**
+  String get chatAnnouncementBody;
+
+  /// No description provided for @chatMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  String chatMembers(int count);
+
+  /// No description provided for @chatModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderator'**
+  String get chatModerator;
+
+  /// No description provided for @chatPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatPinned;
+
+  /// No description provided for @chatMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get chatMuted;
+
+  /// No description provided for @chatUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread message} other{{count} unread messages}}'**
+  String chatUnread(int count);
+
+  /// No description provided for @chatDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get chatDraft;
+
+  /// No description provided for @chatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get chatOpen;
+
+  /// No description provided for @chatReactions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reacted with {emoji}'**
+  String chatReactions(int count, String emoji);
 }
 
 class _AppLocalizationsDelegate
