@@ -1,0 +1,877 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '@ai-school/migrate';
+
+/**
+ * /v1/timetable, over HTTP.
+ *
+ * The bell schedule, the grid, covers and the solver. Most of what is checked
+ * is what gets refused, and how: a lesson in a teacher's busy period, a cover
+ * on the wrong weekday, a week that cannot be built, a reader trying to
+ * write, a principal of one campus reaching into another, and another
+ * school's ids - each a sentence, none a 500, nothing half-written.
+ *
+ * The solver is faked here. Its own tests (services/solver) prove CP-SAT's
+ * placements are clash-free; what these prove is the API's half of the
+ * contract - what it sends, that an answer becomes a proposal rather than the
+ * grid, that a human's commit is what changes the grid, and that every
+ * failure the solver can report reaches the caller as an explanation. The
+ * fake is a greedy placer that honours the same rules, so a commit of its
+ * answer is a real commit of a valid week.
+ */
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
+const ADMIN =
+  process.env.DATABASE_MIGRATION_URL ??
+  'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
+
+const dbName = `ai_school_timetable_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
+const ownerUrl = new URL(ADMIN);
+ownerUrl.pathname = `/${dbName}`;
+const appUrl = new URL(ownerUrl.toString());
+appUrl.username = 'ai_school_app';
+appUrl.password = 'ai_school_dev';
+
+const PASSWORD = 'a perfectly ordinary passphrase';
+const YEAR = '2026-27';
+const MONDAY = '2026-10-19';
+const TUESDAY = '2026-10-20';
+
+let owner;
+let app;
+let base;
+let solver;
+let solverUrl;
+let s;
+const token = {};
+
+/** What the fake solver does next, and what it was last asked. */
+const fake = { mode: 'greedy', last: null };
+
+test.before(async () => {
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${dbName}`);
+  await admin.end();
+  await migrate({ databaseUrl: ownerUrl.toString(), dir: MIGRATIONS });
+
+  owner = new pg.Client({ connectionString: ownerUrl.toString() });
+  await owner.connect();
+
+  solver = createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    const problem = JSON.parse(raw);
+    fake.last = problem;
+    const answer = respond(problem);
+    res.writeHead(answer.httpStatus ?? 200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(answer.body));
+  });
+  await new Promise((resolve) => solver.listen(0, '127.0.0.1', resolve));
+  solverUrl = `http://127.0.0.1:${solver.address().port}`;
+  process.env.SOLVER_URL = solverUrl;
+
+  process.env.DATABASE_URL = appUrl.toString();
+  process.env.NODE_ENV = 'test';
+
+  s = await buildSchool();
+
+  const { createApp } = await import('../dist/app.factory.js');
+  app = await createApp();
+  await app.listen(0, '127.0.0.1');
+  base = await app.getUrl();
+
+  for (const who of ['principal', 'teacher', 'outsider', 'northHead']) {
+    token[who] = await signIn('timetable-school', `${who.toLowerCase()}@timetable.example`);
+  }
+  token.rival = await signIn('rival-school', 'rival@rival.example');
+});
+
+test.after(async () => {
+  await app?.close();
+  await new Promise((resolve) => (solver ? solver.close(resolve) : resolve()));
+  await owner?.end();
+  const admin = new pg.Client({ connectionString: ADMIN });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+  await admin.end();
+});
+
+/** The fake solver: a greedy placer under the same rules as CP-SAT's model. */
+function respond(problem) {
+  if (fake.mode === 'broken') return { httpStatus: 500, body: { detail: 'boom' } };
+  if (fake.mode === 'timeout') {
+    return { body: { status: 'timeout', message: 'none in time', wallSeconds: problem.timeLimitSeconds } };
+  }
+  if (fake.mode === 'overloaded') {
+    const lesson = problem.lessons[0];
+    return {
+      body: {
+        status: 'infeasible',
+        wallSeconds: 0.01,
+        conflicts: [
+          {
+            kind: 'teacher_overloaded',
+            teacherId: lesson.teacherId,
+            needed: 14,
+            available: 6,
+            lessonIds: [lesson.id],
+          },
+          {
+            kind: 'combination',
+            rules: [
+              { kind: 'section', sectionId: lesson.sectionId },
+              { kind: 'unavailable', teacherId: lesson.teacherId },
+            ],
+            lessonIds: [lesson.id],
+          },
+        ],
+      },
+    };
+  }
+
+  const taken = new Set();
+  for (const b of problem.teacherBlocks) {
+    for (const p of b.periodId ? [b.periodId] : problem.periodIds) taken.add(`t:${b.teacherId}:${b.day}:${p}`);
+  }
+  for (const b of problem.roomBlocks) {
+    for (const p of b.periodId ? [b.periodId] : problem.periodIds) {
+      taken.add(`r:${b.room.trim().toLowerCase()}:${b.day}:${p}`);
+    }
+  }
+  const assignments = [];
+  for (const lesson of problem.lessons) {
+    let left = lesson.periodsPerWeek;
+    for (const day of problem.days) {
+      let today = 0;
+      for (const periodId of problem.periodIds) {
+        if (!left || today >= problem.maxPerDay) break;
+        const keys = [`s:${lesson.sectionId}:${day}:${periodId}`];
+        if (lesson.teacherId) keys.push(`t:${lesson.teacherId}:${day}:${periodId}`);
+        if (lesson.room) keys.push(`r:${lesson.room.trim().toLowerCase()}:${day}:${periodId}`);
+        if (keys.some((k) => taken.has(k))) continue;
+        keys.forEach((k) => taken.add(k));
+        assignments.push({ lessonId: lesson.id, day, periodId });
+        left -= 1;
+        today += 1;
+      }
+    }
+    if (left) {
+      return {
+        body: {
+          status: 'infeasible',
+          wallSeconds: 0.01,
+          conflicts: [{ kind: 'combination', rules: [], lessonIds: [lesson.id] }],
+        },
+      };
+    }
+  }
+  return { body: { status: 'optimal', assignments, objective: 3, wallSeconds: 0.02 } };
+}
+
+async function signIn(tenantSlug, email) {
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug, email, password: PASSWORD }),
+  });
+  const body = await response.text();
+  assert.equal(response.status, 200, body);
+  return JSON.parse(body).accessToken;
+}
+
+const call = async (who, path, init = {}) => {
+  const response = await fetch(`${base}/v1/timetable${path}`, {
+    ...init,
+    headers: {
+      ...(who ? { authorization: `Bearer ${token[who]}` } : {}),
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
+    },
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+};
+const get = (who, path) => call(who, path);
+const post = (who, path, json = {}) => call(who, path, { method: 'POST', body: JSON.stringify(json) });
+const patch = (who, path, json) => call(who, path, { method: 'PATCH', body: JSON.stringify(json) });
+const remove = (who, path) => call(who, path, { method: 'DELETE' });
+
+const audited = async (action, entityId) => {
+  const { rows } = await owner.query(
+    'SELECT actor_label, before, after FROM audit_event WHERE action = $1 AND entity_id = $2',
+    [action, entityId],
+  );
+  return rows;
+};
+
+const gridOf = async (sectionId) => {
+  const { status, body } = await get(
+    'principal',
+    `?branchId=${s.main}&academicYear=${YEAR}&sectionId=${sectionId}`,
+  );
+  assert.equal(status, 200, JSON.stringify(body));
+  return body.entries;
+};
+
+// ------------------------------------------------------------ the bell schedule
+
+test('the bell schedule is read in bell order, breaks included', async () => {
+  const { status, body } = await get('teacher', `/periods?branchId=${s.main}&academicYear=${YEAR}`);
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(
+    body.items.map((p) => [p.name, p.startsAt, p.kind]),
+    [
+      ['Period 1', '08:40', 'teaching'],
+      ['Period 2', '09:30', 'teaching'],
+      ['Lunch', '10:20', 'break'],
+      ['Period 3', '10:50', 'teaching'],
+    ],
+  );
+});
+
+test('a principal adds a period, audited; one that overlaps is refused in words', async () => {
+  const made = await post('principal', '/periods', {
+    branchId: s.main,
+    academicYear: YEAR,
+    ordinal: 4,
+    name: 'Period 4',
+    startsAt: '11:40',
+    endsAt: '12:30',
+  });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const [event] = await audited('timetable.period_created', made.body.id);
+  assert.equal(event.actor_label, 'Rekha Principal');
+
+  const overlapping = await post('principal', '/periods', {
+    branchId: s.main,
+    academicYear: YEAR,
+    ordinal: 9,
+    name: 'Clash',
+    startsAt: '12:00',
+    endsAt: '12:45',
+  });
+  assert.equal(overlapping.status, 409);
+  assert.match(overlapping.body.message, /overlaps another period/);
+
+  const backwards = await post('principal', '/periods', {
+    branchId: s.main,
+    academicYear: YEAR,
+    ordinal: 10,
+    name: 'Backwards',
+    startsAt: '14:00',
+    endsAt: '13:00',
+  });
+  assert.equal(backwards.status, 400);
+
+  const removed = await remove('principal', `/periods/${made.body.id}`);
+  assert.equal(removed.status, 204);
+  assert.equal((await audited('timetable.period_deleted', made.body.id)).length, 1);
+});
+
+test('reading the timetable is not writing it', async () => {
+  const refused = await post('teacher', '/periods', {
+    branchId: s.main,
+    academicYear: YEAR,
+    ordinal: 11,
+    name: 'Mine',
+    startsAt: '15:00',
+    endsAt: '15:30',
+  });
+  assert.equal(refused.status, 403);
+  assert.equal((await get('outsider', `?branchId=${s.main}&academicYear=${YEAR}`)).status, 403);
+});
+
+// ------------------------------------------------------------------- the grid
+
+test('a lesson takes its section’s campus, and the grid prints it with names', async () => {
+  const made = await post('principal', '/entries', {
+    sectionId: s.eightA,
+    periodId: s.p1,
+    dayOfWeek: 1,
+    subjectId: s.sci,
+    teacherStaffId: s.iyer,
+    room: 'Room 8A',
+  });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  assert.equal(made.body.branchId, s.main);
+  assert.equal(made.body.sectionLabel, 'Grade 8-A');
+  assert.equal(made.body.teacherName, 'Ramesh Iyer');
+  assert.equal(made.body.subjectName, 'Science');
+  s.iyerMondayP1 = made.body.id;
+  assert.equal((await audited('timetable.entry_created', made.body.id)).length, 1);
+
+  const entries = await gridOf(s.eightA);
+  assert.ok(entries.some((e) => e.id === made.body.id));
+});
+
+test('the three clashes are refused, each in its own sentence', async () => {
+  const teacher = await post('principal', '/entries', {
+    sectionId: s.eightB,
+    periodId: s.p1,
+    dayOfWeek: 1,
+    subjectId: s.sci,
+    teacherStaffId: s.iyer,
+  });
+  assert.equal(teacher.status, 409);
+  assert.match(teacher.body.message, /teacher is already teaching/);
+
+  const section = await post('principal', '/entries', {
+    sectionId: s.eightA,
+    periodId: s.p1,
+    dayOfWeek: 1,
+    subjectId: s.eng,
+    teacherStaffId: s.kapoor,
+  });
+  assert.equal(section.status, 409);
+  assert.match(section.body.message, /section already has a lesson/);
+
+  const room = await post('principal', '/entries', {
+    sectionId: s.eightB,
+    periodId: s.p1,
+    dayOfWeek: 1,
+    subjectId: s.eng,
+    teacherStaffId: s.kapoor,
+    room: ' room 8a',
+  });
+  assert.equal(room.status, 409);
+  assert.match(room.body.message, /room already holds/);
+});
+
+test('nothing is taught at lunch, and another campus’s bell is not this one', async () => {
+  const lunch = await post('principal', '/entries', {
+    sectionId: s.eightA,
+    periodId: s.lunch,
+    dayOfWeek: 1,
+    subjectId: s.eng,
+  });
+  assert.equal(lunch.status, 409);
+  assert.match(lunch.body.message, /Lunch is a break period/);
+
+  const elsewhere = await post('principal', '/entries', {
+    sectionId: s.eightA,
+    periodId: s.northP1,
+    dayOfWeek: 1,
+  });
+  assert.equal(elsewhere.status, 409);
+  assert.match(elsewhere.body.message, /another campus/);
+});
+
+test('a principal of one campus does not reach another’s grid', async () => {
+  const write = await post('northHead', '/entries', {
+    sectionId: s.eightA,
+    periodId: s.p2,
+    dayOfWeek: 2,
+  });
+  assert.equal(write.status, 403);
+  assert.equal(write.body.message, 'Not permitted at this campus.');
+
+  const amend = await patch('northHead', `/entries/${s.iyerMondayP1}`, { room: 'Hall' });
+  assert.equal(amend.status, 403);
+
+  const read = await get('northHead', `?branchId=${s.main}&academicYear=${YEAR}`);
+  assert.equal(read.status, 403);
+
+  // Their own campus is theirs.
+  const own = await post('northHead', '/entries', { sectionId: s.northSection, periodId: s.northP1, dayOfWeek: 1 });
+  assert.equal(own.status, 201, JSON.stringify(own.body));
+});
+
+test('another school sees none of it, and cannot name any of it', async () => {
+  // Zero rows, not an error: the other school's own grid is empty.
+  const theirs = await get('rival', `?branchId=${s.rivalBranch}&academicYear=${YEAR}`);
+  assert.equal(theirs.status, 200, JSON.stringify(theirs.body));
+  assert.deepEqual(theirs.body.entries, []);
+
+  // And this school's ids are, to them, ids that name nothing.
+  assert.equal((await get('rival', `?branchId=${s.main}&academicYear=${YEAR}`)).status, 403);
+  assert.equal((await remove('rival', `/entries/${s.iyerMondayP1}`)).status, 403);
+  assert.equal((await post('principal', '/entries', { sectionId: s.rivalSection, periodId: s.p1, dayOfWeek: 3 })).status, 403);
+
+  // Underneath the API, too: as the application role, under the rival's
+  // tenant, this school's lessons are not there to count.
+  const appClient = new pg.Client({ connectionString: appUrl.toString() });
+  await appClient.connect();
+  try {
+    await appClient.query('BEGIN');
+    await appClient.query("SELECT set_config('app.tenant_id', $1, true)", [s.rivalTenant]);
+    for (const table of ['period', 'timetable_entry', 'substitution', 'timetable_proposal']) {
+      const { rows } = await appClient.query(`SELECT count(*)::int AS n FROM ${table}`);
+      assert.equal(rows[0].n, 0, `${table} leaked across schools`);
+    }
+    await appClient.query('ROLLBACK');
+  } finally {
+    await appClient.end();
+  }
+});
+
+test('unassigning a teacher leaves a gap, not a hole', async () => {
+  const made = await post('principal', '/entries', {
+    sectionId: s.eightB,
+    periodId: s.p3,
+    dayOfWeek: 2,
+    subjectId: s.eng,
+    teacherStaffId: s.kapoor,
+  });
+  assert.equal(made.status, 201);
+  const gap = await patch('principal', `/entries/${made.body.id}`, { teacherStaffId: null });
+  assert.equal(gap.status, 200);
+  assert.equal(gap.body.teacherStaffId, null);
+  assert.equal(gap.body.subjectId, s.eng, 'a field left out is left alone');
+  const [event] = await audited('timetable.entry_amended', made.body.id);
+  assert.equal(event.before.teacherStaffId, s.kapoor);
+
+  assert.equal((await remove('principal', `/entries/${made.body.id}`)).status, 204);
+  assert.equal((await audited('timetable.entry_deleted', made.body.id)).length, 1);
+});
+
+// --------------------------------------------------------------- the cover
+
+test('a cover is for a date on the lesson’s weekday, once', async () => {
+  const wrongDay = await post('principal', '/substitutions', {
+    timetableEntryId: s.iyerMondayP1,
+    onDate: TUESDAY,
+  });
+  assert.equal(wrongDay.status, 409);
+  assert.match(wrongDay.body.message, /is a Tuesday; that lesson is on Mondays/);
+
+  const raised = await post('principal', '/substitutions', {
+    timetableEntryId: s.iyerMondayP1,
+    onDate: MONDAY,
+    leaveRequestId: s.iyerLeave,
+  });
+  assert.equal(raised.status, 201, JSON.stringify(raised.body));
+  assert.equal(raised.body.status, 'unassigned');
+  assert.equal(raised.body.absentName, 'Ramesh Iyer');
+  s.cover = raised.body.id;
+  assert.equal((await audited('substitution.raised', s.cover)).length, 1);
+
+  const twice = await post('principal', '/substitutions', { timetableEntryId: s.iyerMondayP1, onDate: MONDAY });
+  assert.equal(twice.status, 409);
+  assert.match(twice.body.message, /already arranged/);
+
+  const listed = await get('teacher', `/substitutions?branchId=${s.main}&onDate=${MONDAY}`);
+  assert.equal(listed.status, 200);
+  assert.deepEqual(listed.body.items.map((x) => x.id), [s.cover]);
+});
+
+test('the substitutes are ranked by subject fit then load, and only the free ones', async () => {
+  // Ms. Kapoor teaches 8-B in that period; Mr. Dutt is on leave that day.
+  const taken = await post('principal', '/entries', {
+    sectionId: s.eightB,
+    periodId: s.p1,
+    dayOfWeek: 1,
+    subjectId: s.eng,
+    teacherStaffId: s.kapoor,
+  });
+  assert.equal(taken.status, 201, JSON.stringify(taken.body));
+  // Ms. Nair teaches Science to 8-B on Tuesdays, which is what makes her the fit.
+  const nairs = await post('principal', '/entries', {
+    sectionId: s.eightB,
+    periodId: s.p2,
+    dayOfWeek: 2,
+    subjectId: s.sci,
+    teacherStaffId: s.nair,
+  });
+  assert.equal(nairs.status, 201);
+
+  const { status, body } = await get('principal', `/substitutions/${s.cover}/candidates`);
+  assert.equal(status, 200, JSON.stringify(body));
+  const names = body.candidates.map((c) => c.fullName);
+  assert.equal(names[0], 'Anita Nair');
+  assert.equal(body.candidates[0].subjectFit, 'subject');
+  assert.match(body.candidates[0].reason, /^Best fit/);
+  assert.ok(names.includes('Vikram Shah'), 'a free teacher with no fit is still offered');
+  assert.ok(!names.includes('Meera Kapoor'), 'busy teaching then');
+  assert.ok(!names.includes('Arun Dutt'), 'on approved leave that day');
+  assert.ok(!names.includes('Ramesh Iyer'), 'the absent teacher');
+  assert.ok(!names.includes('Old Hand'), 'somebody who has left');
+
+  // Asking assigns nobody.
+  const still = await get('principal', `/substitutions?branchId=${s.main}&onDate=${MONDAY}`);
+  assert.equal(still.body.items[0].status, 'unassigned');
+
+  assert.equal((await get('teacher', `/substitutions/${s.cover}/candidates`)).status, 403);
+});
+
+test('a person confirms the cover, under their own name, and only a free person', async () => {
+  const busy = await post('principal', `/substitutions/${s.cover}/assign`, { substituteStaffId: s.kapoor });
+  assert.equal(busy.status, 409);
+  assert.match(busy.body.message, /Meera Kapoor is teaching Grade 8-B then/);
+
+  const away = await post('principal', `/substitutions/${s.cover}/assign`, { substituteStaffId: s.dutt });
+  assert.equal(away.status, 409);
+  assert.match(away.body.message, /on approved leave/);
+
+  const self = await post('principal', `/substitutions/${s.cover}/assign`, { substituteStaffId: s.iyer });
+  assert.equal(self.status, 409);
+
+  const reader = await post('teacher', `/substitutions/${s.cover}/assign`, { substituteStaffId: s.nair });
+  assert.equal(reader.status, 403);
+
+  const done = await post('principal', `/substitutions/${s.cover}/assign`, {
+    substituteStaffId: s.nair,
+    note: 'Best fit, free both periods',
+  });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal(done.body.status, 'assigned');
+  assert.equal(done.body.substituteName, 'Anita Nair');
+  assert.equal(done.body.confirmedBy, 'Rekha Principal');
+  const [event] = await audited('substitution.assigned', s.cover);
+  assert.equal(event.after.substituteStaffId, s.nair);
+
+  const cancelled = await post('principal', `/substitutions/${s.cover}/cancel`, { note: 'Iyer is back' });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.status, 'cancelled');
+  assert.equal(cancelled.body.substituteStaffId, null);
+  assert.equal((await audited('substitution.cancelled', s.cover)).length, 1);
+});
+
+// ------------------------------------------------------------- the solver
+
+const solve = (who, body) =>
+  post(who, '/proposals', { branchId: s.main, academicYear: YEAR, ...body });
+
+test('a solved week is a proposal; the grid changes only when a person commits it', async () => {
+  fake.mode = 'greedy';
+  const before = await gridOf(s.eightA);
+
+  const proposed = await solve('principal', {
+    sectionIds: [s.eightA],
+    lessons: [
+      { sectionId: s.eightA, subjectId: s.sci, teacherStaffId: s.iyer },
+      { sectionId: s.eightA, subjectId: s.eng, teacherStaffId: s.shah, periodsPerWeek: 3 },
+    ],
+    unavailable: [{ teacherStaffId: s.iyer, dayOfWeek: 1 }],
+    days: [1, 2, 3],
+  });
+  assert.equal(proposed.status, 201, JSON.stringify(proposed.body));
+  assert.equal(proposed.body.status, 'proposed');
+  assert.equal(proposed.body.outcome, 'optimal');
+  // Science's four a week came from the class's own plan.
+  assert.equal(proposed.body.entries.filter((e) => e.subjectId === s.sci).length, 4);
+  assert.equal(proposed.body.entries.filter((e) => e.subjectId === s.eng).length, 3);
+  assert.equal((await audited('timetable.proposed', proposed.body.id)).length, 1);
+
+  // What the solver was told: ids, the teaching periods only, Mr. Iyer away
+  // on Monday, and the teachers and rooms 8-B already holds.
+  assert.deepEqual(fake.last.periodIds, [s.p1, s.p2, s.p3]);
+  assert.ok(fake.last.teacherBlocks.some((b) => b.teacherId === s.iyer && b.day === 1 && b.periodId === null));
+  assert.ok(
+    fake.last.teacherBlocks.some((b) => b.teacherId === s.kapoor && b.day === 1 && b.periodId === s.p1),
+    'Ms. Kapoor teaches 8-B first period on Monday',
+  );
+  assert.ok(!fake.last.lessons.some((l) => 'label' in l), 'the solver is sent ids, not names');
+
+  assert.deepEqual(await gridOf(s.eightA), before, 'proposing changes nothing');
+
+  const reader = await post('teacher', `/proposals/${proposed.body.id}/commit`);
+  assert.equal(reader.status, 403);
+
+  const committed = await post('principal', `/proposals/${proposed.body.id}/commit`);
+  assert.equal(committed.status, 200, JSON.stringify(committed.body));
+  assert.equal(committed.body.status, 'committed');
+  assert.equal(committed.body.committedBy, 'Rekha Principal');
+
+  const after = await gridOf(s.eightA);
+  assert.equal(after.length, 7);
+  assert.ok(!after.some((e) => e.teacherStaffId === s.iyer && e.dayOfWeek === 1));
+  const [event] = await audited('timetable.committed', proposed.body.id);
+  assert.equal(event.after.lessons, 7);
+
+  // The cover raised for Monday's lesson outlives the lesson.
+  const covers = await get('principal', `/substitutions?branchId=${s.main}&onDate=${MONDAY}`);
+  assert.equal(covers.body.items[0].timetableEntryId, null);
+
+  const again = await post('principal', `/proposals/${proposed.body.id}/commit`);
+  assert.equal(again.status, 409);
+  assert.match(again.body.message, /already committed/);
+});
+
+test('re-solving with no lessons given keeps the grid’s own lessons', async () => {
+  fake.mode = 'greedy';
+  const { status, body } = await solve('principal', { sectionIds: [s.eightA], days: [1, 2, 3] });
+  assert.equal(status, 201, JSON.stringify(body));
+  const counts = fake.last.lessons.map((l) => l.periodsPerWeek).sort();
+  assert.deepEqual(counts, [3, 4]);
+  s.waiting = body.id;
+});
+
+test('a proposal solved against an older grid is superseded by a commit', async () => {
+  fake.mode = 'greedy';
+  const newer = await solve('principal', { sectionIds: [s.eightA], days: [1, 2, 3] });
+  assert.equal(newer.status, 201);
+  assert.equal((await post('principal', `/proposals/${newer.body.id}/commit`)).status, 200);
+
+  const stale = await post('principal', `/proposals/${s.waiting}/commit`);
+  assert.equal(stale.status, 409);
+  assert.match(stale.body.message, /committed after this one was made/);
+});
+
+test('a commit that would clash with the grid as it now is changes nothing', async () => {
+  fake.mode = 'greedy';
+  const proposed = await solve('principal', {
+    sectionIds: [s.eightA],
+    days: [4],
+    lessons: [{ sectionId: s.eightA, subjectId: s.eng, teacherStaffId: s.shah, periodsPerWeek: 1 }],
+  });
+  assert.equal(proposed.status, 201);
+  const [slot] = proposed.body.entries;
+
+  // Meanwhile somebody puts Mr. Shah in 8-B at that very time, by hand.
+  const meanwhile = await post('principal', '/entries', {
+    sectionId: s.eightB,
+    periodId: slot.periodId,
+    dayOfWeek: slot.dayOfWeek,
+    subjectId: s.eng,
+    teacherStaffId: s.shah,
+  });
+  assert.equal(meanwhile.status, 201);
+
+  const before = await gridOf(s.eightA);
+  const refused = await post('principal', `/proposals/${proposed.body.id}/commit`);
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.message, /grid has changed since this week was proposed/);
+  assert.deepEqual(await gridOf(s.eightA), before, 'rolled back whole');
+  assert.equal((await get('principal', `/proposals/${proposed.body.id}`)).body.status, 'proposed');
+});
+
+test('a week that cannot be built says which rules collide, in names, and writes nothing', async () => {
+  fake.mode = 'overloaded';
+  const { rows: before } = await owner.query('SELECT count(*)::int AS n FROM timetable_proposal');
+  const { status, body } = await solve('principal', {
+    sectionIds: [s.eightB],
+    lessons: [{ sectionId: s.eightB, subjectId: s.sci, teacherStaffId: s.iyer, periodsPerWeek: 4 }],
+  });
+  assert.equal(status, 422, JSON.stringify(body));
+  assert.equal(body.outcome, 'infeasible');
+  assert.equal(body.conflicts[0].message, 'Ramesh Iyer has 14 periods to teach and is free for 6.');
+  assert.equal(body.conflicts[0].teacherStaffId, s.iyer);
+  assert.match(body.conflicts[1].message, /Grade 8-B has one lesson at a time; Ramesh Iyer is away when asked/);
+  const { rows: after } = await owner.query('SELECT count(*)::int AS n FROM timetable_proposal');
+  assert.equal(after[0].n, before[0].n);
+});
+
+test('running out of time is an answer, and a solver that is down is a 503', async () => {
+  fake.mode = 'timeout';
+  const late = await solve('principal', { sectionIds: [s.eightA], timeLimitSeconds: 2 });
+  assert.equal(late.status, 422);
+  assert.equal(late.body.outcome, 'timeout');
+  assert.match(late.body.message, /within 2 seconds/);
+  assert.equal(fake.last.timeLimitSeconds, 2, 'the bound is passed to the solver');
+
+  const tooLong = await solve('principal', { sectionIds: [s.eightA], timeLimitSeconds: 600 });
+  assert.equal(tooLong.status, 400, 'the bound has a ceiling');
+
+  fake.mode = 'broken';
+  const broken = await solve('principal', { sectionIds: [s.eightA] });
+  assert.equal(broken.status, 503);
+
+  process.env.SOLVER_URL = 'http://127.0.0.1:1';
+  try {
+    const down = await solve('principal', { sectionIds: [s.eightA] });
+    assert.equal(down.status, 503);
+    assert.match(down.body.message, /not answering/);
+  } finally {
+    process.env.SOLVER_URL = solverUrl;
+    fake.mode = 'greedy';
+  }
+});
+
+test('input that names nothing to solve is refused before the solver is asked', async () => {
+  fake.last = null;
+  const elsewhere = await solve('principal', { sectionIds: [s.northSection] });
+  assert.equal(elsewhere.status, 422);
+  assert.match(elsewhere.body.message, /not at this campus/);
+
+  const unplanned = await solve('principal', {
+    sectionIds: [s.eightA],
+    lessons: [{ sectionId: s.eightA, subjectId: s.math, teacherStaffId: s.shah }],
+  });
+  assert.equal(unplanned.status, 422);
+  assert.match(unplanned.body.message, /Give periodsPerWeek/);
+  assert.equal(fake.last, null);
+
+  assert.equal((await solve('northHead', { sectionIds: [s.eightA] })).status, 403);
+  assert.equal((await solve('teacher', { sectionIds: [s.eightA] })).status, 403);
+});
+
+test('a proposal can be declined, and stays on the record', async () => {
+  fake.mode = 'greedy';
+  const proposed = await solve('principal', { sectionIds: [s.eightB], days: [1, 2, 4] });
+  assert.equal(proposed.status, 201, JSON.stringify(proposed.body));
+  const declined = await post('principal', `/proposals/${proposed.body.id}/discard`);
+  assert.equal(declined.status, 200);
+  assert.equal(declined.body.status, 'discarded');
+  assert.equal((await post('principal', `/proposals/${proposed.body.id}/commit`)).status, 409);
+
+  const listed = await get('principal', `/proposals?branchId=${s.main}&academicYear=${YEAR}`);
+  assert.ok(listed.body.items.some((p) => p.id === proposed.body.id && p.status === 'discarded'));
+  assert.equal((await get('rival', `/proposals/${proposed.body.id}`)).status, 403);
+});
+
+// ------------------------------------------------------------------ school
+
+async function buildSchool() {
+  const one = async (sql, params) => (await owner.query(sql, params)).rows[0].id;
+
+  const tenantId = await one('INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id', [
+    'timetable-school',
+    'Timetable School',
+  ]);
+  const rivalTenant = await one('INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id', [
+    'rival-school',
+    'Rival School',
+  ]);
+  const branch = (t, code) =>
+    one('INSERT INTO branch (tenant_id, code, name) VALUES ($1, $2, $2) RETURNING id', [t, code]);
+  const main = await branch(tenantId, 'MAIN');
+  const north = await branch(tenantId, 'NORTH');
+  const rivalBranch = await branch(rivalTenant, 'MAIN');
+
+  const klass = (t, b, name) =>
+    one(
+      `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal)
+       VALUES ($1, $2, $3, $4, 8) RETURNING id`,
+      [t, b, YEAR, name],
+    );
+  const eight = await klass(tenantId, main, 'Grade 8');
+  const northEight = await klass(tenantId, north, 'Grade 8 North');
+  const rivalEight = await klass(rivalTenant, rivalBranch, 'Their Grade 8');
+  const section = (t, classId, name) =>
+    one('INSERT INTO section (tenant_id, class_id, name) VALUES ($1, $2, $3) RETURNING id', [t, classId, name]);
+  const eightA = await section(tenantId, eight, 'A');
+  const eightB = await section(tenantId, eight, 'B');
+  const northSection = await section(tenantId, northEight, 'N');
+  const rivalSection = await section(rivalTenant, rivalEight, 'A');
+
+  const subject = (code, name) =>
+    one(
+      `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name, ordinal)
+       VALUES ($1, $2, $3, $4, $5, 0) RETURNING id`,
+      [tenantId, main, YEAR, code, name],
+    );
+  const sci = await subject('SCI', 'Science');
+  const eng = await subject('ENG', 'English');
+  const math = await subject('MATH', 'Mathematics');
+  await owner.query(
+    `INSERT INTO class_subject (tenant_id, class_id, subject_id, periods_per_week)
+     VALUES ($1, $2, $3, 4), ($1, $2, $4, 5), ($1, $2, $5, NULL)`,
+    [tenantId, eight, sci, eng, math],
+  );
+
+  const period = (b, ordinal, name, starts, ends, kind = 'teaching') =>
+    one(
+      `INSERT INTO period (tenant_id, branch_id, academic_year, ordinal, name, starts_at, ends_at, kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [tenantId, b, YEAR, ordinal, name, starts, ends, kind],
+    );
+  const p1 = await period(main, 1, 'Period 1', '08:40', '09:30');
+  const p2 = await period(main, 2, 'Period 2', '09:30', '10:20');
+  const lunch = await period(main, 20, 'Lunch', '10:20', '10:50', 'break');
+  const p3 = await period(main, 3, 'Period 3', '10:50', '11:40');
+  const northP1 = await period(north, 1, 'Period 1', '08:40', '09:30');
+
+  let n = 0;
+  const staff = (name, status = 'active') => {
+    n += 1;
+    return one(
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on, category, status, left_on)
+       VALUES ($1, $2, $3, $4, '2019-06-01', 'teaching', $5, $6) RETURNING id`,
+      [tenantId, main, `EMP-${n}`, name, status, status === 'left' ? '2026-01-01' : null],
+    );
+  };
+  const iyer = await staff('Ramesh Iyer');
+  const nair = await staff('Anita Nair');
+  const kapoor = await staff('Meera Kapoor');
+  const dutt = await staff('Arun Dutt');
+  const shah = await staff('Vikram Shah');
+  await staff('Old Hand', 'left');
+
+  const leaveType = await one(
+    `INSERT INTO leave_type (tenant_id, key, name) VALUES ($1, 'casual', 'Casual leave') RETURNING id`,
+    [tenantId],
+  );
+  const leave = (staffId) =>
+    one(
+      `INSERT INTO leave_request
+         (tenant_id, staff_id, leave_type_id, starts_on, ends_on, days, status, decided_at, decided_by_label)
+       VALUES ($1, $2, $3, $4, $4, 1, 'approved', now(), 'Principal') RETURNING id`,
+      [tenantId, staffId, leaveType, MONDAY],
+    );
+  const iyerLeave = await leave(iyer);
+  await leave(dutt);
+
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
+
+  const user = async (t, key, fullName, domain = 'timetable.example') => {
+    const id = await one(
+      `INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id`,
+      [t, fullName, `${key.toLowerCase()}@${domain}`],
+    );
+    await auth.setPassword(t, id, PASSWORD);
+    return id;
+  };
+  const role = (t, key) => one('INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id', [t, key]);
+  const cell = (t, roleId, module, level) =>
+    owner.query(
+      'INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, $3, $4, NULL)',
+      [t, roleId, module, level],
+    );
+  const grant = (t, userId, roleId, branchId = null) =>
+    owner.query(
+      'INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, $4, NULL)',
+      [t, userId, roleId, branchId],
+    );
+
+  const principalRole = await role(tenantId, 'principal');
+  await cell(tenantId, principalRole, 'student_records', 'W');
+  await cell(tenantId, principalRole, 'roles_audit', 'W');
+  const teacherRole = await role(tenantId, 'class_teacher');
+  await cell(tenantId, teacherRole, 'student_records', 'R');
+  const outsiderRole = await role(tenantId, 'outsider');
+  await cell(tenantId, outsiderRole, 'attendance', 'R');
+
+  await grant(tenantId, await user(tenantId, 'principal', 'Rekha Principal'), principalRole);
+  await grant(tenantId, await user(tenantId, 'teacher', 'Tara Teacher'), teacherRole);
+  await grant(tenantId, await user(tenantId, 'outsider', 'Oscar Outsider'), outsiderRole);
+  // The same role as the principal, granted at the north campus only.
+  await grant(tenantId, await user(tenantId, 'northHead', 'Nina North'), principalRole, north);
+
+  const rivalRole = await role(rivalTenant, 'principal');
+  await cell(rivalTenant, rivalRole, 'student_records', 'W');
+  await cell(rivalTenant, rivalRole, 'roles_audit', 'W');
+  await grant(rivalTenant, await user(rivalTenant, 'rival', 'Rival Principal', 'rival.example'), rivalRole);
+
+  return {
+    tenantId,
+    rivalTenant,
+    main,
+    north,
+    rivalBranch,
+    eightA,
+    eightB,
+    northSection,
+    rivalSection,
+    sci,
+    eng,
+    math,
+    p1,
+    p2,
+    p3,
+    lunch,
+    northP1,
+    iyer,
+    nair,
+    kapoor,
+    dutt,
+    shah,
+    iyerLeave,
+  };
+}

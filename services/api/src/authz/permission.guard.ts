@@ -12,7 +12,7 @@ import { currentContext } from '../database/tenant-context';
 import { DatabaseService } from '../database/database.service';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { PermissionService } from './permission.service';
-import { ScopeService } from './scope.service';
+import { ScopeService, isCampusRowKind } from './scope.service';
 import { PERMISSION } from './permission.decorator';
 import type {
   PermissionRequirement,
@@ -51,6 +51,13 @@ const REFUSED_FOR: Record<RowKind, string> = {
   // to ask which exams exist at another campus.
   exam: 'Not permitted for this exam.',
   exam_paper: 'Not permitted for this exam.',
+  // The timetable's rows, likewise: one sentence for all of them, so a
+  // lesson's id cannot be used to ask whether a cover or a section exists.
+  section: 'Not permitted at this campus.',
+  period: 'Not permitted at this campus.',
+  timetable_entry: 'Not permitted at this campus.',
+  substitution: 'Not permitted at this campus.',
+  timetable_proposal: 'Not permitted at this campus.',
 };
 
 const isRowList = (row: RowCheck | readonly RowCheck[]): row is readonly RowCheck[] =>
@@ -286,13 +293,7 @@ export class PermissionGuard implements CanActivate {
     if (kind === 'student' || kind === 'certificate' || kind === 'mandate' || kind === 'debit') {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id);
     }
-    if (
-      kind === 'application' ||
-      kind === 'branch' ||
-      kind === 'class' ||
-      kind === 'exam' ||
-      kind === 'exam_paper'
-    ) {
+    if (isCampusRowKind(kind)) {
       return this.scope.canReachCampusRow(tenantId, userId, kind, id);
     }
     return this.scope.canReachStaff(tenantId, userId, kind, id);

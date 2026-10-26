@@ -46,6 +46,10 @@ export type RefusalAudit = (request: Request, reason: RefusalReason) => AuditEve
  * `exam_paper` are at the campus of the exam's class (S3-API-02); who may
  * enter a paper's marks or sign it off is narrower than that, and is the
  * exams service's question - see ExamReach.
+ *
+ * The timetable's rows follow the campus rule too: a `section` a lesson is
+ * written into, a `period` of a bell schedule, a `timetable_entry`, a
+ * `substitution` and a `timetable_proposal` are each at one campus.
  */
 export type RowKind =
   | 'student'
@@ -59,7 +63,12 @@ export type RowKind =
   | 'branch'
   | 'class'
   | 'exam'
-  | 'exam_paper';
+  | 'exam_paper'
+  | 'section'
+  | 'period'
+  | 'timetable_entry'
+  | 'substitution'
+  | 'timetable_proposal';
 
 /** One row a call acts on, and where in the request its id is. */
 export interface RowCheck {

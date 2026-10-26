@@ -5,6 +5,7 @@ import { AppAccessModule } from './app-access/app-access.module';
 import { ApprovalsModule } from './approvals/approvals.module';
 import { AuthModule } from './auth/auth.module';
 import { AttendanceModule } from './attendance/attendance.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
 import { CertificatesModule } from './certificates/certificates.module';
@@ -31,6 +32,7 @@ import { StaffModule } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
 import { StudentsModule } from './students/students.module';
 import { SyncModule } from './sync/sync.module';
+import { TimetableModule } from './timetable/timetable.module';
 import { TaxModule } from './tax/tax.module';
 import { WorkflowsModule } from './workflows/workflows.module';
 
@@ -59,6 +61,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     AppAccessModule,
     ApprovalsModule,
     AttendanceModule,
+    CalendarModule,
     AuditModule,
     CertificatesModule,
     ChatModule,
@@ -82,6 +85,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     StorageModule,
     StudentsModule,
     SyncModule,
+    TimetableModule,
     TaxModule,
     WorkflowsModule,
   ],

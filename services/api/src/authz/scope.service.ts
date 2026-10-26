@@ -148,11 +148,26 @@ const STAFF_ROW_CAMPUS: Record<StaffRowKind, string> = {
 };
 
 /** The row kinds the campus rule answers for. */
-export type CampusRowKind = 'application' | 'branch' | 'class' | 'exam' | 'exam_paper';
+export type CampusRowKind =
+  | 'application'
+  | 'branch'
+  | 'class'
+  | 'exam'
+  | 'exam_paper'
+  | 'section'
+  | 'period'
+  | 'timetable_entry'
+  | 'substitution'
+  | 'timetable_proposal';
 
 /**
  * How each kind of campus row is walked back to its campus. Constant SQL, as
  * above, and as above an id at another school or nowhere finds nothing.
+ *
+ * The timetable's rows are all campus rows: a bell schedule, a lesson, a
+ * cover and a proposed week each belong to one campus, and whoever runs that
+ * campus's timetable reaches them. A section is here for the lesson being
+ * written into it - the section's campus is the lesson's.
  */
 const CAMPUS_ROW_CAMPUS: Record<CampusRowKind, string> = {
   application: 'SELECT branch_id FROM admission_application WHERE id = $1',
@@ -164,7 +179,16 @@ const CAMPUS_ROW_CAMPUS: Record<CampusRowKind, string> = {
                  JOIN exam e ON e.id = p.exam_id
                  JOIN class c ON c.id = e.class_id
                 WHERE p.id = $1`,
+  section: 'SELECT branch_id FROM section WHERE id = $1',
+  period: 'SELECT branch_id FROM period WHERE id = $1',
+  timetable_entry: 'SELECT branch_id FROM timetable_entry WHERE id = $1',
+  substitution: 'SELECT branch_id FROM substitution WHERE id = $1',
+  timetable_proposal: 'SELECT branch_id FROM timetable_proposal WHERE id = $1',
 };
+
+/** Whether a row kind is answered by the campus rule. */
+export const isCampusRowKind = (kind: string): kind is CampusRowKind =>
+  Object.prototype.hasOwnProperty.call(CAMPUS_ROW_CAMPUS, kind);
 
 /**
  * A payroll workflow's id: `payroll:<tenant>:<campus>:<YYYY-MM>`, as

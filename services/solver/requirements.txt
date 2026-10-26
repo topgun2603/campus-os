@@ -1,0 +1,6 @@
+# The solver service. Pinned: a CP-SAT upgrade can change which of several
+# equally good weeks it proposes, and that should arrive as a reviewed diff.
+ortools==9.15.6755
+fastapi==0.146.0
+pydantic==2.14.1
+uvicorn==0.54.0

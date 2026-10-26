@@ -6,5 +6,7 @@ packages:
   # for the workspace to run them. Migrations live in db/migrations.
   - "db"
 
-# services/ai is Python and is deliberately outside the pnpm workspace.
-# It shares only the OpenAPI contract, never a package.
+# services/ai and services/solver are Python and deliberately outside the pnpm
+# workspace.
+# Neither shares a package with it: the AI service shares the OpenAPI
+# contract, and the solver only the JSON the API sends it.
