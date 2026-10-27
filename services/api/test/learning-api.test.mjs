@@ -1171,6 +1171,113 @@ test('the same lesson twice in one playlist is refused with the lesson named', a
   assert.match(body.message, new RegExp(lesson));
 });
 
+test('a playlist is cut into sections, and reordering sections moves their runs (S3-WEB-06)', async () => {
+  const lessons = [];
+  for (let i = 0; i < 4; i += 1) {
+    lessons.push(await seedContent(school, { duration_seconds: 300, title: `Section ${i}` }));
+  }
+  const { body: course } = await post('teacherA', '/v1/learning/courses', {
+    branchId: school.branchId,
+    title: `Sections ${randomUUID().slice(0, 8)}`,
+    academicYear: YEAR,
+  });
+  const path = `/v1/learning/courses/${course.id}/playlist`;
+  const [a, b, c, d] = lessons;
+
+  const made = await put('teacherA', path, {
+    items: [
+      { contentItemId: a, sectionTitle: 'Foundations' },
+      { contentItemId: b, sectionTitle: 'Foundations' },
+      { contentItemId: c, sectionTitle: 'Practice' },
+      { contentItemId: d },
+    ],
+  });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.deepEqual(
+    made.body.items.map((i) => i.sectionTitle),
+    ['Foundations', 'Foundations', 'Practice', null],
+  );
+
+  // Section two moves above section one: the runs move, and stay whole.
+  const swapped = await put('teacherA', path, {
+    items: [
+      { contentItemId: c, sectionTitle: 'Practice' },
+      { contentItemId: a, sectionTitle: 'Foundations' },
+      { contentItemId: b, sectionTitle: 'Foundations' },
+      { contentItemId: d },
+    ],
+  });
+  assert.equal(swapped.status, 200, JSON.stringify(swapped.body));
+  assert.deepEqual(
+    swapped.body.items.map((i) => [i.contentItemId, i.position, i.sectionTitle]),
+    [
+      [c, 1, 'Practice'],
+      [a, 2, 'Foundations'],
+      [b, 3, 'Foundations'],
+      [d, 4, null],
+    ],
+  );
+
+  const { rows: audit } = await owner.query(
+    `SELECT after FROM audit_event WHERE entity_id = $1 AND action = 'course.playlist_changed'
+      ORDER BY occurred_at DESC LIMIT 1`,
+    [course.id],
+  );
+  assert.equal(audit[0].after.sections, 2);
+});
+
+test('a section split in two, or with a blank title, is refused and nothing is written (S3-WEB-06)', async () => {
+  const [a, b, c] = [
+    await seedContent(school, { duration_seconds: 300 }),
+    await seedContent(school, { duration_seconds: 300 }),
+    await seedContent(school, { duration_seconds: 300 }),
+  ];
+  const { body: course } = await post('teacherA', '/v1/learning/courses', {
+    branchId: school.branchId,
+    title: `Split ${randomUUID().slice(0, 8)}`,
+    academicYear: YEAR,
+  });
+  const path = `/v1/learning/courses/${course.id}/playlist`;
+
+  const split = await put('teacherA', path, {
+    items: [
+      { contentItemId: a, sectionTitle: 'One' },
+      { contentItemId: b, sectionTitle: 'Two' },
+      { contentItemId: c, sectionTitle: 'One' },
+    ],
+  });
+  assert.equal(split.status, 400, JSON.stringify(split.body));
+  assert.match(split.body.message, /One/);
+
+  const blank = await put('teacherA', path, {
+    items: [{ contentItemId: a, sectionTitle: '   ' }],
+  });
+  assert.equal(blank.status, 400, JSON.stringify(blank.body));
+
+  const long = await put('teacherA', path, {
+    items: [{ contentItemId: a, sectionTitle: 'x'.repeat(121) }],
+  });
+  assert.equal(long.status, 400);
+
+  const detail = await get('teacherA', `/v1/learning/courses/${course.id}`);
+  assert.equal(detail.body.items.length, 0, 'nothing was written');
+});
+
+test('another school’s course sections are nothing: its playlist cannot be read or written (S3-WEB-06)', async () => {
+  const { courseId } = await buildCourse(other);
+  const mine = await seedContent(school, { duration_seconds: 300 });
+  const written = await put('principal', `/v1/learning/courses/${courseId}/playlist`, {
+    items: [{ contentItemId: mine, sectionTitle: 'Sneaked in' }],
+  });
+  assert.equal(written.status, 404);
+  const { rows } = await owner.query(
+    'SELECT count(*) AS n FROM course_item WHERE course_id = $1 AND section_title IS NOT NULL',
+    [courseId],
+  );
+  assert.equal(rows[0].n, '0');
+  assert.equal((await get('principal', `/v1/learning/courses/${courseId}`)).status, 404);
+});
+
 test('two courses cannot share a title for one class and year', async () => {
   const title = `Duplicate ${randomUUID().slice(0, 8)}`;
   const first = await post('teacherA', '/v1/learning/courses', {

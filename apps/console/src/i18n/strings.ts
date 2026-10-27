@@ -1382,6 +1382,142 @@ export interface Strings {
     emptyLead: string;
     refresh: string;
   };
+  /** Course authoring: sections, lessons, price and review (S3-WEB-06). */
+  authoring: {
+    title: string;
+    lead: string;
+    module: string;
+    listTitle: string;
+    newCourse: string;
+    learnersLink: string;
+    editLink: string;
+    empty: string;
+    emptyLead: string;
+    refresh: string;
+    offline: string;
+    failed: string;
+    courseFailed: string;
+    gone: string;
+    pickOne: string;
+    more: (shown: number, total: number) => string;
+    status: { draft: string; published: string; archived: string };
+    newForm: {
+      courseTitle: string;
+      summary: string;
+      year: string;
+      yearHint: string;
+      noCampus: string;
+      create: string;
+      creating: string;
+      cancel: string;
+      titleNeeded: string;
+      yearInvalid: string;
+    };
+    outline: {
+      heading: string;
+      lead: string;
+      empty: string;
+      emptyLead: string;
+      unsectioned: string;
+      sectionName: string;
+      sectionNamePlaceholder: string;
+      moveSectionUp: (title: string) => string;
+      moveSectionDown: (title: string) => string;
+      moveUp: (title: string) => string;
+      moveDown: (title: string) => string;
+      remove: (title: string) => string;
+      rename: string;
+      renameTaken: string;
+      moveTo: string;
+      required: string;
+      optional: string;
+      locked: string;
+      minutes: (n: number) => string;
+      save: string;
+      saving: string;
+      saved: string;
+      unsaved: string;
+      discard: string;
+      split: (title: string) => string;
+      readOnly: string;
+      kind: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string };
+    };
+    add: {
+      heading: string;
+      none: string;
+      failed: string;
+      add: string;
+      toSection: string;
+    };
+    newLesson: {
+      heading: string;
+      title: string;
+      kind: string;
+      seconds: string;
+      language: string;
+      english: string;
+      hindi: string;
+      create: string;
+      creating: string;
+      titleNeeded: string;
+      secondsNeeded: string;
+      mediaNote: string;
+      created: string;
+    };
+    review: {
+      heading: string;
+      lead: string;
+      pending: string;
+      approved: string;
+      rejected: string;
+      approve: string;
+      reject: string;
+      reason: string;
+      reasonNeeded: string;
+      reviewerOnly: string;
+      nothingWaiting: string;
+      publish: string;
+      publishing: string;
+      published: string;
+      publishNeedsReviewer: string;
+      publishEmpty: string;
+      publishUnsaved: string;
+    };
+    price: {
+      heading: string;
+      lead: string;
+      price: string;
+      priceHint: string;
+      gst: string;
+      gstHint: string;
+      sac: string;
+      sacHint: string;
+      creator: string;
+      share: string;
+      shareHint: string;
+      you: (name: string) => string;
+      preview: (price: string, tax: string, total: string) => string;
+      save: string;
+      saving: string;
+      saved: string;
+      onSale: string;
+      offSale: string;
+      takeOff: string;
+      needsReviewer: string;
+      notPublished: string;
+      errors: {
+        empty: string;
+        format: string;
+        range: string;
+        rate: string;
+        sac: string;
+        share: string;
+      };
+    };
+    refused: (said: string) => string;
+    refusedPlain: string;
+    notSentOffline: string;
+  };
   courses: {
     title: string;
     lead: string;
@@ -1810,6 +1946,7 @@ const en: Strings = {
       Learning: 'Learning',
       'Doubts & groups': 'Doubts & groups',
       Courses: 'Courses',
+      'Author courses': 'Author courses',
       'Fee structure': 'Fee structure',
       Invoices: 'Invoices',
       'GST registration': 'GST registration',
@@ -3157,6 +3294,141 @@ const en: Strings = {
     emptyLead: 'Lessons are added by a person with write access, or by committing a solved week.',
     refresh: 'Refresh',
   },
+  authoring: {
+    title: 'Author a course',
+    lead: 'Build a course from sections and lessons, send its lessons for review, price it and publish it',
+    module: 'course authoring',
+    listTitle: 'Your courses',
+    newCourse: 'New course',
+    learnersLink: 'Learners and discussion',
+    editLink: 'Edit this course',
+    empty: 'No courses to author yet',
+    emptyLead: 'Start one with New course. A course begins as a draft that only staff can see.',
+    refresh: 'Refresh',
+    offline: 'Courses cannot be reached while this device is offline.',
+    failed: 'The courses could not be loaded.',
+    courseFailed: 'This course could not be loaded.',
+    gone: 'This course is no longer at this school.',
+    pickOne: 'Choose a course on the left, or start a new one.',
+    more: (shown, total) => `Showing the first ${shown} of ${total} courses`,
+    status: { draft: 'Draft', published: 'Published', archived: 'Archived' },
+    newForm: {
+      courseTitle: 'Course title',
+      summary: 'Summary',
+      year: 'Academic year',
+      yearHint: 'Like 2026-27. A course is a course in a year.',
+      noCampus: 'Choose a campus in the top bar first: a course belongs to one campus.',
+      create: 'Create draft',
+      creating: 'Creating',
+      cancel: 'Cancel',
+      titleNeeded: 'Give the course a title.',
+      yearInvalid: 'Write the year like 2026-27.',
+    },
+    outline: {
+      heading: 'Sections and lessons',
+      lead: 'The order here is the order the player walks. A section is a run of lessons under one name.',
+      empty: 'No lessons in this course yet',
+      emptyLead: 'Add an approved lesson from the library, or write a new one. Nothing is saved until you press Save.',
+      unsectioned: 'Not in a section',
+      sectionName: 'Section',
+      sectionNamePlaceholder: 'A new section, like Foundations',
+      moveSectionUp: (title) => `Move section ${title} up`,
+      moveSectionDown: (title) => `Move section ${title} down`,
+      moveUp: (title) => `Move ${title} up`,
+      moveDown: (title) => `Move ${title} down`,
+      remove: (title) => `Take ${title} out of the course`,
+      rename: 'Rename',
+      renameTaken: 'Another section already has that name.',
+      moveTo: 'Move to section',
+      required: 'Required',
+      optional: 'Optional',
+      locked: 'Locked until the one before is done',
+      minutes: (n) => `${n} min`,
+      save: 'Save outline',
+      saving: 'Saving',
+      saved: 'Saved',
+      unsaved: 'Changes not saved yet',
+      discard: 'Discard changes',
+      split: (title) => `The section "${title}" is in two places. Keep its lessons together.`,
+      readOnly: 'You can read this course. Changing it needs write access to Smart LMS.',
+      kind: { video: 'Video', notes: 'Notes', question_bank: 'Question bank', pack: 'Pack', checkpoint: 'Checkpoint' },
+    },
+    add: {
+      heading: 'Add a lesson from the library',
+      none: 'No approved lessons are waiting to be added.',
+      failed: 'The library could not be read.',
+      add: 'Add',
+      toSection: 'Into section',
+    },
+    newLesson: {
+      heading: 'Write a new lesson',
+      title: 'Lesson title',
+      kind: 'Kind',
+      seconds: 'Length in seconds',
+      language: 'Language',
+      english: 'English',
+      hindi: 'Hindi',
+      create: 'Send for review',
+      creating: 'Sending',
+      titleNeeded: 'Give the lesson a title.',
+      secondsNeeded: 'A video needs its length in seconds.',
+      mediaNote: 'Upload the video or file from the library after it is created. It cannot join a course until a reviewer approves it.',
+      created: 'Sent for review. It joins the list above once approved.',
+    },
+    review: {
+      heading: 'Review and publish',
+      lead: 'Lessons are approved by a person with approve access, and so is publishing. A model never approves a lesson.',
+      pending: 'Waiting for review',
+      approved: 'Approved',
+      rejected: 'Turned down',
+      approve: 'Approve',
+      reject: 'Turn down',
+      reason: 'Why',
+      reasonNeeded: 'Say why: the author needs to act on it.',
+      reviewerOnly: 'Waiting for a reviewer. Approving needs approve access to Smart LMS.',
+      nothingWaiting: 'No lessons are waiting for review.',
+      publish: 'Publish course',
+      publishing: 'Publishing',
+      published: 'This course is published.',
+      publishNeedsReviewer: 'Publishing needs approve access to Smart LMS.',
+      publishEmpty: 'Add at least one lesson and save the outline first.',
+      publishUnsaved: 'Save the outline before publishing.',
+    },
+    price: {
+      heading: 'Price',
+      lead: 'The price is before GST. The school sets the rate; GST is added on top of the price you enter.',
+      price: 'Price of one seat (before GST)',
+      priceHint: 'In rupees, like 499 or 499.50',
+      gst: 'GST rate (%)',
+      gstHint: 'Your school sets this. 0 is an exempt supply.',
+      sac: 'SAC code',
+      sacHint: 'Four to eight digits. It goes on every invoice.',
+      creator: 'Creator',
+      share: 'Creator share (%)',
+      shareHint: 'Of the price before GST. The school keeps the rest.',
+      you: (name) => `${name} (you)`,
+      preview: (price, tax, total) => `${price} + GST ${tax} = ${total} per seat`,
+      save: 'Save price',
+      saving: 'Saving',
+      saved: 'Price saved',
+      onSale: 'On sale',
+      offSale: 'Not on sale',
+      takeOff: 'Take off sale',
+      needsReviewer: 'Pricing needs approve access to Smart LMS.',
+      notPublished: 'Publish the course before pricing it. It also needs a premium lesson to go on sale.',
+      errors: {
+        empty: 'Enter the price.',
+        format: 'Write the price in rupees, like 499 or 499.50.',
+        range: 'The price must be above zero and at most 10,00,000 rupees.',
+        rate: 'GST must be between 0 and 50, like 18 or 12.5.',
+        sac: 'The SAC code is four to eight digits.',
+        share: 'The creator share must be between 0 and 100.',
+      },
+    },
+    refused: (said) => `Not saved: ${said}`,
+    refusedPlain: 'That was not saved. Nothing was changed.',
+    notSentOffline: 'This device is offline, so that was not sent. Nothing was changed.',
+  },
   courses: {
     title: 'Courses',
     lead: 'Each course can have one moderated discussion: its learners seated, their guardians observing, a teacher accountable',
@@ -3617,6 +3889,7 @@ const hi: Strings = {
       Learning: 'अध्ययन',
       'Doubts & groups': 'शंकाएँ और समूह',
       Courses: 'पाठ्यक्रम',
+      'Author courses': 'पाठ्यक्रम बनाएँ',
       'Fee structure': 'शुल्क संरचना',
       Invoices: 'बिल',
       'GST registration': 'जीएसटी पंजीकरण',
@@ -4976,6 +5249,141 @@ const hi: Strings = {
     empty: 'इस परिसर की समय-सारणी में अभी कोई कक्षा नहीं है।',
     emptyLead: 'कक्षाएँ लिखने की अनुमति वाला व्यक्ति जोड़ता है, या हल किया हुआ सप्ताह लागू करने से आती हैं।',
     refresh: 'ताज़ा करें',
+  },
+  authoring: {
+    title: 'पाठ्यक्रम बनाएँ',
+    lead: 'अनुभागों और पाठों से पाठ्यक्रम बनाएँ, पाठों को समीक्षा के लिए भेजें, मूल्य तय करें और प्रकाशित करें',
+    module: 'पाठ्यक्रम निर्माण',
+    listTitle: 'आपके पाठ्यक्रम',
+    newCourse: 'नया पाठ्यक्रम',
+    learnersLink: 'विद्यार्थी और चर्चा',
+    editLink: 'इस पाठ्यक्रम को संपादित करें',
+    empty: 'बनाने के लिए अभी कोई पाठ्यक्रम नहीं है',
+    emptyLead: 'नया पाठ्यक्रम से शुरू करें। पाठ्यक्रम मसौदे के रूप में शुरू होता है, जिसे केवल कर्मचारी देख सकते हैं।',
+    refresh: 'ताज़ा करें',
+    offline: 'यह उपकरण ऑफ़लाइन है, इसलिए पाठ्यक्रम नहीं खुल सकते।',
+    failed: 'पाठ्यक्रम लोड नहीं हो सके।',
+    courseFailed: 'यह पाठ्यक्रम लोड नहीं हो सका।',
+    gone: 'यह पाठ्यक्रम अब इस विद्यालय में नहीं है।',
+    pickOne: 'बाईं ओर से कोई पाठ्यक्रम चुनें, या नया शुरू करें।',
+    more: (shown, total) => `${total} में से पहले ${shown} पाठ्यक्रम दिखाए जा रहे हैं`,
+    status: { draft: 'मसौदा', published: 'प्रकाशित', archived: 'संग्रहीत' },
+    newForm: {
+      courseTitle: 'पाठ्यक्रम का शीर्षक',
+      summary: 'सारांश',
+      year: 'शैक्षणिक वर्ष',
+      yearHint: 'जैसे 2026-27। पाठ्यक्रम एक वर्ष का होता है।',
+      noCampus: 'पहले ऊपर की पट्टी में परिसर चुनें: पाठ्यक्रम एक परिसर का होता है।',
+      create: 'मसौदा बनाएँ',
+      creating: 'बनाया जा रहा है',
+      cancel: 'रद्द करें',
+      titleNeeded: 'पाठ्यक्रम को शीर्षक दें।',
+      yearInvalid: 'वर्ष 2026-27 की तरह लिखें।',
+    },
+    outline: {
+      heading: 'अनुभाग और पाठ',
+      lead: 'यहाँ का क्रम ही प्लेयर का क्रम है। अनुभाग एक नाम के नीचे पाठों की एक कड़ी है।',
+      empty: 'इस पाठ्यक्रम में अभी कोई पाठ नहीं है',
+      emptyLead: 'लाइब्रेरी से कोई स्वीकृत पाठ जोड़ें, या नया लिखें। सहेजें दबाने तक कुछ सहेजा नहीं जाता।',
+      unsectioned: 'किसी अनुभाग में नहीं',
+      sectionName: 'अनुभाग',
+      sectionNamePlaceholder: 'नया अनुभाग, जैसे आधार',
+      moveSectionUp: (title) => `अनुभाग ${title} को ऊपर ले जाएँ`,
+      moveSectionDown: (title) => `अनुभाग ${title} को नीचे ले जाएँ`,
+      moveUp: (title) => `${title} को ऊपर ले जाएँ`,
+      moveDown: (title) => `${title} को नीचे ले जाएँ`,
+      remove: (title) => `${title} को पाठ्यक्रम से हटाएँ`,
+      rename: 'नाम बदलें',
+      renameTaken: 'इस नाम का अनुभाग पहले से है।',
+      moveTo: 'अनुभाग में ले जाएँ',
+      required: 'अनिवार्य',
+      optional: 'वैकल्पिक',
+      locked: 'पिछला पूरा होने तक बंद',
+      minutes: (n) => `${n} मिनट`,
+      save: 'रूपरेखा सहेजें',
+      saving: 'सहेजा जा रहा है',
+      saved: 'सहेजा गया',
+      unsaved: 'बदलाव अभी सहेजे नहीं गए',
+      discard: 'बदलाव छोड़ें',
+      split: (title) => `अनुभाग "${title}" दो जगह है। इसके पाठ साथ रखें।`,
+      readOnly: 'आप यह पाठ्यक्रम पढ़ सकते हैं। बदलने के लिए स्मार्ट LMS में लिखने की अनुमति चाहिए।',
+      kind: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न बैंक', pack: 'पैक', checkpoint: 'जाँच-बिंदु' },
+    },
+    add: {
+      heading: 'लाइब्रेरी से पाठ जोड़ें',
+      none: 'जोड़ने के लिए कोई स्वीकृत पाठ नहीं है।',
+      failed: 'लाइब्रेरी नहीं पढ़ी जा सकी।',
+      add: 'जोड़ें',
+      toSection: 'अनुभाग में',
+    },
+    newLesson: {
+      heading: 'नया पाठ लिखें',
+      title: 'पाठ का शीर्षक',
+      kind: 'प्रकार',
+      seconds: 'अवधि (सेकंड में)',
+      language: 'भाषा',
+      english: 'अंग्रेज़ी',
+      hindi: 'हिंदी',
+      create: 'समीक्षा के लिए भेजें',
+      creating: 'भेजा जा रहा है',
+      titleNeeded: 'पाठ को शीर्षक दें।',
+      secondsNeeded: 'वीडियो की अवधि सेकंड में चाहिए।',
+      mediaNote: 'बनने के बाद वीडियो या फ़ाइल लाइब्रेरी से अपलोड करें। समीक्षक के स्वीकृत करने तक वह पाठ्यक्रम में नहीं जुड़ सकता।',
+      created: 'समीक्षा के लिए भेजा गया। स्वीकृत होते ही यह ऊपर की सूची में आ जाएगा।',
+    },
+    review: {
+      heading: 'समीक्षा और प्रकाशन',
+      lead: 'पाठ को स्वीकृत करना और प्रकाशित करना, दोनों स्वीकृति की अनुमति वाला व्यक्ति करता है। कोई मॉडल पाठ स्वीकृत नहीं करता।',
+      pending: 'समीक्षा की प्रतीक्षा में',
+      approved: 'स्वीकृत',
+      rejected: 'अस्वीकृत',
+      approve: 'स्वीकृत करें',
+      reject: 'अस्वीकार करें',
+      reason: 'कारण',
+      reasonNeeded: 'कारण लिखें: लेखक को उस पर काम करना है।',
+      reviewerOnly: 'समीक्षक की प्रतीक्षा है। स्वीकृत करने के लिए स्मार्ट LMS में स्वीकृति की अनुमति चाहिए।',
+      nothingWaiting: 'समीक्षा के लिए कोई पाठ प्रतीक्षा में नहीं है।',
+      publish: 'पाठ्यक्रम प्रकाशित करें',
+      publishing: 'प्रकाशित हो रहा है',
+      published: 'यह पाठ्यक्रम प्रकाशित है।',
+      publishNeedsReviewer: 'प्रकाशित करने के लिए स्मार्ट LMS में स्वीकृति की अनुमति चाहिए।',
+      publishEmpty: 'पहले कम से कम एक पाठ जोड़ें और रूपरेखा सहेजें।',
+      publishUnsaved: 'प्रकाशित करने से पहले रूपरेखा सहेजें।',
+    },
+    price: {
+      heading: 'मूल्य',
+      lead: 'मूल्य GST से पहले का है। दर विद्यालय तय करता है; GST आपके दिए मूल्य के ऊपर जुड़ता है।',
+      price: 'एक सीट का मूल्य (GST से पहले)',
+      priceHint: 'रुपये में, जैसे 499 या 499.50',
+      gst: 'GST दर (%)',
+      gstHint: 'यह आपका विद्यालय तय करता है। 0 का अर्थ छूट प्राप्त आपूर्ति है।',
+      sac: 'SAC कोड',
+      sacHint: 'चार से आठ अंक। यह हर चालान पर जाता है।',
+      creator: 'निर्माता',
+      share: 'निर्माता का हिस्सा (%)',
+      shareHint: 'GST से पहले के मूल्य का। बाकी विद्यालय रखता है।',
+      you: (name) => `${name} (आप)`,
+      preview: (price, tax, total) => `${price} + GST ${tax} = प्रति सीट ${total}`,
+      save: 'मूल्य सहेजें',
+      saving: 'सहेजा जा रहा है',
+      saved: 'मूल्य सहेजा गया',
+      onSale: 'बिक्री पर',
+      offSale: 'बिक्री पर नहीं',
+      takeOff: 'बिक्री से हटाएँ',
+      needsReviewer: 'मूल्य तय करने के लिए स्मार्ट LMS में स्वीकृति की अनुमति चाहिए।',
+      notPublished: 'मूल्य तय करने से पहले पाठ्यक्रम प्रकाशित करें। बिक्री के लिए उसमें एक प्रीमियम पाठ भी होना चाहिए।',
+      errors: {
+        empty: 'मूल्य लिखें।',
+        format: 'मूल्य रुपये में लिखें, जैसे 499 या 499.50।',
+        range: 'मूल्य शून्य से अधिक और अधिकतम 10,00,000 रुपये होना चाहिए।',
+        rate: 'GST 0 से 50 के बीच होना चाहिए, जैसे 18 या 12.5।',
+        sac: 'SAC कोड चार से आठ अंकों का होता है।',
+        share: 'निर्माता का हिस्सा 0 से 100 के बीच होना चाहिए।',
+      },
+    },
+    refused: (said) => `सहेजा नहीं गया: ${said}`,
+    refusedPlain: 'यह सहेजा नहीं गया। कुछ नहीं बदला।',
+    notSentOffline: 'यह उपकरण ऑफ़लाइन है, इसलिए यह भेजा नहीं गया। कुछ नहीं बदला।',
   },
   courses: {
     title: 'पाठ्यक्रम',

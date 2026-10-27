@@ -38,6 +38,8 @@ import { DoubtsScreen } from '../lms/DoubtsScreen.js';
 import { apiLmsSource } from '../lms/lms.source.js';
 import { CoursesScreen } from '../lms/CoursesScreen.js';
 import { apiCoursesSource } from '../lms/courses.source.js';
+import { CourseAuthoringScreen } from '../lms/CourseAuthoringScreen.js';
+import { apiAuthoringSource } from '../lms/authoring.source.js';
 import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
 import { apiExamsSource } from '../exams/exams.source.js';
 import { PlayerScreen } from '../lms/PlayerScreen.js';
@@ -573,6 +575,31 @@ function LessonPlayer() {
 }
 
 /**
+ * Course authoring (S3-WEB-06): sections, lessons, price and review.
+ *
+ * `?course=` opens one course on arrival, which is what the Courses screen's
+ * "Edit this course" link points at.
+ */
+const authoring = apiAuthoringSource(api);
+
+const authorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lms/author',
+  validateSearch: (search: Record<string, unknown>): { course?: string } =>
+    typeof search['course'] === 'string' && search['course'] !== '' ? { course: search['course'] } : {},
+  component: AuthorCourses,
+});
+
+function AuthorCourses() {
+  const { course } = authorRoute.useSearch();
+  return (
+    <Gated path="/lms/author">
+      <CourseAuthoringScreen source={authoring} initialCourseId={course} />
+    </Gated>
+  );
+}
+
+/**
  * AI Exam Studio (S3-WEB-02), at the handoff's own address.
  *
  * `?paper=` opens one paper on arrival, which is what a link from the HOD's
@@ -651,6 +678,7 @@ export const routeTree = rootRoute.addChildren([
   lmsRoute,
   doubtsRoute,
   coursesRoute,
+  authorRoute,
   playerRoute,
   gstRoute,
   calendarRoute,

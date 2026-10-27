@@ -9715,6 +9715,12 @@
             "nullable": true,
             "type": "object"
           },
+          "sectionTitle": {
+            "description": "The section this lesson sits in, or null when the course is not sectioned.",
+            "example": "Foundations",
+            "nullable": true,
+            "type": "string"
+          },
           "title": {
             "type": "string"
           }
@@ -12159,6 +12165,12 @@
             "example": 1,
             "type": "number"
           },
+          "sectionTitle": {
+            "description": "The section this lesson sits in, or null when the course is not sectioned.",
+            "example": "Foundations",
+            "nullable": true,
+            "type": "string"
+          },
           "title": {
             "type": "string"
           }
@@ -12189,6 +12201,14 @@
             "default": false,
             "description": "The playlist’s \"Locked\" badge: you do not sit the checkpoint before watching the lesson. A flag rather than a graph of prerequisites, because sequential is the only gate the design shows.",
             "type": "boolean"
+          },
+          "sectionTitle": {
+            "description": "The section this lesson sits in. A section is a run of consecutive lessons that carry the same title, so reordering sections is reordering the runs; a title that appears in two separate runs is refused. Omitted or null is no section.",
+            "example": "Foundations",
+            "maxLength": 120,
+            "nullable": true,
+            "pattern": "\\S",
+            "type": "string"
           }
         },
         "required": [

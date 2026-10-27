@@ -154,9 +154,10 @@ export class CoursesService {
         duration_seconds: number | null;
         is_required: boolean;
         locked_until_previous_complete: boolean;
+        section_title: string | null;
       }>(
         `SELECT ci.id, ci.content_item_id, ci.position, c.title, c.kind, c.duration_seconds,
-                ci.is_required, ci.locked_until_previous_complete
+                ci.is_required, ci.locked_until_previous_complete, ci.section_title
            FROM course_item ci
            JOIN content_item c ON c.id = ci.content_item_id
           WHERE ci.course_id = $1
@@ -207,6 +208,7 @@ export class CoursesService {
         durationSeconds: row.duration_seconds,
         isRequired: row.is_required,
         lockedUntilPreviousComplete: row.locked_until_previous_complete,
+        sectionTitle: row.section_title,
       })),
       discussion: found.discussion
         ? {
@@ -295,6 +297,27 @@ export class CoursesService {
       seen.add(item.contentItemId);
     }
 
+    /*
+     * A section is a run of consecutive lessons with one title (0091). A title
+     * that comes back after another section has begun is one section split in
+     * two - nearly always a drag that left a lesson behind - so it is refused
+     * rather than quietly shown as two sections with the same name.
+     */
+    const closed = new Set<string>();
+    let open: string | null = null;
+    for (const item of body.items) {
+      const title = item.sectionTitle?.trim() || null;
+      if (title === open) continue;
+      if (open !== null) closed.add(open);
+      if (title !== null && closed.has(title)) {
+        throw new BadRequestException(
+          `The section "${title}" appears in two separate places in this playlist. A section ` +
+            'is one run of lessons: keep its lessons together.',
+        );
+      }
+      open = title;
+    }
+
     await this.db
       .mutate(async (client, audit) => {
         const before = await client.query<{
@@ -325,15 +348,16 @@ export class CoursesService {
           await client.query(
             `INSERT INTO course_item
                (tenant_id, course_id, content_item_id, position, is_required,
-                locked_until_previous_complete)
+                locked_until_previous_complete, section_title)
              SELECT $1, $2, * FROM unnest(
-               $3::uuid[], $4::int[], $5::boolean[], $6::boolean[]
+               $3::uuid[], $4::int[], $5::boolean[], $6::boolean[], $7::text[]
              )
              ON CONFLICT (tenant_id, course_id, content_item_id) DO UPDATE
                SET position = excluded.position,
                    is_required = excluded.is_required,
                    locked_until_previous_complete =
-                     excluded.locked_until_previous_complete`,
+                     excluded.locked_until_previous_complete,
+                   section_title = excluded.section_title`,
             [
               tenantId,
               id,
@@ -341,6 +365,7 @@ export class CoursesService {
               body.items.map((_, index) => index + 1),
               body.items.map((i) => i.isRequired ?? true),
               body.items.map((i) => i.lockedUntilPreviousComplete ?? false),
+              body.items.map((i) => i.sectionTitle?.trim() || null),
             ],
           );
         }
@@ -357,6 +382,7 @@ export class CoursesService {
           after: {
             itemCount: body.items.length,
             required: body.items.filter((i) => i.isRequired ?? true).length,
+            sections: new Set(body.items.map((i) => i.sectionTitle?.trim()).filter(Boolean)).size,
             // Named rather than listed in full: the playlist is readable from
             // the course, and an audit summary is not a second copy of it.
             contentItemIds: contentIds.slice(0, 20),

@@ -7,6 +7,7 @@ import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useGo } from '../lib/go.js';
 import { useStrings } from '../i18n/context.js';
+import { GoLink } from '../lib/go.js';
 import type { Strings } from '../i18n/strings.js';
 import { useLmsLevel } from './ChannelPanel.js';
 import { isOffline } from './LibraryPanel.js';
@@ -303,6 +304,13 @@ function CourseHeader({ course, t }: { course: CourseDetail; t: Strings }) {
           {t.player.title}
         </a>
       ) : null}
+      <GoLink
+        to={`/lms/author?course=${course.id}`}
+        className="text-meta font-semibold text-primary underline-offset-4 hover:underline"
+        data-part="edit-link"
+      >
+        {t.authoring.editLink}
+      </GoLink>
     </>
   );
 }

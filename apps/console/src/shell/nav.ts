@@ -181,6 +181,12 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Courses', to: '/lms/courses', module: 'smart_lms', icon: 'courses' },
       /*
+       * Building a course (S3-WEB-06), beside the screen that runs one. Kept as
+       * its own screen and linked both ways rather than folded into Courses:
+       * owner question D1 asks, and the default is to keep it.
+       */
+      { label: 'Author courses', to: '/lms/author', module: 'smart_lms', icon: 'courses' },
+      /*
        * Academic settings: the classes, sections and subjects a school runs.
        *
        * Under Academics, last, because it is the structure the three above are

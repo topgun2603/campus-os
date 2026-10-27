@@ -640,6 +640,21 @@ export class PlaylistEntryInput {
   @IsOptional()
   @IsBoolean()
   lockedUntilPreviousComplete?: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 120,
+    example: 'Foundations',
+    description:
+      'The section this lesson sits in. A section is a run of consecutive lessons that ' +
+      'carry the same title, so reordering sections is reordering the runs; a title that ' +
+      'appears in two separate runs is refused. Omitted or null is no section.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  @Matches(/\S/, { message: 'sectionTitle must say something' })
+  sectionTitle?: string | null;
 }
 
 export class ReplacePlaylist {
@@ -680,6 +695,13 @@ export class PlaylistEntry {
 
   @ApiProperty()
   lockedUntilPreviousComplete!: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'Foundations',
+    description: 'The section this lesson sits in, or null when the course is not sectioned.',
+  })
+  sectionTitle?: string | null;
 }
 
 export class CourseSummary {
