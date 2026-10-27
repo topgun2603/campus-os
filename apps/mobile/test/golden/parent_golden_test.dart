@@ -144,6 +144,50 @@ void main() {
     await go(tester, ParentPaths.childFees('child-kavya'));
   });
 
+  // A payment the bank has not confirmed yet, above the bills (S2-PAY-12).
+  screen('child-fees.in-progress', (tester, look) async {
+    await family(
+      tester,
+      look,
+      parent: fullParent(withBills: true)
+        ..inProgressValue = {'child-kavya': kavyaInProgress()},
+    );
+    await go(tester, ParentPaths.childFees('child-kavya'));
+  });
+
+  // How much to pay: the whole of what is left preselected, any amount from
+  // one rupee, then the UPI apps (S2-PAY-12).
+  screen('child-fees.pay-sheet', (tester, look) async {
+    await family(
+      tester,
+      look,
+      parent: fullParent(withBills: true)
+        ..inProgressValue = {'child-kavya': kavyaInProgress()},
+    );
+    await go(tester, ParentPaths.childFees('child-kavya'));
+    final pay = find.byKey(const ValueKey('pay-inv-t2'));
+    await tester.ensureVisible(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+  });
+
+  // An amount over what is left, said beside the field.
+  screen('child-fees.pay-sheet-over', (tester, look) async {
+    await family(tester, look, parent: fullParent(withBills: true));
+    await go(tester, ParentPaths.childFees('child-kavya'));
+    final pay = find.byKey(const ValueKey('pay-inv-t2'));
+    await tester.ensureVisible(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('pay-sheet-amount')),
+      '5000',
+    );
+    await tester.pumpAndSettle();
+  });
+
   // What it says today: no route lists a parent's bills.
   screen('child-fees.today', (tester, look) async {
     await family(tester, look);

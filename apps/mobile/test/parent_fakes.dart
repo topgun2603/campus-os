@@ -42,6 +42,14 @@ class FakeParentGateway implements ParentGateway {
   bool hang = false;
 
   final started = <String>[];
+
+  /// The amount each [startPayment] named, in order; null for "all of it".
+  final startedAmounts = <int?>[];
+
+  /// What [paymentsInProgress] answers, by child.
+  Map<String, List<PaymentInProgress>> inProgressValue = {};
+  ParentFailure? inProgressFailure;
+  int inProgressCalls = 0;
   int feesCalls = 0;
   int statusCalls = 0;
 
@@ -77,15 +85,26 @@ class FakeParentGateway implements ParentGateway {
   );
 
   @override
-  Future<Checkout> startPayment(String invoiceId) async {
+  Future<List<PaymentInProgress>> paymentsInProgress(String studentId) {
+    inProgressCalls++;
+    return _answer(
+      () => inProgressValue[studentId] ?? const [],
+      inProgressFailure,
+    );
+  }
+
+  @override
+  Future<Checkout> startPayment(String invoiceId, {int? amountPaise}) async {
     started.add(invoiceId);
+    startedAmounts.add(amountPaise);
     if (startFailure != null) throw startFailure!;
     return Checkout(
       purchaseId: 'pay-$invoiceId',
       orderId: 'order_$invoiceId',
       keyId: 'rzp_test_key',
-      amountPaise: 420000,
+      amountPaise: amountPaise ?? 420000,
       currency: 'INR',
+      upiFirst: true,
     );
   }
 
@@ -345,6 +364,20 @@ List<Receipt> kavyaReceipts() => [
     status: PaymentStatus.succeeded,
     paidAt: DateTime(2026, 6, 4),
     reference: 'order_Nq8xYz12',
+  ),
+];
+
+/// ₹1,000 of Kavya's Term 2 bill in a UPI payment the bank has not
+/// confirmed yet, started at 08:40 on Thursday.
+List<PaymentInProgress> kavyaInProgress() => [
+  PaymentInProgress(
+    id: 'p-open',
+    invoiceId: 'inv-t2',
+    invoiceTitle: 'Term 2 tuition',
+    amount: rupees(1000),
+    method: 'upi',
+    startedAt: DateTime(2026, 10, 22, 8, 40),
+    holdsUntil: DateTime(2026, 10, 22, 9, 10),
   ),
 ];
 

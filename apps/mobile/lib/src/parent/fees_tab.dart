@@ -227,10 +227,16 @@ class ChildFeesScreen extends ConsumerWidget {
     final child = children?.where((c) => c.id == studentId).firstOrNull;
     final fees = ref.watch(feesProvider);
     final fetched = fees.value;
+    // Loading, empty or unreadable: no section. Each bill's own figure still
+    // stands, and the server refuses a payment beyond what is left.
+    final inProgress = ref
+        .watch(childPaymentsInProgressProvider(studentId))
+        .value;
 
     Future<void> refresh() async {
       ref.invalidate(childInvoicesProvider(studentId));
       ref.invalidate(childReceiptsProvider(studentId));
+      ref.invalidate(childPaymentsInProgressProvider(studentId));
       await ref.read(feesProvider.notifier).refresh();
     }
 
@@ -267,6 +273,8 @@ class ChildFeesScreen extends ConsumerWidget {
           onRetry: () => ref.read(feesProvider.notifier).refresh(),
         ),
         _OwedCard(child: child, dues: fetched.value.duesFor(child.id)),
+        if (inProgress != null && inProgress.isNotEmpty)
+          _InProgress(payments: inProgress),
         AisSectionHeader(title: l.parentBillsTitle),
         _Bills(child: child),
         AisSectionHeader(title: l.parentReceiptsTitle),
@@ -311,6 +319,15 @@ class _OwedCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final d = dues;
+    final oldest =
+        (ref
+                  .watch(childInvoicesProvider(child.id))
+                  .value
+                  ?.where((i) => i.payable)
+                  .toList() ??
+              <Invoice>[])
+          ..sort((a, b) => a.dueOn.compareTo(b.dueOn));
+    final oldestBill = oldest.firstOrNull;
     return AisCard(
       key: const Key('owed-card'),
       kind: d != null && d.overdue ? AisCardKind.tinted : AisCardKind.surface,
@@ -351,10 +368,69 @@ class _OwedCard extends ConsumerWidget {
               style: context.style(AisMobileType.caption, t.colorTextMuted),
             ),
             const SizedBox(height: AisSpace.base),
-            PayAction(child: child, amount: d.outstanding.display),
+            // The oldest bill still owed, once the bills are read, so the
+            // family chooses how much of it to pay (S2-PAY-12); until then,
+            // the one tap that pays it all.
+            PayAction(
+              child: child,
+              amount: oldestBill?.owed.display ?? d.outstanding.display,
+              invoice: oldestBill,
+              buttonKey: 'pay-${child.id}',
+            ),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Payments the family started that the bank has not confirmed or refused
+/// yet (S2-PAY-12, owner answer D33). Shown only when there are any: a
+/// family with nothing in progress needs no section telling them so. Never a
+/// failed attempt - the server does not list them, because no money moved.
+class _InProgress extends StatelessWidget {
+  const _InProgress({required this.payments});
+
+  final List<PaymentInProgress> payments;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    return AisStack(
+      key: const Key('in-progress'),
+      gap: AisSpace.tight,
+      children: [
+        AisSectionHeader(title: l.parentInProgressTitle),
+        AisCard(
+          padding: EdgeInsets.zero,
+          child: AisListGroup(
+            children: [
+              for (final p in payments)
+                AisListRow(
+                  key: ValueKey('in-progress-${p.id}'),
+                  leading: ModuleMark(
+                    icon: Icons.hourglass_top_rounded,
+                    hue: AisHue.finance,
+                  ),
+                  title: p.amount.display,
+                  subtitle: [
+                    p.invoiceTitle,
+                    l.parentInProgressStarted(savedAt(context, p.startedAt)),
+                  ].join(' · '),
+                  trailing: StatusPill(
+                    label: l.parentPending,
+                    tone: AisTone.attention,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Text(
+          l.parentInProgressNote,
+          style: context.style(AisMobileType.caption, t.colorTextMuted),
+        ),
+      ],
     );
   }
 }

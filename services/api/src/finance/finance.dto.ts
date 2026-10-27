@@ -336,3 +336,43 @@ export class SettlementSummary {
   })
   provider!: string | null;
 }
+
+/**
+ * A payment a family started and that has not finished (S2-PAY-12).
+ *
+ * Exactly the checkouts that hold part of a bill (payments/owed.ts): an
+ * order still open on it, so what is left to pay is what is owed less these.
+ * A failed attempt took nothing and is never listed; a succeeded one is a
+ * receipt.
+ */
+export class StudentPaymentInProgress {
+  @ApiProperty({ format: 'uuid', description: 'The payment.' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  invoiceId!: string;
+
+  @ApiProperty({ example: 'ADM-0142-Q2' })
+  invoiceNumber!: string;
+
+  @ApiProperty({ example: 'Tuition, second instalment', description: 'As on the invoice.' })
+  invoiceTitle!: string;
+
+  @ApiProperty({ type: Money, description: 'What the checkout was opened for.' })
+  amount!: Money;
+
+  @ApiProperty({ example: 'upi' })
+  method!: string;
+
+  @ApiProperty({ example: '2026-10-27T10:15:00.000Z', description: 'When it was started.' })
+  startedAt!: string;
+
+  @ApiProperty({
+    example: '2026-10-27T10:45:00.000Z',
+    description:
+      'Until when it holds its part of the bill. After this it stops counting against ' +
+      'what is owed and drops off this list; if the bank does confirm it later, it ' +
+      'arrives as a receipt (or is refunded where the bill was paid another way).',
+  })
+  holdsUntil!: string;
+}

@@ -86,6 +86,15 @@ final childReceiptsProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+/// One child's payments still in progress (S2-PAY-12). Asked again whenever a
+/// payment's outcome is read, so a checkout that finished leaves the list.
+final childPaymentsInProgressProvider = FutureProvider.autoDispose
+    .family<List<PaymentInProgress>, String>(
+      (ref, studentId) =>
+          ref.watch(parentGatewayProvider).paymentsInProgress(studentId),
+      retry: (_, _) => null,
+    );
+
 // ------------------------------------------------------------------ results
 
 final childResultsProvider = AsyncNotifierProvider.autoDispose

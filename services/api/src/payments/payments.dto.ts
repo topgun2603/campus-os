@@ -30,6 +30,28 @@ export class StartPayment {
 }
 
 /**
+ * What a family pays on one bill (S2-PAY-12, owner answer D32).
+ *
+ * Any amount from one rupee up to what is left to pay - what the bill owes
+ * less any checkout still open on it. Omitted pays all of that. The bill is
+ * named by the path, never here, so a body cannot point the payment at a
+ * different invoice.
+ */
+export class PayInvoice {
+  @ApiPropertyOptional({
+    example: 250000,
+    minimum: 100,
+    description:
+      'Paise: one rupee (100) or more, up to what is left to pay on the bill. Omitted ' +
+      'pays all of it. More than is left is refused, never quietly reduced.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(100, { message: 'A payment is at least one rupee (100 paise).' })
+  amountPaise?: number;
+}
+
+/**
  * What the browser needs to open the checkout, and nothing more.
  *
  * The key id is publishable and is meant to reach a browser; the secret

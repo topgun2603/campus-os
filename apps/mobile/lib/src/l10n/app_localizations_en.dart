@@ -1544,7 +1544,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'re offline. Payments never wait on the phone, so nothing was charged. Try again with a signal.';
 
   @override
-  String get parentPayAlreadyPaid => 'This bill is already paid in full.';
+  String get parentPayAlreadyPaid =>
+      'This bill is already paid in full, or the rest of it is in a payment still in progress.';
 
   @override
   String get parentPayNotPayable =>
@@ -1552,6 +1553,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get parentPayNothingCharged => 'Nothing was charged.';
+
+  @override
+  String get parentPaySheetTitle => 'How much to pay';
+
+  @override
+  String parentPayLeft(String amount) {
+    return 'Left to pay: $amount';
+  }
+
+  @override
+  String parentPayHeldInProgress(String amount) {
+    return '$amount is already in a payment still in progress, so it is not counted here.';
+  }
+
+  @override
+  String get parentPayAmountLabel => 'Amount';
+
+  @override
+  String parentPayAmountHelp(String amount) {
+    return 'Any amount from ₹1 to $amount';
+  }
+
+  @override
+  String get parentPayAmountEmpty => 'Enter an amount.';
+
+  @override
+  String get parentPayAmountMalformed => 'Enter rupees, like 1500 or 1500.50.';
+
+  @override
+  String get parentPayAmountTooSmall => 'The smallest payment is ₹1.';
+
+  @override
+  String parentPayAmountTooBig(String amount) {
+    return 'That is more than the $amount left to pay.';
+  }
+
+  @override
+  String parentPayAll(String amount) {
+    return 'Pay all $amount';
+  }
+
+  @override
+  String get parentPayWithUpi => 'Pay with UPI';
+
+  @override
+  String parentPayAmountWithUpi(String amount) {
+    return 'Pay $amount with UPI';
+  }
+
+  @override
+  String get parentPayUpiApps =>
+      'Opens GPay, PhonePe, Paytm or any UPI app on this phone. You approve the payment there with your UPI PIN.';
+
+  @override
+  String get parentPayAllInProgress =>
+      'The rest of this bill is in a payment still in progress. If it does not go through, you can pay here again in about half an hour.';
+
+  @override
+  String get parentInProgressTitle => 'In progress';
+
+  @override
+  String parentInProgressStarted(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String get parentInProgressNote =>
+      'Your bank has not confirmed these yet, so there is no need to pay again. Each moves to Receipts when the school receives it; one that does not go through takes no money and leaves this list.';
 
   @override
   String get parentResultsLabel => 'Results';

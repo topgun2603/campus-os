@@ -150,6 +150,31 @@ class Receipt {
   final String? reference;
 }
 
+/// A payment the family started that the bank has not confirmed or refused
+/// yet (S2-PAY-12): exactly the checkouts that hold part of a bill. Never a
+/// failed attempt - those took nothing and the server does not list them.
+class PaymentInProgress {
+  const PaymentInProgress({
+    required this.id,
+    required this.invoiceId,
+    required this.invoiceTitle,
+    required this.amount,
+    required this.method,
+    required this.startedAt,
+    required this.holdsUntil,
+  });
+
+  final String id;
+  final String invoiceId;
+  final String invoiceTitle;
+  final Amount amount;
+  final String method;
+  final DateTime startedAt;
+
+  /// Until when it holds its part of the bill.
+  final DateTime holdsUntil;
+}
+
 /// One subject's published result in one exam (`GET /v1/exams/results`):
 /// only marks an HOD signed off and published.
 class SubjectResult {

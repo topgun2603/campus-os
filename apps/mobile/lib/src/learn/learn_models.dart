@@ -205,6 +205,7 @@ class Checkout {
     required this.keyId,
     required this.amountPaise,
     required this.currency,
+    this.upiFirst = false,
   });
 
   final String purchaseId;
@@ -216,6 +217,10 @@ class Checkout {
   final String keyId;
   final int amountPaise;
   final String currency;
+
+  /// Lead with the phone's own UPI apps - GPay, PhonePe, Paytm and the rest -
+  /// through the aggregator's intent flow (S2-PAY-12, owner answer D33).
+  final bool upiFirst;
 }
 
 enum PurchaseStatus { pending, paid, failed, refunded }

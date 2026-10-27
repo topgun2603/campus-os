@@ -1540,7 +1540,8 @@ class AppLocalizationsHi extends AppLocalizations {
       'आप ऑफ़लाइन हैं। भुगतान फ़ोन पर रुकता नहीं, इसलिए कुछ नहीं कटा। सिग्नल मिलने पर फिर कोशिश करें।';
 
   @override
-  String get parentPayAlreadyPaid => 'यह बिल पहले ही पूरा जमा है।';
+  String get parentPayAlreadyPaid =>
+      'यह बिल पहले ही पूरा जमा है, या इसकी बाकी राशि एक ऐसे भुगतान में है जो अभी पूरा नहीं हुआ।';
 
   @override
   String get parentPayNotPayable =>
@@ -1548,6 +1549,75 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get parentPayNothingCharged => 'कुछ नहीं कटा।';
+
+  @override
+  String get parentPaySheetTitle => 'कितना भुगतान करें';
+
+  @override
+  String parentPayLeft(String amount) {
+    return 'बाकी भुगतान: $amount';
+  }
+
+  @override
+  String parentPayHeldInProgress(String amount) {
+    return '$amount एक ऐसे भुगतान में है जो अभी पूरा नहीं हुआ, इसलिए यहाँ नहीं गिना गया।';
+  }
+
+  @override
+  String get parentPayAmountLabel => 'राशि';
+
+  @override
+  String parentPayAmountHelp(String amount) {
+    return '₹1 से $amount तक कोई भी राशि';
+  }
+
+  @override
+  String get parentPayAmountEmpty => 'राशि लिखें।';
+
+  @override
+  String get parentPayAmountMalformed =>
+      'रुपये में लिखें, जैसे 1500 या 1500.50।';
+
+  @override
+  String get parentPayAmountTooSmall => 'सबसे छोटा भुगतान ₹1 है।';
+
+  @override
+  String parentPayAmountTooBig(String amount) {
+    return 'यह बाकी $amount से ज़्यादा है।';
+  }
+
+  @override
+  String parentPayAll(String amount) {
+    return 'पूरे $amount भरें';
+  }
+
+  @override
+  String get parentPayWithUpi => 'UPI से भरें';
+
+  @override
+  String parentPayAmountWithUpi(String amount) {
+    return 'UPI से $amount भरें';
+  }
+
+  @override
+  String get parentPayUpiApps =>
+      'इस फ़ोन पर GPay, PhonePe, Paytm या कोई भी UPI ऐप खुलेगा। वहाँ अपने UPI PIN से भुगतान स्वीकार करें।';
+
+  @override
+  String get parentPayAllInProgress =>
+      'इस बिल की बाकी राशि एक ऐसे भुगतान में है जो अभी पूरा नहीं हुआ। अगर वह नहीं होता, तो लगभग आधे घंटे में आप यहाँ फिर से भुगतान कर सकते हैं।';
+
+  @override
+  String get parentInProgressTitle => 'जारी भुगतान';
+
+  @override
+  String parentInProgressStarted(String time) {
+    return '$time पर शुरू';
+  }
+
+  @override
+  String get parentInProgressNote =>
+      'आपके बैंक ने अभी इनकी पुष्टि नहीं की है, इसलिए दोबारा भुगतान न करें। स्कूल को मिलते ही हर भुगतान रसीदों में चला जाएगा; जो भुगतान नहीं होता उसमें कोई पैसा नहीं कटता और वह इस सूची से हट जाता है।';
 
   @override
   String get parentResultsLabel => 'परिणाम';

@@ -50,6 +50,13 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Fees are paid through the phone's own UPI apps (S2-PAY-12): the
+             checkout's intent flow lists GPay, PhonePe, Paytm and the rest,
+             which Android 11+ hides from an app that does not ask. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="upi" android:host="pay"/>
+        </intent>
         <!-- The update screen opens the Play Store listing (S3-MOB-09). -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

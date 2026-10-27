@@ -24,9 +24,15 @@ abstract interface class ParentGateway {
   /// One child's payments, newest first.
   Future<List<Receipt>> receipts(String studentId);
 
-  /// Opens a payment against [invoiceId] at the aggregator. The amount is
-  /// what the server says is owed; the phone never names one.
-  Future<Checkout> startPayment(String invoiceId);
+  /// One child's payments that have not finished, oldest first: open
+  /// checkouts the bank has not confirmed or refused. Never a failed one.
+  Future<List<PaymentInProgress>> paymentsInProgress(String studentId);
+
+  /// Opens a payment against [invoiceId] at the aggregator, for
+  /// [amountPaise] - any amount from one rupee up to what is left on the
+  /// bill - or, when null, for all of it. The server checks the amount
+  /// against the bill; the phone's check is a courtesy.
+  Future<Checkout> startPayment(String invoiceId, {int? amountPaise});
 
   /// What the server knows about a payment. Only the aggregator's signed
   /// webhook moves it to succeeded; the checkout sheet's word is a hint.
@@ -171,18 +177,47 @@ class ApiParentGateway implements ParentGateway {
   });
 
   @override
-  Future<Checkout> startPayment(String invoiceId) => _guard(() async {
-    final order = _body(
-      (await client.getPaymentsApi().payInvoice(invoiceId: invoiceId)).data,
-    );
-    return Checkout(
-      purchaseId: order.paymentId,
-      orderId: order.orderId,
-      keyId: order.keyId,
-      amountPaise: order.amountPaise.toInt(),
-      currency: order.currency,
-    );
-  });
+  Future<List<PaymentInProgress>> paymentsInProgress(String studentId) =>
+      _guard(() async {
+        final rows = _body(
+          (await client.getFinanceApi().listStudentPaymentsInProgress(
+            studentId: studentId,
+          )).data,
+        );
+        return [
+          for (final r in rows)
+            PaymentInProgress(
+              id: r.id,
+              invoiceId: r.invoiceId,
+              invoiceTitle: r.invoiceTitle,
+              amount: _amount(r.amount),
+              method: r.method,
+              startedAt: DateTime.parse(r.startedAt).toLocal(),
+              holdsUntil: DateTime.parse(r.holdsUntil).toLocal(),
+            ),
+        ];
+      });
+
+  @override
+  Future<Checkout> startPayment(String invoiceId, {int? amountPaise}) =>
+      _guard(() async {
+        final order = _body(
+          (await client.getPaymentsApi().payInvoice(
+            invoiceId: invoiceId,
+            payInvoice: amountPaise == null
+                ? null
+                : api.PayInvoice((b) => b..amountPaise = amountPaise),
+          )).data,
+        );
+        return Checkout(
+          purchaseId: order.paymentId,
+          orderId: order.orderId,
+          keyId: order.keyId,
+          amountPaise: order.amountPaise.toInt(),
+          currency: order.currency,
+          upiFirst: true,
+        );
+      });
 
   @override
   Future<PaymentStatus> paymentStatus(String paymentId) => _guard(() async {

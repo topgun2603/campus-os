@@ -69,6 +69,7 @@ class RazorpayCheckoutLauncher implements CheckoutLauncher {
         'currency': checkout.currency,
         'name': 'AI School',
         'description': description,
+        if (checkout.upiFirst) 'config': upiIntentConfig,
       });
       return await done.future;
     } finally {
@@ -76,6 +77,30 @@ class RazorpayCheckoutLauncher implements CheckoutLauncher {
     }
   }
 }
+
+/// The checkout's display configuration that leads with the UPI apps
+/// installed on the phone (S2-PAY-12): the intent flow hands the payment to
+/// GPay, PhonePe, Paytm or any other UPI app, and the family approves it there
+/// with their UPI PIN. The aggregator's other methods stay below it, so a
+/// phone with no UPI app can still pay. Nothing here names an amount or a
+/// key: those are the server's order's.
+const upiIntentConfig = <String, Object>{
+  'display': {
+    'blocks': {
+      'upi_apps': {
+        'name': 'UPI',
+        'instruments': [
+          {
+            'method': 'upi',
+            'flows': ['intent'],
+          },
+        ],
+      },
+    },
+    'sequence': ['block.upi_apps'],
+    'preferences': {'show_default_blocks': true},
+  },
+};
 
 final checkoutLauncherProvider = Provider<CheckoutLauncher>(
   (ref) => RazorpayCheckoutLauncher(),

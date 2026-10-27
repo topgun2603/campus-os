@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Param,
   ParseUUIDPipe,
@@ -7,7 +8,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -21,7 +24,7 @@ import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { currentContext } from '../database/tenant-context';
 import { PaymentsService } from './payments.service';
-import { PaymentOrder } from './payments.dto';
+import { PayInvoice, PaymentOrder } from './payments.dto';
 
 /**
  * A family paying its own child's bill (S2-PAY-08).
@@ -41,8 +44,22 @@ import { PaymentOrder } from './payments.dto';
  * service, so every rule S2-PAY-05 made - only a school with an active
  * linked account collects, and every order carries one transfer of its
  * whole amount to it - holds here because it is the same code, not a copy
- * of it. The amount is the invoice's outstanding balance, and the caller
- * cannot name another.
+ * of it.
+ *
+ * The amount is the family's to choose (S2-PAY-12, owner answer D32): any
+ * whole number of paise from one rupee up to what is left on the bill, the
+ * whole of it when they name none. "What is left" is the bill's outstanding
+ * balance less any checkout still open on it, read with the bill locked
+ * (owed.ts), so two part payments started at once on two phones take turns
+ * and the second is refused anything beyond the remainder - a bill is never
+ * collected twice over. Zero, over-paying, a paid bill and a voided one are
+ * all refused before the aggregator is asked.
+ *
+ * The platform absorbs the aggregator's charges (owner answer B1): the
+ * order's one transfer is the whole amount the family paid, so the school's
+ * linked account receives every rupee and the fee is taken from the
+ * platform's own balance, never from the school's leg or added to the
+ * family's.
  *
  * Under `finance/invoices` beside the child's bill list (S2-API-21) that
  * the pay button sits on, rather than under `payments`, so the family's
@@ -64,16 +81,20 @@ export class InvoicePaymentsController {
     operationId: 'payInvoice',
     summary: 'Pay what is owed on one of your child’s bills',
     description:
-      'Opens a payment for the whole outstanding amount of one invoice of a child the ' +
-      'caller reaches - a guardian their own children - and returns what a checkout ' +
-      'needs. The same path as the office’s payment: a pending row here first, then the ' +
+      'Opens a payment for part or all of one invoice of a child the caller reaches - a ' +
+      'guardian their own children - and returns what a checkout (a UPI app, through ' +
+      'the aggregator’s intent flow) needs. Any amount from ₹1 up to what is left: the ' +
+      'outstanding balance less any checkout still open on the bill; omitted pays all ' +
+      'of it. The same path as the office’s payment: a pending row here first, then the ' +
       'order at the aggregator, carrying one transfer of the whole amount to the ' +
-      'school’s own linked account. The amount is the invoice’s, never the caller’s. ' +
-      'Pressing twice within the minute returns the order already open rather than a ' +
-      'second one. Nothing is credited until the aggregator’s signed webhook confirms ' +
-      'the capture. Needs W on fee_payments, which the parent preset holds.',
+      'school’s own linked account - the platform absorbs the aggregator’s charges. ' +
+      'Pressing twice within the minute for the same amount returns the order already ' +
+      'open rather than a second one. Nothing is credited until the aggregator’s signed ' +
+      'webhook confirms the capture. Needs W on fee_payments, which the parent preset holds.',
   })
+  @ApiBody({ type: PayInvoice, required: false })
   @ApiCreatedResponse({ type: PaymentOrder })
+  @ApiBadRequestResponse({ description: 'An amount below ₹1 (100 paise), or not a whole number.' })
   @ApiAggregatorResponses('order')
   @ApiForbiddenResponse({
     description:
@@ -82,21 +103,23 @@ export class InvoicePaymentsController {
   })
   @ApiConflictResponse({
     description:
-      'The bill is already paid in full, or a payment for it was made a moment ago.',
+      'The bill is already paid in full, a payment for the rest of it is still in ' +
+        'progress, or a payment for it was made a moment ago.',
   })
   @ApiUnprocessableEntityResponse({
     description:
-      'Voided, not yet issued, or the school cannot collect payment yet (no active ' +
-      'linked account with the aggregator).',
+      'More than is left to pay, voided, not yet issued, or the school cannot collect ' +
+      'payment yet (no active linked account with the aggregator).',
   })
   pay(
     @Param('invoiceId', ParseUUIDPipe) invoiceId: string,
+    @Body() body: PayInvoice,
     @Req() request: Request,
   ): Promise<PaymentOrder> {
     // Called for its 401: a payment must not be opened without a tenant
     // context. The audit actor comes from that context, not from here.
     signedIn(request);
-    return this.payments.start({ invoiceId });
+    return this.payments.start({ invoiceId, amountPaise: body?.amountPaise });
   }
 }
 

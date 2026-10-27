@@ -12,6 +12,7 @@ import 'fees_pay.dart';
 import 'parent_failure.dart';
 import 'parent_models.dart';
 import 'parent_providers.dart';
+import 'pay_amount_sheet.dart';
 
 /// Small pieces the parent's screens share: dates and money in the reader's
 /// language, the states a failed call turns into, and the pay button.
@@ -208,12 +209,16 @@ class PayAction extends ConsumerWidget {
     required this.amount,
     this.invoice,
     this.primary = true,
+    this.buttonKey,
   });
 
   final Child child;
   final String amount;
   final Invoice? invoice;
   final bool primary;
+
+  /// The button's key, where the same bill has two buttons on one screen.
+  final String? buttonKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -238,9 +243,48 @@ class PayAction extends ConsumerWidget {
     };
     final shown = mine ? state : const PayIdle();
 
+    /*
+     * One bill: the family chooses how much (S2-PAY-12). What is left is
+     * what it owes less the payments still in progress on it - the figure
+     * the server holds back - so the sheet offers no more than the server
+     * would accept. With all of it in progress, there is nothing to start.
+     */
+    final bill = invoice;
+    final held = bill == null
+        ? 0
+        : (ref.watch(childPaymentsInProgressProvider(child.id)).value ??
+                  const <PaymentInProgress>[])
+              .where((p) => p.invoiceId == bill.id)
+              .fold<int>(0, (sum, p) => sum + p.amount.paise);
+    final leftPaise = bill == null ? 0 : bill.owed.paise - held;
+
+    if (bill != null && leftPaise <= 0 && held > 0 && !shown.busy) {
+      return InlineNotice(
+        key: ValueKey('pay-held-${bill.id}'),
+        message: l.parentPayAllInProgress,
+        tone: AisTone.info,
+      );
+    }
+
+    Future<void> chooseAndPay(Invoice bill) async {
+      final paise = await showPayAmountSheet(
+        context,
+        invoice: bill,
+        childName: child.fullName,
+        leftPaise: leftPaise,
+        inProgressPaise: held,
+      );
+      if (paise == null) return;
+      await controller.pay(
+        bill,
+        description: describe(bill),
+        amountPaise: paise,
+      );
+    }
+
     final button = AisButton(
-      key: ValueKey('pay-${invoice?.id ?? child.id}'),
-      label: l.parentPayAmount(amount),
+      key: ValueKey(buttonKey ?? 'pay-${invoice?.id ?? child.id}'),
+      label: l.parentPayAmount(held > 0 ? rupeesFromPaise(leftPaise) : amount),
       icon: Icons.lock_rounded,
       variant: primary ? AisButtonVariant.primary : AisButtonVariant.secondary,
       size: primary ? AisButtonSize.medium : AisButtonSize.small,
@@ -250,9 +294,9 @@ class PayAction extends ConsumerWidget {
       doneLabel: l.parentPaid,
       onPressed: shown.busy
           ? null
-          : () => invoice == null
+          : () => bill == null
                 ? controller.payOldest(describe: describe)
-                : controller.pay(invoice!, description: describe(invoice)),
+                : chooseAndPay(bill),
     );
 
     final outcome = _outcome(context, l, shown, controller);

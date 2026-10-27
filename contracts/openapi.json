@@ -11515,6 +11515,17 @@
         ],
         "type": "object"
       },
+      "PayInvoice": {
+        "properties": {
+          "amountPaise": {
+            "description": "Paise: one rupee (100) or more, up to what is left to pay on the bill. Omitted pays all of it. More than is left is refused, never quietly reduced.",
+            "example": 250000,
+            "minimum": 100,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "PaymentOrder": {
         "properties": {
           "amountPaise": {
@@ -15681,6 +15692,61 @@
           "pageSize",
           "total",
           "withheldFields"
+        ],
+        "type": "object"
+      },
+      "StudentPaymentInProgress": {
+        "properties": {
+          "amount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              }
+            ],
+            "description": "What the checkout was opened for."
+          },
+          "holdsUntil": {
+            "description": "Until when it holds its part of the bill. After this it stops counting against what is owed and drops off this list; if the bank does confirm it later, it arrives as a receipt (or is refunded where the bill was paid another way).",
+            "example": "2026-10-27T10:45:00.000Z",
+            "type": "string"
+          },
+          "id": {
+            "description": "The payment.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "example": "ADM-0142-Q2",
+            "type": "string"
+          },
+          "invoiceTitle": {
+            "description": "As on the invoice.",
+            "example": "Tuition, second instalment",
+            "type": "string"
+          },
+          "method": {
+            "example": "upi",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "When it was started.",
+            "example": "2026-10-27T10:15:00.000Z",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "invoiceId",
+          "invoiceNumber",
+          "invoiceTitle",
+          "amount",
+          "method",
+          "startedAt",
+          "holdsUntil"
         ],
         "type": "object"
       },
@@ -23519,7 +23585,7 @@
     },
     "/v1/finance/invoices/{invoiceId}/payments": {
       "post": {
-        "description": "Opens a payment for the whole outstanding amount of one invoice of a child the caller reaches - a guardian their own children - and returns what a checkout needs. The same path as the office’s payment: a pending row here first, then the order at the aggregator, carrying one transfer of the whole amount to the school’s own linked account. The amount is the invoice’s, never the caller’s. Pressing twice within the minute returns the order already open rather than a second one. Nothing is credited until the aggregator’s signed webhook confirms the capture. Needs W on fee_payments, which the parent preset holds.",
+        "description": "Opens a payment for part or all of one invoice of a child the caller reaches - a guardian their own children - and returns what a checkout (a UPI app, through the aggregator’s intent flow) needs. Any amount from ₹1 up to what is left: the outstanding balance less any checkout still open on the bill; omitted pays all of it. The same path as the office’s payment: a pending row here first, then the order at the aggregator, carrying one transfer of the whole amount to the school’s own linked account - the platform absorbs the aggregator’s charges. Pressing twice within the minute for the same amount returns the order already open rather than a second one. Nothing is credited until the aggregator’s signed webhook confirms the capture. Needs W on fee_payments, which the parent preset holds.",
         "operationId": "payInvoice",
         "parameters": [
           {
@@ -23531,6 +23597,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayInvoice"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "201": {
             "content": {
@@ -23542,14 +23618,17 @@
             },
             "description": ""
           },
+          "400": {
+            "description": "An amount below ₹1 (100 paise), or not a whole number."
+          },
           "403": {
             "description": "The caller may not pay fees, or the bill is not a child of theirs - the same answer for another family’s bill, another school’s and an id that names no bill."
           },
           "409": {
-            "description": "The bill is already paid in full, or a payment for it was made a moment ago."
+            "description": "The bill is already paid in full, a payment for the rest of it is still in progress, or a payment for it was made a moment ago."
           },
           "422": {
-            "description": "Voided, not yet issued, or the school cannot collect payment yet (no active linked account with the aggregator)."
+            "description": "More than is left to pay, voided, not yet issued, or the school cannot collect payment yet (no active linked account with the aggregator)."
           },
           "502": {
             "description": "The payment aggregator refused the order. Nothing was charged."
@@ -23652,6 +23731,62 @@
           }
         ],
         "summary": "Who owes what, biggest debt first",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/v1/finance/payments-in-progress": {
+      "get": {
+        "description": "Checkouts opened against the child’s invoices - by the family in the app, or by the office - that the bank has not yet confirmed or refused, oldest first. These are the payments that hold part of a bill, so what is left to pay on an invoice is what it owes less these. A failed attempt took nothing and is never listed; a confirmed one is a receipt.",
+        "operationId": "listStudentPaymentsInProgress",
+        "parameters": [
+          {
+            "description": "The child whose bills these are.",
+            "in": "query",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One academic year. Omitted means every year the child has been billed in.",
+            "in": "query",
+            "name": "academicYear",
+            "required": false,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudentPaymentInProgress"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to invoicing and payments, or the child is not one the caller reaches - the same answer for another family’s child, another school’s and an id that names nobody."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Payments started against one child’s bills that have not finished",
         "tags": [
           "finance"
         ]

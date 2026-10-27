@@ -60,9 +60,10 @@ class PayDone extends PayState {
 
 /// The sheet said paid and the server has not heard yet.
 class PayAwaitingBank extends PayState {
-  const PayAwaitingBank(this.invoice, this.paymentId);
+  const PayAwaitingBank(this.invoice, this.paymentId, this.amountPaise);
   final Invoice invoice;
   final String paymentId;
+  final int amountPaise;
 }
 
 /// No money moved: closed, or the payment failed.
@@ -123,18 +124,32 @@ class PayController extends Notifier<PayState> {
     await pay(owed.first, description: describe(owed.first));
   }
 
-  /// Pays [invoice]: what the server says it owes, through the aggregator.
-  Future<void> pay(Invoice invoice, {required String description}) async {
+  /// Pays [invoice] through the aggregator: [amountPaise] of it - any amount
+  /// from one rupee up to what is left (S2-PAY-12) - or, when null, what the
+  /// server says it owes. The server checks the amount; nothing here is
+  /// trusted with it.
+  Future<void> pay(
+    Invoice invoice, {
+    required String description,
+    int? amountPaise,
+  }) async {
     if (state.busy && state is! PayFinding) return;
     state = PayOpening(invoice);
 
     final Checkout checkout;
     try {
-      checkout = await _gateway.startPayment(invoice.id);
+      checkout = await _gateway.startPayment(
+        invoice.id,
+        amountPaise: amountPaise,
+      );
     } on ParentFailure catch (failure) {
       if (!ref.mounted) return;
-      // Already paid - on another phone, or at the counter. Show it as paid.
-      if (failure.kind == ParentFailureKind.alreadyPaid) _invalidate();
+      // Already paid - on another phone, or at the counter - or the rest of
+      // it is already in a payment in progress. Show the bill as it is.
+      if (failure.kind == ParentFailureKind.alreadyPaid ||
+          failure.kind == ParentFailureKind.notPayable) {
+        _invalidate();
+      }
       state = PayRefused(failure);
       return;
     }
@@ -161,7 +176,7 @@ class PayController extends Notifier<PayState> {
     await _confirm(
       current.invoice,
       current.paymentId,
-      current.invoice.owed.paise,
+      current.amountPaise,
       sheet: CheckoutOutcome.completed,
     );
   }
@@ -198,6 +213,7 @@ class PayController extends Notifier<PayState> {
           state = PayDone(invoice, amountPaise);
           return;
         case PaymentStatus.failed || PaymentStatus.refunded:
+          ref.invalidate(childPaymentsInProgressProvider(studentId));
           state = const PayNotPaid(failed: true);
           return;
         case PaymentStatus.pending || null:
@@ -205,8 +221,11 @@ class PayController extends Notifier<PayState> {
       }
     }
 
+    // Whatever the outcome, the list of payments in progress has changed:
+    // this one joined it, or left it.
+    ref.invalidate(childPaymentsInProgressProvider(studentId));
     state = sheet == CheckoutOutcome.completed
-        ? PayAwaitingBank(invoice, paymentId)
+        ? PayAwaitingBank(invoice, paymentId, amountPaise)
         : PayNotPaid(failed: sheet == CheckoutOutcome.failed);
   }
 
@@ -214,5 +233,6 @@ class PayController extends Notifier<PayState> {
     ref.invalidate(feesProvider);
     ref.invalidate(childInvoicesProvider(studentId));
     ref.invalidate(childReceiptsProvider(studentId));
+    ref.invalidate(childPaymentsInProgressProvider(studentId));
   }
 }

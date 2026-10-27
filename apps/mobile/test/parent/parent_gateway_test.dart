@@ -258,6 +258,62 @@ void main() {
       expect(sent.data, isNull);
     });
 
+    test('part of a bill: the amount in the body, the UPI apps first '
+        '(S2-PAY-12)', () async {
+      final (gateway, server) = await gatewayOver(
+        (r) => (
+          status: 201,
+          body: {
+            'paymentId': 'pay-2',
+            'orderId': 'order_Nq9',
+            'amountPaise': 150000,
+            'currency': 'INR',
+            'keyId': 'rzp_test_1',
+          },
+        ),
+      );
+      final checkout = await gateway.startPayment('inv-1', amountPaise: 150000);
+      expect(checkout.amountPaise, 150000);
+      expect(checkout.upiFirst, isTrue);
+      final sent = server.seen.single;
+      expect(sent.path, '/v1/finance/invoices/inv-1/payments');
+      final body = sent.data is String
+          ? jsonDecode(sent.data as String)
+          : sent.data;
+      expect(body, {'amountPaise': 150000});
+    });
+
+    test('payments in progress are read for one child', () async {
+      final (gateway, server) = await gatewayOver(
+        (r) => (
+          status: 200,
+          body: [
+            {
+              'id': 'pay-3',
+              'invoiceId': 'inv-1',
+              'invoiceNumber': 'INV/2026-27/0142',
+              'invoiceTitle': 'Term 2 tuition',
+              'amount': money(100000, '₹1,000'),
+              'method': 'upi',
+              'startedAt': '2026-10-22T03:10:00.000Z',
+              'holdsUntil': '2026-10-22T03:40:00.000Z',
+            },
+          ],
+        ),
+      );
+      final open = await gateway.paymentsInProgress('child-kavya');
+      expect(open.single.id, 'pay-3');
+      expect(open.single.amount.paise, 100000);
+      expect(open.single.invoiceId, 'inv-1');
+      expect(
+        open.single.holdsUntil.difference(open.single.startedAt),
+        const Duration(minutes: 30),
+      );
+      final sent = server.seen.single;
+      expect(sent.path, '/v1/finance/payments-in-progress');
+      expect(sent.queryParameters['studentId'], 'child-kavya');
+    });
+
     test("today's answer for a parent is 403", () async {
       final (gateway, _) = await gatewayOver(
         (r) => (status: 403, body: {'message': 'invoicing_payments W'}),

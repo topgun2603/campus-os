@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { money } from './finance.service';
-import type { StudentFeesQuery, StudentInvoice, StudentReceipt } from './finance.dto';
+import { LIVE_ORDER_MINUTES, ORDERLESS_LIVE_SECONDS } from '../payments/owed';
+import type {
+  StudentFeesQuery,
+  StudentInvoice,
+  StudentPaymentInProgress,
+  StudentReceipt,
+} from './finance.dto';
 
 /**
  * One child's bills and receipts (S2-API-21).
@@ -85,6 +91,61 @@ export class StudentFeesService {
       return rows.map(toReceipt);
     });
   }
+
+  /**
+   * Payments against the child's invoices that have not finished, oldest
+   * first (S2-PAY-12).
+   *
+   * The same predicate owed.ts counts against a bill, on purpose: what the
+   * family is shown as in progress is exactly what the server holds back
+   * when they ask to pay the rest, so the two can never disagree in front of
+   * them. An order abandoned at the checkout stops holding the bill after
+   * LIVE_ORDER_MINUTES and drops off here at the same moment.
+   *
+   * Never a failed attempt. It took nothing, and listing it would tell a
+   * family something went wrong with money that never moved.
+   */
+  async inProgress(tenantId: string, query: StudentFeesQuery): Promise<StudentPaymentInProgress[]> {
+    const params: unknown[] = [query.studentId, LIVE_ORDER_MINUTES, ORDERLESS_LIVE_SECONDS];
+    const year = query.academicYear ? ` AND i.academic_year = $${params.push(query.academicYear)}` : '';
+
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<InProgressRow>(
+        `SELECT p.id, p.invoice_id, i.number AS invoice_number, ${TITLE} AS invoice_title,
+                p.amount_paise, p.method, p.created_at,
+                p.created_at + make_interval(mins => $2) AS holds_until
+           FROM payment p
+           JOIN invoice i ON i.id = p.invoice_id
+          WHERE i.student_id = $1
+            AND p.status = 'pending'
+            AND p.created_at > now() - make_interval(mins => $2)
+            AND (p.provider_ref IS NOT NULL OR p.created_at > now() - make_interval(secs => $3))${year}
+          ORDER BY p.created_at, p.id`,
+        params,
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        invoiceId: row.invoice_id,
+        invoiceNumber: row.invoice_number,
+        invoiceTitle: row.invoice_title,
+        amount: money(Number(row.amount_paise)),
+        method: row.method,
+        startedAt: row.created_at.toISOString(),
+        holdsUntil: row.holds_until.toISOString(),
+      }));
+    });
+  }
+}
+
+interface InProgressRow {
+  id: string;
+  invoice_id: string;
+  invoice_number: string;
+  invoice_title: string;
+  amount_paise: string;
+  method: string;
+  created_at: Date;
+  holds_until: Date;
 }
 
 /**

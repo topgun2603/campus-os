@@ -2417,7 +2417,7 @@ abstract class AppLocalizations {
   /// No description provided for @parentPayAlreadyPaid.
   ///
   /// In en, this message translates to:
-  /// **'This bill is already paid in full.'**
+  /// **'This bill is already paid in full, or the rest of it is in a payment still in progress.'**
   String get parentPayAlreadyPaid;
 
   /// No description provided for @parentPayNotPayable.
@@ -2431,6 +2431,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing was charged.'**
   String get parentPayNothingCharged;
+
+  /// No description provided for @parentPaySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How much to pay'**
+  String get parentPaySheetTitle;
+
+  /// No description provided for @parentPayLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay: {amount}'**
+  String parentPayLeft(String amount);
+
+  /// No description provided for @parentPayHeldInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is already in a payment still in progress, so it is not counted here.'**
+  String parentPayHeldInProgress(String amount);
+
+  /// No description provided for @parentPayAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get parentPayAmountLabel;
+
+  /// No description provided for @parentPayAmountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Any amount from ₹1 to {amount}'**
+  String parentPayAmountHelp(String amount);
+
+  /// No description provided for @parentPayAmountEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount.'**
+  String get parentPayAmountEmpty;
+
+  /// No description provided for @parentPayAmountMalformed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter rupees, like 1500 or 1500.50.'**
+  String get parentPayAmountMalformed;
+
+  /// No description provided for @parentPayAmountTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'The smallest payment is ₹1.'**
+  String get parentPayAmountTooSmall;
+
+  /// No description provided for @parentPayAmountTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'That is more than the {amount} left to pay.'**
+  String parentPayAmountTooBig(String amount);
+
+  /// No description provided for @parentPayAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay all {amount}'**
+  String parentPayAll(String amount);
+
+  /// No description provided for @parentPayWithUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with UPI'**
+  String get parentPayWithUpi;
+
+  /// No description provided for @parentPayAmountWithUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} with UPI'**
+  String parentPayAmountWithUpi(String amount);
+
+  /// No description provided for @parentPayUpiApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens GPay, PhonePe, Paytm or any UPI app on this phone. You approve the payment there with your UPI PIN.'**
+  String get parentPayUpiApps;
+
+  /// No description provided for @parentPayAllInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of this bill is in a payment still in progress. If it does not go through, you can pay here again in about half an hour.'**
+  String get parentPayAllInProgress;
+
+  /// No description provided for @parentInProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get parentInProgressTitle;
+
+  /// No description provided for @parentInProgressStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String parentInProgressStarted(String time);
+
+  /// No description provided for @parentInProgressNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bank has not confirmed these yet, so there is no need to pay again. Each moves to Receipts when the school receives it; one that does not go through takes no money and leaves this list.'**
+  String get parentInProgressNote;
 
   /// No description provided for @parentResultsLabel.
   ///

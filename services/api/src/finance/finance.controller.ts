@@ -14,6 +14,7 @@ import {
   SettlementSummary,
   StudentFeesQuery,
   StudentInvoice,
+  StudentPaymentInProgress,
   StudentReceipt,
 } from './finance.dto';
 
@@ -36,8 +37,8 @@ import {
  * (S2-PAY-10). The collection summary and the outstanding list narrow to
  * whoever the caller reaches, so a parent sees their own children's.
  *
- * Two more, per child, for the family's own view (S2-API-21): one child's
- * bills and one child's receipts, reached through the guard's row check
+ * Three more, per child, for the family's own view (S2-API-21, S2-PAY-12):
+ * one child's bills, receipts and payments still in progress, reached through the guard's row check
  * rather than a list filter, so a parent names a child and is refused
  * every child but their own.
  */
@@ -174,6 +175,37 @@ export class FinanceController {
   })
   receipts(@Query() query: StudentFeesQuery, @Req() request: Request): Promise<StudentReceipt[]> {
     return this.studentFees.receipts(who(request).tenantId, query);
+  }
+
+  @Get('payments-in-progress')
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'student', from: 'query', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listStudentPaymentsInProgress',
+    summary: 'Payments started against one child’s bills that have not finished',
+    description:
+      'Checkouts opened against the child’s invoices - by the family in the app, or by ' +
+      'the office - that the bank has not yet confirmed or refused, oldest first. These ' +
+      'are the payments that hold part of a bill, so what is left to pay on an invoice ' +
+      'is what it owes less these. A failed attempt took nothing and is never listed; ' +
+      'a confirmed one is a receipt.',
+  })
+  @ApiOkResponse({ type: [StudentPaymentInProgress] })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to invoicing and payments, or the child is not one the caller ' +
+      'reaches - the same answer for another family’s child, another school’s and an ' +
+      'id that names nobody.',
+  })
+  inProgress(
+    @Query() query: StudentFeesQuery,
+    @Req() request: Request,
+  ): Promise<StudentPaymentInProgress[]> {
+    return this.studentFees.inProgress(who(request).tenantId, query);
   }
 }
 

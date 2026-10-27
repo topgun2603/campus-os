@@ -578,6 +578,23 @@ const PROBES = {
     );
     assertNothingForeign('their own child’s receipts', own);
   },
+  // Payments still in progress (S2-PAY-12): the same row check as receipts.
+  'GET /v1/finance/payments-in-progress': async (as) => {
+    const r = await call(
+      as,
+      'GET',
+      `/v1/finance/payments-in-progress?studentId=${school.students.vikram}`,
+    );
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('another child’s payments in progress', r);
+    const own = await call(
+      as,
+      'GET',
+      `/v1/finance/payments-in-progress?studentId=${school.students.asha}`,
+    );
+    assert.equal(own.status, 200, own.text);
+    assertNothingForeign('their own child’s payments in progress', own);
+  },
   'GET /v1/mandates': async (as) => {
     const named = await call(as, 'GET', `/v1/mandates?studentId=${school.students.vikram}`);
     assert.equal(named.status, 403, named.text);
@@ -1033,7 +1050,7 @@ test('a teacher who is also a parent reads only their own child’s payments thr
   );
   assertNothingForeign('a teacher-parent’s outstanding list', outstanding);
 
-  for (const kind of ['invoices', 'receipts']) {
+  for (const kind of ['invoices', 'receipts', 'payments-in-progress']) {
     const other = await call(
       'kavya',
       'GET',

@@ -335,13 +335,187 @@ void main() {
         await tester.ensureVisible(find.byKey(const ValueKey('receipt-r1')));
         expect(find.textContaining('UPI'), findsOne);
         await tapOn(tester, find.byKey(const ValueKey('pay-inv-t2')));
+        // The amount sheet, with the whole bill preselected.
+        expect(find.text('How much to pay'), findsOne);
+        expect(find.text('4200'), findsOne);
+        await tapOn(tester, find.byKey(const ValueKey('pay-sheet-confirm')));
         expect(parent.started, ['inv-t2']);
+        expect(parent.startedAmounts, [420000]);
         expect(
           checkout.opened.single.description,
           'Term 2 tuition · Kavya Iyer',
         );
+        expect(
+          checkout.opened.single.checkout.upiFirst,
+          isTrue,
+          reason: 'the UPI apps lead the checkout',
+        );
         expect(find.byKey(const ValueKey('pay-done')), findsWidgets);
       });
+    });
+
+    group('paying part of a bill (S2-PAY-12)', () {
+      Future<void> openSheet(WidgetTester tester) async {
+        await go(tester, ParentPaths.childFees('child-kavya'));
+        await tapOn(tester, find.byKey(const ValueKey('pay-inv-t2')));
+      }
+
+      Future<void> amount(WidgetTester tester, String text) async {
+        await tester.enterText(
+          find.byKey(const ValueKey('pay-sheet-amount')),
+          text,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('any amount from one rupee up to what is owed', (
+        tester,
+      ) async {
+        final checkout = FakeCheckoutLauncher();
+        final parent = fullParent(withBills: true);
+        await withClock(Clock.fixed(thursday), () async {
+          await app(tester, parent: parent, checkout: checkout);
+          await openSheet(tester);
+          expect(find.text('Any amount from ₹1 to ₹4,200'), findsOne);
+          await amount(tester, '1500');
+          expect(find.text('Pay ₹1,500 with UPI'), findsOne);
+          await tapOn(tester, find.byKey(const ValueKey('pay-sheet-confirm')));
+          expect(parent.startedAmounts, [150000]);
+          expect(checkout.opened.single.checkout.amountPaise, 150000);
+          expect(
+            find.text('₹1,500 paid. The receipt is on its way.'),
+            findsWidgets,
+          );
+        });
+      });
+
+      testWidgets('zero, too little, too much and nonsense are refused '
+          'before anything opens', (tester) async {
+        final checkout = FakeCheckoutLauncher();
+        final parent = fullParent(withBills: true);
+        await withClock(Clock.fixed(thursday), () async {
+          await app(tester, parent: parent, checkout: checkout);
+          await openSheet(tester);
+          for (final (text, message) in [
+            ('0', 'The smallest payment is ₹1.'),
+            ('0.50', 'The smallest payment is ₹1.'),
+            ('4200.01', 'That is more than the ₹4,200 left to pay.'),
+            ('9000', 'That is more than the ₹4,200 left to pay.'),
+            ('1.2.3', 'Enter rupees, like 1500 or 1500.50.'),
+          ]) {
+            await amount(tester, text);
+            expect(find.text(message), findsOne, reason: text);
+            await tester.tap(find.byKey(const ValueKey('pay-sheet-confirm')));
+            await tester.pumpAndSettle();
+          }
+          expect(parent.started, isEmpty, reason: 'nothing was opened');
+          expect(checkout.opened, isEmpty);
+          // "Pay all" puts the whole amount back.
+          await tapOn(tester, find.byKey(const ValueKey('pay-sheet-all')));
+          expect(find.text('Pay ₹4,200 with UPI'), findsOne);
+        });
+      });
+
+      testWidgets('closing the sheet opens nothing', (tester) async {
+        final parent = fullParent(withBills: true);
+        await withClock(Clock.fixed(thursday), () async {
+          await app(tester, parent: parent);
+          await openSheet(tester);
+          Navigator.of(
+            tester.element(find.byKey(const ValueKey('pay-sheet-amount'))),
+          ).pop();
+          await tester.pumpAndSettle();
+          expect(find.text('How much to pay'), findsNothing);
+          expect(parent.started, isEmpty);
+        });
+      });
+
+      testWidgets('a payment in progress is shown, and what it holds is not '
+          'offered again', (tester) async {
+        final parent = fullParent(withBills: true)
+          ..inProgressValue = {'child-kavya': kavyaInProgress()};
+        await withClock(Clock.fixed(thursday), () async {
+          await app(tester, parent: parent);
+          await go(tester, ParentPaths.childFees('child-kavya'));
+          expect(find.byKey(const Key('in-progress')), findsOne);
+          expect(find.byKey(const ValueKey('in-progress-p-open')), findsOne);
+          expect(find.textContaining('Started 8:40'), findsOne);
+          // The bill's button offers what is left: ₹4,200 less ₹1,000.
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('pay-inv-t2')),
+              matching: find.text('Pay ₹3,200'),
+            ),
+            findsOne,
+          );
+          await tapOn(tester, find.byKey(const ValueKey('pay-inv-t2')));
+          expect(find.text('Left to pay: ₹3,200'), findsOne);
+          expect(find.byKey(const ValueKey('pay-sheet-in-progress')), findsOne);
+          await amount(tester, '3500');
+          expect(
+            find.text('That is more than the ₹3,200 left to pay.'),
+            findsOne,
+          );
+        });
+      });
+
+      testWidgets('with all of a bill in progress there is nothing to start', (
+        tester,
+      ) async {
+        final parent = fullParent(withBills: true)
+          ..inProgressValue = {
+            'child-kavya': [
+              PaymentInProgress(
+                id: 'p-all',
+                invoiceId: 'inv-t2',
+                invoiceTitle: 'Term 2 tuition',
+                amount: rupees(4200),
+                method: 'upi',
+                startedAt: DateTime(2026, 10, 22, 8, 50),
+                holdsUntil: DateTime(2026, 10, 22, 9, 20),
+              ),
+            ],
+          };
+        await withClock(Clock.fixed(thursday), () async {
+          await app(tester, parent: parent);
+          await go(tester, ParentPaths.childFees('child-kavya'));
+          expect(find.byKey(const ValueKey('pay-inv-t2')), findsNothing);
+          expect(find.byKey(const ValueKey('pay-held-inv-t2')), findsWidgets);
+        });
+      });
+
+      testWidgets('nothing in progress: no section at all', (tester) async {
+        await withClock(Clock.fixed(thursday), () async {
+          await app(tester, parent: fullParent(withBills: true));
+          await go(tester, ParentPaths.childFees('child-kavya'));
+          expect(find.byKey(const Key('in-progress')), findsNothing);
+          expect(find.text('In progress'), findsNothing);
+        });
+      });
+
+      for (final (name, kind, key) in [
+        ('offline', ParentFailureKind.offline, 'pay-offline'),
+        ('refused', ParentFailureKind.forbidden, 'pay-forbidden'),
+        ('more than is left', ParentFailureKind.notPayable, 'pay-not-payable'),
+        ('already paid', ParentFailureKind.alreadyPaid, 'pay-already'),
+        ('an error', ParentFailureKind.server, 'pay-error'),
+      ]) {
+        testWidgets('the server says $name', (tester) async {
+          final checkout = FakeCheckoutLauncher();
+          final parent = fullParent(withBills: true)
+            ..startFailure = ParentFailure(kind);
+          await withClock(Clock.fixed(thursday), () async {
+            await app(tester, parent: parent, checkout: checkout);
+            await openSheet(tester);
+            await tapOn(
+              tester,
+              find.byKey(const ValueKey('pay-sheet-confirm')),
+            );
+            expect(find.byKey(ValueKey(key)), findsWidgets);
+            expect(checkout.opened, isEmpty, reason: 'no UPI app was opened');
+          });
+        });
+      }
     });
 
     testWidgets("another family's child is not allowed", (tester) async {
