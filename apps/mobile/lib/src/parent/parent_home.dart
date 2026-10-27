@@ -10,6 +10,7 @@ import '../sync/sync_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'attendance_math.dart';
+import 'child_day.dart';
 import 'child_switcher.dart';
 import 'children.dart';
 import 'homework_due.dart';
@@ -149,6 +150,7 @@ class _ChildCards extends ConsumerWidget {
         FeesInsight(child: child),
         ResultsInsight(child: child),
         const MessagesInsight(),
+        ChildDayCard(child: child),
         if (homework != null) _HomeworkInsight(child: child, due: homework),
         AisSectionHeader(title: l.parentForChild(firstName(child.fullName))),
         _ChildLinks(child: child, homework: homework != null),

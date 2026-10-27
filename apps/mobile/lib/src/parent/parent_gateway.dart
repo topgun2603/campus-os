@@ -52,6 +52,10 @@ abstract interface class ParentGateway {
   /// The class's average percentage in each exam the child sat, by exam id.
   /// An exam whose average is withheld is missing from the map.
   Future<Map<String, double>> classExamAverages(String studentId);
+
+  /// One child's day: the lessons on [date] and the school calendar's
+  /// entries that touch it (S3-API-38).
+  Future<ChildDay> childDay(String studentId, DateTime date);
 }
 
 class ApiParentGateway implements ParentGateway {
@@ -250,6 +254,47 @@ class ApiParentGateway implements ParentGateway {
           }
         }
         return out;
+      });
+
+  @override
+  Future<ChildDay> childDay(String studentId, DateTime date) =>
+      _guard(() async {
+        final day =
+            '${date.year.toString().padLeft(4, '0')}-'
+            '${date.month.toString().padLeft(2, '0')}-'
+            '${date.day.toString().padLeft(2, '0')}';
+        final t = _body(
+          (await client.getMeApi().getMyChildTimetable(
+            studentId: studentId,
+            date: day,
+          )).data,
+        );
+        int minutes(String hhmm) {
+          final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm);
+          return m == null ? 0 : int.parse(m[1]!) * 60 + int.parse(m[2]!);
+        }
+
+        return ChildDay(
+          date: DateTime(date.year, date.month, date.day),
+          lessons: [
+            for (final d in t.days)
+              if (d.date == day)
+                for (final l in d.lessons)
+                  DayLesson(
+                    periodName: l.periodName,
+                    startsAt: minutes(l.startsAt),
+                    endsAt: minutes(l.endsAt),
+                    subjectName: l.subjectName,
+                    teacherName: l.teacherName,
+                    room: l.room,
+                    covering: l.covering,
+                  ),
+          ],
+          entries: [
+            for (final h in t.holidays)
+              DayCalendarEntry(title: h.title, schoolClosed: h.schoolClosed),
+          ],
+        );
       });
 
   @override

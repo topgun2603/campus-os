@@ -1599,6 +1599,62 @@ class AppLocalizationsHi extends AppLocalizations {
   String get parentMessagesSupport => 'आपके बच्चों के शिक्षकों और स्कूल से';
 
   @override
+  String get parentDayLabel => 'आज की समय-सारणी';
+
+  @override
+  String parentDayLessons(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count कक्षाएँ',
+      one: '1 कक्षा',
+    );
+    return 'आज $name की $_temp0 हैं';
+  }
+
+  @override
+  String parentDayHours(String from, String to) {
+    return '$from से $to तक';
+  }
+
+  @override
+  String parentDayStarts(String from, String to, String subject) {
+    return '$from से $to तक · शुरुआत $subject से';
+  }
+
+  @override
+  String parentDayAlso(String title) {
+    return 'आज यह भी: $title';
+  }
+
+  @override
+  String parentDayClosed(String title) {
+    return 'आज स्कूल बंद है: $title';
+  }
+
+  @override
+  String parentDayClosedSupport(String name) {
+    return 'आज $name की कोई कक्षा नहीं है।';
+  }
+
+  @override
+  String parentDayNone(String name) {
+    return 'आज $name की कोई कक्षा नहीं';
+  }
+
+  @override
+  String get parentDayNoneSupport =>
+      'आज की समय-सारणी में कुछ नहीं है। हो सकता है स्कूल ने उसे अभी प्रकाशित न किया हो।';
+
+  @override
+  String get parentDayNotShared =>
+      'समय-सारणी इस लॉगिन के साथ साझा नहीं है। स्कूल कार्यालय इसे बदल सकता है।';
+
+  @override
+  String get parentDayOffline =>
+      'आज की समय-सारणी के लिए कनेक्शन चाहिए। ऑनलाइन होते ही वह यहाँ दिखेगी।';
+
+  @override
   String get parentOpenMessages => 'संदेश खोलें';
 
   @override

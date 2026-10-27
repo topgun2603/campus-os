@@ -3,6 +3,7 @@ library;
 
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/parent/parent_failure.dart';
+import 'package:ai_school_mobile/src/parent/parent_models.dart';
 import 'package:ai_school_mobile/src/parent/parent_routes.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:clock/clock.dart';
@@ -17,6 +18,32 @@ import 'golden_support.dart';
 
 /// The parent app's screens (S3-MOB-06), pinned as a phone shows them:
 /// 360 x 780, light, dark and Hindi, on Thursday 22 October at nine.
+/// Kavya's Thursday: three lessons from 08:40, and a sports afternoon.
+ChildDay kavyaDay() => ChildDay(
+  date: DateTime(2026, 10, 22),
+  lessons: const [
+    DayLesson(
+      periodName: 'P1',
+      startsAt: 520,
+      endsAt: 560,
+      subjectName: 'Mathematics',
+    ),
+    DayLesson(
+      periodName: 'P2',
+      startsAt: 560,
+      endsAt: 600,
+      subjectName: 'Science',
+    ),
+    DayLesson(
+      periodName: 'P3',
+      startsAt: 620,
+      endsAt: 660,
+      subjectName: 'English',
+    ),
+  ],
+  entries: const [DayCalendarEntry(title: 'Sports Day', schoolClosed: false)],
+);
+
 void main() {
   MemoryKeyValueStore signedIn() =>
       MemoryKeyValueStore({StoreKeys.session: storedSession()});
@@ -54,7 +81,7 @@ void main() {
     Flavor.parent,
     store: signedIn(),
     family: FakeFamilyGateway([kavya, arjun]),
-    parent: parent ?? fullParent(),
+    parent: parent ?? (fullParent()..days = {'child-kavya': kavyaDay()}),
     attendance: kavyaRegister(),
     learn: FakeLearnGateway(catalogueValue: catalogue),
     locale: Locale(look.language),

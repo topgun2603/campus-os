@@ -508,6 +508,124 @@ void main() {
     });
   });
 
+  group('a child’s day', () {
+    Map<String, Object?> lesson(String period, int ordinal, String from) => {
+      'periodId': 'p$ordinal',
+      'periodName': period,
+      'periodOrdinal': ordinal,
+      'startsAt': from,
+      'endsAt': '${from.substring(0, 3)}50',
+      'branchId': 'b1',
+      'timetableEntryId': 'e$ordinal',
+      'sectionId': 's1',
+      'sectionLabel': 'Grade 8-A',
+      'subjectId': 'sub$ordinal',
+      'subjectName': 'Subject $ordinal',
+      'room': null,
+      'teacherStaffId': null,
+      'teacherName': 'Mrs Rao',
+      'covering': false,
+      'cover': null,
+    };
+
+    Map<String, Object?> body(
+      String date,
+      List<Object?> lessons,
+      List<Object?> holidays,
+    ) => {
+      'as': 'pupil',
+      'studentId': 'child-kavya',
+      'staffId': null,
+      'from': date,
+      'to': date,
+      'periods': <Object?>[],
+      'days': [
+        {'date': date, 'dayOfWeek': 4, 'lessons': lessons},
+      ],
+      'holidays': holidays,
+    };
+
+    test('lessons in bell order and the calendar, for the day asked', () async {
+      final (gateway, server) = await gatewayOver((r) {
+        if (r.path == '/v1/me/children/child-kavya/timetable') {
+          return (
+            status: 200,
+            body: body(
+              '2026-10-22',
+              [lesson('P2', 2, '09:40'), lesson('P1', 1, '08:40')],
+              [
+                {
+                  'id': 'h1',
+                  'kind': 'event',
+                  'title': 'Sports Day',
+                  'startsOn': '2026-10-22',
+                  'endsOn': '2026-10-22',
+                  'schoolClosed': false,
+                },
+              ],
+            ),
+          );
+        }
+        return (status: 404, body: null);
+      });
+
+      final day = await gateway.childDay('child-kavya', DateTime(2026, 10, 22));
+      expect(day.lessons.map((l) => l.periodName), ['P1', 'P2']);
+      expect(day.lessons.first.startsAt, 8 * 60 + 40);
+      expect(day.lessons.first.subjectName, 'Subject 1');
+      expect(day.happenings.single.title, 'Sports Day');
+      expect(day.closure, isNull);
+      expect(server.seen.single.queryParameters['date'], '2026-10-22');
+    });
+
+    test('a closure is a closure, with no lessons', () async {
+      final (gateway, _) = await gatewayOver(
+        (r) => (
+          status: 200,
+          body: body('2026-11-08', [], [
+            {
+              'id': 'h2',
+              'kind': 'holiday',
+              'title': 'Diwali',
+              'startsOn': '2026-11-08',
+              'endsOn': '2026-11-10',
+              'schoolClosed': true,
+            },
+          ]),
+        ),
+      );
+      final day = await gateway.childDay('child-kavya', DateTime(2026, 11, 8));
+      expect(day.lessons, isEmpty);
+      expect(day.closure?.title, 'Diwali');
+    });
+
+    test('403, 404 and 500 are each their own failure', () async {
+      for (final (status, kind) in [
+        (403, ParentFailureKind.forbidden),
+        (404, ParentFailureKind.notFound),
+        (500, ParentFailureKind.server),
+      ]) {
+        final (gateway, _) = await gatewayOver(
+          (r) => (status: status, body: {'message': 'No'}),
+        );
+        await expectLater(
+          gateway.childDay('child-x', DateTime(2026, 10, 22)),
+          throwsA(isA<ParentFailure>().having((f) => f.kind, 'kind', kind)),
+        );
+      }
+    });
+
+    test('a body this build cannot read is a failure, not a crash', () async {
+      final (gateway, _) = await gatewayOver(
+        (r) => (status: 200, body: {'days': 'none'}),
+      );
+      await expectLater(
+        gateway.childDay('child-kavya', DateTime(2026, 10, 22)),
+        throwsA(isA<ParentFailure>()),
+      );
+    });
+  });
+
   test('no network is offline, and nothing else', () async {
     final (gateway, _) = await gatewayOver(
       (r) => throw DioException(
