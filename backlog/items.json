@@ -3059,6 +3059,18 @@
       "notes": "Found with S1-DAT-11 (2026-10-26). Partitions read directly bypass the parent table’s policy. Enable and force RLS on each partition (and on partitions created later), with a cross-tenant test that reads a partition by name."
     },
     {
+      "id": "S1-DAT-15",
+      "slice": 1,
+      "area": "DAT",
+      "days": 0.5,
+      "title": "Restore what #89’s squash dropped: partition RLS and the migrator’s FORCE lift",
+      "deps": [
+        "S1-DAT-13",
+        "S1-DAT-14"
+      ],
+      "notes": "Found 2026-10-27: #89 (S3-API-43) was squashed from a branch built before #86 and #88 landed, so it deleted 0079 and db/test/partition-rls.test.mjs and reverted packages/migrate (LIFTS_FORCE), its test, db/test/owner-not-superuser.test.mjs and the README paragraph. Restore the six files byte for byte from ee54222, where those items’ tests passed. Process fix: before a squash merge, git diff origin/main HEAD --stat must list only the item’s own files."
+    },
+    {
       "id": "S3-API-44",
       "slice": 3,
       "area": "API",

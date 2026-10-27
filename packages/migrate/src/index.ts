@@ -134,6 +134,53 @@ function assertNoDrift(migrations: Migration[], applied: Map<string, AppliedRow>
   }
 }
 
+/**
+ * Migrations that write rows into a table which FORCEs row level security, and
+ * which were applied before anybody migrated as an owner that is not a
+ * superuser. S1-DAT-13.
+ *
+ * Under FORCE the owner is held to the table's policies like anyone else, and
+ * on RDS the owner - the master user - is no superuser. No policy lets it
+ * write `tenant`, so 0042, which seeds the open learning tenant and its campus,
+ * cannot be applied by it, and a fresh production database stops there. The
+ * file cannot change to fix that: it is applied everywhere else and the
+ * checksum would refuse it. So the migrator lifts FORCE on the tables named
+ * here, inside that migration's own transaction, and puts it back before the
+ * commit. No other session ever sees the table unforced - ALTER TABLE is
+ * transactional and holds the table's lock until then - and the owner is
+ * unbounded on those tables only, for that one file.
+ *
+ * Keyed by checksum, not version: the lift belongs to that exact text, and a
+ * different file that happens to carry the number gets nothing.
+ *
+ * A new migration that has to write such rows lifts FORCE itself, in the same
+ * way and in its own text, so this list does not grow.
+ * db/test/owner-not-superuser.test.mjs migrates an empty database as such an
+ * owner, 0001 to the latest, and fails on any migration that cannot.
+ */
+export const LIFTS_FORCE: ReadonlyMap<string, readonly string[]> = new Map([
+  // 0042_open_learning.sql: the open learning tenant and its one branch.
+  ['fd2ce63b58bcf4090cef03bb84fc0aa621119404fa80af3da2cd8b4211e6f942', ['tenant', 'branch']],
+]);
+
+/** Lifts FORCE on those of `tables` that have it, and returns them. */
+async function liftForce(client: pg.Client, tables: readonly string[]): Promise<string[]> {
+  if (!tables.length) return [];
+  const { rows } = await client.query<{ name: string }>(
+    `SELECT c.oid::regclass::text AS name
+       FROM unnest($1::text[]) AS t(name)
+       JOIN pg_class c ON c.oid = to_regclass(t.name)
+      WHERE c.relforcerowsecurity`,
+    [tables],
+  );
+  for (const r of rows) await client.query(`ALTER TABLE ${r.name} NO FORCE ROW LEVEL SECURITY`);
+  return rows.map((r) => r.name);
+}
+
+async function restoreForce(client: pg.Client, tables: readonly string[]): Promise<void> {
+  for (const name of tables) await client.query(`ALTER TABLE ${name} FORCE ROW LEVEL SECURITY`);
+}
+
 async function appliedRows(client: pg.Client): Promise<Map<string, AppliedRow>> {
   const { rows } = await client.query<AppliedRow>(
     'SELECT version, name, checksum, applied_at FROM schema_migration',
@@ -144,7 +191,10 @@ async function appliedRows(client: pg.Client): Promise<Map<string, AppliedRow>> 
 export async function migrate(options: {
   databaseUrl: string;
   dir: string;
+  /** Checksum to the tables whose FORCE that file is applied without. Tests only. */
+  liftsForce?: ReadonlyMap<string, readonly string[]>;
 }): Promise<MigrateResult> {
+  const liftsForce = options.liftsForce ?? LIFTS_FORCE;
   const migrations = await readMigrations(options.dir);
   const client = new pg.Client({ connectionString: options.databaseUrl });
   await client.connect();
@@ -165,7 +215,10 @@ export async function migrate(options: {
       // and leaves everything before it applied, so a rerun resumes cleanly.
       if (m.transactional) await client.query('BEGIN');
       try {
+        // Only inside a transaction: outside one, other sessions would see it.
+        const lifted = m.transactional ? await liftForce(client, liftsForce.get(m.checksum) ?? []) : [];
         await client.query(m.sql);
+        await restoreForce(client, lifted);
         await client.query(
           'INSERT INTO schema_migration (version, name, checksum) VALUES ($1, $2, $3)',
           [m.version, m.name, m.checksum],
