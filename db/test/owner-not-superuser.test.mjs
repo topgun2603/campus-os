@@ -654,3 +654,38 @@ test('with no school in hand the owner sees no school data at all', async () => 
     }
   });
 });
+
+test('nor does it by naming a partition: each holds its parent’s policies (S1-DAT-14)', async () => {
+  // As the API writes it, through the parent; the trail and the register land
+  // in this month's partitions and the default.
+  const month = `_${new Date().toISOString().slice(0, 7).replace('-', '_')}`;
+  await inTenant(admin, B.id, (db) =>
+    db.query(
+      `INSERT INTO audit_event (tenant_id, action, entity_type, summary, actor_kind, occurred_at)
+       VALUES ($1, 'student.created', 'student', 'now', 'system', now()),
+              ($1, 'student.created', 'student', 'later', 'system', now() + interval '5 years')`,
+      [B.id],
+    ),
+  );
+  await inTenant(admin, B.id, (db) =>
+    db.query(
+      `INSERT INTO attendance_mark
+         (tenant_id, branch_id, student_id, attendance_date, state, source, client_ts, idempotency_key)
+       VALUES ($1, $2, $3, current_date, 'present', 'rfid', now(), $4)`,
+      [B.id, B.branch, B.student, `k-${randomUUID()}`],
+    ),
+  );
+
+  for (const p of [`audit_event${month}`, 'audit_event_default', `attendance_mark${month}`]) {
+    const all = await admin.query(`SELECT count(*)::int AS n FROM ${p} WHERE tenant_id = $1`, [B.id]);
+    assert.ok(all.rows[0].n > 0, `${p} has none of B's rows to hide`);
+    for (const as of [A.id, null]) {
+      await trying(owner, as, async (db) => {
+        const { rows } = await db.query(`SELECT count(*)::int AS n FROM ${p} WHERE tenant_id = $1`, [
+          B.id,
+        ]);
+        assert.equal(rows[0].n, 0, `${p}: the owner read B's rows by name, acting for ${as ?? 'nobody'}`);
+      });
+    }
+  }
+});

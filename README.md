@@ -287,7 +287,11 @@ is no ordering in which the change is durable and the record of it is missing.
 `audit_event` is append-only — `ai_school_app` is granted SELECT and INSERT and
 nothing else — and partitioned by month. `audit_event_ensure_partition(date)`
 creates them ahead of time; anything landing in `audit_event_default` means that
-maintenance stopped running, which is worth an alert.
+maintenance stopped running, which is worth an alert. Every partition forces
+row level security with a copy of its parent's policies (`0079`), because a
+query that names a partition never consults the parent's: the ensure function
+copies them onto each month it makes, and a migration that changes a
+partitioned table's policies calls `app_secure_partitions(<parent>)`.
 
 ## Finding out what happened
 
