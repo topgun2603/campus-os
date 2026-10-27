@@ -3554,6 +3554,19 @@
         "S3-API-54"
       ],
       "notes": "Found after S3-API-54: SMS became opt-in, so a parent who never set preferences and has no registered push device got only an in-app notice nobody sees. For a safety alert (D43: notify the parent) that is a silent drop. Rule for events marked safety only: an explicit choice is respected; no preference row and no device sends SMS; if the parent is left with nothing but the in-app notice (all channels off, or the chosen ones cannot carry it) the in-app notice stays and a notification.guardian_unreachable audit event, in the same transaction, tells the school. Other notifications keep S3-API-54's behaviour. No migration."
+    },
+    {
+      "id": "S3-API-56",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Platform operators hold the network permissions from setup: disputes, review and commission granted by preset, not by hand",
+      "deps": [
+        "S3-API-51",
+        "S3-API-53",
+        "S2-PAY-16"
+      ],
+      "notes": "Found by S3-API-51: nothing granted the platform's roles network_disputes, so it had to be granted by hand, while network_review (0111) and network_commission (0114) were each granted by their own migration. Fix: authz/platform-preset.json holds the platform operator's cells as rows (review R, disputes R, commission A), applied additively (never overwrites a platform's own tightening) by migration 0121 for the existing platform tenant and by applyPlatformPreset in the platform bootstrap script for a new one. Deciding a dispute (A) is deliberately not in the preset: a platform names a desk role for it. Commission keeps its two-person rule in the service."
     }
   ]
 }
