@@ -81,11 +81,39 @@ export class AcademicService {
    */
   async view(tenantId: string, query: AcademicQuery, userId?: string): Promise<AcademicYearView> {
     const view = await this.structure(tenantId, query);
-    if (!query.placeable) return view;
-
-    // No caller, no reach: a placeable list nobody asked for is empty.
-    if (!userId) return { ...view, classes: [] };
+    if (!userId) return query.placeable ? { ...view, classes: [] } : view;
     const scope = await this.scope.studentScope(tenantId, userId);
+
+    /*
+     * A pupil (S3-API-42) reads the subject list their library filters are made
+     * of, and nothing about how the school is laid out: their own campus's
+     * subjects only, no classes, sections or head-counts. "Only a pupil" is a
+     * fact about reach - the student rule gives them their own record and
+     * nothing wider - not a check on a role name.
+     */
+    if (
+      scope.ownRecord &&
+      !scope.everyone &&
+      !scope.guardianOf &&
+      scope.branchIds.length === 0 &&
+      scope.sectionIds.length === 0
+    ) {
+      const branches = await this.db.withTenant(tenantId, async (client) => {
+        const { rows } = await client.query<{ branch_id: string }>(
+          'SELECT DISTINCT branch_id FROM student WHERE user_id = $1',
+          [userId],
+        );
+        return new Set(rows.map((r) => r.branch_id));
+      });
+      return {
+        ...view,
+        classes: [],
+        branches: view.branches.filter((b) => branches.has(b.id)),
+        subjects: view.subjects.filter((s) => branches.has(s.branchId)),
+      };
+    }
+
+    if (!query.placeable) return view;
     return {
       ...view,
       classes: view.classes

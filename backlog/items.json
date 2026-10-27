@@ -3186,6 +3186,17 @@
         "S3-API-29"
       ],
       "notes": "Found by real-device QA (2026-10-27): both people in a one-to-one saw the stored title 'opener · other'. Done when each member's list and channel read give the other person's name as the title, a non-member keeps the stored name, other kinds of channel are unchanged, and a test proves both viewers and that another school cannot reach the line."
+    },
+    {
+      "id": "S3-API-42",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Pupils read the school's subject list for the library filters",
+      "deps": [
+        "S3-API-15"
+      ],
+      "notes": "Found by real-device QA (2026-10-27): a pupil got 403 on GET /v1/academic so the learning app's library had no subject filters. Done when the pupil preset holds student_records R (matrix and a migration for existing schools), the route narrows a pupil to their own campus and to subjects with no classes or head-counts, a pupil still cannot write, a school removing the cell refuses again, and a rival school's pupil sees only their own."
     }
   ]
 }
