@@ -3164,6 +3164,17 @@
         "S3-MOB-18"
       ],
       "notes": "Asked for by the owner (2026-10-27). Every tab placed its header (AisHomeHeader, AisPageHeader, ParentHeader) inside the scrolling list, so it scrolled away. One shared AisTabPage(header, body) pins the header above the scroll view; the tall ink home header collapses to a compact pinned bar (mark, title, actions) as the page scrolls, with reduced motion respected; PaperStatusBar draws no paper strip over a pinned header. Pull-to-refresh, the five states and the skeleton rule are kept. Pushed screens keep AisAppBar. The learning app flavor (S3-MOB-20, PR #66) is not on main yet: its tabs use the same headers and must use AisTabPage when that lands."
+    },
+    {
+      "id": "S3-API-40",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Outstanding fees leave out the bills already paid",
+      "deps": [
+        "S3-API-09"
+      ],
+      "notes": "Found by real-device QA (2026-10-27): the parent app's fees screen counted paid invoices in the per-child invoice count of GET /v1/finance/outstanding. Done when only invoices that still owe money (not paid, not void, net above paid) are counted, a test proves a paid bill is neither counted nor summed, and another school's bills never appear."
     }
   ]
 }

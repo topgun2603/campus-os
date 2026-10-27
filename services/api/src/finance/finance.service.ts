@@ -200,7 +200,10 @@ export class FinanceService {
              LEFT JOIN section sec ON sec.id = s.section_id
              LEFT JOIN class c     ON c.id = sec.class_id
             WHERE i.academic_year = ${yearParam}
-              AND i.status <> 'void'
+              AND i.status NOT IN ('void', 'paid')
+              -- A settled bill is not owed, however its status reads, and it
+              -- must not count towards the invoices still behind either.
+              AND i.net_paise > i.paid_paise
               AND ${filter.sql}${branch}
             GROUP BY s.id, s.full_name, c.name, sec.name
            HAVING sum(i.net_paise - i.paid_paise) > 0
