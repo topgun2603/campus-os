@@ -14,7 +14,8 @@ import { ScopeService } from '../authz/scope.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
 import { SmsService } from '../sms/sms.service';
 import { render } from '../sms/render';
-import { APP_WELCOME } from '../sms/templates';
+import { APP_WELCOME, PUPIL_LOGIN_NOTICE } from '../sms/templates';
+import type { KnownTemplate } from '../sms/templates';
 import { toE164 } from './phone';
 import type {
   BulkGuardianAccess,
@@ -644,6 +645,7 @@ export class AppAccessService {
         );
         const holder = holders[0];
 
+        let told: GuardianToTell[] = [];
         let userId: string;
         let created = false;
         if (student.user_id) {
@@ -707,6 +709,13 @@ export class AppAccessService {
             before: { userId: null },
             after: { userId, phone },
           });
+          // A new login for the child is news to every guardian, and is
+          // written in this transaction: no login without the notices.
+          told = await this.noticeGuardians(client, record, {
+            studentId,
+            branchId: student.branch_id,
+            pupilName: student.full_name,
+          });
         }
 
         // The pupil preset at the child's campus, narrowed to their own
@@ -744,7 +753,7 @@ export class AppAccessService {
             summary: `Login for ${student.full_name} already in place`,
           });
         }
-        return { userId, created, name: student.full_name };
+        return { userId, created, name: student.full_name, told };
       })
       .catch((error: unknown) => {
         // Two requests racing to give one login to two pupils: the unique
@@ -765,6 +774,10 @@ export class AppAccessService {
             'pupil',
             `app-welcome:${outcome.userId}:${Date.now()}`,
           );
+
+    // The SMS follows the commit, as the welcome does, and never undoes the
+    // login. The in-app notices were written with it.
+    await this.smsGuardians(outcome.told, outcome.name, studentId);
 
     return this.db.withTenant(tenantId, async (client) =>
       toPupilLogin(await this.pupilRow(client, studentId), outcome.created, welcome),
@@ -1103,6 +1116,137 @@ export class AppAccessService {
   }
 
   /**
+   * One in-app notice per guardian linked to the pupil, and one audit event
+   * per notice, inside the caller's transaction. A pupil with no guardian
+   * gets no notices, and that is not an error: the login still stands.
+   */
+  private async noticeGuardians(
+    client: PoolClient,
+    audit: AuditRecorder,
+    input: { studentId: string; branchId: string; pupilName: string },
+  ): Promise<GuardianToTell[]> {
+    const { rows: school } = await client.query<{ name: string }>('SELECT name FROM tenant');
+    const schoolName = school[0]?.name ?? 'The school';
+    const { rows: guardians } = await client.query<{
+      user_id: string;
+      full_name: string;
+      phone: string | null;
+    }>(
+      `SELECT u.id AS user_id, u.full_name, u.phone
+         FROM student_guardian sg JOIN app_user u ON u.id = sg.user_id
+        WHERE sg.student_id = $1
+        ORDER BY sg.is_primary DESC, u.full_name, u.id`,
+      [input.studentId],
+    );
+    for (const g of guardians) {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO user_notice
+           (tenant_id, branch_id, user_id, kind, title, body, about_type, about_id)
+         VALUES (app_current_tenant_id(), $1, $2, 'pupil_login_given', $3, $4, 'student', $5)
+         RETURNING id`,
+        [
+          input.branchId,
+          g.user_id,
+          `${input.pupilName} now has an app login`,
+          `${schoolName} has given ${input.pupilName} a login of their own for the app. ` +
+            'They sign in with their own mobile number. If you did not expect this, please contact the school.',
+          input.studentId,
+        ],
+      );
+      audit({
+        action: 'user_notice.created',
+        entityType: 'user_notice',
+        entityId: rows[0]!.id,
+        branchId: input.branchId,
+        summary: `Told ${g.full_name} that ${input.pupilName} has an app login`,
+        after: { userId: g.user_id, kind: 'pupil_login_given', studentId: input.studentId },
+      });
+    }
+    return guardians.map((g) => ({ userId: g.user_id, name: g.full_name, phone: g.phone }));
+  }
+
+  /**
+   * The same news by SMS, through the school's DLT path. Best effort: the
+   * outcome is logged by the sender and never reaches the caller.
+   */
+  private async smsGuardians(
+    guardians: GuardianToTell[],
+    pupilName: string,
+    studentId: string,
+  ): Promise<void> {
+    if (guardians.length === 0) return;
+    const school = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ name: string }>('SELECT name FROM tenant');
+      return rows[0]?.name ?? 'the school';
+    });
+    for (const g of guardians) {
+      if (!g.phone) continue;
+      await this.sendKnown(
+        PUPIL_LOGIN_NOTICE,
+        g.phone,
+        { guardian: g.name, pupil: pupilName, school },
+        `pupil-login-notice:${studentId}:${g.userId}:${Date.now()}`,
+        g.userId,
+      );
+    }
+  }
+
+  /** Sends a registered template, never throwing: the caller's work is done. */
+  private async sendKnown(
+    template: KnownTemplate,
+    phone: string,
+    values: Record<string, string>,
+    idempotencyKey: string,
+    aboutId: string,
+  ): Promise<void> {
+    try {
+      const has = await this.db.withCurrentTenant(async (client) => {
+        const { rows } = await client.query<{ has: boolean }>(
+          'SELECT EXISTS (SELECT 1 FROM sms_template WHERE key = $1) AS has',
+          [template.key],
+        );
+        return rows[0]?.has ?? false;
+      });
+      if (!has) {
+        await this.db.mutate(async (client, audit) => {
+          await client.query(
+            `INSERT INTO sms_template (tenant_id, key, name, body, variables, category)
+             VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
+             ON CONFLICT (tenant_id, key) DO NOTHING`,
+            [template.key, template.name, template.body, [...template.variables], template.category],
+          );
+          audit({
+            action: 'sms.template_added',
+            entityType: 'sms_template',
+            summary: `Template ${template.key} added for registration`,
+            after: { key: template.key, dltTemplateId: null },
+          });
+        });
+      }
+      await this.sms.send({
+        template: template.key,
+        to: phone,
+        values,
+        idempotencyKey,
+        aboutType: 'app_user',
+        aboutId,
+      });
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() < 500) {
+        let text = '(could not render)';
+        try {
+          text = render(template.body, template.variables, values);
+        } catch {
+          /* keep the placeholder */
+        }
+        this.logger.log(`SMS to ${phone} not sent (${error.message}). It would read: ${text}`);
+      } else {
+        this.logger.error(`SMS to ${phone} failed: ${(error as Error).message}`);
+      }
+    }
+  }
+
+  /**
    * The welcome SMS, through the school's own DLT path.
    *
    * Never fails the grant it follows: the login exists either way, and a
@@ -1175,6 +1319,12 @@ export class AppAccessService {
       return { status: 'failed', messageId: null, reason: (error as Error).message };
     }
   }
+}
+
+interface GuardianToTell {
+  userId: string;
+  name: string;
+  phone: string | null;
 }
 
 interface StaffLoginRow {

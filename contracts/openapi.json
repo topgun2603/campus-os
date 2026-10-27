@@ -10778,6 +10778,56 @@
         ],
         "type": "object"
       },
+      "MyNotice": {
+        "properties": {
+          "aboutId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "aboutType": {
+            "example": "student",
+            "nullable": true,
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Why the notice exists.",
+            "example": "pupil_login_given",
+            "type": "string"
+          },
+          "readAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "example": "Asha Menon now has an app login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "aboutType",
+          "aboutId",
+          "createdAt",
+          "readAt"
+        ],
+        "type": "object"
+      },
       "MyStudentRecord": {
         "properties": {
           "admissionNo": {
@@ -27083,6 +27133,37 @@
           }
         ],
         "summary": "Everything the console needs before it can draw anything",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/notices": {
+      "get": {
+        "description": "Newest first, at most 100. For example, a guardian is told here when their child is given an app login of their own. Nobody else’s notices are ever returned.",
+        "operationId": "listMyNotices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyNotice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "In-app notices addressed to the caller",
         "tags": [
           "me"
         ]

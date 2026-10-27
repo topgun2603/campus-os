@@ -37,3 +37,17 @@ export const APP_WELCOME: KnownTemplate = {
   variables: ['name', 'school', 'appLink', 'schoolCode'],
   category: 'service_implicit',
 };
+
+/**
+ * What a guardian is told when their child is given an app login of their
+ * own. Service implicit: the guardian is already the school's.
+ */
+export const PUPIL_LOGIN_NOTICE: KnownTemplate = {
+  key: 'pupil_login_notice',
+  name: 'Pupil given an app login',
+  body:
+    'Dear {#var#}, {#var#} can now sign in to the {#var#} app with a login of their own. ' +
+    'If you did not expect this, please contact the school.',
+  variables: ['guardian', 'pupil', 'school'],
+  category: 'service_implicit',
+};

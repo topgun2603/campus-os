@@ -153,3 +153,30 @@ export class MyChild {
   @ApiProperty({ example: 'Anna Nagar Campus' })
   branchName!: string;
 }
+
+/** An in-app notice addressed to the caller alone. */
+export class MyNotice {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'pupil_login_given', description: 'Why the notice exists.' })
+  kind!: string;
+
+  @ApiProperty({ example: 'Asha Menon now has an app login' })
+  title!: string;
+
+  @ApiProperty()
+  body!: string;
+
+  @ApiProperty({ example: 'student', nullable: true, type: String })
+  aboutType!: string | null;
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  aboutId!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time', nullable: true, type: String })
+  readAt!: string | null;
+}

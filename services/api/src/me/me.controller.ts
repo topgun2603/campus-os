@@ -10,7 +10,7 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { MeService } from './me.service';
-import { MeContext, MyChild, MyStudentRecord } from './me.dto';
+import { MeContext, MyChild, MyNotice, MyStudentRecord } from './me.dto';
 
 @ApiTags('me')
 @Controller({ path: 'me', version: '1' })
@@ -86,5 +86,24 @@ export class MeController {
     const tenant = currentContext();
     if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
     return this.me.student(tenant.tenantId, claims.sub);
+  }
+
+  // No @RequirePermission: a notice is addressed to the caller, and the user
+  // filter in the query is the authority.
+  @Get('notices')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listMyNotices',
+    summary: 'In-app notices addressed to the caller',
+    description:
+      'Newest first, at most 100. For example, a guardian is told here when their child is ' +
+      'given an app login of their own. Nobody else’s notices are ever returned.',
+  })
+  @ApiOkResponse({ type: [MyNotice] })
+  notices(@Req() request: Request): Promise<MyNotice[]> {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const tenant = currentContext();
+    if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
+    return this.me.notices(tenant.tenantId, claims.sub);
   }
 }

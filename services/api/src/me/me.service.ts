@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
-import type { MeContext, MyChild, MyStudentRecord } from './me.dto';
+import type { MeContext, MyChild, MyNotice, MyStudentRecord } from './me.dto';
 
 /**
  * Everything the console needs before it can draw anything.
@@ -156,5 +156,25 @@ export class MeService {
     });
     if (!found) throw new NotFoundException('This login is not a pupil’s own.');
     return found;
+  }
+
+  /**
+   * The caller's own notices, newest first. The user filter is the whole
+   * authority: a notice is addressed to one person and nobody else reads it.
+   */
+  async notices(tenantId: string, userId: string): Promise<MyNotice[]> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<MyNotice>(
+        `SELECT id, kind, title, body,
+                about_type AS "aboutType", about_id AS "aboutId",
+                created_at AS "createdAt", read_at AS "readAt"
+           FROM user_notice
+          WHERE user_id = $1
+          ORDER BY created_at DESC, id DESC
+          LIMIT 100`,
+        [userId],
+      );
+      return rows;
+    });
   }
 }
