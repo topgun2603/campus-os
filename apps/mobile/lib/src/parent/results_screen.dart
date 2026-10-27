@@ -175,6 +175,7 @@ class _TrendCard extends StatelessWidget {
       visual: Sparkline(
         values: values,
         height: 56,
+        minSpan: Sparkline.percentSpan,
         semanticLabel: l.parentResultsTrend(values.map(percentText).join(', ')),
       ),
       placement: InsightVisualPlacement.below,

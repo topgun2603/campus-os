@@ -21,7 +21,7 @@ class BusTab extends ConsumerWidget {
     final t = context.tokens;
     final child = selectedChildOf(ref);
     final name = child == null ? null : firstName(child.fullName);
-    final item = debugItem('S4-TRA-02');
+    final item = backlogItem('S4-TRA-02');
 
     return ListView(
       key: const Key('bus-tab'),

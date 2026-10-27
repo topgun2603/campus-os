@@ -171,7 +171,10 @@ class _StreakCard extends StatelessWidget {
                 l.learnPracticeStreakLabel,
                 color: t.colorTextOnInkMuted,
               ),
-              StreakCounter(days: streak),
+              // "0-day streak" beside the learning streak's "9-day streak"
+              // on Today read as a fault (seen on the phone, S3-MOB-18): no
+              // counter until there is something to count.
+              if (streak > 0) StreakCounter(days: streak),
             ],
           ),
           const SizedBox(height: AisSpace.tight),

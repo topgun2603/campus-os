@@ -49,7 +49,7 @@ void main() {
         learn: learn,
       );
 
-      expect(find.text('Kavya Iyer\'s courses'), findsOneWidget);
+      expect(find.text('Kavya\'s courses'), findsOneWidget);
       expect(find.byKey(Key('my-course-${motion.id}')), findsOneWidget);
       expect(find.text('1 of 2 lessons done · 12 min watched'), findsOneWidget);
       // Arjun's course is not Kavya's.
@@ -76,9 +76,9 @@ void main() {
     await tester.tap(find.byKey(Key('child-${arjun.id}')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Arjun Iyer\'s courses'), findsOneWidget);
+    expect(find.text('Arjun\'s courses'), findsOneWidget);
     expect(find.byKey(Key('my-course-${motion.id}')), findsNothing);
-    expect(find.text('No courses bought for Arjun Iyer yet.'), findsOneWidget);
+    expect(find.text('No courses bought for Arjun yet.'), findsOneWidget);
   });
 
   testWidgets('a finished course says finished', (tester) async {
@@ -123,7 +123,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(
-        find.text('No courses bought for Kavya Iyer yet.'),
+        find.text('No courses bought for Kavya yet.'),
         findsOneWidget,
       );
     },

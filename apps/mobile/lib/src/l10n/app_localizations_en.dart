@@ -464,6 +464,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get courseDiscussionLater =>
+      'The course\'s moderated discussion is on its way.';
+
+  @override
   String get buyOpening => 'Opening the payment…';
 
   @override
@@ -668,6 +672,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String comingSoonBody(String item) {
     return 'This part of the app is being built, and arrives with $item. It will work offline like the rest.';
   }
+
+  @override
+  String get comingSoonBodyLater =>
+      'This part of the app is being built. It will work offline like the rest.';
 
   @override
   String get homeLearningTitle => 'Learning';
@@ -1114,6 +1122,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compared with your child\'s own earlier weeks and months. The class\'s figure is not shared with the app yet.';
 
   @override
+  String parentAttendanceComparedClass(String percent) {
+    return 'Compared with your child\'s own earlier weeks and months. This month the class as a whole was at school $percent of the time.';
+  }
+
+  @override
   String get parentFeesLabel => 'Fees';
 
   @override
@@ -1162,6 +1175,11 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 bill',
     );
     return '$_temp0';
+  }
+
+  @override
+  String parentFeesOwedInAll(String amount) {
+    return '$amount in all';
   }
 
   @override
@@ -3191,7 +3209,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnPracticeBadges => 'Badges';
 
   @override
-  String get learnPracticeStreakLabel => 'Your streak';
+  String get learnPracticeStreakLabel => 'Your practice streak';
 
   @override
   String get learnPracticeStreakStart => 'Practise today to start a streak.';
@@ -4268,6 +4286,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesRelColleague => 'Colleague';
+
+  @override
+  String get messagesRelYourClassTeacher => 'Your class teacher';
+
+  @override
+  String get messagesRelYourTeacher => 'Your teacher';
 
   @override
   String get messagesSearchTitle => 'Search messages';

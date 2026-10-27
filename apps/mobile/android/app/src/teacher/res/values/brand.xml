@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The teacher app's mark: teal, and a tick - the register, the thing a
+  teacher opens it for between two classes.
+
+  Read by the launcher icon and the splash; see parent/res/values/brand.xml.
+  ais_brand_ink is accent.teal.ink in packages/tokens.
+-->
+<resources>
+    <color name="ais_brand_ink">#1B4145</color>
+    <color name="ais_brand_mark">#D6F24B</color>
+    <!-- Material Symbols "done" (Apache 2.0), on a 24-unit grid. -->
+    <string name="ais_brand_glyph" translatable="false">M9,16.2L4.8,12l-1.4,1.4L9,19 21,7l-1.4,-1.4L9,16.2z</string>
+</resources>

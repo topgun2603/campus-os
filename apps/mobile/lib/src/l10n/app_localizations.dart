@@ -794,6 +794,12 @@ abstract class AppLocalizations {
   /// **'The course\'s moderated discussion arrives with {item}.'**
   String courseDiscussionArrives(String item);
 
+  /// No description provided for @courseDiscussionLater.
+  ///
+  /// In en, this message translates to:
+  /// **'The course\'s moderated discussion is on its way.'**
+  String get courseDiscussionLater;
+
   /// No description provided for @buyOpening.
   ///
   /// In en, this message translates to:
@@ -1141,6 +1147,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This part of the app is being built, and arrives with {item}. It will work offline like the rest.'**
   String comingSoonBody(String item);
+
+  /// A release build's coming-soon card: the debug build names the backlog item (comingSoonBody), a school never sees one (S3-MOB-18).
+  ///
+  /// In en, this message translates to:
+  /// **'This part of the app is being built. It will work offline like the rest.'**
+  String get comingSoonBodyLater;
 
   /// No description provided for @homeLearningTitle.
   ///
@@ -1778,6 +1790,12 @@ abstract class AppLocalizations {
   /// **'Compared with your child\'s own earlier weeks and months. The class\'s figure is not shared with the app yet.'**
   String get parentAttendanceComparedNote;
 
+  /// No description provided for @parentAttendanceComparedClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with your child\'s own earlier weeks and months. This month the class as a whole was at school {percent} of the time.'**
+  String parentAttendanceComparedClass(String percent);
+
   /// No description provided for @parentFeesLabel.
   ///
   /// In en, this message translates to:
@@ -1831,6 +1849,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
   String parentFeesBills(int count);
+
+  /// Beside the part of the fees that is overdue: everything owed, bills not yet due included.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in all'**
+  String parentFeesOwedInAll(String amount);
 
   /// No description provided for @parentFeesYear.
   ///
@@ -4781,7 +4805,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnPracticeStreakLabel.
   ///
   /// In en, this message translates to:
-  /// **'Your streak'**
+  /// **'Your practice streak'**
   String get learnPracticeStreakLabel;
 
   /// No description provided for @learnPracticeStreakStart.
@@ -6499,6 +6523,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Colleague'**
   String get messagesRelColleague;
+
+  /// No description provided for @messagesRelYourClassTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Your class teacher'**
+  String get messagesRelYourClassTeacher;
+
+  /// No description provided for @messagesRelYourTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Your teacher'**
+  String get messagesRelYourTeacher;
 
   /// No description provided for @messagesSearchTitle.
   ///

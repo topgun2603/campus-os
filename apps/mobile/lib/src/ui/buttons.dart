@@ -155,36 +155,45 @@ class AisButton extends StatelessWidget {
       side: border == null ? BorderSide.none : BorderSide(color: border),
     );
 
+    final pill = Pressable(
+      button: false,
+      onTap: _enabled ? onPressed : null,
+      borderRadius: BorderRadius.circular(height),
+      decoration: ShapeDecoration(color: bg, shape: shape),
+      child: Container(
+        constraints: BoxConstraints(minHeight: height),
+        padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: 6),
+        alignment: expand ? Alignment.center : null,
+        child: content,
+      ),
+    );
+
+    // A small button is 40dp to the eye and 48dp to the thumb: the band
+    // above and below the pill takes the tap too, and the semantics node -
+    // what TalkBack focuses and what the tap-target check measures - is the
+    // whole 48dp, not the pill drawn inside it (S3-MOB-18).
+    final target = size == AisButtonSize.small
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _enabled ? onPressed : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AisMobileLayout.touchTarget,
+              ),
+              child: Center(widthFactor: 1, child: pill),
+            ),
+          )
+        : pill;
     final button = Semantics(
       button: true,
       enabled: _enabled,
       label: semanticLabel ?? shown,
       excludeSemantics: true,
       onTap: _enabled ? onPressed : null,
-      child: Pressable(
-        button: false,
-        onTap: _enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(height),
-        decoration: ShapeDecoration(color: bg, shape: shape),
-        child: Container(
-          constraints: BoxConstraints(minHeight: height),
-          padding: EdgeInsets.symmetric(horizontal: horizontal, vertical: 6),
-          alignment: expand ? Alignment.center : null,
-          child: content,
-        ),
-      ),
+      child: target,
     );
-
-    // A small button still takes a 48dp bite of the screen for the thumb.
-    final target = size == AisButtonSize.small
-        ? ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AisMobileLayout.touchTarget,
-            ),
-            child: Center(widthFactor: 1, child: button),
-          )
-        : button;
-    return expand ? SizedBox(width: double.infinity, child: target) : target;
+    return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 
   (Color bg, Color fg, Color? border) _colours(AisTokens t) {

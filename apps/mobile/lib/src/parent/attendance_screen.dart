@@ -68,6 +68,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   ) {
     final feed = ref.watch(attendanceFeedProvider);
     final history = ref.watch(childAttendanceProvider(child.id)).value;
+    // The home card says "Class: 95%" when the school shares it; this page
+    // must not then say the class's figure is not shared (seen on the phone).
+    final classRate = ref.watch(classAttendanceProvider(child.id)).value;
     final name = firstName(child.fullName);
     void sync() => ref.read(syncControllerProvider.notifier).syncNow();
 
@@ -281,7 +284,9 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               ),
             ),
           Text(
-            l.parentAttendanceComparedNote,
+            classRate == null
+                ? l.parentAttendanceComparedNote
+                : l.parentAttendanceComparedClass(percentText(classRate)),
             style: context.style(
               AisMobileType.caption,
               context.tokens.colorTextMuted,

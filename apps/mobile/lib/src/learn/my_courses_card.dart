@@ -10,6 +10,13 @@ import 'learn_models.dart';
 import 'learn_providers.dart';
 import 'learn_widgets.dart';
 
+/// "Dhruv" from "Dhruv Iyer": the card sits under "For Dhruv", and a
+/// sentence names the child the way the family does (seen on the phone).
+String _first(String fullName) {
+  final parts = fullName.trim().split(RegExp(r'\s+'));
+  return parts.first.isEmpty ? fullName : parts.first;
+}
+
 /// The learner's bought courses on the home screen, one insight card each:
 /// how far through, in a sentence and a ring - in the parent app, for the
 /// selected child, following the switcher.
@@ -29,7 +36,7 @@ class MyCoursesCard extends ConsumerWidget {
     final entitlements = ref.watch(entitlementsProvider);
     final title = learner.name == null
         ? l.myCoursesTitle
-        : l.childCoursesTitle(learner.name!);
+        : l.childCoursesTitle(_first(learner.name!));
 
     // The store itself: the Learn tab is the whole of learning now (S3-MOB-17),
     // and the store is one screen of it.
@@ -106,7 +113,7 @@ class MyCoursesCard extends ConsumerWidget {
                 child: Text(
                   learner.name == null
                       ? l.myCoursesEmpty
-                      : l.childCoursesEmpty(learner.name!),
+                      : l.childCoursesEmpty(_first(learner.name!)),
                   key: const Key('my-courses-empty'),
                   style: context.style(
                     AisMobileType.body,
@@ -139,7 +146,7 @@ class _CourseInsight extends ConsumerWidget {
     final rows = ref.watch(courseProgressProvider(entitlement.courseId)).value;
     final progress = rows == null ? null : progressFor(rows, learner);
     final course = entitlement.courseTitle;
-    final name = learner.name;
+    final name = learner.name == null ? null : _first(learner.name!);
 
     final String status;
     final String sentence;

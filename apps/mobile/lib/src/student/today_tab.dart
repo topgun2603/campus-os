@@ -325,10 +325,17 @@ Widget slotRow(BuildContext context, DaySlot slot, int minute, bool live) {
     return AisListRow(
       key: Key('slot-${p.id}'),
       dense: true,
-      leading: ModuleMark(
-        icon: isBreak ? Icons.free_breakfast_rounded : Icons.spa_rounded,
-        tone: AisTone.neutral,
-        size: 36,
+      // Smaller than a lesson's mark, in a lesson's width, so the titles
+      // line up down the day (seen on the phone, S3-MOB-18).
+      leading: SizedBox.square(
+        dimension: 40,
+        child: Center(
+          child: ModuleMark(
+            icon: isBreak ? Icons.free_breakfast_rounded : Icons.spa_rounded,
+            tone: AisTone.neutral,
+            size: 36,
+          ),
+        ),
       ),
       title: isBreak ? l.studentBreak : l.studentFreePeriod,
       subtitle: time,

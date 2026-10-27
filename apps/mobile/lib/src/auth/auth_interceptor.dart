@@ -4,6 +4,27 @@ import 'package:dio/dio.dart';
 import 'auth_gateway.dart';
 import 'session.dart';
 
+/// What the generated client puts on an operation the contract marks as
+/// signed in (`tenant-jwt`), and what [AuthInterceptor] looks for.
+const signedInExtra = <String, Object?>{
+  'secure': [
+    {'type': 'http', 'scheme': 'bearer', 'name': 'tenant-jwt'},
+  ],
+};
+
+/// The API client's [Dio] for calls written by hand - the chat, the
+/// notices, the doubts - to endpoints the contract marks as signed in.
+///
+/// A plain `client.dio.get` carries no `extra['secure']`, so it went out
+/// without a token and every one of those screens met a 401 on the phone
+/// ("Chats didn't load", S3-MOB-18). This copy marks every request it sends;
+/// it shares the client's interceptors, adapter and base URL.
+Dio signedInDio(Dio dio) => dio.clone(
+  options: dio.options.copyWith(
+    extra: {...dio.options.extra, ...signedInExtra},
+  ),
+);
+
 /// Puts the access token on every signed-in request, and refreshes it.
 ///
 /// Two paths to a refresh:

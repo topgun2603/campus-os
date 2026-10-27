@@ -9,6 +9,13 @@ The parent, student and teacher apps: one Flutter codebase, three flavors
 | `student` | `in.aischool.student` | AI School Student |
 | `teacher` | `in.aischool.teacher` | AI School Teacher |
 
+Each has its own launcher icon and splash, drawn as vectors from one shared
+mark - the design system's lime tile with the app's glyph (heart, mortarboard,
+tick) on its accent ink - in `android/app/src/main/res` (`ic_launcher_*`,
+`launch_background`, `values-v31/styles.xml` for the Android 12+ splash). The
+colours and the glyph are per flavor in `android/app/src/<flavor>/res/values/
+brand.xml`; `AppMark` draws the same mark in Flutter (`Flavor.glyph`).
+
 iOS flavors are `S3-MOB-11`; until then `--flavor` works on Android only.
 
 ## Run it

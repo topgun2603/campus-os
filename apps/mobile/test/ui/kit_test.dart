@@ -328,6 +328,53 @@ void main() {
       expect(presses, 0);
     });
 
+    testWidgets('a small button is 40dp to the eye and 48dp to the thumb', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      var presses = 0;
+      await pumpKitWidget(
+        tester,
+        Center(
+          child: AisButton(
+            label: 'Mark all present',
+            size: AisButtonSize.small,
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+      final node = tester.getSemantics(find.byType(AisButton));
+      expect(node.rect.height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(find.byType(Pressable)).height, 40);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+      // A tap in the band above the pill still presses it.
+      final pill = tester.getRect(find.byType(Pressable));
+      await tester.tapAt(Offset(pill.center.dx, pill.top - 3));
+      expect(presses, 1);
+      handle.dispose();
+    });
+
+    testWidgets('a coming card names its item only where items are shown', (
+      tester,
+    ) async {
+      addTearDown(() => showBacklogItems = true);
+      await pumpKitWidget(
+        tester,
+        const ComingSoon(feature: 'Bus', item: 'S4-TRA-02'),
+      );
+      expect(find.textContaining('S4-TRA-02'), findsOneWidget);
+
+      // What a release build shows a school: no id nobody there can look up.
+      showBacklogItems = false;
+      await pumpKitWidget(
+        tester,
+        const ComingSoon(feature: 'Bus', item: 'S4-TRA-02'),
+      );
+      expect(find.textContaining('S4-TRA-02'), findsNothing);
+      expect(find.textContaining('being built'), findsOneWidget);
+    });
+
     testWidgets('the composer offers the mic until there is text to send', (
       tester,
     ) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -418,10 +419,24 @@ class QueuedMarker extends StatelessWidget {
   }
 }
 
+/// Whether this build names backlog items on screen ("arrives with
+/// S3-MOB-17"). A debug build does, so whoever is building the app can see
+/// what fills a gap; a profile or release build never does - an id nobody at
+/// a school can look up reads as a fault, not a promise (S3-MOB-18).
+///
+/// A variable only so a test can play a release build; nothing else sets it.
+@visibleForTesting
+bool showBacklogItems = kDebugMode;
+
+/// [item] in a build that names backlog items, otherwise null. Everything
+/// that would put an item id on screen goes through this.
+String? backlogItem(String item) => showBacklogItems ? item : null;
+
 /// A part of the app that is being built: drawn calmly, naming the item that
-/// builds it, so a build handed to somebody does not look broken - or
-/// finished. The convention the sign-in screen's disabled SSO buttons set
-/// (docs/design/README.md, row 11).
+/// builds it in a debug build, so a build handed to somebody does not look
+/// broken - or finished. The convention the sign-in screen's disabled SSO
+/// buttons set (docs/design/README.md, row 11). A release build says only
+/// that it is on its way ([backlogItem]).
 class ComingSoon extends StatelessWidget {
   const ComingSoon({
     super.key,
@@ -453,7 +468,10 @@ class ComingSoon extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            l.comingSoonBody(item),
+            switch (backlogItem(item)) {
+              final shown? => l.comingSoonBody(shown),
+              null => l.comingSoonBodyLater,
+            },
             textAlign: TextAlign.center,
             style: context.style(AisMobileType.body, t.colorTextMuted),
           ),

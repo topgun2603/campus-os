@@ -192,9 +192,13 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
     if (marks.isNotEmpty) {
       // A send already under way picks up only what was queued before its
       // last round; one more after it, so the register never waits for the
-      // next sync.
+      // next sync. That one is a whole cycle, push then pull: an accepted
+      // mark leaves the outbox at once, and until the pull brings the
+      // server's row the roster showed the child as the default "present"
+      // under a confirmation that counted them absent (seen on the phone,
+      // S3-MOB-18).
       final sync = ref.read(syncControllerProvider.notifier);
-      unawaited(sync.pushNow().then((_) => sync.pushNow()));
+      unawaited(sync.pushNow().then((_) => sync.syncNow()));
     }
     var present = 0, absent = 0, late = 0;
     for (final line in view.lines) {

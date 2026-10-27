@@ -161,7 +161,9 @@ students see strengths and next steps, never a rank or a bare risk score.
 
 Use `compact: true` for a state inside a card that has other content. A
 screen that is not built yet is `ComingSoon(feature:, item:)`, naming the
-backlog item.
+backlog item in a debug build only: anything that would put an item id on
+screen goes through `backlogItem()`, which is null in a profile or release
+build, so a school sees "on its way" and never an id.
 
 ### The shell
 
@@ -208,8 +210,10 @@ them to its end - tests run with it on, so `pumpAndSettle` settles.
 ## Accessibility
 
 - Targets: 48dp minimum - `AisButton` small is 40 to the eye and 48 to the
-  thumb. `test/ui/kit_test.dart` runs `androidTapTargetGuideline` and
-  `labeledTapTargetGuideline` on the gallery.
+  thumb: the band around the pill takes the tap, and the semantics node is
+  the whole 48dp. `test/ui/kit_test.dart` runs `androidTapTargetGuideline`
+  and `labeledTapTargetGuideline` on the gallery, and
+  `test/ui/screens_scale_test.dart` on each app's home.
 - TalkBack: buttons, chips and tabs carry their state (`selected`,
   `enabled`); charts carry a sentence; avatars their name; ticks their status.
 - Large text: every gallery section is built at 200% in both languages with

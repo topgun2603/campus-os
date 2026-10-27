@@ -180,12 +180,22 @@ class Sparkline extends StatelessWidget {
     this.height = 48,
     this.target,
     this.fill = true,
+    this.minSpan,
   });
+
+  /// The [minSpan] for a trend of percentages: a line from 79% to 78% is
+  /// level, not a slide down the card.
+  static const double percentSpan = 20;
 
   final List<double> values;
   final String semanticLabel;
   final AisTone tone;
   final double height;
+
+  /// The least range, in the values' own units, the height stands for.
+  /// Without it the line fills the height whatever the change, and a one
+  /// point dip draws as a fall (seen on the phone, S3-MOB-18).
+  final double? minSpan;
 
   /// A dashed line for a goal or an average, in the same units as [values].
   final double? target;
@@ -211,6 +221,7 @@ class Sparkline extends StatelessWidget {
               target: target,
               fill: fill,
               reveal: reveal,
+              minSpan: minSpan,
             ),
           ),
         ),
@@ -228,8 +239,10 @@ class _SparkPainter extends CustomPainter {
     required this.target,
     required this.fill,
     required this.reveal,
+    this.minSpan,
   });
 
+  final double? minSpan;
   final List<double> values;
   final Color line;
   final Color halo;
@@ -244,9 +257,12 @@ class _SparkPainter extends CustomPainter {
     final all = [...values, ?target];
     var lo = all.reduce(math.min);
     var hi = all.reduce(math.max);
-    if (hi - lo < 1e-9) {
-      hi += 1;
-      lo -= 1;
+    final span = math.max(minSpan ?? 0, 1e-9);
+    if (hi - lo < span) {
+      final mid = (hi + lo) / 2;
+      final half = math.max(span / 2, 1);
+      hi = mid + half;
+      lo = mid - half;
     }
     const pad = 5.0;
     final h = size.height - pad * 2;
@@ -322,6 +338,7 @@ class _SparkPainter extends CustomPainter {
       old.reveal != reveal ||
       old.line != line ||
       old.target != target ||
+      old.minSpan != minSpan ||
       !identical(old.values, values);
 }
 
@@ -589,7 +606,16 @@ class SegmentBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final total = segments.fold<double>(0, (s, e) => s + e.value);
+    final total = this.segments.fold<double>(0, (s, e) => s + e.value);
+    // A part worth nothing is not drawn: "0 absent, 0 late" were two slivers
+    // and two gaps at the end of a full green bar (seen on the phone,
+    // S3-MOB-18). With nothing at all, the parts share the bar evenly.
+    final segments = total <= 0
+        ? this.segments
+        : [
+            for (final s in this.segments)
+              if (s.value > 0) s,
+          ];
     return Semantics(
       label: semanticLabel,
       excludeSemantics: true,

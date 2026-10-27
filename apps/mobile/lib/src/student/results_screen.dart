@@ -160,6 +160,7 @@ class _Overview extends StatelessWidget {
       visual: history.length >= 2
           ? Sparkline(
               values: history,
+              minSpan: Sparkline.percentSpan,
               semanticLabel: l.studentOverallTrend(history.map(pct).join(', ')),
             )
           : overall == null
@@ -259,6 +260,7 @@ class _SubjectCard extends ConsumerWidget {
                   child: Sparkline(
                     values: trend,
                     height: 36,
+                    minSpan: Sparkline.percentSpan,
                     tone: tone == AisTone.neutral ? AisTone.accent : tone,
                     semanticLabel: l.studentSubjectTrend(
                       r.subjectName,

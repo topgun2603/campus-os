@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# A developer's own phone, pointed at an API through adb reverse.
+/env/device.json

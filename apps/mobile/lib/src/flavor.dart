@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'theme/ais_tokens.dart';
 
 /// Which of the three apps this build is.
@@ -30,6 +32,15 @@ enum Flavor {
   /// and the ink header - nothing else differs between the three apps but
   /// this and the navigation (apps/mobile/docs/design.md).
   final AisAccent accent;
+
+  /// The glyph on the app's mark: the launcher icon, the splash and the
+  /// header (`AppMark`). The same three as ais_brand_glyph in
+  /// each flavor's android/app/src/(flavor)/res/values/brand.xml.
+  IconData get glyph => switch (this) {
+    Flavor.parent => Icons.favorite_rounded,
+    Flavor.student => Icons.school_rounded,
+    Flavor.teacher => Icons.check_rounded,
+  };
 
   /// The flavor named by `flutter run --flavor <name>`, or an error that says
   /// how to run it. A build with no flavor is not one of the three apps, and

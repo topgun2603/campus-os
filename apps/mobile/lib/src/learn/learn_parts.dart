@@ -120,7 +120,8 @@ class LearnSegments extends StatelessWidget {
   );
 }
 
-/// A subject's mark: its initials on a hue chosen from its name, the same on
+/// A subject's mark: "MA" for Mathematics, as on the timetable and results
+/// (it was "M" here alone), on a hue chosen from its name, the same on
 /// every screen.
 class SubjectMark extends StatelessWidget {
   const SubjectMark({super.key, required this.subject, this.size = 44});
@@ -130,7 +131,7 @@ class SubjectMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ModuleMark(mark: initialsOf(subject), seed: subject, size: size);
+      ModuleMark(mark: markOf(subject), seed: subject, size: size);
 }
 
 /// "8:00 PM", "20:00" - the phone's own clock format.

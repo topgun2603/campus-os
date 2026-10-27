@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
+import '../upgrade/upgrade_gate.dart';
 import 'chat_controller.dart';
 import 'chat_failure.dart';
 import 'chat_format.dart';
@@ -37,6 +39,9 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
   String _q = '';
   bool _opening = false;
 
+  /// The reader is the child the contacts are listed for.
+  bool get _pupil => ref.read(appFlavorProvider) == Flavor.student;
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -65,8 +70,8 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
           children: [
             for (final r in c.reasons)
               AisListRow(
-                title: r.studentLabel ?? reasonLine(l, r),
-                subtitle: reasonLine(l, r),
+                title: r.studentLabel ?? reasonLine(l, r, pupil: _pupil),
+                subtitle: reasonLine(l, r, pupil: _pupil),
                 onTap: () => Navigator.of(context).pop(r),
               ),
           ],
@@ -174,7 +179,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
   String _subtitle(AppLocalizations l, ChatContact c) {
     if (c.reasons.isEmpty) return c.designation ?? '';
     // A person once, the reasons as the subtitle.
-    return c.reasons.map((r) => reasonLine(l, r)).join(' · ');
+    return c.reasons.map((r) => reasonLine(l, r, pupil: _pupil)).join(' · ');
   }
 
   Widget _failure(BuildContext context, AppLocalizations l, ChatFailure f) =>

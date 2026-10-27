@@ -180,7 +180,10 @@ class CourseScreen extends ConsumerWidget {
             hue: AisHue.operations,
           ),
           title: l.courseDiscussion,
-          subtitle: l.courseDiscussionArrives('S3-API-17'),
+          subtitle: switch (backlogItem('S3-API-17')) {
+            final item? => l.courseDiscussionArrives(item),
+            null => l.courseDiscussionLater,
+          },
         ),
       ),
     ];

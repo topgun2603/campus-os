@@ -20,6 +20,28 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
 
+  // Every target on each app's home is 48dp and labelled (S3-MOB-18): the
+  // kit's own check, on the screens a person actually opens.
+  for (final flavor in Flavor.values) {
+    testWidgets('${flavor.name} home: every target is 48dp', (tester) async {
+      final handle = tester.ensureSemantics();
+      phoneSized(tester);
+      await pumpApp(
+        tester,
+        flavor,
+        store: signedIn(),
+        family: FakeFamilyGateway([kavya, arjun]),
+        learn: FakeLearnGateway(
+          catalogueValue: catalogue,
+          entitlementsValue: [held(motion.id, studentId: kavya.id)],
+        ),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+  }
+
   for (final language in ['en', 'hi']) {
     final locale = Locale(language);
 

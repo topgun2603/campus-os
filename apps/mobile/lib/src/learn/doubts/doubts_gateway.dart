@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api.dart';
+import '../../auth/auth_interceptor.dart';
 import '../learn_failure.dart';
 import 'doubts_models.dart';
 
@@ -55,7 +56,7 @@ class ApiDoubtsGateway implements DoubtsGateway {
 
   final api.AiSchoolApi client;
 
-  Dio get _dio => client.dio;
+  late final Dio _dio = signedInDio(client.dio);
 
   /// The feed's own limit is 200; the latest 100 hold a term's doubts in a
   /// busy class channel.

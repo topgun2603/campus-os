@@ -146,7 +146,10 @@ class _ChildLearning extends ConsumerWidget {
         ),
         _CoursesInsight(child: child),
         // The detail.
-        if (all.value != null && homework.value?.available == true) ...[
+        // No heading over nothing: the card above already says "nothing
+        // due" (seen on the phone, S3-MOB-18).
+        if (all.value?.isNotEmpty == true &&
+            homework.value?.available == true) ...[
           AisSectionHeader(title: l.learnParentHomework(child.firstName)),
           for (final h in all.value!.take(10))
             HomeworkCard(
@@ -207,6 +210,7 @@ class _HomeworkInsights extends StatelessWidget {
                 ? null
                 : Sparkline(
                     values: [for (final h in marked.reversed) h.score!],
+                    minSpan: Sparkline.percentSpan / 100,
                     semanticLabel: l.learnParentAverage(
                       name,
                       (avg * 100).round(),

@@ -361,15 +361,27 @@ class FeesInsight extends ConsumerWidget {
       );
     }
 
-    final next = ref
-        .watch(childInvoicesProvider(child.id))
-        .value
+    final invoices = ref.watch(childInvoicesProvider(child.id)).value;
+    final next = invoices
         ?.where((i) => i.payable)
         .fold<DateTime?>(
           null,
           (soonest, i) =>
               soonest == null || i.dueOn.isBefore(soonest) ? i.dueOn : soonest,
         );
+    // The summary has one figure, everything owed. When only part of it is
+    // past its date the sentence names that part - "₹4,200 overdue", not the
+    // ₹8,400 that includes next month's bill - and says the rest beside it.
+    // Until the bills arrive, the summary is all there is.
+    final late = invoices
+        ?.where((i) => i.overdueOn(clock.now()))
+        .fold<int>(0, (sum, i) => sum + i.owed.paise);
+    final partlyLate =
+        late != null && late > 0 && late < dues.outstanding.paise;
+    final overdueAmount = partlyLate
+        ? rupeesFromPaise(late)
+        : dues.outstanding.display;
+    final bills = invoices?.where((i) => i.payable).length ?? dues.invoices;
     return InsightCard(
       key: const Key('insight-fees'),
       label: l.parentFeesLabel,
@@ -377,7 +389,7 @@ class FeesInsight extends ConsumerWidget {
       hue: AisHue.finance,
       tone: dues.overdue ? AisTone.alert : null,
       sentence: dues.overdue
-          ? l.parentFeesOverdue(dues.outstanding.display, name)
+          ? l.parentFeesOverdue(overdueAmount, name)
           : l.parentFeesDue(dues.outstanding.display, name),
       support: [
         if (dues.overdue)
@@ -386,7 +398,9 @@ class FeesInsight extends ConsumerWidget {
           l.parentFeesDueBy(shortDate(context, next))
         else
           l.parentFeesNothingOverdue,
-        l.parentFeesBills(dues.invoices),
+        if (dues.overdue && partlyLate)
+          l.parentFeesOwedInAll(dues.outstanding.display),
+        l.parentFeesBills(bills),
       ].join(' · '),
       visual: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -514,6 +528,7 @@ class ResultsInsight extends ConsumerWidget {
           : Sparkline(
               values: trend,
               height: 44,
+              minSpan: Sparkline.percentSpan,
               semanticLabel: l.parentResultsTrend(
                 trend.map(percentText).join(', '),
               ),

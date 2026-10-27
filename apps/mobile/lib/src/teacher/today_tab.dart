@@ -309,6 +309,8 @@ class TodayTab extends ConsumerWidget {
               ),
               tone: AisTone.positive,
               height: 40,
+              // Shares of one, not percentages.
+              minSpan: Sparkline.percentSpan / 100,
             ),
       placement: InsightVisualPlacement.below,
     );

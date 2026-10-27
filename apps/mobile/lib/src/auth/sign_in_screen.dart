@@ -123,7 +123,7 @@ class _Hero extends ConsumerWidget {
       Flavor.teacher => l.taglineTeacher,
     };
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: aisSystemBars(context, onInk: true),
       child: Container(
         padding: EdgeInsets.fromLTRB(
           AisMobileLayout.gutter,
@@ -370,6 +370,39 @@ class _PhoneStep extends ConsumerStatefulWidget {
   ConsumerState<_PhoneStep> createState() => _PhoneStepState();
 }
 
+/// Keeps the phone field to the number after the "+91 " it already shows.
+///
+/// Seen on the phone (S3-MOB-18): autofill and paste bring the whole
+/// "+919876543210", and the field read "+91 +919876543210". What is sent was
+/// right all along ([SignInController.normalisePhone]); this is what is
+/// shown. A leading +91, 91 or 0 on a longer number is dropped, and anything
+/// that is not a digit.
+class LocalMobileFormatter extends TextInputFormatter {
+  const LocalMobileFormatter();
+
+  static String local(String raw) {
+    var d = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (d.startsWith('+91')) d = d.substring(3);
+    d = d.replaceAll('+', '');
+    if (d.length > 10 && d.startsWith('91')) d = d.substring(2);
+    if (d.length > 10 && d.startsWith('0')) d = d.substring(1);
+    return d;
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = local(newValue.text);
+    if (text == newValue.text) return newValue;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
 class _PhoneStepState extends ConsumerState<_PhoneStep> {
   late final _controller = TextEditingController(
     text: _local(ref.read(signInControllerProvider).phone),
@@ -401,6 +434,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           enabled: !state.busy,
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
+          inputFormatters: const [LocalMobileFormatter()],
           textInputAction: TextInputAction.done,
           style: AisMobileType.body.copyWith(fontFeatures: tabularFigures),
           decoration: InputDecoration(

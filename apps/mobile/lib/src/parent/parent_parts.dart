@@ -1,5 +1,4 @@
 import 'package:clock/clock.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +14,15 @@ import 'parent_providers.dart';
 
 /// Small pieces the parent's screens share: dates and money in the reader's
 /// language, the states a failed call turns into, and the pay button.
+
+/// An amount the phone worked out itself, written the way the server writes
+/// the ones it sends: "₹4,200", Indian grouping, paise only when there are
+/// any.
+String rupeesFromPaise(int paise) => NumberFormat.currency(
+  locale: 'en_IN',
+  symbol: '₹',
+  decimalDigits: paise % 100 == 0 ? 0 : 2,
+).format(paise / 100);
 
 String _locale(BuildContext context) =>
     Localizations.localeOf(context).toLanguageTag();
@@ -75,10 +83,6 @@ String firstName(String fullName) {
   final parts = fullName.trim().split(RegExp(r'\s+'));
   return parts.isEmpty || parts.first.isEmpty ? fullName : parts.first;
 }
-
-/// A backlog item named only in a debug build. A release build handed to a
-/// school says "coming soon" without an id nobody there can look up.
-String? debugItem(String item) => kDebugMode ? item : null;
 
 /// What a failed call turns into on screen, by why it failed.
 ///

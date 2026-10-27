@@ -462,6 +462,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get courseDiscussionLater =>
+      'कोर्स की निगरानी वाली चर्चा जल्द आ रही है।';
+
+  @override
   String get buyOpening => 'भुगतान खोला जा रहा है…';
 
   @override
@@ -666,6 +670,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String comingSoonBody(String item) {
     return 'ऐप का यह हिस्सा बन रहा है, और $item के साथ आएगा। यह भी बाकी ऐप की तरह ऑफ़लाइन चलेगा।';
   }
+
+  @override
+  String get comingSoonBodyLater =>
+      'ऐप का यह हिस्सा बन रहा है। यह भी बाकी ऐप की तरह ऑफ़लाइन चलेगा।';
 
   @override
   String get homeLearningTitle => 'पढ़ाई';
@@ -1113,6 +1121,11 @@ class AppLocalizationsHi extends AppLocalizations {
       'आपके बच्चे के अपने पिछले हफ़्तों और महीनों से तुलना। कक्षा का आँकड़ा अभी ऐप के साथ साझा नहीं है।';
 
   @override
+  String parentAttendanceComparedClass(String percent) {
+    return 'आपके बच्चे के अपने पिछले हफ़्तों और महीनों से तुलना। इस महीने पूरी कक्षा $percent समय स्कूल में रही।';
+  }
+
+  @override
   String get parentFeesLabel => 'फ़ीस';
 
   @override
@@ -1161,6 +1174,11 @@ class AppLocalizationsHi extends AppLocalizations {
       one: '1 बिल',
     );
     return '$_temp0';
+  }
+
+  @override
+  String parentFeesOwedInAll(String amount) {
+    return 'कुल $amount';
   }
 
   @override
@@ -3184,7 +3202,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get learnPracticeBadges => 'बैज';
 
   @override
-  String get learnPracticeStreakLabel => 'आपकी स्ट्रीक';
+  String get learnPracticeStreakLabel => 'आपकी अभ्यास स्ट्रीक';
 
   @override
   String get learnPracticeStreakStart =>
@@ -4263,6 +4281,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get messagesRelColleague => 'सहकर्मी';
+
+  @override
+  String get messagesRelYourClassTeacher => 'आपके कक्षा शिक्षक';
+
+  @override
+  String get messagesRelYourTeacher => 'आपके शिक्षक';
 
   @override
   String get messagesSearchTitle => 'संदेश खोजें';

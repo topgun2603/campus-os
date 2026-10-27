@@ -77,9 +77,14 @@ String previewOf(AppLocalizations l, ChatMessage m) {
 }
 
 /// The sentence under a contact's name: "Asha's class teacher · Mathematics".
-String reasonLine(AppLocalizations l, ContactReason r) {
+///
+/// [pupil] when the reader is the child: their own teacher is "Your class
+/// teacher", not "Arjun Nair's class teacher" (seen on the phone, S3-MOB-18).
+String reasonLine(AppLocalizations l, ContactReason r, {bool pupil = false}) {
   final child = r.studentLabel ?? '';
   final what = switch (r.relation) {
+    'class_teacher' when pupil => l.messagesRelYourClassTeacher,
+    'teacher' when pupil => l.messagesRelYourTeacher,
     'class_teacher' => l.messagesRelClassTeacher(child),
     'teacher' => l.messagesRelTeacher(child),
     'guardian' => l.messagesRelGuardian(child),

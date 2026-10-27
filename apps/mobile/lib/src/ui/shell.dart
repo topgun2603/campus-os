@@ -34,21 +34,84 @@ class AisDestination {
   );
 }
 
+/// The system bars' style: status bar icons light over ink ([onInk]) and
+/// dark over paper in the light theme, and a navigation bar in the colour of
+/// the app's own bottom bar. Flutter's presets paint the navigation bar
+/// black, which on the phone was a dark band under every white screen.
+SystemUiOverlayStyle aisSystemBars(BuildContext context, {bool onInk = false}) {
+  final t = context.tokens;
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final base = onInk || dark
+      ? SystemUiOverlayStyle.light
+      : SystemUiOverlayStyle.dark;
+  return base.copyWith(
+    systemNavigationBarColor: t.colorSurfaceCard,
+    systemNavigationBarDividerColor: t.colorBorderHairline,
+    systemNavigationBarIconBrightness: dark
+        ? Brightness.light
+        : Brightness.dark,
+  );
+}
+
 /// The status bar over the paper: dark icons in the light theme, light in
 /// the dark. An ink header lays its own light style over this while it is
 /// at the top of the screen; once it scrolls away, this is what shows.
-class PaperStatusBar extends StatelessWidget {
+///
+/// Once the page scrolls, a strip of paper sits under the status bar, so
+/// cards do not slide beneath the clock and the battery and the icons stay
+/// readable on whatever was scrolled there (seen on the phone, S3-MOB-18).
+class PaperStatusBar extends StatefulWidget {
   const PaperStatusBar({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: Theme.of(context).brightness == Brightness.dark
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark,
-    child: child,
-  );
+  State<PaperStatusBar> createState() => _PaperStatusBarState();
+}
+
+class _PaperStatusBarState extends State<PaperStatusBar> {
+  bool _scrolled = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      final scrolled = n.metrics.pixels > 0;
+      if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = aisSystemBars(context);
+    final top = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: style,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: Stack(
+          children: [
+            widget.child,
+            if (_scrolled && top > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top,
+                // Drawn last, so the status bar reads this strip's style
+                // rather than the ink header's under it.
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: style,
+                  child: ColoredBox(
+                    key: const Key('status-bar-paper'),
+                    color: context.tokens.colorSurfacePaper,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The shell of each app: a bottom navigation over lazily built tabs.
@@ -101,22 +164,24 @@ class _AisTabScaffoldState extends State<AisTabScaffold> {
           if (!didPop) _select(0);
         },
         child: Scaffold(
-          body: PaperStatusBar(
-            child: IndexedStack(
-              index: _index,
-              children: [
-                for (var i = 0; i < widget.destinations.length; i++)
-                  _built.contains(i)
-                      ? TickerMode(
-                          enabled: i == _index,
+          // One status bar per tab: each remembers whether its own page is
+          // scrolled, so switching to a tab at its top shows its header.
+          body: IndexedStack(
+            index: _index,
+            children: [
+              for (var i = 0; i < widget.destinations.length; i++)
+                _built.contains(i)
+                    ? TickerMode(
+                        enabled: i == _index,
+                        child: PaperStatusBar(
                           child: widget.builder(
                             context,
                             widget.destinations[i],
                           ),
-                        )
-                      : const SizedBox.shrink(),
-              ],
-            ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+            ],
           ),
           bottomNavigationBar: AisNavBar(
             destinations: widget.destinations,
@@ -428,7 +493,7 @@ class AisHomeHeader extends StatelessWidget {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: aisSystemBars(context, onInk: true),
       child: Container(
         padding: EdgeInsets.fromLTRB(
           AisMobileLayout.gutter,
@@ -495,15 +560,34 @@ class AisHomeHeader extends StatelessWidget {
   }
 }
 
-/// The app's mark: the accent's square with an open book - the same mark in
-/// all three apps, in each one's own colour.
+/// The app's mark in its header.
 class _BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AppMark(size: 28, onInk: true);
 }
 
-/// The product mark. On ink it sits in lime-free accent; on paper, in the
-/// accent with white.
+/// Which glyph this app's mark carries: the parent app's heart, the student
+/// app's mortarboard, the teacher app's tick. Set once at the top of the app
+/// (lib/src/app.dart, from the flavor) so the kit need not know the flavors.
+class AisBrand extends InheritedWidget {
+  const AisBrand({super.key, required this.glyph, required super.child});
+
+  final IconData glyph;
+
+  /// The glyph, or the open book outside an app (the gallery, a test).
+  static IconData glyphOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AisBrand>()?.glyph ??
+      Icons.auto_stories_rounded;
+
+  @override
+  bool updateShouldNotify(AisBrand oldWidget) => glyph != oldWidget.glyph;
+}
+
+/// The product mark: the design system's lime brand tile with the app's
+/// glyph in its accent ink - the launcher icon and the splash drawn again in
+/// Flutter (android/app/src/main/res/drawable/ic_launcher_foreground.xml),
+/// so the hand-over from the system splash to the first screen, and from
+/// the home screen's icon to the header, shows one picture (S3-MOB-18).
 class AppMark extends StatelessWidget {
   const AppMark({super.key, this.size = 40, this.onInk = false});
 
@@ -518,16 +602,13 @@ class AppMark extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: t.colorAccentIndigo,
+          color: t.colorAccentLime,
           borderRadius: BorderRadius.circular(size * 0.3),
-          border: onInk
-              ? Border.all(color: t.colorBorderOnInk, width: 1)
-              : null,
         ),
         child: Icon(
-          Icons.auto_stories_rounded,
-          size: size * 0.56,
-          color: t.colorTextOnAccent,
+          AisBrand.glyphOf(context),
+          size: size * 0.62,
+          color: t.colorSurfaceInk,
         ),
       ),
     );
@@ -616,9 +697,7 @@ class AisAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       automaticallyImplyLeading: false,
       titleSpacing: canPop ? 0 : AisMobileLayout.gutter,
-      systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      systemOverlayStyle: aisSystemBars(context),
       leading: canPop
           ? AisIconButton(
               icon: Icons.arrow_back_rounded,

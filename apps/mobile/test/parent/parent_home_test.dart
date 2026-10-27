@@ -108,6 +108,59 @@ void main() {
     });
   });
 
+  testWidgets('only the part past its date is called overdue', (tester) async {
+    // Seen on the phone: ₹4,200 late and ₹4,200 due next month read as
+    // "₹8,400 overdue", and every bill ever raised counted as owed.
+    Invoice bill(String id, int rupeesOwed, DateTime due) => Invoice(
+      id: id,
+      studentId: 'child-kavya',
+      number: id,
+      title: id,
+      net: rupees(rupeesOwed),
+      paid: rupees(0),
+      owed: rupees(rupeesOwed),
+      dueOn: due,
+      status: InvoiceStatus.due,
+    );
+    final fees = familyFees();
+    await withClock(Clock.fixed(thursday), () async {
+      await home(
+        tester,
+        parent: fullParent()
+          ..feesValue = FeesOverview(
+            dues: [
+              ChildDues(
+                studentId: 'child-kavya',
+                studentName: 'Kavya Iyer',
+                outstanding: rupees(8400),
+                overdueDays: 42,
+                invoices: 3,
+              ),
+            ],
+            billed: fees.billed,
+            collected: fees.collected,
+            outstanding: rupees(8400),
+            collectedPercent: fees.collectedPercent,
+            invoiceCount: 3,
+            academicYear: fees.academicYear,
+          )
+          ..invoicesValue = {
+            'child-kavya': [
+              bill('late', 4200, DateTime(2026, 9, 10)),
+              bill('next', 4200, DateTime(2026, 11, 10)),
+              ...kavyaInvoices().where((i) => !i.payable),
+            ],
+          },
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('₹4,200 overdue for Kavya'), findsOne);
+      expect(
+        find.text('Oldest bill 42 days late · ₹8,400 in all · 2 bills'),
+        findsOne,
+      );
+    });
+  });
+
   group('paying from the home', () {
     testWidgets('with no route to the bills, it says so and charges nothing', (
       tester,

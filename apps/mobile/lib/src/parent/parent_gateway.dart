@@ -2,6 +2,7 @@ import 'package:ai_school_api/ai_school_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../auth/auth_interceptor.dart';
 import '../learn/learn_models.dart' show Checkout;
 import 'parent_failure.dart';
 import 'parent_models.dart';
@@ -57,6 +58,9 @@ class ApiParentGateway implements ParentGateway {
   ApiParentGateway(this.client);
 
   final api.AiSchoolApi client;
+
+  /// For the chat endpoints read by hand below: signed in, like the rest.
+  late final _signedIn = signedInDio(client.dio);
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {
@@ -285,7 +289,7 @@ class ApiParentGateway implements ParentGateway {
   /// notices and its unread count. The fields read here are checked against
   /// contracts/openapi.json by test/parent/parent_contract_test.dart.
   Future<List<Map<String, Object?>>> _channels() async {
-    final response = await client.dio.get<Object?>('/v1/chat/channels');
+    final response = await _signedIn.get<Object?>('/v1/chat/channels');
     final body = response.data;
     if (body is! Map || body['items'] is! List) {
       throw const ParentFailure(ParentFailureKind.server);
@@ -324,7 +328,7 @@ class ApiParentGateway implements ParentGateway {
     final shown = channels.take(_maxChannels).toList();
     final feeds = await Future.wait([
       for (final c in shown)
-        client.dio.get<Object?>(
+        _signedIn.get<Object?>(
           '/v1/chat/channels/${c['id']}/messages',
           queryParameters: {'limit': _perChannel},
         ),

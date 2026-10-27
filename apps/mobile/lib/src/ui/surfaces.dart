@@ -112,6 +112,7 @@ class AisSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
+            flex: 2,
             child: Semantics(
               header: true,
               child: Text(title, style: context.style(AisMobileType.title)),
@@ -119,17 +120,21 @@ class AisSectionHeader extends StatelessWidget {
           ),
           if (action != null && onAction != null)
             // Flexible, so at large text the action wraps under itself
-            // rather than pushing the title off the screen.
+            // rather than pushing the title off the screen; held to the end
+            // edge, where it sat mid-row on the phone (S3-MOB-18).
             Flexible(
-              child: TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  foregroundColor: t.colorAccentIndigo,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AisSpace.base,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: onAction,
+                  style: TextButton.styleFrom(
+                    foregroundColor: t.colorAccentIndigo,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AisSpace.base,
+                    ),
                   ),
+                  child: Text(action!, textAlign: TextAlign.end),
                 ),
-                child: Text(action!, textAlign: TextAlign.end),
               ),
             ),
         ],
@@ -158,7 +163,9 @@ class AisOverline extends StatelessWidget {
     // keeps the weight and the size and drops the spacing.
     final hindi = _devanagari.hasMatch(text);
     return Text(
-      text.toUpperCase(),
+      // A word joiner after each hyphen: a narrow label broke "HALF-YEARLY"
+      // across two lines on the phone (S3-MOB-18); it now moves whole.
+      text.toUpperCase().replaceAll('-', '-⁠'),
       style: hindi ? style.copyWith(letterSpacing: 0) : style,
     );
   }

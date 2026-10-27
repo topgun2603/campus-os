@@ -480,7 +480,10 @@ class _CardsSection extends StatelessWidget {
               ),
             AisListRow(
               title: l.courseDiscussion,
-              subtitle: l.courseDiscussionArrives('S3-API-17'),
+              subtitle: switch (backlogItem('S3-API-17')) {
+                final item? => l.courseDiscussionArrives(item),
+                null => l.courseDiscussionLater,
+              },
               leading: const ModuleMark(
                 icon: Icons.forum_rounded,
                 hue: AisHue.operations,

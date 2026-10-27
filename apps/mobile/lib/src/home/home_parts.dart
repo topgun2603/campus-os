@@ -7,12 +7,14 @@ import 'package:go_router/go_router.dart';
 import '../auth/auth_controller.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../locale.dart';
 import '../router.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 
 /// The account menu on a home header. Sign-out is one tap behind it so it
-/// is not hit by accident: signing back in costs an SMS. In a debug build it
+/// is not hit by accident: signing back in costs an SMS. The language switch
+/// sits beside it. In a debug build it
 /// also opens the design kit's gallery.
 class AccountMenu extends ConsumerWidget {
   const AccountMenu({super.key});
@@ -35,6 +37,20 @@ class AccountMenu extends ConsumerWidget {
               title: Text(l.designKit),
             ),
           ),
+        // The sign-in screen's language switch, here too: once signed in
+        // there was no way back to Hindi short of the phone's own settings
+        // (seen on the phone, S3-MOB-18). It names the other language in
+        // that language - "हिन्दी" in English, "English" in Hindi.
+        PopupMenuItem<void>(
+          key: const Key('account-language'),
+          onTap: () => ref
+              .read(localeProvider.notifier)
+              .toggle(Localizations.localeOf(context)),
+          child: ListTile(
+            leading: const Icon(Icons.translate_rounded),
+            title: Text(l.languageToggle),
+          ),
+        ),
         PopupMenuItem<void>(
           key: const Key('sign-out'),
           onTap: () => ref.read(authControllerProvider.notifier).signOut(),

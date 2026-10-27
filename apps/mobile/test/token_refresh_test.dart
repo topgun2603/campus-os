@@ -3,6 +3,7 @@ import 'package:ai_school_mobile/src/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
 import 'package:ai_school_mobile/src/auth/session.dart';
 import 'package:ai_school_mobile/src/auth/sign_in_screen.dart';
+import 'package:ai_school_mobile/src/chat/chat_gateway.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/home/homes.dart';
 import 'package:ai_school_mobile/src/store.dart';
@@ -264,5 +265,24 @@ void main() {
     expect(find.byType(ParentHome), findsOneWidget);
     expect(find.byKey(const Key('selected-child-name')), findsOneWidget);
     expect(find.text('Kavya Iyer'), findsOneWidget);
+  });
+
+  test('a call written by hand carries the token too', () async {
+    // Seen on the phone (S3-MOB-18): the chat, the notices and the doubts
+    // read their endpoints with client.dio directly, which carried no
+    // `secure` mark, went without a token, and met a 401 every time.
+    final http = FakeHttp(
+      (options) => options.headers['Authorization'] == 'Bearer access-stored'
+          ? (status: 200, body: {'items': <Object>[]})
+          : (status: 401, body: {'message': 'Sign-in required.'}),
+    );
+    final container = await signedIn(
+      store: MemoryKeyValueStore({StoreKeys.session: storedSession()}),
+      auth: FakeAuthGateway(),
+      http: http,
+    );
+    final channels = await container.read(chatGatewayProvider).channels();
+    expect(channels, isEmpty);
+    expect(http.seen.single.headers['Authorization'], 'Bearer access-stored');
   });
 }

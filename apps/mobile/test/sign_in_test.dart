@@ -319,6 +319,31 @@ void main() {
     expect(field.controller?.text, 'greenwood-public');
   });
 
+  testWidgets('signed in, the account menu switches to Hindi and back', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore({
+      StoreKeys.session: storedSession(),
+      StoreKeys.selectedChild: kavya.id,
+    });
+    await pumpApp(
+      tester,
+      Flavor.parent,
+      store: store,
+      family: FakeFamilyGateway([kavya]),
+    );
+    await tester.tap(find.byKey(const Key('account-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-language')));
+    await tester.pumpAndSettle();
+    expect(store.values[StoreKeys.locale], 'hi');
+    expect(find.byType(ParentHome), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('account-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsOneWidget);
+  });
+
   testWidgets('a stored session that cannot be read is no session', (
     tester,
   ) async {
@@ -351,4 +376,22 @@ void main() {
       }
     });
   });
+
+  test(
+    'the field shows the ten digits after its own +91, whatever is pasted',
+    () {
+      for (final raw in [
+        '9876543210',
+        '98765 43210',
+        '+91 98765 43210',
+        '+919876543210',
+        '09876543210',
+        '919876543210',
+      ]) {
+        expect(LocalMobileFormatter.local(raw), '9876543210', reason: raw);
+      }
+      // Ten digits that begin with 91 are a number, not a country code.
+      expect(LocalMobileFormatter.local('9123456789'), '9123456789');
+    },
+  );
 }

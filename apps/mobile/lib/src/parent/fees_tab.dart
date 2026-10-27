@@ -298,14 +298,14 @@ class ChildFeesScreen extends ConsumerWidget {
   }
 }
 
-class _OwedCard extends StatelessWidget {
+class _OwedCard extends ConsumerWidget {
   const _OwedCard({required this.child, required this.dues});
 
   final Child child;
   final ChildDues? dues;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = context.tokens;
     final d = dues;
@@ -335,7 +335,16 @@ class _OwedCard extends StatelessWidget {
                   l.parentFeesOverdueDays(d.overdueDays)
                 else
                   l.parentFeesNothingOverdue,
-                l.parentFeesBills(d.invoices),
+                l.parentFeesBills(
+                  // The bills still to pay, counted here: the summary's count
+                  // has been seen to include paid ones.
+                  ref
+                          .watch(childInvoicesProvider(child.id))
+                          .value
+                          ?.where((i) => i.payable)
+                          .length ??
+                      d.invoices,
+                ),
               ].join(' · '),
               style: context.style(AisMobileType.caption, t.colorTextMuted),
             ),
@@ -352,6 +361,16 @@ class _Bills extends ConsumerWidget {
   const _Bills({required this.child});
 
   final Child child;
+
+  /// The bills to pay first, oldest at the top - the overdue one is the one
+  /// to pay - then the rest, newest first. The server's order put next
+  /// month's bill above the late one (seen on the phone, S3-MOB-18).
+  static List<Invoice> _payFirst(List<Invoice> bills) => [
+    ...bills.where((i) => i.payable).toList()
+      ..sort((a, b) => a.dueOn.compareTo(b.dueOn)),
+    ...bills.where((i) => !i.payable).toList()
+      ..sort((a, b) => b.dueOn.compareTo(a.dueOn)),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -371,7 +390,7 @@ class _Bills extends ConsumerWidget {
         child: AisListGroup(
           inset: AisMobileLayout.cardPadding,
           children: [
-            for (final i in value)
+            for (final i in _payFirst(value))
               Padding(
                 key: ValueKey('bill-${i.id}'),
                 padding: const EdgeInsets.only(bottom: AisSpace.tight),
