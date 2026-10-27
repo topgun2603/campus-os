@@ -143,6 +143,15 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'School calendar', to: '/calendar', module: 'attendance', icon: 'attendance' },
       /*
+       * The timetable (S3-WEB-01): grid, gaps, covers and re-solve.
+       *
+       * student_records, because that is the cell that reads the grid, the bell
+       * schedule and the day's covers (README row 19). Writing, re-solving and
+       * assigning a cover are roles_audit W, which the screen reads from the
+       * person's own grants.
+       */
+      { label: 'Timetable', to: '/timetable', module: 'student_records', icon: 'attendance' },
+      /*
        * The handoff's own address for the studio. /exams still answers, and
        * sends anybody who types it here.
        */

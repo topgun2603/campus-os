@@ -26,6 +26,8 @@ import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { CalendarScreen } from '../calendar/CalendarScreen.js';
 import { apiCalendarSource } from '../calendar/calendar.source.js';
+import { TimetableScreen } from '../timetable/TimetableScreen.js';
+import { apiTimetableSource } from '../timetable/timetable.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
 import { apiGstSource } from '../settings/gst.source.js';
 import { AcademicScreen } from '../settings/AcademicScreen.js';
@@ -407,6 +409,20 @@ const calendarRoute = createRoute({
   ),
 });
 
+/**
+ * The timetable: student_records reads the grid; writing, re-solving and covers are roles_audit.
+ * The screen reads both levels from the person's grants, and the API refuses the rest.
+ */
+const timetableRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/timetable',
+  component: () => (
+    <Gated path="/timetable">
+      <TimetableScreen source={apiTimetableSource(api)} />
+    </Gated>
+  ),
+});
+
 /** The GSTIN invoices are issued under: invoicing_payments, as the API's GET is. */
 const gstRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -601,6 +617,7 @@ export const routeTree = rootRoute.addChildren([
   coursesRoute,
   gstRoute,
   calendarRoute,
+  timetableRoute,
   examsRoute,
   examStudioRoute,
   galleryRoute,

@@ -1309,6 +1309,79 @@ export interface Strings {
     filteredEmpty: string;
     problems: { title: string; start: string; end: string; order: string; span: string };
   };
+  /** The timetable: grid, gaps, covers and re-solve (S3-WEB-01). */
+  timetable: {
+    title: string;
+    lead: string;
+    module: string;
+    campus: string;
+    section: string;
+    allSections: string;
+    teacher: string;
+    allTeachers: string;
+    gridTitle: string;
+    gridLead: string;
+    lessons: (n: number) => string;
+    gaps: (n: number) => string;
+    gapBadge: string;
+    breakRow: string;
+    free: string;
+    gapsTitle: string;
+    gapsLead: string;
+    noGaps: string;
+    gapRow: (section: string, subject: string, day: string, period: string) => string;
+    noSubject: string;
+    coversTitle: string;
+    coversLead: string;
+    coversDate: string;
+    noCovers: string;
+    coverBadDate: string;
+    coverOf: (absent: string) => string;
+    status: { unassigned: string; assigned: string; cancelled: string };
+    coveredBy: (name: string) => string;
+    findCover: string;
+    hideCover: string;
+    ranking: string;
+    rankedNote: string;
+    noCandidates: string;
+    rankFailed: string;
+    fit: { subject: string; section: string; none: string };
+    load: (weekly: number, covers: number) => string;
+    assign: string;
+    assigning: string;
+    cancelCover: string;
+    cancelling: string;
+    coverFailed: string;
+    resolveTitle: string;
+    resolveLead: string;
+    resolve: string;
+    resolving: string;
+    outcome: { optimal: string; feasible: string };
+    summary: (lessons: number, moved: number, gaps: number) => string;
+    unchanged: string;
+    commit: string;
+    committing: string;
+    discard: string;
+    discarding: string;
+    notYet: string;
+    commitAsk: string;
+    committed: string;
+    discarded: string;
+    waiting: string;
+    infeasible: string;
+    timeout: string;
+    solverDown: string;
+    conflicts: string;
+    resolveFailed: string;
+    readOnly: string;
+    noCoverAccess: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    empty: string;
+    emptyLead: string;
+    refresh: string;
+  };
   courses: {
     title: string;
     lead: string;
@@ -1672,6 +1745,7 @@ const en: Strings = {
       Invoices: 'Invoices',
       'GST registration': 'GST registration',
       'School calendar': 'School calendar',
+      Timetable: 'Timetable',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
     },
@@ -2942,6 +3016,78 @@ const en: Strings = {
       span: 'An entry covers less than a year.',
     },
   },
+  timetable: {
+    title: 'Timetable',
+    lead: 'The week for each campus: every period of the day and every lesson in it. A lesson with no teacher is a gap, and is shown rather than hidden.',
+    module: 'student records',
+    campus: 'Campus',
+    section: 'Section',
+    allSections: 'All sections',
+    teacher: 'Teacher',
+    allTeachers: 'All teachers',
+    gridTitle: 'The week',
+    gridLead: 'Rows are the bell schedule; columns are the days the campus opens, from its calendar.',
+    lessons: (n) => (n === 1 ? '1 lesson' : `${n} lessons`),
+    gaps: (n) => (n === 1 ? '1 gap' : `${n} gaps`),
+    gapBadge: 'Gap',
+    breakRow: 'Not a teaching period',
+    free: 'Free',
+    gapsTitle: 'Gaps',
+    gapsLead: 'Lessons nobody is assigned to teach.',
+    noGaps: 'No gaps. Every lesson has a teacher.',
+    gapRow: (section, subject, day, period) => `${section} · ${subject} · ${day}, ${period}`,
+    noSubject: 'No subject',
+    coversTitle: 'Covers',
+    coversLead: 'Lessons that need somebody to take them on one day. Approving a teacher’s leave raises the ones it leaves open.',
+    coversDate: 'Day',
+    noCovers: 'No covers are needed on this day.',
+    coverBadDate: 'Choose a day that exists.',
+    coverOf: (absent) => `Covering for ${absent}`,
+    status: { unassigned: 'Needs a cover', assigned: 'Covered', cancelled: 'Cancelled' },
+    coveredBy: (name) => `Covered by ${name}`,
+    findCover: 'Find a cover',
+    hideCover: 'Hide the list',
+    ranking: 'Finding who is free…',
+    rankedNote: 'Ranked by subject fit and current load, from the grid and the leave register. These are suggestions: nothing is assigned until you choose.',
+    noCandidates: 'Nobody is free and available for this lesson.',
+    rankFailed: 'The list could not be loaded.',
+    fit: { subject: 'Teaches this subject', section: 'Teaches this class', none: 'Other subjects' },
+    load: (weekly, covers) => `${weekly} lessons a week, ${covers} covers this week`,
+    assign: 'Assign',
+    assigning: 'Assigning…',
+    cancelCover: 'Cancel this cover',
+    cancelling: 'Cancelling…',
+    coverFailed: 'The cover could not be changed.',
+    resolveTitle: 'Re-solve the week',
+    resolveLead: 'Asks the solver for a week with no clashes, keeping every lesson. It proposes only: the grid changes when you commit a proposal, under your name.',
+    resolve: 'Propose a new week',
+    resolving: 'Solving…',
+    outcome: { optimal: 'Most even week found', feasible: 'Valid week found within the time limit' },
+    summary: (lessons, moved, gaps) => `${lessons} lessons, ${moved} in a new place, ${gaps} without a teacher`,
+    unchanged: 'This week is the same as the grid.',
+    commit: 'Commit this week',
+    committing: 'Committing…',
+    discard: 'Discard',
+    discarding: 'Discarding…',
+    notYet: 'Not yet',
+    commitAsk: 'Make this the timetable? It replaces the lessons of the sections it covers.',
+    committed: 'The proposed week is now the timetable.',
+    discarded: 'Proposal discarded.',
+    waiting: 'Proposals waiting for a decision',
+    infeasible: 'No week satisfies every rule. These rules collide:',
+    timeout: 'The solver did not find a week in time. These rules may collide:',
+    solverDown: 'The solver is not answering. Try again in a moment.',
+    conflicts: 'Rules in conflict',
+    resolveFailed: 'The proposal could not be made.',
+    readOnly: 'You can read the timetable but not change it. Changing it, re-solving it and assigning covers need write access to roles and audit.',
+    noCoverAccess: 'Finding a cover needs read access to roles and audit.',
+    offline: 'You are offline, so the timetable could not be loaded.',
+    offlineWrite: 'You are offline. Changes to covers and the week can be made once you are back online.',
+    failed: 'The timetable could not be loaded.',
+    empty: 'No lessons are on this campus’s timetable yet.',
+    emptyLead: 'Lessons are added by a person with write access, or by committing a solved week.',
+    refresh: 'Refresh',
+  },
   courses: {
     title: 'Courses',
     lead: 'Each course can have one moderated discussion: its learners seated, their guardians observing, a teacher accountable',
@@ -3335,6 +3481,7 @@ const hi: Strings = {
       Invoices: 'बिल',
       'GST registration': 'जीएसटी पंजीकरण',
       'School calendar': 'विद्यालय कैलेंडर',
+      Timetable: 'समय-सारणी',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
     },
@@ -4617,6 +4764,78 @@ const hi: Strings = {
       order: 'आख़िरी दिन पहले दिन से पहले है।',
       span: 'एक प्रविष्टि एक साल से कम की होनी चाहिए।',
     },
+  },
+  timetable: {
+    title: 'समय-सारणी',
+    lead: 'हर परिसर का सप्ताह: दिन का हर पीरियड और उसमें हर कक्षा। जिस कक्षा में शिक्षक नहीं है वह खाली स्थान है, और छिपाया नहीं जाता, दिखाया जाता है।',
+    module: 'विद्यार्थी अभिलेख',
+    campus: 'परिसर',
+    section: 'अनुभाग',
+    allSections: 'सभी अनुभाग',
+    teacher: 'शिक्षक',
+    allTeachers: 'सभी शिक्षक',
+    gridTitle: 'सप्ताह',
+    gridLead: 'पंक्तियाँ घंटी की सारणी हैं; स्तंभ वे दिन हैं जब परिसर खुलता है, कैलेंडर के अनुसार।',
+    lessons: (n) => `${n} कक्षाएँ`,
+    gaps: (n) => `${n} खाली स्थान`,
+    gapBadge: 'खाली',
+    breakRow: 'पढ़ाई का पीरियड नहीं',
+    free: 'खाली',
+    gapsTitle: 'खाली स्थान',
+    gapsLead: 'वे कक्षाएँ जिन्हें पढ़ाने के लिए कोई नियुक्त नहीं है।',
+    noGaps: 'कोई खाली स्थान नहीं। हर कक्षा का शिक्षक है।',
+    gapRow: (section, subject, day, period) => `${section} · ${subject} · ${day}, ${period}`,
+    noSubject: 'कोई विषय नहीं',
+    coversTitle: 'विकल्पी शिक्षक',
+    coversLead: 'वे कक्षाएँ जिन्हें एक दिन कोई और लेगा। शिक्षक की छुट्टी स्वीकार होने पर खुली रह गई कक्षाएँ यहाँ आ जाती हैं।',
+    coversDate: 'दिन',
+    noCovers: 'इस दिन किसी विकल्प की ज़रूरत नहीं है।',
+    coverBadDate: 'ऐसा दिन चुनें जो कैलेंडर में हो।',
+    coverOf: (absent) => `${absent} की जगह`,
+    status: { unassigned: 'विकल्प चाहिए', assigned: 'विकल्प तय', cancelled: 'रद्द' },
+    coveredBy: (name) => `${name} लेंगे`,
+    findCover: 'विकल्प खोजें',
+    hideCover: 'सूची छिपाएँ',
+    ranking: 'खाली शिक्षक खोजे जा रहे हैं…',
+    rankedNote: 'विषय की समानता और मौजूदा भार के क्रम में, सारणी और छुट्टी रजिस्टर से। ये सुझाव हैं: आपके चुनने तक कुछ तय नहीं होता।',
+    noCandidates: 'इस कक्षा के लिए कोई खाली और उपलब्ध नहीं है।',
+    rankFailed: 'सूची नहीं खुल सकी।',
+    fit: { subject: 'यही विषय पढ़ाते हैं', section: 'इसी कक्षा को पढ़ाते हैं', none: 'अन्य विषय' },
+    load: (weekly, covers) => `सप्ताह में ${weekly} कक्षाएँ, इस सप्ताह ${covers} विकल्प`,
+    assign: 'तय करें',
+    assigning: 'तय किया जा रहा है…',
+    cancelCover: 'यह विकल्प रद्द करें',
+    cancelling: 'रद्द किया जा रहा है…',
+    coverFailed: 'विकल्प बदला नहीं जा सका।',
+    resolveTitle: 'सप्ताह फिर से बनवाएँ',
+    resolveLead: 'सॉल्वर से ऐसा सप्ताह माँगता है जिसमें कोई टकराव न हो और हर कक्षा बनी रहे। यह केवल प्रस्ताव देता है: सारणी तभी बदलती है जब आप प्रस्ताव को अपने नाम से लागू करें।',
+    resolve: 'नया सप्ताह प्रस्तावित करें',
+    resolving: 'हल किया जा रहा है…',
+    outcome: { optimal: 'सबसे संतुलित सप्ताह मिला', feasible: 'समय-सीमा में मान्य सप्ताह मिला' },
+    summary: (lessons, moved, gaps) => `${lessons} कक्षाएँ, ${moved} नई जगह पर, ${gaps} बिना शिक्षक`,
+    unchanged: 'यह सप्ताह सारणी जैसा ही है।',
+    commit: 'यह सप्ताह लागू करें',
+    committing: 'लागू किया जा रहा है…',
+    discard: 'छोड़ दें',
+    discarding: 'छोड़ा जा रहा है…',
+    notYet: 'अभी नहीं',
+    commitAsk: 'इसे समय-सारणी बना दें? यह इसके अनुभागों की कक्षाओं की जगह ले लेगा।',
+    committed: 'प्रस्तावित सप्ताह अब समय-सारणी है।',
+    discarded: 'प्रस्ताव छोड़ दिया गया।',
+    waiting: 'निर्णय की प्रतीक्षा में प्रस्ताव',
+    infeasible: 'कोई सप्ताह सभी नियम पूरे नहीं करता। ये नियम टकराते हैं:',
+    timeout: 'सॉल्वर को समय में कोई सप्ताह नहीं मिला। ये नियम टकरा सकते हैं:',
+    solverDown: 'सॉल्वर जवाब नहीं दे रहा। थोड़ी देर में फिर कोशिश करें।',
+    conflicts: 'टकराते नियम',
+    resolveFailed: 'प्रस्ताव नहीं बन सका।',
+    readOnly: 'आप समय-सारणी पढ़ सकते हैं, बदल नहीं सकते। उसे बदलने, फिर से बनवाने और विकल्प तय करने के लिए भूमिकाएँ और लेखा में लिखने की अनुमति चाहिए।',
+    noCoverAccess: 'विकल्प खोजने के लिए भूमिकाएँ और लेखा पढ़ने की अनुमति चाहिए।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए समय-सारणी नहीं खुल सकी।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। विकल्प और सप्ताह में बदलाव ऑनलाइन लौटने पर हो सकेंगे।',
+    failed: 'समय-सारणी नहीं खुल सकी।',
+    empty: 'इस परिसर की समय-सारणी में अभी कोई कक्षा नहीं है।',
+    emptyLead: 'कक्षाएँ लिखने की अनुमति वाला व्यक्ति जोड़ता है, या हल किया हुआ सप्ताह लागू करने से आती हैं।',
+    refresh: 'ताज़ा करें',
   },
   courses: {
     title: 'पाठ्यक्रम',
