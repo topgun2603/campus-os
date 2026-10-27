@@ -28,6 +28,8 @@ import { currentContext } from '../database/tenant-context';
 export const PLATFORM_MODULES = {
   network_disputes:
     'Refund disputes on network purchases: R reads the queue, A decides - refunds or declines (S3-API-51)',
+  network_commission:
+    'The network commission rate: R reads the rates and proposals, A proposes, approves (never one’s own) and withdraws (S2-PAY-16, migration 0114)',
 } as const;
 
 export type PlatformModule = keyof typeof PLATFORM_MODULES;

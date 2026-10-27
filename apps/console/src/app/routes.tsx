@@ -8,6 +8,8 @@ import { ParentAccess } from '../students/ParentAccess.js';
 import { apiGuardianSource } from '../students/guardians.source.js';
 import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
+import { CommissionScreen } from '../platform/CommissionScreen.js';
+import { apiCommissionSource } from '../platform/commission.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
@@ -506,6 +508,21 @@ const reviewsRoute = createRoute({
   component: () => <Reviews />,
 });
 
+/**
+ * The network commission rate (S2-PAY-16).
+ *
+ * Beside the review queue, for the same reason it is not in the rail: the API
+ * answers who may, from the platform's network_commission cell, and the
+ * screen says so when it refuses.
+ */
+const commissionSource = apiCommissionSource(api);
+
+const commissionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/commission',
+  component: () => <CommissionScreen source={commissionSource} />,
+});
+
 function Reviews() {
   const modules = useModules();
   const go = useGo();
@@ -726,6 +743,7 @@ export const routeTree = rootRoute.addChildren([
   feesRoute,
   opsRoute,
   reviewsRoute,
+  commissionRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,

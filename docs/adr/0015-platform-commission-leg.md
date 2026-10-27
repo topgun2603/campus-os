@@ -232,3 +232,19 @@ later without changing the order or the payment.
 - New items: `S2-PAY-15` (the platform's commission invoice and credit notes to
   sellers), `S2-PAY-16` (a platform operator sets the rate, with a second
   approver).
+
+## Addendum, S2-PAY-16: who sets the rate
+
+Built. A platform operator holding A on `network_commission` - a
+`role_permission` row in the platform tenant (0114), never the operator role's
+name - proposes a rate, GST rate, account and a start later than now and
+within a year. A different holder approves it, and only then is a
+`network_commission` row written, in the same open-tenant transaction as the
+approval and its audit rows (0113, `network_commission_proposal`). A proposal
+can be withdrawn, is replaced by a newer one, and lapses after seven days or
+once its start passes unapproved; the database refuses a self-approval, an
+approval after either lapse, and any rewrite of a decided proposal. The other
+holders get an in-app notice, and the platform tenant's own trail records each
+act. `GET /v1/platform/network/commission` lists every rate and the latest
+proposals; the console has it at `/platform/commission`. A migration is no
+longer how a rate is set.

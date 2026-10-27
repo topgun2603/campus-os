@@ -4233,6 +4233,169 @@
         ],
         "type": "object"
       },
+      "CommissionOverview": {
+        "properties": {
+          "inForce": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionRate"
+              }
+            ],
+            "description": "The terms new orders take now.",
+            "nullable": true,
+            "type": "object"
+          },
+          "pending": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionProposal"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "proposals": {
+            "description": "The latest proposals, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/CommissionProposal"
+            },
+            "type": "array"
+          },
+          "rates": {
+            "description": "Every set of terms, latest start first.",
+            "items": {
+              "$ref": "#/components/schemas/CommissionRate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rates",
+          "proposals"
+        ],
+        "type": "object"
+      },
+      "CommissionProposal": {
+        "properties": {
+          "canApprove": {
+            "description": "Whether the caller may approve it: pending, and not their own.",
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "platformAccountRef": {
+            "nullable": true,
+            "type": "string"
+          },
+          "proposedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "rateBp": {
+            "type": "number"
+          },
+          "state": {
+            "description": "Pending until a different operator approves it, somebody withdraws it, a newer proposal replaces it, or it lapses - after seven days, or once the moment it was to start passes.",
+            "enum": [
+              "pending",
+              "approved",
+              "withdrawn",
+              "replaced",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rateBp",
+          "gstRateBp",
+          "effectiveFrom",
+          "note",
+          "state",
+          "proposedBy",
+          "proposedAt",
+          "expiresAt",
+          "canApprove"
+        ],
+        "type": "object"
+      },
+      "CommissionRate": {
+        "properties": {
+          "decidedBy": {
+            "description": "Who decided, in words.",
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "platformAccountRef": {
+            "nullable": true,
+            "type": "string"
+          },
+          "rateBp": {
+            "type": "number"
+          },
+          "status": {
+            "description": "Scheduled until it starts; in force while it is the latest that has started.",
+            "enum": [
+              "scheduled",
+              "in_force",
+              "past"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rateBp",
+          "gstRateBp",
+          "effectiveFrom",
+          "decidedBy",
+          "status"
+        ],
+        "type": "object"
+      },
       "ConcessionScheme": {
         "properties": {
           "active": {
@@ -14848,6 +15011,48 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ProposeCommissionRate": {
+        "properties": {
+          "effectiveFrom": {
+            "description": "When the rate starts to apply: later than now and within a year. Only orders opened from then on take it; every order already opened keeps the terms it was opened under.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "default": 1800,
+            "description": "GST on the commission, the platform’s own supply to the seller.",
+            "maximum": 2800,
+            "minimum": 0,
+            "type": "number"
+          },
+          "note": {
+            "description": "Why. The second operator reads it.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          },
+          "platformAccountRef": {
+            "description": "The platform’s linked account the commission leg goes to. Required above 0%.",
+            "example": "acc_PlatformCommission1",
+            "maxLength": 120,
+            "pattern": "^acc_[A-Za-z0-9_]+$",
+            "type": "string"
+          },
+          "rateBp": {
+            "description": "The commission, in basis points of a course’s taxable value. 1000 is 10%.",
+            "example": 1000,
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "rateBp",
+          "effectiveFrom",
+          "note"
         ],
         "type": "object"
       },
@@ -31460,6 +31665,170 @@
           }
         ],
         "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission": {
+      "get": {
+        "operationId": "getNetworkCommission",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding network_commission."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The network commission: the rate in force, every rate there has been, and proposals",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission/proposals": {
+      "post": {
+        "description": "Nothing changes until it is approved. Replaces a pending proposal. The other operators who may approve it are sent a notice.",
+        "operationId": "proposeNetworkCommission",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeCommissionRate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionProposal"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on network_commission."
+          },
+          "409": {
+            "description": "Another rate already starts at that moment."
+          },
+          "422": {
+            "description": "Out of bounds, a rate with no account, or a start that is not in the coming year."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Propose a new rate from a later moment; a different operator must approve it",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission/proposals/{id}/approve": {
+      "post": {
+        "operationId": "approveNetworkCommission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionProposal"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller proposed it, or may not approve."
+          },
+          "404": {
+            "description": "No such proposal."
+          },
+          "409": {
+            "description": "Already decided, replaced, withdrawn or lapsed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve a proposed rate: it applies to orders opened from its moment on",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/commission/proposals/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawNetworkCommission",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionProposal"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such proposal."
+          },
+          "409": {
+            "description": "Already decided, or lapsed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Withdraw a pending proposal",
         "tags": [
           "platform"
         ]

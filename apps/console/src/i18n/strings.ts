@@ -718,6 +718,53 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The network commission rate, set by two platform operators (S2-PAY-16). */
+  commission: {
+    title: string;
+    lead: string;
+    inForce: string;
+    noneInForce: string;
+    terms: (gst: string, account: string, from: string) => string;
+    noAccount: string;
+    pendingTitle: (rate: string, from: string) => string;
+    proposedBy: (by: string, at: string, expires: string) => string;
+    waitingOnAnother: string;
+    state: Record<'pending', string>;
+    approve: string;
+    withdraw: string;
+    working: string;
+    approved: string;
+    withdrawn: string;
+    proposed: string;
+    stale: string;
+    ownProposal: string;
+    mayNotPropose: string;
+    actFailed: string;
+    offlineAction: string;
+    proposeTitle: string;
+    proposeLead: string;
+    rateLabel: string;
+    rateHint: string;
+    gstLabel: string;
+    accountLabel: string;
+    accountHint: string;
+    startLabel: string;
+    startHint: string;
+    noteLabel: string;
+    propose: string;
+    problems: Record<'rate' | 'gst' | 'account' | 'needsAccount' | 'start' | 'note', string>;
+    historyTitle: string;
+    colRate: string;
+    colFrom: string;
+    colStatus: string;
+    colDecided: string;
+    rateStatus: Record<'scheduled' | 'in_force' | 'past', string>;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   /** A course's network state, on the school's side (S3-WEB-14). */
   network: {
     heading: string;
@@ -2714,6 +2761,59 @@ const en: Strings = {
     failed: 'The review queue could not be loaded.',
     offline: 'You are offline, so the review queue could not be loaded.',
     module: 'platform operations',
+  },
+  commission: {
+    title: 'Network commission',
+    lead: 'What the platform takes from a network course sale. One operator proposes a rate from a later moment and a different one approves it. Orders already opened keep the rate they were opened under.',
+    inForce: 'In force for new orders',
+    noneInForce: 'No rate has started yet.',
+    terms: (gst, account, from) => `GST ${gst} · to ${account} · from ${from}`,
+    noAccount: 'no account',
+    pendingTitle: (rate, from) => `Proposed: ${rate} from ${from}`,
+    proposedBy: (by, at, expires) => `${by} proposed this at ${at}. It lapses at ${expires} if nobody approves it.`,
+    waitingOnAnother: 'You proposed this, so a different operator must approve it.',
+    state: { pending: 'Waiting for approval' },
+    approve: 'Approve',
+    withdraw: 'Withdraw',
+    working: 'Working…',
+    approved: 'Approved. The rate applies to orders opened from its start.',
+    withdrawn: 'Withdrawn. The rate in force is unchanged.',
+    proposed: 'Proposed. The other operators have been told; nothing changes until one of them approves it.',
+    stale: 'Somebody decided this first, or it lapsed. The page has been refreshed. Nothing was recorded.',
+    ownProposal: 'You proposed this rate, so somebody else must approve it.',
+    mayNotPropose: 'You may read the rate but not propose one.',
+    actFailed: 'That was not recorded. Please try again.',
+    offlineAction: 'You are offline. Proposing and approving need a connection; nothing was sent.',
+    proposeTitle: 'Propose a new rate',
+    proposeLead: 'Replaces any proposal still waiting. A different operator must approve it within seven days and before it starts.',
+    rateLabel: 'Commission (%)',
+    rateHint: 'Of the course price before GST. 0 to 50.',
+    gstLabel: 'GST on the commission (%)',
+    accountLabel: 'Platform linked account',
+    accountHint: 'acc_… Needed for any rate above 0%.',
+    startLabel: 'Starts',
+    startHint: 'Later than now, and within a year.',
+    noteLabel: 'Why',
+    propose: 'Propose',
+    problems: {
+      rate: 'The commission is a number from 0 to 50.',
+      gst: 'GST on the commission is a number from 0 to 28.',
+      account: 'A linked account id starts with acc_.',
+      needsAccount: 'A rate above 0% needs the platform’s linked account.',
+      start: 'A new rate starts later than now.',
+      note: 'Say why, in a few words: the approver reads it.',
+    },
+    historyTitle: 'Every rate',
+    colRate: 'Rate',
+    colFrom: 'From',
+    colStatus: 'Status',
+    colDecided: 'Decided by',
+    rateStatus: { scheduled: 'Scheduled', in_force: 'In force', past: 'Past' },
+    emptyWhat: 'No commission terms are recorded',
+    emptyAction: 'The terms are seeded by a migration; ask engineering',
+    failed: 'The commission could not be loaded.',
+    offline: 'You are offline, so the commission could not be loaded.',
+    module: 'network commission',
   },
   network: {
     heading: 'Network catalogue',
@@ -4809,6 +4909,59 @@ const hi: Strings = {
     failed: 'समीक्षा सूची लोड नहीं हो सकी।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए समीक्षा सूची लोड नहीं हो सकी।',
     module: 'प्लेटफ़ॉर्म संचालन',
+  },
+  commission: {
+    title: 'नेटवर्क कमीशन',
+    lead: 'नेटवर्क पर पाठ्यक्रम की बिक्री से प्लेटफ़ॉर्म जो लेता है। एक संचालक किसी आगे के समय से दर प्रस्तावित करता है और कोई दूसरा उसे स्वीकृत करता है। पहले से खुले ऑर्डर अपनी दर पर ही रहते हैं।',
+    inForce: 'नए ऑर्डरों पर लागू',
+    noneInForce: 'अभी कोई दर शुरू नहीं हुई।',
+    terms: (gst, account, from) => `जीएसटी ${gst} · ${account} को · ${from} से`,
+    noAccount: 'कोई खाता नहीं',
+    pendingTitle: (rate, from) => `प्रस्तावित: ${from} से ${rate}`,
+    proposedBy: (by, at, expires) => `${by} ने ${at} को प्रस्तावित किया। कोई स्वीकृत न करे तो यह ${expires} को समाप्त हो जाएगा।`,
+    waitingOnAnother: 'यह आपका प्रस्ताव है, इसलिए किसी दूसरे संचालक को इसे स्वीकृत करना होगा।',
+    state: { pending: 'स्वीकृति की प्रतीक्षा' },
+    approve: 'स्वीकृत करें',
+    withdraw: 'वापस लें',
+    working: 'हो रहा है…',
+    approved: 'स्वीकृत। दर अपने शुरू होने के बाद खुले ऑर्डरों पर लागू होगी।',
+    withdrawn: 'वापस लिया गया। लागू दर नहीं बदली।',
+    proposed: 'प्रस्तावित। दूसरे संचालकों को सूचना भेजी गई; उनमें से किसी के स्वीकृत करने तक कुछ नहीं बदलता।',
+    stale: 'किसी और ने पहले निर्णय ले लिया, या यह समाप्त हो गया। पेज ताज़ा किया गया है। कुछ दर्ज नहीं हुआ।',
+    ownProposal: 'यह दर आपने प्रस्तावित की है, इसलिए किसी और को इसे स्वीकृत करना होगा।',
+    mayNotPropose: 'आप दर देख सकते हैं, पर प्रस्तावित नहीं कर सकते।',
+    actFailed: 'यह दर्ज नहीं हुआ। कृपया फिर प्रयास करें।',
+    offlineAction: 'आप ऑफ़लाइन हैं। प्रस्ताव और स्वीकृति के लिए कनेक्शन चाहिए; कुछ भेजा नहीं गया।',
+    proposeTitle: 'नई दर प्रस्तावित करें',
+    proposeLead: 'प्रतीक्षा में पड़ा कोई प्रस्ताव इससे बदल जाएगा। किसी दूसरे संचालक को सात दिन के भीतर और दर शुरू होने से पहले इसे स्वीकृत करना होगा।',
+    rateLabel: 'कमीशन (%)',
+    rateHint: 'जीएसटी से पहले पाठ्यक्रम मूल्य का। 0 से 50।',
+    gstLabel: 'कमीशन पर जीएसटी (%)',
+    accountLabel: 'प्लेटफ़ॉर्म का लिंक्ड खाता',
+    accountHint: 'acc_… 0% से ऊपर की दर के लिए आवश्यक।',
+    startLabel: 'शुरू',
+    startHint: 'अभी के बाद, और एक वर्ष के भीतर।',
+    noteLabel: 'क्यों',
+    propose: 'प्रस्तावित करें',
+    problems: {
+      rate: 'कमीशन 0 से 50 के बीच की संख्या है।',
+      gst: 'कमीशन पर जीएसटी 0 से 28 के बीच की संख्या है।',
+      account: 'लिंक्ड खाते की आईडी acc_ से शुरू होती है।',
+      needsAccount: '0% से ऊपर की दर के लिए प्लेटफ़ॉर्म का लिंक्ड खाता चाहिए।',
+      start: 'नई दर अभी के बाद शुरू होती है।',
+      note: 'कुछ शब्दों में कारण लिखें: स्वीकृत करने वाला इसे पढ़ता है।',
+    },
+    historyTitle: 'सभी दरें',
+    colRate: 'दर',
+    colFrom: 'से',
+    colStatus: 'स्थिति',
+    colDecided: 'निर्णयकर्ता',
+    rateStatus: { scheduled: 'निर्धारित', in_force: 'लागू', past: 'पिछली' },
+    emptyWhat: 'कोई कमीशन शर्तें दर्ज नहीं हैं',
+    emptyAction: 'शर्तें माइग्रेशन से आती हैं; इंजीनियरिंग से पूछें',
+    failed: 'कमीशन लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए कमीशन लोड नहीं हो सका।',
+    module: 'नेटवर्क कमीशन',
   },
   network: {
     heading: 'नेटवर्क सूची',

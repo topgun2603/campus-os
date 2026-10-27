@@ -3,6 +3,8 @@ import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { PlatformGuard } from '../platform/platform.guard';
+import { CommissionRatesController } from './commission-rates.controller';
+import { CommissionRatesService } from './commission-rates.service';
 import { NetworkPlaybackService } from './network-playback.service';
 import { NetworkRefundService } from './network-refund.service';
 import { NetworkReviewService } from './network-review.service';
@@ -33,12 +35,14 @@ import {
     NetworkReviewController,
     NetworkRefundDisputeController,
     NetworkStoreController,
+    CommissionRatesController,
   ],
   providers: [
     NetworkReviewService,
     NetworkStoreService,
     NetworkPlaybackService,
     NetworkRefundService,
+    CommissionRatesService,
     PlatformGuard,
     PlatformPermissionGuard,
   ],
