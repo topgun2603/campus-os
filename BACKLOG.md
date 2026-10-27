@@ -212,7 +212,7 @@ Weeks 4-9 - 71 items, 155 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 101 items, 245.5 engineer-days
+Weeks 9-15 - 102 items, 246 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -319,6 +319,7 @@ Weeks 9-15 - 101 items, 245.5 engineer-days
 | `S3-API-41` | API | 1 | A one-to-one chat is titled with the other person's name | S3-API-29 |
 | `S3-API-42` | API | 1 | Pupils read the school's subject list for the library filters | S3-API-15 |
 | `S3-MOB-29` | MOB | 0.5 | Two mobile tests that main left stale pass again | S3-MOB-27 |
+| `S3-API-50` | API | 0.5 | Every money route has a parent reach probe, the invoice documents included | S2-PAY-09 |
 
 ## Slice 4 - AI, transport, marketplace
 

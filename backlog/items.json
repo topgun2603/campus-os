@@ -3420,6 +3420,17 @@
         "S3-MOB-27"
       ],
       "notes": "Two mobile tests failed on main. The outbox test 'the sync controller pushes before it pulls' hard-coded 5 feeds when S3-MOB-13 (#104) and S3-MOB-27 (#109) had made it 11: it now expects one push plus one pull per entry in syncedTables. The student streak gateway test answered GET /v1/learning/progress/streak without offDays and without 'off' on each day, which S3-API-46 (#97) made required, so the generated client refused the body: the mock now carries them. Both stale tests, no code bug: the streak is worked out on the server, which already skips off days."
+    },
+    {
+      "id": "S3-API-50",
+      "slice": 3,
+      "area": "API",
+      "days": 0.5,
+      "title": "Every money route has a parent reach probe, the invoice documents included",
+      "deps": [
+        "S2-PAY-09"
+      ],
+      "notes": "S2-PAY-09 (#100) added GET /v1/finance/invoices/{id}/document and GET /v1/learning/purchases/{id}/document, which a parent holds the level for, without an entry in PROBES in parent-money-reach-api.test.mjs, so the 'every money route a parent holds the level for has a probe' test failed on main. Add probes that ask for another family's documents and own child's, and show a parent only their own child's. A probe that shows a real leak is fixed in the code."
     }
   ]
 }

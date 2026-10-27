@@ -393,6 +393,62 @@ async function buildSchool(slug, domain) {
   const vikramCourseOrder = order[0].id;
   const vikramCoursePayment = await payment({ courseOrderId: vikramCourseOrder, paise: 58882 });
 
+  // Both families' course purchases are paid and invoiced, so a course invoice
+  // document exists to be asked for: an unpaid one is "not found" for anybody,
+  // and would hide a leak behind the same answer.
+  // A taxable invoice needs the school's GSTIN and state on file.
+  await owner.query('UPDATE tenant SET gstin = $2, state_code = $3 WHERE id = $1', [
+    tenantId,
+    '33AAATG0001A1ZZ',
+    '33',
+  ]);
+  const { rows: series } = await owner.query(
+    `INSERT INTO invoice_series (tenant_id, branch_id, supply, financial_year, prefix)
+     VALUES ($1, $2, 'taxable', $3, 'TX') RETURNING id`,
+    [tenantId, branchId, YEAR],
+  );
+  await owner.query(
+    `UPDATE course_order
+        SET status = 'paid', paid_at = now(), invoice_number = 'PM-VIKRAM-CRS-1',
+            invoiced_on = DATE '2026-07-01', series_id = $2, serial = 1, split_state = 'held'
+      WHERE id = $1`,
+    [vikramCourseOrder, series[0].id],
+  );
+  const { rows: ashaCourse } = await owner.query(
+    `INSERT INTO course (tenant_id, branch_id, class_id, title, academic_year, owner_user_id,
+                         status, published_at)
+     VALUES ($1, $2, $3, 'Algebra basics', $4, $5, 'published', now()) RETURNING id`,
+    [tenantId, branchId, classId, YEAR, people.principal],
+  );
+  const { rows: ashaListing } = await owner.query(
+    `INSERT INTO course_listing
+       (tenant_id, branch_id, course_id, price_paise, gst_rate_bp, hsn_sac,
+        creator_user_id, creator_share_bp, on_sale)
+     VALUES ($1, $2, $3, 49900, 1800, '999293', $4, 7000, true) RETURNING id`,
+    [tenantId, branchId, ashaCourse[0].id, people.principal],
+  );
+  const { rows: ashaOrder } = await owner.query(
+    `INSERT INTO course_order
+       (tenant_id, branch_id, course_id, listing_id, kind, buyer_user_id, for_student_id, seats,
+        unit_price_paise, price_paise, gst_rate_bp, tax_paise, total_paise, hsn_sac,
+        creator_user_id, creator_share_bp, creator_paise, school_paise, idempotency_key,
+        status, paid_at, invoice_number, invoiced_on, series_id, serial, split_state)
+     VALUES ($1, $2, $3, $4, 'student', $5, $6, 1, 49900, 49900, 1800, 8982, 58882, '999293',
+             $7, 7000, 34930, 14970, $8, 'paid', now(), 'PM-ASHA-CRS-1', DATE '2026-07-01', $9, 2, 'held')
+     RETURNING id`,
+    [
+      tenantId,
+      branchId,
+      ashaCourse[0].id,
+      ashaListing[0].id,
+      people.ashaMum,
+      students.asha,
+      people.principal,
+      randomUUID(),
+      series[0].id,
+    ],
+  );
+
   // A payout, with Vikram's receipt matched into it.
   const { rows: payout } = await owner.query(
     `INSERT INTO settlement (tenant_id, provider, provider_ref, gross_paise, net_paise, settled_on)
@@ -427,7 +483,7 @@ async function buildSchool(slug, domain) {
     roles,
     students,
     linkedAccount,
-    asha: { invoice: ashaInvoice, payment: ashaPayment },
+    asha: { invoice: ashaInvoice, payment: ashaPayment, courseOrder: ashaOrder[0].id },
     vikram: {
       invoice: vikramInvoice,
       payment: vikramPayment,
@@ -466,6 +522,8 @@ function foreignMarkers() {
     ['Vikram’s mandate rupee', v.mandatePayment],
     ['Vikram’s course order', v.courseOrder],
     ['Vikram’s course payment', v.coursePayment],
+    ['Vikram’s course invoice number', 'PM-VIKRAM-CRS-1'],
+    ['Vikram’s course', 'Quadratics for Vikram'],
     ['the waiver asked for Vikram', v.waiver],
     ['the waiver’s reason', 'lost his job'],
     ['the school’s payout', school.settlement],
@@ -520,6 +578,37 @@ const PROBES = {
     const own = await call(as, 'GET', `/v1/payments/${school.asha.payment}`);
     assert.equal(own.status, 200, own.text);
     assert.equal(own.body.amountPaise, 111100);
+  },
+  'GET /v1/finance/invoices/{invoiceId}/document': async (as) => {
+    // Another family's bill, a draft-free one that exists: refused at the route,
+    // with nothing of it in the answer. An id that names nothing is refused the same way.
+    for (const id of [school.vikram.invoice, randomUUID()]) {
+      const r = await call(as, 'GET', `/v1/finance/invoices/${id}/document`);
+      assert.equal(r.status, 403, r.text);
+      assertNothingForeign(`the bill document ${id}`, r);
+      const hindi = await call(as, 'GET', `/v1/finance/invoices/${id}/document?lang=hi`);
+      assert.equal(hindi.status, 403, hindi.text);
+      assertNothingForeign(`the Hindi bill document ${id}`, hindi);
+    }
+    // Their own child's bill prints, and is theirs alone.
+    const own = await call(as, 'GET', `/v1/finance/invoices/${school.asha.invoice}/document`);
+    assert.equal(own.status, 200, own.text);
+    assert.match(own.text, /PM-ASHA-1/);
+    assertNothingForeign('their own child’s bill document', own);
+  },
+  'GET /v1/learning/purchases/{id}/document': async (as) => {
+    // Another family's course invoice exists and is paid; a parent who did not
+    // buy it is told it is not found, and sees none of it.
+    for (const id of [school.vikram.courseOrder, randomUUID()]) {
+      const r = await call(as, 'GET', `/v1/learning/purchases/${id}/document`);
+      assert.equal(r.status, 404, r.text);
+      assertNothingForeign(`the course invoice ${id}`, r);
+    }
+    // What they bought themselves prints.
+    const own = await call(as, 'GET', `/v1/learning/purchases/${school.asha.courseOrder}/document`);
+    assert.equal(own.status, 200, own.text);
+    assert.match(own.text, /PM-ASHA-CRS-1/);
+    assertNothingForeign('their own course invoice', own);
   },
   'GET /v1/settlements/account': async (as) => {
     const r = await call(as, 'GET', '/v1/settlements/account');
@@ -781,6 +870,10 @@ test('every money route checks a row, narrows its list, or needs a grant with no
   const NARROWED_IN_SERVICE = new Map([
     ['GET /v1/finance/collection', 'FinanceService.collection: studentFilter'],
     ['GET /v1/finance/outstanding', 'FinanceService.outstanding: studentFilter'],
+    [
+      'GET /v1/learning/purchases/{id}/document',
+      'InvoiceDocumentsService.coursePurchase: buyer_user_id, unless invoicing_payments R with no scope',
+    ],
   ]);
   const open = routes
     .filter((r) => moneyModules.has(r.requirement?.module))
@@ -866,16 +959,16 @@ test('the office still reads the school’s money: accounts at its campus, the p
       assert.equal(r.status, 200, `${who} reading ${id}: ${r.text}`);
     }
 
-    // The course routes are guarded by smart_lms, which the accounts preset
-    // does not hold - as before this item - so the principal reads them.
+    // The principal reads every course sale. The accounts preset holds only
+    // course_purchases R (S3-API-49), so it opens invoices and not the LMS.
     if (who === 'principal') {
       const purchase = await call(who, 'GET', `/v1/learning/purchases/${school.vikram.courseOrder}`);
       assert.equal(purchase.status, 200, `${who}: ${purchase.text}`);
       const sales = await call(who, 'GET', '/v1/learning/sales');
       assert.equal(sales.status, 200);
       assert.deepEqual(
-        sales.body.items.map((s) => s.id),
-        [school.vikram.courseOrder],
+        sales.body.items.map((s) => s.id).sort(),
+        [school.vikram.courseOrder, school.asha.courseOrder].sort(),
       );
     }
 
