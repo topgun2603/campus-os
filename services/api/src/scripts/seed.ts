@@ -387,8 +387,8 @@ async function seed(client: PoolClient): Promise<void> {
        * The link is student.user_id (0044), and the grant is the pupil
        * preset narrowed to {"own_record": true} - without the scope it would
        * fall back to the campus, and a pupil would reach every child on it.
-       * Real schools get these the way parents get theirs (S3-API-13), which
-       * for pupils is still to be built.
+       * Real schools give these from the student record (S3-API-23,
+       * PUT /students/:id/login), the way parents get theirs (S3-API-13).
        */
       if (section.branch === 'MAIN' && section.label.startsWith('Grade 10 ')) {
         const pupilId = await upsertUser(client, tenantId, {

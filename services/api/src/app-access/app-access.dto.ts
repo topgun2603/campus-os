@@ -217,6 +217,13 @@ export class BulkGuardianResult {
   })
   skippedDisabled!: number;
 
+  @ApiProperty({
+    example: 0,
+    description:
+      'The number is a pupil’s own login here, and a pupil’s login is never also a parent’s. Left alone.',
+  })
+  skippedPupilLogin!: number;
+
   @ApiProperty({ example: 380, description: 'Welcome messages handed to the provider.' })
   welcomed!: number;
 }
@@ -258,4 +265,71 @@ export class StaffLogin {
 
   @ApiProperty({ type: WelcomeOutcome })
   welcome!: WelcomeOutcome;
+}
+
+// ------------------------------------------------------------------ pupils
+
+export class SetPupilLogin {
+  @ApiProperty({
+    example: '98765 43210',
+    description:
+      'The pupil’s own mobile, as typed; normalised to E.164. It must not already be ' +
+      'somebody else’s login at this school - a parent’s, a teacher’s or another pupil’s.',
+  })
+  @IsString()
+  @MaxLength(32)
+  phone!: string;
+
+  @ApiPropertyOptional({ example: true, description: 'Send the welcome SMS. Default true.' })
+  @IsOptional()
+  @Transform(toBool)
+  @IsBoolean()
+  sendWelcome?: boolean;
+}
+
+/** A pupil's own app login, read from their student record. */
+export class PupilLogin {
+  @ApiProperty({ format: 'uuid' })
+  studentId!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  userId!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '+919876543210' })
+  phone!: string | null;
+
+  @ApiProperty({
+    enum: ['none', 'invited', 'signed_in', 'disabled'],
+    description: '`none`: the pupil has no login of their own. Otherwise as a guardian’s appStatus.',
+  })
+  appStatus!: 'none' | 'invited' | 'signed_in' | 'disabled';
+
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  lastSignInAt!: string | null;
+
+  @ApiProperty({
+    description:
+      'Whether the login holds the school’s pupil role narrowed to their own record. A ' +
+      'pupil without it is linked and cannot open the student app’s screens.',
+  })
+  hasPupilRole!: boolean;
+
+  @ApiProperty({ description: 'A new login was made for this pupil by this call.' })
+  userCreated!: boolean;
+
+  @ApiProperty({ type: WelcomeOutcome })
+  welcome!: WelcomeOutcome;
+}
+
+export class PupilLoginRemoval {
+  @ApiProperty({ description: 'The record no longer names a login.' })
+  removed!: boolean;
+
+  @ApiProperty({ example: 1, description: 'Pupil role grants revoked with it.' })
+  grantsRevoked!: number;
+
+  @ApiProperty({
+    description: 'Their sign-ins were ended. Only when the login holds no other role here.',
+  })
+  sessionsRevoked!: boolean;
 }

@@ -24,6 +24,9 @@ import type {
   GuardianAccessList,
   GuardianGrantResult,
   GuardianRemoval,
+  PupilLogin,
+  PupilLoginRemoval,
+  SetPupilLogin,
   SetStaffLoginPhone,
   StaffLogin,
   WelcomeOutcome,
@@ -54,15 +57,40 @@ const PARENT_ROLE_KEY = 'parent';
 const OWN_CHILDREN_SCOPE = { own_children: true } as const;
 const OWN_CHILDREN = JSON.stringify(OWN_CHILDREN_SCOPE);
 
+/** The preset a pupil is given, narrowed to their own record (S3-API-15). */
+const PUPIL_ROLE_KEY = 'pupil';
+const OWN_RECORD_SCOPE = { own_record: true } as const;
+const OWN_RECORD = JSON.stringify(OWN_RECORD_SCOPE);
+
+/**
+ * The youngest pupil a school may give a login of their own. Below it a
+ * child's learning is their parent's to record, through the parent app.
+ * Thirteen is the age app stores and most services set for an account of
+ * one's own; a pupil whose date of birth is not on record is refused rather
+ * than assumed old enough. Owner question D (pupil login age).
+ */
+const PUPIL_MIN_AGE = 13;
+
+type Audience = 'parent' | 'staff' | 'pupil';
+
+const APP_URLS: Record<Audience, { env: string; id: string }> = {
+  parent: { env: 'PARENT_APP_URL', id: 'parent' },
+  staff: { env: 'TEACHER_APP_URL', id: 'teacher' },
+  pupil: { env: 'STUDENT_APP_URL', id: 'student' },
+};
+
 /** Where each audience downloads its app. Overridable per deployment. */
-const appLink = (audience: 'parent' | 'staff'): string =>
-  audience === 'parent'
-    ? (process.env['PARENT_APP_URL'] ??
-      'https://play.google.com/store/apps/details?id=in.aischool.parent')
-    : (process.env['TEACHER_APP_URL'] ??
-      'https://play.google.com/store/apps/details?id=in.aischool.teacher');
+const appLink = (audience: Audience): string =>
+  process.env[APP_URLS[audience].env] ??
+  `https://play.google.com/store/apps/details?id=in.aischool.${APP_URLS[audience].id}`;
 
 class DisabledLogin extends Error {}
+/** The number is a pupil's own login: it is never also a parent's or a teacher's. */
+class PupilsOwnLogin extends Error {}
+
+const PUPILS_OWN_LOGIN =
+  'That number is a pupil’s own login at this school. A pupil’s login is never also a ' +
+  'parent’s or a teacher’s: use a different number, or remove the pupil’s login first.';
 
 interface LinkOutcome {
   userId: string;
@@ -152,6 +180,7 @@ export class AppAccessService {
             'That number belongs to a login this school has disabled. Re-enable it first.',
           );
         }
+        if (error instanceof PupilsOwnLogin) throw new ConflictException(PUPILS_OWN_LOGIN);
         throw error;
       }
     });
@@ -315,7 +344,14 @@ export class AppAccessService {
         params,
       );
 
-      const counts = { created: 0, linked: 0, existing: 0, skippedNoPhone: 0, skippedDisabled: 0 };
+      const counts = {
+        created: 0,
+        linked: 0,
+        existing: 0,
+        skippedNoPhone: 0,
+        skippedDisabled: 0,
+        skippedPupilLogin: 0,
+      };
       const fresh = new Map<string, { phone: string; name: string }>();
 
       for (const row of roster) {
@@ -341,8 +377,9 @@ export class AppAccessService {
           } else if (outcome.linked) counts.linked += 1;
           else counts.existing += 1;
         } catch (error) {
-          if (!(error instanceof DisabledLogin)) throw error;
-          counts.skippedDisabled += 1;
+          if (error instanceof DisabledLogin) counts.skippedDisabled += 1;
+          else if (error instanceof PupilsOwnLogin) counts.skippedPupilLogin += 1;
+          else throw error;
         }
       }
 
@@ -423,6 +460,10 @@ export class AppAccessService {
         [phone],
       );
       const holder = holders[0];
+
+      if (holder && holder.id !== staff.user_id && (await isPupilLogin(client, holder.id))) {
+        throw new ConflictException(PUPILS_OWN_LOGIN);
+      }
 
       if (staff.user_id) {
         if (holder && holder.id !== staff.user_id) {
@@ -512,6 +553,298 @@ export class AppAccessService {
     );
   }
 
+  // --------------------------------------------------------------- pupils
+
+  async pupilLogin(tenantId: string, studentId: string): Promise<PupilLogin> {
+    return this.db.withTenant(tenantId, async (client) =>
+      toPupilLogin(await this.pupilRow(client, studentId), false, skipped()),
+    );
+  }
+
+  /**
+   * Gives a pupil a login of their own, from their student record (S3-API-23).
+   *
+   * The way S3-API-13 gives a parent theirs, with the rules a child's login
+   * needs on top. The login is the pupil's alone: a number that is already
+   * somebody's login here - a parent's, a teacher's, another pupil's - is
+   * refused, because the pupil would sign in holding that person's grants.
+   * The only login reused is one that is nobody's any more (a pupil's own,
+   * after it was removed). The grant is the pupil preset at the child's
+   * campus narrowed to `own_record`; without the scope it would reach the
+   * campus. A pupil must be enrolled, and old enough by the date of birth on
+   * record - an unknown date of birth is refused, not assumed.
+   */
+  async setPupilLogin(
+    tenantId: string,
+    actorId: string,
+    studentId: string,
+    body: SetPupilLogin,
+  ): Promise<PupilLogin> {
+    const phone = toE164(body.phone);
+    if (!phone) {
+      throw new BadRequestException(
+        `${body.phone} is not a mobile number. Ten digits, with or without +91.`,
+      );
+    }
+
+    const outcome = await this.db
+      .mutate(async (client, audit) => {
+        const { rows } = await client.query<{
+          id: string;
+          branch_id: string;
+          full_name: string;
+          status: string;
+          user_id: string | null;
+          phone: string | null;
+          user_status: string | null;
+          has_birth_date: boolean;
+          old_enough: boolean;
+        }>(
+          `SELECT s.id, s.branch_id, s.full_name, s.status, s.user_id, u.phone,
+                  u.status AS user_status,
+                  s.date_of_birth IS NOT NULL AS has_birth_date,
+                  coalesce(s.date_of_birth <= ((now() AT TIME ZONE 'Asia/Kolkata')::date
+                                               - make_interval(years => $2))::date, false)
+                    AS old_enough
+             FROM student s LEFT JOIN app_user u ON u.id = s.user_id
+            WHERE s.id = $1
+            FOR UPDATE OF s`,
+          [studentId, PUPIL_MIN_AGE],
+        );
+        const student = rows[0];
+        if (!student) throw new NotFoundException('No such student.');
+        if (student.status !== 'enrolled') {
+          throw new UnprocessableEntityException(
+            `${student.full_name} is ${student.status}, not enrolled. Only a current pupil is given a login.`,
+          );
+        }
+        if (!student.has_birth_date) {
+          throw new UnprocessableEntityException(
+            `${student.full_name} has no date of birth on record, so their age cannot be checked. ` +
+              'Add it to the student record first.',
+          );
+        }
+        if (!student.old_enough) {
+          throw new UnprocessableEntityException(
+            `A pupil must be at least ${PUPIL_MIN_AGE} to have a login of their own. ` +
+              'Younger children use the app through their parent’s login.',
+          );
+        }
+        const pupilRoleId = await this.pupilRole(client);
+
+        let wrote = false;
+        const record: AuditRecorder = (event) => {
+          wrote = true;
+          audit(event);
+        };
+
+        const { rows: holders } = await client.query<{ id: string; status: string }>(
+          'SELECT id, status FROM app_user WHERE phone = $1',
+          [phone],
+        );
+        const holder = holders[0];
+
+        let userId: string;
+        let created = false;
+        if (student.user_id) {
+          if (student.user_status === 'disabled') {
+            throw new ConflictException('This pupil’s login is disabled. Re-enable it first.');
+          }
+          if (holder && holder.id !== student.user_id) {
+            throw new ConflictException(
+              'That number is already the login of somebody else at this school. ' +
+                'A pupil’s login is their own.',
+            );
+          }
+          userId = student.user_id;
+          if (student.phone !== phone) {
+            await client.query('UPDATE app_user SET phone = $2 WHERE id = $1', [userId, phone]);
+            if (student.phone) {
+              // Whoever signed in with the old number is not necessarily this
+              // child - that is usually why it is being corrected.
+              await client.query(
+                `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'phone_changed'
+                  WHERE user_id = $1 AND method = 'otp' AND revoked_at IS NULL`,
+                [userId],
+              );
+            }
+            record({
+              action: 'app_user.phone_set',
+              entityType: 'app_user',
+              entityId: userId,
+              branchId: student.branch_id,
+              summary: `Login phone for ${student.full_name} set`,
+              before: { phone: student.phone },
+              after: { phone },
+            });
+          }
+        } else {
+          if (holder) {
+            if (holder.status === 'disabled') {
+              throw new ConflictException(
+                'That number belongs to a login this school has disabled. Re-enable it first.',
+              );
+            }
+            const taken = await attachments(client, holder.id);
+            if (taken) {
+              throw new ConflictException(
+                `That number is already the login of ${taken} at this school. ` +
+                  'A pupil’s login is their own: use the pupil’s own number.',
+              );
+            }
+            userId = holder.id;
+          } else {
+            userId = await this.createUser(client, record, student.full_name, phone, student.branch_id);
+            created = true;
+          }
+          await client.query('UPDATE student SET user_id = $2 WHERE id = $1', [studentId, userId]);
+          record({
+            action: 'student.login_linked',
+            entityType: 'student',
+            entityId: studentId,
+            branchId: student.branch_id,
+            summary: `${student.full_name} can sign in with ${phone}`,
+            before: { userId: null },
+            after: { userId, phone },
+          });
+        }
+
+        // The pupil preset at the child's campus, narrowed to their own
+        // record; an existing grant without the scope is narrowed, and a
+        // lapsed one revived.
+        const { rows: grant } = await client.query<{ id: string; inserted: boolean }>(
+          `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope, granted_by)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4::jsonb, $5)
+           ON CONFLICT ON CONSTRAINT role_grant_unique DO UPDATE
+              SET scope = excluded.scope, valid_until = NULL
+            WHERE role_grant.scope IS DISTINCT FROM excluded.scope
+               OR (role_grant.valid_until IS NOT NULL AND role_grant.valid_until <= now())
+           RETURNING id, (xmax = 0) AS inserted`,
+          [userId, pupilRoleId, student.branch_id, OWN_RECORD, actorId],
+        );
+        if (grant[0]) {
+          record({
+            action: grant[0].inserted ? 'role_grant.created' : 'role_grant.updated',
+            entityType: 'role_grant',
+            entityId: grant[0].id,
+            branchId: student.branch_id,
+            summary: grant[0].inserted
+              ? 'Pupil role granted, own record only'
+              : 'Pupil role narrowed to own record',
+            after: { userId, role: PUPIL_ROLE_KEY, scope: OWN_RECORD_SCOPE },
+          });
+        }
+
+        if (!wrote) {
+          audit({
+            action: 'student.login_confirmed',
+            entityType: 'student',
+            entityId: studentId,
+            branchId: student.branch_id,
+            summary: `Login for ${student.full_name} already in place`,
+          });
+        }
+        return { userId, created, name: student.full_name };
+      })
+      .catch((error: unknown) => {
+        // Two requests racing to give one login to two pupils: the unique
+        // index on student.user_id (0044) is the last word.
+        if ((error as { code?: string }).code === '23505') {
+          throw new ConflictException('That login was just given to somebody else. Try again.');
+        }
+        throw error;
+      });
+
+    const welcome =
+      body.sendWelcome === false
+        ? skipped()
+        : await this.welcome(
+            outcome.userId,
+            phone,
+            outcome.name,
+            'pupil',
+            `app-welcome:${outcome.userId}:${Date.now()}`,
+          );
+
+    return this.db.withTenant(tenantId, async (client) =>
+      toPupilLogin(await this.pupilRow(client, studentId), outcome.created, welcome),
+    );
+  }
+
+  /**
+   * Takes a pupil's login away: the record stops naming it, the pupil role
+   * goes, and - when the login holds nothing else here - its sessions end.
+   * The login itself is kept, holding nothing, so the record of what it did
+   * keeps a name; giving the pupil a login again may reuse it.
+   */
+  async removePupilLogin(studentId: string): Promise<PupilLoginRemoval> {
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        id: string;
+        branch_id: string;
+        full_name: string;
+        user_id: string | null;
+      }>(
+        'SELECT id, branch_id, full_name, user_id FROM student WHERE id = $1 FOR UPDATE',
+        [studentId],
+      );
+      const student = rows[0];
+      if (!student) throw new NotFoundException('No such student.');
+      const userId = student.user_id;
+      if (!userId) throw new NotFoundException('This pupil has no login of their own.');
+
+      await client.query('UPDATE student SET user_id = NULL WHERE id = $1', [studentId]);
+      audit({
+        action: 'student.login_unlinked',
+        entityType: 'student',
+        entityId: studentId,
+        branchId: student.branch_id,
+        summary: `${student.full_name}’s app login removed`,
+        before: { userId },
+        after: { userId: null },
+      });
+
+      const { rows: revoked } = await client.query<{ id: string; branch_id: string | null }>(
+        `DELETE FROM role_grant g USING role r
+          WHERE g.role_id = r.id AND r.key = $2 AND g.user_id = $1
+         RETURNING g.id, g.branch_id`,
+        [userId, PUPIL_ROLE_KEY],
+      );
+      for (const grant of revoked) {
+        audit({
+          action: 'role_grant.revoked',
+          entityType: 'role_grant',
+          entityId: grant.id,
+          branchId: grant.branch_id ?? undefined,
+          summary: 'Pupil role revoked with the pupil’s login',
+          before: { userId, role: PUPIL_ROLE_KEY, scope: OWN_RECORD_SCOPE },
+        });
+      }
+
+      let sessionsRevoked = false;
+      const { rows: held } = await client.query<{ count: string }>(
+        'SELECT count(*) FROM role_grant WHERE user_id = $1',
+        [userId],
+      );
+      if (Number(held[0]?.count ?? 0) === 0) {
+        const ended = await client.query(
+          `UPDATE auth_session SET revoked_at = now(), revoked_reason = 'access_removed'
+            WHERE user_id = $1 AND revoked_at IS NULL`,
+          [userId],
+        );
+        sessionsRevoked = true;
+        audit({
+          action: 'auth.sessions_revoked',
+          entityType: 'app_user',
+          entityId: userId,
+          summary: `Pupil login removed; ${ended.rowCount ?? 0} session(s) ended`,
+        });
+      }
+
+      return { removed: true, grantsRevoked: revoked.length, sessionsRevoked };
+    });
+  }
+
   // ------------------------------------------------------------- internals
 
   /**
@@ -543,6 +876,9 @@ export class AppAccessService {
     let userId = found[0]?.id;
     let userCreated = false;
     if (found[0]?.status === 'disabled') throw new DisabledLogin();
+    // A child's own login made into a parent's would hand the child the
+    // parent grant - another child's record. Refused before anything is written.
+    if (userId && (await isPupilLogin(client, userId))) throw new PupilsOwnLogin();
     if (!userId) {
       userId = await this.createUser(client, audit, input.fullName, input.phone, student.branch_id);
       userCreated = true;
@@ -684,6 +1020,38 @@ export class AppAccessService {
     return rows[0].id;
   }
 
+  private async pupilRole(client: PoolClient): Promise<string> {
+    const { rows } = await client.query<{ id: string }>('SELECT id FROM role WHERE key = $1', [
+      PUPIL_ROLE_KEY,
+    ]);
+    if (!rows[0]) {
+      throw new UnprocessableEntityException(
+        'This school has no Pupil role, so the login would open nothing. ' +
+          'Install the preset roles first.',
+      );
+    }
+    return rows[0].id;
+  }
+
+  private async pupilRow(client: PoolClient, studentId: string): Promise<PupilLoginRow> {
+    const { rows } = await client.query<PupilLoginRow>(
+      `SELECT s.id, s.user_id, u.phone, u.status,
+              (SELECT max(x.issued_at) FROM auth_session x WHERE x.user_id = u.id) AS last_sign_in,
+              EXISTS (
+                SELECT 1 FROM role_grant g JOIN role r ON r.id = g.role_id
+                 WHERE g.user_id = u.id AND r.key = $2
+                   AND coalesce((g.scope ->> 'own_record')::boolean, false)
+                   AND g.valid_from <= now()
+                   AND (g.valid_until IS NULL OR g.valid_until > now())
+              ) AS has_pupil_role
+         FROM student s LEFT JOIN app_user u ON u.id = s.user_id
+        WHERE s.id = $1`,
+      [studentId, PUPIL_ROLE_KEY],
+    );
+    if (!rows[0]) throw new NotFoundException('No such student.');
+    return rows[0];
+  }
+
   private async guardiansOf(client: PoolClient, studentId: string): Promise<GuardianAccess[]> {
     const { rows } = await client.query<{
       user_id: string;
@@ -747,7 +1115,7 @@ export class AppAccessService {
     userId: string,
     phone: string,
     name: string,
-    audience: 'parent' | 'staff',
+    audience: Audience,
     idempotencyKey: string,
   ): Promise<WelcomeOutcome> {
     const school = await this.db.withCurrentTenant(async (client) => {
@@ -816,6 +1184,63 @@ interface StaffLoginRow {
   phone: string | null;
   status: string | null;
   last_sign_in: Date | null;
+}
+
+interface PupilLoginRow {
+  id: string;
+  user_id: string | null;
+  phone: string | null;
+  status: string | null;
+  last_sign_in: Date | null;
+  has_pupil_role: boolean;
+}
+
+function toPupilLogin(row: PupilLoginRow, userCreated: boolean, welcome: WelcomeOutcome): PupilLogin {
+  return {
+    studentId: row.id,
+    userId: row.user_id,
+    phone: row.phone,
+    appStatus: row.user_id ? appStatus(row.status ?? 'invited', row.last_sign_in) : 'none',
+    lastSignInAt: row.last_sign_in?.toISOString() ?? null,
+    hasPupilRole: row.has_pupil_role,
+    userCreated,
+    welcome,
+  };
+}
+
+/** Whether a login is some pupil's own: student.user_id names it (0044). */
+async function isPupilLogin(client: PoolClient, userId: string): Promise<boolean> {
+  const { rows } = await client.query<{ present: boolean }>(
+    'SELECT EXISTS (SELECT 1 FROM student WHERE user_id = $1) AS present',
+    [userId],
+  );
+  return rows[0]?.present ?? false;
+}
+
+/**
+ * Who a login already is, in words for a refusal - or null when it is
+ * nobody's: no staff record, no child, not a pupil, and no role held.
+ */
+async function attachments(client: PoolClient, userId: string): Promise<string | null> {
+  const { rows } = await client.query<{
+    staff: boolean;
+    guardian: boolean;
+    pupil: boolean;
+    granted: boolean;
+  }>(
+    `SELECT EXISTS (SELECT 1 FROM staff WHERE user_id = $1) AS staff,
+            EXISTS (SELECT 1 FROM student_guardian WHERE user_id = $1) AS guardian,
+            EXISTS (SELECT 1 FROM student WHERE user_id = $1) AS pupil,
+            EXISTS (SELECT 1 FROM role_grant WHERE user_id = $1) AS granted`,
+    [userId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  if (row.pupil) return 'another pupil';
+  if (row.guardian) return 'a parent';
+  if (row.staff) return 'a member of staff';
+  if (row.granted) return 'somebody who holds a role';
+  return null;
 }
 
 function appStatus(status: string, lastSignIn: Date | null): 'invited' | 'signed_in' | 'disabled' {

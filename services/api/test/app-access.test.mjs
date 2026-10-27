@@ -476,6 +476,7 @@ test('the bulk run gives every guardian with a phone a login, and a second run c
     existing: 0,
     skippedNoPhone: 2,
     skippedDisabled: 0,
+    skippedPupilLogin: 0,
     welcomed: 2,
   });
 
@@ -487,6 +488,7 @@ test('the bulk run gives every guardian with a phone a login, and a second run c
     existing: 3,
     skippedNoPhone: 2,
     skippedDisabled: 0,
+    skippedPupilLogin: 0,
     welcomed: 0,
   });
 

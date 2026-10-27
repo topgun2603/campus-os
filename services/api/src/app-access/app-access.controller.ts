@@ -34,6 +34,9 @@ import {
   GuardianAccessList,
   GuardianGrantResult,
   GuardianRemoval,
+  PupilLogin,
+  PupilLoginRemoval,
+  SetPupilLogin,
   SetStaffLoginPhone,
   StaffLogin,
   WelcomeOutcome,
@@ -165,6 +168,83 @@ export class GuardianAccessController {
     @Req() request: Request,
   ): Promise<WelcomeOutcome> {
     return this.access.resendWelcome(caller(request).tenantId, id, guardianId);
+  }
+}
+
+/**
+ * A pupil's own app login, made from their student record (S3-API-23).
+ *
+ * Reached the way the record is, like a guardian's access. The login holds the
+ * pupil role narrowed to their own record and nothing else.
+ */
+@ApiTags('students')
+@Controller({ path: 'students', version: '1' })
+export class PupilLoginController {
+  constructor(private readonly access: AppAccessService) {}
+
+  @Get(':id/login')
+  @RequirePermission({ module: 'student_records', level: 'R', row: STUDENT_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getPupilLogin',
+    summary: 'A pupil’s own app login',
+    description:
+      'Their login phone, whether they have signed in, and whether the login holds the ' +
+      'pupil role narrowed to their own record.',
+  })
+  @ApiOkResponse({ type: PupilLogin })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  get(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<PupilLogin> {
+    return this.access.pupilLogin(caller(request).tenantId, id);
+  }
+
+  @Put(':id/login')
+  @RequirePermission({ module: 'student_records', level: 'W', row: STUDENT_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'setPupilLogin',
+    summary: 'Give a pupil a login of their own, or change its phone',
+    description:
+      'Links a login to the record - a new one, never a parent’s, a teacher’s or another ' +
+      'pupil’s - and grants the Pupil role at the child’s campus narrowed to their own ' +
+      `record. Only for an enrolled pupil whose date of birth is on record and who is at ` +
+      'least 13. Changing the number ends the sign-ins made with the old one. Then sends ' +
+      'the welcome SMS with the school code. Repeating it is safe.',
+  })
+  @ApiOkResponse({ type: PupilLogin })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  @ApiConflictResponse({
+    description: 'The number is somebody else’s login here, or the login is disabled.',
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'Not enrolled, no date of birth on record, younger than 13, or the school has no Pupil role.',
+  })
+  set(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetPupilLogin,
+    @Req() request: Request,
+  ): Promise<PupilLogin> {
+    const { tenantId, userId } = caller(request);
+    return this.access.setPupilLogin(tenantId, userId, id, body);
+  }
+
+  @Delete(':id/login')
+  @RequirePermission({ module: 'student_records', level: 'W', row: STUDENT_IN_PATH })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'removePupilLogin',
+    summary: 'Take a pupil’s login away',
+    description:
+      'The record stops naming the login, the Pupil role is revoked, and - when the login ' +
+      'holds no other role here - every session it has is ended.',
+  })
+  @ApiOkResponse({ type: PupilLoginRemoval })
+  @ApiForbiddenResponse({ description: OUT_OF_REACH })
+  @ApiNotFoundResponse({ description: 'The pupil has no login of their own.' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<PupilLoginRemoval> {
+    caller(request);
+    return this.access.removePupilLogin(id);
   }
 }
 

@@ -1574,6 +1574,11 @@
             "example": 5,
             "type": "number"
           },
+          "skippedPupilLogin": {
+            "description": "The number is a pupil’s own login here, and a pupil’s login is never also a parent’s. Left alone.",
+            "example": 0,
+            "type": "number"
+          },
           "students": {
             "description": "Current pupils looked at, within the caller’s reach.",
             "example": 412,
@@ -1592,6 +1597,7 @@
           "existing",
           "skippedNoPhone",
           "skippedDisabled",
+          "skippedPupilLogin",
           "welcomed"
         ],
         "type": "object"
@@ -12525,6 +12531,81 @@
         ],
         "type": "object"
       },
+      "PupilLogin": {
+        "properties": {
+          "appStatus": {
+            "description": "`none`: the pupil has no login of their own. Otherwise as a guardian’s appStatus.",
+            "enum": [
+              "none",
+              "invited",
+              "signed_in",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "hasPupilRole": {
+            "description": "Whether the login holds the school’s pupil role narrowed to their own record. A pupil without it is linked and cannot open the student app’s screens.",
+            "type": "boolean"
+          },
+          "lastSignInAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userCreated": {
+            "description": "A new login was made for this pupil by this call.",
+            "type": "boolean"
+          },
+          "userId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "welcome": {
+            "$ref": "#/components/schemas/WelcomeOutcome"
+          }
+        },
+        "required": [
+          "studentId",
+          "appStatus",
+          "hasPupilRole",
+          "userCreated",
+          "welcome"
+        ],
+        "type": "object"
+      },
+      "PupilLoginRemoval": {
+        "properties": {
+          "grantsRevoked": {
+            "description": "Pupil role grants revoked with it.",
+            "example": 1,
+            "type": "number"
+          },
+          "removed": {
+            "description": "The record no longer names a login.",
+            "type": "boolean"
+          },
+          "sessionsRevoked": {
+            "description": "Their sign-ins were ended. Only when the login holds no other role here.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed",
+          "grantsRevoked",
+          "sessionsRevoked"
+        ],
+        "type": "object"
+      },
       "RaiseApproval": {
         "properties": {
           "amountPaise": {
@@ -13990,6 +14071,25 @@
         },
         "required": [
           "minimumBuild"
+        ],
+        "type": "object"
+      },
+      "SetPupilLogin": {
+        "properties": {
+          "phone": {
+            "description": "The pupil’s own mobile, as typed; normalised to E.164. It must not already be somebody else’s login at this school - a parent’s, a teacher’s or another pupil’s.",
+            "example": "98765 43210",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "sendWelcome": {
+            "description": "Send the welcome SMS. Default true.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "phone"
         ],
         "type": "object"
       },
@@ -29515,6 +29615,141 @@
         "summary": "Issue a one-time code a parent uses to link to this student",
         "tags": [
           "family links"
+        ]
+      }
+    },
+    "/v1/students/{id}/login": {
+      "delete": {
+        "description": "The record stops naming the login, the Pupil role is revoked, and - when the login holds no other role here - every session it has is ended.",
+        "operationId": "removePupilLogin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilLoginRemoval"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "404": {
+            "description": "The pupil has no login of their own."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a pupil’s login away",
+        "tags": [
+          "students"
+        ]
+      },
+      "get": {
+        "description": "Their login phone, whether they have signed in, and whether the login holds the pupil role narrowed to their own record.",
+        "operationId": "getPupilLogin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilLogin"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A pupil’s own app login",
+        "tags": [
+          "students"
+        ]
+      },
+      "put": {
+        "description": "Links a login to the record - a new one, never a parent’s, a teacher’s or another pupil’s - and grants the Pupil role at the child’s campus narrowed to their own record. Only for an enrolled pupil whose date of birth is on record and who is at least 13. Changing the number ends the sign-ins made with the old one. Then sends the welcome SMS with the school code. Repeating it is safe.",
+        "operationId": "setPupilLogin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPupilLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilLogin"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No access to student records at this level, or a student outside this person’s reach - which includes a student at another school and an id that names nobody."
+          },
+          "409": {
+            "description": "The number is somebody else’s login here, or the login is disabled."
+          },
+          "422": {
+            "description": "Not enrolled, no date of birth on record, younger than 13, or the school has no Pupil role."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a pupil a login of their own, or change its phone",
+        "tags": [
+          "students"
         ]
       }
     },
