@@ -2001,6 +2001,14 @@
             ],
             "type": "string"
           },
+          "scanStatus": {
+            "description": "Documents only. clean: scanned and nothing found. unscannable: could not be scanned (encrypted, damaged or too large to unpack) and is flagged - treat it with care. A document with a macro, script or launch action is refused at upload and never appears.",
+            "enum": [
+              "clean",
+              "unscannable"
+            ],
+            "type": "string"
+          },
           "width": {
             "description": "Images only, as stored.",
             "type": "number"
@@ -19345,7 +19353,7 @@
     },
     "/v1/chat/channels/{id}/attachments": {
       "post": {
-        "description": "The first of two calls: the answer’s id goes into the next message’s attachments as {\"id\": …}. Only somebody who may post here may upload here - a live seat, not an observer’s. The bytes decide the type, not the label. A photo is re-encoded with its metadata - EXIF location included - removed before it is stored, and comes back no larger than 2560 px on its longest side. Limits: images 10 MB, documents (PDF, Office) 20 MB, voice notes 10 MB and five minutes; a message carries at most 10 files and one voice note. Stored only once it has fully arrived; never public.",
+        "description": "The first of two calls: the answer’s id goes into the next message’s attachments as {\"id\": …}. Only somebody who may post here may upload here - a live seat, not an observer’s. The bytes decide the type, not the label. A photo is re-encoded with its metadata - EXIF location included - removed before it is stored, and comes back no larger than 2560 px on its longest side. Limits: images 10 MB, documents (PDF, Office) 20 MB, voice notes 10 MB and five minutes, the length measured by the server from the file; a message carries at most 10 files and one voice note. A document is scanned for macros, scripts and launch actions: one that has them is refused (422) and quarantined, one that cannot be scanned is stored flagged (scanStatus). A file never sent is deleted after 7 days. Stored only once it has fully arrived; never public.",
         "operationId": "uploadChatAttachment",
         "parameters": [
           {
@@ -19363,6 +19371,7 @@
               "schema": {
                 "properties": {
                   "durationMs": {
+                    "deprecated": true,
                     "maximum": 300000,
                     "minimum": 1,
                     "type": "integer"
@@ -19409,6 +19418,9 @@
           },
           "415": {
             "description": "Not a kind of file chat carries."
+          },
+          "422": {
+            "description": "A document with a macro, script or launch action, or a recording whose length cannot be read."
           }
         },
         "security": [

@@ -296,6 +296,8 @@ const ANSWERS: Record<string, () => HttpException> = {
       'A message says something or carries something. An empty one looks to a reader like ' +
         'the other person said nothing on purpose.',
     ),
+  chat_attachment_quarantined: () =>
+    new ConflictException('That file was quarantined and cannot be sent.'),
   chat_message_attachments_shape: () =>
     new BadRequestException('attachments is a list of file references.'),
   chat_message_client_ts_plausible: () =>

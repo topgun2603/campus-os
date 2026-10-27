@@ -8,6 +8,8 @@ import { ChatContactsController } from './contacts.controller';
 import { ChatContactsService } from './contacts.service';
 import { ChatMediaController } from './media.controller';
 import { ChatMediaService } from './media.service';
+import { ChatFileRetention } from './files/retention';
+import { UploadScanner, createScanner } from './files/scanner';
 import { ChatDirectController } from './direct.controller';
 import { ChatDirectService } from './direct.service';
 import { DoubtsController } from './doubts.controller';
@@ -40,11 +42,13 @@ import { DoubtsService } from './doubts.service';
     ChatService,
     ChatContactsService,
     ChatMediaService,
+    ChatFileRetention,
+    { provide: UploadScanner, useFactory: () => createScanner() },
     ChatDirectService,
     DoubtsService,
     ChatPush,
     ChatGateway,
   ],
-  exports: [ChatService],
+  exports: [ChatService, ChatFileRetention],
 })
 export class ChatModule {}

@@ -69,6 +69,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "uploads" {
     }
   }
 
+  # S3-OPS-04: the API deletes an unsent chat upload after 7 days. The bucket is
+  # versioned, so that leaves a delete marker; this clears markers once no
+  # older version remains. (The retention itself is the API's, not S3's: S3
+  # cannot know which uploads were ever attached to a message.) Not applied.
+  rule {
+    id     = "clear-delete-markers"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
+
   depends_on = [aws_s3_bucket_versioning.uploads]
 }
 

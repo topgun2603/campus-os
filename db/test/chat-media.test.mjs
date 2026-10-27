@@ -404,7 +404,8 @@ test('neither a sent message’s files nor an upload’s facts can be changed, a
     ),
   );
   await asApp(ctx, () =>
-    assert.rejects(app.query('DELETE FROM chat_attachment WHERE id = $1', [photo]), (e) => e.code === '42501'),
+    // 0089: only an upload never sent can be deleted; a sent one is kept with its message.
+    refused(app.query('DELETE FROM chat_attachment WHERE id = $1', [photo]), 'chat_attachment_sent_is_kept'),
   );
 });
 
@@ -546,4 +547,83 @@ test('an ended seat’s offline send keeps its files inside the grace window, an
   );
   const left = await db.query('SELECT message_id FROM chat_attachment WHERE id = $1', [late]);
   assert.equal(left.rows[0].message_id, null);
+});
+
+// ------------------------------------------ 0089: retention and scanning
+
+const doc = (ctx, ch, uploader, status = 'clean') =>
+  step(ctx, async () => {
+    const id = await upload(ctx, ch, uploader, {
+      kind: 'document', content_type: 'application/pdf', file_name: 'sheet.pdf',
+      width: null, height: null,
+    });
+    if (status !== 'not_required') {
+      await app.query(
+        "UPDATE chat_attachment SET scan_status = $2, scanner = 'local', scan_detail = 'x', scanned_at = now() WHERE id = $1",
+        [id, status],
+      );
+    }
+    return id;
+  });
+
+test('0089: only an upload never sent can be deleted, and only by its own school', async () => {
+  const ctx = await school();
+  const other = await school();
+  const ch = await group(ctx);
+  const unsent = await step(ctx, () => upload(ctx, ch, ctx.pupil));
+  const sent = await step(ctx, () => upload(ctx, ch, ctx.pupil));
+  await step(ctx, () => send(ctx, ch, ctx.pupil, [{ id: sent }]));
+
+  // Another school's session deletes nothing of ours: RLS finds zero rows.
+  const foreign = await step(other, () => app.query('DELETE FROM chat_attachment WHERE id = $1', [unsent]));
+  assert.equal(foreign.rowCount, 0);
+  assert.equal(
+    (await asApp(ctx, () => app.query('SELECT 1 FROM chat_attachment WHERE id = $1', [unsent]))).rowCount,
+    1,
+  );
+
+  // A sent file stays, whether or not its message is later withdrawn (D16).
+  await asApp(ctx, () =>
+    refused(app.query('DELETE FROM chat_attachment WHERE id = $1', [sent]), 'chat_attachment_sent_is_kept'),
+  );
+  const gone = await step(ctx, () => app.query('DELETE FROM chat_attachment WHERE id = $1', [unsent]));
+  assert.equal(gone.rowCount, 1);
+});
+
+test('0089: a quarantined upload can never be attached or reclassified', async () => {
+  const ctx = await school();
+  const ch = await group(ctx);
+  const bad = await doc(ctx, ch, ctx.pupil, 'quarantined');
+
+  await asApp(ctx, () =>
+    refused(send(ctx, ch, ctx.pupil, [{ id: bad }]), 'chat_attachment_quarantined'),
+  );
+  await asApp(ctx, () =>
+    refused(
+      app.query("UPDATE chat_attachment SET scan_status = 'clean' WHERE id = $1", [bad]),
+      'chat_attachment_quarantined',
+    ),
+  );
+  // An unscannable one is flagged, not barred.
+  const odd = await doc(ctx, ch, ctx.pupil, 'unscannable');
+  assert.ok(await step(ctx, () => send(ctx, ch, ctx.pupil, [{ id: odd }])));
+});
+
+test('0089: the scan columns say what they mean', async () => {
+  const ctx = await school();
+  const ch = await group(ctx);
+  const id = await step(ctx, () => upload(ctx, ch, ctx.pupil));
+  await asApp(ctx, () =>
+    refused(
+      app.query("UPDATE chat_attachment SET scan_status = 'probably', scanned_at = now() WHERE id = $1", [id]),
+      'chat_attachment_scan_status_known',
+    ),
+  );
+  // A scan result without a time, and a time without a result, are both refused.
+  await asApp(ctx, () =>
+    refused(
+      app.query("UPDATE chat_attachment SET scan_status = 'clean' WHERE id = $1", [id]),
+      'chat_attachment_scan_recorded',
+    ),
+  );
 });

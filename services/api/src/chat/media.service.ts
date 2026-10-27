@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
   PayloadTooLargeException,
+  UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import type { HttpException } from '@nestjs/common';
@@ -15,9 +16,12 @@ import { FileStore, objectKey } from '../storage/storage.service';
 import type { ObjectStream, UnsatisfiableRange } from '../storage/storage.service';
 import type { RangeRequest } from '../storage/range';
 import { rethrowChatError } from './chat.constraints';
-import { cleanFileName, cleanImage, detectType, MAX_BYTES } from './media';
+import { cleanFileName, cleanImage, detectType, MAX_BYTES, MAX_VOICE_MS } from './media';
 import type { AttachmentKind } from './media';
 import type { ChatAttachmentRecord, ChatAttachmentUpload } from './media.dto';
+import { UploadScanner } from './files/scanner';
+import type { ScanResult } from './files/scanner';
+import { measureVoiceMs } from './files/voice-duration';
 
 /** What multer hands over for one file held in memory. */
 export interface UploadedChatFile {
@@ -36,6 +40,7 @@ interface AttachmentRow {
   duration_ms: number | null;
   width: number | null;
   height: number | null;
+  scan_status: string;
 }
 
 /**
@@ -65,6 +70,7 @@ export class ChatMediaService {
     private readonly files: FileStore,
     private readonly permissions: PermissionService,
     private readonly scope: ScopeService,
+    private readonly scanner: UploadScanner,
   ) {}
 
   async upload(
@@ -82,14 +88,6 @@ export class ChatMediaService {
         `A ${kind} in chat is at most ${MAX_BYTES[kind] / (1024 * 1024)} MB.`,
       );
     }
-    if ((kind === 'voice') !== (form.durationMs !== undefined)) {
-      throw new BadRequestException(
-        kind === 'voice'
-          ? 'A voice note says how long it is: send durationMs.'
-          : 'Only a voice note has a duration.',
-      );
-    }
-
     const contentType = detectType(kind, file.buffer, file.mimetype, file.originalname);
     if (!contentType) {
       throw new UnsupportedMediaTypeException(
@@ -100,6 +98,34 @@ export class ChatMediaService {
             : 'A voice note is m4a/AAC, MP3, Ogg or WebM audio.',
       );
     }
+
+    // A voice note's length is read from the file. Whatever the phone said
+    // (form.durationMs, kept only so older apps still work) is not looked at.
+    let durationMs: number | null = null;
+    if (kind === 'voice') {
+      durationMs = measureVoiceMs(file.buffer, contentType);
+      if (durationMs === null) {
+        throw new UnprocessableEntityException(
+          'That recording could not be read, so its length could not be worked out.',
+        );
+      }
+      if (durationMs > MAX_VOICE_MS + VOICE_SLACK_MS) {
+        throw new BadRequestException('A voice note is at most five minutes long.');
+      }
+      durationMs = Math.min(durationMs, MAX_VOICE_MS);
+    }
+
+    // A document is looked inside before it is kept. Anything that could not
+    // be looked inside is flagged, not waved through.
+    let scan: ScanResult | null = null;
+    if (kind === 'document') {
+      scan = await this.scanner.scan({
+        bytes: file.buffer,
+        contentType,
+        fileName: file.originalname,
+      });
+    }
+    const quarantined = scan?.verdict === 'infected';
 
     let bytes = file.buffer;
     let width: number | null = null;
@@ -123,7 +149,7 @@ export class ChatMediaService {
     let stored = false;
 
     try {
-      return await this.db.mutate(async (client, audit) => {
+      const saved = await this.db.mutate(async (client, audit) => {
         const { rows: channel } = await client.query<{ branch_id: string }>(
           'SELECT branch_id FROM chat_channel WHERE tenant_id = $1 AND id = $2',
           [tenantId, channelId],
@@ -136,9 +162,12 @@ export class ChatMediaService {
         const { rows } = await client.query<AttachmentRow>(
           `INSERT INTO chat_attachment
              (tenant_id, channel_id, uploader_user_id, kind, content_type, byte_size, file_name,
-              object_key, duration_ms, width, height)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-           RETURNING id, kind, content_type, byte_size, file_name, duration_ms, width, height`,
+              object_key, duration_ms, width, height,
+              scan_status, scan_detail, scanner, scanned_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+                   $12, $13, $14, CASE WHEN $12 = 'not_required' THEN NULL ELSE now() END)
+           RETURNING id, kind, content_type, byte_size, file_name, duration_ms, width, height,
+                     scan_status`,
           [
             tenantId,
             channelId,
@@ -148,9 +177,12 @@ export class ChatMediaService {
             bytes.byteLength,
             fileName,
             key,
-            form.durationMs ?? null,
+            durationMs,
             width,
             height,
+            scan ? scanStatusOf(scan) : 'not_required',
+            scan?.detail ?? null,
+            scan?.scanner ?? null,
           ],
         );
         const row = rows[0];
@@ -161,22 +193,51 @@ export class ChatMediaService {
         await this.files.put(key, bytes, contentType);
         stored = true;
 
+        const branchId = channel[0].branch_id;
         audit({
-          action: 'chat_attachment.uploaded',
+          action: quarantined ? 'chat_attachment.quarantined' : 'chat_attachment.uploaded',
           entityType: 'chat_attachment',
           entityId: row.id,
-          branchId: channel[0].branch_id,
+          branchId,
           // Never the file's name: it is the sender's words as much as a
           // message body is, and the audit trail is read by other people.
-          summary:
-            kind === 'image'
+          summary: quarantined
+            ? 'A document was quarantined on upload and can never be sent'
+            : kind === 'image'
               ? 'A photo was uploaded to a conversation, its location and other metadata removed'
               : `A ${kind === 'voice' ? 'voice note' : 'document'} was uploaded to a conversation`,
-          after: { channelId, kind, contentType, bytes: bytes.byteLength },
+          after: {
+            channelId,
+            kind,
+            contentType,
+            bytes: bytes.byteLength,
+            ...(durationMs !== null ? { durationMs } : {}),
+            ...(scan
+              ? { scan: { status: scanStatusOf(scan), scanner: scan.scanner, detail: scan.detail } }
+              : {}),
+          },
         });
+        if (scan?.verdict === 'unscannable') {
+          audit({
+            action: 'chat_attachment.unscannable',
+            entityType: 'chat_attachment',
+            entityId: row.id,
+            branchId,
+            summary: 'A document could not be scanned and was stored flagged',
+            after: { scanner: scan.scanner, detail: scan.detail },
+          });
+        }
 
         return this.record(row);
       });
+      if (quarantined && scan) {
+        throw new UnprocessableEntityException(
+          'That document contains something that is not allowed in chat (' +
+            scan.detail +
+            '), so it was not accepted.',
+        );
+      }
+      return saved;
     } catch (error) {
       // Stored, then the transaction failed after it: the row is gone, so the
       // bytes must be too. Best effort; an orphaned object names nothing.
@@ -219,7 +280,7 @@ export class ChatMediaService {
         }
       >(
         `SELECT a.id, a.kind, a.content_type, a.byte_size, a.file_name, a.duration_ms,
-                a.width, a.height, a.object_key, a.uploader_user_id, a.message_id,
+                a.width, a.height, a.scan_status, a.object_key, a.uploader_user_id, a.message_id,
                 m.author_user_id, m.deleted_at, m.deliver_after,
                 c.branch_id, c.moderator_user_id,
                 chat_attachment_readable_by(a.tenant_id, a.id, $3) AS seat_reads
@@ -233,7 +294,8 @@ export class ChatMediaService {
     });
 
     const missing = new NotFoundException('No such file.');
-    if (!row) throw missing;
+    // A quarantined file is never served, not even to the one who sent it.
+    if (!row || row.scan_status === 'quarantined') throw missing;
 
     if (row.message_id === null) {
       // Not sent yet: the uploader's own, for a preview, and nobody else's.
@@ -282,9 +344,18 @@ export class ChatMediaService {
       ...(row.duration_ms !== null ? { durationMs: row.duration_ms } : {}),
       ...(row.width !== null ? { width: row.width } : {}),
       ...(row.height !== null ? { height: row.height } : {}),
+      ...(row.scan_status === 'clean' || row.scan_status === 'unscannable'
+        ? { scanStatus: row.scan_status }
+        : {}),
     };
   }
 }
+
+/** Slack for a recorder that stops a moment after five minutes. */
+const VOICE_SLACK_MS = 1000;
+
+const scanStatusOf = (scan: ScanResult): 'clean' | 'unscannable' | 'quarantined' =>
+  scan.verdict === 'infected' ? 'quarantined' : scan.verdict === 'clean' ? 'clean' : 'unscannable';
 
 /** The refusals only an upload meets. Everything else is chat.constraints.ts's. */
 function translateUploadError(error: unknown): HttpException | null {

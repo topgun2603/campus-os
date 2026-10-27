@@ -25,6 +25,7 @@ import {
   ApiPayloadTooLargeResponse,
   ApiProduces,
   ApiTags,
+  ApiUnprocessableEntityResponse,
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -77,7 +78,7 @@ export class ChatMediaController {
       properties: {
         file: { type: 'string', format: 'binary' },
         kind: { type: 'string', enum: [...ATTACHMENT_KINDS] },
-        durationMs: { type: 'integer', minimum: 1, maximum: MAX_VOICE_MS },
+        durationMs: { type: 'integer', minimum: 1, maximum: MAX_VOICE_MS, deprecated: true },
       },
     },
   })
@@ -90,13 +91,17 @@ export class ChatMediaController {
       'observer’s. The bytes decide the type, not the label. A photo is re-encoded with its ' +
       'metadata - EXIF location included - removed before it is stored, and comes back no ' +
       'larger than 2560 px on its longest side. Limits: images 10 MB, documents (PDF, Office) ' +
-      '20 MB, voice notes 10 MB and five minutes; a message carries at most 10 files and one ' +
-      'voice note. Stored only once it has fully arrived; never public.',
+      '20 MB, voice notes 10 MB and five minutes, the length measured by the server from the file; a message carries at most 10 files and one ' +
+      'voice note. A document is scanned for macros, scripts and launch actions: one that has them is refused (422) and quarantined, one that cannot be scanned is stored flagged (scanStatus). A file never sent is deleted after 7 days. Stored only once it has fully arrived; never public.',
   })
   @ApiOkResponse({ type: ChatAttachmentRecord })
   @ApiForbiddenResponse({ description: 'Not seated in this conversation, or an observer in it.' })
   @ApiPayloadTooLargeResponse({ description: 'Over the limit for its kind.' })
   @ApiUnsupportedMediaTypeResponse({ description: 'Not a kind of file chat carries.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'A document with a macro, script or launch action, or a recording whose length cannot be read.',
+  })
   upload(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: UploadedChatFile | undefined,

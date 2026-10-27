@@ -17,10 +17,10 @@ export class ChatAttachmentUpload {
   kind!: AttachmentKind;
 
   @ApiPropertyOptional({
-    description: 'A voice note’s length in milliseconds, as the recorder measured it. Required for voice, refused otherwise.',
-    minimum: 1,
-    maximum: MAX_VOICE_MS,
-    example: 14500,
+    description:
+      'Ignored. A voice note\u2019s length is measured by the server from the file; this is ' +
+      'accepted only so older apps keep working.',
+    deprecated: true,
   })
   @IsOptional()
   @Type(() => Number)
@@ -57,6 +57,15 @@ export class ChatAttachmentRecord {
 
   @ApiPropertyOptional({ description: 'Images only, as stored.' })
   width?: number;
+
+  @ApiPropertyOptional({
+    enum: ['clean', 'unscannable'],
+    description:
+      'Documents only. clean: scanned and nothing found. unscannable: could not be scanned ' +
+      '(encrypted, damaged or too large to unpack) and is flagged - treat it with care. A ' +
+      'document with a macro, script or launch action is refused at upload and never appears.',
+  })
+  scanStatus?: 'clean' | 'unscannable';
 
   @ApiPropertyOptional({ description: 'Images only, as stored.' })
   height?: number;
