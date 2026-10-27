@@ -9,7 +9,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import type { AuditRecorder } from '../database/audit';
-import { rupees } from '../finance/finance.service';
+import { FEES_READ, rupees } from '../finance/finance.service';
 import { SmsService } from '../sms/sms.service';
 import { collectingDestination } from './linked-account';
 import { owedOn } from './owed';
@@ -327,7 +327,8 @@ export class MandatesService {
    * from $1, so its parameters go first.
    */
   async list(tenantId: string, userId: string, studentId?: string): Promise<Mandate[]> {
-    const scope = await this.scope.studentScope(tenantId, userId);
+    // Through the grants that carry the route's cell (S3-API-43).
+    const scope = await this.scope.studentScope(tenantId, userId, FEES_READ);
     const filter = this.scope.studentFilter(scope, userId, 's');
     const params: unknown[] = [...filter.params];
     let where = `WHERE EXISTS (
@@ -990,7 +991,8 @@ export class MandatesService {
    * so its parameters go first.
    */
   async debits(tenantId: string, userId: string, query: DebitQuery): Promise<Debit[]> {
-    const scope = await this.scope.studentScope(tenantId, userId);
+    // Through the grants that carry the route's cell (S3-API-43).
+    const scope = await this.scope.studentScope(tenantId, userId, FEES_READ);
     const filter = this.scope.studentFilter(scope, userId, 's');
     const params: unknown[] = [...filter.params];
     const clauses: string[] = [

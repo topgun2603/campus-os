@@ -24,20 +24,70 @@ const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
   invoice: 'invoice i JOIN student s ON s.id = i.student_id WHERE i.id = $2',
 };
 
-/** The caller's live grants, as a CTE named `grants`; the caller is $1. */
-const LIVE_GRANTS = `grants AS (
-           SELECT branch_id, scope FROM role_grant
-            WHERE user_id = $1
-              AND valid_from <= now()
-              AND (valid_until IS NULL OR valid_until > now())
+/**
+ * The grant a reach is asked through: the module a route needs, and the level.
+ *
+ * A person's grants are not one pool. A teacher who is also a parent holds a
+ * staff grant and a parent grant, often at the same campus, and each carries
+ * its own role's cells and its own scope. Reach asked with an access answers
+ * from the grants whose role holds that module at that level or above, and
+ * from nothing else - so the parent grant's R on invoicing_payments reaches
+ * what its own_children scope names, and the staff grant, which carries no
+ * such cell, adds nothing to it (S3-API-43). The union is what let a
+ * teacher-parent read every payment at their campus through the parent path.
+ *
+ * Which grant carries which cell is role_permission's rows and each grant's
+ * scope; no role is named here.
+ */
+export interface GrantAccess {
+  readonly module: string;
+  readonly level: 'R' | 'W' | 'A';
+}
+
+/** The levels that satisfy a requirement: A implies W implies R. */
+const AT_LEAST: Record<GrantAccess['level'], readonly string[]> = {
+  R: ['R', 'W', 'A'],
+  W: ['W', 'A'],
+  A: ['A'],
+};
+
+/**
+ * The caller's live grants, as a CTE named `grants`; the caller is $1.
+ *
+ * With `carrying`, only the grants whose role holds the module named by
+ * $<at> at one of the levels in the parameter after it - the grants that
+ * allowed the call. See GrantAccess. `at` is 3 where $2 is a row id.
+ */
+const liveGrants = (carrying: boolean, at = 3): string => `grants AS (
+           SELECT g.branch_id, g.scope FROM role_grant g
+            WHERE g.user_id = $1
+              AND g.valid_from <= now()
+              AND (g.valid_until IS NULL OR g.valid_until > now())${
+                carrying
+                  ? `
+              AND EXISTS (
+                SELECT 1 FROM role_permission p
+                 WHERE p.role_id = g.role_id AND p.tenant_id = g.tenant_id
+                   AND p.module = $${at}
+                   AND p.level = ANY ($${at + 1}::text[])
+                   AND app_tenant_has_module(g.tenant_id, p.module)
+              )`
+                  : ''
+              }
          )`;
 
 /**
  * Whether the student `s` is within the reach of the caller ($1), given the
  * `grants` CTE above. The roster's one rule, written once so that every kind
  * of row about a student asks it in the same words.
+ *
+ * With `fromGrants`, being the child's guardian or the child reaches them only
+ * through a grant in `grants` that names own_children or own_record: the
+ * family's reach belongs to the grant that carries the cell, as every other
+ * reach does. Without it, both hold whatever the grants say, as they always
+ * have for the routes that do not ask through a grant.
  */
-const STUDENT_REACHED = `(
+const studentReached = (fromGrants: boolean): string => `(
                 -- the whole school
                 EXISTS (SELECT 1 FROM grants g WHERE g.branch_id IS NULL AND g.scope IS NULL)
                 -- a whole branch
@@ -62,14 +112,30 @@ const STUDENT_REACHED = `(
                 )
                 -- their own child, which is not a role and cannot be revoked
                 -- by changing one
-                OR EXISTS (
+                OR (${
+                  fromGrants
+                    ? `EXISTS (
+                      SELECT 1 FROM grants g WHERE (g.scope -> 'own_children')::boolean IS TRUE
+                    ) AND `
+                    : ''
+                }EXISTS (
                   SELECT 1 FROM student_guardian sg
                    WHERE sg.student_id = s.id AND sg.user_id = $1
-                )
+                ))
                 -- their own record: this login is the child's own (0044).
                 -- Not a classmate's, not a sibling's - one row, by its user_id
-                OR s.user_id = $1
+                OR (${
+                  fromGrants
+                    ? `EXISTS (
+                      SELECT 1 FROM grants g WHERE (g.scope -> 'own_record')::boolean IS TRUE
+                    ) AND `
+                    : ''
+                }s.user_id = $1)
               )`;
+
+/** The parameters a carrying grants CTE reads: the module, then the levels. */
+const accessParams = (access?: GrantAccess): unknown[] =>
+  access ? [access.module, AT_LEAST[access.level]] : [];
 
 /**
  * Whether this request is a platform operator inside a school.
@@ -324,8 +390,19 @@ export class ScopeService {
    * Read rather than taken from the token: a grant narrowed this morning
    * should narrow this morning, and the branches claim in an access token is
    * up to fifteen minutes old.
+   *
+   * With `access`, only the grants that carry that module at that level are
+   * counted, and guardianship and being the pupil count only through one of
+   * them that names own_children or own_record (S3-API-43). A list of money
+   * narrowed for a teacher who is also a parent is then their children's,
+   * not their campus's: the staff grant that reaches the campus holds no cell
+   * on the money. See GrantAccess.
    */
-  async studentScope(tenantId: string, userId: string): Promise<StudentScope> {
+  async studentScope(
+    tenantId: string,
+    userId: string,
+    access?: GrantAccess,
+  ): Promise<StudentScope> {
     /*
      * Support reaches every child in the school it opened.
      *
@@ -350,17 +427,17 @@ export class ScopeService {
           own_record?: boolean;
         } | null;
       }>(
-        `SELECT branch_id, scope FROM role_grant
-          WHERE user_id = $1
-            AND valid_from <= now()
-            AND (valid_until IS NULL OR valid_until > now())`,
-        [userId],
+        `WITH ${liveGrants(access !== undefined, 2)}
+         SELECT branch_id, scope FROM grants`,
+        [userId, ...accessParams(access)],
       );
 
       const branchIds = new Set<string>();
       const classIds = new Set<string>();
       let everyone = false;
       let ownSections = false;
+      let ownChildren = false;
+      let ownRecordGrant = false;
 
       for (const grant of grants) {
         const scope = grant.scope;
@@ -377,6 +454,8 @@ export class ScopeService {
         // so. What they do is stop the grant falling back to its branch, which
         // is the whole point of writing them.
         if (scope.own_sections) ownSections = true;
+        if (scope.own_children) ownChildren = true;
+        if (scope.own_record) ownRecordGrant = true;
         for (const id of scope.class_ids ?? []) classIds.add(id);
       }
 
@@ -401,8 +480,9 @@ export class ScopeService {
         everyone,
         branchIds: [...branchIds],
         sectionIds: [...sectionIds],
-        guardianOf: own[0]?.guardian ?? false,
-        ownRecord: own[0]?.pupil ?? false,
+        // Asked through a grant, the family's reach is that grant's scope.
+        guardianOf: (own[0]?.guardian ?? false) && (!access || ownChildren),
+        ownRecord: (own[0]?.pupil ?? false) && (!access || ownRecordGrant),
       };
     });
   }
@@ -432,17 +512,19 @@ export class ScopeService {
     tenantId: string,
     userId: string,
     id: string,
+    access?: GrantAccess,
   ): Promise<boolean> {
     // Fixed fragments chosen by kind, never by the request: the id is $2.
     const subject = RESOLVES_TO_STUDENT[kind];
+    const carrying = access !== undefined;
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ reachable: boolean }>(
-        `WITH ${LIVE_GRANTS}
+        `WITH ${liveGrants(carrying)}
          SELECT EXISTS (
            SELECT 1 FROM ${subject}
-              AND ${STUDENT_REACHED}
+              AND ${studentReached(carrying)}
          ) AS reachable`,
-        [userId, id],
+        [userId, id, ...accessParams(access)],
       );
       return rows[0]?.reachable ?? false;
     });
@@ -467,11 +549,23 @@ export class ScopeService {
    *
    * One answer for another family's payment, another school's and an id
    * that names no payment, so the route cannot be used to ask which exist.
+   *
+   * With `access`, each of those is asked only of the grants that carry the
+   * cell the route needs (S3-API-43): a teacher who is also a parent reads
+   * through the parent grant their own children's payments, and their staff
+   * grant - no scope, at the same campus, and no cell on payments - is not
+   * the office.
    */
-  async canReachPayment(tenantId: string, userId: string, id: string): Promise<boolean> {
+  async canReachPayment(
+    tenantId: string,
+    userId: string,
+    id: string,
+    access?: GrantAccess,
+  ): Promise<boolean> {
+    const carrying = access !== undefined;
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ reachable: boolean }>(
-        `WITH ${LIVE_GRANTS}
+        `WITH ${liveGrants(carrying)}
          SELECT EXISTS (
            SELECT 1 FROM payment p
              LEFT JOIN invoice i ON i.id = p.invoice_id
@@ -487,12 +581,12 @@ export class ScopeService {
                      AND (g.branch_id IS NULL OR g.branch_id = p.branch_id)
                 )
                 -- the person whose checkout opened a course order
-                OR o.buyer_user_id = $1
+                OR (o.buyer_user_id = $1${carrying ? ' AND EXISTS (SELECT 1 FROM grants)' : ''})
                 -- the child a bill or a mandate is about, as the child is
-                OR (s.id IS NOT NULL AND ${STUDENT_REACHED})
+                OR (s.id IS NOT NULL AND ${studentReached(carrying)})
               )
          ) AS reachable`,
-        [userId, id],
+        [userId, id, ...accessParams(access)],
       );
       return rows[0]?.reachable ?? false;
     });

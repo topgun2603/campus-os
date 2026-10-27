@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
+import type { GrantAccess } from '../authz/scope.service';
 import type {
   CollectionSummary,
   FinanceQuery,
@@ -27,6 +28,14 @@ import type {
  */
 
 const DEFAULT_PAGE_SIZE = 20;
+
+/**
+ * The cell a family's bills and payments are read under, and so the grants
+ * whose scope narrows a list of them (S3-API-43). A teacher who is also a
+ * parent reads through their parent grant - their own children - and not
+ * through the staff grant beside it, which holds no cell on the money.
+ */
+export const FEES_READ: GrantAccess = { module: 'invoicing_payments', level: 'R' };
 
 /**
  * Only what the API can order by, and every ordering ends at a stable key.
@@ -86,7 +95,8 @@ export class FinanceService {
    */
   async collection(tenantId: string, userId: string, query: FinanceQuery): Promise<CollectionSummary> {
     const year = query.academicYear ?? currentAcademicYear();
-    const scope = await this.scope.studentScope(tenantId, userId);
+    // Through the grants that carry the route's cell (S3-API-43).
+    const scope = await this.scope.studentScope(tenantId, userId, FEES_READ);
     const filter = this.scope.studentFilter(scope, userId, 's');
 
     /*
@@ -162,7 +172,8 @@ export class FinanceService {
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
     const order = ORDER[query.sort ?? 'amount'] ?? ORDER['amount'];
 
-    const scope = await this.scope.studentScope(tenantId, userId);
+    // Through the grants that carry the route's cell (S3-API-43).
+    const scope = await this.scope.studentScope(tenantId, userId, FEES_READ);
     const filter = this.scope.studentFilter(scope, userId, 's');
 
     // Same ordering rule as above: studentFilter owns $1 upwards.

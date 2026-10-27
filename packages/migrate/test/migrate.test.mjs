@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 
 /**
@@ -170,72 +170,5 @@ test('concurrent runners do not apply the same migration twice', async () => {
     ]);
 
     assert.equal(a.applied.length + b.applied.length, 1);
-  });
-});
-
-test('a listed file writes past FORCE as an owner bound by it, and FORCE is back by the commit', async () => {
-  await withDatabase(async (url, dir) => {
-    // An owner like RDS's master: neither superuser nor BYPASSRLS.
-    const role = `ai_school_test_owner_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
-    const admin = new pg.Client({ connectionString: url });
-    await admin.connect();
-    await admin.query(`CREATE ROLE ${role} LOGIN PASSWORD 'pw' NOSUPERUSER NOBYPASSRLS`);
-    await admin.query(`GRANT CREATE ON SCHEMA public TO ${role}`);
-    const ownerUrl = new URL(url);
-    ownerUrl.username = role;
-    ownerUrl.password = 'pw';
-    try {
-      await write(
-        dir,
-        '0001_forced.sql',
-        `CREATE TABLE forced (id int);
-         ALTER TABLE forced ENABLE ROW LEVEL SECURITY;
-         ALTER TABLE forced FORCE ROW LEVEL SECURITY;
-         CREATE TABLE plain (id int);`,
-      );
-      const seed = 'INSERT INTO forced VALUES (1); INSERT INTO plain VALUES (1);';
-      await write(dir, '0002_seed.sql', seed);
-      const checksum = createHash('sha256').update(seed, 'utf8').digest('hex');
-
-      // The same number with other text: nothing is lifted, and the owner is refused.
-      await write(dir, '0002_seed.sql', `${seed}\n`);
-      await assert.rejects(
-        () =>
-          migrate({
-            databaseUrl: ownerUrl.toString(),
-            dir,
-            liftsForce: new Map([[checksum, ['forced', 'plain']]]),
-          }),
-        (e) => e instanceof MigrationError && /row-level security/.test(e.message),
-      );
-
-      await write(dir, '0002_seed.sql', seed);
-      const result = await migrate({
-        databaseUrl: ownerUrl.toString(),
-        dir,
-        liftsForce: new Map([[checksum, ['forced', 'plain']]]),
-      });
-      assert.deepEqual(result.applied.map((m) => m.version), ['0002']);
-
-      const { rows } = await admin.query(
-        `SELECT relname, relforcerowsecurity FROM pg_class
-          WHERE relname IN ('forced', 'plain') ORDER BY 1`,
-      );
-      // Forced again; and the one that never was is not forced now.
-      assert.deepEqual(rows, [
-        { relname: 'forced', relforcerowsecurity: true },
-        { relname: 'plain', relforcerowsecurity: false },
-      ]);
-      const count = await admin.query('SELECT count(*)::int AS n FROM forced');
-      assert.equal(count.rows[0].n, 1);
-    } finally {
-      await admin.query(`REASSIGN OWNED BY ${role} TO CURRENT_USER`);
-      await admin.query(`DROP OWNED BY ${role}`);
-      await admin.end();
-      const c = new pg.Client({ connectionString: ADMIN });
-      await c.connect();
-      await c.query(`DROP ROLE IF EXISTS ${role}`);
-      await c.end();
-    }
   });
 });

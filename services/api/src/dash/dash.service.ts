@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, type StaffScope } from '../authz/scope.service';
-import { rupees } from '../finance/finance.service';
+import { FEES_READ, rupees } from '../finance/finance.service';
 import type { AttendancePoint, DashQuery, DashSummary, Kpi, UnavailablePanel } from './dash.dto';
 
 const DEFAULT_DAYS = 14;
@@ -188,7 +188,12 @@ export class DashService {
     }
 
     if (feesAccess) {
-      kpis.push(await this.feesCollected(tenantId, filter, query.branchId, today));
+      // Counted through the grants that carry the fees cell, not every grant:
+      // a teacher who is also a parent sees their own children's bills here,
+      // not their campus's (S3-API-43).
+      const fees = await this.scope.studentScope(tenantId, userId, FEES_READ);
+      const feesFilter = this.scope.studentFilter(fees, userId, 's');
+      kpis.push(await this.feesCollected(tenantId, feesFilter, query.branchId, today));
     } else {
       unavailable.push({
         key: 'fees_collected',

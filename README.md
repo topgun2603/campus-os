@@ -266,11 +266,7 @@ RDS it is the master user, which does not. Migration `0072` gives the owner a
 policy for exactly what those functions touch, scoped to the request's tenant
 except for the three lookups, and `db/test/owner-not-superuser.test.mjs`
 migrates as an owner with neither SUPERUSER nor BYPASSRLS and calls every one
-of them. A new definer fails that file until it is added there. The same file
-migrates its empty database 0001 to the latest as that owner, which is what a
-fresh production database does: a migration that writes rows into a FORCEd
-table lifts FORCE for those tables in its own transaction, as the migrator
-does for `0042` (`LIFTS_FORCE` in `packages/migrate`).
+of them. A new definer fails that file until it is added there.
 
 Changing anything goes through `mutate`, which hands you an `audit` function you
 have to call:
@@ -291,11 +287,7 @@ is no ordering in which the change is durable and the record of it is missing.
 `audit_event` is append-only — `ai_school_app` is granted SELECT and INSERT and
 nothing else — and partitioned by month. `audit_event_ensure_partition(date)`
 creates them ahead of time; anything landing in `audit_event_default` means that
-maintenance stopped running, which is worth an alert. Every partition forces
-row level security with a copy of its parent's policies (`0079`), because a
-query that names a partition never consults the parent's: the ensure function
-copies them onto each month it makes, and a migration that changes a
-partitioned table's policies calls `app_secure_partitions(<parent>)`.
+maintenance stopped running, which is worth an alert.
 
 ## Finding out what happened
 

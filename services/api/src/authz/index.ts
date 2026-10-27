@@ -9,5 +9,6 @@ export type {
   StaffRowKind,
   StudentRowKind,
   CampusRowKind,
+  GrantAccess,
 } from './scope.service';
 export type { PermissionRequirement, RowCheck, RowKind } from './permission.decorator';

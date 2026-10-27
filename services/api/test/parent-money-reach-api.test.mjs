@@ -609,6 +609,11 @@ const PROBES = {
     const r = await call(as, 'GET', '/v1/settings/gst');
     assert.equal(r.status, 403, r.text);
   },
+  // The school's tax-invoice numbering (S2-API-22): unscoped, so refused.
+  'GET /v1/settings/invoice-series': async (as) => {
+    const r = await call(as, 'GET', '/v1/settings/invoice-series');
+    assert.equal(r.status, 403, r.text);
+  },
   'POST /v1/finance/invoices/{invoiceId}/payments': async (as) => {
     const r = await call(as, 'POST', `/v1/finance/invoices/${school.vikram.invoice}/payments`);
     assert.equal(r.status, 403, r.text);
@@ -879,4 +884,284 @@ test('a family still reads their own: Vikram’s father his son’s payments and
   assert.equal(purchase.status, 200, purchase.text);
   // And not Asha's.
   assert.equal((await call('vikramDad', 'GET', `/v1/payments/${school.asha.payment}`)).status, 403);
+});
+
+// ============================================ a teacher who is also a parent
+
+/*
+ * S3-API-43. Reach follows the grant that allowed the call, not the union of
+ * everything somebody holds. Kavya teaches at the campus - a class teacher's
+ * grant with no scope on it, so the whole campus, and no cell on payments -
+ * and is Meera's mother, through the parent grant, narrowed to own_children,
+ * that carries R on invoicing_payments. Read as one pool, the staff grant's
+ * campus answered for the parent grant's permission and every family's
+ * payment at the campus was hers.
+ */
+let kavya;
+
+async function teacherParent() {
+  if (kavya) return kavya;
+  const { tenantId, branchId, roles } = school;
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), {
+    send: () => Promise.resolve(),
+  });
+  const { rows: u } = await owner.query(
+    `INSERT INTO app_user (tenant_id, full_name, email, status)
+     VALUES ($1, 'Kavya Iyer', 'kavya@parentmoney.example', 'active') RETURNING id`,
+    [tenantId],
+  );
+  const userId = u[0].id;
+  await auth.setPassword(tenantId, userId, PASSWORD);
+
+  const { rows: s } = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'ADM-0009', 'Meera Iyer') RETURNING id`,
+    [tenantId, branchId],
+  );
+  const meera = s[0].id;
+  await owner.query(
+    `INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship)
+     VALUES ($1, $2, $3, 'Mother')`,
+    [tenantId, meera, userId],
+  );
+
+  const grants = {};
+  for (const [name, role, scope] of [
+    ['staff', roles.class_teacher, null],
+    ['parent', roles.parent, { own_children: true }],
+  ]) {
+    const { rows } = await owner.query(
+      `INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [tenantId, userId, role, branchId, scope],
+    );
+    grants[name] = rows[0].id;
+  }
+
+  const { rows: head } = await owner.query(
+    "SELECT id FROM fee_head WHERE tenant_id = $1 AND key = 'tuition'",
+    [tenantId],
+  );
+  const { rows: inv } = await owner.query(
+    `INSERT INTO invoice
+       (tenant_id, branch_id, student_id, number, academic_year, instalment_no, due_on, status)
+     VALUES ($1, $2, $3, 'PM-MEERA-1', $4, 1, current_date + 7, 'issued') RETURNING id`,
+    [tenantId, branchId, meera, YEAR],
+  );
+  await owner.query(
+    `INSERT INTO invoice_line (tenant_id, invoice_id, fee_head_id, description, amount_paise)
+     VALUES ($1, $2, $3, 'Tuition', 333300)`,
+    [tenantId, inv[0].id, head[0].id],
+  );
+  const { rows: pay } = await owner.query(
+    `INSERT INTO payment
+       (tenant_id, branch_id, invoice_id, amount_paise, method, status, paid_at,
+        idempotency_key, receipt_no)
+     VALUES ($1, $2, $3, 44400, 'cash', 'succeeded', now(), $4, $4) RETURNING id`,
+    [tenantId, branchId, inv[0].id, `seed:${randomUUID()}`],
+  );
+
+  token.kavya = await signIn('parentmoney', 'kavya@parentmoney.example');
+  kavya = { userId, meera, invoice: inv[0].id, payment: pay[0].id, grants };
+  return kavya;
+}
+
+/** One payment at another school, which nothing here may reach. */
+async function otherSchoolPayment() {
+  const { rows: t } = await owner.query(
+    "INSERT INTO tenant (slug, name) VALUES ('othermoney', 'Other') RETURNING id",
+  );
+  const tenantId = t[0].id;
+  const { rows: b } = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id",
+    [tenantId],
+  );
+  const { rows: s } = await owner.query(
+    `INSERT INTO student (tenant_id, branch_id, admission_no, full_name)
+     VALUES ($1, $2, 'ADM-0001', 'Other Child') RETURNING id`,
+    [tenantId, b[0].id],
+  );
+  const { rows: i } = await owner.query(
+    `INSERT INTO invoice
+       (tenant_id, branch_id, student_id, number, academic_year, instalment_no, due_on, status)
+     VALUES ($1, $2, $3, 'OM-1', $4, 1, current_date + 7, 'issued') RETURNING id`,
+    [tenantId, b[0].id, s[0].id, YEAR],
+  );
+  const { rows: p } = await owner.query(
+    `INSERT INTO payment
+       (tenant_id, branch_id, invoice_id, amount_paise, method, status, paid_at,
+        idempotency_key, receipt_no)
+     VALUES ($1, $2, $3, 5000, 'cash', 'succeeded', now(), 'om-seed', 'om-seed') RETURNING id`,
+    [tenantId, b[0].id, i[0].id],
+  );
+  return { student: s[0].id, invoice: i[0].id, payment: p[0].id };
+}
+
+test('a teacher who is also a parent reads only their own child’s payments through the parent path', async () => {
+  const k = await teacherParent();
+
+  const own = await call('kavya', 'GET', `/v1/payments/${k.payment}`);
+  assert.equal(own.status, 200, own.text);
+  assert.equal(own.body.amountPaise, 44400);
+
+  // Every other family's at the same campus: a bill's, a mandate's, a course's.
+  for (const id of [
+    school.asha.payment,
+    school.vikram.payment,
+    school.vikram.mandatePayment,
+    school.vikram.coursePayment,
+  ]) {
+    const r = await call('kavya', 'GET', `/v1/payments/${id}`);
+    assert.equal(r.status, 403, `${id}: ${r.text}`);
+    assert.equal(r.body.message, 'Not permitted for this student.');
+    assertNothingForeign(`a teacher-parent reading ${id}`, r);
+  }
+
+  // The lists are narrowed through the same grant: her child's bill, not the campus's.
+  const collection = await call('kavya', 'GET', `/v1/finance/collection?academicYear=${YEAR}`);
+  assert.equal(collection.status, 200, collection.text);
+  assert.equal(collection.body.billed.paise, 333300, 'Meera’s bill and nobody else’s');
+  assert.equal(collection.body.collected.paise, 44400);
+
+  const outstanding = await call('kavya', 'GET', `/v1/finance/outstanding?academicYear=${YEAR}`);
+  assert.equal(outstanding.status, 200, outstanding.text);
+  assert.deepEqual(
+    outstanding.body.items.map((i) => i.studentId),
+    [k.meera],
+  );
+  assertNothingForeign('a teacher-parent’s outstanding list', outstanding);
+
+  for (const kind of ['invoices', 'receipts']) {
+    const other = await call(
+      'kavya',
+      'GET',
+      `/v1/finance/${kind}?studentId=${school.students.vikram}`,
+    );
+    assert.equal(other.status, 403, `${kind}: ${other.text}`);
+    assertNothingForeign(`another child’s ${kind}`, other);
+    const mine = await call('kavya', 'GET', `/v1/finance/${kind}?studentId=${k.meera}`);
+    assert.equal(mine.status, 200, `${kind}: ${mine.text}`);
+  }
+
+  const mandates = await call('kavya', 'GET', '/v1/mandates');
+  assert.equal(mandates.status, 200, mandates.text);
+  assert.deepEqual(mandates.body, [], 'Vikram’s mandate is not hers');
+  const named = await call('kavya', 'GET', `/v1/mandates?studentId=${school.students.vikram}`);
+  assert.equal(named.status, 403, named.text);
+  const debits = await call('kavya', 'GET', '/v1/mandates/debits');
+  assert.equal(debits.status, 200, debits.text);
+  assert.deepEqual(debits.body, []);
+  const debit = await call('kavya', 'GET', `/v1/mandates/debits/${school.vikram.debit}`);
+  assert.equal(debit.status, 403, debit.text);
+
+  // The dashboard's fees are her child's payment today, not the campus's.
+  const dash = await call('kavya', 'GET', '/v1/dash/summary');
+  assert.equal(dash.status, 200, dash.text);
+  const fees = dash.body.kpis.find((kpi) => kpi.key === 'fees_collected');
+  assert.ok(fees, dash.text);
+  assert.match(fees.value, /444/, `only Meera’s ₹444: ${fees.value}`);
+  assertNothingForeign('a teacher-parent’s dashboard fees', { ...dash, text: JSON.stringify(fees) });
+
+  // And paying: her own child's bill, never another family's.
+  const pay = await call('kavya', 'POST', `/v1/finance/invoices/${school.vikram.invoice}/payments`);
+  assert.equal(pay.status, 403, pay.text);
+});
+
+test('the teacher-parent’s staff grant still gives what it carries, through the staff path', async () => {
+  const k = await teacherParent();
+  // The class teacher's grant, with no scope, reads the campus's student
+  // records - Vikram's included. Only the money went through the wrong grant.
+  const vikram = await call('kavya', 'GET', `/v1/students/${school.students.vikram}`);
+  assert.equal(vikram.status, 200, vikram.text);
+
+  /*
+   * And when the school gives the staff role a cell on payments, the staff
+   * grant carries it at its own scope - the campus. Rows, not roles: nothing
+   * names class_teacher in the code that decides this.
+   */
+  await owner.query(
+    `INSERT INTO role_permission (tenant_id, role_id, module, level)
+     VALUES ($1, $2, 'invoicing_payments', 'R')`,
+    [school.tenantId, school.roles.class_teacher],
+  );
+  try {
+    for (const id of [k.payment, school.vikram.payment, school.vikram.coursePayment]) {
+      const r = await call('kavya', 'GET', `/v1/payments/${id}`);
+      assert.equal(r.status, 200, `${id}: ${r.text}`);
+    }
+  } finally {
+    await owner.query(
+      `DELETE FROM role_permission WHERE role_id = $1 AND module = 'invoicing_payments'`,
+      [school.roles.class_teacher],
+    );
+  }
+  // Taken away again, back to her own child's.
+  assert.equal((await call('kavya', 'GET', `/v1/payments/${school.vikram.payment}`)).status, 403);
+});
+
+test('a teacher-parent reaches nothing at another school, and the failures say nothing', async () => {
+  await teacherParent();
+  const other = await otherSchoolPayment();
+  const r = await call('kavya', 'GET', `/v1/payments/${other.payment}`);
+  assert.equal(r.status, 403, r.text);
+  assert.equal(r.body.message, 'Not permitted for this student.');
+  assert.ok(!r.text.includes(other.payment));
+
+  const bills = await call('kavya', 'GET', `/v1/finance/invoices?studentId=${other.student}`);
+  assert.equal(bills.status, 403, bills.text);
+
+  // An id that names no payment gets the same answer as another family's,
+  // and one that is not an id at all is a malformed request.
+  const none = await call('kavya', 'GET', `/v1/payments/${randomUUID()}`);
+  assert.equal(none.status, 403, none.text);
+  assert.equal(none.body.message, 'Not permitted for this student.');
+  const malformed = await call('kavya', 'GET', '/v1/payments/not-a-uuid');
+  assert.equal(malformed.status, 400, malformed.text);
+});
+
+test('when the parent grant lapses, the staff grant does not stand in for it', async () => {
+  const k = await teacherParent();
+  await owner.query(
+    `UPDATE role_grant SET valid_from = now() - interval '2 days', valid_until = now() - interval '1 day'
+      WHERE id = $1`,
+    [k.grants.parent],
+  );
+  try {
+    // Her own child's payment too: no live grant carries the cell.
+    for (const id of [k.payment, school.vikram.payment]) {
+      const r = await call('kavya', 'GET', `/v1/payments/${id}`);
+      assert.equal(r.status, 403, `${id}: ${r.text}`);
+    }
+    const collection = await call('kavya', 'GET', `/v1/finance/collection?academicYear=${YEAR}`);
+    assert.equal(collection.status, 403, collection.text);
+  } finally {
+    await owner.query('UPDATE role_grant SET valid_until = NULL WHERE id = $1', [k.grants.parent]);
+  }
+  assert.equal((await call('kavya', 'GET', `/v1/payments/${k.payment}`)).status, 200);
+});
+
+test('a guardian whose grant that carries the cell is not narrowed to own_children does not reach their child by being one', async () => {
+  /*
+   * Reach through the grant that carries the cell includes the family only
+   * where that grant says own_children. A grant narrowed to named classes,
+   * carrying R on payments, reaches those classes - and not the caller's own
+   * child elsewhere just because student_guardian says they are a parent.
+   */
+  const k = await teacherParent();
+  await owner.query('UPDATE role_grant SET scope = $2 WHERE id = $1', [
+    k.grants.parent,
+    { class_ids: [randomUUID()] },
+  ]);
+  try {
+    const r = await call('kavya', 'GET', `/v1/payments/${k.payment}`);
+    assert.equal(r.status, 403, r.text);
+  } finally {
+    await owner.query('UPDATE role_grant SET scope = $2 WHERE id = $1', [
+      k.grants.parent,
+      { own_children: true },
+    ]);
+  }
+  assert.equal((await call('kavya', 'GET', `/v1/payments/${k.payment}`)).status, 200);
 });
