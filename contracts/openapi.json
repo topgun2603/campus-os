@@ -8482,6 +8482,118 @@
         ],
         "type": "object"
       },
+      "InvoiceSeries": {
+        "properties": {
+          "branchCode": {
+            "example": "MAIN",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "financialYear": {
+            "example": "2026-27",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nextInvoiceNumber": {
+            "description": "What the next invoice will be numbered.",
+            "example": "INV/2627/00001",
+            "type": "string"
+          },
+          "nextNumber": {
+            "description": "The serial the next invoice will take.",
+            "type": "number"
+          },
+          "prefix": {
+            "example": "INV",
+            "type": "string"
+          },
+          "supply": {
+            "enum": [
+              "exempt",
+              "taxable"
+            ],
+            "type": "string"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "branchCode",
+          "supply",
+          "financialYear",
+          "prefix",
+          "width",
+          "nextNumber",
+          "nextInvoiceNumber"
+        ],
+        "type": "object"
+      },
+      "InvoiceSeriesCreate": {
+        "properties": {
+          "branchId": {
+            "description": "The campus the series numbers invoices for.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "financialYear": {
+            "description": "The financial year, April to March.",
+            "example": "2026-27",
+            "type": "string"
+          },
+          "prefix": {
+            "description": "One to five capital letters, digits or hyphens. Case is forgiven. The whole printed number may not exceed sixteen characters (Rule 46(b)).",
+            "example": "INV",
+            "type": "string"
+          },
+          "supply": {
+            "description": "Exempt supplies (tuition) and taxable ones are counted in separate series.",
+            "enum": [
+              "exempt",
+              "taxable"
+            ],
+            "type": "string"
+          },
+          "width": {
+            "description": "Digits the counter is padded to.",
+            "example": 5,
+            "maximum": 9,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "supply",
+          "financialYear",
+          "prefix",
+          "width"
+        ],
+        "type": "object"
+      },
+      "InvoiceSeriesList": {
+        "properties": {
+          "items": {
+            "description": "The series at the campuses this person reaches.",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSeries"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "IssueCertificate": {
         "properties": {
           "particulars": {
@@ -26875,6 +26987,81 @@
           }
         ],
         "summary": "Record one campus’s own GSTIN or state",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/invoice-series": {
+      "get": {
+        "operationId": "listInvoiceSeries",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSeriesList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The invoice series at the campuses the caller reaches",
+        "tags": [
+          "settings"
+        ]
+      },
+      "post": {
+        "description": "One series per campus, per supply type (exempt or taxable), per financial year. Numbers are handed out consecutively. A series cannot be edited or deleted once it exists.",
+        "operationId": "createInvoiceSeries",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSeriesCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSeries"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The campus is outside the caller reach."
+          },
+          "404": {
+            "description": "No such campus at this school."
+          },
+          "409": {
+            "description": "That campus already has a series for that supply and year."
+          },
+          "422": {
+            "description": "A malformed prefix or year, or a number that would exceed sixteen characters."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set up an invoice series for a campus, supply type and financial year",
         "tags": [
           "settings"
         ]

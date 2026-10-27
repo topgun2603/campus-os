@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 import { GstRegistrationController } from './gst-registration.controller';
 import { GstRegistrationService } from './gst-registration.service';
+import { InvoiceSeriesController } from './invoice-series.controller';
+import { InvoiceSeriesService } from './invoice-series.service';
 
 /**
- * Who the school is in GST's terms (S3-API-19, ADR-0012).
+ * Who the school is in GST's terms (S3-API-19, ADR-0012), and how its tax
+ * invoices are numbered (S2-API-22).
  *
  * The registration lives here; the invoices that carry it do not. A sale reads
  * a campus's GSTIN through `campusGst()` in gstin.ts, a plain function over the
@@ -11,7 +14,7 @@ import { GstRegistrationService } from './gst-registration.service';
  * depend on this module.
  */
 @Module({
-  controllers: [GstRegistrationController],
-  providers: [GstRegistrationService],
+  controllers: [GstRegistrationController, InvoiceSeriesController],
+  providers: [GstRegistrationService, InvoiceSeriesService],
 })
 export class TaxModule {}
