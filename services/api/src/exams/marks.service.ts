@@ -11,7 +11,16 @@ import { ScopeService } from '../authz/scope.service';
 import { paperReach, reachesPaper, reachesSection } from './exam-reach';
 import { actorLabel, loadPaper, NOT_PERMITTED_EXAM, translated } from './paper-context';
 import type { PaperRow } from './paper-context';
-import type { EnterMarks, ExamResult, MarkRow, MarkSheet, Reason, SignOffMarks } from './exams.dto';
+import type { AuditRecorder } from '../database/audit';
+import type {
+  EnterMarks,
+  ExamResult,
+  MarkEntry,
+  MarkRow,
+  MarkSheet,
+  Reason,
+  SignOffMarks,
+} from './exams.dto';
 import { gradeOf, loadScale, NO_GRADE, percentageOf, scaleInForce } from './grading';
 import type { Band, ScaleRef } from './grading';
 
@@ -78,162 +87,241 @@ export class MarksService {
    */
   async enter(userId: string, paperId: string, body: EnterMarks): Promise<MarkSheet> {
     const ids = body.entries.map((e) => e.studentId);
-    if (new Set(ids).size !== ids.length) {
-      throw new UnprocessableEntityException('A child appears twice in one batch of marks.');
-    }
-
     let paperForRefusal: PaperRow | undefined;
     try {
       return await translated(() =>
-        this.db.mutate(async (client, audit) => {
-          const paper = await loadPaper(client, paperId);
-          paperForRefusal = paper;
-          const reach = await paperReach(client, userId, paper);
-          if (!reachesPaper(reach)) throw new ForbiddenException(NOT_PERMITTED_EXAM);
-
-          if (paper.status !== 'signed_off') {
-            throw new ConflictException(
-              'Marks are entered against a signed-off paper. This one is ' +
-                `${paper.status}; a paper that can still change is not one anybody has sat.`,
-            );
-          }
-          const sheet = await this.openSheet(client, paper);
-          if (sheet.status !== 'entering') {
-            throw new ConflictException(lockedSentence(sheet.status));
-          }
-
-          // Range and shape, before reach: a 90 on an 80-mark paper is wrong
-          // whoever sent it, and saying so reveals nothing about anybody.
-          for (const entry of body.entries) {
-            const absent = entry.absent === true;
-            if (absent && entry.marks !== undefined) {
-              throw new UnprocessableEntityException('A child marked absent has no mark.');
-            }
-            if (!absent && entry.marks === undefined) {
-              throw new UnprocessableEntityException('Each entry has a mark, or says the child was absent.');
-            }
-            if (entry.marks !== undefined && (entry.marks < 0 || entry.marks > paper.totalMarks)) {
-              throw new UnprocessableEntityException(
-                `A mark of ${entry.marks} is out of range: this paper is out of ${paper.totalMarks}.`,
-              );
-            }
-          }
-
-          const { rows: students } = await client.query<{
-            id: string;
-            section_id: string | null;
-            class_id: string | null;
-            full_name: string;
-          }>(
-            `SELECT s.id, s.section_id, sec.class_id, s.full_name
-               FROM student s LEFT JOIN section sec ON sec.id = s.section_id
-              WHERE s.id = ANY($1::uuid[])`,
-            [ids],
-          );
-          const byId = new Map(students.map((s) => [s.id, s]));
-          // Out of reach first, then the class: a child at another school,
-          // in another section, and nowhere all read the same.
-          for (const id of ids) {
-            const student = byId.get(id);
-            if (!student || !reachesSection(reach, student.section_id)) throw new OutOfReach();
-          }
-          for (const id of ids) {
-            const student = byId.get(id)!;
-            if (student.class_id !== paper.classId) {
-              throw new UnprocessableEntityException(
-                `${student.full_name} is not in the class sitting this exam.`,
-              );
-            }
-          }
-
-          const label = actorLabel();
-          const counts = { created: 0, changed: 0, unchanged: 0 };
-          for (const entry of body.entries) {
-            const marks = entry.absent === true ? null : (entry.marks ?? null);
-            const absent = entry.absent === true;
-            const remark = entry.remark ?? null;
-            const { rows: prior } = await client.query<{
-              paper_id: string;
-              marks_awarded: string | null;
-              absent: boolean;
-              remark: string | null;
-            }>(
-              `SELECT paper_id, marks_awarded, absent, remark FROM exam_mark
-                WHERE exam_id = $1 AND subject_id = $2 AND student_id = $3 FOR UPDATE`,
-              [paper.examId, paper.subjectId, entry.studentId],
-            );
-            const before = prior[0];
-            if (before && before.paper_id !== paper.id) {
-              throw new ConflictException(
-                `${byId.get(entry.studentId)!.full_name} already has a mark on another set of this ` +
-                  'subject’s paper. A child sits one set.',
-              );
-            }
-            const beforeMarks = before?.marks_awarded == null ? null : Number(before.marks_awarded);
-            if (
-              before &&
-              beforeMarks === marks &&
-              before.absent === absent &&
-              before.remark === remark
-            ) {
-              counts.unchanged += 1;
-              continue;
-            }
-
-            if (before) {
-              await client.query(
-                `UPDATE exam_mark SET marks_awarded = $2, absent = $3, remark = $4, entered_by_label = $5
-                  WHERE paper_id = $1 AND student_id = $6`,
-                [paper.id, marks, absent, remark, label, entry.studentId],
-              );
-              counts.changed += 1;
-            } else {
-              await client.query(
-                `INSERT INTO exam_mark
-                   (tenant_id, paper_id, exam_id, subject_id, student_id,
-                    marks_awarded, absent, remark, entered_by_label)
-                 VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)`,
-                [paper.id, paper.examId, paper.subjectId, entry.studentId, marks, absent, remark, label],
-              );
-              counts.created += 1;
-            }
-            audit({
-              action: before ? 'exam_mark.corrected' : 'exam_mark.entered',
-              entityType: 'student',
-              entityId: entry.studentId,
-              branchId: paper.branchId,
-              summary:
-                `${paper.subjectName} (${paper.examName}): ` +
-                `${describe(beforeMarks, before?.absent)} -> ${describe(marks, absent)} of ${paper.totalMarks}` +
-                (sheet.reopenCount > 0 ? ` after reopen #${sheet.reopenCount}` : ''),
-              before: before
-                ? { marks: beforeMarks, absent: before.absent, remark: before.remark }
-                : undefined,
-              after: { paperId: paper.id, marks, absent, remark },
-            });
-          }
-
-          // The batch itself, always: a replay that changed nothing still
-          // says a device or a screen synced.
-          audit({
-            action: 'exam_mark_sheet.marks_entered',
-            entityType: 'exam_paper',
-            entityId: paper.id,
-            branchId: paper.branchId,
-            summary:
-              `${body.entries.length} marks for ${paper.subjectName} (${paper.examName}): ` +
-              `${counts.created} new, ${counts.changed} changed, ${counts.unchanged} unchanged`,
-            after: counts,
-          });
-
-          return this.readSheet(client, paper, reach, reach.whole ? null : [...reach.sectionIds]);
-        }),
+        this.db.mutate((client, audit) =>
+          this.enterWithin(client, audit, userId, paperId, body.entries, {
+            onPaper: (paper) => {
+              paperForRefusal = paper;
+            },
+          }),
+        ),
       );
     } catch (error) {
       if (!(error instanceof OutOfReach)) throw error;
       await this.recordRefusal(paperForRefusal, ids.length);
       throw new ForbiddenException(NOT_PERMITTED_STUDENT);
     }
+  }
+
+  /**
+   * One child's mark from a confirmed answer-sheet read (S4-AI-02), on the
+   * confirm route's transaction.
+   *
+   * The same path a typed mark takes - the paper sealed, the sheet being
+   * entered, the range, the child in reach and in the class, the audit -
+   * with the mark pointing back at the proposal it came from, which 0105
+   * refuses unless that proposal is already accepted. Returns the mark's id.
+   */
+  async enterFromProposal(
+    client: PoolClient,
+    audit: AuditRecorder,
+    userId: string,
+    paperId: string,
+    entry: MarkEntry,
+    aiProposalId: string,
+  ): Promise<{ markId: string; paper: PaperRow }> {
+    let paper: PaperRow | undefined;
+    try {
+      await translated(() =>
+        this.enterWithin(client, audit, userId, paperId, [entry], {
+          aiProposalId,
+          onPaper: (p) => {
+            paper = p;
+          },
+        }),
+      );
+    } catch (error) {
+      if (error instanceof OutOfReach) throw new ForbiddenException(NOT_PERMITTED_STUDENT);
+      throw error;
+    }
+    const { rows } = await client.query<{ id: string }>(
+      'SELECT id FROM exam_mark WHERE paper_id = $1 AND student_id = $2',
+      [paperId, entry.studentId],
+    );
+    const mark = rows[0];
+    if (!mark || !paper) throw new Error('A confirmed mark was not written.');
+    return { markId: mark.id, paper };
+  }
+
+  /**
+   * Whether this child's mark on this paper's exam subject was written or
+   * changed after `since` - by anybody, on any set. The confirm route's
+   * staleness question for an answer-sheet read.
+   */
+  async markChangedSince(client: PoolClient, paperId: string, studentId: string, since: Date): Promise<boolean> {
+    const { rows } = await client.query<{ changed: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM exam_mark m
+           JOIN exam_paper p ON p.exam_id = m.exam_id AND p.subject_id = m.subject_id
+          WHERE p.id = $1 AND m.student_id = $2
+            AND greatest(m.created_at, m.updated_at) > $3
+       ) AS changed`,
+      [paperId, studentId, since],
+    );
+    return rows[0]?.changed ?? false;
+  }
+
+  /** The body of `enter`, on a transaction somebody else holds. */
+  private async enterWithin(
+    client: PoolClient,
+    audit: AuditRecorder,
+    userId: string,
+    paperId: string,
+    entries: readonly MarkEntry[],
+    options: { aiProposalId?: string; onPaper?: (paper: PaperRow) => void },
+  ): Promise<MarkSheet> {
+    const ids = entries.map((e) => e.studentId);
+    if (new Set(ids).size !== ids.length) {
+      throw new UnprocessableEntityException('A child appears twice in one batch of marks.');
+    }
+    // A manual entry clears any model provenance: the number is the person's now (0105).
+    const fromProposal = options.aiProposalId ?? null;
+
+    const paper = await loadPaper(client, paperId);
+    options.onPaper?.(paper);
+    const reach = await paperReach(client, userId, paper);
+    if (!reachesPaper(reach)) throw new ForbiddenException(NOT_PERMITTED_EXAM);
+
+    if (paper.status !== 'signed_off') {
+      throw new ConflictException(
+        'Marks are entered against a signed-off paper. This one is ' +
+          `${paper.status}; a paper that can still change is not one anybody has sat.`,
+      );
+    }
+    const sheet = await this.openSheet(client, paper);
+    if (sheet.status !== 'entering') {
+      throw new ConflictException(lockedSentence(sheet.status));
+    }
+
+    // Range and shape, before reach: a 90 on an 80-mark paper is wrong
+    // whoever sent it, and saying so reveals nothing about anybody.
+    for (const entry of entries) {
+      const absent = entry.absent === true;
+      if (absent && entry.marks !== undefined) {
+        throw new UnprocessableEntityException('A child marked absent has no mark.');
+      }
+      if (!absent && entry.marks === undefined) {
+        throw new UnprocessableEntityException('Each entry has a mark, or says the child was absent.');
+      }
+      if (entry.marks !== undefined && (entry.marks < 0 || entry.marks > paper.totalMarks)) {
+        throw new UnprocessableEntityException(
+          `A mark of ${entry.marks} is out of range: this paper is out of ${paper.totalMarks}.`,
+        );
+      }
+    }
+
+    const { rows: students } = await client.query<{
+      id: string;
+      section_id: string | null;
+      class_id: string | null;
+      full_name: string;
+    }>(
+      `SELECT s.id, s.section_id, sec.class_id, s.full_name
+         FROM student s LEFT JOIN section sec ON sec.id = s.section_id
+        WHERE s.id = ANY($1::uuid[])`,
+      [ids],
+    );
+    const byId = new Map(students.map((s) => [s.id, s]));
+    // Out of reach first, then the class: a child at another school,
+    // in another section, and nowhere all read the same.
+    for (const id of ids) {
+      const student = byId.get(id);
+      if (!student || !reachesSection(reach, student.section_id)) throw new OutOfReach();
+    }
+    for (const id of ids) {
+      const student = byId.get(id)!;
+      if (student.class_id !== paper.classId) {
+        throw new UnprocessableEntityException(`${student.full_name} is not in the class sitting this exam.`);
+      }
+    }
+
+    const label = actorLabel();
+    const counts = { created: 0, changed: 0, unchanged: 0 };
+    for (const entry of entries) {
+      const marks = entry.absent === true ? null : (entry.marks ?? null);
+      const absent = entry.absent === true;
+      const remark = entry.remark ?? null;
+      const { rows: prior } = await client.query<{
+        paper_id: string;
+        marks_awarded: string | null;
+        absent: boolean;
+        remark: string | null;
+        ai_proposal_id: string | null;
+      }>(
+        `SELECT paper_id, marks_awarded, absent, remark, ai_proposal_id FROM exam_mark
+          WHERE exam_id = $1 AND subject_id = $2 AND student_id = $3 FOR UPDATE`,
+        [paper.examId, paper.subjectId, entry.studentId],
+      );
+      const before = prior[0];
+      if (before && before.paper_id !== paper.id) {
+        throw new ConflictException(
+          `${byId.get(entry.studentId)!.full_name} already has a mark on another set of this ` +
+            'subject’s paper. A child sits one set.',
+        );
+      }
+      const beforeMarks = before?.marks_awarded == null ? null : Number(before.marks_awarded);
+      if (
+        before &&
+        beforeMarks === marks &&
+        before.absent === absent &&
+        before.remark === remark &&
+        before.ai_proposal_id === fromProposal
+      ) {
+        counts.unchanged += 1;
+        continue;
+      }
+
+      if (before) {
+        await client.query(
+          `UPDATE exam_mark SET marks_awarded = $2, absent = $3, remark = $4, entered_by_label = $5,
+                  ai_proposal_id = $7
+            WHERE paper_id = $1 AND student_id = $6`,
+          [paper.id, marks, absent, remark, label, entry.studentId, fromProposal],
+        );
+        counts.changed += 1;
+      } else {
+        await client.query(
+          `INSERT INTO exam_mark
+             (tenant_id, paper_id, exam_id, subject_id, student_id,
+              marks_awarded, absent, remark, entered_by_label, ai_proposal_id)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [paper.id, paper.examId, paper.subjectId, entry.studentId, marks, absent, remark, label, fromProposal],
+        );
+        counts.created += 1;
+      }
+      audit({
+        action: before ? 'exam_mark.corrected' : 'exam_mark.entered',
+        entityType: 'student',
+        entityId: entry.studentId,
+        branchId: paper.branchId,
+        summary:
+          `${paper.subjectName} (${paper.examName}): ` +
+          `${describe(beforeMarks, before?.absent)} -> ${describe(marks, absent)} of ${paper.totalMarks}` +
+          (sheet.reopenCount > 0 ? ` after reopen #${sheet.reopenCount}` : '') +
+          (fromProposal ? ', from a confirmed answer-sheet read' : ''),
+        before: before
+          ? { marks: beforeMarks, absent: before.absent, remark: before.remark, aiProposalId: before.ai_proposal_id }
+          : undefined,
+        after: { paperId: paper.id, marks, absent, remark, aiProposalId: fromProposal },
+      });
+    }
+
+    // The batch itself, always: a replay that changed nothing still
+    // says a device or a screen synced.
+    audit({
+      action: 'exam_mark_sheet.marks_entered',
+      entityType: 'exam_paper',
+      entityId: paper.id,
+      branchId: paper.branchId,
+      summary:
+        `${entries.length} marks for ${paper.subjectName} (${paper.examName}): ` +
+        `${counts.created} new, ${counts.changed} changed, ${counts.unchanged} unchanged`,
+      after: counts,
+    });
+
+    return this.readSheet(client, paper, reach, reach.whole ? null : [...reach.sectionIds]);
   }
 
   /** entering -> submitted: the teacher hands the marks to the HOD. */

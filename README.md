@@ -362,7 +362,7 @@ service checks its own role on startup and refuses to run as the owner or as
 | Who | May |
 | --- | --- |
 | `ai_school_ai` (the AI service) | read and file proposals in the tenant it names. Never update, delete, or touch another table. |
-| `ai_school_app` (the API) | read proposals and set only the decision: `status`, `confirmed_*`, `rejected_*`, `decision_reason`. Never insert one, delete one, or edit what the model said. |
+| `ai_school_app` (the API) | read proposals and set only the decision: `status`, `confirmed_*`, `rejected_*`, `decision_reason`, and - once, in the confirming transaction - `applied` (`0104`). Never insert one, delete one, or edit what the model said. |
 | everybody, the owner included | nothing that changes a proposal's content or a decision already made - a trigger, not a grant |
 
 Filing a proposal writes `ai_proposal.proposed` to `audit_event` (actor kind
@@ -370,9 +370,16 @@ Filing a proposal writes `ai_proposal.proposed` to `audit_event` (actor kind
 the audit trail. A regenerate is a new proposal with `supersedes`; the trigger
 marks the old one superseded, and only if nobody has decided it.
 
-A human commits through the API - `PATCH /ai/proposals/:id/confirm`, under the
-caller's permissions, applying the payload and writing the audit event in one
-transaction. That route is `S4-AI-02`. The only model provider is a
+A human commits through the API - `PATCH /v1/ai/proposals/:id/confirm` (and`
+`/reject`, with a reason), `S4-AI-02`, in `services/api/src/ai`. The caller needs
+write on the module the proposal's kind commits into (exams_grading for an`
+ocr` read, smart_lms for a `practice` set) and that module's reach; the person
+who asked the model cannot confirm its answer. The payload is applied through
+the owning module's own service, in one transaction with the decision and its
+audit event. A retried confirm by the confirmer returns what was committed;
+expired (`ai_proposal_ttl`, `0104`), stale or already-decided proposals are
+refused. Kinds with no applier yet (risk, paper, route, nudge) are refused until
+their items register one. The only model provider is a
 deterministic fake labelled `fake/deterministic-1` on every row; production
 refuses it.
 

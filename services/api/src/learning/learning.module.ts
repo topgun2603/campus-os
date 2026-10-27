@@ -12,6 +12,8 @@ import { ProgressService } from './progress.service';
 import { VideoWebhookController } from './video-webhook.controller';
 import { PracticeController } from './practice.controller';
 import { PracticeService } from './practice.service';
+import { PracticeSuggestionApplier } from './practice-suggestion.applier';
+import { AiModule } from '../ai/ai.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { ChatModule } from '../chat/chat.module';
 import { PurchasesController } from './purchases.controller';
@@ -45,7 +47,10 @@ import { HomeworkFilesService } from './homework-files.service';
   // opened from the course and governed by every rule chat already has.
   //
   // VideoModule because a lesson can be hosted on Mux (S3-OPS-01).
-  imports: [PaymentsModule, ChatModule, VideoModule],
+  //
+  // AiModule because a practice suggestion is accepted through the one
+  // route that commits a model's output (S4-AI-02).
+  imports: [PaymentsModule, ChatModule, VideoModule, AiModule],
   controllers: [
     LibraryController,
     LessonVideoController,
@@ -71,6 +76,7 @@ import { HomeworkFilesService } from './homework-files.service';
     HomeworkService,
     HomeworkFilesService,
     PracticeService,
+    PracticeSuggestionApplier,
   ],
   exports: [
     LibraryService,

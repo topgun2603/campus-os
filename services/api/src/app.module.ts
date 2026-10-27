@@ -1,5 +1,6 @@
-﻿import { Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { AcademicModule } from './academic/academic.module';
+import { AiModule } from './ai/ai.module';
 import { AdmissionsModule } from './admissions/admissions.module';
 import { AppAccessModule } from './app-access/app-access.module';
 import { ApprovalsModule } from './approvals/approvals.module';
@@ -60,6 +61,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     AuthModule,
     AuthzModule,
     AcademicModule,
+    // Deciding a model's proposals: the only path that commits AI output (S4-AI-02).
+    AiModule,
     AdmissionsModule,
     AppAccessModule,
     ApprovalsModule,

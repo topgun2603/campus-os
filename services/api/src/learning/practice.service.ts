@@ -12,6 +12,9 @@ import { currentContext } from '../database/tenant-context';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, type StudentScope } from '../authz/scope.service';
 import { SCHOOL_TIMEZONE } from '../dash/dash.service';
+import { AiProposalsService } from '../ai/ai-proposals.service';
+import type { Applied, LockedProposal } from '../ai/proposal-applier';
+import type { AuditRecorder } from '../database/audit';
 import { practisable } from './practice-marking';
 import type {
   AcceptPracticeSuggestion,
@@ -33,6 +36,9 @@ import type {
 
 const MAX_SETS = 100;
 const MAX_ITEMS = 50;
+const NO_SUGGESTION = 'No such practice suggestion.';
+/** Whose suggestions a teacher decides: the pupils their smart_lms grants reach. */
+const SUGGESTION_ACCESS = { module: 'smart_lms', level: 'W' } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface SetRow {
@@ -123,8 +129,10 @@ class ReplayRace extends Error {}
  * practice_set, and the only way a suggestion becomes one is `accept` below,
  * which records the decision, writes the set and audits both in one
  * transaction - and 0074's trigger refuses the set if the decision is not
- * there. When S4-AI-02 builds the general confirm route, accepting a practice
- * proposal there should call `accept` rather than writing a second copy.
+ * there. Since S4-AI-02 that transaction is the general confirm route's
+ * (AiProposalsService): `accept` and `reject` here go through it, and so does
+ * PATCH /ai/proposals/:id/confirm, with PracticeSuggestionApplier calling
+ * back into `applySuggestion` - one path, whichever route a screen uses.
  *
  * ANSWERS ONLY AFTER AN ATTEMPT.
  *
@@ -142,6 +150,7 @@ export class PracticeService {
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
     private readonly permissions: PermissionService,
+    private readonly proposals: AiProposalsService,
   ) {}
 
   // ============================================================ the learner
@@ -780,14 +789,14 @@ export class PracticeService {
   /**
    * A teacher accepts a model's suggestion, and only then does a pupil see it.
    *
-   * One transaction: the decision on the proposal (who, when, optionally why),
-   * the set it becomes, its questions, and an audit row for each of the two.
-   * The proposal is checked against the domain again here - the AI service
-   * validated its shape, and this is where the bank says whether the
-   * questions are still approved. A suggestion that cannot be practised is
-   * refused, not trimmed: what a model proposed is accepted as it stands or
-   * not at all (0055), and a teacher who wants different questions writes a
-   * set of their own.
+   * Through the confirm route's service (S4-AI-02), which is the one path
+   * that commits a model's output: it locks the proposal, asks smart_lms W and
+   * this module's reach (`suggestionReach`), marks it accepted, and calls back
+   * into `applySuggestion` below on the same transaction - the set, its
+   * questions and their audit, together with the decision and its own.
+   * Accepted as the model proposed it or not at all (0055): a teacher who
+   * wants different questions writes a set of their own. A second accept is a
+   * 409 here, as it always was.
    */
   async accept(
     tenantId: string,
@@ -795,84 +804,22 @@ export class PracticeService {
     proposalId: string,
     body: AcceptPracticeSuggestion,
   ): Promise<PracticeSetCreated> {
-    await this.mayReadTheBank(tenantId, userId);
-    const scope = await this.scope.studentScope(tenantId, userId);
-    const filter = this.scope.studentFilter(scope, userId, 's');
-
-    return this.db.mutate(async (client, audit) => {
-      const proposal = await this.lockProposal(client, proposalId, filter);
-      const payload = readPayload(proposal.payload);
-      if (!payload.ok) throw new UnprocessableEntityException(`${payload.problem} Reject it instead.`);
-      const plan = payload.value;
-
-      await this.subjectOfCampus(client, plan.subjectId, proposal.student_branch);
-      await this.checkItems(client, plan.itemIds, plan.subjectId, proposal.student_branch);
-
-      const label = actorLabel();
-      const note = body.note?.trim() || null;
-      await client.query(
-        `UPDATE ai_proposal
-            SET status = 'accepted', confirmed_by = $2, confirmed_by_label = $3,
-                confirmed_at = now(), decision_reason = $4
-          WHERE id = $1`,
-        [proposalId, userId, label, note],
-      );
-
-      const { rows } = await client.query<{ id: string }>(
-        `INSERT INTO practice_set
-           (tenant_id, branch_id, student_id, subject_id, title, topic, source, reason,
-            ai_proposal_id, created_by, created_by_label)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'suggested', $6, $7, $8, $9)
-         RETURNING id`,
-        [
-          proposal.student_branch,
-          proposal.student_id,
-          plan.subjectId,
-          plan.title,
-          plan.topic,
-          plan.reason,
-          proposalId,
-          userId,
-          label,
-        ],
-      );
-      const setId = rows[0]!.id;
-      await this.insertItems(client, setId, proposal.student_branch, plan.itemIds);
-
-      audit({
-        action: 'ai_proposal.accepted',
-        entityType: 'ai_proposal',
-        entityId: proposalId,
-        branchId: proposal.branch_id ?? proposal.student_branch,
-        summary: `Practice suggestion for ${proposal.student_name} accepted`,
-        ...(note ? { reason: note } : {}),
-        before: { status: 'proposed' },
-        after: { status: 'accepted', setId, model: proposal.model },
-      });
-      audit({
-        action: 'practice_set.created',
-        entityType: 'practice_set',
-        entityId: setId,
-        branchId: proposal.student_branch,
-        summary: `Practice set "${plan.title}" for ${proposal.student_name}, from an accepted suggestion`,
-        after: {
-          source: 'suggested',
-          aiProposalId: proposalId,
-          studentId: proposal.student_id,
-          subjectId: plan.subjectId,
-          itemIds: plan.itemIds,
-        },
-      });
-
-      return {
-        id: setId,
-        source: 'suggested',
-        title: plan.title,
-        questionCount: plan.itemIds.length,
-        status: 'live',
-        aiProposalId: proposalId,
-      };
-    });
+    const decision = await this.proposals.confirm(
+      tenantId,
+      userId,
+      proposalId,
+      body.note === undefined ? {} : { note: body.note },
+      { kind: 'practice', replay: false },
+    );
+    const applied = decision.applied!;
+    return {
+      id: applied.entityId,
+      source: 'suggested',
+      title: String(applied.detail['title']),
+      questionCount: Number(applied.detail['questionCount']),
+      status: 'live',
+      aiProposalId: proposalId,
+    };
   }
 
   /** A teacher turns a suggestion down, saying why. Nothing reaches the pupil. */
@@ -882,33 +829,90 @@ export class PracticeService {
     proposalId: string,
     body: RejectPracticeSuggestion,
   ): Promise<PracticeSuggestion> {
-    await this.mayReadTheBank(tenantId, userId);
-    const scope = await this.scope.studentScope(tenantId, userId);
-    const filter = this.scope.studentFilter(scope, userId, 's');
-
-    await this.db.mutate(async (client, audit) => {
-      const proposal = await this.lockProposal(client, proposalId, filter);
-      await client.query(
-        `UPDATE ai_proposal
-            SET status = 'rejected', rejected_by = $2, rejected_by_label = $3,
-                rejected_at = now(), decision_reason = $4
-          WHERE id = $1`,
-        [proposalId, userId, actorLabel(), body.reason.trim()],
-      );
-      audit({
-        action: 'ai_proposal.rejected',
-        entityType: 'ai_proposal',
-        entityId: proposalId,
-        branchId: proposal.branch_id ?? proposal.student_branch,
-        summary: `Practice suggestion for ${proposal.student_name} rejected`,
-        reason: body.reason.trim(),
-        before: { status: 'proposed' },
-        after: { status: 'rejected', model: proposal.model },
-      });
-    });
-
+    await this.proposals.reject(tenantId, userId, proposalId, body, { kind: 'practice' });
     const [decided] = await this.listSuggestions(tenantId, userId, { id: proposalId });
     return decided!;
+  }
+
+  /**
+   * Whether the caller may decide this suggestion: read access to the bank
+   * (its answer keys), and the pupil it is about within the reach of their
+   * smart_lms grants. Out of reach reads like not there.
+   */
+  async suggestionReach(tenantId: string, userId: string, client: PoolClient, proposal: LockedProposal): Promise<void> {
+    await this.mayReadTheBank(tenantId, userId);
+    if (proposal.entityType !== 'student') throw new NotFoundException(NO_SUGGESTION);
+    const scope = await this.scope.studentScope(tenantId, userId, SUGGESTION_ACCESS);
+    const filter = this.scope.studentFilter(scope, userId, 's');
+    const params = [...filter.params, proposal.entityId];
+    const { rows } = await client.query(
+      `SELECT 1 FROM student s WHERE s.id = $${params.length} AND ${filter.sql}`,
+      params,
+    );
+    if (!rows.length) throw new NotFoundException(NO_SUGGESTION);
+  }
+
+  /**
+   * The set an accepted suggestion becomes, on the confirm route's
+   * transaction. The proposal is already accepted - 0074 refuses the set
+   * otherwise - and is checked against the domain again here: the AI service
+   * validated its shape, and this is where the bank says whether the
+   * questions are still approved. A suggestion that cannot be practised is
+   * refused, not trimmed.
+   */
+  async applySuggestion(
+    client: PoolClient,
+    audit: AuditRecorder,
+    userId: string,
+    proposal: LockedProposal,
+  ): Promise<Applied> {
+    const payload = readPayload(proposal.payload);
+    if (!payload.ok) throw new UnprocessableEntityException(`${payload.problem} Reject it instead.`);
+    const plan = payload.value;
+
+    const { rows: pupils } = await client.query<{ id: string; full_name: string; branch_id: string }>(
+      'SELECT id, full_name, branch_id FROM student WHERE id = $1',
+      [proposal.entityId],
+    );
+    const pupil = pupils[0];
+    if (!pupil) throw new NotFoundException(NO_SUGGESTION);
+
+    await this.subjectOfCampus(client, plan.subjectId, pupil.branch_id);
+    await this.checkItems(client, plan.itemIds, plan.subjectId, pupil.branch_id);
+
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO practice_set
+         (tenant_id, branch_id, student_id, subject_id, title, topic, source, reason,
+          ai_proposal_id, created_by, created_by_label)
+       VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, 'suggested', $6, $7, $8, $9)
+       RETURNING id`,
+      [pupil.branch_id, pupil.id, plan.subjectId, plan.title, plan.topic, plan.reason, proposal.id, userId, actorLabel()],
+    );
+    const setId = rows[0]!.id;
+    await this.insertItems(client, setId, pupil.branch_id, plan.itemIds);
+
+    const summary = `Practice set "${plan.title}" for ${pupil.full_name}, from an accepted suggestion`;
+    audit({
+      action: 'practice_set.created',
+      entityType: 'practice_set',
+      entityId: setId,
+      branchId: pupil.branch_id,
+      summary,
+      after: {
+        source: 'suggested',
+        aiProposalId: proposal.id,
+        studentId: pupil.id,
+        subjectId: plan.subjectId,
+        itemIds: plan.itemIds,
+      },
+    });
+
+    return {
+      entityType: 'practice_set',
+      entityId: setId,
+      summary,
+      detail: { title: plan.title, questionCount: plan.itemIds.length, studentId: pupil.id },
+    };
   }
 
   // ================================================================ helpers
@@ -928,39 +932,6 @@ export class PracticeService {
     }
   }
 
-  /**
-   * The proposal, locked, if it is a practice suggestion about a pupil the
-   * caller reaches and still undecided. Out of reach reads like not there.
-   */
-  private async lockProposal(
-    client: PoolClient,
-    proposalId: string,
-    filter: { sql: string; params: unknown[] },
-  ): Promise<ProposalRow & { student_branch: string; branch_id: string | null }> {
-    const params = [...filter.params, proposalId];
-    const { rows } = await client.query<ProposalRow & { student_branch: string; branch_id: string | null }>(
-      `SELECT pr.id, pr.status, pr.payload, pr.evidence, pr.confidence, pr.model, pr.created_at,
-              pr.branch_id, s.id AS student_id, s.full_name AS student_name,
-              s.branch_id AS student_branch, NULL::text AS section_name, NULL::uuid AS set_id
-         FROM ai_proposal pr
-         JOIN student s ON s.id = pr.entity_id
-        WHERE pr.id = $${params.length}
-          AND pr.kind = 'practice'
-          AND pr.entity_type = 'student'
-          AND ${filter.sql}
-        FOR UPDATE OF pr`,
-      params,
-    );
-    const proposal = rows[0];
-    if (!proposal) throw new NotFoundException('No such practice suggestion.');
-    if (proposal.status !== 'proposed') {
-      throw new ConflictException(
-        `That suggestion is already ${proposal.status}. A decision is final; ask the model again ` +
-          'for a new one.',
-      );
-    }
-    return proposal;
-  }
 
   private async subjectOfCampus(client: PoolClient, subjectId: string, branchId: string): Promise<void> {
     const { rows } = await client.query<{ branch_id: string }>(

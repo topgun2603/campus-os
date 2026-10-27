@@ -32,6 +32,9 @@ class Kind(StrEnum):
 
     RISK = "risk"
     PAPER = "paper"
+    #: A read of one child's answer sheet for one paper. entity_type
+    #: 'exam_paper'; payload: studentId, marks? | absent?, remark?. Confirmed
+    #: into exam_mark through the API's MarksService (S4-AI-02).
     OCR = "ocr"
     ROUTE = "route"
     NUDGE = "nudge"

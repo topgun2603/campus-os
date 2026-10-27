@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AiModule } from '../ai/ai.module';
 import { ClassComparisonModule } from '../class-comparison/class-comparison.module';
 import { ExamsController } from './exams.controller';
 import { PapersController } from './papers.controller';
@@ -6,6 +7,7 @@ import { GradingScalesController } from './grading-scales.controller';
 import { ExamsService } from './exams.service';
 import { MarksService } from './marks.service';
 import { GradingScalesService } from './grading-scales.service';
+import { OcrMarksApplier } from './ocr-marks.applier';
 
 /**
  * Exams and grading: exams, papers, the question bank, marks, the HOD
@@ -17,9 +19,10 @@ import { GradingScalesService } from './grading-scales.service';
  * scales, which are a school setting.
  */
 @Module({
-  imports: [ClassComparisonModule],
+  // AiModule so an answer-sheet read is confirmed into a mark through MarksService (S4-AI-02).
+  imports: [ClassComparisonModule, AiModule],
   controllers: [ExamsController, PapersController, GradingScalesController],
-  providers: [ExamsService, MarksService, GradingScalesService],
+  providers: [ExamsService, MarksService, GradingScalesService, OcrMarksApplier],
   exports: [ExamsService, MarksService],
 })
 export class ExamsModule {}

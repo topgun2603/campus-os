@@ -325,6 +325,134 @@
         ],
         "type": "object"
       },
+      "AiProposalApplied": {
+        "properties": {
+          "detail": {
+            "additionalProperties": true,
+            "description": "What the owning module’s screen needs to show the result.",
+            "type": "object"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityType": {
+            "description": "The kind of row the proposal became.",
+            "example": "exam_mark",
+            "type": "string"
+          },
+          "summary": {
+            "example": "Mathematics (Term 1): 34 of 40 for Asha Menon, from a confirmed answer-sheet read",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityType",
+          "entityId",
+          "summary",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "AiProposalDecision": {
+        "properties": {
+          "applied": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiProposalApplied"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmedBy": {
+            "description": "The named person who confirmed it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entityType": {
+            "example": "exam_paper",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "After this a proposal can no longer be confirmed, only rejected. Per kind (0104).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "risk",
+              "paper",
+              "ocr",
+              "route",
+              "nudge",
+              "practice"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "example": "fake/deterministic-1",
+            "type": "string"
+          },
+          "reason": {
+            "description": "The decider’s note or reason.",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "rejectedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "replayed": {
+            "description": "True when this answer is a retried confirm: the proposal was already confirmed by the same person, and nothing was written again.",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "accepted",
+              "rejected",
+              "superseded"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "entityType",
+          "entityId",
+          "model",
+          "confirmedBy",
+          "confirmedAt",
+          "rejectedBy",
+          "rejectedAt",
+          "reason",
+          "expiresAt",
+          "applied",
+          "replayed"
+        ],
+        "type": "object"
+      },
       "AllowedMove": {
         "properties": {
           "label": {
@@ -4170,6 +4298,17 @@
           "active",
           "granted"
         ],
+        "type": "object"
+      },
+      "ConfirmAiProposal": {
+        "properties": {
+          "note": {
+            "description": "Optional, kept with the decision.",
+            "example": "Checked against the sheet; the read is right.",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ConsentInput": {
@@ -14897,6 +15036,22 @@
         ],
         "type": "object"
       },
+      "RejectAiProposal": {
+        "properties": {
+          "reason": {
+            "description": "Required. It is the training signal, and the answer to \"why did the school ignore this\".",
+            "example": "The model misread question 4; I will enter the mark myself.",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RejectPracticeSuggestion": {
         "properties": {
           "reason": {
@@ -19975,6 +20130,124 @@
         "summary": "Move an application to another stage",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/v1/ai/proposals/{id}/confirm": {
+      "patch": {
+        "description": "Needs write on the module the proposal’s kind commits into (exams_grading for an answer-sheet read, smart_lms for a practice set) and the owning module’s reach over what it is about. The payload is applied through that module’s own service, with its own validation and audit, in one transaction with the decision. Accepted as the model proposed it or not at all. The person who asked the model cannot confirm its answer. A retried confirm by the same person answers with what was committed and writes nothing.",
+        "operationId": "confirmAiProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAiProposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProposalDecision"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the area this proposal commits into, the requester, or a support session."
+          },
+          "404": {
+            "description": "No such proposal, or not about anybody the caller reaches."
+          },
+          "409": {
+            "description": "Already decided or superseded, or its target has changed since the model looked."
+          },
+          "410": {
+            "description": "Older than its kind allows; it can only be rejected."
+          },
+          "422": {
+            "description": "A kind nothing commits yet, or a payload the owning module refuses."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Confirm a model’s proposal, committing it - the only path that does",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/v1/ai/proposals/{id}/reject": {
+      "patch": {
+        "description": "The same permission and reach as confirming. Nothing is written but the decision and its audit event. An expired proposal may still be rejected.",
+        "operationId": "rejectAiProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectAiProposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProposalDecision"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the area this proposal commits into."
+          },
+          "404": {
+            "description": "No such proposal, or not about anybody the caller reaches."
+          },
+          "409": {
+            "description": "Already decided or superseded."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reject a model’s proposal, saying why",
+        "tags": [
+          "ai"
         ]
       }
     },
