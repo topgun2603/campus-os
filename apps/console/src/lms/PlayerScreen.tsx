@@ -1007,7 +1007,7 @@ function Notice({ tone, part, children }: { tone: 'info' | 'error'; part: string
       data-part={part}
       className={cn(
         'flex flex-wrap items-center gap-3 rounded-card border p-4 text-body',
-        tone === 'error' ? 'border-[var(--ais-color-danger)] text-foreground' : 'border-border text-muted-foreground',
+        tone === 'error' ? 'border-[var(--ais-color-semantic-danger)] text-foreground' : 'border-border text-muted-foreground',
       )}
     >
       {children}

@@ -3444,6 +3444,15 @@
       "notes": "Found by S3-API-16, which built the review flow in the API only (ADR-0014): GET /v1/platform/network/reviews, POST .../{id}/approve and .../{id}/reject, for platform operators. The console needs the queue, a time-boxed preview of the course's lessons as the learner would see them (audited in the school's trail, like a support session), approve with an optional note and reject with a required one, and the school's side: the course's network state on its listing (GET /v1/learning/courses/{id}/listing/network), the reviewer's note, and offer, resubmit after a change, and withdraw. All five screen states. A target turnaround for reviews is the owner's to set."
     },
     {
+      "id": "S3-WEB-15",
+      "slice": 3,
+      "area": "WEB",
+      "days": 1,
+      "title": "The console test suite passes on main again",
+      "deps": [],
+      "notes": "Found while merges ran only targeted tests under the GitHub Actions billing hold: stale console tests (test/authoring.test.mjs counts, test/tokens-exist.test.mjs for --ais-color-danger) reached main. Run the whole console suite, decide per failure whether the test or the code is wrong, and fix it."
+    },
+    {
       "id": "S3-API-51",
       "slice": 3,
       "area": "API",

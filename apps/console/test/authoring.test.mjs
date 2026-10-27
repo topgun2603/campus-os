@@ -370,9 +370,9 @@ function fakeSource(over = {}) {
   return { calls, source };
 }
 
-const settle = () =>
+const settle = (ms = 30) =>
   act(async () => {
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, ms));
   });
 
 const WRITER = [{ key: 'smart_lms', level: 'W' }];
@@ -496,6 +496,8 @@ test('a section the server refuses is shown in the server’s words, and the dra
   await click(m.q('[data-lesson="a"] [data-part="lesson-remove"]'));
   await click(m.q('[data-part="save-outline"]'));
   assert.match(m.q('[data-part="said"]').textContent, /two separate places/);
+  // The removed row leaves with a 160ms exit animation; count once it has gone.
+  await settle(400);
   assert.equal(m.all('[data-lesson]').length, 2, 'the draft stands for another try');
   assert.equal(m.q('[data-part="save-outline"]').disabled, false);
   await m.unmount();
@@ -795,6 +797,7 @@ test('a write while offline says nothing was sent and keeps the draft', async ()
   await click(m.q('[data-lesson="a"] [data-part="lesson-remove"]'));
   await click(m.q('[data-part="save-outline"]'));
   assert.match(m.q('[data-part="said"]').textContent, /offline/);
+  await settle(400);
   assert.equal(m.all('[data-lesson]').length, 2);
   await m.unmount();
 });

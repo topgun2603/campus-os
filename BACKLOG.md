@@ -212,7 +212,7 @@ Weeks 4-9 - 71 items, 155 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 106 items, 254 engineer-days
+Weeks 9-15 - 107 items, 255 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -321,6 +321,7 @@ Weeks 9-15 - 106 items, 254 engineer-days
 | `S3-MOB-29` | MOB | 0.5 | Two mobile tests that main left stale pass again | S3-MOB-27 |
 | `S3-API-50` | API | 0.5 | Every money route has a parent reach probe, the invoice documents included | S2-PAY-09 |
 | `S3-WEB-14` | WEB | 2 | The platform's course review screen: approve or turn down what schools offer to the network | S3-API-16 |
+| `S3-WEB-15` | WEB | 1 | The console test suite passes on main again | - |
 | `S3-API-51` | API | 2 | Refunds for network purchases: within the policy at once, outside it decided by the platform, with a GST credit note | S3-API-16 |
 | `S3-API-52` | API | 2 | Network buyers play what they bought: playback checked against the seller's seat, progress kept in the open tenant | S3-API-16, S3-API-15 |
 | `S3-API-53` | API | 2 | A reviewer's preview of a network course: read-only, time-boxed and audited, instead of a whole-school support session | S3-API-16 |
