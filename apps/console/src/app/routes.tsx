@@ -40,6 +40,9 @@ import { CoursesScreen } from '../lms/CoursesScreen.js';
 import { apiCoursesSource } from '../lms/courses.source.js';
 import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
 import { apiExamsSource } from '../exams/exams.source.js';
+import { PlayerScreen } from '../lms/PlayerScreen.js';
+import { apiPlayerSource } from '../lms/player.source.js';
+import { useGo } from '../lib/go.js';
 import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
@@ -537,6 +540,39 @@ const coursesRoute = createRoute({
 });
 
 /**
+ * The lesson player (S3-WEB-04). Gated as the rest of /lms/courses is: it is
+ * the same smart_lms cell, and the playback link is signed by the API.
+ * `?lesson=` opens one chapter on arrival.
+ */
+const player = apiPlayerSource(api);
+
+const playerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lms/courses/$courseId/play',
+  validateSearch: (search: Record<string, unknown>): { lesson?: string } =>
+    typeof search['lesson'] === 'string' && search['lesson'] !== '' ? { lesson: search['lesson'] } : {},
+  component: LessonPlayer,
+});
+
+function LessonPlayer() {
+  const { courseId } = playerRoute.useParams();
+  const { lesson } = playerRoute.useSearch();
+  const go = useGo();
+  return (
+    <Gated path="/lms/courses">
+      <PlayerScreen
+        source={player}
+        courseId={courseId}
+        initialLessonId={lesson}
+        // The API hands back a path on its own host; the console may be served from another.
+        resolveUrl={(path) => (path.startsWith('/') ? `${baseUrl()}${path}` : path)}
+        onBack={() => go('/lms/courses')}
+      />
+    </Gated>
+  );
+}
+
+/**
  * AI Exam Studio (S3-WEB-02), at the handoff's own address.
  *
  * `?paper=` opens one paper on arrival, which is what a link from the HOD's
@@ -615,6 +651,7 @@ export const routeTree = rootRoute.addChildren([
   lmsRoute,
   doubtsRoute,
   coursesRoute,
+  playerRoute,
   gstRoute,
   calendarRoute,
   timetableRoute,

@@ -1443,6 +1443,75 @@ export interface Strings {
     rosterOffline: string;
     rosterFailed: string;
   };
+  player: {
+    title: string;
+    lead: string;
+    module: string;
+    backToCourses: string;
+    chapters: string;
+    chaptersLead: string;
+    chapterCount: (n: number) => string;
+    chapterOf: (n: number, total: number) => string;
+    nowPlaying: string;
+    locked: string;
+    lockedWhy: string;
+    done: string;
+    inProgress: (pct: number) => string;
+    required: string;
+    kindNames: { video: string; notes: string; question_bank: string; pack: string; checkpoint: string };
+    notAVideo: (kind: string) => string;
+    noMedia: string;
+    hlsUnsupported: string;
+    mediaFailed: string;
+    renewing: string;
+    controls: string;
+    play: string;
+    pause: string;
+    mute: string;
+    unmute: string;
+    back10: string;
+    forward10: string;
+    seek: string;
+    speed: string;
+    captions: string;
+    captionsOn: string;
+    captionsOff: string;
+    noCaptions: string;
+    fullscreen: string;
+    position: (now: string, total: string) => string;
+    keys: string;
+    recordFor: string;
+    preview: string;
+    previewNote: string;
+    learnersFailed: string;
+    saveSaved: string;
+    saveQueued: (offline: boolean) => string;
+    saveRefused: string;
+    saveNoPermission: string;
+    resumed: (at: string) => string;
+    transcript: string;
+    transcriptLead: string;
+    search: string;
+    searchPlaceholder: string;
+    clearSearch: string;
+    searching: string;
+    matches: (n: number, total: number) => string;
+    noMatch: (q: string, total: number) => string;
+    noTranscript: string;
+    noTranscriptLead: string;
+    transcriptFailed: string;
+    transcriptOffline: string;
+    retry: string;
+    jumpTo: (time: string) => string;
+    machineLine: (pct: number) => string;
+    nowSaying: string;
+    offline: string;
+    failed: string;
+    gone: string;
+    emptyCourse: string;
+    emptyCourseLead: string;
+    refresh: string;
+  };
   /** AI Exam Studio: the five-step wizard, lock and swap (S3-WEB-02). */
   exams: {
     title: string;
@@ -3148,6 +3217,77 @@ const en: Strings = {
     courseFailed: 'This course could not be loaded.',
     rosterOffline: 'Who is seated cannot be read while this device is offline.',
     rosterFailed: 'Who is seated could not be loaded.',
+  },
+  player: {
+    title: 'Lesson player',
+    lead: 'Watch a lesson with captions, jump to any line of the transcript, and have the place kept for the learner.',
+    module: 'Smart LMS',
+    backToCourses: 'Back to courses',
+    chapters: 'Chapters',
+    chaptersLead: 'The lessons of this course, in the order they are taken',
+    chapterCount: (n) => (n === 1 ? '1 chapter' : `${n} chapters`),
+    chapterOf: (n, total) => `Chapter ${n} of ${total}`,
+    nowPlaying: 'Now playing',
+    locked: 'Locked',
+    lockedWhy: 'Opens once the lesson before it is finished',
+    done: 'Finished',
+    inProgress: (pct) => `${pct}% watched`,
+    required: 'Required',
+    kindNames: { video: 'Video', notes: 'Notes', question_bank: 'Questions', pack: 'Pack', checkpoint: 'Checkpoint' },
+    notAVideo: (kind) => `This chapter is a ${kind.toLowerCase()}, not a video, so there is nothing to play here.`,
+    noMedia: 'This lesson has no video yet. It is still being uploaded or processed.',
+    hlsUnsupported:
+      'This lesson streams in a format this browser cannot play. Open it in Safari, or ask the school to upload a file copy.',
+    mediaFailed: 'The video could not be played. Try again in a moment.',
+    renewing: 'The link to this video ran out, so a fresh one was fetched.',
+    controls: 'Video controls',
+    play: 'Play',
+    pause: 'Pause',
+    mute: 'Mute',
+    unmute: 'Unmute',
+    back10: 'Back 10 seconds',
+    forward10: 'Forward 10 seconds',
+    seek: 'Seek',
+    speed: 'Speed',
+    captions: 'Captions',
+    captionsOn: 'Captions on',
+    captionsOff: 'Captions off',
+    noCaptions: 'No captions for this lesson',
+    fullscreen: 'Full screen',
+    position: (now, total) => `${now} of ${total}`,
+    keys: 'Keys: space plays and pauses, left and right move 5 seconds, J and L move 10, C toggles captions, M mutes, F is full screen, 0 to 9 jump to that tenth.',
+    recordFor: 'Keep the place for',
+    preview: 'Nobody (preview)',
+    previewNote: 'Previewing. Nothing is recorded because no learner is chosen.',
+    learnersFailed: 'The learners on this course could not be listed, so this is a preview and nothing is recorded.',
+    saveSaved: 'Place saved',
+    saveQueued: (offline) =>
+      offline ? 'Offline. The place is kept here and sent when the connection returns.' : 'Not saved yet. It will be sent again.',
+    saveRefused: 'The place could not be saved for this learner.',
+    saveNoPermission: 'You do not have permission to record progress, so this is a preview.',
+    resumed: (at) => `Picked up where the learner left off, at ${at}`,
+    transcript: 'Transcript',
+    transcriptLead: 'Search the words spoken in this lesson and jump to them',
+    search: 'Search the transcript',
+    searchPlaceholder: 'A word or phrase',
+    clearSearch: 'Clear the search',
+    searching: 'Searching…',
+    matches: (n, total) => `${n} of ${total} lines match`,
+    noMatch: (q, total) => `Nothing in this lesson’s ${total} lines matches “${q}”.`,
+    noTranscript: 'This lesson has no transcript',
+    noTranscriptLead: 'Captions and search appear once the lesson has been transcribed.',
+    transcriptFailed: 'The transcript could not be loaded.',
+    transcriptOffline: 'The transcript cannot be reached while this device is offline.',
+    retry: 'Try again',
+    jumpTo: (time) => `Jump to ${time}`,
+    machineLine: (pct) => `Machine transcription, ${pct}% sure`,
+    nowSaying: 'Being said now',
+    offline: 'The lesson player cannot reach the school while this device is offline.',
+    failed: 'This course could not be loaded.',
+    gone: 'This course is no longer at this school.',
+    emptyCourse: 'This course has no lessons yet',
+    emptyCourseLead: 'Chapters appear here once a teacher adds lessons to the course.',
+    refresh: 'Refresh',
   },
   exams: {
     title: 'AI Exam Studio',
@@ -4898,6 +5038,77 @@ const hi: Strings = {
     courseFailed: 'यह पाठ्यक्रम लोड नहीं हो सका।',
     rosterOffline: 'यह उपकरण ऑफ़लाइन है, इसलिए शामिल लोगों की सूची नहीं पढ़ी जा सकती।',
     rosterFailed: 'शामिल लोगों की सूची लोड नहीं हो सकी।',
+  },
+  player: {
+    title: 'पाठ प्लेयर',
+    lead: 'कैप्शन के साथ पाठ देखें, ट्रांसक्रिप्ट की किसी भी पंक्ति पर जाएँ, और विद्यार्थी की जगह सुरक्षित रखें।',
+    module: 'स्मार्ट LMS',
+    backToCourses: 'पाठ्यक्रमों पर वापस',
+    chapters: 'अध्याय',
+    chaptersLead: 'इस पाठ्यक्रम के पाठ, उसी क्रम में जिसमें लिए जाते हैं',
+    chapterCount: (n) => `${n} अध्याय`,
+    chapterOf: (n, total) => `अध्याय ${n} / ${total}`,
+    nowPlaying: 'अभी चल रहा है',
+    locked: 'बंद',
+    lockedWhy: 'इससे पहले का पाठ पूरा होने पर खुलेगा',
+    done: 'पूरा हुआ',
+    inProgress: (pct) => `${pct}% देखा गया`,
+    required: 'अनिवार्य',
+    kindNames: { video: 'वीडियो', notes: 'नोट्स', question_bank: 'प्रश्न', pack: 'पैक', checkpoint: 'चेकपॉइंट' },
+    notAVideo: (kind) => `यह अध्याय ${kind} है, वीडियो नहीं, इसलिए यहाँ चलाने को कुछ नहीं है।`,
+    noMedia: 'इस पाठ का वीडियो अभी नहीं है। वह अभी अपलोड या प्रोसेस हो रहा है।',
+    hlsUnsupported:
+      'यह पाठ ऐसे प्रारूप में स्ट्रीम होता है जिसे यह ब्राउज़र नहीं चला सकता। इसे Safari में खोलें, या स्कूल से फ़ाइल प्रति अपलोड करने को कहें।',
+    mediaFailed: 'वीडियो चल नहीं सका। थोड़ी देर में फिर कोशिश करें।',
+    renewing: 'इस वीडियो का लिंक समाप्त हो गया था, इसलिए नया लिंक लिया गया।',
+    controls: 'वीडियो नियंत्रण',
+    play: 'चलाएँ',
+    pause: 'रोकें',
+    mute: 'आवाज़ बंद करें',
+    unmute: 'आवाज़ चालू करें',
+    back10: '10 सेकंड पीछे',
+    forward10: '10 सेकंड आगे',
+    seek: 'आगे-पीछे करें',
+    speed: 'गति',
+    captions: 'कैप्शन',
+    captionsOn: 'कैप्शन चालू',
+    captionsOff: 'कैप्शन बंद',
+    noCaptions: 'इस पाठ के कैप्शन नहीं हैं',
+    fullscreen: 'पूरी स्क्रीन',
+    position: (now, total) => `${total} में से ${now}`,
+    keys: 'कुंजियाँ: स्पेस चलाता और रोकता है, बायाँ और दायाँ 5 सेकंड खिसकाते हैं, J और L 10 सेकंड, C कैप्शन, M आवाज़ बंद, F पूरी स्क्रीन, 0 से 9 उतने दसवें हिस्से पर ले जाते हैं।',
+    recordFor: 'जगह किसके लिए सहेजें',
+    preview: 'कोई नहीं (पूर्वावलोकन)',
+    previewNote: 'पूर्वावलोकन। कोई विद्यार्थी चुना नहीं गया, इसलिए कुछ दर्ज नहीं हो रहा।',
+    learnersFailed: 'इस पाठ्यक्रम के विद्यार्थियों की सूची नहीं मिल सकी, इसलिए यह पूर्वावलोकन है और कुछ दर्ज नहीं हो रहा।',
+    saveSaved: 'जगह सहेजी गई',
+    saveQueued: (offline) =>
+      offline ? 'ऑफ़लाइन। जगह यहीं रखी है और कनेक्शन लौटने पर भेजी जाएगी।' : 'अभी सहेजी नहीं गई। फिर से भेजी जाएगी।',
+    saveRefused: 'इस विद्यार्थी के लिए जगह सहेजी नहीं जा सकी।',
+    saveNoPermission: 'आपको प्रगति दर्ज करने की अनुमति नहीं है, इसलिए यह पूर्वावलोकन है।',
+    resumed: (at) => `विद्यार्थी जहाँ रुका था, ${at} से आगे बढ़ाया गया`,
+    transcript: 'ट्रांसक्रिप्ट',
+    transcriptLead: 'इस पाठ में बोले गए शब्द खोजें और वहाँ पहुँचें',
+    search: 'ट्रांसक्रिप्ट में खोजें',
+    searchPlaceholder: 'कोई शब्द या वाक्यांश',
+    clearSearch: 'खोज हटाएँ',
+    searching: 'खोज रहे हैं…',
+    matches: (n, total) => `${total} में से ${n} पंक्तियाँ मेल खाती हैं`,
+    noMatch: (q, total) => `इस पाठ की ${total} पंक्तियों में “${q}” से कुछ मेल नहीं खाता।`,
+    noTranscript: 'इस पाठ का ट्रांसक्रिप्ट नहीं है',
+    noTranscriptLead: 'पाठ का ट्रांसक्रिप्शन होने पर कैप्शन और खोज दिखेंगे।',
+    transcriptFailed: 'ट्रांसक्रिप्ट लोड नहीं हो सका।',
+    transcriptOffline: 'यह डिवाइस ऑफ़लाइन है, इसलिए ट्रांसक्रिप्ट नहीं मिल सकता।',
+    retry: 'फिर कोशिश करें',
+    jumpTo: (time) => `${time} पर जाएँ`,
+    machineLine: (pct) => `मशीन द्वारा लिखा गया, ${pct}% भरोसेमंद`,
+    nowSaying: 'अभी यही बोला जा रहा है',
+    offline: 'यह डिवाइस ऑफ़लाइन है, इसलिए पाठ प्लेयर स्कूल तक नहीं पहुँच सकता।',
+    failed: 'यह पाठ्यक्रम लोड नहीं हो सका।',
+    gone: 'यह पाठ्यक्रम अब इस स्कूल में नहीं है।',
+    emptyCourse: 'इस पाठ्यक्रम में अभी कोई पाठ नहीं है',
+    emptyCourseLead: 'शिक्षक के पाठ्यक्रम में पाठ जोड़ने पर अध्याय यहाँ दिखेंगे।',
+    refresh: 'ताज़ा करें',
   },
   exams: {
     title: 'AI परीक्षा स्टूडियो',

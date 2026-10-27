@@ -5,6 +5,7 @@ import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, CardDescription, CardTitle, Input } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useGo } from '../lib/go.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useLmsLevel } from './ChannelPanel.js';
@@ -271,6 +272,7 @@ function CoursePane({
 }
 
 function CourseHeader({ course, t }: { course: CourseDetail; t: Strings }) {
+  const go = useGo();
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -288,6 +290,19 @@ function CourseHeader({ course, t }: { course: CourseDetail; t: Strings }) {
           .filter(Boolean)
           .join(' · ')}
       </p>
+      {course.itemCount > 0 ? (
+        <a
+          href={`/lms/courses/${course.id}/play`}
+          onClick={(e) => {
+            e.preventDefault();
+            go(`/lms/courses/${course.id}/play`);
+          }}
+          className="w-fit text-body font-semibold text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          data-part="open-player"
+        >
+          {t.player.title}
+        </a>
+      ) : null}
     </>
   );
 }
