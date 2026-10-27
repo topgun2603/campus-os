@@ -15,6 +15,20 @@ import type { PoolClient } from 'pg';
  */
 export const LIVE_ORDER_MINUTES = 30;
 
+/**
+ * How long a pending row still waiting for its order counts against the bill
+ * (S2-PAY-06).
+ *
+ * The order is asked for after the row commits, so for the length of one
+ * aggregator call a row has no order yet - and it must count, or a second
+ * checkout opened in that moment would read the whole balance as free. But a
+ * row whose order never came - the process died mid-call - is not a checkout
+ * anybody holds, and must not block the bill for half an hour. Every call is
+ * bounded well inside this (razorpay.ts), so a row older than this with no
+ * order is one nobody is still asking about.
+ */
+export const ORDERLESS_LIVE_SECONDS = 120;
+
 export interface Owed {
   readonly id: string;
   readonly branchId: string;
@@ -70,8 +84,9 @@ export async function owedOn(
       WHERE invoice_id = $1
         AND status = 'pending'
         AND created_at > now() - make_interval(mins => $2)
+        AND (provider_ref IS NOT NULL OR created_at > now() - make_interval(secs => $4))
         AND ($3::uuid IS NULL OR id <> $3)`,
-    [invoiceId, LIVE_ORDER_MINUTES, options.excluding ?? null],
+    [invoiceId, LIVE_ORDER_MINUTES, options.excluding ?? null, ORDERLESS_LIVE_SECONDS],
   );
 
   const netPaise = Number(invoice.net_paise);

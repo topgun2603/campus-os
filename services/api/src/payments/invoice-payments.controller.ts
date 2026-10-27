@@ -15,6 +15,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { ApiAggregatorResponses } from './aggregator-responses';
 import type { Request } from 'express';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -73,6 +74,7 @@ export class InvoicePaymentsController {
       'the capture. Needs W on fee_payments, which the parent preset holds.',
   })
   @ApiCreatedResponse({ type: PaymentOrder })
+  @ApiAggregatorResponses('order')
   @ApiForbiddenResponse({
     description:
       'The caller may not pay fees, or the bill is not a child of theirs - the same ' +

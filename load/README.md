@@ -275,13 +275,14 @@ reason.
   connections for 120 s (`infra/production/load-balancer.tf`). That is the
   known recipe for intermittent ALB 502s: the API's keep-alive must outlive the
   ALB's.
-- **Payment orders hold a database connection across an HTTP call with no
-  timeout.** `PaymentsService.start` calls Razorpay inside `db.mutate`, and
-  `Razorpay.call` uses `fetch` with no timeout. The pool is 10 connections per
-  task (`DATABASE_POOL_MAX`). If Razorpay slows to a couple of seconds on
-  deadline evening, a handful of payments a second takes every connection a
-  task has, including the ones results and refreshes need. Stub mode with a
-  high `STUB_LATENCY_MS` shows it.
+- **Payment orders held a database connection across an HTTP call with no
+  timeout.** Fixed by S2-PAY-06: every Razorpay call now has a deadline
+  (`RAZORPAY_TIMEOUT_MS`, 10 s by default), and orders, course purchases and
+  mandate registrations ask the aggregator between two short transactions
+  rather than inside one, so a slow aggregator holds no pooled connection.
+  Stub mode with a high `STUB_LATENCY_MS` now shows slow payments and fast
+  everything else. Refunds still wait on the aggregator inside their
+  transaction, bounded by the same deadline; they are rare and office-driven.
 - **Every app open is three writes.** See "most app opens begin with a refresh"
   above.
 

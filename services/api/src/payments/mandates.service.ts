@@ -13,7 +13,8 @@ import { rupees } from '../finance/finance.service';
 import { SmsService } from '../sms/sms.service';
 import { collectingDestination } from './linked-account';
 import { owedOn } from './owed';
-import { Razorpay } from './razorpay';
+import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
+import type { RazorpayOrder } from './razorpay';
 import type {
   ChargeResult,
   Debit,
@@ -82,7 +83,18 @@ export class MandatesService {
 
     const endsOn = body.endsOn ?? null;
 
-    return this.db.mutate(async (client, audit) => {
+    /*
+     * Three steps, and the aggregator is asked in the middle one with no
+     * transaction open (S2-PAY-06): a registration that waited on a slow
+     * aggregator inside a transaction held a pooled connection for as long
+     * as the aggregator took.
+     *
+     * The mandate row first, pending, so there is a record before anything
+     * exists there. Then the customer and the registration order. Then both
+     * are written down, with the registration rupee's payment row - the
+     * handle the capture webhook finds the mandate by.
+     */
+    const opened = await this.db.mutate(async (client, audit) => {
       // A school that cannot collect has nothing to collect a mandate for,
       // and the registration rupee is itself collected (ADR-0007).
       const destination = await collectingDestination(client);
@@ -107,7 +119,22 @@ export class MandatesService {
       const created = rows[0];
       if (!created) throw new ConflictException('The mandate could not be created.');
 
-      const customer = await this.razorpay.createCustomer({
+      audit({
+        action: 'mandate.registration_opened',
+        entityType: 'payment_mandate',
+        entityId: created.id,
+        branchId: student.branch_id,
+        summary: `AutoPay up to ${rupees(body.maxAmountPaise)} for ${student.full_name}, asking the aggregator`,
+        after: { cap: body.maxAmountPaise, transferTo: destination.linkedAccount },
+      });
+      return { mandateId: created.id, destination };
+    });
+    const { mandateId, destination } = opened;
+
+    let customer: { id: string };
+    let order: RazorpayOrder;
+    try {
+      customer = await this.razorpay.createCustomer({
         name: body.payerName,
         contact: body.payerPhone,
         notes: { studentId: body.studentId },
@@ -125,23 +152,28 @@ export class MandatesService {
         ? Math.floor(new Date(`${endsOn}T23:59:59Z`).getTime() / 1000)
         : startAt + 10 * 365 * 24 * 60 * 60;
 
-      const order = await this.razorpay.createMandateOrder({
+      order = await this.razorpay.createMandateOrder({
         customerId: customer.id,
         amountPaise: REGISTRATION_PAISE,
-        receipt: `mandate/${created.id.slice(0, 8)}`,
+        receipt: `mandate/${mandateId.slice(0, 8)}`,
         destination,
         maxAmountPaise: body.maxAmountPaise,
         frequency: body.frequency ?? 'monthly',
         startAt,
         expireBy,
-        notes: { mandateId: created.id, studentId: body.studentId },
+        notes: { mandateId, studentId: body.studentId },
       });
+    } catch (error) {
+      await this.registrationFailed(mandateId, student.branch_id, error);
+      throw aggregatorError(error, 'registration');
+    }
 
+    return this.db.mutate(async (client, audit) => {
       await client.query(
         `UPDATE payment_mandate
             SET provider_customer_ref = $2, provider_payload = $3
           WHERE id = $1`,
-        [created.id, customer.id, JSON.stringify({ registrationOrder: order })],
+        [mandateId, customer.id, JSON.stringify({ registrationOrder: order })],
       );
 
       /*
@@ -168,12 +200,12 @@ export class MandatesService {
                  $4, $5, $6, $7, $8)`,
         [
           student.branch_id,
-          created.id,
+          mandateId,
           REGISTRATION_PAISE,
           PROVIDER,
           order.id,
           JSON.stringify({ registration: true, order }),
-          `mandate-registration:${created.id}`,
+          `mandate-registration:${mandateId}`,
           destination.linkedAccount,
         ],
       );
@@ -181,7 +213,7 @@ export class MandatesService {
       audit({
         action: 'mandate.registration_started',
         entityType: 'payment_mandate',
-        entityId: created.id,
+        entityId: mandateId,
         branchId: student.branch_id,
         summary: `AutoPay up to ${rupees(body.maxAmountPaise)} for ${student.full_name}`,
         after: {
@@ -193,13 +225,56 @@ export class MandatesService {
       });
 
       return {
-        mandateId: created.id,
+        mandateId,
         orderId: order.id,
         customerId: customer.id,
         amountPaise: REGISTRATION_PAISE,
         keyId: this.razorpay.config()?.keyId ?? '',
       };
     });
+  }
+
+  /**
+   * The aggregator gave no registration order, so the mandate never began.
+   * Closed as failed, with the reason, so the list does not show a pending
+   * registration nobody can complete. Registering again is a new mandate.
+   * Best effort: a pending mandate with no order is inert - nothing can
+   * activate it without a signed capture of an order it does not have.
+   */
+  private async registrationFailed(
+    mandateId: string,
+    branchId: string,
+    error: unknown,
+  ): Promise<void> {
+    const timedOut = error instanceof RazorpayUnavailableError && error.timedOut;
+    const reason =
+      error instanceof RazorpayUnavailableError || error instanceof RazorpayError
+        ? error.detail
+        : (error as Error).message;
+    const why = timedOut
+      ? 'The payment aggregator did not answer in time, so the registration was not opened.'
+      : `The payment aggregator gave no registration order: ${reason}`;
+    try {
+      await this.db.mutate(async (client, audit) => {
+        await client.query(
+          `UPDATE payment_mandate SET status = 'failed', ended_reason = $2
+            WHERE id = $1 AND status = 'pending'`,
+          [mandateId, why.slice(0, 500)],
+        );
+        audit({
+          action: 'mandate.registration_failed',
+          entityType: 'payment_mandate',
+          entityId: mandateId,
+          branchId,
+          summary: why.slice(0, 200),
+          after: { reason, timedOut },
+        });
+      });
+    } catch (recordError) {
+      this.logger.error(
+        `Mandate ${mandateId}: ${why}, and that could not be recorded: ${(recordError as Error).message}`,
+      );
+    }
   }
 
   /**

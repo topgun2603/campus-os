@@ -1,5 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Injectable, Logger, NotImplementedException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  Injectable,
+  Logger,
+  NotImplementedException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 
 /**
  * Razorpay, over plain HTTP.
@@ -167,6 +173,8 @@ export interface RazorpayConfig {
   keySecret: string;
   webhookSecret: string;
   baseUrl: string;
+  /** The deadline for one call, in milliseconds. Always set: there is no unbounded call. */
+  timeoutMs: number;
 }
 
 /** Read per call, so a deployment can be configured without a rebuild. */
@@ -180,6 +188,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): RazorpayConfig
     keySecret,
     webhookSecret,
     baseUrl: env['RAZORPAY_BASE_URL'] ?? 'https://api.razorpay.com/v1',
+    timeoutMs: timeoutFrom(env['RAZORPAY_TIMEOUT_MS']),
   };
 }
 
@@ -504,16 +513,41 @@ export class Razorpay {
   ): Promise<T> {
     const auth = Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64');
 
-    const response = await fetch(`${config.baseUrl}${path}`, {
-      method,
-      headers: {
-        authorization: `Basic ${auth}`,
-        ...(body ? { 'content-type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
+    /*
+     * Bounded, always (S2-PAY-06). A call with no deadline waits as long as
+     * the aggregator does, and on fee-deadline evening that is every request
+     * that touches money queued behind one slow vendor. The signal covers
+     * reading the body too, so a server that sends headers and then stalls
+     * is cut off at the same moment as one that never answers.
+     */
+    const signal = AbortSignal.timeout(config.timeoutMs);
+    let response: Response;
+    let text: string;
+    try {
+      response = await fetch(`${config.baseUrl}${path}`, {
+        method,
+        headers: {
+          authorization: `Basic ${auth}`,
+          ...(body ? { 'content-type': 'application/json' } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal,
+      });
+      text = await response.text();
+    } catch (error) {
+      /*
+       * No answer: timed out, refused, reset. Whether the aggregator acted
+       * on the request is unknown, which is why every caller that changes
+       * anything there is written so that asking again is safe.
+       */
+      const timedOut = signal.aborted;
+      const reason = timedOut
+        ? `no answer within ${config.timeoutMs} ms`
+        : ((error as Error).message ?? 'unreachable');
+      this.logger.error(`Razorpay ${method} ${path.split('?')[0]} -> ${reason}`);
+      throw new RazorpayUnavailableError(reason, timedOut);
+    }
 
-    const text = await response.text();
     if (!response.ok) {
       /*
        * The status and Razorpay's own description, and nothing else.
@@ -524,7 +558,7 @@ export class Razorpay {
        * two fields that say what to do about it.
        */
       const described = describe(text);
-      this.logger.error(`Razorpay ${method} ${path} -> ${response.status}: ${described}`);
+      this.logger.error(`Razorpay ${method} ${path.split('?')[0]} -> ${response.status}: ${described}`);
       throw new RazorpayError(response.status, described);
     }
 
@@ -540,6 +574,38 @@ export class RazorpayError extends Error {
     super(`Razorpay returned ${status}: ${detail}`);
     this.name = 'RazorpayError';
   }
+}
+
+/**
+ * The aggregator did not answer: the deadline passed, or the connection
+ * failed. Distinct from RazorpayError, which is an answer - a refusal - and
+ * is not worth retrying unchanged. This one is: nothing here recorded a
+ * result, and every caller is written so that asking again is safe.
+ */
+export class RazorpayUnavailableError extends Error {
+  constructor(
+    readonly detail: string,
+    readonly timedOut: boolean,
+  ) {
+    super(`Razorpay did not answer: ${detail}`);
+    this.name = 'RazorpayUnavailableError';
+  }
+}
+
+/**
+ * How long one call may take, in milliseconds.
+ *
+ * Ten seconds by default: well past the aggregator's ordinary answer and well
+ * short of the load balancer's idle timeout, so a stalled call comes back as
+ * our error rather than the gateway's. `RAZORPAY_TIMEOUT_MS` changes it, and
+ * a value that is not a positive whole number is ignored rather than turned
+ * into "no deadline".
+ */
+export const DEFAULT_TIMEOUT_MS = 10_000;
+
+function timeoutFrom(value: string | undefined): number {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_TIMEOUT_MS;
 }
 
 /** Route's documented page size ceiling for transfers, and how many pages a window may take. */
@@ -563,4 +629,27 @@ function describe(text: string): string {
   } catch {
     return 'unreadable body';
   }
+}
+
+/**
+ * What a caller is told when the aggregator gave no answer, or said no.
+ *
+ * 503 for no answer - timed out, unreachable - because asking again is
+ * exactly right: nothing was recorded as open and nothing was charged. 502
+ * for a refusal, which the same request will meet again. Anything else is
+ * not the aggregator's and passes through as it was.
+ */
+export function aggregatorError(error: unknown, what: string): unknown {
+  if (error instanceof RazorpayUnavailableError) {
+    return new ServiceUnavailableException(
+      `The payment aggregator did not answer in time, so no ${what} was opened and nothing ` +
+        'was charged. Try again in a moment.',
+    );
+  }
+  if (error instanceof RazorpayError) {
+    return new BadGatewayException(
+      `The payment aggregator refused the ${what}: ${error.detail}. Nothing was charged.`,
+    );
+  }
+  return error;
 }

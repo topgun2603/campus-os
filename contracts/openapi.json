@@ -22282,6 +22282,12 @@
           },
           "422": {
             "description": "Voided, not yet issued, or the school cannot collect payment yet (no active linked account with the aggregator)."
+          },
+          "502": {
+            "description": "The payment aggregator refused the order. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no order was opened and nothing was charged. Safe to try again."
           }
         },
         "security": [
@@ -24777,6 +24783,12 @@
           },
           "422": {
             "description": "Not for sale, or the campus has no invoice series for this financial year."
+          },
+          "502": {
+            "description": "The payment aggregator refused the order. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no order was opened and nothing was charged. Safe to try again."
           }
         },
         "security": [
@@ -24824,6 +24836,12 @@
           },
           "409": {
             "description": "Everybody in it already has the course."
+          },
+          "502": {
+            "description": "The payment aggregator refused the order. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no order was opened and nothing was charged. Safe to try again."
           }
         },
         "security": [
@@ -24917,6 +24935,9 @@
           },
           "502": {
             "description": "The aggregator refused the refund; nothing changed."
+          },
+          "503": {
+            "description": "The aggregator did not answer within the deadline. Nothing changed here; whether the refund went through is settled by the aggregator’s own notice. Check before trying again."
           }
         },
         "security": [
@@ -25167,6 +25188,12 @@
           },
           "403": {
             "description": "No write access to payments, or the student is not one the caller reaches - including a student who does not exist. Nothing is created and nobody is charged."
+          },
+          "502": {
+            "description": "The payment aggregator refused the registration. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no registration was opened and nothing was charged. Safe to try again."
           }
         },
         "security": [
@@ -25969,7 +25996,7 @@
     },
     "/v1/payments/orders": {
       "post": {
-        "description": "Writes a pending payment here, then creates the order at the aggregator - that way round, because the reverse loses a payment entirely if this process dies between the two and the family has already been charged. The amount defaults to what is outstanding and is computed from the invoice rather than taken from the caller. The same payment opened twice within the minute returns the order already open rather than a second one. A bill is paid once: an order still open on it (younger than thirty minutes) counts against what it owes, so a second checkout may ask only for what is left. A guardian pays through `payInvoice` instead; this route is the office’s, for a bill the caller reaches.",
+        "description": "Writes a pending payment here, then creates the order at the aggregator - that way round, because the reverse loses a payment entirely if this process dies between the two and the family has already been charged. The amount defaults to what is outstanding and is computed from the invoice rather than taken from the caller. The aggregator is asked with no database transaction open, and within a deadline: an attempt it does not answer is closed as failed and answered 503, and trying again is safe. The same payment opened twice within the minute returns the order already open rather than a second one. A bill is paid once: an order still open on it (younger than thirty minutes) counts against what it owes, so a second checkout may ask only for what is left. A guardian pays through `payInvoice` instead; this route is the office’s, for a bill the caller reaches.",
         "operationId": "startPayment",
         "parameters": [],
         "requestBody": {
@@ -26001,6 +26028,12 @@
           },
           "422": {
             "description": "Voided, not yet issued, or more than is owed less what open checkouts hold."
+          },
+          "502": {
+            "description": "The payment aggregator refused the order. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no order was opened and nothing was charged. Safe to try again."
           }
         },
         "security": [

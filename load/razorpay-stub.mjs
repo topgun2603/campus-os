@@ -5,13 +5,14 @@ import { randomBytes } from 'node:crypto';
 /**
  * A stand-in for Razorpay's order API, for PAYMENTS=stub load runs.
  *
- * Why it exists: opening a payment writes a pending row and then calls the
- * aggregator *inside the same database transaction* (payments.service.ts,
- * "the row first, then the order"). So on deadline evening every payment
- * holds a pooled connection for as long as Razorpay takes to answer. With
- * no keys the call never happens - the API answers 501 before it - and a
- * local run cannot see that cost at all. This answers like Razorpay, after
- * a delay you choose, so it can.
+ * Why it exists: opening a payment calls the aggregator, and until S2-PAY-06
+ * it did so inside the database transaction that wrote the pending row, so
+ * on deadline evening every payment held a pooled connection for as long as
+ * Razorpay took to answer. The call is now made between two short
+ * transactions and bounded by RAZORPAY_TIMEOUT_MS; this is how a local run
+ * sees what a slow aggregator still costs. With no keys the call never
+ * happens - the API answers 501 before it. This answers like Razorpay, after
+ * a delay you choose.
  *
  * Money cannot move: there is no aggregator behind it. It knows one route,
  * creates nothing, remembers nothing, and refuses the rest.

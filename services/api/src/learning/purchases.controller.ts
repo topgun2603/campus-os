@@ -20,9 +20,11 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { ApiAggregatorResponses } from '../payments/aggregator-responses';
 import type { Request } from 'express';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -130,6 +132,7 @@ export class PurchasesController {
       'does not: a child does not start a purchase, for themselves or anybody else.',
   })
   @ApiCreatedResponse({ type: CourseCheckout })
+  @ApiAggregatorResponses('order')
   @ApiForbiddenResponse({
     description: 'The caller may not start a purchase, or the child is outside their reach.',
   })
@@ -160,6 +163,7 @@ export class PurchasesController {
       'were there.',
   })
   @ApiCreatedResponse({ type: CourseCheckout })
+  @ApiAggregatorResponses('order')
   @ApiBadRequestResponse({ description: 'Neither or both of a section and a class.' })
   @ApiForbiddenResponse({ description: 'The room is outside the caller’s reach.' })
   @ApiConflictResponse({ description: 'Everybody in it already has the course.' })
@@ -213,6 +217,11 @@ export class PurchasesController {
   @ApiCreatedResponse({ type: CoursePurchase })
   @ApiConflictResponse({ description: 'Not paid, or already refunded.' })
   @ApiBadGatewayResponse({ description: 'The aggregator refused the refund; nothing changed.' })
+  @ApiServiceUnavailableResponse({
+    description:
+      'The aggregator did not answer within the deadline. Nothing changed here; whether the ' +
+      'refund went through is settled by the aggregator’s own notice. Check before trying again.',
+  })
   refund(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RefundCoursePurchase,

@@ -23,6 +23,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { ApiAggregatorResponses } from './aggregator-responses';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
@@ -73,13 +74,16 @@ export class PaymentsController {
       'way round, because the reverse loses a payment entirely if this process dies ' +
       'between the two and the family has already been charged. The amount defaults ' +
       'to what is outstanding and is computed from the invoice rather than taken from ' +
-      'the caller. The same payment opened twice within the minute returns the order ' +
+      'the caller. The aggregator is asked with no database transaction open, and within ' +
+      'a deadline: an attempt it does not answer is closed as failed and answered 503, ' +
+      'and trying again is safe. The same payment opened twice within the minute returns the order ' +
       'already open rather than a second one. A bill is paid once: an order still open ' +
       'on it (younger than thirty minutes) counts against what it owes, so a second ' +
       'checkout may ask only for what is left. A guardian pays through ' +
       '`payInvoice` instead; this route is the office’s, for a bill the caller reaches.',
   })
   @ApiCreatedResponse({ type: PaymentOrder })
+  @ApiAggregatorResponses('order')
   @ApiConflictResponse({
     description:
       'That invoice is already paid in full, a payment for this amount was made ' +

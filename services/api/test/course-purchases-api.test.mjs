@@ -58,7 +58,17 @@ let saleAmounts;
 const token = {};
 
 /** What the fake Razorpay will answer with next. */
-const stub = { orders: [], refunds: [], refuseRefund: false, transfers: [], calls: [] };
+const stub = {
+  orders: [],
+  refunds: [],
+  refuseRefund: false,
+  transfers: [],
+  calls: [],
+  // When set, an order is never answered (S2-PAY-06).
+  hangOrders: false,
+};
+/** Order requests the fake is holding open. */
+const hung = new Set();
 
 test.before(async () => {
   fake = createServer((request, response) => {
@@ -69,6 +79,11 @@ test.before(async () => {
       stub.calls.push({ method: request.method, url, body });
       response.setHeader('content-type', 'application/json');
 
+      if (request.method === 'POST' && url === '/orders' && stub.hangOrders) {
+        hung.add(response);
+        response.on('close', () => hung.delete(response));
+        return;
+      }
       if (request.method === 'POST' && url === '/orders') {
         const sent = JSON.parse(body);
         const order = {
@@ -160,6 +175,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  for (const response of hung) response.destroy();
   await app?.close();
   await owner?.end();
   await new Promise((resolve) => fake?.close(resolve));
@@ -1056,6 +1072,51 @@ test('a school whose linked account is suspended cannot sell, and nothing is lef
       school.tenantId,
     ]);
   }
+});
+
+test('a purchase the aggregator does not answer is closed, and buying again works', async () => {
+  /*
+   * The course order and its payment are committed before the aggregator is
+   * asked (S2-PAY-06), so a timeout cannot roll them back. Both are closed
+   * as failed instead - no seat, nothing open - and the buyer is told to try
+   * again, which is a fresh purchase.
+   */
+  const deadline = process.env.RAZORPAY_TIMEOUT_MS;
+  process.env.RAZORPAY_TIMEOUT_MS = '400';
+  stub.hangOrders = true;
+  let refused;
+  try {
+    refused = await post('learner', 'learning/purchases', { courseId: school.paidCourse });
+  } finally {
+    stub.hangOrders = false;
+    if (deadline === undefined) delete process.env.RAZORPAY_TIMEOUT_MS;
+    else process.env.RAZORPAY_TIMEOUT_MS = deadline;
+  }
+  assert.equal(refused.status, 503, JSON.stringify(refused.body));
+  assert.match(refused.body.message, /did not answer in time/);
+
+  const { rows } = await owner.query(
+    `SELECT o.id, o.status AS order_status, p.status AS payment_status, p.provider_ref
+       FROM course_order o JOIN payment p ON p.course_order_id = o.id
+      WHERE o.tenant_id = $1
+      ORDER BY o.created_at DESC LIMIT 1`,
+    [school.tenantId],
+  );
+  assert.deepEqual(
+    { ...rows[0], id: undefined },
+    { id: undefined, order_status: 'failed', payment_status: 'failed', provider_ref: null },
+  );
+  assert.equal(await liveEntitlements(rows[0].id), 0);
+  const { rows: trail } = await owner.query(
+    `SELECT action FROM audit_event WHERE entity_id = $1 ORDER BY occurred_at, action`,
+    [rows[0].id],
+  );
+  assert.ok(trail.some((e) => e.action === 'course_order.failed'), JSON.stringify(trail));
+
+  const again = await post('learner', 'learning/purchases', { courseId: school.paidCourse });
+  assert.equal(again.status, 201, JSON.stringify(again.body));
+  assert.notEqual(again.body.purchaseId, rows[0].id);
+  assert.match(again.body.orderId, /^order_/);
 });
 
 // ===================================================== settlement and split

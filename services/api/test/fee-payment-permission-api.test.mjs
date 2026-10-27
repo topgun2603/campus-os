@@ -408,7 +408,9 @@ test('a parent pays their own child’s bill: the whole amount, to the school’
 
   assert.deepEqual(await written(school.tenantId), {
     payments: before.payments + 1,
-    audited: before.audited + 1,
+    // Two: the row opened, then the order written onto it - each in its own
+    // short transaction, with the aggregator asked between them (S2-PAY-06).
+    audited: before.audited + 2,
     aggregator: before.aggregator + 1,
   });
 
@@ -609,20 +611,42 @@ test('a school that cannot collect opens nothing for a parent either', async () 
   }
 });
 
-test('an order the aggregator refuses leaves no payment and no audit event behind', async () => {
+test('an order the aggregator refuses leaves a closed attempt behind, and nothing open', async () => {
+  /*
+   * The row is committed before the aggregator is asked (S2-PAY-06), so a
+   * refusal cannot roll it back. It is closed instead - failed, with the
+   * reason, audited - and holds nothing of the bill.
+   */
   const invoiceId = await school.invoice(school.students.asha, 550000);
   const before = await written(school.tenantId);
   aggregator.refuse = true;
+  let refused;
   try {
-    const { status } = await pay('ashaMum', invoiceId);
-    assert.ok(status >= 500, `expected a server-side refusal, got ${status}`);
+    refused = await pay('ashaMum', invoiceId);
   } finally {
     aggregator.refuse = false;
   }
+  assert.equal(refused.status, 502, JSON.stringify(refused.body));
+  assert.match(refused.body.message, /Nothing was charged/);
+
   const after = await written(school.tenantId);
-  assert.equal(after.payments, before.payments, 'the pending row rolled back with the order');
-  assert.equal(after.audited, before.audited, 'and so did its audit event');
+  assert.equal(after.payments, before.payments + 1, 'the attempt is on record');
+  assert.equal(after.audited, before.audited + 2, 'opened, and closed with the reason');
   assert.equal(after.aggregator, before.aggregator + 1, 'the aggregator was asked, and said no');
+  const { rows } = await owner.query(
+    `SELECT status, provider_ref FROM payment WHERE invoice_id = $1`,
+    [invoiceId],
+  );
+  assert.deepEqual(
+    rows.map((r) => ({ ...r })),
+    [{ status: 'failed', provider_ref: null }],
+    'closed, with no order anybody could pay',
+  );
+
+  // And the bill is whole again: paying it now is a fresh checkout for all of it.
+  const again = await pay('ashaMum', invoiceId);
+  assert.equal(again.status, 201, JSON.stringify(again.body));
+  assert.equal(again.body.amountPaise, 550000);
 });
 
 // ========================================================== another school

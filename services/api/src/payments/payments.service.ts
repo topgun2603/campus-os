@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
@@ -12,9 +14,9 @@ import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from './course-sales.service';
 import { MandatesService } from './mandates.service';
 import { collectingDestination } from './linked-account';
-import { owedOn } from './owed';
+import { ORDERLESS_LIVE_SECONDS, owedOn } from './owed';
 import type { Owed } from './owed';
-import { Razorpay } from './razorpay';
+import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
 import type {
   RazorpayOrder,
   RazorpayPayment,
@@ -83,20 +85,27 @@ export class PaymentsService {
    */
   async start(body: StartPayment): Promise<PaymentOrder> {
     /*
-     * The row first, then the order.
+     * Three steps, and only the first and last hold a connection (S2-PAY-06).
      *
-     * If the order call fails the transaction rolls back and there is no
-     * orphan row. If it succeeded and we died before committing, the
-     * order exists at Razorpay with nothing here - which reconciliation
-     * finds, because the receipt carries the invoice number. The other
-     * ordering loses a captured payment outright, which is worse.
+     * The row first, in its own short transaction, with the bill read locked
+     * (S2-PAY-11): two checkouts opened on one bill at once - the office's
+     * and a parent's, or a parent's on two phones - take turns, and the
+     * second sees the first's pending row rather than the whole balance.
      *
-     * And the bill is read locked, in the same transaction (S2-PAY-11): two
-     * checkouts opened on one bill at once - the office's and a parent's, or
-     * a parent's on two phones - take turns, and the second sees the first's
-     * open order rather than the whole balance.
+     * Then the order, with no transaction open. An aggregator call made
+     * inside one holds a pooled connection, and the bill's lock, for as long
+     * as the aggregator takes; on fee-deadline evening that was every
+     * request queued behind one slow vendor.
+     *
+     * Then the order is written onto the row. A row with no order is not a
+     * checkout anybody can pay: if the call fails or times out the row is
+     * marked failed, and if this process dies first the row stops counting
+     * against the bill within minutes (owed.ts) and the reconcile pass
+     * closes it. An order created at the aggregator whose id never reached
+     * us is an order nobody holds, so nobody can pay it - which is why
+     * asking again is safe.
      */
-    return this.db.mutate(async (client, audit) => {
+    const opened = await this.db.mutate(async (client, audit) => {
       const invoice = await owedOn(client, body.invoiceId);
       if (!invoice) throw new NotFoundException('No such invoice.');
       if (invoice.status === 'void') {
@@ -126,15 +135,14 @@ export class PaymentsService {
       // get a pending row, let alone an order (ADR-0007).
       const destination = await collectingDestination(client);
 
-      const opened = await this.insertPending(client, {
+      const row = await this.insertPending(client, {
         invoice,
         askedPaise: asked,
         namedAmount: body.amountPaise !== undefined,
         destination,
       });
-      const amountPaise = opened.amountPaise;
 
-      if (opened.existing) {
+      if (row.existing) {
         /*
          * The same payment, opened moments ago - a parent's second tap.
          *
@@ -146,84 +154,79 @@ export class PaymentsService {
          * about the second order, and the money would reach the school
          * with no invoice credited.
          */
-        const existing = opened.existing;
         audit({
           action: 'payment.start_replayed',
           entityType: 'payment',
-          entityId: opened.id,
+          entityId: row.id,
           branchId: invoice.branchId,
-          summary: `${rupees(amountPaise)} against ${invoice.number}, already open`,
-          after: { orderId: existing.orderId, amountPaise },
+          summary: `${rupees(row.amountPaise)} against ${invoice.number}, already open`,
+          after: { orderId: row.existing.orderId, amountPaise: row.amountPaise },
         });
-        return {
-          paymentId: opened.id,
-          orderId: existing.orderId,
-          amountPaise,
-          currency: existing.currency,
-          keyId: this.razorpay.config()?.keyId ?? '',
-        };
+        return { ...row, invoice, destination };
       }
-      const paymentId = opened.id;
-
-      const order = await this.razorpay.createOrder({
-        amountPaise,
-        receipt: `${invoice.number}/${paymentId.slice(0, 8)}`,
-        destination,
-        notes: { invoice: invoice.number, invoiceId: invoice.id },
-      });
-
-      await this.recordOrder(client, paymentId, order, destination);
 
       audit({
-        action: 'payment.started',
+        action: row.inFlight ? 'payment.open_rejoined' : 'payment.opened',
         entityType: 'payment',
-        entityId: paymentId,
+        entityId: row.id,
         branchId: invoice.branchId,
-        summary: `${rupees(amountPaise)} against ${invoice.number}`,
+        summary: row.inFlight
+          ? `${rupees(row.amountPaise)} against ${invoice.number}, its order still being asked for`
+          : `${rupees(row.amountPaise)} against ${invoice.number}, asking the aggregator`,
         after: {
-          orderId: order.id,
-          amountPaise,
+          amountPaise: row.amountPaise,
           invoiceId: invoice.id,
           transferTo: destination.linkedAccount,
         },
       });
+      return { ...row, invoice, destination };
+    });
 
-      const config = this.razorpay.config();
+    if (opened.existing) {
       return {
-        paymentId,
-        orderId: order.id,
-        amountPaise,
-        currency: order.currency,
-        // Publishable, and the only half of the pair that may leave this
-        // process. The secret signs; the key id identifies.
-        keyId: config?.keyId ?? '',
+        paymentId: opened.id,
+        orderId: opened.existing.orderId,
+        amountPaise: opened.amountPaise,
+        currency: opened.existing.currency,
+        keyId: this.publishableKey(),
       };
+    }
+
+    const { invoice, destination } = opened;
+    return this.placeOrder({
+      paymentId: opened.id,
+      branchId: invoice.branchId,
+      amountPaise: opened.amountPaise,
+      // The same receipt for every attempt on this row, so the aggregator's
+      // dashboard ties any order an unanswered call did create back to it.
+      receipt: `${invoice.number}/${opened.id.slice(0, 8)}`,
+      destination,
+      notes: { invoice: invoice.number, invoiceId: invoice.id },
+      summary: `${rupees(opened.amountPaise)} against ${invoice.number}`,
+      after: { invoiceId: invoice.id },
     });
   }
 
   /**
-   * Opens the payment for a course order, inside the caller's transaction.
+   * Writes the pending row for a course order, inside the caller's
+   * transaction - the one that wrote the course order.
    *
-   * The same two steps as a fee - a pending row here, then the order there -
-   * in the transaction that wrote the course order, so an order that the
-   * aggregator refused leaves no course order behind either. The amount is
-   * the order's, which the caller computed from the listing; nothing a
-   * client sent reaches it.
+   * No order is asked for here (S2-PAY-06): the caller commits, then calls
+   * placeOrder with what this returns, so no transaction is open while the
+   * aggregator is asked. The amount is the order's, which the caller
+   * computed from the listing; nothing a client sent reaches it.
    *
    * One payment per course order, by index (0043), and the idempotency key
    * is the order's own id.
    */
   async openForCourseOrder(
     client: PoolClient,
-    audit: AuditRecorder,
     input: {
       courseOrderId: string;
       branchId: string;
       amountPaise: number;
-      receipt: string;
-      notes: Record<string, string>;
     },
-  ): Promise<PaymentOrder> {
+  ): Promise<{ paymentId: string; destination: SchoolDestination }> {
     const destination = await collectingDestination(client);
 
     const { rows } = await client.query<{ id: string }>(
@@ -243,37 +246,171 @@ export class PaymentsService {
     );
     const paymentId = rows[0]?.id;
     if (!paymentId) throw new ConflictException('That payment could not be opened.');
+    return { paymentId, destination };
+  }
 
-    const order = await this.razorpay.createOrder({
-      amountPaise: input.amountPaise,
-      receipt: input.receipt,
-      destination,
-      notes: input.notes,
-    });
+  /**
+   * Asks the aggregator for the order a pending row is waiting for, with no
+   * transaction open, and writes it onto the row (S2-PAY-06).
+   *
+   * Every call to the aggregator is bounded (razorpay.ts), so this returns
+   * within the deadline whatever the aggregator does. When there is no
+   * order - refused, timed out, unreachable - the row is marked failed in a
+   * short transaction of its own, and the caller is told plainly whether
+   * trying again is worth it. Nothing was charged: a family pays an order,
+   * and no order reached anybody.
+   *
+   * Two attempts on one row - a double tap while the first was still
+   * waiting - may each create an order there. Only the first written here
+   * counts; the other is answered with it, and the spare order is never
+   * shown to anybody, so it is never paid.
+   */
+  async placeOrder(input: {
+    paymentId: string;
+    branchId: string;
+    amountPaise: number;
+    receipt: string;
+    destination: SchoolDestination;
+    notes: Record<string, string>;
+    summary: string;
+    after: Record<string, unknown>;
+  }): Promise<PaymentOrder> {
+    let order: RazorpayOrder;
+    try {
+      order = await this.razorpay.createOrder({
+        amountPaise: input.amountPaise,
+        receipt: input.receipt,
+        destination: input.destination,
+        notes: input.notes,
+      });
+    } catch (error) {
+      await this.orderFailed(input.paymentId, input.branchId, error);
+      throw aggregatorError(error, 'order');
+    }
 
-    await this.recordOrder(client, paymentId, order, destination);
+    return this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ id: string }>(
+        `UPDATE payment
+            SET provider = $2, provider_ref = $3, provider_payload = $4, transfer_account_ref = $5
+          WHERE id = $1 AND status = 'pending' AND provider_ref IS NULL
+          RETURNING id`,
+        [
+          input.paymentId,
+          PROVIDER,
+          order.id,
+          JSON.stringify({ order }),
+          input.destination.linkedAccount,
+        ],
+      );
 
-    audit({
-      action: 'payment.started',
-      entityType: 'payment',
-      entityId: paymentId,
-      branchId: input.branchId,
-      summary: `${rupees(input.amountPaise)} for course order ${input.receipt}`,
-      after: {
+      if (!rows[0]) {
+        const { rows: now } = await client.query<{
+          status: string;
+          provider_ref: string | null;
+          currency: string | null;
+        }>(
+          `SELECT status, provider_ref, provider_payload -> 'order' ->> 'currency' AS currency
+             FROM payment WHERE id = $1`,
+          [input.paymentId],
+        );
+        const current = now[0];
+        if (current?.status === 'pending' && current.provider_ref) {
+          // The other attempt's order was written first, and is the answer.
+          audit({
+            action: 'payment.start_replayed',
+            entityType: 'payment',
+            entityId: input.paymentId,
+            branchId: input.branchId,
+            summary: `${input.summary}, already open`,
+            after: { orderId: current.provider_ref, unusedOrderId: order.id },
+          });
+          return {
+            paymentId: input.paymentId,
+            orderId: current.provider_ref,
+            amountPaise: input.amountPaise,
+            currency: current.currency ?? 'INR',
+            keyId: this.publishableKey(),
+          };
+        }
+        // Given up on meanwhile - another attempt's call failed. Not a
+        // checkout to hand out; the order this call made is never shown.
+        throw new ServiceUnavailableException(
+          'The payment could not be opened just now. Nothing was charged; try again.',
+        );
+      }
+
+      audit({
+        action: 'payment.started',
+        entityType: 'payment',
+        entityId: input.paymentId,
+        branchId: input.branchId,
+        summary: input.summary,
+        after: {
+          orderId: order.id,
+          amountPaise: input.amountPaise,
+          transferTo: input.destination.linkedAccount,
+          ...input.after,
+        },
+      });
+
+      return {
+        paymentId: input.paymentId,
         orderId: order.id,
         amountPaise: input.amountPaise,
-        courseOrderId: input.courseOrderId,
-        transferTo: destination.linkedAccount,
-      },
+        currency: order.currency,
+        // Publishable, and the only half of the pair that may leave this
+        // process. The secret signs; the key id identifies.
+        keyId: this.publishableKey(),
+      };
     });
+  }
 
-    return {
-      paymentId,
-      orderId: order.id,
-      amountPaise: input.amountPaise,
-      currency: order.currency,
-      keyId: this.razorpay.config()?.keyId ?? '',
-    };
+  /**
+   * The aggregator gave no order: the row is closed as failed, and a course
+   * order waiting on it with it, so nothing is left counting against a bill
+   * or holding a purchase open.
+   *
+   * Guarded on the row still having no order, so a slow attempt that fails
+   * after a quicker one succeeded leaves the quicker one's checkout alone.
+   * Best effort: if even this cannot be written, the row is an orderless
+   * pending one, which stops counting against its bill on its own (owed.ts)
+   * and is closed by the reconcile pass.
+   */
+  private async orderFailed(paymentId: string, branchId: string, error: unknown): Promise<void> {
+    const timedOut = error instanceof RazorpayUnavailableError && error.timedOut;
+    const reason =
+      error instanceof RazorpayUnavailableError || error instanceof RazorpayError
+        ? error.detail
+        : (error as Error).message;
+    try {
+      await this.db.mutate(async (client, audit) => {
+        const { rows } = await client.query<{ course_order_id: string | null }>(
+          `UPDATE payment
+              SET status = 'failed',
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+            WHERE id = $1 AND status = 'pending' AND provider_ref IS NULL
+            RETURNING course_order_id`,
+          [paymentId, JSON.stringify({ orderFailed: { reason, timedOut } })],
+        );
+        audit({
+          action: 'payment.order_failed',
+          entityType: 'payment',
+          entityId: paymentId,
+          branchId,
+          summary: timedOut
+            ? 'The aggregator did not answer in time, so no order was opened.'
+            : `The aggregator gave no order: ${reason}`,
+          after: { reason, timedOut, closed: rows.length > 0 },
+        });
+        const courseOrderId = rows[0]?.course_order_id;
+        if (courseOrderId) await this.courseSales.failWithin(client, audit, courseOrderId);
+      });
+    } catch (recordError) {
+      this.logger.error(
+        `Payment ${paymentId}: no order (${reason}), and that could not be recorded: ` +
+          (recordError as Error).message,
+      );
+    }
   }
 
   /** The publishable half of the key pair, for a checkout. Never the secret. */
@@ -367,25 +504,6 @@ export class PaymentsService {
   }
 
   /**
-   * The order's id, the order as the aggregator answered, and the account
-   * its transfer names - in one statement, so there is no committed moment
-   * at which a row holds an order and not where it pays.
-   */
-  private async recordOrder(
-    client: PoolClient,
-    paymentId: string,
-    order: RazorpayOrder,
-    destination: SchoolDestination,
-  ): Promise<void> {
-    await client.query(
-      `UPDATE payment
-          SET provider = $2, provider_ref = $3, provider_payload = $4, transfer_account_ref = $5
-        WHERE id = $1`,
-      [paymentId, PROVIDER, order.id, JSON.stringify({ order }), destination.linkedAccount],
-    );
-  }
-
-  /**
    * A pending payment, before anybody has paid anything.
    *
    * `idempotency_key` is the order's own natural key: one open payment
@@ -411,10 +529,12 @@ export class PaymentsService {
     id: string;
     amountPaise: number;
     existing: { orderId: string; currency: string } | null;
+    /** The row exists and another request is still asking for its order. */
+    inFlight: boolean;
   }> {
     const { invoice } = input;
     const minute = new Date().toISOString().slice(0, 16);
-    const key = input.namedAmount
+    let key = input.namedAmount
       ? `pay:${invoice.id}:${input.askedPaise}:${minute}`
       : `pay:${invoice.id}:rest:${minute}`;
 
@@ -424,11 +544,15 @@ export class PaymentsService {
      * order, not only the row (S2-PAY-08) - rather than a second one. Asked
      * before the live orders are counted, because that order is one of them.
      *
-     * A row and its order are written in one transaction, so a pending row
-     * with no order is not one anybody can see. One that is no longer
-     * pending - failed within the same minute - is not an open checkout to
-     * hand back, and is refused rather than given a second order over the
-     * first.
+     * A pending row with no order yet is the first press still waiting for
+     * the aggregator (S2-PAY-06). The second press asks for the same row's
+     * order too; whichever answer is written first is both presses' checkout.
+     *
+     * A row closed because the aggregator gave it no order was never a
+     * checkout, so trying again is a fresh attempt under a key of its own.
+     * One that failed after it had an order - within the same minute - is not
+     * an open checkout to hand back, and is refused rather than given a
+     * second order over the first.
      */
     const { rows: existing } = await client.query<{
       id: string;
@@ -443,18 +567,24 @@ export class PaymentsService {
       [key],
     );
     const found = existing[0];
-    if (found) {
-      if (found.status !== 'pending' || !found.provider_ref) {
-        throw new ConflictException(
-          'A payment for this amount was opened against this invoice a moment ago. Check ' +
-            'whether it went through before paying again.',
-        );
-      }
+    if (found?.status === 'pending' && found.provider_ref) {
       return {
         id: found.id,
         amountPaise: Number(found.amount_paise),
         existing: { orderId: found.provider_ref, currency: found.currency ?? 'INR' },
+        inFlight: false,
       };
+    }
+    if (found?.status === 'pending') {
+      return { id: found.id, amountPaise: Number(found.amount_paise), existing: null, inFlight: true };
+    }
+    if (found?.status === 'failed' && !found.provider_ref) {
+      key = `${key}:${randomUUID()}`;
+    } else if (found) {
+      throw new ConflictException(
+        'A payment for this amount was opened against this invoice a moment ago. Check ' +
+          'whether it went through before paying again.',
+      );
     }
 
     /*
@@ -504,7 +634,7 @@ export class PaymentsService {
           'whether it went through before paying again.',
       );
     }
-    return { id: created, amountPaise, existing: null };
+    return { id: created, amountPaise, existing: null, inFlight: false };
   }
 
   /**
@@ -1031,6 +1161,35 @@ export class PaymentsService {
       stillPending: 0,
       needsAttention: [],
     };
+
+    /*
+     * Rows whose order never came back (S2-PAY-06): the process died while
+     * the aggregator was being asked. Nobody holds an order for them, so
+     * nobody can pay them; they are closed, so the list of what is open is
+     * true. Past the window in which a call could still be answering.
+     */
+    const orderless = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ id: string; branch_id: string }>(
+        `SELECT id, branch_id
+           FROM payment
+          WHERE status = 'pending'
+            AND provider = $1
+            AND provider_ref IS NULL
+            AND created_at < now() - make_interval(secs => $2)
+          ORDER BY created_at`,
+        [PROVIDER, ORDERLESS_LIVE_SECONDS],
+      );
+      return rows;
+    });
+    for (const row of orderless) {
+      await this.orderFailed(
+        row.id,
+        row.branch_id,
+        new Error('No order was ever recorded for it; closed by reconciliation.'),
+      );
+      result.checked += 1;
+      result.failed += 1;
+    }
 
     for (const row of stale) {
       let attempts: RazorpayPayment[];

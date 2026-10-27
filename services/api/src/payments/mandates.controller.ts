@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { ApiAggregatorResponses } from './aggregator-responses';
 import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import type { AccessTokenClaims } from '../auth/tokens.service';
@@ -87,6 +88,7 @@ export class MandatesController {
       'registration.',
   })
   @ApiCreatedResponse({ type: MandateRegistration })
+  @ApiAggregatorResponses('registration')
   @ApiForbiddenResponse({
     description:
       'No write access to payments, or the student is not one the caller reaches - ' +

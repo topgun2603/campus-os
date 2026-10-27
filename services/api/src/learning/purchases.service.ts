@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -15,7 +16,8 @@ import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from '../payments/course-sales.service';
 import { PaymentsService } from '../payments/payments.service';
-import { RazorpayError } from '../payments/razorpay';
+import { RazorpayError, RazorpayUnavailableError } from '../payments/razorpay';
+import type { SchoolDestination } from '../payments/razorpay';
 import { saleAmounts } from '../payments/sale-split';
 import { campusGst, gstStateName, isInterState } from '../tax/gstin';
 import type {
@@ -340,12 +342,14 @@ export class PurchasesService {
   }
 
   /**
-   * The order and its payment, in one transaction.
+   * The order and its payment row in one transaction, then the order at the
+   * aggregator with no transaction open (S2-PAY-06).
    *
-   * The course order is written, then the payment row, then the order at the
-   * aggregator - all before COMMIT. If the aggregator refuses, nothing is left
-   * behind; if this process dies after the aggregator agreed, reconciliation
-   * finds the order by its receipt, as it does for a fee.
+   * The course order and the pending payment are committed first; the
+   * aggregator is asked after, so a slow aggregator holds no pooled
+   * connection. If it gives no order - refused, timed out - the payment and
+   * the course order are closed as failed and the buyer is told to try
+   * again; an order nobody was handed cannot be paid.
    *
    * A double tap is one order: the idempotency key is the course, the seat
    * and the minute, and the second press is handed the first press's
@@ -361,7 +365,7 @@ export class PurchasesService {
     const who = target.studentId ?? target.sectionId ?? target.classId ?? userId;
     let key = `buy:${courseId}:${target.kind}:${who}:${minute}`;
 
-    return this.db.mutate(async (client, audit) => {
+    const opened = await this.db.mutate<Opening>(async (client, audit) => {
       const listing = await this.listingRow(client, courseId);
       if (!listing || !listing.on_sale || listing.course_status !== 'published') {
         throw new UnprocessableEntityException('That course is not for sale.');
@@ -389,7 +393,7 @@ export class PurchasesService {
           branchId: listing.branch_id,
           summary: 'The same purchase was opened again within the minute.',
         });
-        return this.checkout(client, existing.rows[0].id);
+        return this.opening(client, existing.rows[0].id);
       }
 
       const supply = listing.gst_rate_bp > 0 ? 'taxable' : 'exempt';
@@ -491,56 +495,95 @@ export class PurchasesService {
         },
       });
 
-      const payment = await this.payments.openForCourseOrder(client, audit, {
+      const payment = await this.payments.openForCourseOrder(client, {
         courseOrderId: orderId,
         branchId: listing.branch_id,
         amountPaise: amounts.totalPaise,
-        receipt: `course/${orderId.slice(0, 8)}`,
-        notes: { courseOrderId: orderId, courseId },
       });
 
       return {
-        purchaseId: orderId,
-        paymentId: payment.paymentId,
-        orderId: payment.orderId,
-        seats,
-        pricePaise: amounts.pricePaise,
-        taxPaise: amounts.taxPaise,
-        amountPaise: amounts.totalPaise,
-        currency: payment.currency,
-        keyId: payment.keyId,
+        checkout: {
+          purchaseId: orderId,
+          paymentId: payment.paymentId,
+          orderId: '',
+          seats,
+          pricePaise: amounts.pricePaise,
+          taxPaise: amounts.taxPaise,
+          amountPaise: amounts.totalPaise,
+          currency: 'INR',
+          keyId: this.payments.publishableKey(),
+        },
+        place: {
+          branchId: listing.branch_id,
+          courseId,
+          destination: payment.destination,
+        },
       };
     });
+
+    if (!opened.place) return opened.checkout;
+
+    const { checkout, place } = opened;
+    const receipt = `course/${checkout.purchaseId.slice(0, 8)}`;
+    const payment = await this.payments.placeOrder({
+      paymentId: checkout.paymentId,
+      branchId: place.branchId,
+      amountPaise: checkout.amountPaise,
+      receipt,
+      destination: place.destination,
+      notes: { courseOrderId: checkout.purchaseId, courseId: place.courseId },
+      summary: `${rupees(checkout.amountPaise)} for course order ${receipt}`,
+      after: { courseOrderId: checkout.purchaseId },
+    });
+    return { ...checkout, orderId: payment.orderId, currency: payment.currency };
   }
 
-  /** The checkout for an order already opened: a double tap's answer. */
-  private async checkout(client: PoolClient, orderId: string): Promise<CourseCheckout> {
+  /**
+   * The checkout for an order already opened: a double tap's answer.
+   *
+   * Its aggregator order, when the first press has one. When the first press
+   * is still waiting for it (S2-PAY-06), this press asks for the same row's
+   * order too, and whichever is written first is both presses' checkout.
+   */
+  private async opening(client: PoolClient, orderId: string): Promise<Opening> {
     const { rows } = await client.query<{
       seats: number;
       price_paise: string;
       tax_paise: string;
       total_paise: string;
+      branch_id: string;
+      course_id: string;
       payment_id: string;
-      provider_ref: string;
+      provider_ref: string | null;
+      transfer_account_ref: string | null;
     }>(
-      `SELECT o.seats, o.price_paise, o.tax_paise, o.total_paise,
-              p.id AS payment_id, p.provider_ref
+      `SELECT o.seats, o.price_paise, o.tax_paise, o.total_paise, o.branch_id, o.course_id,
+              p.id AS payment_id, p.provider_ref, p.transfer_account_ref
          FROM course_order o JOIN payment p ON p.course_order_id = o.id
         WHERE o.id = $1`,
       [orderId],
     );
     const row = rows[0];
     if (!row) throw new ConflictException('That order could not be opened.');
-    return {
+    const checkout: CourseCheckout = {
       purchaseId: orderId,
       paymentId: row.payment_id,
-      orderId: row.provider_ref,
+      orderId: row.provider_ref ?? '',
       seats: row.seats,
       pricePaise: Number(row.price_paise),
       taxPaise: Number(row.tax_paise),
       amountPaise: Number(row.total_paise),
       currency: 'INR',
       keyId: this.payments.publishableKey(),
+    };
+    if (row.provider_ref || !row.transfer_account_ref) return { checkout, place: null };
+    return {
+      checkout,
+      place: {
+        branchId: row.branch_id,
+        courseId: row.course_id,
+        destination: { linkedAccount: row.transfer_account_ref },
+      },
     };
   }
 
@@ -593,6 +636,20 @@ export class PurchasesService {
         if (error instanceof RazorpayError) {
           throw new BadGatewayException(
             `The payment aggregator did not accept the refund: ${error.detail}. Nothing was changed.`,
+          );
+        }
+        /*
+         * No answer in time (S2-PAY-06). The refund call is the one the
+         * transaction still waits on - bounded, so it cannot hold a
+         * connection for longer than the deadline - and nothing here was
+         * changed. Whether the aggregator acted is unknown, so the buyer is
+         * not told it failed: its refund notice settles the purchase if it
+         * did, and asking again is refused there if it already happened.
+         */
+        if (error instanceof RazorpayUnavailableError) {
+          throw new ServiceUnavailableException(
+            'The payment aggregator did not answer in time. Nothing was changed here; if the ' +
+              'refund went through, the aggregator’s notice will record it. Check before trying again.',
           );
         }
         throw error;
@@ -882,4 +939,13 @@ function toSale(row: OrderRow): CourseSale {
     schoolPaise: Number(row.school_paise),
     splitState: row.split_state,
   };
+}
+
+/**
+ * What the opening transaction hands on: the checkout, and - when its
+ * aggregator order is still to be asked for - what asking needs.
+ */
+interface Opening {
+  checkout: CourseCheckout;
+  place: { branchId: string; courseId: string; destination: SchoolDestination } | null;
 }
