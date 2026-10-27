@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -20,9 +21,12 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { PlaybackGrant } from '../learning/learning.dto';
+import { NetworkPlaybackService } from './network-playback.service';
 import type { Request } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RequirePermission } from '../authz/permission.decorator';
@@ -37,7 +41,10 @@ import {
   NetworkCatalogueQuery,
   NetworkCheckout,
   NetworkCourse,
+  NetworkCourseLessons,
   NetworkListingStatus,
+  NetworkProgressResult,
+  NetworkProgressSync,
   NetworkPurchase,
   NetworkReview,
   NetworkReviewDecision,
@@ -164,7 +171,10 @@ export class NetworkReviewController {
 @Controller({ path: 'open', version: '1' })
 @UseGuards(OpenLearningGuard)
 export class NetworkStoreController {
-  constructor(private readonly store: NetworkStoreService) {}
+  constructor(
+    private readonly store: NetworkStoreService,
+    private readonly playback: NetworkPlaybackService,
+  ) {}
 
   @Get('courses')
   @ApiBearerAuth('tenant-jwt')
@@ -220,6 +230,65 @@ export class NetworkStoreController {
   @ApiOkResponse({ type: NetworkPurchase, isArray: true })
   mine(): Promise<NetworkPurchase[]> {
     return this.store.mine(userId());
+  }
+
+  @Get('purchases/:id/lessons')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listNetworkLessons',
+    summary: 'The lessons of a course this parent bought, with how far they got',
+    description:
+      'Read through the live seat at the seller, so a refund there is a refund here. Kept when ' +
+      'the seller withdraws the course or leaves. Progress is kept by AI School, never by the seller.',
+  })
+  @ApiOkResponse({ type: NetworkCourseLessons })
+  @ApiNotFoundResponse({ description: 'No such purchase of this parent’s.' })
+  @ApiResponse({ status: 402, description: 'Not paid yet, or refunded.' })
+  lessons(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkCourseLessons> {
+    return this.playback.lessons(userId(), id);
+  }
+
+  @Get('purchases/:id/lessons/:lessonId/playback')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getNetworkPlaybackGrant',
+    summary: 'A short-lived URL for one lesson of a course this parent bought',
+    description:
+      'The same ten-minute grant as the library’s, for the seller’s media. A player that gets ' +
+      'a 403 mid-lesson should ask again rather than stop.',
+  })
+  @ApiOkResponse({ type: PlaybackGrant })
+  @ApiNotFoundResponse({ description: 'No such purchase, no such lesson in it, or nothing to play.' })
+  @ApiConflictResponse({ description: 'The video is still being processed.' })
+  @ApiResponse({ status: 402, description: 'Not paid yet, or refunded.' })
+  play(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lessonId', ParseUUIDPipe) lessonId: string,
+  ): Promise<PlaybackGrant> {
+    return this.playback.play(userId(), id, lessonId);
+  }
+
+  @Post('purchases/:id/progress')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncNetworkProgress',
+    summary: 'Watch progress for a course this parent bought, from a device that may have been offline',
+    description:
+      'Idempotent and clamping, like the school’s own sync: one row per lesson, positions never ' +
+      'rewind, finished stays finished. A lesson no longer in the course is dropped. Returns the ' +
+      'share of the course watched, which the refund promise reads and which only rises. Kept by ' +
+      'AI School; the seller is never told.',
+  })
+  @ApiOkResponse({ type: NetworkProgressResult })
+  @ApiBadRequestResponse({ description: 'The same lesson twice in one batch.' })
+  @ApiNotFoundResponse({ description: 'No such purchase of this parent’s.' })
+  @ApiResponse({ status: 402, description: 'Not paid yet, or refunded.' })
+  progress(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NetworkProgressSync,
+  ): Promise<NetworkProgressResult> {
+    return this.playback.record(userId(), id, body);
   }
 }
 

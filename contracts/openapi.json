@@ -11178,6 +11178,138 @@
         ],
         "type": "object"
       },
+      "NetworkCourseLessons": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkLesson"
+            },
+            "type": "array"
+          },
+          "purchaseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "watchedBp": {
+            "example": 1250,
+            "type": "number"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "courseTitle",
+          "sellerName",
+          "watchedBp",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "NetworkLesson": {
+        "properties": {
+          "contentItemId": {
+            "description": "The lesson, as the playback route names it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "example": 600,
+            "nullable": true,
+            "type": "number"
+          },
+          "hasMedia": {
+            "description": "Whether there is anything to play.",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "notes",
+              "question_bank",
+              "pack",
+              "checkpoint"
+            ],
+            "type": "string"
+          },
+          "lockedUntilPreviousComplete": {
+            "type": "boolean"
+          },
+          "position": {
+            "example": 1,
+            "type": "number"
+          },
+          "progress": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkLessonProgress"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "required": {
+            "description": "Whether finishing the course needs this lesson.",
+            "type": "boolean"
+          },
+          "sectionTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "position",
+          "title",
+          "kind",
+          "required",
+          "lockedUntilPreviousComplete",
+          "hasMedia"
+        ],
+        "type": "object"
+      },
+      "NetworkLessonProgress": {
+        "properties": {
+          "completedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "firstOpenedAt": {
+            "type": "string"
+          },
+          "furthestPositionMs": {
+            "description": "After clamping to the lesson’s length.",
+            "example": 184000,
+            "type": "number"
+          },
+          "watchedMs": {
+            "example": 201000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "furthestPositionMs",
+          "watchedMs",
+          "firstOpenedAt"
+        ],
+        "type": "object"
+      },
       "NetworkListingStatus": {
         "properties": {
           "courseId": {
@@ -11222,6 +11354,88 @@
           "listingId",
           "reviewState",
           "revision"
+        ],
+        "type": "object"
+      },
+      "NetworkProgressPacket": {
+        "properties": {
+          "clientTs": {
+            "description": "The device clock; recorded, never trusted.",
+            "example": "2026-10-28T19:40:00.000Z",
+            "type": "string"
+          },
+          "completed": {
+            "description": "Finished. Once true it stays true.",
+            "type": "boolean"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "furthestPositionMs": {
+            "default": 0,
+            "description": "The furthest point reached, in milliseconds. Never rewinds; clamped to the end.",
+            "example": 184000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "idempotencyKey": {
+            "description": "Stable across retries.",
+            "example": "lesson-4b2-2026-10-28T19:40",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "watchedMs": {
+            "default": 0,
+            "description": "Time actually spent. Accumulates; a smaller total than recorded is ignored.",
+            "example": 201000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "clientTs",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "NetworkProgressResult": {
+        "properties": {
+          "records": {
+            "description": "The stored rows, after clamping.",
+            "items": {
+              "$ref": "#/components/schemas/NetworkLessonProgress"
+            },
+            "type": "array"
+          },
+          "watchedBp": {
+            "description": "The course watched, recomputed in the same write.",
+            "example": 1250,
+            "type": "number"
+          }
+        },
+        "required": [
+          "records",
+          "watchedBp"
+        ],
+        "type": "object"
+      },
+      "NetworkProgressSync": {
+        "properties": {
+          "packets": {
+            "description": "A queue drained in one request; one packet per lesson.",
+            "items": {
+              "$ref": "#/components/schemas/NetworkProgressPacket"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "packets"
         ],
         "type": "object"
       },
@@ -11300,6 +11514,11 @@
           },
           "totalPaise": {
             "type": "number"
+          },
+          "watchedBp": {
+            "description": "How much of the course has been watched, in basis points (1250 is 12.5%). What the refund promise reads; it only ever rises.",
+            "example": 1250,
+            "type": "number"
           }
         },
         "required": [
@@ -11313,6 +11532,7 @@
           "status",
           "access",
           "refundable",
+          "watchedBp",
           "createdAt"
         ],
         "type": "object"
@@ -28750,6 +28970,159 @@
           }
         ],
         "summary": "Courses this parent bought from the network",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons": {
+      "get": {
+        "description": "Read through the live seat at the seller, so a refund there is a refund here. Kept when the seller withdraws the course or leaves. Progress is kept by AI School, never by the seller.",
+        "operationId": "listNetworkLessons",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkCourseLessons"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "404": {
+            "description": "No such purchase of this parent’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The lessons of a course this parent bought, with how far they got",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/lessons/{lessonId}/playback": {
+      "get": {
+        "description": "The same ten-minute grant as the library’s, for the seller’s media. A player that gets a 403 mid-lesson should ask again rather than stop.",
+        "operationId": "getNetworkPlaybackGrant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackGrant"
+                }
+              }
+            },
+            "description": ""
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "404": {
+            "description": "No such purchase, no such lesson in it, or nothing to play."
+          },
+          "409": {
+            "description": "The video is still being processed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A short-lived URL for one lesson of a course this parent bought",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/purchases/{id}/progress": {
+      "post": {
+        "description": "Idempotent and clamping, like the school’s own sync: one row per lesson, positions never rewind, finished stays finished. A lesson no longer in the course is dropped. Returns the share of the course watched, which the refund promise reads and which only rises. Kept by AI School; the seller is never told.",
+        "operationId": "syncNetworkProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkProgressSync"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkProgressResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The same lesson twice in one batch."
+          },
+          "402": {
+            "description": "Not paid yet, or refunded."
+          },
+          "404": {
+            "description": "No such purchase of this parent’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Watch progress for a course this parent bought, from a device that may have been offline",
         "tags": [
           "open learning"
         ]

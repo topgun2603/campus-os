@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
 import { PlatformGuard } from '../platform/platform.guard';
+import { NetworkPlaybackService } from './network-playback.service';
 import { NetworkReviewService } from './network-review.service';
 import { NetworkStoreService } from './network-store.service';
 import {
@@ -24,6 +25,6 @@ import {
 @Module({
   imports: [LearningModule, OpenLearningModule],
   controllers: [NetworkListingController, NetworkReviewController, NetworkStoreController],
-  providers: [NetworkReviewService, NetworkStoreService, PlatformGuard],
+  providers: [NetworkReviewService, NetworkStoreService, NetworkPlaybackService, PlatformGuard],
 })
 export class NetworkModule {}

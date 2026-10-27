@@ -65,6 +65,16 @@ interface ContentRow {
   total: string;
 }
 
+/** What a lesson plays from: a file in our store, or a Mux video row. */
+export interface LessonMedia {
+  media_key: string | null;
+  media_content_type: string | null;
+  duration_seconds: number | null;
+  video_status: ContentVideoState['status'] | null;
+  video_failure_reason: string | null;
+  playback_id: string | null;
+}
+
 /**
  * How big an object this endpoint will take.
  *
@@ -861,7 +871,24 @@ export class LibraryService {
       );
     }
 
-    if (hosted) return this.hostedPlayback(id, media);
+    return this.mintGrant(tenantId, id, userId, media);
+  }
+
+  /**
+   * The grant itself, for a lesson somebody has already been allowed to play.
+   *
+   * Shared by the library's own playback and by a network buyer's
+   * (S3-API-52), who plays a seller's lesson under the seller's tenant id: the
+   * permission is the caller's to decide, and this only turns a media row into
+   * a short-lived link. `issuedTo` is recorded in a file grant, never trusted.
+   */
+  async mintGrant(
+    tenantId: string,
+    id: string,
+    issuedTo: string,
+    media: LessonMedia,
+  ): Promise<PlaybackGrant> {
+    if (media.video_status) return this.hostedPlayback(id, media);
     if (!media.media_key || !media.media_content_type) {
       throw new NotFoundException('That library item has no media to play.');
     }
@@ -875,7 +902,7 @@ export class LibraryService {
     const ttl = playbackTtlSeconds();
     const expiresAt = Math.floor(Date.now() / 1000) + ttl;
     const grant = signPlaybackGrant(
-      { tenantId, contentItemId: id, mediaKey: media.media_key, issuedTo: userId, expiresAt },
+      { tenantId, contentItemId: id, mediaKey: media.media_key, issuedTo, expiresAt },
       playbackSecret(),
     );
 

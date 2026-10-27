@@ -159,6 +159,26 @@ and holds everything else about the network. The review console screen is
 - **No discussions.** A course discussion seats pupils of the seller's tenant
   (0052). A network seat names no pupil, so it takes no seat, by construction.
 
+### Playback (`S3-API-52`)
+
+An open learner names one of their own purchases. It is read in the open
+tenant and reconciled with the seller's order, and only a paid one goes on.
+Then one read-only transaction in the seller's tenant, its id taken from that
+purchase row, finds the **active `course_entitlement` held by the buyer's
+number for that very order**, and the course's lessons through it. No seat, no
+lessons - so a refund at the seller stops playback even before the open record
+has caught up. The grant is the library's usual ten-minute one for the
+seller's media (`LibraryService.mintGrant`), issued to the buyer's number, not
+their account. The same rules as the checkout: no policy reaches across, no
+definer function.
+
+Progress is `network_lesson_progress` in the open tenant (0102), with the
+school sync's replay rules. Nothing is written at the seller (C6). Each write
+recomputes `network_purchase.watched_bp` in the same transaction - the share
+of the course's running time reached or spent, capped per lesson, a finished
+lesson in full, rounded down; by lessons finished when nothing is timed - and
+only ever raises it. That is the number `S3-API-51`'s refund rule reads.
+
 ### The commission seam (`S2-PAY-14`)
 
 Not built. The order already carries the seller's split (creator and school

@@ -39,7 +39,7 @@ interface EntryRow {
   held: boolean;
 }
 
-interface PurchaseRow {
+export interface PurchaseRow {
   id: string;
   entry_id: string;
   learner_id: string | null;
@@ -327,6 +327,23 @@ export class NetworkStoreService {
       );
   }
 
+  /**
+   * One of this learner's purchases, brought up to date with the seller's
+   * order. Undefined when there is no such purchase of theirs - another
+   * learner's is the same answer as none (S3-API-52).
+   */
+  async own(userId: string, purchaseId: string): Promise<PurchaseRow | undefined> {
+    const { tenantId } = await this.open.ids();
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<PurchaseRow>(
+        `${PURCHASE_SELECT} WHERE p.id = $1 AND p.user_id = $2`,
+        [purchaseId, userId],
+      );
+      return rows[0];
+    });
+    return row ? this.reconcile(row) : undefined;
+  }
+
   private async reconcile(row: PurchaseRow): Promise<PurchaseRow> {
     if (row.status !== 'pending' && row.status !== 'paid') return row;
 
@@ -446,6 +463,7 @@ function toPurchase(row: PurchaseRow, now: Date): NetworkPurchase {
     refundable: refund.allowed,
     refundableUntil: refund.until?.toISOString() ?? null,
     refundRefusal: refund.allowed ? null : refund.reason,
+    watchedBp: row.watched_bp,
     createdAt: row.created_at.toISOString(),
   };
 }
