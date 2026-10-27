@@ -6,6 +6,8 @@ import 'package:ai_school_mobile/src/auth/sign_in_screen.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/home/homes.dart';
 import 'package:ai_school_mobile/src/store.dart';
+import 'package:ai_school_mobile/src/sync/local_database.dart';
+import 'package:ai_school_mobile/src/sync/sync_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -317,6 +319,60 @@ void main() {
       find.byKey(const Key('school-field')),
     );
     expect(field.controller?.text, 'greenwood-public');
+  });
+
+  testWidgets('sign-out with changes still unsent asks first (S3-MOB-19)', (
+    tester,
+  ) async {
+    final store = MemoryKeyValueStore({
+      StoreKeys.session: storedSession(),
+      StoreKeys.selectedChild: kavya.id,
+    });
+    final container = await pumpApp(
+      tester,
+      Flavor.parent,
+      store: store,
+      family: FakeFamilyGateway([kavya]),
+    );
+    final db = container.read(localDatabaseProvider)!;
+    await tester.runAsync(
+      () => db
+          .into(db.outboxEntries)
+          .insert(
+            OutboxEntriesCompanion.insert(
+              kind: 'chat.send',
+              entity: 'chat:c1:m1',
+              idempotencyKey: 'chat.send:k1',
+              payload: '{}',
+              clientTs: '2026-10-27T03:00:00Z',
+              createdAt: DateTime.utc(2026, 10, 27),
+              updatedAt: DateTime.utc(2026, 10, 27),
+              state: OutboxState.pending,
+            ),
+          ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> signOut() async {
+      await tester.tap(find.byKey(const Key('account-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sign-out')));
+      await tester.pumpAndSettle();
+    }
+
+    await signOut();
+    expect(find.byKey(const Key('sign-out-unsent')), findsOneWidget);
+    expect(find.textContaining('1 change made on this phone'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sign-out-stay')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ParentHome), findsOneWidget);
+    expect(store.values[StoreKeys.session], isNotNull);
+
+    await signOut();
+    await tester.tap(find.byKey(const Key('sign-out-anyway')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(store.values[StoreKeys.session], isNull);
   });
 
   testWidgets('signed in, the account menu switches to Hindi and back', (

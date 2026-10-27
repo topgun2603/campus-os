@@ -245,6 +245,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Try again';
 
   @override
+  String get signOutUnsentTitle => 'Some changes haven\'t reached the school';
+
+  @override
+  String signOutUnsentBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes made on this phone have not been sent yet. Signing out deletes them.',
+      one:
+          '1 change made on this phone has not been sent yet. Signing out deletes it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get signOutStay => 'Stay signed in';
+
+  @override
+  String get signOutAnyway => 'Sign out anyway';
+
+  @override
   String get sectionParent => 'Parent';
 
   @override

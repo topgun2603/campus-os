@@ -33,6 +33,10 @@ abstract final class StoreKeys {
   /// The language picked on the sign-in screen. Belongs to the phone.
   static const locale = 'app.locale';
 
+  /// The local database's encryption key (S3-MOB-19). Belongs to the phone:
+  /// sign-out deletes the database it opens, so the key alone opens nothing.
+  static const databaseKey = 'local.database_key';
+
   /// Removed on sign-out.
   static const personal = [session, selectedChild, learnProgress];
 }

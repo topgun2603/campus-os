@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/chat_controller.dart';
+import 'background_sync.dart';
+import 'outbox_providers.dart';
 import 'sync_providers.dart';
 
 /// Keeps the sync running while the app is open, and tells it when the app
@@ -50,6 +52,14 @@ class _SyncLifecycleState extends ConsumerState<SyncLifecycle>
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
         sync.paused();
+        // Anything still queued (or put back by a failed send) goes when the
+        // phone is next online, app open or not (S3-MOB-19).
+        final queued = ref.read(outboxSummaryProvider).value?.queued ?? 0;
+        if (queued > 0) {
+          unawaited(
+            ref.read(backgroundSyncProvider).schedule().catchError((_) {}),
+          );
+        }
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
         break;
@@ -62,6 +72,9 @@ class _SyncLifecycleState extends ConsumerState<SyncLifecycle>
     // timers) alive for as long as the app is, without redrawing the app
     // every time its status changes.
     ref.listen(syncControllerProvider, (_, _) {});
+    // Kept current, so going to the background knows whether anything is
+    // still queued without waiting on a query.
+    ref.listen(outboxSummaryProvider, (_, _) {});
     return widget.child;
   }
 }

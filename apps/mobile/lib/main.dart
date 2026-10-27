@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'src/app.dart';
+import 'src/auth/session_lock.dart';
 import 'src/flavor.dart';
+import 'src/sync/background_sync.dart';
 
 /// One entry point for all three apps.
 ///
@@ -15,9 +17,26 @@ import 'src/flavor.dart';
 /// `--flavor` picks the Android application id and launcher name and reaches
 /// Dart as [appFlavor], so the flavor is chosen in one place, not two.
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(_fontLicences);
   final flavor = Flavor.fromName(appFlavor);
-  runApp(ProviderScope(child: AisApp(flavor: flavor)));
+  // The outbox keeps sending while the app is closed (S3-MOB-19). Not
+  // awaited: the first frame does not wait on the OS scheduler.
+  final background = backgroundSyncSupported;
+  if (background) initBackgroundSync().catchError((Object _) {});
+  runApp(
+    ProviderScope(
+      overrides: [
+        // Shared with the background isolate: one refresh at a time.
+        sessionLockProvider.overrideWithValue(FileSessionLock()),
+        if (background)
+          backgroundSyncProvider.overrideWithValue(
+            const WorkmanagerBackgroundSync(),
+          ),
+      ],
+      child: AisApp(flavor: flavor),
+    ),
+  );
 }
 
 /// The bundled faces are SIL OFL 1.1, which asks that the licence travel

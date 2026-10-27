@@ -79,6 +79,14 @@
   "loading": "Loading…",
   "signOut": "Sign out",
   "retry": "Try again",
+  "signOutUnsentTitle": "Some changes haven't reached the school",
+  "signOutUnsentBody": "{count, plural, =1{1 change made on this phone has not been sent yet. Signing out deletes it.} other{{count} changes made on this phone have not been sent yet. Signing out deletes them.}}",
+  "@signOutUnsentBody": {
+    "description": "Sign-out warning when the outbox still holds changes (S3-MOB-19).",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "signOutStay": "Stay signed in",
+  "signOutAnyway": "Sign out anyway",
 
   "sectionParent": "Parent",
   "sectionStudent": "Student",

@@ -30,6 +30,9 @@ dependencies:
   # feed fills and the cursors it resumes from. sqlite3 3.x bundles SQLite
   # itself through a build hook, so there is no sqlite3_flutter_libs.
   drift: ^2.34.4
+  # Named directly: the encryption migration and the session lock open files
+  # with it, outside drift (lib/src/sync/encrypted_database.dart).
+  sqlite3: ^3.5.2
   flutter_riverpod: ^3.3.2
   # Tokens and the chosen child: Keystore on Android, Keychain on iOS.
   flutter_secure_storage: ^11.2.0
@@ -62,6 +65,17 @@ dependencies:
   audioplayers: ^6.7.1
   built_value: ^8.13.0
   open_filex: ^5.0.0
+  # The outbox sends while the app is closed (S3-MOB-19): Android's
+  # WorkManager, iOS's background tasks. lib/src/sync/background_sync.dart.
+  workmanager: ^0.10.10
+
+# The local database is encrypted at rest (S3-MOB-19, DPDP): package:sqlite3
+# bundles SQLite3MultipleCiphers in place of plain SQLite, on every platform
+# including the test host, so the tests exercise the real cipher.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
 
 dev_dependencies:
   flutter_test:

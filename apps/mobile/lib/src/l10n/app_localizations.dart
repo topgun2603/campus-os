@@ -440,6 +440,30 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get retry;
 
+  /// No description provided for @signOutUnsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes haven\'t reached the school'**
+  String get signOutUnsentTitle;
+
+  /// Sign-out warning when the outbox still holds changes (S3-MOB-19).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change made on this phone has not been sent yet. Signing out deletes it.} other{{count} changes made on this phone have not been sent yet. Signing out deletes them.}}'**
+  String signOutUnsentBody(int count);
+
+  /// No description provided for @signOutStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get signOutStay;
+
+  /// No description provided for @signOutAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out anyway'**
+  String get signOutAnyway;
+
   /// No description provided for @sectionParent.
   ///
   /// In en, this message translates to:

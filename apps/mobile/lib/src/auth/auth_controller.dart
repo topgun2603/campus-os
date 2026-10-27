@@ -8,9 +8,11 @@ import '../api.dart';
 import '../learn/learn_files.dart';
 import '../store.dart';
 import '../upgrade/upgrade_gate.dart';
+import '../sync/background_sync.dart';
 import '../sync/sync_providers.dart';
 import 'auth_gateway.dart';
 import 'session.dart';
+import 'session_lock.dart';
 
 /// The auth endpoints, on a client of their own with no token interceptor.
 /// Overridden in tests.
@@ -74,19 +76,44 @@ class AuthController extends AsyncNotifier<Session?> {
       _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
 
   Future<Session?> _refresh() async {
-    final session = current ?? await future;
-    if (session == null) return null;
-    final TokenPair pair;
-    try {
-      pair = await _gateway.refresh(session.refreshToken);
-    } on AuthFailure catch (failure) {
-      if (failure.kind == AuthFailureKind.rejected) {
-        await _forget();
-        return null;
+    final held = current ?? await future;
+    if (held == null) return null;
+    return ref.read(sessionLockProvider).run(() async {
+      // Inside the lock, the stored session is the truth: another isolate
+      // (the background sync, S3-MOB-19) may have refreshed since this one
+      // read it, which spent the refresh token held here.
+      var session = held;
+      final stored = await _readStored();
+      if (stored == null) {
+        // Signed out meanwhile. Only the app ever signs out, so this is the
+        // app's own sign-out racing a request.
+        if (ref.read(backgroundIsolateProvider)) return null;
+      } else if (stored.refreshToken != held.refreshToken) {
+        state = AsyncData(stored);
+        if (!stored.expiresSoon(clock.now())) return stored;
+        session = stored;
       }
-      rethrow;
+      final TokenPair pair;
+      try {
+        pair = await _gateway.refresh(session.refreshToken);
+      } on AuthFailure catch (failure) {
+        if (failure.kind == AuthFailureKind.rejected) {
+          if (ref.read(backgroundIsolateProvider)) return null;
+          await _forget();
+          return null;
+        }
+        rethrow;
+      }
+      return signedIn(session.tenantSlug, pair);
+    });
+  }
+
+  Future<Session?> _readStored() async {
+    try {
+      return Session.decode(await _store.read(StoreKeys.session));
+    } on Object {
+      return null;
     }
-    return signedIn(session.tenantSlug, pair);
   }
 
   /// Signs out on the phone at once, then tells the server if it can.
@@ -107,6 +134,12 @@ class AuthController extends AsyncNotifier<Session?> {
       await _store.delete(key);
     }
     state = const AsyncData(null);
+    // Nothing of theirs is left to send in the background.
+    try {
+      await ref.read(backgroundSyncProvider).cancel();
+    } on Object {
+      // A task that runs anyway finds nobody signed in and does nothing.
+    }
     // The person's local database goes with them: the mirrors and anything
     // still waiting to be sent. After the state change, not before, so
     // nothing reopens it for the person who just left.

@@ -83,6 +83,69 @@ missing what it needs fails the page (nothing of it is applied).
   (`watchMarksForStudent(childId)`), never a different database, and no other
   family's rows were ever sent.
 
+### Encryption at rest
+
+S3-MOB-19, owner question D10. The file is encrypted with SQLite3MultipleCiphers
+(ChaCha20-Poly1305), which `package:sqlite3` bundles in place of SQLite through
+`hooks: user_defines: sqlite3: source: sqlite3mc` in `pubspec.yaml` - on the
+phone and on the test host alike, so the tests exercise the real cipher.
+
+- **The key** is 32 random bytes (64 hex digits) in secure storage under
+  `local.database_key` - Keystore on Android, Keychain on iOS - and nowhere
+  else. It belongs to the phone; sign-out deletes the database, not the key.
+  Each connection's first statement is `PRAGMA key` (`encrypted_database.dart`).
+- **Opening never crashes on the file** (`prepareDatabaseFile`, in a
+  background isolate, before drift opens it):
+
+  | Found | Done |
+  | --- | --- |
+  | No file | Created encrypted on first open. |
+  | An unencrypted file (a build before S3-MOB-19) | `quick_check`ed, copied, the copy `PRAGMA rekey`ed and checked, then renamed over the original. Every row kept, the outbox included. Killed half way, the original is untouched and the next launch starts again. |
+  | An unencrypted file that cannot be encrypted now (no space for the copy) | Opened unencrypted, as it is; tried again next launch. |
+  | A file that will not open with the key (corrupt, or the key was lost) | Deleted and started over. Mirrors return with the next pull; an unsent outbox is lost, which is the price of a key the phone lost. |
+  | Secure storage that cannot be read or written at all | The database lives in memory for the session. Never on disk in the clear. |
+
+- **No backups.** `android:allowBackup="false"` and
+  `data_extraction_rules.xml` keep the files out of cloud backup and
+  device-to-device transfer: children's data, and a restored copy would be
+  undecryptable without the Keystore key anyway.
+- Tokens were already in secure storage (`store.dart`) and still are.
+
+## Background sync
+
+S3-MOB-19. What is queued in the outbox goes when the phone is next online,
+whether or not the app is open (`background_sync.dart`, `workmanager`).
+
+- **When it is asked for**: every enqueue (`outboxProvider`'s `onEnqueued`),
+  and going to the background with anything still queued (`SyncLifecycle`).
+  One unique one-off task, `ais.outbox.push`, network-connected constraint,
+  `ExistingWorkPolicy.keep`, exponential backoff from 30 s. Sign-out cancels
+  it.
+- **What it does**: in a fresh isolate, a `ProviderContainer` with
+  `backgroundOverrides`, reads the stored session, opens the same encrypted
+  database and runs `Outbox.flush()` once. It pushes; it does not pull. True
+  (done) when everything went, nobody is signed in, or the server ended the
+  session; false (retry with backoff) when offline or the server failed.
+- **Replays are safe**: every entry is sent under the idempotency key it was
+  queued with. The app and the background task can both send the same entry
+  (the second one's first flush returns `sending` rows to pending); the server
+  recognises the replay.
+- **One refresh across isolates.** A refresh token is single use, and a spent
+  one revokes every session. `AuthController` refreshes under `SessionLock`
+  (`FileSessionLock`: an exclusive SQLite transaction on
+  `local/session.lock`, polled so the event loop keeps running) and re-reads
+  the stored session inside it: a pair another isolate already got is adopted,
+  never refreshed again with the spent token.
+- **The background never signs anybody out.** A refused refresh there stops
+  the work and leaves the session; the app signs out, with the person in front
+  of it, when it next opens.
+- **Sign-out warns** when the outbox still holds queued or failed changes
+  (`signOutChecked`, home_parts.dart): they are deleted with the database.
+- **iOS** compiles against `workmanager_apple` but is untested here (no Mac).
+  One-off tasks there run only while iOS grants background time; a periodic
+  `BGAppRefreshTask` would need `BGTaskSchedulerPermittedIdentifiers` in
+  Info.plist.
+
 ## The pull loop
 
 `SyncEngine` (`sync_engine.dart`):
@@ -239,9 +302,10 @@ in the apps.
 
 ## Not here yet
 
-- Sync while the app is closed (WorkManager / BGTaskScheduler).
-- Encrypting the database at rest (SQLCipher): the files are in the app's
-  private directory, which Android and iOS already sandbox, but a rooted phone
-  can read them.
+- Pulling while the app is closed: the background task only pushes.
+- From S3-MOB-19's notes, not built yet: a "needs attention" screen to retry,
+  discard or dismiss outbox entries (`outboxAttentionProvider` is ready for
+  it), an outbox kind that removes an attendance remark, and register taps
+  that survive the app being killed before the register is submitted.
 - Pruning: a tombstone horizon on the server, and a cursor older than it
   resetting, is S3-MOB-13.

@@ -138,7 +138,7 @@ void main() {
     final first = containerFor(
       store,
       FakeLearnGateway(),
-      files: DeviceDatabaseFiles(root: () async => dir),
+      files: DeviceDatabaseFiles(keys: store, root: () async => dir),
     );
     await (await queueOf(first)).record(
       studentId: 's1',
@@ -152,7 +152,7 @@ void main() {
     final second = containerFor(
       store,
       learn,
-      files: DeviceDatabaseFiles(root: () async => dir),
+      files: DeviceDatabaseFiles(keys: store, root: () async => dir),
     );
     final queue = await queueOf(second);
     final t = (await second.read(progressQueueProvider.future)).of('s1', 'i1');

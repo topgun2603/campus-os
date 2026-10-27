@@ -7,6 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../auth/session.dart';
+import '../store.dart';
+import 'encrypted_database.dart';
 import 'local_database.dart';
 
 /// Whose local database this is: one school, one person.
@@ -76,18 +78,35 @@ abstract interface class LocalDatabaseFiles {
 }
 
 /// Files in the app's private support directory, one per person:
-/// `<support>/local/ais-<tenant>_<user>.sqlite`.
+/// `<support>/local/ais-<tenant>_<user>.sqlite`, encrypted at rest with the
+/// phone's database key (S3-MOB-19, encrypted_database.dart).
 ///
 /// The support directory is not the documents directory: it is not shown to
 /// the person, and on iOS it is not offered to iCloud backup by default. What
 /// is in it is children's data.
+///
+/// Opening never crashes the app over the file: an unencrypted file from an
+/// older build is encrypted in place with every row kept; a corrupt one, or
+/// one whose key the phone lost, is started over; and a phone whose secure
+/// storage cannot hold a key at all keeps the database in memory for the
+/// session rather than on disk in the clear.
 class DeviceDatabaseFiles implements LocalDatabaseFiles {
-  DeviceDatabaseFiles({Future<Directory> Function()? root})
-    : _root = root ?? getApplicationSupportDirectory;
+  DeviceDatabaseFiles({
+    required KeyValueStore keys,
+    Future<Directory> Function()? root,
+  }) : _keys = keys,
+       _root = root ?? getApplicationSupportDirectory;
 
+  final KeyValueStore _keys;
   final Future<Directory> Function() _root;
 
   static const _prefix = 'ais-';
+
+  /// What the last open found. For the tests and the debug screen.
+  DatabaseFileOutcome? lastOutcome;
+
+  /// The last open could not get a key and is in memory only.
+  bool inMemory = false;
 
   Future<Directory> _dir() async {
     final dir = Directory(p.join((await _root()).path, 'local'));
@@ -99,8 +118,24 @@ class DeviceDatabaseFiles implements LocalDatabaseFiles {
   QueryExecutor open(String key) => LazyDatabase(() async {
     final dir = await _dir();
     await _delete(dir, except: key);
+    final secret = await databaseKey(_keys);
+    if (secret == null) {
+      inMemory = true;
+      lastOutcome = null;
+      return NativeDatabase.memory();
+    }
+    inMemory = false;
+    final file = File(p.join(dir.path, '$_prefix$key.sqlite'));
+    final outcome = lastOutcome = await prepareDatabaseFile(file.path, secret);
+    final encrypted = outcome != DatabaseFileOutcome.keptUnencrypted;
     return NativeDatabase.createInBackground(
-      File(p.join(dir.path, '$_prefix$key.sqlite')),
+      file,
+      setup: (db) {
+        if (encrypted) db.execute(keyPragma(secret));
+        // The foreground and the background sync (S3-MOB-19) may both have
+        // it open: wait for the other's write rather than fail.
+        db.execute('PRAGMA busy_timeout = 10000');
+      },
     );
   });
 

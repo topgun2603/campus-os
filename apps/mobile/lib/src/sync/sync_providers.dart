@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
 import '../auth/auth_controller.dart';
+import '../store.dart';
 import 'backoff.dart';
 import 'feed.dart';
 import 'local_database.dart';
@@ -18,7 +19,7 @@ import 'sync_failure.dart';
 /// Where database files live. Tests put a temporary directory, or memory,
 /// here.
 final localDatabaseFilesProvider = Provider<LocalDatabaseFiles>(
-  (ref) => DeviceDatabaseFiles(),
+  (ref) => DeviceDatabaseFiles(keys: ref.watch(keyValueStoreProvider)),
 );
 
 final localDatabaseHostProvider = Provider<LocalDatabaseHost>((ref) {

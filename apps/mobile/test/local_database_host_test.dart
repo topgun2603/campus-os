@@ -52,7 +52,9 @@ Future<List<String>> filesIn(Directory dir) async {
 
 void main() {
   late Directory dir;
+  late MemoryKeyValueStore keys;
   setUp(() async {
+    keys = MemoryKeyValueStore();
     dir = await Directory.systemTemp.createTemp('ais-local-');
     addTearDown(() async {
       if (await dir.exists()) await dir.delete(recursive: true);
@@ -101,7 +103,7 @@ void main() {
 
   group('files', () {
     test('one file per person; opening one deletes every other', () async {
-      final files = DeviceDatabaseFiles(root: () async => dir);
+      final files = DeviceDatabaseFiles(keys: keys, root: () async => dir);
       final host = LocalDatabaseHost(files);
       const a = LocalIdentity(tenant: 't', user: 'a');
       const b = LocalIdentity(tenant: 't', user: 'b');
@@ -121,13 +123,13 @@ void main() {
     test('the same person gets their rows back after a restart', () async {
       const a = LocalIdentity(tenant: 't', user: 'a');
       final first = LocalDatabaseHost(
-        DeviceDatabaseFiles(root: () async => dir),
+        DeviceDatabaseFiles(keys: keys, root: () async => dir),
       );
       await addStudent(first.open(a), 's1');
       await first.close();
 
       final second = LocalDatabaseHost(
-        DeviceDatabaseFiles(root: () async => dir),
+        DeviceDatabaseFiles(keys: keys, root: () async => dir),
       );
       final db = second.open(a);
       expect(await db.select(db.students).get(), hasLength(1));
@@ -136,7 +138,7 @@ void main() {
 
     test('wipe closes the database and deletes the file', () async {
       final host = LocalDatabaseHost(
-        DeviceDatabaseFiles(root: () async => dir),
+        DeviceDatabaseFiles(keys: keys, root: () async => dir),
       );
       await addStudent(
         host.open(const LocalIdentity(tenant: 't', user: 'a')),
@@ -159,7 +161,7 @@ void main() {
           authGatewayProvider.overrideWithValue(auth ?? FakeAuthGateway()),
           apiBaseUrlProvider.overrideWithValue('https://api.example.test'),
           localDatabaseFilesProvider.overrideWithValue(
-            DeviceDatabaseFiles(root: () async => dir),
+            DeviceDatabaseFiles(keys: keys, root: () async => dir),
           ),
         ],
       );

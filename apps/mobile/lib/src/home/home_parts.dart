@@ -9,6 +9,7 @@ import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
 import '../router.dart';
+import '../sync/outbox_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 
@@ -53,7 +54,7 @@ class AccountMenu extends ConsumerWidget {
         ),
         PopupMenuItem<void>(
           key: const Key('sign-out'),
-          onTap: () => ref.read(authControllerProvider.notifier).signOut(),
+          onTap: () => signOutChecked(context, ref),
           child: ListTile(
             leading: const Icon(Icons.logout_rounded),
             title: Text(l.signOut),
@@ -62,6 +63,39 @@ class AccountMenu extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Signs out, but first warns when the outbox still holds changes the
+/// school has not got (S3-MOB-19): sign-out deletes them with the database.
+/// Nothing unsent, no question.
+Future<void> signOutChecked(BuildContext context, WidgetRef ref) async {
+  final summary = ref.read(outboxSummaryProvider).value;
+  final unsent = (summary?.queued ?? 0) + (summary?.failed ?? 0);
+  if (unsent > 0) {
+    final l = AppLocalizations.of(context);
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('sign-out-unsent'),
+        title: Text(l.signOutUnsentTitle),
+        content: Text(l.signOutUnsentBody(unsent)),
+        actions: [
+          TextButton(
+            key: const Key('sign-out-stay'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.signOutStay),
+          ),
+          TextButton(
+            key: const Key('sign-out-anyway'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.signOutAnyway),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
+  }
+  await ref.read(authControllerProvider.notifier).signOut();
 }
 
 /// "Good morning" by the phone's clock.

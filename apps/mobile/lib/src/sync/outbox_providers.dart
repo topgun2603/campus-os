@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
 import '../learn/learn_gateway.dart';
 import '../learn/learn_outbox.dart';
+import 'background_sync.dart';
 import 'local_database.dart';
 import 'outbox.dart';
 import 'outbox_handlers.dart';
@@ -32,7 +35,12 @@ final outboxProvider = Provider<Outbox?>((ref) {
   return Outbox(
     db,
     handlers: ref.watch(outboxHandlersProvider),
-    onEnqueued: () => ref.read(syncControllerProvider.notifier).pushNow(),
+    onEnqueued: () {
+      ref.read(syncControllerProvider.notifier).pushNow();
+      // And if the app is closed before that send gets through, the OS sends
+      // it when the phone is next online (S3-MOB-19).
+      unawaited(ref.read(backgroundSyncProvider).schedule().catchError((_) {}));
+    },
   );
 });
 
