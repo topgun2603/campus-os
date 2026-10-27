@@ -330,11 +330,20 @@ test('the presets: a pupil writes learning progress and hands in homework; a par
   ]);
 
   const pupil = rows.filter((r) => r.key === 'pupil').map((r) => `${r.module} ${r.level}`);
-  // exams_grading R is their own published results (S3-API-31), read only.
+  // exams_grading R is their own published results (S3-API-31), student_records R
+  // the subject list (S3-API-42) and attendance R their own register (S3-API-44),
+  // all read only.
   assert.deepEqual(
     pupil,
-    ['exams_grading R', 'homework_submissions W', 'learning_progress W', 'smart_lms R'],
-    'the LMS cells, their own results, and no more',
+    [
+      'attendance R',
+      'exams_grading R',
+      'homework_submissions W',
+      'learning_progress W',
+      'smart_lms R',
+      'student_records R',
+    ],
+    'the LMS cells, their own results and attendance, and no more',
   );
 });
 

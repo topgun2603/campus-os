@@ -107,8 +107,9 @@ test('the preset pupil role at every school gains exams_grading R, and nothing e
          FROM role_permission p
          JOIN role r ON r.id = p.role_id
          JOIN tenant t ON t.id = p.tenant_id
-        -- 0077 (S3-API-42) later gave pupils student_records R; that is its own test.
-        WHERE NOT (r.key = 'pupil' AND p.module = 'student_records')
+        -- 0077 (S3-API-42) and 0081 (S3-API-44) later gave pupils student_records R and
+        -- attendance R; those are their own tests.
+        WHERE NOT (r.key = 'pupil' AND p.module IN ('student_records', 'attendance'))
         ORDER BY t.slug, r.key, p.module`,
     );
     assert.deepEqual(
