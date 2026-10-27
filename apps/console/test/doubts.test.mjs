@@ -266,14 +266,24 @@ test('a withdrawn question is no longer a doubt, and a guardian is not a pupil',
   assert.deepEqual(doubtsIn(thread([gone, parent])), []);
 });
 
-test('doubts from every channel, newest first, and the three counts', () => {
+test('doubts from every class channel, newest first, and the three counts', () => {
   const older = message({ receivedAt: '2026-10-18T03:00:00.000Z' });
-  const newer = message({ channelId: 'ch-g', receivedAt: '2026-10-19T09:00:00.000Z' });
+  const newer = message({ channelId: 'ch-10a', receivedAt: '2026-10-19T09:00:00.000Z' });
   const answered = message({ authorUserId: ME, replyToMessageId: older.id });
-  const all = allDoubts([thread([older, answered]), thread([newer], { id: 'ch-g', kind: 'group' })]);
+  const all = allDoubts([thread([older, answered]), thread([newer], { id: 'ch-10a', kind: 'section' })]);
   assert.deepEqual(all.map((d) => d.message.id), [newer.id, older.id]);
   assert.deepEqual(countsOf(all, [channel({ id: 'r', status: 'pending_moderator' })]), { open: 1, answered: 1, escalated: 1 });
   assert.deepEqual(countsOf(all, null), { open: 1, answered: 1, escalated: 0 });
+});
+
+test('a question in a study group is not a doubt: not queued, not counted (D29)', () => {
+  const inClass = message({ id: 'm-class' });
+  const inGroup = message({ id: 'm-group', channelId: 'ch-g', receivedAt: '2026-10-20T09:00:00.000Z' });
+  const group = thread([inGroup], { id: 'ch-g', kind: 'group' });
+  assert.deepEqual(doubtsIn(group), []);
+  const all = allDoubts([thread([inClass]), group]);
+  assert.deepEqual(all.map((d) => d.message.id), ['m-class']);
+  assert.deepEqual(countsOf(all, null), { open: 1, answered: 0, escalated: 0 });
 });
 
 test('how long ago is short, and the moderator is named from the roster', () => {

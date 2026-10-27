@@ -4,8 +4,9 @@ import type { ChatChannel, ChatChannelDetail, ChatMessage } from './lms.source.j
  * What a doubt is, read out of the chat API rather than kept beside it.
  *
  * S3-API-04 has no doubt table, deliberately: a doubt is a pupil asking a
- * question in a class channel or a study group, and an answer is a reply to
- * it. So a doubt here is a top-level message whose author holds a pupil's seat
+ * question in a class channel, and an answer is a reply to it. Only a class
+ * channel counts (owner answer D29, S3-WEB-12), as on mobile: a message in a
+ * study group is a conversation, not a doubt, and is neither queued nor counted. So a doubt here is a top-level message whose author holds a pupil's seat
  * in that channel, and its answers are the messages that reply to it. It is
  * answered once somebody from the school has replied - a classmate's answer
  * is welcome and is drawn, but it does not close a doubt, because the
@@ -40,6 +41,7 @@ export function partiesOf(channel: Pick<ChatChannelDetail, 'members'>): Map<stri
 }
 
 export function doubtsIn(thread: Thread): Doubt[] {
+  if (thread.channel.kind !== 'section') return [];
   const party = partiesOf(thread.channel);
   const replies = new Map<string, ChatMessage[]>();
   for (const m of thread.messages) {
