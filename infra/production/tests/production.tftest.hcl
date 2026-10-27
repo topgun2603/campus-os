@@ -114,8 +114,27 @@ run "default_shape" {
   }
 
   assert {
-    condition     = output.monthly_cost_note == "About $125/month: NAT $41 (1 gateway(s)), public IPv4 $11, load balancer ~$20, RDS db.t3.micro Multi-AZ $26 + storage ~$6, Fargate ~$18 (2 task(s)), other ~$3."
+    condition     = output.monthly_cost_note == "About $149/month: NAT $41 (1 gateway(s)), public IPv4 $11, load balancer ~$20, RDS db.t3.micro Multi-AZ $26 + storage ~$6, Fargate ~$18 (2 task(s)), Redis ~$24 (2 node(s)), other ~$3."
     error_message = "The cost note changed: ${output.monthly_cost_note}"
+  }
+}
+
+run "redis_is_private_encrypted_and_api_only" {
+  command = plan
+
+  assert {
+    condition     = aws_elasticache_replication_group.chat.transit_encryption_enabled && aws_elasticache_replication_group.chat.at_rest_encryption_enabled
+    error_message = "The chat Redis must be encrypted in transit and at rest."
+  }
+
+  assert {
+    condition     = aws_elasticache_replication_group.chat.automatic_failover_enabled && aws_elasticache_replication_group.chat.num_cache_clusters == 2
+    error_message = "By default the chat Redis is a primary and a replica with failover."
+  }
+
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.redis_from_api.from_port == 6379 && aws_vpc_security_group_ingress_rule.redis_from_api.cidr_ipv4 == null
+    error_message = "Redis admits the API security group on 6379 and no CIDR."
   }
 }
 

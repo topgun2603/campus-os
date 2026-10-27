@@ -30,7 +30,7 @@ const MIGRATIONS = join(HERE, '..', '..', '..', 'db', 'migrations');
 const ADMIN =
   process.env.DATABASE_MIGRATION_URL ??
   'postgresql://postgres:ai_school_dev@127.0.0.1:5432/ai_school';
-const REDIS = process.env.CHAT_TEST_REDIS_URL ?? 'redis://127.0.0.1:6379';
+const REDIS = process.env.CHAT_TEST_REDIS_URL ?? 'redis://127.0.0.1:6379/9';
 
 const dbName = `ai_school_rt_api_${randomUUID().replaceAll('-', '')}`.slice(0, 60);
 const ownerUrl = new URL(ADMIN);
@@ -74,7 +74,8 @@ test.before(async () => {
   process.env.CHAT_QUIET_HOURS_START = '0';
   process.env.CHAT_QUIET_HOURS_END = '24';
   process.env.REDIS_URL = REDIS;
-  // A key of this run's own, so other runs on the same Redis are not heard.
+  // A db index of its own (/9 above), and a key of this run's own: nothing here
+  // flushes or reads the shared Redis, and other runs on it are not heard.
   process.env.CHAT_SOCKET_REDIS_KEY = `chat-test-${randomUUID()}`;
   process.env.CHAT_RELEASE_SWEEP_MS = '200';
   // Files (S3-API-26) on this machine, in a directory of this run's own.

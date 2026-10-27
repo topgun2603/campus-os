@@ -87,9 +87,9 @@ variable "alert_email" {
  * fifty dollars of headroom never says it.
  */
 variable "monthly_budget_usd" {
-  description = "Warn at 80% of this and when the month is forecast to exceed it. The expected bill is about $125."
+  description = "Warn at 80% of this and when the month is forecast to exceed it. The expected bill is about $149."
   type        = number
-  default     = 150
+  default     = 175
 
   validation {
     condition     = var.monthly_budget_usd > 0
@@ -319,4 +319,21 @@ variable "github_environment" {
   description = "GitHub Actions environment whose jobs may assume the production role. Its required reviewers are the manual gate."
   type        = string
   default     = "production"
+}
+
+variable "redis_node_type" {
+  description = "ElastiCache node class for the chat Redis. About $12 a month a node in ap-south-1."
+  type        = string
+  default     = "cache.t4g.micro"
+}
+
+variable "redis_node_count" {
+  description = "Nodes in the chat Redis: 2 is a primary and a replica in another zone (failover); 1 saves about $12 and accepts a dropped subscription when the node is replaced."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.redis_node_count >= 1 && var.redis_node_count <= 3
+    error_message = "One to three nodes. Chat events are pub/sub; more is not more capacity."
+  }
 }

@@ -96,14 +96,15 @@ locals {
     rds     = lookup(local.rds_multi_az_monthly, var.db_instance_class, 0)
     storage = ceil(var.db_allocated_gb * 0.26) # gp3, Multi-AZ
     fargate = ceil(9 * var.api_desired_count * var.api_cpu / 256)
-    other   = 3 # two secrets, logs, ECR, NAT data at low traffic
+    redis   = 12 * var.redis_node_count # cache.t4g.micro; other classes are not estimated
+    other   = 3                         # two secrets, logs, ECR, NAT data at low traffic
   }
 }
 
 output "monthly_cost_note" {
   description = "What this shape costs, approximately, so nobody has to work it out."
   value = format(
-    "About $%d/month: NAT $%d (%d gateway(s)), public IPv4 $%d, load balancer ~$%d, RDS %s Multi-AZ %s + storage ~$%d, Fargate ~$%d (%d task(s)), other ~$%d.",
+    "About $%d/month: NAT $%d (%d gateway(s)), public IPv4 $%d, load balancer ~$%d, RDS %s Multi-AZ %s + storage ~$%d, Fargate ~$%d (%d task(s)), Redis ~$%d (%d node(s)), other ~$%d.",
     sum(values(local.cost)),
     local.cost.nat,
     length(local.nat_azs),
@@ -114,6 +115,8 @@ output "monthly_cost_note" {
     local.cost.storage,
     local.cost.fargate,
     var.api_desired_count,
+    local.cost.redis,
+    var.redis_node_count,
     local.cost.other,
   )
 }

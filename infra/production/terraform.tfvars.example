@@ -14,7 +14,7 @@ aws_account_id = "000000000000"
 alert_email = "you@example.com"
 
 # Warn at 80% of this, and when the month is forecast to exceed it.
-monthly_budget_usd = 150
+monthly_budget_usd = 175
 
 # The hostname the API answers on. ACM issues the certificate for it.
 api_domain = "api.example.in"

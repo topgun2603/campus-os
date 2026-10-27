@@ -26,7 +26,7 @@ A development account with no school on it needs neither. So:
 | Ingress | Task public IP | Load balancer with TLS (~$20/mo) |
 | Database | `db.t3.micro`, single AZ — free tier | Multi-AZ, deletion-protected (~$26/mo + storage) |
 | API tasks | **0 by default** | 2, one per zone |
-| Monthly | **≈ $1** | **≈ $125** |
+| Monthly | **≈ $1** | **≈ $149** |
 
 A development account and a production account should not be the same account
 in any case. That is what makes this an honest split rather than a corner cut —

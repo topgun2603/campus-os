@@ -8,7 +8,7 @@ from development**, so a mistake in one cannot bill or break the other.
 **Nothing here has been applied.** The production account does not exist
 yet. Applying this is a deliberate decision for the owner to make, out loud,
 the first time a real school's data is going to live in this system — and not
-an hour before, because from the moment it is applied it bills about $125 a
+an hour before, because from the moment it is applied it bills about $149 a
 month whether or not anybody uses it.
 
 ## What it creates
@@ -16,11 +16,12 @@ month whether or not anybody uses it.
 | Tier | Resources |
 | --- | --- |
 | Account guard | Provider pinned to `aws_account_id` with `allowed_account_ids`; refuses the development account by id; region validated as `ap-south-1` |
-| Budget | AWS Budgets alarm at 80% actual / 100% forecast of `monthly_budget_usd` (default $150) |
+| Budget | AWS Budgets alarm at 80% actual / 100% forecast of `monthly_budget_usd` (default $175) |
 | Network | VPC `10.30.0.0/16` across 2 zones (3 allowed); per zone a public, a private and a database subnet; internet gateway; **one NAT Gateway** (or one per zone); private route tables via NAT; a database route table with no route out; S3 gateway endpoint |
 | Ingress | Internet-facing ALB in the public subnets; HTTP 80 → 301 to HTTPS; HTTPS 443 with an ACM certificate for `api_domain` (TLS 1.2/1.3 policy); target group on `/healthz`; deletion protection on. Route 53 validation and alias records only if `route53_zone_id` is given |
-| Security groups | `alb` (443/80 from the internet, egress only to the API on 3000) → `api` (3000 from the ALB only) → `db` (5432 from the API only; no CIDR anywhere) |
+| Security groups | `alb` (443/80 from the internet, egress only to the API on 3000) → `api` (3000 from the ALB only) → `db` (5432 from the API only; no CIDR anywhere), and `redis` (6379 from the API only; no CIDR) |
 | API | ECR repository (immutable tags, scan on push, keeps 10 images); ECS cluster; Fargate service in the private subnets, no public IPs, 2 tasks, circuit breaker with rollback; task definition pinned to `api_image_tag` (a commit sha); execution and task roles split as in dev |
+| Chat Redis | ElastiCache for Redis 7.1 replication group `cache.t4g.micro` × 2 (primary + replica in another zone, failover), private subnets, encrypted in transit and at rest, auth token, no snapshots (pub/sub holds nothing). `REDIS_URL` (`rediss://`) is injected into the API from `ai-school-production/redis`; it carries chat events between API tasks (S3-OPS-05). One node (`redis_node_count = 1`) halves the cost and drops live delivery for a few seconds when the node is replaced; REST catch-up loses nothing either way |
 | Migrations | One-off Fargate task definition (`bootstrap`), same image and sha as the API, run by hand in the private subnets |
 | Database | RDS PostgreSQL 16, **Multi-AZ**, `db.t3.micro`, gp3 20 GB autoscaling to 100 GB, encrypted, not publicly accessible, deletion protection, final snapshot, 14-day backups, changes held for the Sunday window, Postgres logs to CloudWatch; `prevent_destroy` in Terraform as well |
 | Secrets | Secrets Manager: `ai-school-production/database` (master `url` for migrations, `app_url` for the API — the RLS-subject role) and `ai-school-production/jwt` (a new Ed25519 pair, not dev's), and `ai-school-production/mux` (the five Mux credentials, created empty and filled by hand; empty means video answers 503). 30-day recovery window. Injected by ECS at launch; no output carries a secret |
@@ -46,19 +47,20 @@ applied.
 | RDS `db.t3.micro` Multi-AZ | **$26** | primary + synchronous standby |
 | RDS storage, 20 GB gp3 Multi-AZ | **~$6** | |
 | Fargate, 2 × 0.25 vCPU / 0.5 GB | **~$18** | ~$9 per task |
-| Secrets Manager × 2 | $0.80 | |
+| ElastiCache `cache.t4g.micro` × 2 | **~$24** | primary + replica; $12 with `redis_node_count = 1` |
+| Secrets Manager × 3 | $1.20 | |
 | CloudWatch Logs | ~$1 | ingestion dominates; 90-day retention |
 | ECR, ~10 images × 450 MB | ~$0.45 | |
 | NAT data processing | <$1 | $0.056/GB; image layers bypass it via the S3 endpoint |
 | VPC, subnets, S3 endpoint, ACM, budgets, OIDC | free | |
 | Automated backups | free | up to the size of the database |
-| **Total** | **≈ $125** | |
+| **Total** | **≈ $149** | |
 
 **That is more than the $95 the backlog item quotes**, and the difference is
 worth naming rather than smoothing over. The $95 counted the NAT Gateway, the
 load balancer's hours, Multi-AZ RDS and the tasks. It left out the public IPv4
 charge AWS introduced in 2024 (about $11 here), the load balancer's LCUs and
-the database storage. The budget defaults to $150 for that reason.
+the database storage. The budget defaults to $175 for that reason, and the Redis added by `S3-OPS-05` (owner question D28 put it at $15-25) took the expected bill from about $125 to about $149.
 
 **One NAT Gateway or two.** `nat_gateway_per_az = true` adds a gateway in the
 second zone: **+$41 and +$3.65 for its address, about $170 in all.** With

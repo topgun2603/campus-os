@@ -112,6 +112,7 @@ data "aws_iam_policy_document" "execution_secret" {
       aws_secretsmanager_secret.db.arn,
       aws_secretsmanager_secret.jwt.arn,
       aws_secretsmanager_secret.mux.arn,
+      aws_secretsmanager_secret.redis.arn,
     ]
   }
 }
@@ -200,6 +201,11 @@ resource "aws_ecs_task_definition" "api" {
 
     # Injected at launch by ECS, never templated into the task definition.
     secrets = [
+      {
+        # The chat socket's adapter: events cross the API tasks through it.
+        name      = "REDIS_URL"
+        valueFrom = "${aws_secretsmanager_secret.redis.arn}:url::"
+      },
       {
         # app_url: the role subject to row level security. Never `url`.
         name      = "DATABASE_URL"
