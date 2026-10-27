@@ -10,6 +10,8 @@ import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useLmsLevel } from './ChannelPanel.js';
 import { isOffline } from './LibraryPanel.js';
+import { NetworkPanel } from './NetworkPanel.js';
+import type { NetworkSource } from './network.source.js';
 import { CourseListSkeleton, CourseRow } from './CoursesScreen.js';
 import { LmsError, LmsWriteError, type ContentItem } from './lms.source.js';
 import type { Colleague, CourseDetail, CoursePage } from './courses.source.js';
@@ -59,9 +61,12 @@ export const AUTHOR_PAGE_SIZE = 50;
 export function CourseAuthoringScreen({
   source,
   initialCourseId,
+  network,
 }: {
   source: AuthoringSource;
   initialCourseId?: string | undefined;
+  /** The course's place on the network catalogue (S3-WEB-14). Absent, the panel is not offered. */
+  network?: NetworkSource | undefined;
 }) {
   const t = useStrings();
   const { user, branch } = useTenant();
@@ -189,6 +194,7 @@ export function CourseAuthoringScreen({
             <AuthorPane
               key={chosen}
               source={source}
+              network={network}
               courseId={chosen}
               level={level}
               me={{ userId: user.id, name: user.name }}
@@ -375,6 +381,7 @@ export function NewCourseForm({
 
 function AuthorPane({
   source,
+  network,
   courseId,
   level,
   me,
@@ -383,6 +390,7 @@ function AuthorPane({
   onChanged,
 }: {
   source: AuthoringSource;
+  network: NetworkSource | undefined;
   courseId: string;
   level: string | null | undefined;
   me: Colleague;
@@ -501,6 +509,9 @@ function AuthorPane({
             mayApprove={mayApprove}
             t={t}
           />
+          {network && course.status === 'published' ? (
+            <NetworkPanel source={network} courseId={course.id} mayApprove={mayApprove} t={t} />
+          ) : null}
         </>
       ) : null}
     </div>

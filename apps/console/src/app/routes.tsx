@@ -10,6 +10,9 @@ import { FeeStructureScreen } from '../fees/FeeStructureScreen.js';
 import { apiFeesSource } from '../fees/fees.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
+import { ReviewsScreen } from '../platform/ReviewsScreen.js';
+import { apiReviewSource } from '../platform/reviews.source.js';
+import { apiNetworkSource } from '../lms/network.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
@@ -474,6 +477,44 @@ const opsRoute = createRoute({
   component: () => <Ops />,
 });
 
+/**
+ * The course review queue (S3-WEB-14).
+ *
+ * Beside the ops console and for the same people: not a school's screen, so not
+ * in the rail and not gated by a module. A school user reaching it is refused
+ * by the API, and the screen says so.
+ */
+const reviewSource = apiReviewSource(api);
+
+const reviewsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/reviews',
+  component: () => <Reviews />,
+});
+
+function Reviews() {
+  const modules = useModules();
+  const go = useGo();
+  return (
+    <ReviewsScreen
+      source={reviewSource}
+      onPreview={(session, review) => {
+        // The same door as the ops console, because it is the same door: a
+        // time-boxed support session whose reason the school reads. The
+        // console becomes the school's, and the learner's player opens on
+        // the course under review.
+        enterSupport({
+          accessToken: session.accessToken,
+          expiresIn: session.expiresIn,
+          tenantSlug: session.schoolId,
+        });
+        modules?.reload?.();
+        go(`/lms/courses/${review.courseId}/play`);
+      }}
+    />
+  );
+}
+
 function Ops() {
   const modules = useModules();
   return (
@@ -590,11 +631,13 @@ const authorRoute = createRoute({
   component: AuthorCourses,
 });
 
+const networkSource = apiNetworkSource(api);
+
 function AuthorCourses() {
   const { course } = authorRoute.useSearch();
   return (
     <Gated path="/lms/author">
-      <CourseAuthoringScreen source={authoring} initialCourseId={course} />
+      <CourseAuthoringScreen source={authoring} network={networkSource} initialCourseId={course} />
     </Gated>
   );
 }
@@ -668,6 +711,7 @@ export const routeTree = rootRoute.addChildren([
   invoicesRoute,
   feesRoute,
   opsRoute,
+  reviewsRoute,
   attendanceRoute,
   auditRoute,
   rolesRoute,

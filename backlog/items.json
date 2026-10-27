@@ -3465,6 +3465,17 @@
         "S3-API-15"
       ],
       "notes": "Found by S3-API-16 (ADR-0014). A network purchase grants a seat in the seller's tenant held by the buyer's opaque number (course_entitlement.network_buyer_ref), which course_content_entitled does not match, so an open learner cannot yet play a lesson. Needs: the lesson list and a playback grant for an open learner, found from their paid network_purchase and verified against the live seat in the seller's tenant, minting the usual short grant for the seller's media; working while the seller is closed or the course withdrawn (owner decision C8); progress and watched_bp written in the open tenant only, never the seller's (C6), which is what the refund policy reads."
+    },
+    {
+      "id": "S3-API-53",
+      "slice": 3,
+      "area": "API",
+      "days": 2,
+      "title": "A reviewer's preview of a network course: read-only, time-boxed and audited, instead of a whole-school support session",
+      "deps": [
+        "S3-API-16"
+      ],
+      "notes": "Found by S3-WEB-14 (ADR-0014 C5). The review screen has no endpoint for 'the course's lessons as a learner would see them', so it previews through the one door that exists: POST /v1/platform/schools/{id}/open, a support session of 30 minutes with a reason the school reads in its audit trail. That works, and is audited, but it is the wrong size: the support token is the whole school's console (permission.guard.ts lets any support session through every module and level, writes included) to answer a question that needs one course's lessons and their playback links. Needs: an endpoint a platform operator calls with a review id that returns the reviewed revision's lesson list and a playback grant for the seller's media, read-only by construction, expiring on its own, and writing one audit_event in the seller's tenant naming the operator, the course and the revision (the way a support session does). Then the console's Preview button calls it and the player reads from it, and the console no longer swaps the operator into the school."
     }
   ]
 }

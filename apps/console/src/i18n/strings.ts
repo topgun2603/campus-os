@@ -674,6 +674,74 @@ export interface Strings {
     noSchoolsAction: string;
     failed: string;
   };
+  /** The platform's course review queue (S3-WEB-14). */
+  reviews: {
+    title: string;
+    lead: string;
+    filterLabel: string;
+    tabs: Record<'pending' | 'approved' | 'rejected', string>;
+    seller: (name: string) => string;
+    meta: (lessons: number, revision: number) => string;
+    submitted: (by: string, at: string) => string;
+    decidedBy: (by: string, at: string) => string;
+    noteIs: string;
+    preview: string;
+    approve: string;
+    reject: string;
+    previewTitle: (course: string) => string;
+    previewLead: (minutes: number) => string;
+    previewReasonLabel: string;
+    previewReason: (course: string, revision: number) => string;
+    previewReasonShort: string;
+    previewOpen: string;
+    previewOpening: string;
+    previewFailed: string;
+    approveTitle: (course: string) => string;
+    approveNoteLabel: string;
+    approveNoteHint: string;
+    confirmApprove: string;
+    approving: string;
+    rejectTitle: (course: string) => string;
+    rejectNoteLabel: string;
+    rejectNoteHint: string;
+    noteRequired: string;
+    confirmReject: string;
+    rejecting: string;
+    cancel: string;
+    stale: string;
+    decideFailed: string;
+    offlineAction: string;
+    decided: Record<'approved' | 'rejected', string>;
+    emptyWhat: Record<'pending' | 'approved' | 'rejected', string>;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
+  /** A course's network state, on the school's side (S3-WEB-14). */
+  network: {
+    heading: string;
+    lead: string;
+    state: Record<'not_submitted' | 'pending' | 'approved' | 'rejected' | 'changed' | 'withdrawn', string>;
+    badge: Record<'not_submitted' | 'pending' | 'approved' | 'rejected' | 'changed' | 'withdrawn', string>;
+    revision: (n: number) => string;
+    submittedAt: (at: string) => string;
+    reviewedAt: (at: string) => string;
+    noteHeading: string;
+    offer: string;
+    resubmit: string;
+    working: string;
+    withdraw: string;
+    withdrawing: string;
+    needsPrice: string;
+    needsApprover: string;
+    failed: string;
+    offline: string;
+    notSentOffline: string;
+    refused: string;
+    conflict: string;
+    module: string;
+  };
   fees: {
     title: string;
     lead: string;
@@ -2530,6 +2598,92 @@ const en: Strings = {
     noSchools: 'No schools on this deployment yet',
     noSchoolsAction: 'They appear here as they are created',
     failed: 'The list of schools could not be loaded.',
+  },
+  reviews: {
+    title: 'Course review',
+    lead: 'Courses schools have offered to sell on the network. Approving lists one for open learners; a rejection’s note is read by the school.',
+    filterLabel: 'Requests',
+    tabs: { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' },
+    seller: (name) => name,
+    meta: (lessons, revision) => `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'} · revision ${revision}`,
+    submitted: (by, at) => `Offered by ${by} on ${at}`,
+    decidedBy: (by, at) => `Decided by ${by} on ${at}`,
+    noteIs: 'Reviewer’s note',
+    preview: 'Preview as a learner',
+    approve: 'Approve',
+    reject: 'Reject',
+    previewTitle: (course) => `Preview ${course}`,
+    previewLead: (minutes) =>
+      `This opens a ${minutes}-minute support session in the school. The reason below goes into the school’s own audit trail, where they can read your name and why.`,
+    previewReasonLabel: 'Why you are opening it',
+    previewReason: (course, revision) => `Network review of ${course}, revision ${revision}.`,
+    previewReasonShort: 'A reason is a sentence, not a word.',
+    previewOpen: 'Open the session and view lessons',
+    previewOpening: 'Opening…',
+    previewFailed: 'That did not open. Nothing has been recorded.',
+    approveTitle: (course) => `Approve ${course}`,
+    approveNoteLabel: 'Note for the school (optional)',
+    approveNoteHint: 'The school reads this on the course’s network state.',
+    confirmApprove: 'Approve and list it',
+    approving: 'Approving…',
+    rejectTitle: (course) => `Reject ${course}`,
+    rejectNoteLabel: 'What the school must change',
+    rejectNoteHint: 'Required. The school reads this exactly as written.',
+    noteRequired: 'A rejection needs a note: tell the school what to change.',
+    confirmReject: 'Reject with this note',
+    rejecting: 'Rejecting…',
+    cancel: 'Cancel',
+    stale:
+      'This review is out of date: the school changed the course or someone else decided it. The queue has been refreshed. Nothing was recorded.',
+    decideFailed: 'That decision was not recorded. Please try again.',
+    offlineAction: 'You are offline. Deciding and previewing need a connection; nothing was sent.',
+    decided: { approved: 'Approved.', rejected: 'Rejected, with your note.' },
+    emptyWhat: {
+      pending: 'No courses are waiting for review',
+      approved: 'Nothing approved yet',
+      rejected: 'Nothing rejected yet',
+    },
+    emptyAction: 'They appear here as schools offer them',
+    failed: 'The review queue could not be loaded.',
+    offline: 'You are offline, so the review queue could not be loaded.',
+    module: 'platform operations',
+  },
+  network: {
+    heading: 'Network catalogue',
+    lead: 'On the network your course is shown to open learners and you stay the seller. Our team reviews every course before it is listed, and again when its lessons change.',
+    state: {
+      not_submitted: 'Not offered to the network yet.',
+      pending: 'Waiting for our team’s review.',
+      approved: 'Approved and listed on the network.',
+      rejected: 'Turned down. The note below says what to change.',
+      changed: 'The lessons or price changed, so it came off the network. Resubmit to have it reviewed again.',
+      withdrawn: 'You withdrew it from the network. Seats already bought are untouched.',
+    },
+    badge: {
+      not_submitted: 'Not offered',
+      pending: 'In review',
+      approved: 'Listed',
+      rejected: 'Rejected',
+      changed: 'Changed, resubmit',
+      withdrawn: 'Withdrawn',
+    },
+    revision: (n) => `Revision ${n}`,
+    submittedAt: (at) => `Offered ${at}`,
+    reviewedAt: (at) => `Reviewed ${at}`,
+    noteHeading: 'Reviewer’s note',
+    offer: 'Offer to the network',
+    resubmit: 'Resubmit for review',
+    working: 'Sending…',
+    withdraw: 'Withdraw from the network',
+    withdrawing: 'Withdrawing…',
+    needsPrice: 'Set a price above and put the course on sale first. The network needs a price to list.',
+    needsApprover: 'Offering to the network and withdrawing need the approver level on Smart LMS.',
+    failed: 'The network state could not be loaded.',
+    offline: 'You are offline, so the network state could not be loaded.',
+    notSentOffline: 'You are offline. Nothing was sent.',
+    refused: 'The school’s request was not accepted. Nothing was recorded.',
+    conflict: 'This course’s state has just changed. The state has been refreshed.',
+    module: 'Smart LMS',
   },
   fees: {
     title: 'Fee structure',
@@ -4472,6 +4626,87 @@ const hi: Strings = {
     noSchools: 'इस परिनियोजन पर अभी कोई स्कूल नहीं',
     noSchoolsAction: 'जैसे-जैसे बनेंगे, यहाँ दिखेंगे',
     failed: 'स्कूलों की सूची लोड नहीं हो सकी।',
+  },
+  reviews: {
+    title: 'पाठ्यक्रम समीक्षा',
+    lead: 'विद्यालयों ने जो पाठ्यक्रम नेटवर्क पर बेचने के लिए प्रस्तुत किए हैं। स्वीकृति से वह खुले शिक्षार्थियों को दिखता है; अस्वीकृति का नोट विद्यालय पढ़ता है।',
+    filterLabel: 'अनुरोध',
+    tabs: { pending: 'प्रतीक्षारत', approved: 'स्वीकृत', rejected: 'अस्वीकृत' },
+    seller: (name) => name,
+    meta: (lessons, revision) => `${lessons} पाठ · संशोधन ${revision}`,
+    submitted: (by, at) => `${by} ने ${at} को प्रस्तुत किया`,
+    decidedBy: (by, at) => `${by} ने ${at} को निर्णय लिया`,
+    noteIs: 'समीक्षक का नोट',
+    preview: 'शिक्षार्थी की तरह देखें',
+    approve: 'स्वीकृत करें',
+    reject: 'अस्वीकृत करें',
+    previewTitle: (course) => `${course} देखें`,
+    previewLead: (minutes) =>
+      `यह विद्यालय में ${minutes} मिनट का सहायता सत्र खोलता है। नीचे का कारण विद्यालय के अपने ऑडिट रिकॉर्ड में लिखा जाता है, जहाँ वे आपका नाम और कारण पढ़ सकते हैं।`,
+    previewReasonLabel: 'आप इसे क्यों खोल रहे हैं',
+    previewReason: (course, revision) => `नेटवर्क समीक्षा: ${course}, संशोधन ${revision}।`,
+    previewReasonShort: 'कारण एक वाक्य है, एक शब्द नहीं।',
+    previewOpen: 'सत्र खोलें और पाठ देखें',
+    previewOpening: 'खोल रहे हैं…',
+    previewFailed: 'यह नहीं खुला। कुछ दर्ज नहीं हुआ।',
+    approveTitle: (course) => `${course} स्वीकृत करें`,
+    approveNoteLabel: 'विद्यालय के लिए नोट (वैकल्पिक)',
+    approveNoteHint: 'विद्यालय इसे पाठ्यक्रम के नेटवर्क स्थिति में पढ़ेगा।',
+    confirmApprove: 'स्वीकृत करें और सूची में डालें',
+    approving: 'स्वीकृत हो रहा है…',
+    rejectTitle: (course) => `${course} अस्वीकृत करें`,
+    rejectNoteLabel: 'विद्यालय को क्या बदलना है',
+    rejectNoteHint: 'आवश्यक। विद्यालय इसे जस का तस पढ़ता है।',
+    noteRequired: 'अस्वीकृति के साथ नोट आवश्यक है: विद्यालय को बताएँ कि क्या बदलना है।',
+    confirmReject: 'नोट के साथ अस्वीकृत करें',
+    rejecting: 'अस्वीकृत हो रहा है…',
+    cancel: 'रद्द करें',
+    stale: 'यह समीक्षा पुरानी है: विद्यालय ने पाठ्यक्रम बदल दिया या किसी और ने निर्णय ले लिया। सूची ताज़ा की गई है। कुछ दर्ज नहीं हुआ।',
+    decideFailed: 'निर्णय दर्ज नहीं हुआ। कृपया फिर प्रयास करें।',
+    offlineAction: 'आप ऑफ़लाइन हैं। निर्णय और पूर्वावलोकन के लिए कनेक्शन चाहिए; कुछ भेजा नहीं गया।',
+    decided: { approved: 'स्वीकृत किया गया।', rejected: 'नोट के साथ अस्वीकृत किया गया।' },
+    emptyWhat: { pending: 'कोई पाठ्यक्रम समीक्षा की प्रतीक्षा में नहीं है', approved: 'अभी कुछ स्वीकृत नहीं', rejected: 'अभी कुछ अस्वीकृत नहीं' },
+    emptyAction: 'विद्यालयों के प्रस्तुत करते ही वे यहाँ आएँगे',
+    failed: 'समीक्षा सूची लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए समीक्षा सूची लोड नहीं हो सकी।',
+    module: 'प्लेटफ़ॉर्म संचालन',
+  },
+  network: {
+    heading: 'नेटवर्क सूची',
+    lead: 'नेटवर्क पर आपका पाठ्यक्रम खुले शिक्षार्थियों को दिखता है और आप ही विक्रेता रहते हैं। हमारी टीम सूची में आने से पहले, और पाठ बदलने पर फिर, हर पाठ्यक्रम देखती है।',
+    state: {
+      not_submitted: 'अभी नेटवर्क पर प्रस्तुत नहीं किया गया।',
+      pending: 'हमारी टीम की समीक्षा की प्रतीक्षा में।',
+      approved: 'स्वीकृत और नेटवर्क पर सूचीबद्ध।',
+      rejected: 'अस्वीकृत। नीचे का नोट बताता है कि क्या बदलना है।',
+      changed: 'पाठ या मूल्य बदला, इसलिए यह नेटवर्क से हट गया है। फिर से प्रस्तुत करने पर नई समीक्षा होगी।',
+      withdrawn: 'आपने नेटवर्क से वापस ले लिया। पहले से खरीदी गई सीटें प्रभावित नहीं हुईं।',
+    },
+    badge: {
+      not_submitted: 'प्रस्तुत नहीं',
+      pending: 'समीक्षा में',
+      approved: 'सूचीबद्ध',
+      rejected: 'अस्वीकृत',
+      changed: 'बदला, फिर प्रस्तुत करें',
+      withdrawn: 'वापस लिया',
+    },
+    revision: (n) => `संशोधन ${n}`,
+    submittedAt: (at) => `प्रस्तुत: ${at}`,
+    reviewedAt: (at) => `समीक्षा: ${at}`,
+    noteHeading: 'समीक्षक का नोट',
+    offer: 'नेटवर्क को प्रस्तुत करें',
+    resubmit: 'फिर से प्रस्तुत करें',
+    working: 'भेज रहे हैं…',
+    withdraw: 'नेटवर्क से वापस लें',
+    withdrawing: 'वापस ले रहे हैं…',
+    needsPrice: 'पहले ऊपर मूल्य तय करें और बिक्री पर रखें। नेटवर्क पर प्रस्तुत करने के लिए मूल्य चाहिए।',
+    needsApprover: 'नेटवर्क पर प्रस्तुत करने और वापस लेने के लिए स्मार्ट LMS में अनुमोदक स्तर चाहिए।',
+    failed: 'नेटवर्क स्थिति लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए नेटवर्क स्थिति लोड नहीं हो सकी।',
+    notSentOffline: 'आप ऑफ़लाइन हैं। कुछ भेजा नहीं गया।',
+    refused: 'विद्यालय ने यह नहीं माना। कुछ दर्ज नहीं हुआ।',
+    conflict: 'इस पाठ्यक्रम की स्थिति अभी बदल गई है। स्थिति ताज़ा की गई है।',
+    module: 'स्मार्ट LMS',
   },
   fees: {
     title: 'शुल्क संरचना',
