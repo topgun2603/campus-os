@@ -266,13 +266,28 @@ test('every guardian of the pupil is told, the other family is not, and it is au
     assert.equal(event.actor_user_id, id.principal);
   }
 
-  // The SMS went through the sender abstraction: the school has no approved
-  // sender, so it was logged and the wording was added for registration.
+  // The SMS no longer leaves the grant path directly (S3-API-54): it is an
+  // outbox row under each guardian's preferences. The default is push, so the
+  // guardians with a device-less account get a skipped push row, not an SMS, and
+  // no SMS wording is registered behind their back.
   const { rows: tpl } = await owner.query(
     "SELECT count(*)::int AS n FROM sms_template WHERE tenant_id = $1 AND key = 'pupil_login_notice'",
     [id.a.tenant],
   );
-  assert.equal(tpl[0].n, 1);
+  assert.equal(tpl[0].n, 0);
+  let queued = [];
+  for (let i = 0; i < 100 && queued.length < 3; i++) {
+    // The outbox write follows the commit without holding the response.
+    queued = (
+      await owner.query(
+        "SELECT user_id, channel FROM notification WHERE tenant_id = $1 AND event_kind = 'pupil_login'",
+        [id.a.tenant],
+      )
+    ).rows;
+    if (queued.length < 3) await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.ok(queued.length >= 3, 'every guardian has an outbox row');
+  assert.ok(queued.every((r) => r.channel !== 'sms'), 'SMS is off unless the guardian chose it');
 });
 
 test('each guardian reads their own notice and nobody else’s', async () => {

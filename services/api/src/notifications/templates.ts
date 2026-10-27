@@ -76,9 +76,9 @@ export const NOTIFY_TEMPLATES: Readonly<Record<EventKind, NotifyTemplate>> = Obj
   ),
   T(
     'pupil_login',
-    'Child signed in',
-    'Hello {#var#}, your child has signed in to the {#var#} app. Open the app for details.',
-    'नमस्ते {#var#}, आपके बच्चे ने {#var#} ऐप में साइन इन किया है। विवरण के लिए ऐप खोलें।',
+    'Child given an app login',
+    'Hello {#var#}, {#var#} has given your child an app login. If you did not expect this, please contact the school.',
+    'नमस्ते {#var#}, {#var#} ने आपके बच्चे को ऐप लॉगिन दिया है। यदि आपको इसकी अपेक्षा नहीं थी, तो कृपया स्कूल से संपर्क करें।',
   ),
 ]) as Record<EventKind, NotifyTemplate>;
 

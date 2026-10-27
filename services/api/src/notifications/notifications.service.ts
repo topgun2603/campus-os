@@ -491,7 +491,10 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           }
           const choice = chosen.get(userId) ?? DEFAULT_CHANNELS;
           if (!choice.push && !choice.whatsapp && !choice.sms) {
-            await insert(userId, 'push', null, 'skipped', lang, null, 'opted_out');
+            // A safety notice is never dropped: the in-app notice written with the
+            // event is the delivery, and the row says so (S3-API-54).
+            const reason = EVENTS[input.kind].safety ? 'in_app_only' : 'opted_out';
+            await insert(userId, 'push', null, 'skipped', lang, null, reason);
             continue;
           }
           // The later of "the message is still held" and "it is the small hours".
@@ -508,9 +511,6 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           }
           for (const channel of ['whatsapp', 'sms'] as const) {
             if (!choice[channel]) continue;
-            // The pupil-login SMS is sent by the app-access path itself (S3-API-48),
-            // to every guardian with a phone; a second one from here would be two.
-            if (channel === 'sms' && input.kind === 'pupil_login') continue;
             if (!phones.get(userId)) {
               await insert(userId, channel, null, `${channel}:none`, lang, null, 'no_phone');
             } else await insert(userId, channel, null, channel, lang, after);

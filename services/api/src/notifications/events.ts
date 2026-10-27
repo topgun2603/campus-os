@@ -45,6 +45,9 @@ interface EventSpec {
   /** Held by quiet hours? A receipt for a payment the person just made, a
    *  child marked absent and a pupil's login are not things to hold. */
   readonly quiet: boolean;
+  /** A notice the guardian must be able to find even with every channel off:
+   *  the in-app notice written with the event stands in for the phone. */
+  readonly safety?: boolean;
   /** The ids this event's push may carry, beyond `kind`. */
   readonly ids: readonly string[];
 }
@@ -56,7 +59,7 @@ export const EVENTS: Readonly<Record<EventKind, EventSpec>> = {
   fee_due: { quiet: true, ids: ['invoiceId', 'studentId'] },
   payment_receipt: { quiet: false, ids: ['invoiceId', 'studentId'] },
   absence_alert: { quiet: false, ids: ['studentId'] },
-  pupil_login: { quiet: false, ids: ['studentId'] },
+  pupil_login: { quiet: false, safety: true, ids: ['studentId'] },
 };
 
 export type PushRef = Partial<Record<string, string>>;

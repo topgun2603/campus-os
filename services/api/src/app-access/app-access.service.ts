@@ -15,8 +15,7 @@ import { recordDiscussionSeats } from '../chat/course-discussion';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SmsService } from '../sms/sms.service';
 import { render } from '../sms/render';
-import { APP_WELCOME, PUPIL_LOGIN_NOTICE } from '../sms/templates';
-import type { KnownTemplate } from '../sms/templates';
+import { APP_WELCOME } from '../sms/templates';
 import { toE164 } from './phone';
 import type {
   BulkGuardianAccess,
@@ -777,11 +776,10 @@ export class AppAccessService {
             `app-welcome:${outcome.userId}:${Date.now()}`,
           );
 
-    // The SMS follows the commit, as the welcome does, and never undoes the
-    // login. The in-app notices were written with it.
-    await this.smsGuardians(outcome.told, outcome.name, studentId);
-    // And a push, or WhatsApp where a guardian chose it (S3-MOB-10). Not SMS: the
-    // line above already sends that one, whatever the guardian chose.
+    // The guardians' in-app notices were written with the login. Everything that
+    // leaves the building (push, WhatsApp, SMS) goes through their notification
+    // preferences and the outbox (S3-MOB-10, S3-API-54): it is retried there, and a
+    // guardian who has switched SMS off is still told by the channels they kept.
     if (outcome.told.length) {
       void this.notifications.pupilLogin(tenantId, studentId, `${studentId}:${Date.now()}`);
     }
@@ -1170,87 +1168,6 @@ export class AppAccessService {
       });
     }
     return guardians.map((g) => ({ userId: g.user_id, name: g.full_name, phone: g.phone }));
-  }
-
-  /**
-   * The same news by SMS, through the school's DLT path. Best effort: the
-   * outcome is logged by the sender and never reaches the caller.
-   */
-  private async smsGuardians(
-    guardians: GuardianToTell[],
-    pupilName: string,
-    studentId: string,
-  ): Promise<void> {
-    if (guardians.length === 0) return;
-    const school = await this.db.withCurrentTenant(async (client) => {
-      const { rows } = await client.query<{ name: string }>('SELECT name FROM tenant');
-      return rows[0]?.name ?? 'the school';
-    });
-    for (const g of guardians) {
-      if (!g.phone) continue;
-      await this.sendKnown(
-        PUPIL_LOGIN_NOTICE,
-        g.phone,
-        { guardian: g.name, pupil: pupilName, school },
-        `pupil-login-notice:${studentId}:${g.userId}:${Date.now()}`,
-        g.userId,
-      );
-    }
-  }
-
-  /** Sends a registered template, never throwing: the caller's work is done. */
-  private async sendKnown(
-    template: KnownTemplate,
-    phone: string,
-    values: Record<string, string>,
-    idempotencyKey: string,
-    aboutId: string,
-  ): Promise<void> {
-    try {
-      const has = await this.db.withCurrentTenant(async (client) => {
-        const { rows } = await client.query<{ has: boolean }>(
-          'SELECT EXISTS (SELECT 1 FROM sms_template WHERE key = $1) AS has',
-          [template.key],
-        );
-        return rows[0]?.has ?? false;
-      });
-      if (!has) {
-        await this.db.mutate(async (client, audit) => {
-          await client.query(
-            `INSERT INTO sms_template (tenant_id, key, name, body, variables, category)
-             VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5)
-             ON CONFLICT (tenant_id, key) DO NOTHING`,
-            [template.key, template.name, template.body, [...template.variables], template.category],
-          );
-          audit({
-            action: 'sms.template_added',
-            entityType: 'sms_template',
-            summary: `Template ${template.key} added for registration`,
-            after: { key: template.key, dltTemplateId: null },
-          });
-        });
-      }
-      await this.sms.send({
-        template: template.key,
-        to: phone,
-        values,
-        idempotencyKey,
-        aboutType: 'app_user',
-        aboutId,
-      });
-    } catch (error) {
-      if (error instanceof HttpException && error.getStatus() < 500) {
-        let text = '(could not render)';
-        try {
-          text = render(template.body, template.variables, values);
-        } catch {
-          /* keep the placeholder */
-        }
-        this.logger.log(`SMS to ${phone} not sent (${error.message}). It would read: ${text}`);
-      } else {
-        this.logger.error(`SMS to ${phone} failed: ${(error as Error).message}`);
-      }
-    }
   }
 
   /**
