@@ -2173,7 +2173,7 @@
         "S3-API-09",
         "S3-API-11"
       ],
-      "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. The open learning tenant has modules_enabled '[]' (0042), so every smart_lms check fails closed there, and it holds no courses - they all belong to a school's campus. An open learner signed in to the student app is therefore refused the whole store, which the app draws as no-permission. Selling to them means a catalogue of courses a school or creator has offered to the network, readable from the open tenant without any policy matching another tenant's rows, and a purchase, entitlement and playback grant that work for a buyer in a different tenant from the course - which is the hard part, because every one of those rows is tenant-scoped today. Needs a design note (and very likely a decision) before code: which tenant the order and invoice live in, who the supplier on the GST invoice is, and how the open question 'is cross-school LMS content moderated centrally?' is answered for what is sold."
+      "notes": "Found by S3-MOB-12, building the course store in the parent and student apps. The open learning tenant has modules_enabled '[]' (0042), so every smart_lms check fails closed there, and it holds no courses - they all belong to a school's campus. An open learner signed in to the student app is therefore refused the whole store, which the app draws as no-permission. Selling to them means a catalogue of courses a school or creator has offered to the network, readable from the open tenant without any policy matching another tenant's rows, and a purchase, entitlement and playback grant that work for a buyer in a different tenant from the course - which is the hard part, because every one of those rows is tenant-scoped today. Needs a design note (and very likely a decision) before code: which tenant the order and invoice live in, who the supplier on the GST invoice is, and how the open question 'is cross-school LMS content moderated centrally?' is answered for what is sold. Owner decisions, 2026-10-27 (section C of the owner questions): schools and the platform may sell (C1); everyone sells from day one, without waiting for the CA (C2); a seller must be GST-registered, KYC-verified, with a payout account and an invoice series (C4); our team reviews every course before listing and again when lessons change (C5); the selling school learns nothing identifying about buyers (C6); refunds in full within 7 days if under 20% was watched, the platform deciding disputes (C7); buyers keep access if the seller leaves (C8); open learners do not join discussions at launch (C9). The commission (C3) is S2-PAY-14."
     },
     {
       "id": "S3-API-17",
@@ -3043,6 +3043,15 @@
       "notes": "S3-API-46 (#97) added a per-campus weekly-off setting: GET /v1/calendar now returns weeks, and PUT /v1/calendar/weekly-off sets them. The teacher app still guessed school days from the days a register was taken, so the absence alert (3 days absent in a row) and the attendance trend mis-counted Saturday-working campuses and holidays. Regenerate the Dart client; count runs and trend days against the campus's real off days and closed entries, cache the last copy for offline, and fall back to Sunday-off with registers as proof of open when nothing is cached."
     },
     {
+      "id": "S3-MOB-28",
+      "slice": 3,
+      "area": "MOB",
+      "days": 0.5,
+      "title": "The sync debug screen exists only in developer builds",
+      "deps": [],
+      "notes": "Owner answer, 2026-10-27 (D9): /debug/sync is reachable in release builds today. Remove the route outside debug builds, with a test that a release-mode router does not register it."
+    },
+    {
       "id": "S3-API-43",
       "slice": 3,
       "area": "API",
@@ -3122,6 +3131,28 @@
       "notes": "Found after S3-API-43 (2026-10-27): #89 made money routes reach rows only through the grants whose role holds the route's module at the level it needs. Every other module still used the union of all the caller's grants, so a teacher who is also a parent could write attendance or marks for their own child in another section through the parent path, read insights the parent role does not carry, and so on. Apply the carrying-grant rule generally, in the guard and the scope service rather than per route: row checks, placement, and every list a guarded request narrows. Data-driven from role_permission rows and grant scopes, never role names; campus-wide staff keep their reach. Teacher-parent tests per affected module, cross-family and cross-school zero rows, a lapsed grant, a carrying grant without the scope."
     },
     {
+      "id": "S3-API-48",
+      "slice": 3,
+      "area": "API",
+      "days": 0.5,
+      "title": "A parent is told when their child gets an app login",
+      "deps": [
+        "S3-API-23"
+      ],
+      "notes": "Owner answer, 2026-10-27 (D43): when a school gives a pupil their own login, every guardian linked to that pupil is notified (in-app notice; SMS when production SMS exists). No approval step; the school's admission consent covers it until DEC-06 settles the consent model. Audited, cross-family test."
+    },
+    {
+      "id": "S3-API-49",
+      "slice": 3,
+      "area": "API",
+      "days": 0.5,
+      "title": "The accounts preset reads course-purchase invoices",
+      "deps": [
+        "S2-PAY-09"
+      ],
+      "notes": "Found by S2-PAY-09 (#100): the accounts preset lacks smart_lms R, so it cannot open GET /v1/learning/purchases/{id}/document. Give the preset what it needs for course invoices without widening it to the rest of the LMS, as matrix rows, with a test."
+    },
+    {
       "id": "S3-WEB-11",
       "slice": 3,
       "area": "WEB",
@@ -3129,6 +3160,26 @@
       "title": "The console’s school calendar: holidays and events",
       "deps": [],
       "notes": "Found during S3 (2026-10-26): the calendar API exists and the apps read it, but the console has no screen to manage it. All five screen states, permission rows, Framer Motion only."
+    },
+    {
+      "id": "S3-WEB-12",
+      "slice": 3,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The console counts only class-channel questions as doubts",
+      "deps": [],
+      "notes": "Owner answer, 2026-10-27 (D29): only questions in a class channel count as doubts, as on mobile; study-group messages do not. The console's doubts queue and counts should match."
+    },
+    {
+      "id": "S3-WEB-13",
+      "slice": 3,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "The console’s lesson player streams in every browser, not only Safari",
+      "deps": [
+        "S3-WEB-04"
+      ],
+      "notes": "Found by S3-WEB-04 (#105): Mux HLS streams play only where the browser plays HLS natively (Safari), so Chrome, Edge and Firefox show no video. Add hls.js (an exact pinned version) as the fallback when the video element cannot play application/vnd.apple.mpegurl, keeping captions, keyboard controls and progress saving; test both paths."
     },
     {
       "id": "S3-MOB-20",
@@ -3245,6 +3296,35 @@
         "S2-PAY-05"
       ],
       "notes": "Found by S2-PAY-08 (2026-10-23). (1) The office's POST /v1/payments/orders does not check the invoice is within the caller's reach: a bursar limited to one campus can open an order on another campus's invoice (the route-check test lists it as a known exception - remove the exception). (2) POST /v1/mandates/debits does not check that the invoice belongs to the mandate's child. (3) A pending payment does not reduce what is owed, so orders opened in different minutes can each be paid - a bill must not be payable beyond what is owed across live orders, and a capture beyond it must be refunded or held for the office, never silently accepted. Tests for each."
+    },
+    {
+      "id": "S2-PAY-12",
+      "slice": 2,
+      "area": "PAY",
+      "days": 2,
+      "title": "Parents pay part or all of a bill from any UPI app, and see payments still in progress",
+      "deps": [],
+      "notes": "Owner answer, 2026-10-27 (B4, D32, D33): parents may start a fee payment in the parent app for their own child's bills only (a permission row, own_children), paying any amount up to what is owed, through any UPI app (Razorpay UPI intent hands off to GPay, PhonePe, Paytm). Families see receipts and attempts still pending, never failed ones. Money still settles through the school's linked account (escrow); the platform absorbs Razorpay's charges (B1). Idempotent order creation, audit on every mutation, cross-family and cross-tenant zero-rows tests, and the parent app screen with all five states."
+    },
+    {
+      "id": "S2-PAY-13",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1.5,
+      "title": "A school sets its own payout account, with a second approver",
+      "deps": [],
+      "notes": "Owner answer, 2026-10-27 (B2): a school's bursar (A on invoicing_payments) may propose its Razorpay linked-account id, and a second, different staff member with that permission must approve before it applies. Until then the old account stays. Both steps are audited; the proposer cannot approve their own change; platform operators keep the onboarding path. Failure-path tests: self-approval, a stale proposal, another school's account."
+    },
+    {
+      "id": "S2-PAY-14",
+      "slice": 2,
+      "area": "PAY",
+      "days": 2,
+      "title": "The platform takes a commission on course sales: an ADR and a second settlement leg",
+      "deps": [
+        "S3-API-16"
+      ],
+      "notes": "Owner answer, 2026-10-27 (C3): yes, a percentage, the rate set later and configurable. Needs an ADR first (who is the supplier of what, how the Route split carries the commission, refunds that reverse both legs), then the second transfer leg. The CA's view on TCS s.52 and s.9(5) (owner question A12) is still open; the owner chose to sell from day one (C2) and accepts the risk."
     },
     {
       "id": "S3-API-38",

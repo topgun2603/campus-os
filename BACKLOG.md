@@ -132,7 +132,7 @@ Weeks 0-4 - 97 items, 189 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 68 items, 149.5 engineer-days
+Weeks 4-9 - 71 items, 155 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -206,10 +206,13 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 | `S2-PAY-09` | PAY | 2 | A printable tax invoice or bill of supply | S3-API-19, S2-API-22 |
 | `S2-PAY-10` | PAY | 2 | A parent reads only their own family’s money: school-wide payment routes closed to the parent preset | S2-PAY-08 |
 | `S2-PAY-11` | PAY | 1.5 | Every payment route checks whose bill it is, and a bill is paid once | S2-PAY-05 |
+| `S2-PAY-12` | PAY | 2 | Parents pay part or all of a bill from any UPI app, and see payments still in progress | - |
+| `S2-PAY-13` | PAY | 1.5 | A school sets its own payout account, with a second approver | - |
+| `S2-PAY-14` | PAY | 2 | The platform takes a commission on course sales: an ADR and a second settlement leg | S3-API-16 |
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 94 items, 239.5 engineer-days
+Weeks 9-15 - 99 items, 242 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -290,12 +293,17 @@ Weeks 9-15 - 94 items, 239.5 engineer-days
 | `S3-MOB-24` | MOB | 1.5 | Stuck changes on the phone are seen and dealt with | S3-MOB-19 |
 | `S3-MOB-25` | MOB | 1 | The parent app shows the child’s day from the real API | S3-API-38 |
 | `S3-MOB-26` | MOB | 1 | The teacher app counts school days from the campus calendar | S3-API-46 |
+| `S3-MOB-28` | MOB | 0.5 | The sync debug screen exists only in developer builds | - |
 | `S3-API-43` | API | 1 | A teacher who is also a parent reaches only their own children’s payments | - |
 | `S3-API-44` | API | 1 | Pupils read their own attendance and their class comparisons | S3-API-42 |
 | `S3-API-45` | API | 0.5 | Resending a checkpoint code does not use up an attempt | - |
 | `S3-API-46` | API | 1 | Each campus sets its weekly off days | - |
 | `S3-API-47` | API | 1 | Every module reaches rows only through the grant that carries it | S3-API-43 |
+| `S3-API-48` | API | 0.5 | A parent is told when their child gets an app login | S3-API-23 |
+| `S3-API-49` | API | 0.5 | The accounts preset reads course-purchase invoices | S2-PAY-09 |
 | `S3-WEB-11` | WEB | 2 | The console’s school calendar: holidays and events | - |
+| `S3-WEB-12` | WEB | 0.5 | The console counts only class-channel questions as doubts | - |
+| `S3-WEB-13` | WEB | 0.5 | The console’s lesson player streams in every browser, not only Safari | S3-WEB-04 |
 | `S3-MOB-20` | MOB | 5 | The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens | S3-MOB-12, S3-API-09, S3-API-16 |
 | `S3-API-39` | API | 1 | The API knows the learning app: a fourth flavor in the build gate | S3-API-09 |
 | `S3-OPS-04` | OPS | 2 | Chat files are kept tidy and safe: retention, measured voice notes, and scanning | S3-API-26 |
