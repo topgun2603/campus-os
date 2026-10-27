@@ -3010,6 +3010,93 @@
       "notes": "Found by S3-MOB-02/04 and S3-MOB-08 (2026-10-23). Encrypt the local database at rest (SQLCipher) for DPDP; sync while the app is closed (WorkManager); a 'needs attention' screen to retry, discard or dismiss outbox entries and a sign-out warning when changes are unsent; an outbox kind that removes an attendance remark; unsubmitted register taps survive the app being killed."
     },
     {
+      "id": "S3-MOB-24",
+      "slice": 3,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "Stuck changes on the phone are seen and dealt with",
+      "deps": [
+        "S3-MOB-19"
+      ],
+      "notes": "Left over from S3-MOB-19 (#84, 2026-10-27), listed in docs/sync.md: a \"needs attention\" screen to retry, discard or dismiss outbox entries that keep failing; an outbox kind that removes an attendance remark; unsubmitted register taps survive the app being killed."
+    },
+    {
+      "id": "S3-MOB-25",
+      "slice": 3,
+      "area": "MOB",
+      "days": 1,
+      "title": "The parent app shows the child’s day from the real API",
+      "deps": [
+        "S3-API-38"
+      ],
+      "notes": "S3-API-38 (#82) added GET /v1/me/children/{studentId}/timetable (with campus holidays), but the parent app does not call it yet. Regenerate the Dart client and show the selected child’s day on the parent home, with all five screen states."
+    },
+    {
+      "id": "S3-API-43",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "A teacher who is also a parent reaches only their own children’s payments",
+      "deps": [],
+      "notes": "Found during S2-PAY-10/11 (2026-10-26): a user holding both a staff grant and a parent grant at the same campus can read any payment there through the parent path. Payment reach must follow the grant that allowed it - own_children for the parent grant - not the union of the two. Cross-family zero-rows test."
+    },
+    {
+      "id": "S1-DAT-13",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "A fresh database migrates as an owner bound by RLS",
+      "deps": [],
+      "notes": "Found with S1-DAT-12 (2026-10-26): an owner that is not a superuser cannot apply 0042, which would stop a fresh production RDS from migrating. Make every migration apply as the non-superuser owner, proven by a test that migrates an empty database that way."
+    },
+    {
+      "id": "S1-DAT-14",
+      "slice": 1,
+      "area": "DAT",
+      "days": 1,
+      "title": "Row-level security holds on every partition, not only the parent table",
+      "deps": [],
+      "notes": "Found with S1-DAT-11 (2026-10-26). Partitions read directly bypass the parent table’s policy. Enable and force RLS on each partition (and on partitions created later), with a cross-tenant test that reads a partition by name."
+    },
+    {
+      "id": "S3-API-44",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Pupils read their own attendance and their class comparisons",
+      "deps": [
+        "S3-API-42"
+      ],
+      "notes": "Owner question D37, default yes. Pupils reach their own attendance register and the class comparison cells, scoped to their own record; the comparison threshold (5 other children, D40) still applies."
+    },
+    {
+      "id": "S3-API-45",
+      "slice": 3,
+      "area": "API",
+      "days": 0.5,
+      "title": "Resending a checkpoint code does not use up an attempt",
+      "deps": [],
+      "notes": "Found during the S3 builds (2026-10-26): a resend increments the attempt count, so a family can lock themselves out by asking again. Count verify attempts only."
+    },
+    {
+      "id": "S3-API-46",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Each campus sets its weekly off days",
+      "deps": [],
+      "notes": "Owner question D41. Today the phone guesses school days from past attendance marks. A per-campus setting (permission rows, audited), read by streaks, the timetable and absence alerts."
+    },
+    {
+      "id": "S3-WEB-11",
+      "slice": 3,
+      "area": "WEB",
+      "days": 2,
+      "title": "The console’s school calendar: holidays and events",
+      "deps": [],
+      "notes": "Found during S3 (2026-10-26): the calendar API exists and the apps read it, but the console has no screen to manage it. All five screen states, permission rows, Framer Motion only."
+    },
+    {
       "id": "S3-MOB-20",
       "slice": 3,
       "area": "MOB",

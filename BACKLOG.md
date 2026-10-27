@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 94 items, 186.5 engineer-days
+Weeks 0-4 - 96 items, 188.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -125,6 +125,8 @@ Weeks 0-4 - 94 items, 186.5 engineer-days
 | `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
 | `S1-DAT-11` | DAT | 1 | The app role holds exactly what the migrations grant | S1-DAT-01 |
 | `S1-INF-13` | INF | 0.5 | Apply infra/dev for the new repository and see one green image run on main **(parked: GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.)** | S1-INF-11 |
+| `S1-DAT-13` | DAT | 1 | A fresh database migrates as an owner bound by RLS | - |
+| `S1-DAT-14` | DAT | 1 | Row-level security holds on every partition, not only the parent table | - |
 | `S1-DAT-12` | DAT | 1 | The database’s own triggers work where the owner is not a superuser | S1-DAT-11 |
 
 ## Slice 2 - Money & records
@@ -206,7 +208,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 85 items, 229.5 engineer-days
+Weeks 9-15 - 92 items, 237.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -284,6 +286,13 @@ Weeks 9-15 - 85 items, 229.5 engineer-days
 | `S3-WEB-10` | WEB | 0.5 | The console renders Hindi in Noto Sans Devanagari | S3-MOB-15 |
 | `S3-MOB-18` | MOB | 2 | The apps’ finish: launcher icons and splash, release-safe placeholders, and every target 48dp | S3-MOB-15 |
 | `S3-MOB-19` | MOB | 3 | The phone keeps a school’s data safe and keeps going when closed | S3-MOB-04 |
+| `S3-MOB-24` | MOB | 1.5 | Stuck changes on the phone are seen and dealt with | S3-MOB-19 |
+| `S3-MOB-25` | MOB | 1 | The parent app shows the child’s day from the real API | S3-API-38 |
+| `S3-API-43` | API | 1 | A teacher who is also a parent reaches only their own children’s payments | - |
+| `S3-API-44` | API | 1 | Pupils read their own attendance and their class comparisons | S3-API-42 |
+| `S3-API-45` | API | 0.5 | Resending a checkpoint code does not use up an attempt | - |
+| `S3-API-46` | API | 1 | Each campus sets its weekly off days | - |
+| `S3-WEB-11` | WEB | 2 | The console’s school calendar: holidays and events | - |
 | `S3-MOB-20` | MOB | 5 | The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens | S3-MOB-12, S3-API-09, S3-API-16 |
 | `S3-API-39` | API | 1 | The API knows the learning app: a fourth flavor in the build gate | S3-API-09 |
 | `S3-OPS-04` | OPS | 2 | Chat files are kept tidy and safe: retention, measured voice notes, and scanning | S3-API-26 |
