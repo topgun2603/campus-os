@@ -33,6 +33,9 @@ enum AuthStatus {
 const bool galleryAtLaunch = bool.fromEnvironment('AIS_GALLERY');
 const String galleryPath = '/gallery';
 
+/// The sync debug screen's path. Registered in debug builds only.
+const String debugSyncPath = '/debug/sync';
+
 /// The routes for one flavor.
 ///
 /// Each app gets its own table rather than one shared table with guards, so a
@@ -51,6 +54,7 @@ GoRouter buildRouter(
   required AuthStatus Function() status,
   required Listenable refresh,
   bool gallery = kDebugMode,
+  bool debugRoutes = kDebugMode,
 }) {
   return GoRouter(
     initialLocation: gallery && galleryAtLaunch ? galleryPath : '/',
@@ -92,11 +96,13 @@ GoRouter buildRouter(
         builder: (context, state) => const NeedsAttentionScreen(),
       ),
       // Cursors, counts and the last error (S3-MOB-02). No link to it in the
-      // apps; support asks for it by name.
-      GoRoute(
-        path: '/debug/sync',
-        builder: (context, state) => const SyncDebugScreen(),
-      ),
+      // apps; support asks for it by name. Debug builds only (S3-MOB-28): a
+      // release build has no route to it.
+      if (debugRoutes)
+        GoRoute(
+          path: debugSyncPath,
+          builder: (context, state) => const SyncDebugScreen(),
+        ),
     ],
   );
 }

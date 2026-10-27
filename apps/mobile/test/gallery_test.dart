@@ -41,4 +41,23 @@ void main() {
     expect(paths, isNot(contains(galleryPath)));
     expect(paths, contains('/sign-in'));
   });
+
+  test('a release build has no /debug/sync route, a debug build has it', () {
+    List<String> pathsFor({required bool debugRoutes}) {
+      final router = buildRouter(
+        Flavor.parent,
+        status: () => AuthStatus.signedOut,
+        refresh: ValueNotifier(0),
+        debugRoutes: debugRoutes,
+      );
+      addTearDown(router.dispose);
+      return router.configuration.routes
+          .whereType<GoRoute>()
+          .map((r) => r.path)
+          .toList();
+    }
+
+    expect(pathsFor(debugRoutes: false), isNot(contains(debugSyncPath)));
+    expect(pathsFor(debugRoutes: true), contains(debugSyncPath));
+  });
 }
