@@ -12125,6 +12125,82 @@
         ],
         "type": "object"
       },
+      "NetworkPreview": {
+        "properties": {
+          "courseId": {
+            "description": "The seller’s course.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When it stops playing, whatever anybody does.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The preview, as recorded in the seller’s tenant.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lessons": {
+            "description": "The course’s lessons as a learner sees them. progress is always null.",
+            "items": {
+              "$ref": "#/components/schemas/NetworkLesson"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reviewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision under review, which is the one shown.",
+            "type": "number"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reviewId",
+          "courseId",
+          "courseTitle",
+          "sellerName",
+          "revision",
+          "reason",
+          "expiresAt",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "NetworkPreviewOpen": {
+        "properties": {
+          "minutes": {
+            "description": "Minutes. Omitted is 30; 60 is the most.",
+            "maximum": 60,
+            "minimum": 5,
+            "type": "number"
+          },
+          "reason": {
+            "description": "Why the course is being looked at. Written into the school’s own audit trail, which is where the school reads it.",
+            "example": "Reviewing \"Algebra in a week\", revision 2, for the network.",
+            "maxLength": 500,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "NetworkProgressPacket": {
         "properties": {
           "clientTs": {
@@ -32098,6 +32174,156 @@
           }
         ],
         "summary": "Approve a course for the network, and list it",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/reviews/{id}/preview": {
+      "get": {
+        "operationId": "getNetworkPreview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkPreview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Decided, withdrawn, or changed since it was offered."
+          },
+          "410": {
+            "description": "No live preview: it ran out, or was never opened."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "This reviewer’s live preview of a course, with its lessons as they are now",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Records the preview in the seller’s tenant, with its audit event, in one transaction, and returns the lessons of the revision under review. Reaches that course and nothing else of the school. Expires on its own; refused once the review is decided or the school withdraws or changes the course.",
+        "operationId": "openNetworkPreview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkPreviewOpen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkPreview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No R on network_review in the platform tenant."
+          },
+          "404": {
+            "description": "No such submission."
+          },
+          "409": {
+            "description": "Decided, withdrawn, or changed since it was offered."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Preview a course under review, with a reason the school will read",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/reviews/{id}/preview/lessons/{lessonId}/playback": {
+      "get": {
+        "description": "The library’s usual ten-minute grant. A lesson of any other course is not found.",
+        "operationId": "getNetworkPreviewPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackGrant"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "Not a lesson of this course, or nothing to play."
+          },
+          "409": {
+            "description": "Decided, withdrawn, changed, or the video is still processing."
+          },
+          "410": {
+            "description": "The preview has ended."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A short-lived URL for one lesson of the course being previewed",
         "tags": [
           "platform"
         ]

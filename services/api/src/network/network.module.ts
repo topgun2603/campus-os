@@ -6,11 +6,13 @@ import { PlatformGuard } from '../platform/platform.guard';
 import { CommissionRatesController } from './commission-rates.controller';
 import { CommissionRatesService } from './commission-rates.service';
 import { NetworkPlaybackService } from './network-playback.service';
+import { NetworkPreviewService } from './network-preview.service';
 import { NetworkRefundService } from './network-refund.service';
 import { NetworkReviewService } from './network-review.service';
 import { NetworkStoreService } from './network-store.service';
 import {
   NetworkListingController,
+  NetworkPreviewController,
   NetworkRefundDisputeController,
   NetworkReviewController,
   NetworkStoreController,
@@ -33,6 +35,7 @@ import {
   controllers: [
     NetworkListingController,
     NetworkReviewController,
+    NetworkPreviewController,
     NetworkRefundDisputeController,
     NetworkStoreController,
     CommissionRatesController,
@@ -41,6 +44,7 @@ import {
     NetworkReviewService,
     NetworkStoreService,
     NetworkPlaybackService,
+    NetworkPreviewService,
     NetworkRefundService,
     CommissionRatesService,
     PlatformGuard,

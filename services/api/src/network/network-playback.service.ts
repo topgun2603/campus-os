@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import type { PlaybackGrant } from '../learning/learning.dto';
 import { LessonMedia, LibraryService } from '../learning/library.service';
@@ -20,7 +21,7 @@ import type {
 import { NetworkStoreService, type PurchaseRow } from './network-store.service';
 
 /** One lesson of the seller's course, read under the buyer's live seat. */
-interface SellerLesson extends LessonMedia {
+export interface SellerLesson extends LessonMedia {
   content_item_id: string;
   position: number;
   section_title: string | null;
@@ -242,19 +243,7 @@ export class NetworkPlaybackService {
       );
       const courseId = seat.rows[0]?.course_id;
       if (!courseId) return null;
-      const { rows } = await client.query<SellerLesson>(
-        `SELECT ci.content_item_id, ci.position, ci.section_title, ci.is_required,
-                ci.locked_until_previous_complete, c.title, c.description, c.kind,
-                c.duration_seconds, c.media_key, c.media_content_type,
-                v.status AS video_status, v.failure_reason AS video_failure_reason, v.playback_id
-           FROM course_item ci
-           JOIN content_item c ON c.id = ci.content_item_id
-           LEFT JOIN content_video v ON v.content_item_id = c.id
-          WHERE ci.course_id = $1
-          ORDER BY ci.position`,
-        [courseId],
-      );
-      return rows;
+      return sellerCourseLessons(client, courseId);
     });
     if (!found) {
       // Paid here and no live seat there: a refund the reconciliation has not
@@ -279,7 +268,28 @@ export class NetworkPlaybackService {
   }
 }
 
-function hasMedia(lesson: LessonMedia): boolean {
+/**
+ * One course's lessons and their media, in order, read in the seller's tenant
+ * on a transaction the caller opened there. Shared with the reviewer's preview
+ * (S3-API-53), which reads the same lessons a buyer would.
+ */
+export async function sellerCourseLessons(client: PoolClient, courseId: string): Promise<SellerLesson[]> {
+  const { rows } = await client.query<SellerLesson>(
+    `SELECT ci.content_item_id, ci.position, ci.section_title, ci.is_required,
+            ci.locked_until_previous_complete, c.title, c.description, c.kind,
+            c.duration_seconds, c.media_key, c.media_content_type,
+            v.status AS video_status, v.failure_reason AS video_failure_reason, v.playback_id
+       FROM course_item ci
+       JOIN content_item c ON c.id = ci.content_item_id
+       LEFT JOIN content_video v ON v.content_item_id = c.id
+      WHERE ci.course_id = $1
+      ORDER BY ci.position`,
+    [courseId],
+  );
+  return rows;
+}
+
+export function hasMedia(lesson: LessonMedia): boolean {
   return Boolean(lesson.video_status) || Boolean(lesson.media_key && lesson.media_content_type);
 }
 
@@ -293,7 +303,7 @@ function toProgress(row: ProgressRow): NetworkLessonProgress {
   };
 }
 
-function toLesson(lesson: SellerLesson, progress: NetworkLessonProgress | undefined): NetworkLesson {
+export function toLesson(lesson: SellerLesson, progress: NetworkLessonProgress | undefined): NetworkLesson {
   return {
     contentItemId: lesson.content_item_id,
     position: lesson.position,

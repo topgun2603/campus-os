@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -357,4 +358,50 @@ export class NetworkProgressResult {
   records!: NetworkLessonProgress[];
   @ApiProperty({ example: 1250, description: 'The course watched, recomputed in the same write.' })
   watchedBp!: number;
+}
+
+// ------------------------------------------------------ the reviewer's preview
+
+/** The most a preview runs, and the default. The database refuses longer. */
+export const NETWORK_PREVIEW_MAX_MINUTES = 60;
+export const NETWORK_PREVIEW_DEFAULT_MINUTES = 30;
+
+export class NetworkPreviewOpen {
+  @ApiProperty({
+    example: 'Reviewing "Algebra in a week", revision 2, for the network.',
+    description:
+      'Why the course is being looked at. Written into the school’s own audit trail, which ' +
+      'is where the school reads it.',
+  })
+  @IsString()
+  @MinLength(8, { message: 'A reason is a sentence, not a word.' })
+  @MaxLength(500)
+  reason!: string;
+
+  @ApiPropertyOptional({
+    description: `Minutes. Omitted is ${NETWORK_PREVIEW_DEFAULT_MINUTES}; ${NETWORK_PREVIEW_MAX_MINUTES} is the most.`,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(NETWORK_PREVIEW_MAX_MINUTES)
+  minutes?: number;
+}
+
+export class NetworkPreview {
+  @ApiProperty({ format: 'uuid', description: 'The preview, as recorded in the seller’s tenant.' })
+  id!: string;
+  @ApiProperty({ format: 'uuid' }) reviewId!: string;
+  @ApiProperty({ format: 'uuid', description: 'The seller’s course.' }) courseId!: string;
+  @ApiProperty() courseTitle!: string;
+  @ApiProperty() sellerName!: string;
+  @ApiProperty({ description: 'The revision under review, which is the one shown.' }) revision!: number;
+  @ApiProperty() reason!: string;
+  @ApiProperty({ format: 'date-time', description: 'When it stops playing, whatever anybody does.' })
+  expiresAt!: string;
+  @ApiProperty({
+    type: [NetworkLesson],
+    description: 'The course’s lessons as a learner sees them. progress is always null.',
+  })
+  lessons!: NetworkLesson[];
 }

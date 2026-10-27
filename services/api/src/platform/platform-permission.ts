@@ -26,6 +26,8 @@ import { currentContext } from '../database/tenant-context';
  * support; it is not what decides money.
  */
 export const PLATFORM_MODULES = {
+  network_review:
+    'Courses offered to the network: R previews one under review, read-only and time-boxed (S3-API-53)',
   network_disputes:
     'Refund disputes on network purchases: R reads the queue, A decides - refunds or declines (S3-API-51)',
   network_commission:

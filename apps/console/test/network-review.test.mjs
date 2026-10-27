@@ -10,8 +10,9 @@ import { tenant } from './fixture.mjs';
  * it was asked. What matters here is the care around the decision: a rejection
  * with no note is refused before anything is sent, a stale review (409) is
  * shown as stale and the queue is refreshed rather than the decision retried,
- * a preview opens a support session with the reason the school will read, and
- * a person without the platform's door or the approver cell is told so.
+ * a preview opens a read-only preview of that course alone (S3-API-53) with the
+ * reason the school will read - never a support session - and a person without
+ * the platform's door or the approver cell is told so.
  */
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'http://localhost/platform/reviews',
@@ -110,6 +111,46 @@ const review = (over = {}) => ({
   ...over,
 });
 
+const previewOf = (over = {}) => ({
+  id: 'preview-1',
+  reviewId: 'rv-1',
+  courseId: 'course-algebra',
+  courseTitle: 'Algebra Foundations',
+  sellerName: 'Greenwood Public School',
+  revision: 3,
+  reason: 'Network review of Algebra Foundations, revision 3.',
+  expiresAt: '2026-10-28T10:00:00.000Z',
+  lessons: [
+    {
+      contentItemId: 'lesson-1',
+      position: 1,
+      sectionTitle: 'Foundations',
+      title: 'Linear equations',
+      description: null,
+      kind: 'video',
+      durationSeconds: 600,
+      required: true,
+      lockedUntilPreviousComplete: false,
+      hasMedia: true,
+      progress: null,
+    },
+    {
+      contentItemId: 'lesson-2',
+      position: 2,
+      sectionTitle: null,
+      title: 'Formula sheet',
+      description: null,
+      kind: 'notes',
+      durationSeconds: null,
+      required: false,
+      lockedUntilPreviousComplete: true,
+      hasMedia: false,
+      progress: null,
+    },
+  ],
+  ...over,
+});
+
 function fakeReviews({ rows = [review()], queue, approve, reject, preview } = {}) {
   const calls = { queue: [], approve: [], reject: [], preview: [] };
   return {
@@ -130,10 +171,10 @@ function fakeReviews({ rows = [review()], queue, approve, reject, preview } = {}
         if (reject) return reject();
         return review({ decision: 'rejected', note });
       },
-      async preview(tenantId, reason, minutes) {
-        calls.preview.push([tenantId, reason, minutes]);
+      async preview(reviewId, reason, minutes) {
+        calls.preview.push([reviewId, reason, minutes]);
         if (preview) return preview();
-        return { id: 'grant-1', schoolId: tenantId, schoolName: 'Greenwood', accessToken: 'tok', expiresIn: 900, expiresAt: 'x', reason };
+        return previewOf({ reviewId, reason });
       },
     },
   };
@@ -324,12 +365,13 @@ test('any other failure on a decision keeps the form open, with the note', async
   await m.unmount();
 });
 
-test('a decided review offers a preview and no decision', async () => {
+test('a decided review offers neither a preview nor a decision', async () => {
   const { source } = fakeReviews({ rows: [review({ decision: 'rejected', note: 'Fix it.', decidedAt: '2026-10-28T00:00:00Z', decidedBy: 'Ops' })] });
   const m = await queue(source);
   await click(m.all('[data-tab="rejected"]')[0]);
   await settle();
-  assert.ok(m.q('[data-part="preview"]'));
+  // The API refuses a preview of a review no longer waiting (S3-API-53).
+  assert.equal(m.q('[data-part="preview"]'), null);
   assert.equal(m.q('[data-part="approve"]'), null);
   assert.equal(m.q('[data-part="reject"]'), null);
   assert.match(m.q('[data-part="review-note"]').textContent, /Fix it\./);
@@ -338,18 +380,52 @@ test('a decided review offers a preview and no decision', async () => {
 
 // -------------------------------------------------------------- preview
 
-test('preview opens a time-boxed support session with the reason the school reads', async () => {
+test('preview opens a read-only, time-boxed preview of the review, with the reason the school reads', async () => {
   const seen = [];
   const { source, calls } = fakeReviews();
-  const m = await queue(source, (session, r) => seen.push([session.accessToken, r.courseId]));
+  const m = await queue(source, (preview, r) => seen.push([preview.id, r.id]));
   await click(m.q('[data-part="preview"]'));
-  assert.match(m.container.textContent, /30-minute support session/);
+  assert.match(m.container.textContent, /read-only, 30-minute preview of this course’s lessons, and nothing else/);
+  assert.doesNotMatch(m.container.textContent, /support session/);
   assert.match(m.container.textContent, /audit trail/);
   assert.equal(m.q('[data-field="reason"]').value, 'Network review of Algebra Foundations, revision 3.');
   await click(m.q('[data-part="open-preview"]'));
   await settle();
-  assert.deepEqual(calls.preview, [['tenant-greenwood', 'Network review of Algebra Foundations, revision 3.', 30]]);
-  assert.deepEqual(seen, [['tok', 'course-algebra']]);
+  // By the review's id, not the school's: no door into the school is asked for.
+  assert.deepEqual(calls.preview, [['rv-1', 'Network review of Algebra Foundations, revision 3.', 30]]);
+  assert.deepEqual(seen, [['preview-1', 'rv-1']]);
+  await m.unmount();
+});
+
+test('a preview refused as stale (409) refreshes the queue and says why', async () => {
+  const seen = [];
+  const { source, calls } = fakeReviews({
+    preview: () => {
+      throw new ReviewError(409, 'That submission is approved.');
+    },
+  });
+  const m = await queue(source, (s) => seen.push(s));
+  await click(m.q('[data-part="preview"]'));
+  await click(m.q('[data-part="open-preview"]'));
+  await settle();
+  assert.equal(seen.length, 0);
+  assert.equal(m.q('[data-part="refused"]'), null, 'not shown as a failure to retry');
+  assert.match(m.q('[data-part="review-message"]')?.textContent ?? '', /no longer waiting for review/);
+  assert.equal(calls.queue.length, 2, 'the queue is read again');
+  await m.unmount();
+});
+
+test('a preview offline says nothing was sent', async () => {
+  const { source } = fakeReviews({
+    preview: () => {
+      throw new ReviewError(0);
+    },
+  });
+  const m = await queue(source);
+  await click(m.q('[data-part="preview"]'));
+  await click(m.q('[data-part="open-preview"]'));
+  await settle();
+  assert.match(m.q('[data-part="refused"]').textContent, /offline/);
   await m.unmount();
 });
 
@@ -607,4 +683,148 @@ test('networkStatus covers the five states', () => {
   assert.equal(networkStatus({ ...base, status: net() }).kind, 'ready');
   assert.equal(networkStatus({ ...base, failure: 500 }).kind, 'error');
   assert.equal(networkStatus({ ...base, failure: 403 }).kind, 'noPermission');
+});
+
+// ------------------------------------------- the preview's player (S3-API-53)
+
+const { PlayerScreen, playerStatus } = await import('../dist-test/lms/PlayerScreen.js');
+const { apiPreviewPlayerSource, previewCourse } = await import('../dist-test/platform/preview.source.js');
+
+window.HTMLMediaElement.prototype.play = () => Promise.resolve();
+window.HTMLMediaElement.prototype.pause = () => undefined;
+
+function fakeClient(answer) {
+  const asked = [];
+  const handler = (method) => async (path, init) => {
+    asked.push([method, path, init?.params?.path]);
+    return answer(method, path, init);
+  };
+  return { asked, client: { GET: handler('GET'), POST: handler('POST') } };
+}
+
+const ok = (data) => ({ response: new Response(null, { status: 200 }), data });
+const status = (code) => ({ response: new Response(null, { status: code }), error: { message: 'no' } });
+
+const grantFor = (contentItemId) => ({
+  contentItemId,
+  url: `/v1/learning/media/grant-${contentItemId}`,
+  expiresAt: '2026-10-28T10:10:00.000Z',
+  expiresInSeconds: 600,
+  contentType: 'video/mp4',
+  provider: 'file',
+  durationSeconds: 600,
+});
+
+test('the preview becomes the player’s course: its lessons in order, nothing of the school', () => {
+  const course = previewCourse(previewOf());
+  assert.equal(course.title, 'Algebra Foundations');
+  assert.equal(course.itemCount, 2);
+  assert.deepEqual(
+    course.items.map((i) => [i.contentItemId, i.position, i.title, i.kind, i.isRequired, i.lockedUntilPreviousComplete]),
+    [
+      ['lesson-1', 1, 'Linear equations', 'video', true, false],
+      ['lesson-2', 2, 'Formula sheet', 'notes', false, true],
+    ],
+  );
+});
+
+test('the preview source asks the review’s preview, and only it', async () => {
+  const { client, asked } = fakeClient((method, path) => {
+    if (path === '/v1/platform/network/reviews/{id}/preview') return ok(previewOf());
+    if (path === '/v1/platform/network/reviews/{id}/preview/lessons/{lessonId}/playback') return ok(grantFor('lesson-1'));
+    throw new Error(`unexpected ${method} ${path}`);
+  });
+  const source = apiPreviewPlayerSource(client, 'rv-1');
+  assert.equal((await source.course('ignored')).title, 'Algebra Foundations');
+  assert.equal((await source.playback('lesson-1')).url, '/v1/learning/media/grant-lesson-1');
+  assert.deepEqual(await source.learners('rv-1'), []);
+  assert.deepEqual((await source.transcript('lesson-1')).cues, []);
+  await assert.rejects(source.sync([]), (e) => e.status === 403);
+  assert.deepEqual(asked, [
+    ['GET', '/v1/platform/network/reviews/{id}/preview', { id: 'rv-1' }],
+    ['GET', '/v1/platform/network/reviews/{id}/preview/lessons/{lessonId}/playback', { id: 'rv-1', lessonId: 'lesson-1' }],
+  ]);
+
+  const ended = apiPreviewPlayerSource(fakeClient(() => status(410)).client, 'rv-1');
+  await assert.rejects(ended.course('rv-1'), (e) => e.status === 410);
+  await assert.rejects(ended.playback('lesson-1'), (e) => e.status === 410);
+  const offline = apiPreviewPlayerSource(fakeClient(() => Promise.reject(new TypeError('Failed to fetch'))).client, 'rv-1');
+  await assert.rejects(offline.course('rv-1'), (e) => e.status === 0);
+});
+
+const explain = (code) =>
+  code === 410 ? t.reviews.previewEnded : code === 409 ? t.reviews.previewClosed : undefined;
+
+const previewPlayer = (source, opts) =>
+  mount(
+    h(PlayerScreen, {
+      source,
+      courseId: 'rv-1',
+      lead: (opts?.locale === 'hi' ? hi : t).reviews.previewPlayerLead,
+      backLabel: t.reviews.previewBack,
+      module: t.reviews.module,
+      explain,
+      resolveUrl: (p) => `http://api${p}`,
+      onBack: noop,
+    }),
+    opts,
+  );
+
+test('the reviewer’s player: the preview’s lessons, read-only, and no learner to record for', async () => {
+  const { client } = fakeClient((method, path) =>
+    path.endsWith('/playback') ? ok(grantFor('lesson-1')) : ok(previewOf()),
+  );
+  const m = await previewPlayer(apiPreviewPlayerSource(client, 'rv-1'));
+  assert.match(m.q('[data-part="player-lead"]').textContent, /read-only preview of this course for the network review/);
+  assert.match(m.container.textContent, /Back to the review queue/);
+  assert.deepEqual(
+    m.all('[data-chapter]').map((b) => b.getAttribute('data-chapter')),
+    ['lesson-1', 'lesson-2'],
+  );
+  // Nobody to record progress for: the only choice is the preview itself.
+  assert.equal(m.all('#player-learner option').length, 1);
+  assert.ok(m.container.innerHTML.includes('http://api/v1/learning/media/grant-lesson-1'), 'the grant is what plays');
+  await m.unmount();
+});
+
+test('the reviewer’s player: an ended preview says so; a closed review says so; a refusal is no-permission', async () => {
+  for (const [code, words] of [
+    [410, /This preview has ended/],
+    [409, /no longer waiting for review/],
+  ]) {
+    const m = await previewPlayer(apiPreviewPlayerSource(fakeClient(() => status(code)).client, 'rv-1'));
+    assert.match(m.container.textContent, words);
+    await m.unmount();
+  }
+  const refused = await previewPlayer(apiPreviewPlayerSource(fakeClient(() => status(403)).client, 'rv-1'));
+  assert.match(refused.container.textContent, /platform operations/);
+  await refused.unmount();
+});
+
+test('the reviewer’s player speaks Hindi', async () => {
+  const { client } = fakeClient((method, path) =>
+    path.endsWith('/playback') ? ok(grantFor('lesson-1')) : ok(previewOf()),
+  );
+  const m = await previewPlayer(apiPreviewPlayerSource(client, 'rv-1'), { locale: 'hi' });
+  assert.match(m.q('[data-part="player-lead"]').textContent, /केवल-पढ़ने वाला पूर्वावलोकन/);
+  await m.unmount();
+});
+
+test('the preview’s player covers the five states, with the preview’s own words', () => {
+  const base = { t, course: null, failure: null, offline: false, roles: [], onRetry: noop, explain, module: t.reviews.module };
+  assert.equal(playerStatus(base).kind, 'loading');
+  assert.equal(playerStatus({ ...base, course: previewCourse(previewOf()) }).kind, 'ready');
+  assert.equal(playerStatus({ ...base, course: previewCourse(previewOf({ lessons: [] })) }).kind, 'empty');
+  assert.equal(playerStatus({ ...base, failure: 410 }).what, t.reviews.previewEnded);
+  assert.equal(playerStatus({ ...base, failure: 409 }).what, t.reviews.previewClosed);
+  assert.equal(playerStatus({ ...base, failure: 0, offline: true }).what, t.player.offline);
+  assert.equal(playerStatus({ ...base, failure: 403 }).kind, 'noPermission');
+  assert.equal(playerStatus({ ...base, failure: 403 }).module, t.reviews.module);
+});
+
+test('the preview’s words are in Hindi too', () => {
+  for (const key of ['previewClosed', 'previewPlayerLead', 'previewBack', 'previewEnded']) {
+    assert.ok(hi.reviews[key] && hi.reviews[key] !== t.reviews[key], key);
+  }
+  assert.match(hi.reviews.previewLead(30), /केवल-पढ़ने वाला/);
 });

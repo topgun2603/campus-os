@@ -1,20 +1,20 @@
 import type { ApiClient, components } from '@ai-school/api-client';
-import type { SupportSession } from './platform.source.js';
+import type { NetworkPreview } from './preview.source.js';
 
 /**
  * The platform's course review queue (S3-WEB-14), from ADR-0014's API.
  *
  * The queue, approve and reject are the review flow's own
  * (`GET /v1/platform/network/reviews`, `POST .../{id}/approve|reject`). The
- * fourth, `preview`, is not new API: it opens the seller's school as a support
- * session, which is the one door a platform operator has into a school's
- * lessons and the one that writes to the school's own audit trail with a
- * reason the school reads. A narrower, read-only reviewer preview is S3-API-53.
+ * fourth, `preview`, is the reviewer's preview (S3-API-53): that course's
+ * lessons and media only, read-only and time-boxed, written into the school's
+ * own audit trail with the reason the school reads. It used to open the whole
+ * school as a support session, which was far more than a reviewer needs.
  */
 export type NetworkReview = components['schemas']['NetworkReview'];
 export type ReviewDecision = NetworkReview['decision'];
 
-/** The minutes a preview session lasts: well inside the API's ninety. */
+/** The minutes a preview lasts: well inside the API's sixty. */
 export const PREVIEW_MINUTES = 30;
 
 /** The shortest note the API accepts, for a rejection. */
@@ -25,11 +25,14 @@ export interface ReviewSource {
   approve(reviewId: string, note?: string): Promise<NetworkReview>;
   /** The note is required; the screen refuses before asking, and the API refuses after. */
   reject(reviewId: string, note: string): Promise<NetworkReview>;
-  /** A time-boxed support session in the seller's school, with the reason the school will read. */
-  preview(sellerTenantId: string, reason: string, minutes?: number): Promise<SupportSession>;
+  /** A time-boxed, read-only preview of the course under review, with the reason the school will read. */
+  preview(reviewId: string, reason: string, minutes?: number): Promise<NetworkPreview>;
 }
 
-/** 0 is "never reached the server". 403 is a caller who is not a platform operator. 409 is a stale review. */
+/**
+ * 0 is "never reached the server". 403 is a caller who may not do this. 409 is
+ * a stale review: decided, withdrawn or changed. 410 is a preview that ran out.
+ */
 export class ReviewError extends Error {
   constructor(
     readonly status: number,
@@ -85,10 +88,10 @@ export function apiReviewSource(client: ApiClient): ReviewSource {
       return data;
     },
 
-    async preview(sellerTenantId, reason, minutes = PREVIEW_MINUTES) {
+    async preview(reviewId, reason, minutes = PREVIEW_MINUTES) {
       const { data, error, response } = await reach(() =>
-        client.POST('/v1/platform/schools/{id}/open', {
-          params: { path: { id: sellerTenantId } },
+        client.POST('/v1/platform/network/reviews/{id}/preview', {
+          params: { path: { id: reviewId } },
           body: { reason, minutes },
         }),
       );

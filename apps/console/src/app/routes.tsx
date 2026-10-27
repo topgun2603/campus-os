@@ -14,6 +14,9 @@ import { OpsScreen } from '../platform/OpsScreen.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
+import { apiPreviewPlayerSource } from '../platform/preview.source.js';
+import { useStrings } from '../i18n/context.js';
+import { useMemo } from 'react';
 import { apiNetworkSource } from '../lms/network.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
@@ -508,6 +511,52 @@ const reviewsRoute = createRoute({
   component: () => <Reviews />,
 });
 
+function Reviews() {
+  const go = useGo();
+  return (
+    <ReviewsScreen
+      source={reviewSource}
+      onPreview={(_preview, review) => {
+        // The reviewer's preview (S3-API-53), not a support session: the
+        // console stays the platform's, and the learner's player opens on the
+        // course under review, fed by the preview and nothing else.
+        go(`/platform/reviews/${review.id}/preview`);
+      }}
+    />
+  );
+}
+
+/**
+ * The lesson player over a reviewer's preview (S3-API-53). The review id names
+ * the course; the API decides whether a live preview of it is this reviewer's.
+ */
+const reviewPreviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/reviews/$reviewId/preview',
+  component: ReviewPreview,
+});
+
+function ReviewPreview() {
+  const { reviewId } = reviewPreviewRoute.useParams();
+  const go = useGo();
+  const t = useStrings();
+  const source = useMemo(() => apiPreviewPlayerSource(api, reviewId), [reviewId]);
+  return (
+    <PlayerScreen
+      source={source}
+      courseId={reviewId}
+      lead={t.reviews.previewPlayerLead}
+      backLabel={t.reviews.previewBack}
+      module={t.reviews.module}
+      explain={(status) =>
+        status === 410 ? t.reviews.previewEnded : status === 409 ? t.reviews.previewClosed : undefined
+      }
+      resolveUrl={(path) => (path.startsWith('/') ? `${baseUrl()}${path}` : path)}
+      onBack={() => go('/platform/reviews')}
+    />
+  );
+}
+
 /**
  * The network commission rate (S2-PAY-16).
  *
@@ -522,29 +571,6 @@ const commissionRoute = createRoute({
   path: '/platform/commission',
   component: () => <CommissionScreen source={commissionSource} />,
 });
-
-function Reviews() {
-  const modules = useModules();
-  const go = useGo();
-  return (
-    <ReviewsScreen
-      source={reviewSource}
-      onPreview={(session, review) => {
-        // The same door as the ops console, because it is the same door: a
-        // time-boxed support session whose reason the school reads. The
-        // console becomes the school's, and the learner's player opens on
-        // the course under review.
-        enterSupport({
-          accessToken: session.accessToken,
-          expiresIn: session.expiresIn,
-          tenantSlug: session.schoolId,
-        });
-        modules?.reload?.();
-        go(`/lms/courses/${review.courseId}/play`);
-      }}
-    />
-  );
-}
 
 function Ops() {
   const modules = useModules();
@@ -743,6 +769,7 @@ export const routeTree = rootRoute.addChildren([
   feesRoute,
   opsRoute,
   reviewsRoute,
+  reviewPreviewRoute,
   commissionRoute,
   attendanceRoute,
   auditRoute,

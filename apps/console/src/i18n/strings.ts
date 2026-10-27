@@ -696,6 +696,13 @@ export interface Strings {
     previewOpen: string;
     previewOpening: string;
     previewFailed: string;
+    /** A preview refused with 409: the review was decided, or the course withdrawn or changed. */
+    previewClosed: string;
+    /** The lesson player, over a preview (S3-API-53). */
+    previewPlayerLead: string;
+    previewBack: string;
+    /** 410: the preview ran out. */
+    previewEnded: string;
     approveTitle: (course: string) => string;
     approveNoteLabel: string;
     approveNoteHint: string;
@@ -2728,13 +2735,19 @@ const en: Strings = {
     reject: 'Reject',
     previewTitle: (course) => `Preview ${course}`,
     previewLead: (minutes) =>
-      `This opens a ${minutes}-minute support session in the school. The reason below goes into the school’s own audit trail, where they can read your name and why.`,
+      `This opens a read-only, ${minutes}-minute preview of this course’s lessons, and nothing else of the school. The reason below goes into the school’s own audit trail, where they can read your name and why.`,
     previewReasonLabel: 'Why you are opening it',
     previewReason: (course, revision) => `Network review of ${course}, revision ${revision}.`,
     previewReasonShort: 'A reason is a sentence, not a word.',
-    previewOpen: 'Open the session and view lessons',
+    previewOpen: 'Open the preview',
     previewOpening: 'Opening…',
     previewFailed: 'That did not open. Nothing has been recorded.',
+    previewClosed:
+      'This course is no longer waiting for review: it was decided, withdrawn or changed. The queue has been refreshed. Nothing was recorded.',
+    previewPlayerLead:
+      'A read-only preview of this course for the network review. It ends on its own, and nothing is recorded for any learner.',
+    previewBack: 'Back to the review queue',
+    previewEnded: 'This preview has ended. Open it again from the review queue.',
     approveTitle: (course) => `Approve ${course}`,
     approveNoteLabel: 'Note for the school (optional)',
     approveNoteHint: 'The school reads this on the course’s network state.',
@@ -4881,13 +4894,19 @@ const hi: Strings = {
     reject: 'अस्वीकृत करें',
     previewTitle: (course) => `${course} देखें`,
     previewLead: (minutes) =>
-      `यह विद्यालय में ${minutes} मिनट का सहायता सत्र खोलता है। नीचे का कारण विद्यालय के अपने ऑडिट रिकॉर्ड में लिखा जाता है, जहाँ वे आपका नाम और कारण पढ़ सकते हैं।`,
+      `यह इस पाठ्यक्रम के पाठों का ${minutes} मिनट का केवल-पढ़ने वाला पूर्वावलोकन खोलता है, विद्यालय का और कुछ नहीं। नीचे का कारण विद्यालय के अपने ऑडिट रिकॉर्ड में लिखा जाता है, जहाँ वे आपका नाम और कारण पढ़ सकते हैं।`,
     previewReasonLabel: 'आप इसे क्यों खोल रहे हैं',
     previewReason: (course, revision) => `नेटवर्क समीक्षा: ${course}, संशोधन ${revision}।`,
     previewReasonShort: 'कारण एक वाक्य है, एक शब्द नहीं।',
-    previewOpen: 'सत्र खोलें और पाठ देखें',
+    previewOpen: 'पूर्वावलोकन खोलें',
     previewOpening: 'खोल रहे हैं…',
     previewFailed: 'यह नहीं खुला। कुछ दर्ज नहीं हुआ।',
+    previewClosed:
+      'यह पाठ्यक्रम अब समीक्षा की प्रतीक्षा में नहीं है: इस पर निर्णय हो चुका है, या इसे वापस लिया या बदला गया। सूची ताज़ा की गई है। कुछ दर्ज नहीं हुआ।',
+    previewPlayerLead:
+      'नेटवर्क समीक्षा के लिए इस पाठ्यक्रम का केवल-पढ़ने वाला पूर्वावलोकन। यह अपने आप समाप्त होता है, और किसी शिक्षार्थी के लिए कुछ दर्ज नहीं होता।',
+    previewBack: 'समीक्षा सूची पर वापस',
+    previewEnded: 'यह पूर्वावलोकन समाप्त हो गया है। समीक्षा सूची से इसे फिर खोलें।',
     approveTitle: (course) => `${course} स्वीकृत करें`,
     approveNoteLabel: 'विद्यालय के लिए नोट (वैकल्पिक)',
     approveNoteHint: 'विद्यालय इसे पाठ्यक्रम के नेटवर्क स्थिति में पढ़ेगा।',

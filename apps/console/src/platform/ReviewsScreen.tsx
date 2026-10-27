@@ -8,7 +8,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { NOTE_MIN, PREVIEW_MINUTES, ReviewError } from './reviews.source.js';
 import type { NetworkReview, ReviewDecision, ReviewSource } from './reviews.source.js';
-import type { SupportSession } from './platform.source.js';
+import type { NetworkPreview } from './preview.source.js';
 
 /**
  * The platform's course review queue (S3-WEB-14, ADR-0014 C5).
@@ -16,10 +16,12 @@ import type { SupportSession } from './platform.source.js';
  * Our team reviews every course before it is listed. The screen is a queue of
  * what is waiting, and three things a reviewer can do with a row:
  *
- *   Preview  - opens the seller's school as a support session, time-boxed,
- *              with a reason the school reads in its own audit trail, and goes
- *              to the lesson player. The reviewer sees what a learner sees
- *              and the school sees that they looked.
+ *   Preview  - opens a read-only preview of that course's lessons alone
+ *              (S3-API-53), time-boxed, with a reason the school reads in its
+ *              own audit trail, and goes to the lesson player. The reviewer
+ *              sees what a learner sees, the school sees that they looked, and
+ *              nothing else of the school is opened. Only while the review is
+ *              waiting: a decided one is not previewed.
  *   Approve  - with a note if the reviewer wants the school to have one.
  *   Reject   - the note is required, because a rejection with no reason is a
  *              school guessing what to change.
@@ -31,8 +33,8 @@ import type { SupportSession } from './platform.source.js';
  */
 export interface ReviewsScreenProps {
   source: ReviewSource;
-  /** Hands the console the support token and goes to the course's player. Separate so a test can watch it. */
-  onPreview: (session: SupportSession, review: NetworkReview) => void;
+  /** Goes to the preview's player. Separate so a test can watch it. */
+  onPreview: (preview: NetworkPreview, review: NetworkReview) => void;
 }
 
 type Open =
@@ -168,9 +170,14 @@ export function ReviewsScreen({ source, onPreview }: ReviewsScreenProps) {
                         source={source}
                         t={t}
                         onCancel={() => setOpen(null)}
-                        onOpened={(session) => {
+                        onOpened={(preview) => {
                           setOpen(null);
-                          onPreview(session, review);
+                          onPreview(preview, review);
+                        }}
+                        onStale={() => {
+                          setOpen(null);
+                          setMessage(t.reviews.previewClosed);
+                          load(decision);
                         }}
                       />
                     ) : (
@@ -241,11 +248,11 @@ function ReviewRow({
         </blockquote>
       ) : null}
       <span className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" data-part="preview" onClick={() => onOpen('preview')}>
-          {t.reviews.preview}
-        </Button>
         {canDecide ? (
           <>
+            <Button variant="secondary" size="sm" data-part="preview" onClick={() => onOpen('preview')}>
+              {t.reviews.preview}
+            </Button>
             <Button variant="destructive" size="sm" data-part="reject" onClick={() => onOpen('reject')}>
               {t.reviews.reject}
             </Button>
@@ -271,7 +278,9 @@ const TONE: Record<ReviewDecision, 'paid' | 'pending' | 'highRisk' | 'skipped'> 
  *
  * The reason is pre-filled with what is true (which course, which revision)
  * and stays editable, because it is a sentence the school reads. Eight
- * characters is the API's own floor, checked here so the refusal is plain.
+ * characters is the API's own floor, checked here so the refusal is plain. A
+ * 409 is a review no longer waiting - decided, withdrawn or changed - and the
+ * queue is refreshed rather than the preview retried.
  */
 export function PreviewForm({
   review,
@@ -279,12 +288,14 @@ export function PreviewForm({
   t,
   onCancel,
   onOpened,
+  onStale,
 }: {
   review: NetworkReview;
   source: ReviewSource;
   t: Strings;
   onCancel: () => void;
-  onOpened: (session: SupportSession) => void;
+  onOpened: (preview: NetworkPreview) => void;
+  onStale: () => void;
 }) {
   const [reason, setReason] = useState(t.reviews.previewReason(review.courseTitle, review.revision));
   const [busy, setBusy] = useState(false);
@@ -302,8 +313,12 @@ export function PreviewForm({
     setBusy(true);
     setRefused(null);
     try {
-      onOpened(await source.preview(review.sellerTenantId, reason.trim(), PREVIEW_MINUTES));
+      onOpened(await source.preview(review.id, reason.trim(), PREVIEW_MINUTES));
     } catch (error) {
+      if (error instanceof ReviewError && error.status === 409) {
+        onStale();
+        return;
+      }
       setRefused(
         error instanceof ReviewError && error.status === 0 ? t.reviews.offlineAction : t.reviews.previewFailed,
       );

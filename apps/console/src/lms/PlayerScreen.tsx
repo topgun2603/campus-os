@@ -79,9 +79,28 @@ export interface PlayerScreenProps {
   loadHls?: HlsLoader | undefined;
   /** Where "back to courses" goes. Absent in tests, which render the screen alone. */
   onBack?: (() => void) | undefined;
+  /** What the back link says, when it goes somewhere other than the courses. */
+  backLabel?: string | undefined;
+  /** The line under the title, when the player is not a school's own (a reviewer's preview). */
+  lead?: string | undefined;
+  /** The error a failed load is explained by, for a status this caller knows better than the player. */
+  explain?: ((status: number) => string | undefined) | undefined;
+  /** The module named when the load is refused (403). */
+  module?: string | undefined;
 }
 
-export function PlayerScreen({ source, courseId, initialLessonId, resolveUrl, loadHls = loadHlsJs, onBack }: PlayerScreenProps) {
+export function PlayerScreen({
+  source,
+  courseId,
+  initialLessonId,
+  resolveUrl,
+  loadHls = loadHlsJs,
+  onBack,
+  backLabel,
+  lead,
+  explain,
+  module,
+}: PlayerScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
 
@@ -166,7 +185,7 @@ export function PlayerScreen({ source, courseId, initialLessonId, resolveUrl, lo
     };
   }, [source, courseId, student, reload]);
 
-  const status = playerStatus({ t, course, failure, offline, roles: user.roles, onRetry: load });
+  const status = playerStatus({ t, course, failure, offline, roles: user.roles, onRetry: load, explain, module });
   const items = course?.items ?? [];
   const current =
     items.find((i) => i.contentItemId === chosen) ??
@@ -184,11 +203,13 @@ export function PlayerScreen({ source, courseId, initialLessonId, resolveUrl, lo
             onClick={onBack}
             className="mb-1 rounded-chip border-0 bg-transparent p-0 text-meta font-semibold text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {t.player.backToCourses}
+            {backLabel ?? t.player.backToCourses}
           </button>
         ) : null}
         <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{course?.title ?? t.player.title}</h1>
-        <p className="m-0 mt-1 text-body text-muted-foreground">{t.player.lead}</p>
+        <p className="m-0 mt-1 text-body text-muted-foreground" data-part="player-lead">
+          {lead ?? t.player.lead}
+        </p>
       </header>
 
       <Screen
@@ -244,6 +265,8 @@ export function playerStatus({
   offline,
   roles,
   onRetry,
+  explain,
+  module,
 }: {
   t: Strings;
   course: CourseDetail | null;
@@ -251,14 +274,18 @@ export function playerStatus({
   offline: boolean;
   roles: readonly string[];
   onRetry: () => void;
+  explain?: ((status: number) => string | undefined) | undefined;
+  module?: string | undefined;
 }): ScreenStatus {
   if (failure !== null) {
     if (failure === 403) {
-      return { kind: 'noPermission', module: t.player.module, roles: [...roles], onRefused: () => undefined };
+      return { kind: 'noPermission', module: module ?? t.player.module, roles: [...roles], onRefused: () => undefined };
     }
+    const known = offline || failure === 0 ? undefined : explain?.(failure);
     return {
       kind: 'error',
-      what: failure === 404 ? t.player.gone : offline || failure === 0 ? t.player.offline : t.player.failed,
+      what:
+        known ?? (failure === 404 ? t.player.gone : offline || failure === 0 ? t.player.offline : t.player.failed),
       wrote: 'nothing',
       traceId: `web_${Date.now().toString(36)}`,
       onRetry,

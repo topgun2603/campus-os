@@ -35,6 +35,7 @@ import { OpenLearningGuard } from '../open/open.guard';
 import { ApiAggregatorResponses } from '../payments/aggregator-responses';
 import { PlatformGuard } from '../platform/platform.guard';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
+import { NetworkPreviewService } from './network-preview.service';
 import { NetworkRefundService } from './network-refund.service';
 import { NetworkReviewService } from './network-review.service';
 import { NetworkStoreService } from './network-store.service';
@@ -45,6 +46,8 @@ import {
   NetworkCourse,
   NetworkCourseLessons,
   NetworkListingStatus,
+  NetworkPreview,
+  NetworkPreviewOpen,
   NetworkProgressResult,
   NetworkProgressSync,
   NetworkPurchase,
@@ -170,6 +173,73 @@ export class NetworkReviewController {
     @Body() body: NetworkReviewDecision,
   ): Promise<NetworkReview> {
     return this.reviews.reject(id, body.note);
+  }
+}
+
+/**
+ * A reviewer's preview of a course under review (S3-API-53): that course's
+ * lessons and media, read-only, time-boxed, and written into the school's own
+ * audit trail with the reviewer's reason. Instead of a whole-school support
+ * session.
+ *
+ * Asked of role_permission in the platform tenant - R on network_review -
+ * rather than of a role's name.
+ */
+@ApiTags('platform')
+@Controller({ path: 'platform/network/reviews/:id/preview', version: '1' })
+@UseGuards(PlatformPermissionGuard)
+@RequirePlatformPermission({ module: 'network_review', level: 'R' })
+export class NetworkPreviewController {
+  constructor(private readonly previews: NetworkPreviewService) {}
+
+  @Post()
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'openNetworkPreview',
+    summary: 'Preview a course under review, with a reason the school will read',
+    description:
+      'Records the preview in the seller’s tenant, with its audit event, in one transaction, ' +
+      'and returns the lessons of the revision under review. Reaches that course and nothing ' +
+      'else of the school. Expires on its own; refused once the review is decided or the ' +
+      'school withdraws or changes the course.',
+  })
+  @ApiCreatedResponse({ type: NetworkPreview })
+  @ApiForbiddenResponse({ description: 'No R on network_review in the platform tenant.' })
+  @ApiNotFoundResponse({ description: 'No such submission.' })
+  @ApiConflictResponse({ description: 'Decided, withdrawn, or changed since it was offered.' })
+  start(@Param('id', ParseUUIDPipe) id: string, @Body() body: NetworkPreviewOpen): Promise<NetworkPreview> {
+    return this.previews.start(id, body);
+  }
+
+  @Get()
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getNetworkPreview',
+    summary: 'This reviewer’s live preview of a course, with its lessons as they are now',
+  })
+  @ApiOkResponse({ type: NetworkPreview })
+  @ApiConflictResponse({ description: 'Decided, withdrawn, or changed since it was offered.' })
+  @ApiResponse({ status: 410, description: 'No live preview: it ran out, or was never opened.' })
+  current(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkPreview> {
+    return this.previews.current(id);
+  }
+
+  @Get('lessons/:lessonId/playback')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getNetworkPreviewPlayback',
+    summary: 'A short-lived URL for one lesson of the course being previewed',
+    description: 'The library’s usual ten-minute grant. A lesson of any other course is not found.',
+  })
+  @ApiOkResponse({ type: PlaybackGrant })
+  @ApiNotFoundResponse({ description: 'Not a lesson of this course, or nothing to play.' })
+  @ApiConflictResponse({ description: 'Decided, withdrawn, changed, or the video is still processing.' })
+  @ApiResponse({ status: 410, description: 'The preview has ended.' })
+  play(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lessonId', ParseUUIDPipe) lessonId: string,
+  ): Promise<PlaybackGrant> {
+    return this.previews.play(id, lessonId);
   }
 }
 
