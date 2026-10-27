@@ -74,24 +74,31 @@ export class CertificateRenderer {
    * so with a 501 rather than a stack trace.
    */
   async pdf(paper: CertificatePaper): Promise<RenderedDocument> {
+    return this.htmlToPdf(
+      template(paper),
+      `${safeName(paper.number)}.pdf`,
+      'This deployment renders certificates as HTML. PDF needs the render service, ' +
+        'which runs Chromium in its own container - see S2-API-04 in the backlog.',
+    );
+  }
+
+  /**
+   * Any finished HTML document as a PDF, by the same seam (S2-PAY-09).
+   *
+   * Public so that the invoice a school hands a parent rides the same optional
+   * Chromium as a certificate rather than growing a second copy of the loader,
+   * the launch flags and the finally that closes the browser.
+   */
+  async htmlToPdf(html: string, filename: string, missing: string): Promise<RenderedDocument> {
     const playwright = await this.load();
-    if (!playwright) {
-      throw new NotImplementedException(
-        'This deployment renders certificates as HTML. PDF needs the render service, ' +
-          'which runs Chromium in its own container - see S2-API-04 in the backlog.',
-      );
-    }
+    if (!playwright) throw new NotImplementedException(missing);
 
     const browser = await playwright.chromium.launch({ args: ['--no-sandbox'] });
     try {
       const page = await browser.newPage();
-      await page.setContent(template(paper), { waitUntil: 'load' });
+      await page.setContent(html, { waitUntil: 'load' });
       const body = await page.pdf({ format: 'A4', printBackground: true });
-      return {
-        contentType: 'application/pdf',
-        body,
-        filename: `${safeName(paper.number)}.pdf`,
-      };
+      return { contentType: 'application/pdf', body, filename };
     } finally {
       // Always, including when pdf() throws. A leaked Chromium in a 512MB
       // task is the whole task, a few requests later.

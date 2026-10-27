@@ -171,7 +171,11 @@ backlog item, not an edit here.
   it yet; `PUT /v1/settings/gst` and `PUT /v1/settings/gst/campuses/{id}` are
   the way in.
 - `invoice.supplier_gstin` and `course_order.supplier_gstin` exist and are
-  written; nothing prints an invoice yet, so nothing reads them except the
-  purchase response and the audit trail.
+  written, and `S2-PAY-09` prints them: `GET /v1/finance/invoices/{id}/document`
+  for a fee bill and `GET /v1/learning/purchases/{id}/document` for a course
+  purchase. A taxable supply is a tax invoice (GSTIN, place of supply, CGST and
+  SGST or IGST); an exempt one is a bill of supply carrying the GSTIN when the
+  school has one. The odd paisa of an intra-state split goes to SGST until
+  question 10 is answered.
 - The state list is written twice — `gst_state_name()` in SQL and `GST_STATES`
   in the API — and a test holds them to each other.

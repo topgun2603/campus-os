@@ -22742,6 +22742,73 @@
         ]
       }
     },
+    "/v1/finance/invoices/{invoiceId}/document": {
+      "get": {
+        "description": "A tax invoice when the supply is taxable and a bill of supply when it is exempt (tuition), carrying the number from its series, the supplier’s GSTIN where the school has one, and on a tax invoice the place of supply and the CGST and SGST or IGST split. English by default, Hindi with ?lang=hi. HTML by default, which prints from any browser; PDF needs Chromium, which this image does not ship, and answers 501 with a sentence. A guardian reads their own children’s, staff the children they reach. A draft is not a bill and is not found.",
+        "operationId": "renderFeeInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The language of the labels.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "PDF needs a browser, which this image does not ship - it answers 501 with a sentence rather than pretending. The HTML is the same document and prints.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "enum": [
+                "html",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document."
+          },
+          "403": {
+            "description": "No read access to invoicing and payments, or the bill is not a child of the caller’s reach - the same answer for another family’s bill, another school’s and an id that names nothing."
+          },
+          "404": {
+            "description": "No such bill, or it is still a draft."
+          },
+          "501": {
+            "description": "PDF rendering is not available in this deployment."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One bill, printable: a tax invoice or a bill of supply",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/v1/finance/invoices/{invoiceId}/payments": {
       "post": {
         "description": "Opens a payment for the whole outstanding amount of one invoice of a child the caller reaches - a guardian their own children - and returns what a checkout needs. The same path as the office’s payment: a pending row here first, then the order at the aggregator, carrying one transfer of the whole amount to the school’s own linked account. The amount is the invoice’s, never the caller’s. Pressing twice within the minute returns the order already open rather than a second one. Nothing is credited until the aggregator’s signed webhook confirms the capture. Needs W on fee_payments, which the parent preset holds.",
@@ -25385,6 +25452,70 @@
         "summary": "One purchase",
         "tags": [
           "learning"
+        ]
+      }
+    },
+    "/v1/learning/purchases/{id}/document": {
+      "get": {
+        "description": "For the person who bought, or finance (R on invoicing_payments through a grant with no scope). The same document, the same languages and the same formats as a fee bill. A purchase that has not been paid has no invoice yet and is not found.",
+        "operationId": "renderCoursePurchaseInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The language of the labels.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "hi"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "PDF needs a browser, which this image does not ship - it answers 501 with a sentence rather than pretending. The HTML is the same document and prints.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "enum": [
+                "html",
+                "pdf"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document."
+          },
+          "404": {
+            "description": "No such purchase that this person may see, or not yet invoiced."
+          },
+          "501": {
+            "description": "PDF rendering is not available in this deployment."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One course purchase’s invoice, printable",
+        "tags": [
+          "finance"
         ]
       }
     },

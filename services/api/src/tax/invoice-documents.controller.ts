@@ -1,0 +1,129 @@
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiNotImplementedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import type { AccessTokenClaims } from '../auth/tokens.service';
+import { RequirePermission } from '../authz/permission.decorator';
+import { currentContext } from '../database/tenant-context';
+import { InvoiceDocumentsService } from './invoice-documents.service';
+import { InvoiceDocumentQuery } from './invoice-documents.dto';
+
+/**
+ * The printable invoice (S2-PAY-09), served to the school and the payer and
+ * never at a public address: both routes need a signed-in caller who passes the
+ * same check as reading the thing itself, and the response is `private,
+ * no-store` so no shared cache keeps a family's bill.
+ */
+@ApiTags('finance')
+@Controller({ version: '1' })
+export class InvoiceDocumentsController {
+  constructor(private readonly documents: InvoiceDocumentsService) {}
+
+  @Get('finance/invoices/:invoiceId/document')
+  @RequirePermission({
+    module: 'invoicing_payments',
+    level: 'R',
+    row: { kind: 'invoice', from: 'params', key: 'invoiceId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/html', 'application/pdf')
+  @ApiOperation({
+    operationId: 'renderFeeInvoice',
+    summary: 'One bill, printable: a tax invoice or a bill of supply',
+    description:
+      'A tax invoice when the supply is taxable and a bill of supply when it is exempt ' +
+      '(tuition), carrying the number from its series, the supplier’s GSTIN where the ' +
+      'school has one, and on a tax invoice the place of supply and the CGST and SGST ' +
+      'or IGST split. English by default, Hindi with ?lang=hi. HTML by default, which ' +
+      'prints from any browser; PDF needs Chromium, which this image does not ship, ' +
+      'and answers 501 with a sentence. A guardian reads their own children’s, staff ' +
+      'the children they reach. A draft is not a bill and is not found.',
+  })
+  @ApiOkResponse({ description: 'The document.' })
+  @ApiNotImplementedResponse({ description: 'PDF rendering is not available in this deployment.' })
+  @ApiNotFoundResponse({ description: 'No such bill, or it is still a draft.' })
+  @ApiForbiddenResponse({
+    description:
+      'No read access to invoicing and payments, or the bill is not a child of the ' +
+      'caller’s reach - the same answer for another family’s bill, another school’s and ' +
+      'an id that names nothing.',
+  })
+  async feeInvoice(
+    @Param('invoiceId', ParseUUIDPipe) invoiceId: string,
+    @Query() query: InvoiceDocumentQuery,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { tenantId } = who(request);
+    const doc = await this.documents.feeInvoice(
+      tenantId,
+      invoiceId,
+      query.lang ?? 'en',
+      query.format ?? 'html',
+    );
+    send(response, doc);
+  }
+
+  @Get('learning/purchases/:id/document')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiProduces('text/html', 'application/pdf')
+  @ApiOperation({
+    operationId: 'renderCoursePurchaseInvoice',
+    summary: 'One course purchase’s invoice, printable',
+    description:
+      'For the person who bought, or finance (R on invoicing_payments through a grant with ' +
+      'no scope). The same document, the same languages and the same formats as a fee ' +
+      'bill. A purchase that has not been paid has no invoice yet and is not found.',
+  })
+  @ApiOkResponse({ description: 'The document.' })
+  @ApiNotImplementedResponse({ description: 'PDF rendering is not available in this deployment.' })
+  @ApiNotFoundResponse({ description: 'No such purchase that this person may see, or not yet invoiced.' })
+  async coursePurchase(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: InvoiceDocumentQuery,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const { tenantId, userId } = who(request);
+    const doc = await this.documents.coursePurchase(
+      tenantId,
+      userId,
+      id,
+      query.lang ?? 'en',
+      query.format ?? 'html',
+    );
+    send(response, doc);
+  }
+}
+
+function send(response: Response, doc: { contentType: string; body: Buffer; filename: string }): void {
+  response.setHeader('content-type', doc.contentType);
+  response.setHeader('content-disposition', `inline; filename="${doc.filename}"`);
+  response.setHeader('cache-control', 'private, no-store');
+  response.send(doc.body);
+}
+
+function who(request: Request): { tenantId: string; userId: string } {
+  const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+  const context = currentContext();
+  if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+  return { tenantId: context.tenantId, userId: claims.sub };
+}

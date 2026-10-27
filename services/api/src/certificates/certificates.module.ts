@@ -6,6 +6,6 @@ import { CertificateRenderer } from './certificate-renderer';
 @Module({
   controllers: [CertificatesController],
   providers: [CertificatesService, CertificateRenderer],
-  exports: [CertificatesService],
+  exports: [CertificatesService, CertificateRenderer],
 })
 export class CertificatesModule {}
