@@ -276,10 +276,48 @@ moved in once and the key deleted. What the server receives is unchanged.
 | `outboxEntityProvider(entity)` | `none`, `queued` (show "will send when online" - `outboxWillSend` - or a clock on a chat bubble), `sending`, `failed` (`outboxFailed`, with `outboxTryAgain` / `outboxDiscard`), `conflict` (`outboxConflict`). Use the handler's `entityOf(...)` for the key. |
 | `outboxUnsentProvider(kind)` | Unsent entries of a kind, oldest first: what a register or a thread draws over the server's rows. `payload` is JSON. |
 | `outboxSummaryProvider` | Counts: queued, failed, conflicts, the oldest queued - for a badge, a banner, the sign-out warning. |
-| `outboxAttentionProvider` | Failed and conflicting entries, for the screen that lets the person act on them. |
+| `outboxAttentionProvider` | Failed and conflicting entries, for the screen that lets the person act on them (below). |
 
 The visual marker itself belongs in the S3-MOB-15 component kit; the strings
 are in both `.arb` files already.
+
+### Stuck changes: the "needs attention" screen
+
+`NeedsAttentionScreen` (`needs_attention.dart`, route `/attention` in every
+app, S3-MOB-24) lists what the outbox gave up on: failed entries (a 4xx, or
+eight server failures) and conflicts. Each row says what the change was, which
+day, and why in a sentence (`attentionReason` reads the outbox's `lastError`).
+
+- **Try again** puts a failed entry back in the queue and sends. Not offered
+  for a 403 ("forbidden"): asking again is refused again.
+- **Discard** asks first, then deletes the entry. Only this tap and sign-out
+  ever delete an unsent change.
+- **Got it** dismisses a conflict (the school kept its own version).
+
+A banner on each home ("2 changes need you") and an account-menu row lead to
+it, and only when something is stuck. `hasStuckChanges(ref)` decides: a home
+adds the banner to its list only then, so a phone with nothing wrong draws
+the same home as before.
+
+### Removing a remark
+
+`attendance.remark.clear` (`AttendanceRemarkClearHandler`) calls
+`DELETE /v1/attendance/{date}/students/{id}/remark`. The batch cannot do it
+(a blank remark means "leave it"), so removal is its own kind, on the same
+register-cell entity as the mark: it goes after a mark made before it, never
+ahead. It carries its own idempotency key, kept through retries, and the
+endpoint is idempotent anyway (204 whether there was a remark or not).
+`outbox.clearAttendanceRemark(...)` queues one; the register's remark sheet
+offers "Remove the saved remark" beside a saved remark, and submitting sends it.
+
+### Register taps survive a kill
+
+Taps on a register not yet submitted are kept in the `register_drafts` table
+(schema 3), one row per child touched per register, rewritten after each tap and
+deleted on submit or undo. `RegisterDraftController` restores them when the
+register opens (a tap already made wins over a stored one). Drafts older than
+14 days are dropped on restore. A failure to write a draft never breaks a
+tap: the taps are still on screen.
 
 ### Adding a kind
 
@@ -303,9 +341,7 @@ in the apps.
 ## Not here yet
 
 - Pulling while the app is closed: the background task only pushes.
-- From S3-MOB-19's notes, not built yet: a "needs attention" screen to retry,
-  discard or dismiss outbox entries (`outboxAttentionProvider` is ready for
-  it), an outbox kind that removes an attendance remark, and register taps
-  that survive the app being killed before the register is submitted.
+- A queued remark removal is not yet drawn over the register: the row shows
+  the saved remark until the pull after the send brings the server's version.
 - Pruning: a tombstone horizon on the server, and a cursor older than it
   resetting, is S3-MOB-13.

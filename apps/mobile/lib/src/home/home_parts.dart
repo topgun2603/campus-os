@@ -9,6 +9,7 @@ import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
 import '../router.dart';
+import '../sync/needs_attention.dart';
 import '../sync/outbox_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
@@ -52,6 +53,17 @@ class AccountMenu extends ConsumerWidget {
             title: Text(l.languageToggle),
           ),
         ),
+        // Only when something is stuck: the way in for a phone whose banner
+        // was scrolled past.
+        if ((ref.watch(outboxSummaryProvider).value?.needsAttention ?? 0) > 0)
+          PopupMenuItem<void>(
+            key: const Key('account-attention'),
+            onTap: () => context.push(attentionPath),
+            child: ListTile(
+              leading: const Icon(Icons.sync_problem_rounded),
+              title: Text(l.attentionMenu),
+            ),
+          ),
         PopupMenuItem<void>(
           key: const Key('sign-out'),
           onTap: () => signOutChecked(context, ref),

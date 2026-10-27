@@ -597,8 +597,38 @@ void main() {
     expect(await all(v2), hasLength(1));
     expect(await v2.select(v2.lessonTallies).get(), isEmpty);
     final version = await v2.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 2);
+    expect(version.data.values.single, 3);
+    // And the step after it: the register drafts table exists too.
+    expect(await v2.select(v2.registerDrafts).get(), isEmpty);
   });
+
+  test(
+    'schema 2 to 3: register drafts arrive, and the outbox is kept',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('ais-migrate-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/local.sqlite');
+
+      // A phone on S3-MOB-04's build: an outbox with something stuck in it,
+      // and no drafts table.
+      final v2 = LocalDatabase(NativeDatabase(file));
+      final outbox = Outbox(v2, handlers: [FakeHandler()]);
+      await outbox.enqueue(kind: 'test.write', entity: 'a', payload: {'n': 1});
+      await v2.customStatement('DROP TABLE register_drafts');
+      await v2.customStatement('PRAGMA user_version = 2');
+      await v2.close();
+
+      final v3 = LocalDatabase(NativeDatabase(file));
+      addTearDown(v3.close);
+
+      final kept = await v3.select(v3.outboxEntries).get();
+      expect(kept, hasLength(1));
+      expect(jsonDecode(kept.single.payload), {'n': 1});
+      expect(await v3.select(v3.registerDrafts).get(), isEmpty);
+      final version = await v3.customSelect('PRAGMA user_version').getSingle();
+      expect(version.data.values.single, 3);
+    },
+  );
 }
 
 /// Runs [during] while a request is in flight, then answers as [inner] does.

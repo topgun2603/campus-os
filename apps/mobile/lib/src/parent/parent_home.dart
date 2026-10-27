@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
+import '../sync/needs_attention.dart';
 import '../sync/sync_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
@@ -73,6 +74,7 @@ class ParentHomeTab extends ConsumerWidget {
           ]
         : [
             const _OfflineStrip(),
+            if (hasStuckChanges(ref)) const NeedsAttentionBanner(),
             // Cross-fades on a switch: the four answers belong to one child.
             Swap(
               child: KeyedSubtree(

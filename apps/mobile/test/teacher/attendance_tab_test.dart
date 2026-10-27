@@ -6,7 +6,11 @@ import 'package:ai_school_mobile/src/teacher/teacher_data.dart';
 import 'package:ai_school_mobile/src/teacher/teacher_widgets.dart';
 import 'package:ai_school_mobile/src/ui/kit.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:ai_school_mobile/src/app.dart';
+import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile/src/sync/sync_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support.dart';
@@ -160,6 +164,118 @@ void main() {
         'state': 'absent',
         'note': 'Left at noon, dentist',
       });
+    });
+  });
+
+  group('taps survive the app being killed', () {
+    testWidgets('an unsubmitted register is there when the app comes back', (
+      tester,
+    ) async {
+      phoneSized(tester);
+      final container = await pumpTeacher(tester, seed: school);
+      await openAttendance(tester);
+      await tapRow(tester, 'bilal');
+      expect(pill('bilal', 'Absent'), findsOneWidget);
+      // Let the draft reach the database, as it does within a frame or two.
+      await tester.runAsync(() => pumpEventQueue(times: 40));
+
+      // The process dies: every widget and every provider goes. The phone's
+      // database stays.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const AisApp(flavor: Flavor.teacher),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openAttendance(tester);
+
+      expect(pill('bilal', 'Absent'), findsOneWidget);
+      expect(find.byKey(const Key('undo-changes')), findsOneWidget);
+    });
+
+    testWidgets('submitted, the taps are not a draft any more', (tester) async {
+      phoneSized(tester);
+      final container = await pumpTeacher(tester, seed: school);
+      await openAttendance(tester);
+      await tapRow(tester, 'bilal');
+      await submit(tester);
+      await tester.runAsync(() => pumpEventQueue(times: 40));
+
+      final db = container.read(localDatabaseProvider)!;
+      expect(
+        await tester.runAsync(() => db.select(db.registerDrafts).get()),
+        isEmpty,
+      );
+    });
+  });
+
+  group('removing a remark', () {
+    Future<void> withRemark(LocalDatabase db) => school(
+      db,
+      marks: [
+        mark('asha', today, 'present'),
+        mark('bilal', today, 'absent', note: 'Fever'),
+        mark('chitra', today, 'present'),
+        mark('dev', today, 'late'),
+      ],
+    );
+
+    testWidgets('the sheet offers it only beside a saved remark', (
+      tester,
+    ) async {
+      phoneSized(tester);
+      await pumpTeacher(tester, seed: withRemark);
+      await openAttendance(tester);
+
+      await tester.ensureVisible(row('asha'));
+      await tester.pumpAndSettle();
+      await tester.longPress(row('asha'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('remark-clear')), findsNothing);
+      await tester.tap(find.byKey(const Key('remark-done')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(row('bilal'));
+      await tester.pumpAndSettle();
+      await tester.longPress(row('bilal'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('remark-clear')), findsOneWidget);
+    });
+
+    testWidgets('removed, it is gone from the row and sent as its own '
+        'request with the mark staying', (tester) async {
+      phoneSized(tester);
+      final clear = FakeClearHandler();
+      final container = await pumpTeacher(
+        tester,
+        seed: withRemark,
+        clear: clear,
+      );
+      await openAttendance(tester);
+      expect(find.text('“Fever”'), findsOneWidget);
+
+      await tester.ensureVisible(row('bilal'));
+      await tester.pumpAndSettle();
+      await tester.longPress(row('bilal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('remark-clear')));
+      await tester.pumpAndSettle();
+      expect(find.text('“Fever”'), findsNothing);
+      expect(pill('bilal', 'Absent'), findsOneWidget);
+
+      await submit(tester);
+
+      expect(clear.cleared, [
+        {'studentId': 'bilal', 'date': today},
+      ]);
+      expect(
+        (await outboxMarks(container)).where((m) => m['studentId'] == 'bilal'),
+        isEmpty,
+        reason: 'sent already, nothing left behind',
+      );
     });
   });
 

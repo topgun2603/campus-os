@@ -121,6 +121,138 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outboxDiscard => 'Discard';
 
   @override
+  String get attentionTitle => 'Needs attention';
+
+  @override
+  String attentionHeadline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes didn\'t reach the school',
+      one: '1 change didn\'t reach the school',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attentionHeadlineSub =>
+      'Nothing is lost until you discard it. Try again, or let it go.';
+
+  @override
+  String get attentionEmptyTitle => 'Everything has been sent';
+
+  @override
+  String get attentionEmptyBody =>
+      'A change that cannot be sent waits here for you.';
+
+  @override
+  String get attentionErrorTitle => 'The list didn\'t load';
+
+  @override
+  String get attentionErrorBody =>
+      'Your changes are still on this phone. Try again.';
+
+  @override
+  String get attentionNoPermissionBody =>
+      'Sign in again to see the changes waiting on this phone.';
+
+  @override
+  String get attentionOffline =>
+      'You are offline. Trying again sends the change once you are back online.';
+
+  @override
+  String get attentionDismiss => 'Got it';
+
+  @override
+  String get attentionDiscardTitle => 'Discard this change?';
+
+  @override
+  String get attentionDiscardBody =>
+      'It is deleted from this phone, and the school never receives it.';
+
+  @override
+  String get attentionKeep => 'Keep it';
+
+  @override
+  String get attentionWhyForbidden =>
+      'The school does not let this login make that change.';
+
+  @override
+  String get attentionWhyRejected => 'The school refused this change.';
+
+  @override
+  String get attentionWhyServer =>
+      'The school\'s server kept failing. Try again later.';
+
+  @override
+  String get attentionWhyOutranked =>
+      'The school\'s record shows something else, and that is what stands.';
+
+  @override
+  String get attentionWhyOther => 'It could not be sent.';
+
+  @override
+  String attentionKindAttendance(String name) {
+    return 'Attendance for $name';
+  }
+
+  @override
+  String attentionKindRemark(String name) {
+    return 'Remark removed for $name';
+  }
+
+  @override
+  String get attentionKindChat => 'A message';
+
+  @override
+  String get attentionKindProgress => 'Lesson progress';
+
+  @override
+  String get attentionKindHomeworkSubmit => 'A homework hand-in';
+
+  @override
+  String get attentionKindHomeworkMark => 'Homework marks';
+
+  @override
+  String get attentionKindHomeworkCreate => 'New homework';
+
+  @override
+  String get attentionKindPractice => 'Practice answers';
+
+  @override
+  String get attentionKindCheckpoint => 'A lesson checkpoint';
+
+  @override
+  String get attentionKindOther => 'A change made on this phone';
+
+  @override
+  String attentionAttendanceDetail(String state, String date) {
+    return '$state on $date';
+  }
+
+  @override
+  String attentionOnDate(String date) {
+    return 'For $date';
+  }
+
+  @override
+  String attentionBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes need you',
+      one: '1 change needs you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attentionBannerAction => 'Review';
+
+  @override
+  String get attentionMenu => 'Changes that need you';
+
+  @override
   String outboxSignOutWarning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2645,7 +2777,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teacherRemarkKept =>
-      'A remark already saved stays until the school office removes it.';
+      'A remark already saved stays unless you remove it.';
+
+  @override
+  String get teacherRemarkRemove => 'Remove the saved remark';
 
   @override
   String get teacherClassTitle => 'Class';

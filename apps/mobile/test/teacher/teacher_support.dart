@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ai_school_mobile/src/api.dart';
 import 'package:ai_school_mobile/src/app.dart';
 import 'package:ai_school_mobile/src/auth/auth_controller.dart';
@@ -62,6 +64,27 @@ class FakeRegisterHandler extends AttendanceMarkHandler {
   ];
 }
 
+/// The remark-removal endpoint, faked: records each request.
+class FakeClearHandler extends AttendanceRemarkClearHandler {
+  FakeClearHandler() : super(_noClient);
+
+  static Never _noClient() => throw StateError('no API in teacher tests');
+
+  /// Each removal sent, as its payload.
+  final cleared = <Map<String, Object?>>[];
+
+  @override
+  Future<List<OutboxOutcome>> send(
+    List<OutboxEntry> batch,
+    LocalDatabase db,
+  ) async {
+    for (final e in batch) {
+      cleared.add((jsonDecode(e.payload) as Map).cast<String, Object?>());
+    }
+    return [for (final _ in batch) OutboxOutcome.accepted];
+  }
+}
+
 extension QueuedMarkPayload on OutboxEntry {
   static Map<String, Object?> of(OutboxEntry e) {
     final q = QueuedMark.of(e)!;
@@ -79,6 +102,7 @@ extension QueuedMarkPayload on OutboxEntry {
 Future<ProviderContainer> pumpTeacher(
   WidgetTester tester, {
   FakeRegisterHandler? register,
+  FakeClearHandler? clear,
   TeacherSyncView sync = const TeacherSyncView(),
   List<Override> overrides = const [],
   Locale? locale,
@@ -99,6 +123,7 @@ Future<ProviderContainer> pumpTeacher(
       syncAutoStartProvider.overrideWithValue(false),
       outboxHandlersProvider.overrideWithValue([
         register ?? FakeRegisterHandler(),
+        clear ?? FakeClearHandler(),
       ]),
       teacherUserIdProvider.overrideWithValue(me),
       teacherTodayProvider.overrideWithValue(today),
@@ -282,4 +307,3 @@ Future<List<Map<String, Object?>>> outboxMarks(ProviderContainer c) async {
       {...QueuedMarkPayload.of(e), 'outboxState': e.state.name},
   ];
 }
-

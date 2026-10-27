@@ -7,6 +7,7 @@ import '../flavor.dart';
 import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
 import '../sync/local_database.dart';
+import '../sync/needs_attention.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'attendance_tab.dart';
@@ -215,6 +216,7 @@ class TodayTab extends ConsumerWidget {
         ],
         AsyncData(:final value) => [
           TeacherOfflineBanner(status: status, queued: value.waiting),
+          if (hasStuckChanges(ref)) const NeedsAttentionBanner(),
           _RegistersCard(insights: value),
           ?_attendanceCard(context, value),
           const _MarkingCard(),

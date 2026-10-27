@@ -13,6 +13,7 @@ import 'learn/lesson_screen.dart';
 import 'learn/store_screen.dart';
 import 'parent/parent_routes.dart';
 import 'student/student_routes.dart';
+import 'sync/needs_attention.dart';
 import 'sync/sync_debug_screen.dart';
 import 'teacher/teacher_routes.dart';
 import 'theme/ais_tokens.dart';
@@ -85,6 +86,11 @@ GoRouter buildRouter(
           path: galleryPath,
           builder: (context, state) => GalleryScreen(flavor: flavor),
         ),
+      // Changes that kept failing, to retry, discard or dismiss (S3-MOB-24).
+      GoRoute(
+        path: attentionPath,
+        builder: (context, state) => const NeedsAttentionScreen(),
+      ),
       // Cursors, counts and the last error (S3-MOB-02). No link to it in the
       // apps; support asks for it by name.
       GoRoute(

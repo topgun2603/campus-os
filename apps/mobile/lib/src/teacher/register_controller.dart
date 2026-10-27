@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../sync/local_database.dart';
 import '../sync/outbox_handlers.dart';
 import '../sync/outbox_providers.dart';
 import '../sync/sync_providers.dart';
@@ -9,7 +12,7 @@ import 'teacher_data.dart';
 
 /// What the teacher has changed on screen and not yet submitted.
 class DraftMark {
-  const DraftMark({this.state, this.note});
+  const DraftMark({this.state, this.note, this.clearNote = false});
 
   /// Null: the state was not touched, only the remark.
   final MarkState? state;
@@ -17,8 +20,15 @@ class DraftMark {
   /// Null: the remark was not touched.
   final String? note;
 
-  DraftMark copyWith({MarkState? state, String? note}) =>
-      DraftMark(state: state ?? this.state, note: note ?? this.note);
+  /// The teacher asked for the remark on file to be removed. Typing a new
+  /// remark after asking withdraws the ask.
+  final bool clearNote;
+
+  DraftMark copyWith({MarkState? state, String? note}) => DraftMark(
+    state: state ?? this.state,
+    note: note ?? this.note,
+    clearNote: note == null && clearNote,
+  );
 }
 
 /// The register as the teacher is about to submit it: unsaved changes over
@@ -60,13 +70,17 @@ MarkState effectiveState(RegisterLine line, DraftMark? draft) =>
 
 /// The remark a line shows.
 String? effectiveNote(RegisterLine line, DraftMark? draft) {
+  if (draft?.clearNote ?? false) return null;
   final n = draft?.note ?? line.recordedNote;
   return n == null || n.trim().isEmpty ? null : n.trim();
 }
 
-/// One register's draft. Lives as long as the register is on screen; a
-/// draft is half a minute's work, and what is submitted is in the outbox,
-/// which survives anything.
+/// One register's draft. A draft is half a minute's work, and what is
+/// submitted is in the outbox, which survives anything. The taps in between
+/// are kept in the phone's database too (S3-MOB-24), so a call, a low-memory
+/// kill or a flat battery in the middle of a register costs nothing: the
+/// register opens again with the taps still on it, until it is submitted or
+/// the teacher undoes them.
 final registerDraftProvider = NotifierProvider.autoDispose
     .family<RegisterDraftController, RegisterDraft, RegisterKey>(
       RegisterDraftController.new,
@@ -77,13 +91,105 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
 
   final RegisterKey key;
 
+  /// Writes to the database in the order they were asked for.
+  Future<void> _saving = Future.value();
+
+  /// Drafts older than this are somebody else's old morning.
+  static const keepFor = Duration(days: 14);
+
   @override
-  RegisterDraft build() => const RegisterDraft();
+  RegisterDraft build() {
+    final db = ref.read(localDatabaseProvider);
+    if (db != null) unawaited(_restore(db));
+    return const RegisterDraft();
+  }
+
+  String get _period => key.periodId ?? '';
+
+  /// Puts back what was on the register when the app last stopped. A tap
+  /// made since this controller was built (the database answered after the
+  /// first touch) wins over the stored one for the same child.
+  Future<void> _restore(LocalDatabase db) async {
+    try {
+      await (db.delete(db.registerDrafts)..where(
+            (r) =>
+                r.updatedAt.isSmallerThanValue(clock.now().subtract(keepFor)),
+          ))
+          .go();
+      final rows =
+          await (db.select(db.registerDrafts)..where(
+                (r) =>
+                    r.sectionId.equals(key.sectionId) &
+                    r.date.equals(key.date) &
+                    r.periodId.equals(_period),
+              ))
+              .get();
+      if (rows.isEmpty || !ref.mounted) return;
+      final stored = {
+        for (final r in rows)
+          r.studentId: DraftMark(
+            state: MarkState.parse(r.state),
+            note: r.note,
+            clearNote: r.clearNote,
+          ),
+      };
+      state = RegisterDraft(
+        changes: {...stored, ...state.changes},
+        submitted: state.submitted,
+      );
+    } on Object {
+      // A draft that cannot be read is a draft the teacher taps again.
+    }
+  }
+
+  /// Makes the stored draft equal [changes]: one transaction, queued behind
+  /// the one before it, and never throws at a tap.
+  void _persist(Map<String, DraftMark> changes) {
+    final db = ref.read(localDatabaseProvider);
+    if (db == null) return;
+    final now = clock.now();
+    _saving = _saving.then((_) async {
+      try {
+        await db.transaction(() async {
+          await (db.delete(db.registerDrafts)..where(
+                (r) =>
+                    r.sectionId.equals(key.sectionId) &
+                    r.date.equals(key.date) &
+                    r.periodId.equals(_period),
+              ))
+              .go();
+          for (final e in changes.entries) {
+            await db
+                .into(db.registerDrafts)
+                .insert(
+                  RegisterDraftsCompanion.insert(
+                    sectionId: key.sectionId,
+                    date: key.date,
+                    periodId: Value(_period),
+                    studentId: e.key,
+                    state: Value(e.value.state?.name),
+                    note: Value(e.value.note),
+                    clearNote: Value(e.value.clearNote),
+                    updatedAt: now,
+                  ),
+                );
+          }
+        });
+      } on Object {
+        // The taps are still on screen; only their keeping failed.
+      }
+    });
+  }
+
+  void _set(Map<String, DraftMark> changes) {
+    state = RegisterDraft(changes: changes);
+    _persist(changes);
+  }
 
   void _change(String studentId, DraftMark Function(DraftMark) f) {
     final next = {...state.changes};
     next[studentId] = f(next[studentId] ?? const DraftMark());
-    state = RegisterDraft(changes: next);
+    _set(next);
   }
 
   /// Sets one child's state.
@@ -110,9 +216,22 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
     final typed = note.trim();
     _change(
       studentId,
-      (d) => DraftMark(state: to, note: typed.isEmpty ? d.note : typed),
+      (d) => DraftMark(
+        state: to,
+        note: typed.isEmpty ? d.note : typed,
+        // Typing a remark answers a request to remove the old one.
+        clearNote: typed.isEmpty && d.clearNote,
+      ),
     );
   }
+
+  /// Asks for the remark on file beside one child's mark to be removed. The
+  /// mark stays; the removal is its own request (the API's batch cannot do
+  /// it), sent when the register is submitted.
+  void clearRemark(String studentId, MarkState to) => _change(
+    studentId,
+    (d) => DraftMark(state: to, clearNote: true),
+  );
 
   /// Everybody to one state.
   void markAll(Iterable<RegisterLine> lines, MarkState to) {
@@ -122,10 +241,10 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
         state: to,
       );
     }
-    state = RegisterDraft(changes: next);
+    _set(next);
   }
 
-  void discardChanges() => state = const RegisterDraft();
+  void discardChanges() => _set(const {});
 
   /// The marks a submit would send: every child whose mark is new, changed,
   /// or so far only a machine's (a bus boarding the teacher now confirms).
@@ -150,12 +269,28 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
           line.byMachine ||
           to != recorded ||
           noteChanged ||
+          _clearsRemark(line, draft) ||
           // Failed or outranked: the teacher is submitting it again.
           (draft != null && line.queued != null && !line.queued!.waiting);
       if (send) out.add((studentId: line.student.id, state: to, note: note));
     }
     return out;
   }
+
+  /// Whether submitting removes the remark on file for this line: the
+  /// teacher asked, and there is one to remove.
+  static bool _clearsRemark(RegisterLine line, DraftMark? draft) =>
+      (draft?.clearNote ?? false) &&
+      (line.recordedNote?.trim().isNotEmpty ?? false);
+
+  /// The children whose remark a submit removes.
+  static List<String> toClear(
+    RegisterView view,
+    Map<String, DraftMark> changes,
+  ) => [
+    for (final line in view.lines)
+      if (_clearsRemark(line, changes[line.student.id])) line.student.id,
+  ];
 
   /// Queues the register in the outbox and returns at once - the outbox
   /// sends it now if it can and later if it cannot. Nothing here waits for a
@@ -165,6 +300,7 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
     if (outbox == null) return null;
     final changes = state.changes;
     final marks = toSend(view, changes);
+    final clears = toClear(view, changes);
     // Queued without a send each, then sent once: the register reaches the
     // server as one request (the endpoint's "a batch is one act" - one audit
     // event for one submit), not as a first child alone followed by the
@@ -184,6 +320,25 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
           'state': m.state.name,
           'periodId': ?key.periodId,
           'note': ?m.note,
+        },
+        supersede: true,
+        push: false,
+      );
+    }
+    // After the marks, so a child whose mark and removal are both queued is
+    // marked first (one entity, in the order made).
+    for (final studentId in clears) {
+      await outbox.enqueue(
+        kind: AttendanceRemarkClearHandler.kindName,
+        entity: AttendanceMarkHandler.entityOf(
+          studentId: studentId,
+          date: key.date,
+          periodId: key.periodId,
+        ),
+        payload: {
+          'studentId': studentId,
+          'date': key.date,
+          'periodId': ?key.periodId,
         },
         supersede: true,
         push: false,
@@ -217,7 +372,12 @@ class RegisterDraftController extends Notifier<RegisterDraft> {
       late: late,
       sent: marks.length,
     );
-    if (ref.mounted) state = RegisterDraft(submitted: done);
+    if (ref.mounted) {
+      state = RegisterDraft(submitted: done);
+      // Submitted: the outbox holds the register now, and the taps are no
+      // longer a draft.
+      _persist(const {});
+    }
     return done;
   }
 }

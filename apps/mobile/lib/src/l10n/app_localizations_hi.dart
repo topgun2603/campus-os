@@ -122,6 +122,138 @@ class AppLocalizationsHi extends AppLocalizations {
   String get outboxDiscard => 'हटाएँ';
 
   @override
+  String get attentionTitle => 'ध्यान चाहिए';
+
+  @override
+  String attentionHeadline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव स्कूल तक नहीं पहुँचे',
+      one: '1 बदलाव स्कूल तक नहीं पहुँचा',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attentionHeadlineSub =>
+      'जब तक आप हटाएँ नहीं, कुछ खोता नहीं। दोबारा कोशिश करें, या छोड़ दें।';
+
+  @override
+  String get attentionEmptyTitle => 'सब भेज दिया गया है';
+
+  @override
+  String get attentionEmptyBody =>
+      'जो बदलाव भेजा नहीं जा सकता, वह यहाँ आपका इंतज़ार करेगा।';
+
+  @override
+  String get attentionErrorTitle => 'सूची लोड नहीं हुई';
+
+  @override
+  String get attentionErrorBody =>
+      'आपके बदलाव अब भी इस फ़ोन में हैं। दोबारा कोशिश करें।';
+
+  @override
+  String get attentionNoPermissionBody =>
+      'इस फ़ोन में रुके बदलाव देखने के लिए दोबारा साइन इन करें।';
+
+  @override
+  String get attentionOffline =>
+      'आप ऑफ़लाइन हैं। दोबारा कोशिश करने पर बदलाव ऑनलाइन होते ही भेजा जाएगा।';
+
+  @override
+  String get attentionDismiss => 'ठीक है';
+
+  @override
+  String get attentionDiscardTitle => 'यह बदलाव हटाएँ?';
+
+  @override
+  String get attentionDiscardBody =>
+      'यह इस फ़ोन से मिट जाएगा, और स्कूल को कभी नहीं मिलेगा।';
+
+  @override
+  String get attentionKeep => 'रहने दें';
+
+  @override
+  String get attentionWhyForbidden =>
+      'स्कूल इस लॉगिन को यह बदलाव करने नहीं देता।';
+
+  @override
+  String get attentionWhyRejected => 'स्कूल ने यह बदलाव स्वीकार नहीं किया।';
+
+  @override
+  String get attentionWhyServer =>
+      'स्कूल का सर्वर बार-बार विफल रहा। बाद में कोशिश करें।';
+
+  @override
+  String get attentionWhyOutranked =>
+      'स्कूल के रिकॉर्ड में कुछ और दर्ज है, और वही मान्य है।';
+
+  @override
+  String get attentionWhyOther => 'इसे भेजा नहीं जा सका।';
+
+  @override
+  String attentionKindAttendance(String name) {
+    return '$name की उपस्थिति';
+  }
+
+  @override
+  String attentionKindRemark(String name) {
+    return '$name की टिप्पणी हटाना';
+  }
+
+  @override
+  String get attentionKindChat => 'एक संदेश';
+
+  @override
+  String get attentionKindProgress => 'पाठ की प्रगति';
+
+  @override
+  String get attentionKindHomeworkSubmit => 'होमवर्क जमा करना';
+
+  @override
+  String get attentionKindHomeworkMark => 'होमवर्क के अंक';
+
+  @override
+  String get attentionKindHomeworkCreate => 'नया होमवर्क';
+
+  @override
+  String get attentionKindPractice => 'अभ्यास के उत्तर';
+
+  @override
+  String get attentionKindCheckpoint => 'पाठ का चेकपॉइंट';
+
+  @override
+  String get attentionKindOther => 'इस फ़ोन पर किया गया बदलाव';
+
+  @override
+  String attentionAttendanceDetail(String state, String date) {
+    return '$date को $state';
+  }
+
+  @override
+  String attentionOnDate(String date) {
+    return '$date के लिए';
+  }
+
+  @override
+  String attentionBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलावों को आपकी ज़रूरत है',
+      one: '1 बदलाव को आपकी ज़रूरत है',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attentionBannerAction => 'देखें';
+
+  @override
+  String get attentionMenu => 'जिन बदलावों को आपकी ज़रूरत है';
+
+  @override
   String outboxSignOutWarning(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2640,7 +2772,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get teacherRemarkKept =>
-      'पहले से सहेजी गई टिप्पणी तब तक रहती है जब तक स्कूल ऑफ़िस उसे न हटाए।';
+      'पहले से सहेजी गई टिप्पणी तब तक रहती है जब तक आप उसे न हटाएँ।';
+
+  @override
+  String get teacherRemarkRemove => 'सहेजी गई टिप्पणी हटाएँ';
 
   @override
   String get teacherClassTitle => 'कक्षा';

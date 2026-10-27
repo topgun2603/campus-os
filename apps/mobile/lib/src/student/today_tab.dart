@@ -8,6 +8,7 @@ import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
 import '../store.dart';
+import '../sync/needs_attention.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'homework_due.dart';
@@ -115,6 +116,7 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
 
     final List<Widget> cards = me.when(
       data: (p) => [
+        if (hasStuckChanges(ref)) const NeedsAttentionBanner(),
         _YourDay(pupil: p),
         _HomeworkCard(pupil: p),
         if (streak != null) _StreakCard(streak: streak),

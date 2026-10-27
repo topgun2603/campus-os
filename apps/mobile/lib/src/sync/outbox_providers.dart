@@ -17,6 +17,7 @@ import 'sync_providers.dart';
 final outboxHandlersProvider = Provider<List<OutboxHandler>>(
   (ref) => [
     AttendanceMarkHandler(() => ref.read(apiProvider)),
+    AttendanceRemarkClearHandler(() => ref.read(apiProvider)),
     ChatSendHandler(() => ref.read(apiProvider)),
     LearnProgressHandler(() => ref.read(learnGatewayProvider)),
     ...learnOutboxHandlers(ref),

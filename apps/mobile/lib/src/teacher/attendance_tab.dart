@@ -596,7 +596,11 @@ class _Roster extends ConsumerWidget {
       saved: line.recordedNote,
     );
     if (result == null) return;
-    controller.remark(line.student.id, result.state, result.note);
+    if (result.clear) {
+      controller.clearRemark(line.student.id, result.state);
+    } else {
+      controller.remark(line.student.id, result.state, result.note);
+    }
   }
 }
 
@@ -938,7 +942,7 @@ class _SubmitBarState extends ConsumerState<_SubmitBar> {
 }
 
 /// What the remark sheet hands back.
-typedef RemarkResult = ({MarkState state, String note});
+typedef RemarkResult = ({MarkState state, String note, bool clear});
 
 /// One child's mark and the remark beside it: "Left at noon, dentist".
 Future<RemarkResult?> showRemarkSheet(
@@ -1032,6 +1036,19 @@ class _RemarkSheetState extends State<_RemarkSheet> {
               l.teacherRemarkKept,
               style: context.style(AisMobileType.caption, t.colorTextMuted),
             ),
+            const SizedBox(height: AisSpace.tight),
+            AisButton(
+              key: const Key('remark-clear'),
+              label: l.teacherRemarkRemove,
+              variant: AisButtonVariant.secondary,
+              icon: Icons.delete_outline_rounded,
+              expand: true,
+              onPressed: () => Navigator.of(context).pop<RemarkResult>((
+                state: _state,
+                note: '',
+                clear: true,
+              )),
+            ),
           ],
           const SizedBox(height: AisSpace.loose),
           AisButton(
@@ -1040,7 +1057,11 @@ class _RemarkSheetState extends State<_RemarkSheet> {
             expand: true,
             onPressed: () => Navigator.of(
               context,
-            ).pop<RemarkResult>((state: _state, note: _text.text.trim())),
+            ).pop<RemarkResult>((
+                state: _state,
+                note: _text.text.trim(),
+                clear: false,
+              )),
           ),
         ],
       ),

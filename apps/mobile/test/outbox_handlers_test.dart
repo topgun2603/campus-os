@@ -312,6 +312,132 @@ void main() {
     },
   );
 
+  group('removing an attendance remark', () {
+    test('is a DELETE on the remark, for the day or the period', () async {
+      final http = FakeHttp((o) => (status: 204, body: null));
+      final c = await containerWith(http);
+      final outbox = c.read(outboxProvider)!;
+      await outbox.clearAttendanceRemark(studentId: 's1', date: '2026-10-22');
+      await outbox.clearAttendanceRemark(
+        studentId: 's2',
+        date: '2026-10-22',
+        periodId: 'p3',
+      );
+
+      await outbox.flush();
+
+      expect(http.seen, hasLength(2));
+      expect(
+        http.seen.every((o) => o.method == 'DELETE'),
+        isTrue,
+        reason: 'the batch cannot clear a remark: blank means leave it',
+      );
+      final day = http.seen.firstWhere((o) => o.path.contains('/s1/'));
+      expect(
+        day.path,
+        endsWith('/v1/attendance/2026-10-22/students/s1/remark'),
+      );
+      expect(day.queryParameters.containsKey('periodId'), isFalse);
+      final period = http.seen.firstWhere((o) => o.path.contains('/s2/'));
+      expect(period.queryParameters['periodId'], 'p3');
+      expect(await outboxRows(c), isEmpty);
+    });
+
+    test('has its own idempotency key, kept through a retry', () async {
+      var attempts = 0;
+      final http = FakeHttp((o) {
+        attempts++;
+        // The reply is lost the first time: a 500 says nothing happened,
+        // and the entry goes again under the same key.
+        return attempts == 1
+            ? (status: 500, body: {'message': 'down'})
+            : (status: 204, body: null);
+      });
+      final c = await containerWith(http);
+      final outbox = c.read(outboxProvider)!;
+      final queued = await outbox.clearAttendanceRemark(
+        studentId: 's1',
+        date: '2026-10-22',
+      );
+      expect(queued.idempotencyKey, startsWith('attendance.remark.clear:'));
+      final other = await outbox.clearAttendanceRemark(
+        studentId: 's9',
+        date: '2026-10-22',
+      );
+      expect(other.idempotencyKey, isNot(queued.idempotencyKey));
+
+      await outbox.flush();
+      final stillThere = await outboxRows(c);
+      expect(
+        stillThere.map((e) => e.idempotencyKey),
+        contains(queued.idempotencyKey),
+        reason: 'a 500 is retried, not dropped',
+      );
+
+      await outbox.flush();
+      expect(await outboxRows(c), isEmpty);
+    });
+
+    test('asked twice before it went is one request', () async {
+      final http = FakeHttp((o) => (status: 204, body: null));
+      final c = await containerWith(http);
+      final outbox = c.read(outboxProvider)!;
+      for (var i = 0; i < 2; i++) {
+        await outbox.clearAttendanceRemark(studentId: 's1', date: '2026-10-22');
+      }
+
+      await outbox.flush();
+
+      expect(http.seen, hasLength(1));
+    });
+
+    test('goes after the mark made before it, for the same cell', () async {
+      final http = FakeHttp((o) {
+        if (o.method == 'DELETE') return (status: 204, body: null);
+        return attendanceAnswer(o);
+      });
+      final c = await containerWith(http);
+      final outbox = c.read(outboxProvider)!;
+      await outbox.markAttendance(
+        studentId: 's1',
+        date: '2026-10-22',
+        state: 'absent',
+      );
+      await outbox.clearAttendanceRemark(studentId: 's1', date: '2026-10-22');
+
+      await outbox.flush();
+
+      // The same cell: the removal waits for the mark, never overtakes it.
+      expect(http.seen.map((o) => o.method), ['POST', 'DELETE']);
+      expect(await outboxRows(c), isEmpty);
+    });
+
+    test('a refusal fails it for the person, who is told why', () async {
+      final http = FakeHttp((o) => (status: 403, body: {'message': 'No'}));
+      final c = await containerWith(http);
+      final outbox = c.read(outboxProvider)!;
+      await outbox.clearAttendanceRemark(studentId: 's1', date: '2026-10-22');
+
+      await outbox.flush();
+
+      final left = (await outboxRows(c)).single;
+      expect(left.state, OutboxState.failed);
+      expect(left.lastError, 'forbidden (403)');
+    });
+
+    test('an answer this build cannot read still counts: it landed', () async {
+      final http = FakeHttp((o) => (status: 200, body: {'unexpected': true}));
+      final c = await containerWith(http);
+      final outbox = c.read(outboxProvider)!;
+      await outbox.clearAttendanceRemark(studentId: 's1', date: '2026-10-22');
+
+      final result = await outbox.flush();
+
+      expect(result.failed, 0);
+      expect(await outboxRows(c), isEmpty);
+    });
+  });
+
   group('chat', () {
     test(
       'a message goes with its own id as the key, in order per channel',

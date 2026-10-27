@@ -161,6 +161,53 @@ class AttendanceMarkHandler extends OutboxHandler {
   };
 }
 
+// ------------------------------------------------- attendance remark removal
+
+/// Removing the remark beside an attendance mark:
+/// `DELETE /v1/attendance/{date}/students/{studentId}/remark` (S3-MOB-24).
+///
+/// The batch cannot do it - it reads a blank remark as "leave it alone", so a
+/// register queued on a phone can never erase one typed since - so removal is
+/// its own kind.
+///
+/// Entity: the same register cell as the mark ([AttendanceMarkHandler.entityOf]),
+/// so a removal and a mark for one cell go in the order they were made: a
+/// remark removed and a new one typed lands as removed, then typed.
+///
+/// Replays are safe twice over. The entry keeps the idempotency key it was
+/// queued with, and the endpoint is idempotent by itself: 204 whether there
+/// was a remark, none, or no mark at all, because what was asked for is true.
+/// A 403 (no write access, a child out of reach) fails the entry for the
+/// person to see.
+class AttendanceRemarkClearHandler extends OutboxHandler {
+  const AttendanceRemarkClearHandler(this.client);
+
+  final api.AiSchoolApi Function() client;
+
+  static const kindName = 'attendance.remark.clear';
+
+  @override
+  String get kind => kindName;
+
+  @override
+  Future<List<OutboxOutcome>> send(
+    List<OutboxEntry> batch,
+    LocalDatabase db,
+  ) async {
+    final p = _payload(batch.single);
+    try {
+      await client().getAttendanceApi().clearAttendanceRemark(
+        date: p['date'] as String,
+        studentId: p['studentId'] as String,
+        periodId: p['periodId'] as String?,
+      );
+    } on Object catch (error) {
+      if (!_landed(error)) throw SyncFailure.of(error);
+    }
+    return const [OutboxOutcome.accepted];
+  }
+}
+
 // ------------------------------------------------------------------- chat
 
 /// A chat message: `POST /v1/chat/channels/{id}/messages`.
@@ -357,6 +404,24 @@ extension OutboxWrites on Outbox {
       'periodId': ?periodId,
       'note': ?note,
     },
+    supersede: true,
+  );
+
+  /// Removes the remark beside a register cell's mark. Asking twice before
+  /// the first went is asking once (the later replaces it, new key); the
+  /// mark itself stays.
+  Future<OutboxEntry> clearAttendanceRemark({
+    required String studentId,
+    required String date,
+    String? periodId,
+  }) => enqueue(
+    kind: AttendanceRemarkClearHandler.kindName,
+    entity: AttendanceMarkHandler.entityOf(
+      studentId: studentId,
+      date: date,
+      periodId: periodId,
+    ),
+    payload: {'studentId': studentId, 'date': date, 'periodId': ?periodId},
     supersede: true,
   );
 

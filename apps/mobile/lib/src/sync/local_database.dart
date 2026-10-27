@@ -40,6 +40,7 @@ part 'local_database.g.dart';
     SyncStates,
     OutboxEntries,
     LessonTallies,
+    RegisterDrafts,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -49,8 +50,9 @@ class LocalDatabase extends _$LocalDatabase {
   ///
   /// 1. S3-MOB-02: the four mirrors and the sync cursors.
   /// 2. S3-MOB-04: the outbox, and the lesson tallies it sends progress from.
+  /// 3. S3-MOB-24: the register taps a teacher has not submitted yet.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +68,9 @@ class LocalDatabase extends _$LocalDatabase {
       if (from < 2) {
         await m.createTable(outboxEntries);
         await m.createTable(lessonTallies);
+      }
+      if (from < 3) {
+        await m.createTable(registerDrafts);
       }
     },
   );
@@ -310,4 +315,37 @@ class LessonTallies extends Table {
 
   @override
   Set<Column> get primaryKey => {studentId, contentItemId};
+}
+
+/// A register tap the teacher has made and not submitted (S3-MOB-24).
+///
+/// A register is half a minute's work, but the phone can be killed in the
+/// middle of it - a call, a low-memory kill, the battery - and the taps were
+/// only in memory. One row per child touched, per register (section, day,
+/// period); submitting the register, or undoing its changes, deletes them.
+/// Made on the phone and never on the server, so like the outbox it is in the
+/// person's own database and goes with sign-out.
+@DataClassName('RegisterDraftRow')
+class RegisterDrafts extends Table {
+  TextColumn get sectionId => text()();
+
+  /// `yyyy-mm-dd`.
+  TextColumn get date => text()();
+
+  /// The period, or '' for the day itself (a key column cannot be null).
+  TextColumn get periodId => text().withDefault(const Constant(''))();
+  TextColumn get studentId => text()();
+
+  /// present, absent or late; null when only the remark was touched.
+  TextColumn get state => text().nullable()();
+
+  /// The remark typed; null when it was not touched.
+  TextColumn get note => text().nullable()();
+
+  /// The teacher asked for the remark on file to be removed.
+  BoolColumn get clearNote => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {sectionId, date, periodId, studentId};
 }

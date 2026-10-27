@@ -4193,6 +4193,532 @@ class LessonTalliesCompanion extends UpdateCompanion<LessonTallyRow> {
   }
 }
 
+class $RegisterDraftsTable extends RegisterDrafts
+    with TableInfo<$RegisterDraftsTable, RegisterDraftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RegisterDraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sectionIdMeta = const VerificationMeta(
+    'sectionId',
+  );
+  @override
+  late final GeneratedColumn<String> sectionId = GeneratedColumn<String>(
+    'section_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodIdMeta = const VerificationMeta(
+    'periodId',
+  );
+  @override
+  late final GeneratedColumn<String> periodId = GeneratedColumn<String>(
+    'period_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _studentIdMeta = const VerificationMeta(
+    'studentId',
+  );
+  @override
+  late final GeneratedColumn<String> studentId = GeneratedColumn<String>(
+    'student_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clearNoteMeta = const VerificationMeta(
+    'clearNote',
+  );
+  @override
+  late final GeneratedColumn<bool> clearNote = GeneratedColumn<bool>(
+    'clear_note',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("clear_note" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sectionId,
+    date,
+    periodId,
+    studentId,
+    state,
+    note,
+    clearNote,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'register_drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RegisterDraftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('section_id')) {
+      context.handle(
+        _sectionIdMeta,
+        sectionId.isAcceptableOrUnknown(data['section_id']!, _sectionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sectionIdMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('period_id')) {
+      context.handle(
+        _periodIdMeta,
+        periodId.isAcceptableOrUnknown(data['period_id']!, _periodIdMeta),
+      );
+    }
+    if (data.containsKey('student_id')) {
+      context.handle(
+        _studentIdMeta,
+        studentId.isAcceptableOrUnknown(data['student_id']!, _studentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studentIdMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('clear_note')) {
+      context.handle(
+        _clearNoteMeta,
+        clearNote.isAcceptableOrUnknown(data['clear_note']!, _clearNoteMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {
+    sectionId,
+    date,
+    periodId,
+    studentId,
+  };
+  @override
+  RegisterDraftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RegisterDraftRow(
+      sectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      periodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period_id'],
+      )!,
+      studentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}student_id'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      clearNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}clear_note'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RegisterDraftsTable createAlias(String alias) {
+    return $RegisterDraftsTable(attachedDatabase, alias);
+  }
+}
+
+class RegisterDraftRow extends DataClass
+    implements Insertable<RegisterDraftRow> {
+  final String sectionId;
+
+  /// `yyyy-mm-dd`.
+  final String date;
+
+  /// The period, or '' for the day itself (a key column cannot be null).
+  final String periodId;
+  final String studentId;
+
+  /// present, absent or late; null when only the remark was touched.
+  final String? state;
+
+  /// The remark typed; null when it was not touched.
+  final String? note;
+
+  /// The teacher asked for the remark on file to be removed.
+  final bool clearNote;
+  final DateTime updatedAt;
+  const RegisterDraftRow({
+    required this.sectionId,
+    required this.date,
+    required this.periodId,
+    required this.studentId,
+    this.state,
+    this.note,
+    required this.clearNote,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['section_id'] = Variable<String>(sectionId);
+    map['date'] = Variable<String>(date);
+    map['period_id'] = Variable<String>(periodId);
+    map['student_id'] = Variable<String>(studentId);
+    if (!nullToAbsent || state != null) {
+      map['state'] = Variable<String>(state);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['clear_note'] = Variable<bool>(clearNote);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RegisterDraftsCompanion toCompanion(bool nullToAbsent) {
+    return RegisterDraftsCompanion(
+      sectionId: Value(sectionId),
+      date: Value(date),
+      periodId: Value(periodId),
+      studentId: Value(studentId),
+      state: state == null && nullToAbsent
+          ? const Value.absent()
+          : Value(state),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      clearNote: Value(clearNote),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory RegisterDraftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RegisterDraftRow(
+      sectionId: serializer.fromJson<String>(json['sectionId']),
+      date: serializer.fromJson<String>(json['date']),
+      periodId: serializer.fromJson<String>(json['periodId']),
+      studentId: serializer.fromJson<String>(json['studentId']),
+      state: serializer.fromJson<String?>(json['state']),
+      note: serializer.fromJson<String?>(json['note']),
+      clearNote: serializer.fromJson<bool>(json['clearNote']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sectionId': serializer.toJson<String>(sectionId),
+      'date': serializer.toJson<String>(date),
+      'periodId': serializer.toJson<String>(periodId),
+      'studentId': serializer.toJson<String>(studentId),
+      'state': serializer.toJson<String?>(state),
+      'note': serializer.toJson<String?>(note),
+      'clearNote': serializer.toJson<bool>(clearNote),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  RegisterDraftRow copyWith({
+    String? sectionId,
+    String? date,
+    String? periodId,
+    String? studentId,
+    Value<String?> state = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    bool? clearNote,
+    DateTime? updatedAt,
+  }) => RegisterDraftRow(
+    sectionId: sectionId ?? this.sectionId,
+    date: date ?? this.date,
+    periodId: periodId ?? this.periodId,
+    studentId: studentId ?? this.studentId,
+    state: state.present ? state.value : this.state,
+    note: note.present ? note.value : this.note,
+    clearNote: clearNote ?? this.clearNote,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  RegisterDraftRow copyWithCompanion(RegisterDraftsCompanion data) {
+    return RegisterDraftRow(
+      sectionId: data.sectionId.present ? data.sectionId.value : this.sectionId,
+      date: data.date.present ? data.date.value : this.date,
+      periodId: data.periodId.present ? data.periodId.value : this.periodId,
+      studentId: data.studentId.present ? data.studentId.value : this.studentId,
+      state: data.state.present ? data.state.value : this.state,
+      note: data.note.present ? data.note.value : this.note,
+      clearNote: data.clearNote.present ? data.clearNote.value : this.clearNote,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RegisterDraftRow(')
+          ..write('sectionId: $sectionId, ')
+          ..write('date: $date, ')
+          ..write('periodId: $periodId, ')
+          ..write('studentId: $studentId, ')
+          ..write('state: $state, ')
+          ..write('note: $note, ')
+          ..write('clearNote: $clearNote, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    sectionId,
+    date,
+    periodId,
+    studentId,
+    state,
+    note,
+    clearNote,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RegisterDraftRow &&
+          other.sectionId == this.sectionId &&
+          other.date == this.date &&
+          other.periodId == this.periodId &&
+          other.studentId == this.studentId &&
+          other.state == this.state &&
+          other.note == this.note &&
+          other.clearNote == this.clearNote &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RegisterDraftsCompanion extends UpdateCompanion<RegisterDraftRow> {
+  final Value<String> sectionId;
+  final Value<String> date;
+  final Value<String> periodId;
+  final Value<String> studentId;
+  final Value<String?> state;
+  final Value<String?> note;
+  final Value<bool> clearNote;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const RegisterDraftsCompanion({
+    this.sectionId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.periodId = const Value.absent(),
+    this.studentId = const Value.absent(),
+    this.state = const Value.absent(),
+    this.note = const Value.absent(),
+    this.clearNote = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RegisterDraftsCompanion.insert({
+    required String sectionId,
+    required String date,
+    this.periodId = const Value.absent(),
+    required String studentId,
+    this.state = const Value.absent(),
+    this.note = const Value.absent(),
+    this.clearNote = const Value.absent(),
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : sectionId = Value(sectionId),
+       date = Value(date),
+       studentId = Value(studentId),
+       updatedAt = Value(updatedAt);
+  static Insertable<RegisterDraftRow> custom({
+    Expression<String>? sectionId,
+    Expression<String>? date,
+    Expression<String>? periodId,
+    Expression<String>? studentId,
+    Expression<String>? state,
+    Expression<String>? note,
+    Expression<bool>? clearNote,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sectionId != null) 'section_id': sectionId,
+      if (date != null) 'date': date,
+      if (periodId != null) 'period_id': periodId,
+      if (studentId != null) 'student_id': studentId,
+      if (state != null) 'state': state,
+      if (note != null) 'note': note,
+      if (clearNote != null) 'clear_note': clearNote,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RegisterDraftsCompanion copyWith({
+    Value<String>? sectionId,
+    Value<String>? date,
+    Value<String>? periodId,
+    Value<String>? studentId,
+    Value<String?>? state,
+    Value<String?>? note,
+    Value<bool>? clearNote,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return RegisterDraftsCompanion(
+      sectionId: sectionId ?? this.sectionId,
+      date: date ?? this.date,
+      periodId: periodId ?? this.periodId,
+      studentId: studentId ?? this.studentId,
+      state: state ?? this.state,
+      note: note ?? this.note,
+      clearNote: clearNote ?? this.clearNote,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sectionId.present) {
+      map['section_id'] = Variable<String>(sectionId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (periodId.present) {
+      map['period_id'] = Variable<String>(periodId.value);
+    }
+    if (studentId.present) {
+      map['student_id'] = Variable<String>(studentId.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (clearNote.present) {
+      map['clear_note'] = Variable<bool>(clearNote.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RegisterDraftsCompanion(')
+          ..write('sectionId: $sectionId, ')
+          ..write('date: $date, ')
+          ..write('periodId: $periodId, ')
+          ..write('studentId: $studentId, ')
+          ..write('state: $state, ')
+          ..write('note: $note, ')
+          ..write('clearNote: $clearNote, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -4205,6 +4731,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   late final $OutboxEntriesTable outboxEntries = $OutboxEntriesTable(this);
   late final $LessonTalliesTable lessonTallies = $LessonTalliesTable(this);
+  late final $RegisterDraftsTable registerDrafts = $RegisterDraftsTable(this);
   late final Index attendanceMarksByStudent = Index(
     'attendance_marks_by_student',
     'CREATE INDEX attendance_marks_by_student ON attendance_marks (student_id, attendance_date)',
@@ -4225,6 +4752,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     syncStates,
     outboxEntries,
     lessonTallies,
+    registerDrafts,
     attendanceMarksByStudent,
     outboxByEntity,
   ];
@@ -6258,6 +6786,269 @@ typedef $$LessonTalliesTableProcessedTableManager =
       LessonTallyRow,
       PrefetchHooks Function()
     >;
+typedef $$RegisterDraftsTableCreateCompanionBuilder =
+    RegisterDraftsCompanion Function({
+      required String sectionId,
+      required String date,
+      Value<String> periodId,
+      required String studentId,
+      Value<String?> state,
+      Value<String?> note,
+      Value<bool> clearNote,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$RegisterDraftsTableUpdateCompanionBuilder =
+    RegisterDraftsCompanion Function({
+      Value<String> sectionId,
+      Value<String> date,
+      Value<String> periodId,
+      Value<String> studentId,
+      Value<String?> state,
+      Value<String?> note,
+      Value<bool> clearNote,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$RegisterDraftsTableFilterComposer
+    extends Composer<_$LocalDatabase, $RegisterDraftsTable> {
+  $$RegisterDraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sectionId => $composableBuilder(
+    column: $table.sectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get periodId => $composableBuilder(
+    column: $table.periodId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get studentId => $composableBuilder(
+    column: $table.studentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get clearNote => $composableBuilder(
+    column: $table.clearNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RegisterDraftsTableOrderingComposer
+    extends Composer<_$LocalDatabase, $RegisterDraftsTable> {
+  $$RegisterDraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sectionId => $composableBuilder(
+    column: $table.sectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get periodId => $composableBuilder(
+    column: $table.periodId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get studentId => $composableBuilder(
+    column: $table.studentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get clearNote => $composableBuilder(
+    column: $table.clearNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RegisterDraftsTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $RegisterDraftsTable> {
+  $$RegisterDraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sectionId =>
+      $composableBuilder(column: $table.sectionId, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get periodId =>
+      $composableBuilder(column: $table.periodId, builder: (column) => column);
+
+  GeneratedColumn<String> get studentId =>
+      $composableBuilder(column: $table.studentId, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get clearNote =>
+      $composableBuilder(column: $table.clearNote, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$RegisterDraftsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $RegisterDraftsTable,
+          RegisterDraftRow,
+          $$RegisterDraftsTableFilterComposer,
+          $$RegisterDraftsTableOrderingComposer,
+          $$RegisterDraftsTableAnnotationComposer,
+          $$RegisterDraftsTableCreateCompanionBuilder,
+          $$RegisterDraftsTableUpdateCompanionBuilder,
+          (
+            RegisterDraftRow,
+            BaseReferences<
+              _$LocalDatabase,
+              $RegisterDraftsTable,
+              RegisterDraftRow
+            >,
+          ),
+          RegisterDraftRow,
+          PrefetchHooks Function()
+        > {
+  $$RegisterDraftsTableTableManager(
+    _$LocalDatabase db,
+    $RegisterDraftsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RegisterDraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RegisterDraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RegisterDraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> sectionId = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String> periodId = const Value.absent(),
+                Value<String> studentId = const Value.absent(),
+                Value<String?> state = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> clearNote = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RegisterDraftsCompanion(
+                sectionId: sectionId,
+                date: date,
+                periodId: periodId,
+                studentId: studentId,
+                state: state,
+                note: note,
+                clearNote: clearNote,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sectionId,
+                required String date,
+                Value<String> periodId = const Value.absent(),
+                required String studentId,
+                Value<String?> state = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> clearNote = const Value.absent(),
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RegisterDraftsCompanion.insert(
+                sectionId: sectionId,
+                date: date,
+                periodId: periodId,
+                studentId: studentId,
+                state: state,
+                note: note,
+                clearNote: clearNote,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RegisterDraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $RegisterDraftsTable,
+      RegisterDraftRow,
+      $$RegisterDraftsTableFilterComposer,
+      $$RegisterDraftsTableOrderingComposer,
+      $$RegisterDraftsTableAnnotationComposer,
+      $$RegisterDraftsTableCreateCompanionBuilder,
+      $$RegisterDraftsTableUpdateCompanionBuilder,
+      (
+        RegisterDraftRow,
+        BaseReferences<_$LocalDatabase, $RegisterDraftsTable, RegisterDraftRow>,
+      ),
+      RegisterDraftRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -6276,4 +7067,6 @@ class $LocalDatabaseManager {
       $$OutboxEntriesTableTableManager(_db, _db.outboxEntries);
   $$LessonTalliesTableTableManager get lessonTallies =>
       $$LessonTalliesTableTableManager(_db, _db.lessonTallies);
+  $$RegisterDraftsTableTableManager get registerDrafts =>
+      $$RegisterDraftsTableTableManager(_db, _db.registerDrafts);
 }

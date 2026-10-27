@@ -248,6 +248,204 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get outboxDiscard;
 
+  /// No description provided for @attentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get attentionTitle;
+
+  /// No description provided for @attentionHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change didn\'t reach the school} other{{count} changes didn\'t reach the school}}'**
+  String attentionHeadline(int count);
+
+  /// No description provided for @attentionHeadlineSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost until you discard it. Try again, or let it go.'**
+  String get attentionHeadlineSub;
+
+  /// No description provided for @attentionEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything has been sent'**
+  String get attentionEmptyTitle;
+
+  /// No description provided for @attentionEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A change that cannot be sent waits here for you.'**
+  String get attentionEmptyBody;
+
+  /// No description provided for @attentionErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The list didn\'t load'**
+  String get attentionErrorTitle;
+
+  /// No description provided for @attentionErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are still on this phone. Try again.'**
+  String get attentionErrorBody;
+
+  /// No description provided for @attentionNoPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to see the changes waiting on this phone.'**
+  String get attentionNoPermissionBody;
+
+  /// No description provided for @attentionOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Trying again sends the change once you are back online.'**
+  String get attentionOffline;
+
+  /// No description provided for @attentionDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get attentionDismiss;
+
+  /// No description provided for @attentionDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this change?'**
+  String get attentionDiscardTitle;
+
+  /// No description provided for @attentionDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from this phone, and the school never receives it.'**
+  String get attentionDiscardBody;
+
+  /// No description provided for @attentionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get attentionKeep;
+
+  /// No description provided for @attentionWhyForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The school does not let this login make that change.'**
+  String get attentionWhyForbidden;
+
+  /// No description provided for @attentionWhyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The school refused this change.'**
+  String get attentionWhyRejected;
+
+  /// No description provided for @attentionWhyServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s server kept failing. Try again later.'**
+  String get attentionWhyServer;
+
+  /// No description provided for @attentionWhyOutranked.
+  ///
+  /// In en, this message translates to:
+  /// **'The school\'s record shows something else, and that is what stands.'**
+  String get attentionWhyOutranked;
+
+  /// No description provided for @attentionWhyOther.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be sent.'**
+  String get attentionWhyOther;
+
+  /// No description provided for @attentionKindAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance for {name}'**
+  String attentionKindAttendance(String name);
+
+  /// No description provided for @attentionKindRemark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remark removed for {name}'**
+  String attentionKindRemark(String name);
+
+  /// No description provided for @attentionKindChat.
+  ///
+  /// In en, this message translates to:
+  /// **'A message'**
+  String get attentionKindChat;
+
+  /// No description provided for @attentionKindProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson progress'**
+  String get attentionKindProgress;
+
+  /// No description provided for @attentionKindHomeworkSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'A homework hand-in'**
+  String get attentionKindHomeworkSubmit;
+
+  /// No description provided for @attentionKindHomeworkMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework marks'**
+  String get attentionKindHomeworkMark;
+
+  /// No description provided for @attentionKindHomeworkCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New homework'**
+  String get attentionKindHomeworkCreate;
+
+  /// No description provided for @attentionKindPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice answers'**
+  String get attentionKindPractice;
+
+  /// No description provided for @attentionKindCheckpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'A lesson checkpoint'**
+  String get attentionKindCheckpoint;
+
+  /// No description provided for @attentionKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'A change made on this phone'**
+  String get attentionKindOther;
+
+  /// No description provided for @attentionAttendanceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{state} on {date}'**
+  String attentionAttendanceDetail(String state, String date);
+
+  /// No description provided for @attentionOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'For {date}'**
+  String attentionOnDate(String date);
+
+  /// No description provided for @attentionBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change needs you} other{{count} changes need you}}'**
+  String attentionBanner(int count);
+
+  /// No description provided for @attentionBannerAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get attentionBannerAction;
+
+  /// No description provided for @attentionMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes that need you'**
+  String get attentionMenu;
+
   /// No description provided for @outboxSignOutWarning.
   ///
   /// In en, this message translates to:
@@ -3881,8 +4079,14 @@ abstract class AppLocalizations {
   /// No description provided for @teacherRemarkKept.
   ///
   /// In en, this message translates to:
-  /// **'A remark already saved stays until the school office removes it.'**
+  /// **'A remark already saved stays unless you remove it.'**
   String get teacherRemarkKept;
+
+  /// No description provided for @teacherRemarkRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the saved remark'**
+  String get teacherRemarkRemove;
 
   /// No description provided for @teacherClassTitle.
   ///
