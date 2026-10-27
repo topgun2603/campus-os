@@ -503,3 +503,132 @@ test('taking an entry off is audited once, and asking again is not an error', as
   assert.equal(removed[0].before.title, 'Sports meet');
   assert.equal(await q('SELECT 1 AS here FROM school_calendar_entry WHERE id = $1', [id.sportsMeet]), undefined);
 });
+
+// -------------------------------------------------------------- weekly off days
+
+const setWeek = (who, branchId, offDays) =>
+  call('PUT', 'calendar/weekly-off', who, { body: { branchId, offDays } });
+const weeksOf = async (who, query = {}) => (await call('GET', 'calendar', who, { query: { ...WINDOW, ...query } })).body.weeks;
+
+test('a campus nobody has set is Sunday off, and says it is the default', async () => {
+  const weeks = await weeksOf('principal');
+  assert.deepEqual(weeks, [
+    { branchId: id.east, offDays: [7], configured: false },
+    { branchId: id.main, offDays: [7], configured: false },
+  ]);
+});
+
+test('the principal sets a campus’s week, it is audited with what it said before, and the other campus is untouched', async () => {
+  const before = await call('GET', 'calendar', 'parent', { query: WINDOW });
+  const { status, body, text } = await setWeek('principal', id.main, [7, 6]);
+  assert.equal(status, 200, text);
+  assert.deepEqual(body, { branchId: id.main, offDays: [6, 7], configured: true });
+
+  assert.deepEqual(await weeksOf('principal'), [
+    { branchId: id.east, offDays: [7], configured: false },
+    { branchId: id.main, offDays: [6, 7], configured: true },
+  ]);
+
+  const [event] = await events('calendar.weekly_off_changed');
+  assert.equal(event.entity_id, id.main);
+  assert.equal(event.branch_id, id.main);
+  assert.deepEqual(event.before, { offDays: [7], configured: false });
+  assert.deepEqual(event.after, { offDays: [6, 7], configured: true });
+  assert.match(event.summary, /Sunday.*Saturday, Sunday/);
+
+  // A phone holding the old copy is told it changed.
+  const after = await call('GET', 'calendar', 'parent', {
+    query: WINDOW,
+    headers: { 'if-none-match': before.headers.get('etag') },
+  });
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.body.weeks, [{ branchId: id.main, offDays: [6, 7], configured: true }]);
+});
+
+test('saying what is already recorded writes nothing and records nothing; confirming the default does record', async () => {
+  const count = async () => (await events('calendar.weekly_off_changed')).length;
+  const start = await count();
+  assert.equal((await setWeek('principal', id.main, [6, 7])).status, 200);
+  assert.equal((await setWeek('principal', id.main, [7, 6])).status, 200);
+  assert.equal(await count(), start);
+
+  // East has never been set: saying Sunday is a change from "not configured".
+  assert.equal((await setWeek('principal', id.east, [7])).status, 200);
+  assert.equal(await count(), start + 1);
+  assert.equal((await setWeek('principal', id.east, [7])).status, 200);
+  assert.equal(await count(), start + 1);
+  assert.equal((await weeksOf('principal', { branchId: id.east }))[0].configured, true);
+});
+
+test('a campus can sit all seven days, and can go back to Sunday', async () => {
+  const none = await setWeek('mainHead', id.main, []);
+  assert.deepEqual(none.body, { branchId: id.main, offDays: [], configured: true });
+  const back = await setWeek('mainHead', id.main, [7]);
+  assert.deepEqual(back.body.offDays, [7]);
+  const trail = await events('calendar.weekly_off_changed');
+  assert.deepEqual(trail.at(-2).after.offDays, []);
+  assert.deepEqual(trail.at(-1).before.offDays, []);
+});
+
+test('weekdays that do not exist, repeat, or leave no school day are refused and change nothing', async () => {
+  const start = (await events('calendar.weekly_off_changed')).length;
+  for (const offDays of [[0], [8], [1.5], ['sun'], [6, 6], [1, 2, 3, 4, 5, 6, 7], 'sunday', null]) {
+    const { status } = await setWeek('principal', id.main, offDays);
+    assert.equal(status, 400, JSON.stringify(offDays));
+  }
+  assert.equal((await call('PUT', 'calendar/weekly-off', 'principal', { body: { offDays: [7] } })).status, 400);
+  assert.equal((await events('calendar.weekly_off_changed')).length, start);
+  assert.deepEqual((await weeksOf('principal', { branchId: id.main }))[0].offDays, [7]);
+});
+
+test('only attendance W with the whole campus in reach sets the week', async () => {
+  const start = (await events('calendar.weekly_off_changed')).length;
+  // A class teacher, attendance W but narrowed to their sections.
+  assert.equal((await setWeek('teacher', id.main, [6, 7])).status, 403);
+  // Read only, no attendance, and a pupil.
+  assert.equal((await setWeek('parent', id.main, [6, 7])).status, 403);
+  assert.equal((await setWeek('accounts', id.main, [6, 7])).status, 403);
+  assert.equal((await setWeek('pupil', id.east, [6, 7])).status, 403);
+  // The head of Main does not set East's week.
+  assert.equal((await setWeek('mainHead', id.east, [6, 7])).status, 403);
+  // No sign-in.
+  assert.equal((await setWeek(null, id.main, [7])).status, 401);
+  assert.equal((await events('calendar.weekly_off_changed')).length, start);
+});
+
+test('a campus that names nothing, or is another school’s, is refused like somebody else’s', async () => {
+  assert.equal((await setWeek('principal', randomUUID(), [7])).status, 403);
+  assert.equal((await setWeek('principal', id.rival.branch, [6, 7])).status, 403);
+  assert.equal((await setWeek('rival', id.main, [6, 7])).status, 403);
+  assert.equal(
+    (await q('SELECT count(*)::int AS n FROM campus_weekly_off WHERE branch_id = $1', [id.rival.branch])).n,
+    0,
+  );
+});
+
+test('everybody who belongs to a campus reads its week; another school reads only its own', async () => {
+  await setWeek('principal', id.main, [6, 7]);
+  assert.deepEqual((await weeksOf('parent')).map((w) => [w.branchId, w.offDays]), [[id.main, [6, 7]]]);
+  assert.deepEqual((await weeksOf('pupil')).map((w) => [w.branchId, w.offDays]), [[id.east, [7]]]);
+
+  const theirs = await weeksOf('rival');
+  assert.deepEqual(theirs, [{ branchId: id.rival.branch, offDays: [7], configured: false }]);
+  assert.equal((await weeksOf('rival', { branchId: id.main })).length, 0);
+  // And the rival setting their own week leaves ours alone.
+  assert.equal((await setWeek('rival', id.rival.branch, [5, 6])).status, 200);
+  assert.deepEqual((await weeksOf('principal', { branchId: id.main }))[0].offDays, [6, 7]);
+});
+
+test('the table itself refuses a week that is unsorted, repeated or out of range', async () => {
+  for (const bad of ['{7,6}', '{6,6}', '{0}', '{8}', '{1,2,3,4,5,6,7}']) {
+    await assert.rejects(
+      owner.query(
+        `INSERT INTO campus_weekly_off (tenant_id, branch_id, off_days, updated_by_label)
+         VALUES ($1, $2, $3::smallint[], 'test')`,
+        [id.rival.tenant, id.rival.branch, bad],
+      ),
+      (error) => error.code === '23514',
+      bad,
+    );
+  }
+});

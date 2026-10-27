@@ -1763,6 +1763,34 @@
         ],
         "type": "object"
       },
+      "CampusWeek": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "configured": {
+            "description": "False while nobody has set this campus’s week: offDays is then the default, Sunday. Setting it to the default still makes it true.",
+            "type": "boolean"
+          },
+          "offDays": {
+            "description": "The ISO weekdays this campus never opens, Monday 1 to Sunday 7, sorted. A Sunday-only week is [7]; a campus that sits all seven days is []. Streaks, the timetable and attendance views read it, so a phone no longer guesses school days from past marks.",
+            "example": [
+              7
+            ],
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "branchId",
+          "offDays",
+          "configured"
+        ],
+        "type": "object"
+      },
       "CancelCertificate": {
         "properties": {
           "reason": {
@@ -8843,6 +8871,16 @@
           "learnedToday": {
             "type": "boolean"
           },
+          "offDays": {
+            "description": "The ISO weekdays (Monday 1 to Sunday 7) the learner’s campus never opens. They do not break a streak: Saturday and Monday are in a row when Sunday is off.",
+            "example": [
+              7
+            ],
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
           "studentId": {
             "format": "uuid",
             "type": "string"
@@ -8866,6 +8904,7 @@
           "best",
           "learnedToday",
           "lastLearnedOn",
+          "offDays",
           "days"
         ],
         "type": "object"
@@ -8879,11 +8918,16 @@
           "learned": {
             "description": "Something the learner did moved forward on this day.",
             "type": "boolean"
+          },
+          "off": {
+            "description": "The campus never opens on this weekday (S3-API-46). Draw it as a rest day, not as a miss.",
+            "type": "boolean"
           }
         },
         "required": [
           "date",
-          "learned"
+          "learned",
+          "off"
         ],
         "type": "object"
       },
@@ -13429,13 +13473,21 @@
           "to": {
             "example": "2027-10-23",
             "type": "string"
+          },
+          "weeks": {
+            "description": "The weekly off days of each campus in view, in the same order as campuses (S3-API-46).",
+            "items": {
+              "$ref": "#/components/schemas/CampusWeek"
+            },
+            "type": "array"
           }
         },
         "required": [
           "from",
           "to",
           "campuses",
-          "entries"
+          "entries",
+          "weeks"
         ],
         "type": "object"
       },
@@ -14175,6 +14227,35 @@
         },
         "required": [
           "classIds"
+        ],
+        "type": "object"
+      },
+      "SetWeeklyOff": {
+        "properties": {
+          "branchId": {
+            "description": "The campus whose week this is.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "offDays": {
+            "description": "The ISO weekdays the campus never opens, Monday 1 to Sunday 7. Replaces what was there. No repeats, at most six - a campus with no school day has nothing to count against. An empty list is a campus that sits all seven days.",
+            "example": [
+              6,
+              7
+            ],
+            "items": {
+              "maximum": 7,
+              "minimum": 1,
+              "type": "number"
+            },
+            "maxItems": 6,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "branchId",
+          "offDays"
         ],
         "type": "object"
       },
@@ -18572,6 +18653,50 @@
           }
         ],
         "summary": "Put a holiday, a closure, an exam day or an event on a campus’s calendar",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/v1/calendar/weekly-off": {
+      "put": {
+        "description": "Replaces the campus’s weekly off days (ISO weekdays, Monday 1 to Sunday 7). Needs attendance W and a grant that reaches the whole campus, like the calendar’s entries. Read it back in GET /v1/calendar (weeks). Streaks, the timetable and attendance views follow it. Saving what is already recorded writes nothing and records nothing; any other change is audited with what it said before. A campus nobody has set is Sunday off.",
+        "operationId": "setCampusWeeklyOff",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWeeklyOff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusWeek"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A weekday that does not exist, a repeat, or more than six."
+          },
+          "403": {
+            "description": "No write access to attendance, or a grant that does not reach the whole campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Say which weekdays a campus never opens",
         "tags": [
           "calendar"
         ]

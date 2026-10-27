@@ -521,8 +521,12 @@ export class ProgressService {
    * student, so a pupil reads their own, a parent their own child's and a
    * class teacher their own section's; a classmate is refused before this.
    *
-   * Calendar days, weekends and holidays included. A streak is about the
-   * learner, not the timetable, and a Sunday spent on fractions is a day.
+   * A day the learner learned counts whatever day it is - a Sunday spent on
+   * fractions is a day - but a weekday the campus never opens (S3-API-46,
+   * campus_off_days) does not break a run: Saturday and Monday are in a row
+   * when Sunday is off. The streak is about the learner, so only the
+   * campus's standing week bridges a gap; an ordinary missed weekday and a
+   * holiday on the calendar still end it.
    */
   async streak(tenantId: string, studentId: string, span: number): Promise<LearningStreak> {
     const today = schoolDay(new Date());
@@ -532,25 +536,55 @@ export class ProgressService {
         current: number;
         last: string | null;
         recent: string[];
+        off_days: number[];
       }>(
         `WITH d AS (
            SELECT learned_on FROM learning_day WHERE student_id = $1
          ),
-         -- Gaps and islands: consecutive days share learned_on minus their
-         -- rank, so each run is one group.
+         off AS (
+           SELECT campus_off_days(s.branch_id) AS days FROM student s WHERE s.id = $1
+         ),
+         prev AS (
+           SELECT learned_on, lag(learned_on) OVER (ORDER BY learned_on) AS before FROM d
+         ),
+         -- A learned day starts a new run unless every day since the last
+         -- learned one was a weekday the campus never opens.
+         linked AS (
+           SELECT p.learned_on,
+                  CASE
+                    WHEN p.before IS NULL THEN 1
+                    WHEN NOT EXISTS (
+                      SELECT 1
+                        FROM generate_series(
+                               (p.before + 1)::timestamp, (p.learned_on - 1)::timestamp,
+                               interval '1 day') g
+                       WHERE NOT (EXTRACT(ISODOW FROM g)::int = ANY (SELECT unnest(days) FROM off))
+                    ) THEN 0
+                    ELSE 1
+                  END AS starts_run
+             FROM prev p
+         ),
+         -- Gaps and islands: a run is the days between two starts.
          runs AS (
            SELECT max(learned_on) AS ends, count(*)::int AS length
              FROM (SELECT learned_on,
-                          learned_on - (row_number() OVER (ORDER BY learned_on))::int AS run
-                     FROM d) numbered
+                          sum(starts_run) OVER (ORDER BY learned_on) AS run
+                     FROM linked) numbered
             GROUP BY run
          )
          SELECT coalesce((SELECT max(length) FROM runs), 0) AS best,
-                -- The run that reaches today, or yesterday while today is
-                -- still empty. Anything older has ended.
+                -- The run that reaches today, or the last school day before it
+                -- while today is still empty. Anything older has ended.
                 coalesce((SELECT length FROM runs
-                           WHERE ends BETWEEN $2::date - 1 AND $2::date
+                           WHERE ends <= $2::date
+                             AND NOT EXISTS (
+                               SELECT 1
+                                 FROM generate_series(
+                                        (ends + 1)::timestamp, ($2::date - 1)::timestamp,
+                                        interval '1 day') g
+                                WHERE NOT (EXTRACT(ISODOW FROM g)::int = ANY (SELECT unnest(days) FROM off)))
                            ORDER BY ends DESC LIMIT 1), 0) AS current,
+                coalesce((SELECT days FROM off), ARRAY[7]::smallint[]) AS off_days,
                 (SELECT to_char(max(learned_on), 'YYYY-MM-DD') FROM d) AS last,
                 ARRAY(SELECT to_char(learned_on, 'YYYY-MM-DD') FROM d
                        WHERE learned_on > $2::date - $3::int AND learned_on <= $2::date) AS recent`,
@@ -560,9 +594,10 @@ export class ProgressService {
     });
 
     const recent = new Set(row?.recent ?? []);
+    const offDays = row?.off_days ?? [7];
     const days = Array.from({ length: span }, (_, i) => {
       const date = shiftDay(today, i - span + 1);
-      return { date, learned: recent.has(date) };
+      return { date, learned: recent.has(date), off: offDays.includes(isoWeekday(date)) };
     });
     return {
       studentId,
@@ -572,6 +607,7 @@ export class ProgressService {
       best: row?.best ?? 0,
       learnedToday: recent.has(today),
       lastLearnedOn: row?.last ?? null,
+      offDays,
       days,
     };
   }
@@ -598,4 +634,9 @@ function shiftDay(day: string, by: number): string {
   const date = new Date(day + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + by);
   return date.toISOString().slice(0, 10);
+}
+
+/** ISO weekday of a YYYY-MM-DD day: Monday 1 to Sunday 7. */
+function isoWeekday(day: string): number {
+  return new Date(day + 'T00:00:00Z').getUTCDay() || 7;
 }

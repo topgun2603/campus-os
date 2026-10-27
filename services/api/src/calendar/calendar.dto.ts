@@ -1,5 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 
 export const CALENDAR_KINDS = ['holiday', 'non_working', 'exam', 'event'] as const;
 export type CalendarKind = (typeof CALENDAR_KINDS)[number];
@@ -64,6 +78,27 @@ export class CalendarEntry {
   @ApiProperty({ example: '2026-10-20T09:15:00.000Z' }) updatedAt!: string;
 }
 
+export class CampusWeek {
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+
+  @ApiProperty({
+    type: [Number],
+    example: [7],
+    description:
+      'The ISO weekdays this campus never opens, Monday 1 to Sunday 7, sorted. A Sunday-only ' +
+      'week is [7]; a campus that sits all seven days is []. Streaks, the timetable and ' +
+      'attendance views read it, so a phone no longer guesses school days from past marks.',
+  })
+  offDays!: number[];
+
+  @ApiProperty({
+    description:
+      'False while nobody has set this campus’s week: offDays is then the default, Sunday. ' +
+      'Setting it to the default still makes it true.',
+  })
+  configured!: boolean;
+}
+
 export class SchoolCalendar {
   @ApiProperty({ example: '2026-06-25' }) from!: string;
   @ApiProperty({ example: '2027-10-23' }) to!: string;
@@ -79,6 +114,34 @@ export class SchoolCalendar {
     description: 'Every entry that overlaps the window, earliest first.',
   })
   entries!: CalendarEntry[];
+
+  @ApiProperty({
+    type: [CampusWeek],
+    description: 'The weekly off days of each campus in view, in the same order as campuses (S3-API-46).',
+  })
+  weeks!: CampusWeek[];
+}
+
+export class SetWeeklyOff {
+  @ApiProperty({ format: 'uuid', description: 'The campus whose week this is.' })
+  @IsUUID()
+  branchId!: string;
+
+  @ApiProperty({
+    type: [Number],
+    example: [6, 7],
+    description:
+      'The ISO weekdays the campus never opens, Monday 1 to Sunday 7. Replaces what was there. ' +
+      'No repeats, at most six - a campus with no school day has nothing to count against. ' +
+      'An empty list is a campus that sits all seven days.',
+  })
+  @IsArray()
+  @ArrayMaxSize(6)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(7, { each: true })
+  offDays!: number[];
 }
 
 export class CreateCalendarEntry {

@@ -391,6 +391,9 @@ test('a packet for a child out of reach is dropped, and records no day for them'
 // ------------------------------------------------------------- the streak
 
 test('the current run ends today or yesterday; the best is the longest there was', async () => {
+  // These runs are counted in plain calendar days, whatever weekday the suite
+  // happens to run on: this campus sits all seven days (S3-API-46 has its own tests below).
+  await campusOffDays(school, []);
   // Vikram: five days in a row a fortnight ago, then three ending the day
   // before yesterday. Nothing yesterday or today, so the run has ended.
   const run = [-14, -13, -12, -11, -10, -4, -3, -2];
@@ -421,6 +424,87 @@ test('the current run ends today or yesterday; the best is the longest there was
   assert.equal(body.current, 4);
   assert.equal(body.best, 5);
   assert.equal(body.learnedToday, false);
+});
+
+const campusOffDays = (campus, days) =>
+  owner.query(
+    `INSERT INTO campus_weekly_off (tenant_id, branch_id, off_days, updated_by_label)
+     VALUES ($1, $2, $3::smallint[], 'test')
+     ON CONFLICT (tenant_id, branch_id) DO UPDATE SET off_days = excluded.off_days`,
+    [campus.tenantId, campus.branchId, days],
+  );
+const isoDay = (by) => new Date(`${shift(by)}T00:00:00Z`).getUTCDay() || 7;
+const learn = (studentId, tenantId, branchId, bys) =>
+  Promise.all(
+    bys.map((by) =>
+      owner.query(
+        `INSERT INTO learning_day (tenant_id, branch_id, student_id, learned_on, kinds)
+         VALUES ($1, $2, $3, $4, ARRAY['lesson']) ON CONFLICT DO NOTHING`,
+        [tenantId, branchId, studentId, shift(by)],
+      ),
+    ),
+  );
+
+// ----------------------------------------------- the campus's week (S3-API-46)
+
+test('a weekday the campus never opens does not break a run, and a weekday it does open does', async () => {
+  const me = school.students.rohan;
+  await owner.query('DELETE FROM learning_day WHERE student_id = $1', [me]);
+  // Learned two days ago and today; yesterday, nothing.
+  await learn(me, school.tenantId, school.branchId, [-2, 0]);
+
+  await campusOffDays(school, []);
+  let { body } = await streak('principal', me);
+  assert.equal(body.current, 1, 'a missed school day ends it');
+  assert.equal(body.best, 1);
+
+  // Yesterday's weekday is the campus's day off: the run is unbroken.
+  await campusOffDays(school, [isoDay(-1)]);
+  ({ body } = await streak('principal', me));
+  assert.equal(body.current, 2);
+  assert.equal(body.best, 2);
+  assert.deepEqual(body.offDays, [isoDay(-1)]);
+  // The dots say which days are rest days, so a phone stops guessing.
+  const dots = body.days.map((d) => [d.date, d.off]);
+  assert.deepEqual(dots.find(([date]) => date === shift(-1)), [shift(-1), true]);
+
+  // A different weekday off does not bridge a gap on yesterday's.
+  const other = [1, 2, 3, 4, 5, 6, 7].find((d) => d !== isoDay(-1));
+  await campusOffDays(school, [other]);
+  ({ body } = await streak('principal', me));
+  assert.equal(body.current, 1);
+});
+
+test('the run that ended before a day off is still the current one, until a school day passes', async () => {
+  const me = school.students.rohan;
+  await owner.query('DELETE FROM learning_day WHERE student_id = $1', [me]);
+  // Last learned three days ago; yesterday and the day before were the campus's days off.
+  await learn(me, school.tenantId, school.branchId, [-3]);
+  await campusOffDays(school, [isoDay(-1), isoDay(-2)]);
+  let { body } = await streak('principal', me);
+  assert.equal(body.current, 1, 'nothing missed, because nothing was open');
+
+  await campusOffDays(school, [isoDay(-1)]);
+  ({ body } = await streak('principal', me));
+  assert.equal(body.current, 0, 'a school day went by with nothing learned');
+  assert.equal(body.best, 1);
+});
+
+test('a learner reads the week of their own campus, not another school’s', async () => {
+  await campusOffDays(school, [isoDay(0)]);
+  await campusOffDays(rival, []);
+  await owner.query('DELETE FROM learning_day WHERE student_id = $1', [rival.students.asha]);
+  await learn(rival.students.asha, rival.tenantId, rival.branchId, [-2, 0]);
+  const theirs = await streak('rivalMum', rival.students.asha);
+  assert.equal(theirs.status, 200);
+  assert.deepEqual(theirs.body.offDays, []);
+  assert.equal(theirs.body.current, 1, 'their campus sits every day, so yesterday missed ends it');
+  const ours = await streak('principal', school.students.rohan);
+  assert.deepEqual(ours.body.offDays, [isoDay(0)]);
+  await campusOffDays(school, []);
+  // Leave both schools as the later tests found them.
+  await owner.query('DELETE FROM learning_day WHERE student_id = $1', [rival.students.asha]);
+  await owner.query('DELETE FROM learning_day WHERE student_id = $1', [school.students.rohan]);
 });
 
 test('the window is one to ninety days', async () => {

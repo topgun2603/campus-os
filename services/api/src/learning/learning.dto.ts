@@ -1184,6 +1184,12 @@ export class LearningStreakDay {
 
   @ApiProperty({ description: 'Something the learner did moved forward on this day.' })
   learned!: boolean;
+
+  @ApiProperty({
+    description:
+      'The campus never opens on this weekday (S3-API-46). Draw it as a rest day, not as a miss.',
+  })
+  off!: boolean;
 }
 
 export class LearningStreak {
@@ -1218,6 +1224,15 @@ export class LearningStreak {
 
   @ApiProperty({ type: String, nullable: true, example: '2026-10-23' })
   lastLearnedOn!: string | null;
+
+  @ApiProperty({
+    type: [Number],
+    example: [7],
+    description:
+      'The ISO weekdays (Monday 1 to Sunday 7) the learner’s campus never opens. They do not ' +
+      'break a streak: Saturday and Monday are in a row when Sunday is off.',
+  })
+  offDays!: number[];
 
   @ApiProperty({
     type: [LearningStreakDay],

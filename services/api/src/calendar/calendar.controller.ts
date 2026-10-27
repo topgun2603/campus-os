@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -35,8 +36,10 @@ import {
   CalendarEntry,
   CalendarEntryParams,
   CalendarQuery,
+  CampusWeek,
   CreateCalendarEntry,
   SchoolCalendar,
+  SetWeeklyOff,
   UpdateCalendarEntry,
 } from './calendar.dto';
 
@@ -125,6 +128,28 @@ export class CalendarController {
   create(@Body() body: CreateCalendarEntry, @Req() request: Request): Promise<CalendarEntry> {
     const { tenantId, userId } = caller(request);
     return this.calendar.create(tenantId, userId, body);
+  }
+
+  @Put('weekly-off')
+  @RequirePermission({ module: 'attendance', level: 'W', branchFrom: 'body', branchKey: 'branchId' })
+  @ApiOperation({
+    operationId: 'setCampusWeeklyOff',
+    summary: 'Say which weekdays a campus never opens',
+    description:
+      'Replaces the campus’s weekly off days (ISO weekdays, Monday 1 to Sunday 7). Needs ' +
+      'attendance W and a grant that reaches the whole campus, like the calendar’s entries. ' +
+      'Read it back in GET /v1/calendar (weeks). Streaks, the timetable and attendance views ' +
+      'follow it. Saving what is already recorded writes nothing and records nothing; any ' +
+      'other change is audited with what it said before. A campus nobody has set is Sunday off.',
+  })
+  @ApiOkResponse({ type: CampusWeek })
+  @ApiBadRequestResponse({ description: 'A weekday that does not exist, a repeat, or more than six.' })
+  @ApiForbiddenResponse({
+    description: 'No write access to attendance, or a grant that does not reach the whole campus.',
+  })
+  setWeeklyOff(@Body() body: SetWeeklyOff, @Req() request: Request): Promise<CampusWeek> {
+    const { tenantId, userId } = caller(request);
+    return this.calendar.setWeeklyOff(tenantId, userId, body);
   }
 
   @Patch(':entryId')

@@ -6,9 +6,11 @@ import { isSupportSession, ScopeService } from '../authz/scope.service';
 import { schoolDay } from '../dash/dash.service';
 import type {
   CalendarEntry,
+  CampusWeek,
   CalendarQuery,
   CreateCalendarEntry,
   SchoolCalendar,
+  SetWeeklyOff,
   UpdateCalendarEntry,
 } from './calendar.dto';
 
@@ -155,7 +157,8 @@ export class CalendarService {
           ORDER BY starts_on, ends_on, title, id`,
         [campuses.map((c) => c.id), from, to],
       );
-      return { from, to, campuses, entries: rows.map(entryOf) };
+      const weeks = await this.weeksOf(client, campuses.map((c) => c.id));
+      return { from, to, campuses, entries: rows.map(entryOf), weeks };
     });
   }
 
@@ -182,6 +185,62 @@ export class CalendarService {
         [member.everyone, member.branchIds, branchIds ?? null, date],
       );
       return rows.map(entryOf);
+    });
+  }
+
+  /** The weekly off days of these campuses, in the order given. */
+  private async weeksOf(client: PoolClient, branchIds: readonly string[]): Promise<CampusWeek[]> {
+    if (!branchIds.length) return [];
+    const { rows } = await client.query<{ branch_id: string; off_days: number[]; configured: boolean }>(
+      `SELECT b.id AS branch_id, campus_off_days(b.id) AS off_days,
+              EXISTS (SELECT 1 FROM campus_weekly_off w WHERE w.branch_id = b.id) AS configured
+         FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, n)
+         JOIN branch b ON b.id = o.id
+        ORDER BY o.n`,
+      [branchIds],
+    );
+    return rows.map((r) => ({ branchId: r.branch_id, offDays: r.off_days, configured: r.configured }));
+  }
+
+  /**
+   * Says which weekdays a campus never opens (S3-API-46).
+   *
+   * Needs what the calendar's entries need: attendance W and a grant that
+   * reaches the whole campus. Replaces the list; saying what is already
+   * recorded writes nothing and records nothing, so a retried save is not an
+   * edit. A change is audited with what the week said before.
+   */
+  async setWeeklyOff(tenantId: string, userId: string, body: SetWeeklyOff): Promise<CampusWeek> {
+    await this.mayWriteAt(tenantId, userId, body.branchId);
+    const offDays = [...new Set(body.offDays)].sort((a, b) => a - b);
+
+    const current = await this.db.withTenant(tenantId, (client) =>
+      this.weeksOf(client, [body.branchId]).then((weeks) => weeks[0]),
+    );
+    if (!current) throw new ForbiddenException(NOT_AT_CAMPUS);
+    if (current.configured && sameDays(current.offDays, offDays)) return current;
+
+    const label = actorLabel();
+    return this.db.mutate(async (client, audit) => {
+      const before = (await this.weeksOf(client, [body.branchId]))[0] as CampusWeek;
+      await client.query(
+        `INSERT INTO campus_weekly_off (tenant_id, branch_id, off_days, updated_by_label)
+         VALUES ($1, $2, $3::smallint[], $4)
+         ON CONFLICT (tenant_id, branch_id)
+         DO UPDATE SET off_days = excluded.off_days, updated_by_label = excluded.updated_by_label`,
+        [tenantId, body.branchId, offDays, label],
+      );
+      const after: CampusWeek = { branchId: body.branchId, offDays, configured: true };
+      audit({
+        action: 'calendar.weekly_off_changed',
+        entityType: 'campus_weekly_off',
+        entityId: body.branchId,
+        branchId: body.branchId,
+        summary: `Weekly off days changed from ${describeDays(before.offDays)} to ${describeDays(offDays)}`,
+        before: { offDays: before.offDays, configured: before.configured },
+        after: { offDays, configured: true },
+      });
+      return after;
     });
   }
 
@@ -406,6 +465,16 @@ function snapshot(entry: CalendarEntry) {
 function describe(entry: Pick<CalendarEntry, 'kind' | 'title' | 'startsOn' | 'endsOn'>): string {
   const days = entry.startsOn === entry.endsOn ? entry.startsOn : `${entry.startsOn} to ${entry.endsOn}`;
   return `${entry.kind.replace('_', '-')} "${entry.title}" (${days})`;
+}
+
+const WEEKDAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function describeDays(days: readonly number[]): string {
+  return days.length ? days.map((d) => WEEKDAY_NAMES[d]).join(', ') : 'none';
+}
+
+function sameDays(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((d, i) => d === b[i]);
 }
 
 function actorLabel(): string {

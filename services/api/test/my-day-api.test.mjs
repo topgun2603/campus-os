@@ -704,3 +704,56 @@ async function buildSchool() {
     rivalPupil: rivalPupil.id,
   };
 }
+
+// ------------------------------------------- the campus's week (S3-API-46)
+
+test('a lesson on a weekday the campus never opens is not on anybody’s day', async () => {
+  const [p1] = s.ourPeriods;
+  const added = [];
+  for (const day of [6, 7]) {
+    const { rows } = await owner.query(
+      `INSERT INTO timetable_entry
+         (tenant_id, branch_id, section_id, period_id, day_of_week, subject_id, teacher_staff_id)
+       SELECT $1, $2, $3, $4, $5, e.subject_id, e.teacher_staff_id
+         FROM timetable_entry e WHERE e.id = $6 RETURNING id`,
+      [s.tenantId, s.main, s.eightA, p1, day, s.aMonP1],
+    );
+    added.push(rows[0].id);
+  }
+  const week = async (who) => (await ok(who, `?from=${MONDAY}&to=${SUNDAY}`)).days.map((d) => d.lessons.length);
+  const setWeek = (offDays) =>
+    owner.query(
+      `INSERT INTO campus_weekly_off (tenant_id, branch_id, off_days, updated_by_label)
+       VALUES ($1, $2, $3::smallint[], 'test')
+       ON CONFLICT (tenant_id, branch_id) DO UPDATE SET off_days = excluded.off_days`,
+      [s.tenantId, s.main, offDays],
+    );
+  try {
+    // Nobody has set the week: Sunday is off, Saturday sits.
+    assert.deepEqual(await week('asha'), [2, 1, 0, 0, 0, 1, 0]);
+    // The teacher of the Saturday lesson has it too; Sunday's is hidden.
+    assert.deepEqual((await week('iyer')).slice(5), [1, 0]);
+
+    // A campus that rests on Saturday and sits on Sunday.
+    await setWeek([6]);
+    assert.deepEqual(await week('asha'), [2, 1, 0, 0, 0, 0, 1]);
+    assert.deepEqual((await week('iyer')).slice(5), [0, 1]);
+
+    // Monday off: the grid still holds Monday's lessons, the day does not.
+    await setWeek([1]);
+    assert.deepEqual((await week('asha')).slice(0, 2), [0, 1]);
+
+    // Another school's week is its own: theirs resting Tuesday leaves ours.
+    await owner.query(
+      `INSERT INTO campus_weekly_off (tenant_id, branch_id, off_days, updated_by_label)
+       SELECT t.id, $1, ARRAY[2]::smallint[], 'test' FROM tenant t WHERE t.slug = 'rival-school'
+       ON CONFLICT (tenant_id, branch_id) DO NOTHING`,
+      [s.rivalBranch],
+    );
+    assert.deepEqual((await week('asha')).slice(0, 2), [0, 1]);
+  } finally {
+    await owner.query('DELETE FROM timetable_entry WHERE id = ANY($1::uuid[])', [added]);
+    await owner.query('DELETE FROM campus_weekly_off');
+  }
+  assert.deepEqual(await week('asha'), [2, 1, 0, 0, 0, 0, 0]);
+});

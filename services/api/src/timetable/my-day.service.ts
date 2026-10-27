@@ -56,6 +56,14 @@ const DAYS = `days AS (
 )`;
 
 /**
+ * A lesson on a weekday its campus never opens is not a lesson (S3-API-46). The
+ * grid is by weekday, so it can still hold one from before the campus changed
+ * its week; the campus's week decides what a day is, and campus_off_days() is
+ * the one place a campus with no setting is read as Sunday off.
+ */
+const SITS = 'NOT (d.dow = ANY (campus_off_days(e.branch_id)))';
+
+/**
  * Which academic year each campus is in, as far as the data can say.
  *
  * The grid is not dated - a lesson is "8-A, Tuesday, period 3" in a section
@@ -312,7 +320,7 @@ async function pupilLessons(
        FROM days d
        JOIN timetable_entry e ON e.day_of_week = d.dow
        ${LESSON_NAMES}
-      WHERE e.section_id = $3
+      WHERE e.section_id = $3 AND ${SITS}
       ORDER BY d.on_date, p.starts_at`,
     [from, to, sectionId],
   );
@@ -341,7 +349,7 @@ async function teacherLessons(
        JOIN timetable_entry e ON e.day_of_week = d.dow
        ${LESSON_NAMES}
        JOIN in_session y ON y.branch_id = e.branch_id AND y.academic_year = c.academic_year
-      WHERE e.teacher_staff_id = $3
+      WHERE e.teacher_staff_id = $3 AND ${SITS}
      UNION ALL
      SELECT to_char(d.on_date, 'YYYY-MM-DD'),
             p.id, p.name, p.ordinal,
