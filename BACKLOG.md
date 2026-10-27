@@ -209,7 +209,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 93 items, 238.5 engineer-days
+Weeks 9-15 - 94 items, 239.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -289,6 +289,7 @@ Weeks 9-15 - 93 items, 238.5 engineer-days
 | `S3-MOB-19` | MOB | 3 | The phone keeps a school’s data safe and keeps going when closed | S3-MOB-04 |
 | `S3-MOB-24` | MOB | 1.5 | Stuck changes on the phone are seen and dealt with | S3-MOB-19 |
 | `S3-MOB-25` | MOB | 1 | The parent app shows the child’s day from the real API | S3-API-38 |
+| `S3-MOB-26` | MOB | 1 | The teacher app counts school days from the campus calendar | S3-API-46 |
 | `S3-API-43` | API | 1 | A teacher who is also a parent reaches only their own children’s payments | - |
 | `S3-API-44` | API | 1 | Pupils read their own attendance and their class comparisons | S3-API-42 |
 | `S3-API-45` | API | 0.5 | Resending a checkpoint code does not use up an attempt | - |

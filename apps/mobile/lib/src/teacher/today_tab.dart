@@ -11,6 +11,7 @@ import '../sync/needs_attention.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'attendance_tab.dart';
+import 'school_week.dart';
 import 'teacher_data.dart';
 import 'teacher_routes.dart';
 import 'teacher_sources.dart';
@@ -111,6 +112,10 @@ final todayInsightsProvider = Provider.autoDispose<AsyncValue<TodayInsights>>((
   final marks = ref.watch(recentMarksProvider);
   final queued = ref.watch(queuedMarksProvider);
   final today = ref.watch(teacherTodayProvider);
+  // The campuses' real calendar. While it loads, or if it never comes, the
+  // assumed week stands in, and a register still proves a day open.
+  final weeks =
+      ref.watch(schoolWeeksProvider).value ?? const SchoolWeeks.none();
   for (final v in [sections, students, marks, queued]) {
     if (v is AsyncError) {
       return AsyncError(v.error!, v.stackTrace ?? StackTrace.empty);
@@ -131,9 +136,22 @@ final todayInsightsProvider = Provider.autoDispose<AsyncValue<TodayInsights>>((
       if (r.attended) attended++;
     }
   }
-  final days = schoolDaysBefore(m, today).take(trendLength).toList().reversed;
+  final branchOf = {for (final x in st) x.id: x.branchId};
+  final open = [
+    for (final mark in dayMarks(m))
+      if (weeks.forBranch(branchOf[mark.studentId] ?? '').known
+          ? weeks
+                .forBranch(branchOf[mark.studentId] ?? '')
+                .isSchoolDay(mark.attendanceDate)
+          : true)
+        mark,
+  ];
+  final days = schoolDaysBefore(
+    open,
+    today,
+  ).take(trendLength).toList().reversed;
   final byDay = <String, List<LocalAttendanceMark>>{};
-  for (final mark in dayMarks(m)) {
+  for (final mark in open) {
     (byDay[mark.attendanceDate] ??= []).add(mark);
   }
   final trend = <double>[];
@@ -150,7 +168,7 @@ final todayInsightsProvider = Provider.autoDispose<AsyncValue<TodayInsights>>((
       todayShare: marked == 0 ? null : attended / marked,
       trend: trend,
       trendDays: trendDays,
-      runs: absenceRuns(st, m, today: today),
+      runs: absenceRuns(st, m, today: today, weeks: weeks),
       failed: q.where((x) => x.status == OutboxState.failed).length,
       conflicts: q.where((x) => x.status == OutboxState.conflict).length,
       waiting: q.where((x) => x.waiting).length,

@@ -10,6 +10,7 @@ import '../sync/local_reads.dart';
 import '../sync/outbox_handlers.dart';
 import '../sync/outbox_providers.dart';
 import '../sync/sync_providers.dart';
+import 'school_week.dart';
 
 // The teacher app's reads (S3-MOB-08). Everything here comes from the
 // phone's mirror of the change feed (S3-MOB-02) and from the outbox
@@ -600,60 +601,89 @@ class AbsenceRun {
   final String? lastPresent;
 }
 
-/// Runs of absence of at least [minimum] days among [students].
+/// Runs of absence of at least [minimum] school days among [students].
+///
+/// A run is counted over the campus's real school days ([weeks]: its weekly
+/// off days and holidays), newest first. A holiday in the middle neither
+/// breaks nor adds to it; a school day with no register, or a child marked in
+/// the room, ends it. Today, if its register is not taken yet, is not a gap.
 List<AbsenceRun> absenceRuns(
   List<LocalStudent> students,
   List<LocalAttendanceMark> marks, {
   required String today,
+  SchoolWeeks weeks = const SchoolWeeks.none(),
   int minimum = 3,
 }) {
-  final byStudent = <String, List<LocalAttendanceMark>>{};
+  final byStudent = <String, Map<String, LocalAttendanceMark>>{};
   for (final m in dayMarks(marks)) {
-    (byStudent[m.studentId] ??= []).add(m);
+    (byStudent[m.studentId] ??= {})[m.attendanceDate] = m;
   }
   final recent = dayOf(parseDay(today).subtract(const Duration(days: 7)));
+  final floor = dayOf(
+    parseDay(today).subtract(const Duration(days: historyDays)),
+  );
   final runs = <AbsenceRun>[];
   for (final s in students) {
     final mine = byStudent[s.id];
     if (mine == null || mine.isEmpty) continue;
-    mine.sort((a, b) => b.attendanceDate.compareTo(a.attendanceDate));
-    if (mine.first.attendanceDate.compareTo(recent) < 0) continue;
+    final week = weeks.forBranch(s.branchId);
+    // Without the campus's own calendar a day that carries a register is
+    // open: the register is the proof, and nothing is guessed beyond it.
+    bool open(String day) =>
+        week.isSchoolDay(day) || (!week.known && mine.containsKey(day));
     var run = 0;
     String? since;
+    String? newest;
+    var d = parseDay(today);
+    while (dayOf(d).compareTo(floor) >= 0) {
+      final key = dayOf(d);
+      d = DateTime(d.year, d.month, d.day - 1);
+      if (!open(key)) continue;
+      final m = mine[key];
+      if (m == null) {
+        if (key == today) continue;
+        break;
+      }
+      if (m.state != 'absent') break;
+      run++;
+      since = key;
+      newest ??= key;
+    }
+    if (run < minimum || newest!.compareTo(recent) < 0) continue;
     String? lastPresent;
-    for (final m in mine) {
-      if (m.state == 'absent') {
-        run++;
-        since = m.attendanceDate;
-      } else {
-        lastPresent = m.attendanceDate;
+    for (final k in (mine.keys.toList()..sort((a, b) => b.compareTo(a)))) {
+      if (k.compareTo(since!) < 0 && mine[k]!.state != 'absent') {
+        lastPresent = k;
         break;
       }
     }
-    if (run >= minimum) {
-      runs.add(
-        AbsenceRun(
-          student: s,
-          days: run,
-          since: since!,
-          lastPresent: lastPresent,
-        ),
-      );
-    }
+    runs.add(
+      AbsenceRun(
+        student: s,
+        days: run,
+        since: since!,
+        lastPresent: lastPresent,
+      ),
+    );
   }
   runs.sort((a, b) => b.days.compareTo(a.days));
   return runs;
 }
 
-/// The school days in [marks] before [today], newest first: a day with any
-/// day-level mark is a day the school was open and somebody took a register.
+/// The school days in [marks] before [today], newest first: a day somebody
+/// took a register that the campus's calendar says it was open. A register
+/// on a holiday or an off day is left out of the trend; with no calendar
+/// ([week] not known) any registered day counts.
 List<String> schoolDaysBefore(
   Iterable<LocalAttendanceMark> marks,
-  String today,
-) {
+  String today, {
+  SchoolWeek week = const SchoolWeek.assumed(),
+}) {
   final days = {
     for (final m in dayMarks(marks))
-      if (m.attendanceDate.compareTo(today) < 0) m.attendanceDate,
+      if (m.attendanceDate.compareTo(today) < 0 &&
+          (!week.known || week.isSchoolDay(m.attendanceDate)))
+        m.attendanceDate,
   }.toList()..sort((a, b) => b.compareTo(a));
   return days;
 }

@@ -37,8 +37,12 @@ abstract final class StoreKeys {
   /// sign-out deletes the database it opens, so the key alone opens nothing.
   static const databaseKey = 'local.database_key';
 
+  /// The campuses' weekly off days and closed dates, last fetched (S3-MOB-26),
+  /// so the teacher's counts still follow the real calendar offline.
+  static const schoolWeeks = 'teacher.school_weeks';
+
   /// Removed on sign-out.
-  static const personal = [session, selectedChild, learnProgress];
+  static const personal = [session, selectedChild, learnProgress, schoolWeeks];
 }
 
 /// Keystore on Android, Keychain on iOS. Tokens never go anywhere else.

@@ -3032,6 +3032,17 @@
       "notes": "S3-API-38 (#82) added GET /v1/me/children/{studentId}/timetable (with campus holidays), but the parent app does not call it yet. Regenerate the Dart client and show the selected child’s day on the parent home, with all five screen states."
     },
     {
+      "id": "S3-MOB-26",
+      "slice": 3,
+      "area": "MOB",
+      "days": 1,
+      "title": "The teacher app counts school days from the campus calendar",
+      "deps": [
+        "S3-API-46"
+      ],
+      "notes": "S3-API-46 (#97) added a per-campus weekly-off setting: GET /v1/calendar now returns weeks, and PUT /v1/calendar/weekly-off sets them. The teacher app still guessed school days from the days a register was taken, so the absence alert (3 days absent in a row) and the attendance trend mis-counted Saturday-working campuses and holidays. Regenerate the Dart client; count runs and trend days against the campus's real off days and closed entries, cache the last copy for offline, and fall back to Sunday-off with registers as proof of open when nothing is cached."
+    },
+    {
       "id": "S3-API-43",
       "slice": 3,
       "area": "API",

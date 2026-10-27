@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../sync/local_database.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
+import 'school_week.dart';
 import 'teacher_data.dart';
 import 'teacher_widgets.dart';
 
@@ -84,7 +85,14 @@ class StudentScreen extends ConsumerWidget {
         _Identity(student: s, section: section),
         // Before anything else: what a teacher must know before a sports day.
         ..._notes(context, s),
-        _AttendanceInsight(marks: marks.value!, today: today),
+        _AttendanceInsight(
+          marks: marks.value!,
+          today: today,
+          calendar: ref
+              .watch(schoolWeeksProvider)
+              .value
+              ?.forBranch(student.value?.branchId ?? ''),
+        ),
         ..._absences(context, marks.value!),
         _Details(student: s),
         Text(
@@ -254,10 +262,17 @@ String _status(AppLocalizations l, String status) => switch (status) {
 
 /// Attendance over the school days the phone holds, this week as a strip.
 class _AttendanceInsight extends StatelessWidget {
-  const _AttendanceInsight({required this.marks, required this.today});
+  const _AttendanceInsight({
+    required this.marks,
+    required this.today,
+    this.calendar,
+  });
 
   final List<LocalAttendanceMark> marks;
   final String today;
+
+  /// The campus's real calendar, once fetched or cached; null until then.
+  final SchoolWeek? calendar;
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +298,13 @@ class _AttendanceInsight extends StatelessWidget {
         MarkState.present => DayMark.present,
         MarkState.absent => DayMark.absent,
         MarkState.late => DayMark.late,
-        null => key.compareTo(today) > 0 ? DayMark.upcoming : DayMark.holiday,
+        // No register: a day the calendar says the campus is shut is a day
+        // off; any other unmarked day is simply not marked (yet).
+        null =>
+          key.compareTo(today) > 0 ||
+                  (calendar ?? const SchoolWeek.assumed()).isSchoolDay(key)
+              ? DayMark.upcoming
+              : DayMark.holiday,
       });
     }
     final attended = recent
