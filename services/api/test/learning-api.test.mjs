@@ -1603,6 +1603,76 @@ test('a checkpoint is marked, the best attempt stands, and every attempt is coun
   assert.equal(written[0].entity_id, school.students.asha);
 });
 
+test('a checkpoint sent again with the same key is the same sitting, not another attempt', async () => {
+  const checkpoint = await seedContent(school, { kind: 'checkpoint', duration_seconds: null });
+  const sit = (scorePercent, idempotencyKey, studentId = school.students.asha) =>
+    post('teacherA', '/v1/learning/progress/checkpoint', {
+      studentId,
+      contentItemId: checkpoint,
+      scorePercent,
+      clientTs: new Date().toISOString(),
+      idempotencyKey,
+    });
+
+  assert.equal((await sit(50, 'resend-1')).body.attempts, 1);
+  // A phone that lost our reply, and a parent pressing send three times.
+  for (let i = 0; i < 3; i += 1) {
+    const again = await sit(50, 'resend-1');
+    assert.equal(again.status, 201, JSON.stringify(again.body));
+    assert.equal(again.body.attempts, 1, 'a resend must not use up an attempt');
+    assert.equal(again.body.scorePercent, 50);
+  }
+  // The next real sitting is attempt 2, so the count was not frozen either.
+  assert.equal((await sit(70, 'resend-2')).body.attempts, 2);
+  assert.equal((await sit(70, 'resend-2')).body.attempts, 2);
+
+  const written = (await events(school.tenantId, 'content.checkpoint_marked')).filter(
+    (e) => e.after.contentItemId === checkpoint,
+  );
+  assert.equal(written.length, 2, 'a resend is not another marked attempt in the trail');
+  const resent = (await events(school.tenantId, 'content.checkpoint_resent')).filter(
+    (e) => e.after.contentItemId === checkpoint,
+  );
+  assert.equal(resent.length, 4, 'but each resend is recorded as a resend');
+  assert.ok(resent.every((e) => e.after.attempts <= 2));
+});
+
+test('a resend does not reach a child out of reach', async () => {
+  const checkpoint = await seedContent(school, { kind: 'checkpoint', duration_seconds: null });
+  const body = {
+    studentId: school.students.vikram,
+    contentItemId: checkpoint,
+    scorePercent: 50,
+    clientTs: new Date().toISOString(),
+    idempotencyKey: 'resend-outside',
+  };
+  assert.equal((await post('teacherA', '/v1/learning/progress/checkpoint', body)).status, 403);
+  assert.equal((await post('teacherA', '/v1/learning/progress/checkpoint', body)).status, 403);
+  assert.equal(
+    (await progressRow(school.tenantId, school.students.vikram, checkpoint)) ?? null,
+    null,
+  );
+});
+
+test('a checkpoint for another school’s child, sent twice, writes nothing', async () => {
+  const checkpoint = await seedContent(school, { kind: 'checkpoint', duration_seconds: null });
+  for (let i = 0; i < 2; i += 1) {
+    const { status } = await post('principal', '/v1/learning/progress/checkpoint', {
+      studentId: other.students.asha,
+      contentItemId: checkpoint,
+      scorePercent: 50,
+      clientTs: new Date().toISOString(),
+      idempotencyKey: 'resend-cross-tenant',
+    });
+    assert.ok([403, 404].includes(status), `got ${status}`);
+  }
+  const { rows } = await owner.query(
+    'SELECT count(*) AS n FROM content_progress WHERE student_id = $1',
+    [other.students.asha],
+  );
+  assert.equal(rows[0].n, '0');
+});
+
 test('a score against a video is refused, because it is a number nobody can explain', async () => {
   const video = await seedContent(school, { duration_seconds: 300 });
   const { status, body } = await post('teacherA', '/v1/learning/progress/checkpoint', {

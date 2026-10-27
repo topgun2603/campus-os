@@ -327,7 +327,7 @@ export class ProgressService {
           );
         }
 
-        const { rows } = await client.query<ProgressRow & { previous_score: number | null }>(
+        const { rows } = await client.query<ProgressRow & { previous_score: number | null; replayed: boolean }>(
           `WITH allowed AS (
              SELECT s.id, s.branch_id FROM student s WHERE s.id = ${student} AND ${filter.sql}
            ),
@@ -343,10 +343,15 @@ export class ProgressService {
                     ${clientTs}, ${key}
                FROM allowed a
              ON CONFLICT (tenant_id, student_id, content_item_id) DO UPDATE
-               -- The attempt always counts; the trigger keeps the better score
-               -- and refuses to let the count go backwards.
+               -- A new sitting always counts; the trigger keeps the better score
+               -- and refuses to let the count go backwards. The sitting the row
+               -- last stored arriving again - a phone that lost our reply, or a
+               -- parent pressing send twice - is the same sitting, not another
+               -- attempt (S3-API-45).
                SET score_percent = excluded.score_percent,
-                   attempts = content_progress.attempts + 1,
+                   attempts = content_progress.attempts
+                     + CASE WHEN content_progress.last_idempotency_key = excluded.last_idempotency_key
+                            THEN 0 ELSE 1 END,
                    completed_at = excluded.completed_at,
                    last_client_ts = excluded.last_client_ts,
                    last_idempotency_key = excluded.last_idempotency_key,
@@ -370,7 +375,8 @@ export class ProgressService {
                    last_at = now()
              RETURNING student_id
            )
-           SELECT w.*, pr.score_percent AS previous_score
+           SELECT w.*, pr.score_percent AS previous_score,
+                  COALESCE(pr.last_idempotency_key = ${key}, FALSE) AS replayed
              FROM written w LEFT JOIN prior pr ON TRUE`,
           params,
         );
@@ -379,6 +385,23 @@ export class ProgressService {
         // Out of reach reads exactly like a child who does not exist, which is
         // the same answer row level security gives for another school's.
         if (!written) throw new NotFoundException('No such child at this school.');
+
+        // The sitting is in the trail from the first time it arrived. Saying so
+        // again under the same action would read as a second attempt, so a
+        // resend is recorded as what it is - and every mutation is audited.
+        if (written.replayed) {
+          audit({
+            action: 'content.checkpoint_resent',
+            entityType: 'student',
+            entityId: body.studentId,
+            branchId: found.branch_id ?? undefined,
+            summary:
+              `Checkpoint "${found.title}" sent again; still attempt ${written.attempts}, ` +
+              'no attempt used',
+            after: { contentItemId: body.contentItemId, attempts: written.attempts },
+          });
+          return written;
+        }
 
         audit({
           action: 'content.checkpoint_marked',
