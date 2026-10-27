@@ -3175,6 +3175,17 @@
         "S3-API-09"
       ],
       "notes": "Found by real-device QA (2026-10-27): the parent app's fees screen counted paid invoices in the per-child invoice count of GET /v1/finance/outstanding. Done when only invoices that still owe money (not paid, not void, net above paid) are counted, a test proves a paid bill is neither counted nor summed, and another school's bills never appear."
+    },
+    {
+      "id": "S3-API-41",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "A one-to-one chat is titled with the other person's name",
+      "deps": [
+        "S3-API-29"
+      ],
+      "notes": "Found by real-device QA (2026-10-27): both people in a one-to-one saw the stored title 'opener · other'. Done when each member's list and channel read give the other person's name as the title, a non-member keeps the stored name, other kinds of channel are unchanged, and a test proves both viewers and that another school cannot reach the line."
     }
   ]
 }

@@ -274,7 +274,7 @@ export class ChatService {
     standing: Standing,
   ): Promise<Visible> {
     const { rows } = await client.query<ChannelRow & { seat_exists: boolean }>(
-      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
               c.moderator_user_id,
               m.member_role, m.left_at, m.last_read_message_id,
               (m.user_id IS NOT NULL) AS seat_exists,
@@ -332,7 +332,7 @@ export class ChatService {
      */
     const rows = await this.db.withTenant(tenantId, async (client) => {
       const result = await client.query<ChannelRow>(
-        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
                 c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
                 ${MUTED_UNTIL}, m.list_pinned_at, m.list_archived_at,
                 ${LAST_MESSAGE_AT},
@@ -400,7 +400,7 @@ export class ChatService {
       );
 
       const counted = await client.query<ChannelRow>(
-        `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+        `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
                 c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
                 ${LAST_MESSAGE_AT},
                 ${UNREAD_COUNT}
@@ -1330,7 +1330,7 @@ export class ChatService {
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<MessageRow & ConvenienceRow & { channel_name: string }>(
-        `SELECT p.*, c.name AS channel_name
+        `SELECT p.*, ${CHANNEL_NAME_FOR('$2')} AS channel_name
            FROM (
              SELECT m.id, m.channel_id, m.author_user_id, m.author_label,
                     ${CONVENIENCE_COLUMNS('$2', 'false', 'false')},
@@ -2451,7 +2451,7 @@ export class ChatService {
     standing: Standing,
   ): Promise<Visible> {
     const { rows } = await client.query<ChannelRow>(
-      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
               c.moderator_user_id,
               m.member_role, m.left_at, m.last_read_message_id,
               NULL::timestamptz AS last_message_at, NULL::text AS unread_count
@@ -2609,7 +2609,7 @@ export class ChatService {
     channelId: string,
   ): Promise<ChatChannelDetail> {
     const { rows } = await client.query<ChannelRow>(
-      `SELECT c.id, c.kind, c.branch_id, c.section_id, c.name, c.topic, c.status,
+      `SELECT c.id, c.kind, c.branch_id, c.section_id, ${CHANNEL_NAME_FOR('$2')} AS name, c.topic, c.status,
               c.moderator_user_id, m.member_role, m.left_at, m.last_read_message_id,
               ${LAST_MESSAGE_AT},
               ${UNREAD_COUNT}
@@ -2769,6 +2769,31 @@ const UNREAD_COUNT = `(
  * Bounded by the seat as the count is: the date of a message you may not read
  * is a fact about it.
  */
+/**
+ * A channel's name as this reader should see it (S3-API-41).
+ *
+ * A one-to-one is stored with a name made of both people ("me · them", from
+ * whoever opened it), so reading the column gave the other person a title with
+ * their own name in it and the opener's first. Each member should see the
+ * person they are talking to, so for a direct channel the title is the other
+ * seat's name; a reader who is not a member (a reviewer) and any other kind of
+ * channel keep the stored name. `viewer` is the SQL placeholder holding the
+ * reader's user id, and the channel is aliased `c`.
+ */
+const CHANNEL_NAME_FOR = (viewer: string): string =>
+  `CASE WHEN c.kind = 'direct'
+            AND EXISTS (SELECT 1 FROM chat_channel_member v
+                         WHERE v.tenant_id = c.tenant_id AND v.channel_id = c.id
+                           AND v.user_id = ${viewer})
+        THEN coalesce((SELECT u.full_name
+                         FROM chat_channel_member o
+                         JOIN app_user u ON u.tenant_id = o.tenant_id AND u.id = o.user_id
+                        WHERE o.tenant_id = c.tenant_id AND o.channel_id = c.id
+                          AND o.user_id <> ${viewer}
+                        ORDER BY o.joined_at, o.user_id
+                        LIMIT 1), c.name)
+        ELSE c.name END`;
+
 /**
  * When this reader's mute ends, as ISO text - or "infinity" for always, which
  * is a timestamp Postgres has and JavaScript's Date does not.

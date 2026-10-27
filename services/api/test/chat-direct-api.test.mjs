@@ -541,6 +541,37 @@ test('across schools: never another school’s people, from either side', async 
   assert.equal((await call('GET', `/v1/chat/channels/${theirs.body.channel.id}`, 'teacher')).status, 404);
 });
 
+test('each person sees the other one’s name as the title, in the list and on the channel', async () => {
+  // S3-API-41: both people were shown "opener · other".
+  const { body } = await open('parent', school.people.teacher, school.students.asha);
+  const id = body.channel.id;
+  assert.equal(body.channel.name, 'teacher');
+
+  const asTeacher = await call('GET', `/v1/chat/channels/${id}`, 'teacher');
+  assert.equal(asTeacher.status, 200);
+  assert.equal(asTeacher.body.name, 'parent');
+  const asParent = await call('GET', `/v1/chat/channels/${id}`, 'parent');
+  assert.equal(asParent.body.name, 'teacher');
+
+  for (const [who, expected] of [
+    ['parent', 'teacher'],
+    ['teacher', 'parent'],
+  ]) {
+    const list = await call('GET', '/v1/chat/channels', who);
+    assert.equal(list.status, 200);
+    const mine = list.body.items.find((c) => c.id === id);
+    assert.ok(mine, `${who} cannot see the line`);
+    assert.equal(mine.name, expected);
+    assert.ok(!mine.name.includes('·'), 'the title still names both people');
+  }
+
+  // Somebody who is not in the line is never told a member's name for it,
+  // and another school cannot reach it at all.
+  assert.equal((await call('GET', `/v1/chat/channels/${id}`, 'rivalParent')).status, 404);
+  const rivals = await call('GET', '/v1/chat/channels', 'rivalParent');
+  assert.ok(!rivals.body.items.some((c) => c.id === id));
+});
+
 test('a malformed request is 400 and needs a signed-in caller', async () => {
   assert.equal((await post('/v1/chat/direct', 'parent', { contactUserId: 'nope' })).status, 400);
   assert.equal(
