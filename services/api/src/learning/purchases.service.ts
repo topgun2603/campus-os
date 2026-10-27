@@ -13,6 +13,7 @@ import type { PoolClient } from 'pg';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
 import { DatabaseService } from '../database/database.service';
+import { runInTenantContext } from '../database/tenant-context';
 import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from '../payments/course-sales.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -45,6 +46,29 @@ interface Target {
   studentIds: string[];
   /** The buyer's GST state, when they gave one: the place of supply. */
   buyerStateCode: string | null;
+  /** A network sale's buyer: an opaque number from the open tenant (ADR-0014). */
+  networkBuyerRef?: string | null;
+}
+
+/** What a network checkout needs from the seller's side, and gets back. */
+export interface NetworkOpening {
+  sellerTenantId: string;
+  courseId: string;
+  buyerRef: string;
+  buyerStateCode: string | null;
+  /** The price and rate the learner was shown, from the catalogue entry. */
+  shownPricePaise: number;
+  shownGstRateBp: number;
+  requestId?: string | undefined;
+}
+
+/** A network order the seller's listing no longer allows: under review again. */
+export class NetworkListingNotApproved extends UnprocessableEntityException {
+  constructor() {
+    super(
+      'That course is being reviewed again after a change, so it cannot be bought just now.',
+    );
+  }
 }
 
 /**
@@ -360,7 +384,9 @@ export class PurchasesService {
     userId: string,
     courseId: string,
     target: Target,
+    shown?: { pricePaise: number; gstRateBp: number },
   ): Promise<CourseCheckout> {
+    const network = target.kind === 'network';
     const minute = new Date().toISOString().slice(0, 16);
     const who = target.studentId ?? target.sectionId ?? target.classId ?? userId;
     let key = `buy:${courseId}:${target.kind}:${who}:${minute}`;
@@ -369,6 +395,21 @@ export class PurchasesService {
       const listing = await this.listingRow(client, courseId);
       if (!listing || !listing.on_sale || listing.course_status !== 'published') {
         throw new UnprocessableEntityException('That course is not for sale.');
+      }
+      /*
+       * A network sale also needs our review of the lessons as they are now
+       * (C5), and the terms the learner was shown. 0095's trigger refuses an
+       * unreviewed one beneath this; this is the refusal a person can read.
+       */
+      if (network && listing.network_review_state !== 'approved') {
+        throw new NetworkListingNotApproved();
+      }
+      if (
+        network &&
+        shown &&
+        (Number(listing.price_paise) !== shown.pricePaise || listing.gst_rate_bp !== shown.gstRateBp)
+      ) {
+        throw new NetworkListingNotApproved();
       }
 
       const existing = await client.query<{ id: string; status: string }>(
@@ -420,6 +461,12 @@ export class PurchasesService {
        * - section 12(2) of the IGST Act for a buyer who is not registered.
        */
       const campus = await campusGst(client, listing.branch_id);
+      // A network seller is GST-registered whatever the course's rate (C4).
+      if (network && !campus.gstin) {
+        throw new UnprocessableEntityException(
+          'The seller has no GSTIN recorded for this campus, so it cannot sell to the network.',
+        );
+      }
       if (supply === 'taxable' && !campus.gstin) {
         throw new UnprocessableEntityException(
           'This campus has no GSTIN recorded, so a taxable sale could not be given a complete ' +
@@ -441,16 +488,18 @@ export class PurchasesService {
            (tenant_id, branch_id, course_id, listing_id, kind, buyer_user_id, for_student_id,
             for_section_id, for_class_id, student_ids, seats, unit_price_paise, price_paise,
             gst_rate_bp, tax_paise, total_paise, hsn_sac, creator_user_id, creator_share_bp,
-            creator_paise, school_paise, idempotency_key, supplier_gstin, place_of_supply)
+            creator_paise, school_paise, idempotency_key, supplier_gstin, place_of_supply,
+            network_buyer_ref)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                 $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+                 $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
          RETURNING id`,
         [
           listing.branch_id,
           courseId,
           listing.id,
           target.kind,
-          userId,
+          // A network buyer is nobody of the seller's (C6): a number, below.
+          network ? null : userId,
           target.studentId,
           target.sectionId,
           target.classId,
@@ -469,6 +518,7 @@ export class PurchasesService {
           key,
           campus.gstin,
           placeOfSupply,
+          target.networkBuyerRef ?? null,
         ],
       );
       const orderId = rows[0]?.id;
@@ -585,6 +635,37 @@ export class PurchasesService {
         destination: { linkedAccount: row.transfer_account_ref },
       },
     };
+  }
+
+  /**
+   * A network sale, opened in the seller's tenant for a learner in the open
+   * tenant (S3-API-16, ADR-0014).
+   *
+   * The seller's tenant id is the caller's to supply, and the caller is the
+   * network checkout, which takes it from a catalogue entry the platform
+   * wrote - never from a client. Everything here then runs as the seller,
+   * through the same `open` every course sale uses: the listing's price, the
+   * seller's GSTIN and invoice series, the seller's linked account. The
+   * actor in the seller's audit trail is "an open learner", with no name
+   * (owner decision C6).
+   */
+  async openForNetwork(input: NetworkOpening): Promise<CourseCheckout> {
+    const context = {
+      tenantId: input.sellerTenantId,
+      actorLabel: 'An open learner (network sale)',
+      requestId: input.requestId,
+    };
+    return runInTenantContext(context, () =>
+      this.open(input.sellerTenantId, input.buyerRef, input.courseId, {
+        kind: 'network',
+        studentId: null,
+        sectionId: null,
+        classId: null,
+        studentIds: [],
+        buyerStateCode: input.buyerStateCode,
+        networkBuyerRef: input.buyerRef,
+      }, { pricePaise: input.shownPricePaise, gstRateBp: input.shownGstRateBp }),
+    );
   }
 
   // ---------------------------------------------------------------- refunds
@@ -798,7 +879,7 @@ export class PurchasesService {
     const { rows } = await client.query<ListingRow>(
       `SELECT l.id, l.course_id, l.branch_id, l.price_paise, l.gst_rate_bp, l.hsn_sac,
               l.creator_user_id, u.full_name AS creator_name, l.creator_share_bp, l.on_sale,
-              c.status AS course_status, c.title AS course_title
+              l.network_review_state, c.status AS course_status, c.title AS course_title
          FROM course_listing l
          JOIN course c ON c.id = l.course_id
          LEFT JOIN app_user u ON u.id = l.creator_user_id
@@ -840,6 +921,7 @@ interface ListingRow {
   creator_name: string | null;
   creator_share_bp: number;
   on_sale: boolean;
+  network_review_state: string;
   course_status: string;
   course_title: string;
 }

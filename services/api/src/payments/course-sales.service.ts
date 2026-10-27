@@ -339,6 +339,24 @@ export class CourseSalesService {
     client: PoolClient,
     order: OrderRow,
   ): Promise<{ granted: number; alreadyHeld: number }> {
+    /*
+     * A network sale's seat is the buyer's number (S3-API-16, ADR-0014): not
+     * a user here and not a pupil, so it seats nobody in a course discussion
+     * (0052) - open learners do not join them (owner decision C9).
+     */
+    if (order.kind === 'network') {
+      const { rowCount } = await client.query(
+        `INSERT INTO course_entitlement (tenant_id, branch_id, course_id, order_id, network_buyer_ref)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id, course_id, network_buyer_ref)
+           WHERE status = 'active' AND network_buyer_ref IS NOT NULL
+         DO NOTHING`,
+        [order.tenant_id, order.branch_id, order.course_id, order.id, order.network_buyer_ref],
+      );
+      const granted = rowCount ?? 0;
+      return { granted, alreadyHeld: 1 - granted };
+    }
+
     if (order.kind === 'self') {
       const { rowCount } = await client.query(
         `INSERT INTO course_entitlement (tenant_id, branch_id, course_id, order_id, holder_user_id)
@@ -370,15 +388,17 @@ export class CourseSalesService {
 
 const ORDER_COLUMNS = `id, tenant_id, branch_id, course_id, kind, buyer_user_id, for_student_id,
                        student_ids, seats, price_paise, gst_rate_bp, tax_paise, total_paise,
-                       creator_paise, school_paise, split_state, status, invoice_number`;
+                       creator_paise, school_paise, split_state, status, invoice_number,
+                       network_buyer_ref`;
 
 interface OrderRow {
   id: string;
   tenant_id: string;
   branch_id: string;
   course_id: string;
-  kind: 'self' | 'student' | 'section' | 'class';
+  kind: 'self' | 'student' | 'section' | 'class' | 'network';
   buyer_user_id: string | null;
+  network_buyer_ref: string | null;
   for_student_id: string | null;
   student_ids: string[];
   seats: number;

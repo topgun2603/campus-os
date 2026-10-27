@@ -5271,7 +5271,8 @@
               "self",
               "student",
               "section",
-              "class"
+              "class",
+              "network"
             ],
             "type": "string"
           },
@@ -5436,7 +5437,8 @@
               "self",
               "student",
               "section",
-              "class"
+              "class",
+              "network"
             ],
             "type": "string"
           },
@@ -10969,6 +10971,396 @@
         "required": [
           "userId"
         ],
+        "type": "object"
+      },
+      "NetworkBuy": {
+        "properties": {
+          "buyerStateCode": {
+            "description": "The buyer’s billing state: the place of supply on the seller’s tax invoice. It is the one thing about the buyer the seller is told. Omitted, the seller’s campus state is used.",
+            "enum": [
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "19",
+              "20",
+              "21",
+              "22",
+              "23",
+              "24",
+              "26",
+              "27",
+              "29",
+              "30",
+              "31",
+              "32",
+              "33",
+              "34",
+              "35",
+              "36",
+              "37",
+              "38",
+              "97",
+              "01",
+              "02",
+              "03",
+              "04",
+              "05",
+              "06",
+              "07",
+              "08",
+              "09"
+            ],
+            "example": "29",
+            "type": "string"
+          },
+          "learnerId": {
+            "description": "Which of this family’s children it is for. Kept here; never sent to the seller.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkCheckout": {
+        "properties": {
+          "amountPaise": {
+            "type": "number"
+          },
+          "currency": {
+            "example": "INR",
+            "type": "string"
+          },
+          "keyId": {
+            "description": "The aggregator’s publishable key.",
+            "type": "string"
+          },
+          "orderId": {
+            "description": "The aggregator order the payment sheet opens.",
+            "type": "string"
+          },
+          "purchaseId": {
+            "description": "The learner’s purchase record.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "refundPolicy": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "orderId",
+          "amountPaise",
+          "currency",
+          "keyId",
+          "sellerName",
+          "refundPolicy"
+        ],
+        "type": "object"
+      },
+      "NetworkCourse": {
+        "properties": {
+          "classLabel": {
+            "example": "Grade 10",
+            "nullable": true,
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "held": {
+            "description": "Whether this learner already holds it.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The catalogue entry, which is what is bought.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lessonCount": {
+            "type": "number"
+          },
+          "pricePaise": {
+            "description": "Taxable value of one seat, in paise.",
+            "type": "number"
+          },
+          "refundPolicy": {
+            "description": "The refund promise, shown before paying.",
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Who sells it, and is the supplier on the tax invoice.",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "listed",
+              "under_review",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "subjectLabel": {
+            "example": "Mathematics",
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "taxPaise": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalPaise": {
+            "description": "What is charged: price plus GST.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "lessonCount",
+          "sellerName",
+          "pricePaise",
+          "gstRateBp",
+          "taxPaise",
+          "totalPaise",
+          "status",
+          "held",
+          "refundPolicy"
+        ],
+        "type": "object"
+      },
+      "NetworkListingStatus": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reviewNote": {
+            "description": "Our reviewer’s note, for a rejection.",
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewState": {
+            "enum": [
+              "not_submitted",
+              "pending",
+              "approved",
+              "rejected",
+              "changed",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "reviewedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "revision": {
+            "description": "Bumped by every lesson or price change.",
+            "type": "number"
+          },
+          "submittedAt": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "courseId",
+          "listingId",
+          "reviewState",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "NetworkPurchase": {
+        "properties": {
+          "access": {
+            "description": "Whether the course is theirs to learn from now.",
+            "type": "boolean"
+          },
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "description": "The seller’s tax invoice number.",
+            "nullable": true,
+            "type": "string"
+          },
+          "learnerId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "paidAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "pricePaise": {
+            "type": "number"
+          },
+          "refundRefusal": {
+            "enum": [
+              "not_paid",
+              "window_closed",
+              "watched_too_much"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "refundable": {
+            "description": "Whether the refund policy alone would refund it now.",
+            "type": "boolean"
+          },
+          "refundableUntil": {
+            "nullable": true,
+            "type": "string"
+          },
+          "refundedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "taxPaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "courseId",
+          "courseTitle",
+          "sellerName",
+          "pricePaise",
+          "taxPaise",
+          "totalPaise",
+          "status",
+          "access",
+          "refundable",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "NetworkReview": {
+        "properties": {
+          "courseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "superseded"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lessonCount": {
+            "type": "number"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "sellerName": {
+            "example": "Greenwood Public School",
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "submittedBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sellerTenantId",
+          "sellerName",
+          "courseId",
+          "courseTitle",
+          "lessonCount",
+          "revision",
+          "submittedAt",
+          "submittedBy",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "NetworkReviewDecision": {
+        "properties": {
+          "note": {
+            "description": "Required to reject: what the school must change. Shown to the school.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "NoticeResult": {
@@ -25372,6 +25764,129 @@
         ]
       }
     },
+    "/v1/learning/courses/{id}/listing/network": {
+      "get": {
+        "operationId": "getCourseNetworkStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkListingStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "The course is not for sale."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where a course stands with the network review",
+        "tags": [
+          "learning"
+        ]
+      },
+      "post": {
+        "description": "The course must be published and on sale, and the school must have a GSTIN for the campus, an active payout account (its KYC done) and an invoice series for this year. Each offer is a new revision; any later change to the lessons or the price takes the course off the network until it is offered and reviewed again.",
+        "operationId": "offerCourseToNetwork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkListingStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "The course has no listing."
+          },
+          "409": {
+            "description": "Already approved."
+          },
+          "422": {
+            "description": "Not on sale, or the school lacks a prerequisite."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Offer a course to learners with no school, for AI School’s review",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/courses/{id}/listing/network/withdraw": {
+      "post": {
+        "description": "Learners who bought it keep it.",
+        "operationId": "withdrawCourseFromNetwork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkListingStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "The course is not on the network."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a course off the network",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/learning/courses/{id}/playlist": {
       "put": {
         "description": "The list is the order: positions are assigned 1..n from it rather than sent, so a reorder is a list and not arithmetic every client has to get right. Unapproved content is refused by the database, not by this handler - nothing stops a teacher from asking, and nothing lets it through.",
@@ -27479,6 +27994,149 @@
         ]
       }
     },
+    "/v1/open/courses": {
+      "get": {
+        "description": "Every one has been reviewed by AI School. Prices include GST in totalPaise.",
+        "operationId": "listNetworkCourses",
+        "parameters": [
+          {
+            "description": "Words in the title or summary.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkCourse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Courses on sale to learners with no school",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/courses/{id}": {
+      "get": {
+        "operationId": "getNetworkCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkCourse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One course in the network catalogue",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
+    "/v1/open/courses/{id}/purchases": {
+      "post": {
+        "description": "Opens the order with the seller, who is the supplier on the tax invoice, and returns the checkout. The seller is told a number and the billing state, never who is buying. Paid only when the aggregator confirms it.",
+        "operationId": "buyNetworkCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkBuy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkCheckout"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course, or no such child in this family."
+          },
+          "409": {
+            "description": "Already bought."
+          },
+          "422": {
+            "description": "Being reviewed again after a change, or the seller cannot sell right now."
+          },
+          "502": {
+            "description": "The payment aggregator refused the order. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no order was opened and nothing was charged. Safe to try again."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Buy a course from the network catalogue",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
     "/v1/open/family": {
       "get": {
         "operationId": "getOpenFamily",
@@ -27624,6 +28282,37 @@
         "summary": "End this family’s link to a school",
         "tags": [
           "family links"
+        ]
+      }
+    },
+    "/v1/open/purchases": {
+      "get": {
+        "description": "Brought up to date with each seller first. A paid course stays theirs if the seller withdraws it or leaves; refundable says whether the refund policy alone covers it now.",
+        "operationId": "listNetworkPurchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkPurchase"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Courses this parent bought from the network",
+        "tags": [
+          "open learning"
         ]
       }
     },
@@ -27904,6 +28593,157 @@
           }
         ],
         "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/reviews": {
+      "get": {
+        "operationId": "listNetworkReviews",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "decision",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "superseded"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkReview"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Courses offered to the network",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/reviews/{id}/approve": {
+      "post": {
+        "description": "Refused if the course changed after it was offered. Repeating it is safe.",
+        "operationId": "approveNetworkReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Decided already, or the course changed since."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve a course for the network, and list it",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/reviews/{id}/reject": {
+      "post": {
+        "operationId": "rejectNetworkReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkReviewDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Decided already, or the course changed since."
+          },
+          "422": {
+            "description": "No note."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Turn a course down for the network, saying why",
         "tags": [
           "platform"
         ]

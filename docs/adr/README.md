@@ -35,3 +35,4 @@ worse than none, because it is read as complete.
 | [0011](0011-offline-sync-engine.md) | The mobile apps sync through our own engine, not PowerSync | Accepted |
 | [0012](0012-gst-supplier-particulars.md) | Invoices carry the supplier's GSTIN and the place of supply | Accepted; assumptions open with the CA |
 | [0013](0013-lesson-video-on-mux.md) | Lesson video on Mux | Accepted |
+| [0014](0014-network-catalogue.md) | The network catalogue: the seller's tenant keeps the sale, the open tenant keeps the buyer | Accepted |

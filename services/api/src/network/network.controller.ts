@@ -1,0 +1,237 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
+import type { AccessTokenClaims } from '../auth/tokens.service';
+import { RequirePermission } from '../authz/permission.decorator';
+import { currentContext } from '../database/tenant-context';
+import { OpenLearningGuard } from '../open/open.guard';
+import { ApiAggregatorResponses } from '../payments/aggregator-responses';
+import { PlatformGuard } from '../platform/platform.guard';
+import { NetworkReviewService } from './network-review.service';
+import { NetworkStoreService } from './network-store.service';
+import {
+  NetworkBuy,
+  NetworkCatalogueQuery,
+  NetworkCheckout,
+  NetworkCourse,
+  NetworkListingStatus,
+  NetworkPurchase,
+  NetworkReview,
+  NetworkReviewDecision,
+  NetworkReviewQuery,
+} from './network.dto';
+
+/**
+ * A school offering its courses to learners with no school (S3-API-16).
+ *
+ * A on smart_lms, the cell that prices a course: offering it to strangers is
+ * the same decision made bigger.
+ */
+@ApiTags('learning')
+@Controller({ path: 'learning', version: '1' })
+export class NetworkListingController {
+  constructor(private readonly reviews: NetworkReviewService) {}
+
+  @Get('courses/:id/listing/network')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getCourseNetworkStatus',
+    summary: 'Where a course stands with the network review',
+  })
+  @ApiOkResponse({ type: NetworkListingStatus })
+  @ApiNotFoundResponse({ description: 'The course is not for sale.' })
+  status(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<NetworkListingStatus> {
+    return this.reviews.status(tenantOf(request), id);
+  }
+
+  @Post('courses/:id/listing/network')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'offerCourseToNetwork',
+    summary: 'Offer a course to learners with no school, for AI School’s review',
+    description:
+      'The course must be published and on sale, and the school must have a GSTIN for the ' +
+      'campus, an active payout account (its KYC done) and an invoice series for this year. ' +
+      'Each offer is a new revision; any later change to the lessons or the price takes the ' +
+      'course off the network until it is offered and reviewed again.',
+  })
+  @ApiOkResponse({ type: NetworkListingStatus })
+  @ApiNotFoundResponse({ description: 'The course has no listing.' })
+  @ApiConflictResponse({ description: 'Already approved.' })
+  @ApiUnprocessableEntityResponse({ description: 'Not on sale, or the school lacks a prerequisite.' })
+  submit(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkListingStatus> {
+    return this.reviews.submit(id);
+  }
+
+  @Post('courses/:id/listing/network/withdraw')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission({ module: 'smart_lms', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'withdrawCourseFromNetwork',
+    summary: 'Take a course off the network',
+    description: 'Learners who bought it keep it.',
+  })
+  @ApiOkResponse({ type: NetworkListingStatus })
+  @ApiConflictResponse({ description: 'The course is not on the network.' })
+  withdraw(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkListingStatus> {
+    return this.reviews.withdraw(id);
+  }
+}
+
+/**
+ * Our review of what is offered to the network: platform operators, as for
+ * support sessions. The console screen is S3-WEB-14.
+ */
+@ApiTags('platform')
+@Controller({ path: 'platform/network', version: '1' })
+@UseGuards(PlatformGuard)
+export class NetworkReviewController {
+  constructor(private readonly reviews: NetworkReviewService) {}
+
+  @Get('reviews')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'listNetworkReviews', summary: 'Courses offered to the network' })
+  @ApiOkResponse({ type: NetworkReview, isArray: true })
+  @ApiForbiddenResponse({ description: 'Not a platform operator.' })
+  queue(@Query() query: NetworkReviewQuery): Promise<NetworkReview[]> {
+    return this.reviews.queue(query);
+  }
+
+  @Post('reviews/:id/approve')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'approveNetworkReview',
+    summary: 'Approve a course for the network, and list it',
+    description: 'Refused if the course changed after it was offered. Repeating it is safe.',
+  })
+  @ApiOkResponse({ type: NetworkReview })
+  @ApiConflictResponse({ description: 'Decided already, or the course changed since.' })
+  approve(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NetworkReviewDecision,
+  ): Promise<NetworkReview> {
+    return this.reviews.approve(id, body.note);
+  }
+
+  @Post('reviews/:id/reject')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'rejectNetworkReview',
+    summary: 'Turn a course down for the network, saying why',
+  })
+  @ApiOkResponse({ type: NetworkReview })
+  @ApiConflictResponse({ description: 'Decided already, or the course changed since.' })
+  @ApiUnprocessableEntityResponse({ description: 'No note.' })
+  reject(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NetworkReviewDecision,
+  ): Promise<NetworkReview> {
+    return this.reviews.reject(id, body.note);
+  }
+}
+
+/** The network catalogue, for a parent signed into open learning. */
+@ApiTags('open learning')
+@Controller({ path: 'open', version: '1' })
+@UseGuards(OpenLearningGuard)
+export class NetworkStoreController {
+  constructor(private readonly store: NetworkStoreService) {}
+
+  @Get('courses')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listNetworkCourses',
+    summary: 'Courses on sale to learners with no school',
+    description: 'Every one has been reviewed by AI School. Prices include GST in totalPaise.',
+  })
+  @ApiOkResponse({ type: NetworkCourse, isArray: true })
+  catalogue(@Query() query: NetworkCatalogueQuery): Promise<NetworkCourse[]> {
+    return this.store.catalogue(userId(), query);
+  }
+
+  @Get('courses/:id')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'getNetworkCourse', summary: 'One course in the network catalogue' })
+  @ApiOkResponse({ type: NetworkCourse })
+  @ApiNotFoundResponse({ description: 'No such course.' })
+  course(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkCourse> {
+    return this.store.course(userId(), id);
+  }
+
+  @Post('courses/:id/purchases')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'buyNetworkCourse',
+    summary: 'Buy a course from the network catalogue',
+    description:
+      'Opens the order with the seller, who is the supplier on the tax invoice, and returns the ' +
+      'checkout. The seller is told a number and the billing state, never who is buying. Paid ' +
+      'only when the aggregator confirms it.',
+  })
+  @ApiCreatedResponse({ type: NetworkCheckout })
+  @ApiNotFoundResponse({ description: 'No such course, or no such child in this family.' })
+  @ApiConflictResponse({ description: 'Already bought.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'Being reviewed again after a change, or the seller cannot sell right now.',
+  })
+  @ApiAggregatorResponses('order')
+  buy(@Param('id', ParseUUIDPipe) id: string, @Body() body: NetworkBuy): Promise<NetworkCheckout> {
+    return this.store.buy(userId(), id, body);
+  }
+
+  @Get('purchases')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'listNetworkPurchases',
+    summary: 'Courses this parent bought from the network',
+    description:
+      'Brought up to date with each seller first. A paid course stays theirs if the seller ' +
+      'withdraws it or leaves; refundable says whether the refund policy alone covers it now.',
+  })
+  @ApiOkResponse({ type: NetworkPurchase, isArray: true })
+  mine(): Promise<NetworkPurchase[]> {
+    return this.store.mine(userId());
+  }
+}
+
+function tenantOf(request: Request): string {
+  const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+  const context = currentContext();
+  if (!claims || !context) throw new UnauthorizedException('Sign-in required.');
+  return context.tenantId;
+}
+
+function userId(): string {
+  const id = currentContext()?.userId;
+  if (!id) throw new UnauthorizedException('Sign-in required.');
+  return id;
+}

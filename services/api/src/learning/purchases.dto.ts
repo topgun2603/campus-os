@@ -21,7 +21,11 @@ import { GST_STATE_CODES } from '../tax/gstin';
  * collapse into one schema. See the note at the top of learning.dto.ts.
  */
 
-export const PURCHASE_KINDS = ['self', 'student', 'section', 'class'] as const;
+/*
+ * 'network' is a sale to a learner with no school, through the network
+ * catalogue (S3-API-16, ADR-0014). The buyer is a number, never a person.
+ */
+export const PURCHASE_KINDS = ['self', 'student', 'section', 'class', 'network'] as const;
 export const PURCHASE_STATUSES = ['pending', 'paid', 'failed', 'refunded'] as const;
 export const SPLIT_STATES = ['none', 'held', 'owed', 'reversed'] as const;
 
