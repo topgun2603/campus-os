@@ -1165,9 +1165,16 @@ void main() {
           'lastLearnedOn': '2026-10-22',
           'today': '2026-10-22',
           'timeZone': 'Asia/Kolkata',
+          // The campus never opens on Sunday (S3-API-46); the server has
+          // already counted that when it worked out [current].
+          'offDays': [7],
           'days': [
             for (var i = 0; i < 7; i++)
-              {'date': '2026-10-${16 + i}', 'learned': i >= 4},
+              {
+                'date': '2026-10-${16 + i}',
+                'learned': i >= 4,
+                'off': i == 3,
+              },
           ],
         },
       );

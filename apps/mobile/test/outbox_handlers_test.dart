@@ -11,6 +11,7 @@ import 'package:ai_school_mobile/src/sync/outbox.dart';
 import 'package:ai_school_mobile/src/sync/outbox_handlers.dart';
 import 'package:ai_school_mobile/src/sync/outbox_providers.dart';
 import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile/src/sync/synced_tables.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -577,7 +578,9 @@ void main() {
 
     expect(order.first, 'push');
     expect(order.skip(1), everyElement('pull'));
-    expect(order.length, 5);
+    // One push, then one pull per registered feed - not a literal that goes
+    // stale each time a feed is added.
+    expect(order.length, 1 + syncedTables.length);
   });
 
   test(
