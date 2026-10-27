@@ -43,7 +43,8 @@ test('every link in the nav rail resolves to a route', async () => {
   // their own, not a tab inside Settings that nobody can link to.
   // Fifteen since Doubts & groups joined Academics beside Learning (S3-WEB-05).
   // Sixteen since Courses joined them, for a course's discussion (S3-WEB-08).
-  assert.equal(NAV_PATHS.length, 16, 'every destination in the rail');
+  // Seventeen since GST registration joined Money, for the GSTIN on every invoice (S3-WEB-09).
+  assert.equal(NAV_PATHS.length, 17, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

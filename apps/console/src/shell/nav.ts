@@ -202,6 +202,20 @@ export const NAV: readonly NavGroup[] = [
         icon: 'invoices',
         canAwait: true,
       },
+      /*
+       * The GSTIN every tax invoice is issued under (S3-WEB-09).
+       *
+       * invoicing_payments, like the API's GET: what is recorded here is
+       * printed on the invoices above. Changing it needs A on that module,
+       * which the screen checks for itself and draws read-only without. No
+       * badge: nothing here waits on a human.
+       */
+      {
+        label: 'GST registration',
+        to: '/settings/gst',
+        module: 'invoicing_payments',
+        icon: 'invoices',
+      },
     ],
   },
   {

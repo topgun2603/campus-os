@@ -1224,6 +1224,49 @@ export interface Strings {
     staffSet: string;
   };
   /** Courses and their moderated discussions (S3-WEB-08). */
+  gst: {
+    title: string;
+    lead: string;
+    module: string;
+    schoolTitle: string;
+    schoolLead: string;
+    gstin: string;
+    gstinHint: string;
+    state: string;
+    stateHint: string;
+    stateNone: string;
+    stateFrom: (code: string, name: string) => string;
+    save: string;
+    saving: string;
+    saved: string;
+    notRegistered: string;
+    campusesTitle: string;
+    campusesLead: string;
+    campus: string;
+    registration: string;
+    covers: string;
+    canInvoice: string;
+    cannotInvoice: string;
+    schoolsOwn: string;
+    ownRegistration: string;
+    edit: string;
+    cancel: string;
+    useSchools: string;
+    readOnly: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    saveFailed: string;
+    empty: string;
+    emptyLead: string;
+    refresh: string;
+    problems: {
+      length: (n: number) => string;
+      shape: string;
+      state: (code: string) => string;
+      check: string;
+    };
+  };
   courses: {
     title: string;
     lead: string;
@@ -1585,6 +1628,7 @@ const en: Strings = {
       Courses: 'Courses',
       'Fee structure': 'Fee structure',
       Invoices: 'Invoices',
+      'GST registration': 'GST registration',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
     },
@@ -2765,6 +2809,49 @@ const en: Strings = {
     staffModule: 'staff, HR and payroll',
     staffSet: 'Set phone',
   },
+  gst: {
+    title: 'GST registration',
+    lead: 'The GSTIN every tax invoice is issued under, for the school and for each campus. Invoices already issued keep the GSTIN they were issued under.',
+    module: 'invoicing and payments',
+    schoolTitle: 'The school’s registration',
+    schoolLead: 'Covers every campus in the GSTIN’s state that has none of its own. A school that makes only exempt supplies can leave it empty.',
+    gstin: 'GSTIN',
+    gstinHint: 'Copy it from the registration certificate. Spaces and case are forgiven.',
+    state: 'State',
+    stateHint: 'Taken from the GSTIN when there is one. Without one, it is where the school is.',
+    stateNone: 'Not set',
+    stateFrom: (code, name) => `${code} · ${name}`,
+    save: 'Save registration',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    notRegistered: 'No GSTIN is recorded. A taxable sale cannot be invoiced until there is one.',
+    campusesTitle: 'Campuses',
+    campusesLead: 'A registration does not cross a state border: a campus in another state needs its own GSTIN to issue a taxable invoice.',
+    campus: 'Campus',
+    registration: 'Invoices carry',
+    covers: 'State',
+    canInvoice: 'Can issue tax invoices',
+    cannotInvoice: 'Cannot issue tax invoices',
+    schoolsOwn: 'The school’s GSTIN',
+    ownRegistration: 'Its own GSTIN',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    useSchools: 'Use the school’s',
+    readOnly: 'You can read the registration but not change it. Changing it needs full access to invoicing and payments.',
+    offline: 'You are offline, so the registration could not be loaded.',
+    offlineWrite: 'You are offline. The registration can be changed once you are back online.',
+    failed: 'The GST registration could not be loaded.',
+    saveFailed: 'The registration was not saved. Nothing changed.',
+    empty: 'No campuses to show.',
+    emptyLead: 'The campuses you reach are listed here with the GSTIN each invoices under.',
+    refresh: 'Refresh',
+    problems: {
+      length: (n) => `A GSTIN is 15 characters; that is ${n}.`,
+      shape: 'That is not shaped like a GSTIN: two digits for the state, the ten-character PAN, the entity number, Z, and a check character.',
+      state: (code) => `${code} is not a GST state code.`,
+      check: 'That GSTIN’s check character does not match the rest of it, so one of its characters is probably mistyped. Copy it again from the registration certificate.',
+    },
+  },
   courses: {
     title: 'Courses',
     lead: 'Each course can have one moderated discussion: its learners seated, their guardians observing, a teacher accountable',
@@ -3156,6 +3243,7 @@ const hi: Strings = {
       Courses: 'पाठ्यक्रम',
       'Fee structure': 'शुल्क संरचना',
       Invoices: 'बिल',
+      'GST registration': 'जीएसटी पंजीकरण',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
     },
@@ -4348,6 +4436,49 @@ const hi: Strings = {
     staffLoadFailed: 'उनका लॉगिन लोड नहीं हो सका।',
     staffModule: 'स्टाफ़, HR और वेतन',
     staffSet: 'फ़ोन दें',
+  },
+  gst: {
+    title: 'जीएसटी पंजीकरण',
+    lead: 'वह GSTIN जिसके अंतर्गत हर कर चालान जारी होता है, विद्यालय के लिए और हर परिसर के लिए। पहले जारी हो चुके चालान उसी GSTIN के साथ रहते हैं जिसके अंतर्गत वे जारी हुए थे।',
+    module: 'चालान और भुगतान',
+    schoolTitle: 'विद्यालय का पंजीकरण',
+    schoolLead: 'यह GSTIN के राज्य के उन सभी परिसरों पर लागू होता है जिनका अपना कोई GSTIN नहीं है। जो विद्यालय केवल छूट प्राप्त आपूर्ति करता है, वह इसे खाली छोड़ सकता है।',
+    gstin: 'GSTIN',
+    gstinHint: 'इसे पंजीकरण प्रमाणपत्र से देखकर लिखें। खाली स्थान और अक्षरों का रूप (बड़ा या छोटा) चलेगा।',
+    state: 'राज्य',
+    stateHint: 'GSTIN होने पर राज्य उसी से लिया जाता है। उसके बिना, यह वह राज्य है जहाँ विद्यालय है।',
+    stateNone: 'तय नहीं',
+    stateFrom: (code, name) => `${code} · ${name}`,
+    save: 'पंजीकरण सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    saved: 'सहेज लिया गया।',
+    notRegistered: 'कोई GSTIN दर्ज नहीं है। जब तक वह दर्ज न हो, कर योग्य बिक्री का चालान नहीं बन सकता।',
+    campusesTitle: 'परिसर',
+    campusesLead: 'पंजीकरण राज्य की सीमा पार नहीं करता: दूसरे राज्य के परिसर को कर चालान जारी करने के लिए अपना GSTIN चाहिए।',
+    campus: 'परिसर',
+    registration: 'चालान पर दर्ज',
+    covers: 'राज्य',
+    canInvoice: 'कर चालान जारी कर सकता है',
+    cannotInvoice: 'कर चालान जारी नहीं कर सकता',
+    schoolsOwn: 'विद्यालय का GSTIN',
+    ownRegistration: 'अपना GSTIN',
+    edit: 'बदलें',
+    cancel: 'रद्द करें',
+    useSchools: 'विद्यालय का ही रखें',
+    readOnly: 'आप पंजीकरण पढ़ सकते हैं, बदल नहीं सकते। बदलने के लिए चालान और भुगतान पर पूर्ण अधिकार चाहिए।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए पंजीकरण लोड नहीं हो सका।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। ऑनलाइन होने पर ही पंजीकरण बदला जा सकेगा।',
+    failed: 'जीएसटी पंजीकरण लोड नहीं हो सका।',
+    saveFailed: 'पंजीकरण सहेजा नहीं गया। कुछ भी नहीं बदला।',
+    empty: 'दिखाने के लिए कोई परिसर नहीं।',
+    emptyLead: 'आपकी पहुँच के परिसर यहाँ दिखते हैं, हर एक के साथ वह GSTIN जिसके अंतर्गत उसके चालान बनते हैं।',
+    refresh: 'ताज़ा करें',
+    problems: {
+      length: (n) => `GSTIN 15 अक्षरों का होता है; यह ${n} का है।`,
+      shape: 'यह GSTIN के रूप में नहीं है: राज्य के दो अंक, दस अक्षर का PAN, इकाई संख्या, Z और एक जाँच अक्षर।',
+      state: (code) => `${code} जीएसटी का राज्य कोड नहीं है।`,
+      check: 'इस GSTIN का जाँच अक्षर बाकी अक्षरों से मेल नहीं खाता, इसलिए शायद कोई अक्षर गलत लिखा गया है। इसे पंजीकरण प्रमाणपत्र से दोबारा देखकर लिखें।',
+    },
   },
   courses: {
     title: 'पाठ्यक्रम',

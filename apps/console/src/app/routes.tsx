@@ -24,6 +24,8 @@ import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
+import { GstScreen } from '../settings/GstScreen.js';
+import { apiGstSource } from '../settings/gst.source.js';
 import { AcademicScreen } from '../settings/AcademicScreen.js';
 import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
@@ -392,6 +394,17 @@ const academicRoute = createRoute({
   ),
 });
 
+/** The GSTIN invoices are issued under: invoicing_payments, as the API's GET is. */
+const gstRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/gst',
+  component: () => (
+    <Gated path="/settings/gst">
+      <GstScreen source={apiGstSource(api)} />
+    </Gated>
+  ),
+});
+
 /**
  * What the school decided to charge.
  *
@@ -573,6 +586,7 @@ export const routeTree = rootRoute.addChildren([
   lmsRoute,
   doubtsRoute,
   coursesRoute,
+  gstRoute,
   examsRoute,
   examStudioRoute,
   galleryRoute,
