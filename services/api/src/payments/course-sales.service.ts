@@ -251,6 +251,14 @@ export class CourseSalesService {
       after: { revoked: revoked.rowCount ?? 0 },
     });
 
+    // A network sale's invoice is reversed by the seller's credit note, in
+    // this same transaction: whichever path refunded it - the seller, the
+    // buyer's request, AI School's decision, or the aggregator's notice
+    // (S3-API-51).
+    if (order.kind === 'network' && order.invoice_number) {
+      await this.creditNoteWithin(client, audit, order, refund.reason);
+    }
+
     // Each revoked seat ends the child's seat in the course discussion (0052),
     // unless an enrolment still puts them on the course.
     await recordDiscussionSeats(
@@ -283,6 +291,98 @@ export class CourseSalesService {
   }
 
   // ------------------------------------------------------------- internals
+
+  /**
+   * The GST credit note reversing a refunded network sale's tax invoice
+   * (0110, CGST section 34).
+   *
+   * Numbered from the campus's credit note series for the financial year the
+   * refund is in, by the same gapless allocator as the invoice. A school
+   * that has not set one up gets one opened for it - with last year's prefix
+   * and width when there was one, CN otherwise - because refusing would turn
+   * money already returned into a refund that cannot be recorded. Its
+   * amounts, rate and the invoice it is against are copied from the order by
+   * 0110's trigger, not here.
+   */
+  private async creditNoteWithin(
+    client: PoolClient,
+    audit: AuditRecorder,
+    order: OrderRow,
+    reason: string,
+  ): Promise<string> {
+    const find = () =>
+      client.query<{ id: string }>(
+        `SELECT id FROM invoice_series
+          WHERE branch_id = $1 AND supply = 'credit_note' AND financial_year = app_financial_year(now())`,
+        [order.branch_id],
+      );
+    let series = (await find()).rows[0]?.id;
+    if (!series) {
+      await client.query(
+        `INSERT INTO invoice_series (tenant_id, branch_id, supply, financial_year, prefix, width)
+         SELECT $1, $2, 'credit_note', app_financial_year(now()),
+                coalesce(last.prefix, 'CN'), coalesce(last.width, 5)
+           FROM (SELECT 1) one
+           LEFT JOIN LATERAL (
+             SELECT prefix, width FROM invoice_series
+              WHERE branch_id = $2 AND supply = 'credit_note'
+              ORDER BY financial_year DESC LIMIT 1
+           ) last ON true
+         ON CONFLICT (tenant_id, branch_id, supply, financial_year) DO NOTHING`,
+        [order.tenant_id, order.branch_id],
+      );
+      series = (await find()).rows[0]?.id;
+    }
+    if (!series) throw new Error(`No credit note series for branch ${order.branch_id}`);
+
+    const next = (
+      await client.query<{ serial: number; number: string }>(
+        'SELECT serial, number FROM invoice_next_number($1)',
+        [series],
+      )
+    ).rows[0];
+    if (!next) throw new Error(`Credit note series ${series} returned no number`);
+
+    const { rows } = await client.query<{ id: string; total_paise: string; tax_paise: string }>(
+      `INSERT INTO course_credit_note
+         (tenant_id, branch_id, order_id, series_id, serial, number, reason,
+          against_invoice_number, against_invoiced_on, hsn_sac, gst_rate_bp,
+          price_paise, tax_paise, total_paise)
+       -- The particulars are the order's: 0110's trigger copies them over
+       -- these placeholders.
+       VALUES ($1, $2, $3, $4, $5, $6, $7, '', now()::date, '', 0, 1, 0, 1)
+       RETURNING id, total_paise, tax_paise`,
+      [
+        order.tenant_id,
+        order.branch_id,
+        order.id,
+        series,
+        next.serial,
+        next.number,
+        (reason.trim().length >= 3 ? reason.trim() : 'Refunded').slice(0, 200),
+      ],
+    );
+    const note = rows[0];
+
+    audit({
+      action: 'course_credit_note.issued',
+      entityType: 'course_order',
+      entityId: order.id,
+      branchId: order.branch_id,
+      reason,
+      summary:
+        `Credit note ${next.number} for ${rupees(Number(note?.total_paise ?? order.total_paise))} ` +
+        `against tax invoice ${order.invoice_number}`,
+      after: {
+        creditNoteId: note?.id,
+        creditNoteNumber: next.number,
+        againstInvoiceNumber: order.invoice_number,
+        taxPaise: Number(note?.tax_paise ?? order.tax_paise),
+        totalPaise: Number(note?.total_paise ?? order.total_paise),
+      },
+    });
+    return next.number;
+  }
 
   /**
    * The next number in the right series, gaplessly, from 0016's allocator.

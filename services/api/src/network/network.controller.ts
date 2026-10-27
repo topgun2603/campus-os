@@ -34,6 +34,8 @@ import { currentContext } from '../database/tenant-context';
 import { OpenLearningGuard } from '../open/open.guard';
 import { ApiAggregatorResponses } from '../payments/aggregator-responses';
 import { PlatformGuard } from '../platform/platform.guard';
+import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
+import { NetworkRefundService } from './network-refund.service';
 import { NetworkReviewService } from './network-review.service';
 import { NetworkStoreService } from './network-store.service';
 import {
@@ -46,6 +48,11 @@ import {
   NetworkProgressResult,
   NetworkProgressSync,
   NetworkPurchase,
+  NetworkRefundAsk,
+  NetworkRefundDecision,
+  NetworkRefundDispute,
+  NetworkRefundQuery,
+  NetworkRefundRequest,
   NetworkReview,
   NetworkReviewDecision,
   NetworkReviewQuery,
@@ -166,6 +173,74 @@ export class NetworkReviewController {
   }
 }
 
+/**
+ * Refund disputes on network purchases: requests outside the promise, which
+ * AI School decides and the seller does not (owner decision C7).
+ *
+ * Who decides is a cell on the platform tenant's role_permission -
+ * network_disputes, R to read the queue and A to decide - not the operator
+ * role that opens schools for support.
+ */
+@ApiTags('platform')
+@Controller({ path: 'platform/network', version: '1' })
+@UseGuards(PlatformPermissionGuard)
+export class NetworkRefundDisputeController {
+  constructor(private readonly refunds: NetworkRefundService) {}
+
+  @Get('refunds')
+  @RequirePlatformPermission({ module: 'network_disputes', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({ operationId: 'listNetworkRefundDisputes', summary: 'Refund disputes, oldest first' })
+  @ApiOkResponse({ type: NetworkRefundDispute, isArray: true })
+  @ApiForbiddenResponse({ description: 'Not permitted to read refund disputes.' })
+  queue(@Query() query: NetworkRefundQuery): Promise<NetworkRefundDispute[]> {
+    return this.refunds.disputes(query);
+  }
+
+  @Post('refunds/:id/approve')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: 'network_disputes', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'approveNetworkRefundDispute',
+    summary: 'Refund a disputed network purchase in full',
+    description:
+      'Refunded from the seller’s account, as the seller, with a GST credit note against their ' +
+      'invoice. Deciding twice is refused.',
+  })
+  @ApiOkResponse({ type: NetworkRefundDispute })
+  @ApiNotFoundResponse({ description: 'No such dispute.' })
+  @ApiConflictResponse({ description: 'Decided already.' })
+  @ApiForbiddenResponse({ description: 'Not permitted to decide refund disputes.' })
+  @ApiAggregatorResponses('refund')
+  approve(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NetworkRefundDecision,
+  ): Promise<NetworkRefundDispute> {
+    return this.refunds.approve(id, body.note);
+  }
+
+  @Post('refunds/:id/decline')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: 'network_disputes', level: 'A' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'declineNetworkRefundDispute',
+    summary: 'Turn a refund dispute down, saying why',
+  })
+  @ApiOkResponse({ type: NetworkRefundDispute })
+  @ApiNotFoundResponse({ description: 'No such dispute.' })
+  @ApiConflictResponse({ description: 'Decided already.' })
+  @ApiForbiddenResponse({ description: 'Not permitted to decide refund disputes.' })
+  @ApiUnprocessableEntityResponse({ description: 'No note.' })
+  decline(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NetworkRefundDecision,
+  ): Promise<NetworkRefundDispute> {
+    return this.refunds.decline(id, body.note);
+  }
+}
+
 /** The network catalogue, for a parent signed into open learning. */
 @ApiTags('open learning')
 @Controller({ path: 'open', version: '1' })
@@ -174,7 +249,44 @@ export class NetworkStoreController {
   constructor(
     private readonly store: NetworkStoreService,
     private readonly playback: NetworkPlaybackService,
+    private readonly refunds: NetworkRefundService,
   ) {}
+
+  @Post('purchases/:id/refund')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'askNetworkRefund',
+    summary: 'Ask for the money back on a course this parent bought',
+    description:
+      'Inside the promise the course was sold with - within the refund window of paying, and ' +
+      'under the watch limit - it is refunded at once, from the seller, with a GST credit note ' +
+      'against their invoice, and the course stops playing. Outside it, the request goes to ' +
+      'AI School to decide, not to the seller. One request per purchase. The reason is kept ' +
+      'by AI School; the seller is never told who asked or why.',
+  })
+  @ApiCreatedResponse({ type: NetworkRefundRequest })
+  @ApiNotFoundResponse({ description: 'No such purchase of this parent’s.' })
+  @ApiConflictResponse({ description: 'Already refunded, or a refund was already asked for.' })
+  @ApiUnprocessableEntityResponse({ description: 'Never paid for.' })
+  @ApiAggregatorResponses('refund')
+  askRefund(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: NetworkRefundAsk,
+  ): Promise<NetworkRefundRequest> {
+    return this.refunds.ask(userId(), id, body.reason);
+  }
+
+  @Get('purchases/:id/refund')
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getNetworkRefund',
+    summary: 'Where this parent’s refund request on a purchase stands',
+  })
+  @ApiOkResponse({ type: NetworkRefundRequest })
+  @ApiNotFoundResponse({ description: 'No such purchase of this parent’s, or no refund asked for.' })
+  refund(@Param('id', ParseUUIDPipe) id: string): Promise<NetworkRefundRequest> {
+    return this.refunds.mine(userId(), id);
+  }
 
   @Get('courses')
   @ApiBearerAuth('tenant-jwt')

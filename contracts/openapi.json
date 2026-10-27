@@ -9649,7 +9649,8 @@
           "supply": {
             "enum": [
               "exempt",
-              "taxable"
+              "taxable",
+              "credit_note"
             ],
             "type": "string"
           },
@@ -9688,10 +9689,11 @@
             "type": "string"
           },
           "supply": {
-            "description": "Exempt supplies (tuition) and taxable ones are counted in separate series.",
+            "description": "Exempt supplies (tuition) and taxable ones are counted in separate series, and credit notes reversing a refunded sale in a third.",
             "enum": [
               "exempt",
-              "taxable"
+              "taxable",
+              "credit_note"
             ],
             "type": "string"
           },
@@ -12058,6 +12060,11 @@
           "createdAt": {
             "type": "string"
           },
+          "creditNoteNumber": {
+            "description": "The seller’s GST credit note reversing their invoice, once refunded.",
+            "nullable": true,
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -12084,6 +12091,18 @@
               "not_paid",
               "window_closed",
               "watched_too_much"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "refundRequestStatus": {
+            "description": "Where this learner’s refund request stands, if they made one.",
+            "enum": [
+              "refunding",
+              "open",
+              "refunded",
+              "declined",
+              "failed"
             ],
             "nullable": true,
             "type": "string"
@@ -12136,6 +12155,249 @@
           "access",
           "refundable",
           "watchedBp",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "NetworkRefundAsk": {
+        "properties": {
+          "reason": {
+            "description": "Why, in the learner’s words. Kept by AI School and read by us if it becomes a dispute; never shown to the seller.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "NetworkRefundDecision": {
+        "properties": {
+          "note": {
+            "description": "Required to decline: shown to the learner.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkRefundDispute": {
+        "properties": {
+          "attempts": {
+            "description": "Times the money was asked back from the aggregator.",
+            "type": "number"
+          },
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "creditNoteNumber": {
+            "description": "The seller’s GST credit note.",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "description": "Who at AI School decided it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionNote": {
+            "description": "AI School’s note on a decided dispute.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastFailure": {
+            "description": "The last thing that went wrong returning it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "policyRefusal": {
+            "description": "Why it is a dispute.",
+            "enum": [
+              "not_paid",
+              "window_closed",
+              "watched_too_much"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "purchaseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "refundUntil": {
+            "description": "The end of the refund window the purchase was sold with.",
+            "type": "string"
+          },
+          "refundedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "route": {
+            "description": "policy: inside the promise, refunded at once. dispute: outside it, decided by AI School.",
+            "enum": [
+              "policy",
+              "dispute"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "refunding",
+              "open",
+              "refunded",
+              "declined",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "watchedBp": {
+            "description": "The share watched when the request was made.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseId",
+          "courseTitle",
+          "sellerName",
+          "totalPaise",
+          "route",
+          "status",
+          "reason",
+          "watchedBp",
+          "paidAt",
+          "refundUntil",
+          "createdAt",
+          "sellerTenantId",
+          "attempts"
+        ],
+        "type": "object"
+      },
+      "NetworkRefundRequest": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "creditNoteNumber": {
+            "description": "The seller’s GST credit note.",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionNote": {
+            "description": "AI School’s note on a decided dispute.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "policyRefusal": {
+            "description": "Why it is a dispute.",
+            "enum": [
+              "not_paid",
+              "window_closed",
+              "watched_too_much"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "purchaseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "refundUntil": {
+            "description": "The end of the refund window the purchase was sold with.",
+            "type": "string"
+          },
+          "refundedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "route": {
+            "description": "policy: inside the promise, refunded at once. dispute: outside it, decided by AI School.",
+            "enum": [
+              "policy",
+              "dispute"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "refunding",
+              "open",
+              "refunded",
+              "declined",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "watchedBp": {
+            "description": "The share watched when the request was made.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "purchaseId",
+          "courseTitle",
+          "sellerName",
+          "totalPaise",
+          "route",
+          "status",
+          "reason",
+          "watchedBp",
+          "paidAt",
+          "refundUntil",
           "createdAt"
         ],
         "type": "object"
@@ -30822,6 +31084,105 @@
         ]
       }
     },
+    "/v1/open/purchases/{id}/refund": {
+      "get": {
+        "operationId": "getNetworkRefund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkRefundRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such purchase of this parent’s, or no refund asked for."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Where this parent’s refund request on a purchase stands",
+        "tags": [
+          "open learning"
+        ]
+      },
+      "post": {
+        "description": "Inside the promise the course was sold with - within the refund window of paying, and under the watch limit - it is refunded at once, from the seller, with a GST credit note against their invoice, and the course stops playing. Outside it, the request goes to AI School to decide, not to the seller. One request per purchase. The reason is kept by AI School; the seller is never told who asked or why.",
+        "operationId": "askNetworkRefund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRefundAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkRefundRequest"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such purchase of this parent’s."
+          },
+          "409": {
+            "description": "Already refunded, or a refund was already asked for."
+          },
+          "422": {
+            "description": "Never paid for."
+          },
+          "502": {
+            "description": "The payment aggregator refused the refund. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no refund was opened and nothing was charged. Safe to try again."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask for the money back on a course this parent bought",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
     "/v1/open/signup": {
       "post": {
         "description": "Creates the parent’s account and family in the open learning tenant and signs them in. A parent who already has an account is signed in to it and nothing new is created. No child is created here: a child needs a consent first.",
@@ -31099,6 +31460,176 @@
           }
         ],
         "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/refunds": {
+      "get": {
+        "operationId": "listNetworkRefundDisputes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "refunding",
+                "open",
+                "refunded",
+                "declined",
+                "failed"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkRefundDispute"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted to read refund disputes."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Refund disputes, oldest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/refunds/{id}/approve": {
+      "post": {
+        "description": "Refunded from the seller’s account, as the seller, with a GST credit note against their invoice. Deciding twice is refused.",
+        "operationId": "approveNetworkRefundDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRefundDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkRefundDispute"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted to decide refund disputes."
+          },
+          "404": {
+            "description": "No such dispute."
+          },
+          "409": {
+            "description": "Decided already."
+          },
+          "502": {
+            "description": "The payment aggregator refused the refund. Nothing was charged."
+          },
+          "503": {
+            "description": "The payment aggregator did not answer within the deadline, so no refund was opened and nothing was charged. Safe to try again."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Refund a disputed network purchase in full",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/network/refunds/{id}/decline": {
+      "post": {
+        "operationId": "declineNetworkRefundDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRefundDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkRefundDispute"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not permitted to decide refund disputes."
+          },
+          "404": {
+            "description": "No such dispute."
+          },
+          "409": {
+            "description": "Decided already."
+          },
+          "422": {
+            "description": "No note."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Turn a refund dispute down, saying why",
         "tags": [
           "platform"
         ]

@@ -60,6 +60,8 @@ export interface PurchaseRow {
   refund_days: number;
   refund_watch_limit_bp: number;
   watched_bp: number;
+  credit_note_number: string | null;
+  refund_request_status: NetworkPurchase['refundRequestStatus'];
   created_at: Date;
 }
 
@@ -68,6 +70,7 @@ interface SellerOrder {
   paid_at: Date | null;
   invoice_number: string | null;
   refunded_at: Date | null;
+  credit_note_number: string | null;
 }
 
 /**
@@ -380,15 +383,22 @@ export class NetworkStoreService {
     return row ? this.reconcile(row) : undefined;
   }
 
-  private async reconcile(row: PurchaseRow): Promise<PurchaseRow> {
+  /**
+   * A purchase brought up to date with the seller's order. A refund there -
+   * the seller's own, or the aggregator's notice - also settles any refund
+   * request still waiting here, with the seller's credit note (S3-API-51).
+   */
+  async reconcile(row: PurchaseRow): Promise<PurchaseRow> {
     if (row.status !== 'pending' && row.status !== 'paid') return row;
 
     let seller: SellerOrder | undefined;
     try {
       seller = await this.db.withTenant(row.seller_tenant_id, async (client) => {
         const { rows } = await client.query<SellerOrder>(
-          `SELECT status, paid_at, invoice_number, refunded_at FROM course_order
-            WHERE id = $1 AND kind = 'network' AND network_buyer_ref = $2`,
+          `SELECT o.status, o.paid_at, o.invoice_number, o.refunded_at,
+                  (SELECT c.number FROM course_credit_note c WHERE c.order_id = o.id) AS credit_note_number
+             FROM course_order o
+            WHERE o.id = $1 AND o.kind = 'network' AND o.network_buyer_ref = $2`,
           [row.seller_order_id, row.buyer_ref],
         );
         return rows[0];
@@ -407,10 +417,38 @@ export class NetworkStoreService {
       await client.query(
         `UPDATE network_purchase
             SET status = $2, paid_at = coalesce(paid_at, $3), invoice_number = coalesce(invoice_number, $4),
-                refunded_at = $5
+                refunded_at = $5, credit_note_number = coalesce(credit_note_number, $7)
           WHERE id = $1 AND status = $6`,
-        [row.id, next.status, next.paid_at, next.invoice_number, next.refunded_at, row.status],
+        [
+          row.id,
+          next.status,
+          next.paid_at,
+          next.invoice_number,
+          next.refunded_at,
+          row.status,
+          next.credit_note_number,
+        ],
       );
+      if (next.status === 'refunded') {
+        const settled = await client.query<{ id: string }>(
+          `UPDATE network_refund_request
+              SET status = 'refunded', refunded_at = $2,
+                  credit_note_number = coalesce(credit_note_number, $3)
+            WHERE purchase_id = $1 AND status IN ('open', 'failed', 'refunding')
+            RETURNING id`,
+          [row.id, next.refunded_at ?? new Date(), next.credit_note_number],
+        );
+        if (settled.rows[0]) {
+          audit({
+            action: 'network_refund.settled_by_seller',
+            entityType: 'network_refund_request',
+            entityId: settled.rows[0].id,
+            branchId,
+            summary: `"${row.course_title}" was refunded at ${row.seller_name}, which settles the request`,
+            after: { creditNoteNumber: next.credit_note_number },
+          });
+        }
+      }
       audit({
         action: `network_purchase.${next.status}`,
         entityType: 'network_purchase',
@@ -427,6 +465,9 @@ export class NetworkStoreService {
       paid_at: row.paid_at ?? next.paid_at,
       invoice_number: row.invoice_number ?? next.invoice_number,
       refunded_at: next.refunded_at,
+      credit_note_number: row.credit_note_number ?? next.credit_note_number,
+      refund_request_status:
+        next.status === 'refunded' && row.refund_request_status ? 'refunded' : row.refund_request_status,
     };
   }
 }
@@ -442,9 +483,10 @@ const PURCHASE_SELECT = `
   SELECT p.id, p.entry_id, p.learner_id, p.seller_tenant_id, p.seller_order_id, a.ref AS buyer_ref,
          p.course_title, p.seller_name, p.price_paise, p.tax_paise, p.total_paise, p.status,
          p.paid_at, p.invoice_number, p.refunded_at, p.refund_days, p.refund_watch_limit_bp,
-         p.watched_bp, p.created_at
+         p.watched_bp, p.credit_note_number, r.status AS refund_request_status, p.created_at
     FROM network_purchase p
-    JOIN network_buyer_alias a ON a.id = p.alias_id`;
+    JOIN network_buyer_alias a ON a.id = p.alias_id
+    LEFT JOIN network_refund_request r ON r.purchase_id = p.id`;
 
 function toCourse(row: EntryRow): NetworkCourse {
   const one = saleAmounts({
@@ -500,6 +542,8 @@ function toPurchase(row: PurchaseRow, now: Date): NetworkPurchase {
     refundableUntil: refund.until?.toISOString() ?? null,
     refundRefusal: refund.allowed ? null : refund.reason,
     watchedBp: row.watched_bp,
+    creditNoteNumber: row.credit_note_number,
+    refundRequestStatus: row.refund_request_status,
     createdAt: row.created_at.toISOString(),
   };
 }

@@ -3373,6 +3373,17 @@
       "notes": "Found by S2-PAY-14 (2026-10-28, ADR-0015): the rate is a network_commission row in the open tenant, seeded at 0% with no account. Changing it is a decision about every seller's money: a permission cell on role_grant (not the platform_operator role name), a proposal and a second approver as S2-PAY-13 does for payout accounts, audit in the open and platform tenants, and an effective_from in the future so sellers are told before it applies. Until then a rate is set by a migration in a reviewed PR."
     },
     {
+      "id": "S2-PAY-17",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1,
+      "title": "A GST credit note for every refunded in-school course sale, not only network ones",
+      "deps": [
+        "S3-API-51"
+      ],
+      "notes": "Found by S3-API-51. 0110 added course_credit_note and a credit_note invoice series, and CourseSalesService.refundedWithin issues a note for a refunded network order whatever path refunded it. An in-school course sale (self, student, section, class) is refunded with no credit note against its tax invoice, which CGST s.34 asks for on a taxable one. Widen the issuing (and 0110's trigger, which refuses a non-network order) to every invoiced course order, decide whether an exempt bill of supply needs a document at all, and show the note on the seller's purchase screens."
+    },
+    {
       "id": "S3-API-38",
       "slice": 3,
       "area": "API",

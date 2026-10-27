@@ -3,7 +3,12 @@ import { IsIn, IsInt, IsString, IsUUID, Max, Min } from 'class-validator';
 
 /* Every class here starts with "InvoiceSeries", because swagger keys schemas by class name. */
 
-export const SERIES_SUPPLIES = ['exempt', 'taxable'] as const;
+/**
+ * credit_note numbers the GST credit notes that reverse a refunded network
+ * sale's invoice (0110, Rule 53). A school may set its prefix; the first
+ * refund of a year opens one with the prefix CN if it has not (S3-API-51).
+ */
+export const SERIES_SUPPLIES = ['exempt', 'taxable', 'credit_note'] as const;
 
 export class InvoiceSeriesCreate {
   @ApiProperty({ format: 'uuid', description: 'The campus the series numbers invoices for.' })
@@ -12,7 +17,9 @@ export class InvoiceSeriesCreate {
 
   @ApiProperty({
     enum: SERIES_SUPPLIES,
-    description: 'Exempt supplies (tuition) and taxable ones are counted in separate series.',
+    description:
+      'Exempt supplies (tuition) and taxable ones are counted in separate series, and credit ' +
+      'notes reversing a refunded sale in a third.',
   })
   @IsIn(SERIES_SUPPLIES)
   supply!: (typeof SERIES_SUPPLIES)[number];

@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService, placementWithin } from '../authz/scope.service';
+import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { runInTenantContext } from '../database/tenant-context';
 import { rupees } from '../finance/finance.service';
@@ -75,6 +76,26 @@ export interface NetworkOpening {
   /** The commission terms in force, from the open tenant (ADR-0015). */
   commission: NetworkCommissionTerms;
   requestId?: string | undefined;
+}
+
+/** A network sale to refund, named from the learner's purchase row (S3-API-51). */
+export interface NetworkRefunding {
+  sellerTenantId: string;
+  orderId: string;
+  buyerRef: string;
+  /** A fixed phrase of ours: never the learner's words (C6). */
+  reason: string;
+  /** Who the seller's trail says acted: AI School, never the learner. */
+  actorLabel: string;
+  requestId?: string | undefined;
+}
+
+export interface NetworkRefunded {
+  /** False when the seller had already refunded it: nothing was done now. */
+  refunded: boolean;
+  providerRefundRef: string | null;
+  refundedAt: Date;
+  creditNoteNumber: string | null;
 }
 
 /** A network order the seller's listing no longer allows: under review again. */
@@ -774,41 +795,125 @@ export class PurchasesService {
           );
         }
 
-        const { refundId } = await this.payments.refundWithin(client, audit, order.payment_id, {
-          courseOrderId: id,
-          reason: body.reason.slice(0, 200),
-        });
-
-        await this.courseSales.refundedWithin(client, audit, id, {
+        await this.refundPaidOrder(client, audit, id, order.payment_id, {
           reason: body.reason,
           byUserId: userId,
-          providerRefundRef: refundId,
         });
       })
-      .catch((error: unknown) => {
-        if (error instanceof RazorpayError) {
-          throw new BadGatewayException(
-            `The payment aggregator did not accept the refund: ${error.detail}. Nothing was changed.`,
-          );
-        }
-        /*
-         * No answer in time (S2-PAY-06). The refund call is the one the
-         * transaction still waits on - bounded, so it cannot hold a
-         * connection for longer than the deadline - and nothing here was
-         * changed. Whether the aggregator acted is unknown, so the buyer is
-         * not told it failed: its refund notice settles the purchase if it
-         * did, and asking again is refused there if it already happened.
-         */
-        if (error instanceof RazorpayUnavailableError) {
-          throw new ServiceUnavailableException(
-            'The payment aggregator did not answer in time. Nothing was changed here; if the ' +
-              'refund went through, the aggregator’s notice will record it. Check before trying again.',
-          );
-        }
-        throw error;
-      });
+      .catch(refundRefused);
 
     return this.get(tenantId, userId, id);
+  }
+
+  /**
+   * A network sale refunded at the buyer's request, or on AI School's decision
+   * of their dispute (S3-API-51, ADR-0014).
+   *
+   * The seller's own refund, run as the seller: the same order lock, the same
+   * aggregator call out of the seller's linked account, the same revocation,
+   * and the credit note against the seller's invoice - all in one transaction
+   * in the seller's tenant, so a refusal by the aggregator changes nothing.
+   * The seller's tenant id, the order and the buyer's number come from the
+   * learner's purchase row, which the API wrote; the order must be that
+   * buyer's or it is not found.
+   *
+   * The reason is ours, in a fixed phrase - never the learner's words, which
+   * could name them (C6). The actor is "AI School", never the learner.
+   *
+   * An order the seller has already refunded is not refunded again: what was
+   * done is returned, so the learner's side can catch up with it.
+   */
+  async refundForNetwork(input: NetworkRefunding): Promise<NetworkRefunded> {
+    const context = {
+      tenantId: input.sellerTenantId,
+      actorLabel: input.actorLabel,
+      requestId: input.requestId,
+    };
+    return runInTenantContext(context, () =>
+      this.db
+        .mutate(async (client, audit) => {
+          const { rows } = await client.query<{
+            status: string;
+            branch_id: string;
+            payment_id: string | null;
+            refunded_at: Date | null;
+            provider_refund_ref: string | null;
+          }>(
+            `SELECT o.status, o.branch_id, o.refunded_at, o.provider_refund_ref, p.id AS payment_id
+               FROM course_order o LEFT JOIN payment p ON p.course_order_id = o.id
+              WHERE o.id = $1 AND o.kind = 'network' AND o.network_buyer_ref = $2
+              FOR UPDATE OF o`,
+            [input.orderId, input.buyerRef],
+          );
+          const order = rows[0];
+          if (!order) throw new NotFoundException('No such purchase.');
+
+          if (order.status === 'refunded') {
+            audit({
+              action: 'course_order.network_refund_replayed',
+              entityType: 'course_order',
+              entityId: input.orderId,
+              branchId: order.branch_id,
+              summary: 'A network refund was asked for an order already refunded.',
+            });
+            return {
+              refunded: false,
+              providerRefundRef: order.provider_refund_ref,
+              refundedAt: order.refunded_at ?? new Date(),
+              creditNoteNumber: await creditNoteOf(client, input.orderId),
+            };
+          }
+          if (order.status !== 'paid' || !order.payment_id) {
+            throw new ConflictException(`That purchase is ${order.status}, so there is nothing to refund.`);
+          }
+
+          const { refundId } = await this.refundPaidOrder(client, audit, input.orderId, order.payment_id, {
+            reason: input.reason,
+            byUserId: null,
+          });
+          const done = await client.query<{ refunded_at: Date }>(
+            'SELECT refunded_at FROM course_order WHERE id = $1',
+            [input.orderId],
+          );
+          return {
+            refunded: true,
+            providerRefundRef: refundId,
+            refundedAt: done.rows[0]?.refunded_at ?? new Date(),
+            creditNoteNumber: await creditNoteOf(client, input.orderId),
+          };
+        })
+        .catch(refundRefused),
+    );
+  }
+
+  /**
+   * The money first, then everything that follows it, in the caller's
+   * transaction.
+   *
+   * `reverse_all` takes the refund back out of every Route transfer made from
+   * the payment (PaymentsService.refundWithin): the seller's leg and, on a
+   * network sale with a commission, the platform's leg too (S2-PAY-14,
+   * ADR-0015). refundedWithin records the commission reversed beside the
+   * split. Every refund - the seller's, the buyer's, AI School's decision -
+   * goes through here, so there is one way both legs come back.
+   */
+  private async refundPaidOrder(
+    client: PoolClient,
+    audit: AuditRecorder,
+    orderId: string,
+    paymentId: string,
+    refund: { reason: string; byUserId: string | null },
+  ): Promise<{ refundId: string }> {
+    const { refundId } = await this.payments.refundWithin(client, audit, paymentId, {
+      courseOrderId: orderId,
+      reason: refund.reason.slice(0, 200),
+    });
+    await this.courseSales.refundedWithin(client, audit, orderId, {
+      reason: refund.reason,
+      byUserId: refund.byUserId,
+      providerRefundRef: refundId,
+    });
+    return { refundId };
   }
 
   // ---------------------------------------------------------------- reading
@@ -1107,4 +1212,37 @@ interface Opening {
     destination: SchoolDestination;
     platformLeg: PlatformLeg | null;
   } | null;
+}
+
+/** The credit note reversing an order's invoice, when it has one (0110). */
+async function creditNoteOf(client: PoolClient, orderId: string): Promise<string | null> {
+  const { rows } = await client.query<{ number: string }>(
+    'SELECT number FROM course_credit_note WHERE order_id = $1',
+    [orderId],
+  );
+  return rows[0]?.number ?? null;
+}
+
+/** What a refund the aggregator refused, or did not answer, says to a person. */
+function refundRefused(error: unknown): never {
+  if (error instanceof RazorpayError) {
+    throw new BadGatewayException(
+      `The payment aggregator did not accept the refund: ${error.detail}. Nothing was changed.`,
+    );
+  }
+  /*
+   * No answer in time (S2-PAY-06). The refund call is the one the
+   * transaction still waits on - bounded, so it cannot hold a
+   * connection for longer than the deadline - and nothing here was
+   * changed. Whether the aggregator acted is unknown, so the buyer is
+   * not told it failed: its refund notice settles the purchase if it
+   * did, and asking again is refused there if it already happened.
+   */
+  if (error instanceof RazorpayUnavailableError) {
+    throw new ServiceUnavailableException(
+      'The payment aggregator did not answer in time. Nothing was changed here; if the ' +
+        'refund went through, the aggregator’s notice will record it. Check before trying again.',
+    );
+  }
+  throw error;
 }

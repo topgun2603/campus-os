@@ -36,6 +36,8 @@ export const NETWORK_REVIEW_DECISIONS = ['pending', 'approved', 'rejected', 'sup
 export const NETWORK_ENTRY_STATUSES = ['listed', 'under_review', 'withdrawn'] as const;
 export const NETWORK_PURCHASE_STATUSES = ['pending', 'paid', 'failed', 'refunded'] as const;
 export const NETWORK_REFUND_REFUSALS = ['not_paid', 'window_closed', 'watched_too_much'] as const;
+export const NETWORK_REFUND_ROUTES = ['policy', 'dispute'] as const;
+export const NETWORK_REFUND_STATUSES = ['refunding', 'open', 'refunded', 'declined', 'failed'] as const;
 
 // ------------------------------------------------------- the seller's side
 
@@ -175,7 +177,90 @@ export class NetworkPurchase {
       'refund promise reads; it only ever rises.',
   })
   watchedBp!: number;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'The seller’s GST credit note reversing their invoice, once refunded.',
+  })
+  creditNoteNumber!: string | null;
+  @ApiPropertyOptional({
+    enum: NETWORK_REFUND_STATUSES,
+    nullable: true,
+    description: 'Where this learner’s refund request stands, if they made one.',
+  })
+  refundRequestStatus!: (typeof NETWORK_REFUND_STATUSES)[number] | null;
   @ApiProperty() createdAt!: string;
+}
+
+// ------------------------------------------------------------------ refunds
+
+export class NetworkRefundAsk {
+  @ApiProperty({
+    minLength: 3,
+    maxLength: 1000,
+    description:
+      'Why, in the learner’s words. Kept by AI School and read by us if it becomes a dispute; ' +
+      'never shown to the seller.',
+  })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  reason!: string;
+}
+
+export class NetworkRefundRequest {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) purchaseId!: string;
+  @ApiProperty() courseTitle!: string;
+  @ApiProperty() sellerName!: string;
+  @ApiProperty() totalPaise!: number;
+  @ApiProperty({
+    enum: NETWORK_REFUND_ROUTES,
+    description: 'policy: inside the promise, refunded at once. dispute: outside it, decided by AI School.',
+  })
+  route!: (typeof NETWORK_REFUND_ROUTES)[number];
+  @ApiProperty({ enum: NETWORK_REFUND_STATUSES }) status!: (typeof NETWORK_REFUND_STATUSES)[number];
+  @ApiProperty() reason!: string;
+  @ApiPropertyOptional({ enum: NETWORK_REFUND_REFUSALS, nullable: true, description: 'Why it is a dispute.' })
+  policyRefusal!: (typeof NETWORK_REFUND_REFUSALS)[number] | null;
+  @ApiProperty({ description: 'The share watched when the request was made.' }) watchedBp!: number;
+  @ApiProperty() paidAt!: string;
+  @ApiProperty({ description: 'The end of the refund window the purchase was sold with.' })
+  refundUntil!: string;
+  @ApiPropertyOptional({ nullable: true }) decidedAt!: string | null;
+  @ApiPropertyOptional({ nullable: true, description: 'AI School’s note on a decided dispute.' })
+  decisionNote!: string | null;
+  @ApiPropertyOptional({ nullable: true }) refundedAt!: string | null;
+  @ApiPropertyOptional({ nullable: true, description: 'The seller’s GST credit note.' })
+  creditNoteNumber!: string | null;
+  @ApiProperty() createdAt!: string;
+}
+
+export class NetworkRefundDispute extends NetworkRefundRequest {
+  @ApiProperty({ format: 'uuid' }) sellerTenantId!: string;
+  @ApiPropertyOptional({ nullable: true, description: 'Who at AI School decided it.' })
+  decidedBy!: string | null;
+  @ApiProperty({ description: 'Times the money was asked back from the aggregator.' }) attempts!: number;
+  @ApiPropertyOptional({ nullable: true, description: 'The last thing that went wrong returning it.' })
+  lastFailure!: string | null;
+}
+
+export class NetworkRefundQuery {
+  @ApiPropertyOptional({ enum: NETWORK_REFUND_STATUSES, default: 'open' })
+  @IsOptional()
+  @IsIn(NETWORK_REFUND_STATUSES)
+  status?: (typeof NETWORK_REFUND_STATUSES)[number];
+}
+
+export class NetworkRefundDecision {
+  @ApiPropertyOptional({
+    description: 'Required to decline: shown to the learner.',
+    maxLength: 1000,
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  note?: string;
 }
 
 // ------------------------------------------------------- playing what was bought

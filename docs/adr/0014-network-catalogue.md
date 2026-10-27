@@ -179,6 +179,48 @@ of the course's running time reached or spent, capped per lesson, a finished
 lesson in full, rounded down; by lessons finished when nothing is timed - and
 only ever raises it. That is the number `S3-API-51`'s refund rule reads.
 
+### Refunds and disputes (`S3-API-51`)
+
+A learner asks on one of their purchases (`POST /open/purchases/:id/refund`).
+`networkRefundDecision` reads the purchase's own snapshot - `refund_days`,
+`refund_watch_limit_bp` against `watched_bp` - and the request becomes one of:
+
+- **policy**: refunded at once. Three transactions, one tenant each: the
+  request is written in the open tenant (`network_refund_request`, 0109, one per
+  purchase - a second is a 409); the seller's refund path runs in the seller's
+  tenant as the seller (`PurchasesService.refundForNetwork`, the same
+  `refundWithin` and `refundedWithin` the seller's own refund uses, so the
+  aggregator is asked first and a refusal changes nothing there); then the
+  request and the purchase are marked refunded in the open tenant. A refusal is
+  recorded as `failed` and asking again retries. A crash between the last two
+  is finished by reconciliation, which now also settles any waiting request
+  when the seller's order is refunded.
+- **dispute**: waits for AI School. Deciding is the platform tenant's
+  `network_disputes` cell on `role_permission` (R reads the queue, A decides),
+  checked by `PlatformPermissionGuard` - not the `platform_operator` role, which
+  remains the support door into a school. Approval claims the request (so two
+  approvals are one refund and a 409) and runs the same seller path; a decline
+  needs a note the learner reads. Both are audited in the open tenant and in
+  the platform tenant's own trail.
+
+The seller's trail names the actor "AI School" and the reason in a fixed
+phrase; the learner's words stay in the open tenant (C6). The refund goes out
+with `reverse_all`, so both Route legs - the seller's and, since `S2-PAY-14`,
+the platform's commission - come back through ADR-0015's code; nothing rests
+with the platform.
+
+**Every network refund carries a GST credit note** (0110,
+`course_credit_note`, CGST s.34): issued in `refundedWithin` for a network
+order, so the seller's own refund, the learner's, AI School's decision and the
+aggregator's refund notice all get one. It is numbered from the campus's
+`credit_note` series (a third `invoice_series.supply`, opened with prefix `CN`
+when the school has not set one) by 0016's allocator, and a trigger copies its
+amounts, rate, HSN/SAC, GSTIN, place of supply and the invoice it reverses from
+the order. In-school course refunds do not get one yet: `S2-PAY-17`.
+
+Nothing seeds the platform tenant's roles, so whoever sets up the platform
+grants `network_disputes` by hand, as `platform_operator` is today.
+
 ### The commission seam (`S2-PAY-14`)
 
 Not built. The order already carries the seller's split (creator and school
