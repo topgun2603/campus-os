@@ -73,10 +73,11 @@ test.before(async () => {
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 
-  for (const who of ['asha', 'ravi', 'una', 'wendy', 'iyer', 'nair', 'gone', 'parent', 'principal']) {
+  for (const who of ['asha', 'ravi', 'una', 'wendy', 'iyer', 'nair', 'gone', 'parent', 'ravisparent', 'principal']) {
     token[who] = await signIn('my-day-school', `${who}@myday.example`);
   }
   token.rivalPupil = await signIn('rival-school', 'rivalpupil@rival.example');
+  token.rivalParent = await signIn('rival-school', 'rivalparent@rival.example');
   token.rivalHead = await signIn('rival-school', 'rivalhead@rival.example');
 });
 
@@ -377,6 +378,93 @@ test('a cover whose lesson a re-solve removed still stands on the substitute’s
   );
 });
 
+
+// ------------------------------------------------------ a parent, for their child
+
+async function childDay(who, studentId, query) {
+  const response = await fetch(`${base}/v1/me/children/${studentId}/timetable${query}`, {
+    headers: who ? { authorization: `Bearer ${token[who]}` } : {},
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : null };
+}
+
+test('a parent reads their child’s day: what the child’s own phone gets, plus the holidays', async () => {
+  const { status, body } = await childDay('parent', s.asha, `?from=${MONDAY}&to=${SUNDAY}`);
+  assert.equal(status, 200, JSON.stringify(body));
+  const own = await ok('asha', `?from=${MONDAY}&to=${SUNDAY}`);
+  const { holidays, ...day } = body;
+  assert.deepEqual(day, own);
+  assert.equal(body.studentId, s.asha);
+  assert.deepEqual(
+    holidays.map((h) => [h.title, h.startsOn, h.endsOn, h.schoolClosed]),
+    [['Mid-week holiday', '2026-10-21', '2026-10-22', true]],
+  );
+});
+
+test('a holiday outside the range is not returned', async () => {
+  const { body } = await childDay('parent', s.asha, `?date=${MONDAY}`);
+  assert.deepEqual(body.holidays, []);
+});
+
+test('another family’s child, in the same school, is refused', async () => {
+  const mine = await childDay('parent', s.ravi, `?date=${MONDAY}`);
+  const theirs = await childDay('ravisparent', s.asha, `?date=${MONDAY}`);
+  assert.equal(mine.status, 403, JSON.stringify(mine.body));
+  assert.equal(theirs.status, 403);
+  assert.equal(JSON.stringify(mine.body).includes('Ravi'), false);
+  // ... and each reads their own.
+  const own = await childDay('ravisparent', s.ravi, `?date=${MONDAY}`);
+  assert.equal(own.status, 200);
+  assert.equal(own.body.studentId, s.ravi);
+});
+
+test('a pupil, a teacher and a principal-less stranger do not reach a child through the parent route', async () => {
+  // A pupil reaches their own record, but holds no guardian link, even to themselves: nothing comes back.
+  const self = await childDay('asha', s.asha, `?date=${MONDAY}`);
+  assert.ok([403, 404].includes(self.status), String(self.status));
+  assert.equal(JSON.stringify(self.body).includes('Science'), false);
+  // A teacher whose grant reaches the child is still not their guardian: the service answers 404.
+  const teacher = await childDay('nair', s.asha, `?date=${MONDAY}`);
+  assert.ok([403, 404].includes(teacher.status), String(teacher.status));
+  assert.equal(JSON.stringify(teacher.body).includes('Science'), false);
+});
+
+test('another school’s parent and another school’s child are zero rows, in the same words', async () => {
+  const crossRead = await childDay('rivalParent', s.asha, `?date=${MONDAY}`);
+  const crossChild = await childDay('parent', s.rivalPupil, `?date=${MONDAY}`);
+  const unknown = await childDay('parent', randomUUID(), `?date=${MONDAY}`);
+  for (const r of [crossRead, crossChild, unknown]) {
+    assert.equal(r.status, 403, JSON.stringify(r.body));
+    assert.equal(JSON.stringify(r.body).includes('Science'), false);
+  }
+  // The rival parent's own child works, with only the rival's lesson.
+  const own = await childDay('rivalParent', s.rivalPupil, `?date=${MONDAY}`);
+  assert.equal(own.status, 200, JSON.stringify(own.body));
+  assert.deepEqual(own.body.holidays, []);
+  assert.deepEqual(own.body.days[0].lessons.map((l) => l.timetableEntryId), [s.rivalEntry]);
+});
+
+test('the parent route refuses what the pupil route refuses: bad ranges, no token, a malformed id', async () => {
+  assert.equal((await childDay('parent', s.asha, '')).status, 400);
+  assert.equal((await childDay('parent', s.asha, `?from=${MONDAY}&to=2026-11-30`)).status, 400);
+  assert.equal((await childDay(null, s.asha, `?date=${MONDAY}`)).status, 401);
+  assert.equal((await childDay('parent', 'not-a-uuid', `?date=${MONDAY}`)).status, 400);
+});
+
+test('the service itself refuses a child the caller is not a guardian of', async () => {
+  const { MyDayService } = await import('../dist/timetable/my-day.service.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const service = new MyDayService(new DatabaseService());
+  const ravisParent = (
+    await owner.query("SELECT id FROM app_user WHERE email = 'ravisparent@myday.example'")
+  ).rows[0].id;
+  await assert.rejects(
+    service.childTimetable(s.tenantId, ravisParent, s.asha, { date: MONDAY }),
+    (e) => e.getStatus?.() === 404,
+  );
+});
+
 // ------------------------------------------------------------------ the fixture
 
 async function buildSchool() {
@@ -502,6 +590,19 @@ async function buildSchool() {
      VALUES ($1, $2, $3, 'Mother', true)`,
     [tenantId, asha.id, parentUser],
   );
+  const raviParent = await user(tenantId, 'ravisparent', 'Kumar Senior');
+  await grant(tenantId, raviParent, parentRole, main, { own_children: true });
+  await owner.query(
+    `INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship, is_primary)
+     VALUES ($1, $2, $3, 'Father', true)`,
+    [tenantId, ravi.id, raviParent],
+  );
+  await owner.query(
+    `INSERT INTO school_calendar_entry (tenant_id, branch_id, kind, title, starts_on, ends_on, created_by_label, updated_by_label)
+     VALUES ($1, $2, 'holiday', 'Mid-week holiday', '2026-10-21', '2026-10-22', 'test', 'test'),
+            ($1, $2, 'event', 'Far away', '2027-01-01', '2027-01-01', 'test', 'test')`,
+    [tenantId, main],
+  );
   await grant(tenantId, await user(tenantId, 'principal', 'Rekha Principal'), principalRole, null, null);
 
   const iyerUser = await user(tenantId, 'iyer', 'Ramesh Iyer');
@@ -566,6 +667,15 @@ async function buildSchool() {
     rivalRole,
     'enrolled',
     'rival.example',
+  );
+  const rivalParentRole = await role(rivalTenant, 'parent');
+  await cell(rivalTenant, rivalParentRole, 'student_records', 'R');
+  const rivalParent = await user(rivalTenant, 'rivalparent', 'Rival Parent', 'rival.example');
+  await grant(rivalTenant, rivalParent, rivalParentRole, rivalBranch, { own_children: true });
+  await owner.query(
+    `INSERT INTO student_guardian (tenant_id, student_id, user_id, relationship, is_primary)
+     VALUES ($1, $2, $3, 'Mother', true)`,
+    [rivalTenant, rivalPupil.id, rivalParent],
   );
   const rivalHeadRole = await role(rivalTenant, 'principal');
   await cell(rivalTenant, rivalHeadRole, 'student_records', 'W');

@@ -198,3 +198,35 @@ export class MyTimetable {
   @ApiProperty({ type: [MyTimetableDay], description: 'Every day in the range, in order, empty or not.' })
   days!: MyTimetableDay[];
 }
+
+export const CHILD_HOLIDAY_KINDS = ['holiday', 'non_working', 'exam', 'event'] as const;
+
+/** A calendar entry the child's campus has in the range. */
+export class ChildHoliday {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: CHILD_HOLIDAY_KINDS, enumName: 'ChildHolidayKind' })
+  kind!: (typeof CHILD_HOLIDAY_KINDS)[number];
+
+  @ApiProperty({ example: 'Diwali' })
+  title!: string;
+
+  @ApiProperty({ example: '2026-11-08', description: 'Inclusive.' })
+  startsOn!: string;
+
+  @ApiProperty({ example: '2026-11-10', description: 'Inclusive.' })
+  endsOn!: string;
+
+  @ApiProperty({ description: 'The campus is shut: a holiday or non-working day.' })
+  schoolClosed!: boolean;
+}
+
+/** A child's days: the same shape as their own phone gets, with the campus calendar beside it. */
+export class ChildTimetable extends MyTimetable {
+  @ApiProperty({
+    type: [ChildHoliday],
+    description: 'Calendar entries of the child’s campus that touch the range (S3-API-34).',
+  })
+  holidays!: ChildHoliday[];
+}

@@ -3,6 +3,8 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import {
   MY_DAY_MAX_DAYS,
+  type ChildHoliday,
+  type ChildTimetable,
   type MyCoverStatus,
   type MyLesson,
   type MyTimetable,
@@ -143,23 +145,8 @@ export class MyDayService {
     const { from, to } = rangeOf(query);
 
     return this.db.withTenant(tenantId, async (client) => {
-      const pupil = await pupilOf(client, userId);
-      if (pupil) {
-        const lessons = pupil.section_id ? await pupilLessons(client, from, to, pupil.section_id) : [];
-        const periods =
-          pupil.section_id && pupil.academic_year
-            ? await periodsOf(client, [{ branchId: pupil.branch_id, academicYear: pupil.academic_year }])
-            : [];
-        return {
-          as: 'pupil',
-          studentId: pupil.id,
-          staffId: null,
-          from,
-          to,
-          periods,
-          days: daysOf(from, to, lessons),
-        };
-      }
+      const pupil = await pupilOf(client, 's.user_id = $1', userId);
+      if (pupil) return pupilDay(client, pupil, from, to);
 
       const teacher = await teacherOf(client, userId);
       if (!teacher) throw new NotFoundException('This login has no timetable of its own.');
@@ -191,6 +178,70 @@ export class MyDayService {
       };
     });
   }
+
+  /**
+   * A guardian's child's days: what the child's own phone gets, plus the
+   * campus's calendar entries in the range.
+   *
+   * Reach is settled before this runs: the route declares the student, and the
+   * guard refuses a child the caller is not a guardian of. The guardian link is
+   * repeated in the query so the service is safe on its own. Read-only, so
+   * nothing is audited.
+   */
+  async childTimetable(
+    tenantId: string,
+    userId: string,
+    studentId: string,
+    query: MyTimetableQuery,
+  ): Promise<ChildTimetable> {
+    const { from, to } = rangeOf(query);
+    return this.db.withTenant(tenantId, async (client) => {
+      const pupil = await pupilOf(
+        client,
+        's.id = $2 AND EXISTS (SELECT 1 FROM student_guardian sg WHERE sg.student_id = s.id AND sg.user_id = $1)',
+        userId,
+        studentId,
+      );
+      if (!pupil) throw new NotFoundException('No such child of yours.');
+      const day = await pupilDay(client, pupil, from, to);
+      const { rows } = await client.query<{
+        id: string;
+        kind: ChildHoliday['kind'];
+        title: string;
+        starts_on: string;
+        ends_on: string;
+        school_closed: boolean;
+      }>(
+        `SELECT id, kind, title, to_char(starts_on, 'YYYY-MM-DD') AS starts_on,
+                to_char(ends_on, 'YYYY-MM-DD') AS ends_on, school_closed
+           FROM school_calendar_entry
+          WHERE branch_id = $1 AND starts_on <= $3::date AND ends_on >= $2::date
+          ORDER BY starts_on, id`,
+        [pupil.branch_id, from, to],
+      );
+      return {
+        ...day,
+        holidays: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          title: r.title,
+          startsOn: r.starts_on,
+          endsOn: r.ends_on,
+          schoolClosed: r.school_closed,
+        })),
+      };
+    });
+  }
+}
+
+/** A pupil's days: their current section's lessons against their campus's bell schedule. */
+async function pupilDay(client: PoolClient, pupil: PupilRow, from: string, to: string): Promise<MyTimetable> {
+  const lessons = pupil.section_id ? await pupilLessons(client, from, to, pupil.section_id) : [];
+  const periods =
+    pupil.section_id && pupil.academic_year
+      ? await periodsOf(client, [{ branchId: pupil.branch_id, academicYear: pupil.academic_year }])
+      : [];
+  return { as: 'pupil', studentId: pupil.id, staffId: null, from, to, periods, days: daysOf(from, to, lessons) };
 }
 
 // ------------------------------------------------------------- who is asking
@@ -201,23 +252,22 @@ export class MyDayService {
  * Current pupils only, as /v1/me/student: a suspended child still has a
  * timetable to follow, a withdrawn or graduated one does not.
  */
-async function pupilOf(
-  client: PoolClient,
-  userId: string,
-): Promise<{ id: string; section_id: string | null; branch_id: string; academic_year: string | null } | null> {
-  const { rows } = await client.query<{
-    id: string;
-    section_id: string | null;
-    branch_id: string;
-    academic_year: string | null;
-  }>(
+interface PupilRow {
+  id: string;
+  section_id: string | null;
+  branch_id: string;
+  academic_year: string | null;
+}
+
+async function pupilOf(client: PoolClient, where: string, ...params: string[]): Promise<PupilRow | null> {
+  const { rows } = await client.query<PupilRow>(
     `SELECT s.id, s.section_id, coalesce(sec.branch_id, s.branch_id) AS branch_id, c.academic_year
        FROM student s
        LEFT JOIN section sec ON sec.id = s.section_id
        LEFT JOIN class c ON c.id = sec.class_id
-      WHERE s.user_id = $1
+      WHERE ${where}
         AND s.status IN ('enrolled', 'suspended')`,
-    [userId],
+    params,
   );
   return rows[0] ?? null;
 }

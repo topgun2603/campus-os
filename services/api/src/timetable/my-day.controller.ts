@@ -1,6 +1,7 @@
-import { Controller, Get, Query, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiForbiddenResponse,
   ApiBearerAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -10,7 +11,8 @@ import {
 import type { Request } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { currentContext } from '../database/tenant-context';
-import { MyTimetable, MyTimetableQuery } from './my-day.dto';
+import { RequirePermission } from '../authz/permission.decorator';
+import { ChildTimetable, MyTimetable, MyTimetableQuery } from './my-day.dto';
 import { MyDayService } from './my-day.service';
 
 /**
@@ -66,5 +68,43 @@ export class MyDayController {
     const tenant = currentContext();
     if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
     return this.myDay.myTimetable(tenant.tenantId, claims.sub, query);
+  }
+
+  // student_records R with the child named in the path: the parent preset holds
+  // the cell narrowed to own_children, and the guard refuses any child the
+  // caller is not a guardian of - another family's, another school's, unknown -
+  // in one and the same answer.
+  @Get('children/:studentId/timetable')
+  @RequirePermission({
+    module: 'student_records',
+    level: 'R',
+    row: { kind: 'student', from: 'params', key: 'studentId' },
+  })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getMyChildTimetable',
+    summary: 'My child’s day: their section’s lessons, covers and the campus holidays, for a day or up to a week',
+    description:
+      'For a guardian: what GET /v1/me/timetable gives the child on their own phone, plus the ' +
+      'campus calendar entries that touch the range. Current pupils only, as /v1/me/children. ' +
+      'student_records R, which the preset parent holds narrowed to own_children.',
+  })
+  @ApiOkResponse({ type: ChildTimetable })
+  @ApiBadRequestResponse({ description: 'No day given, a day that does not exist, or more than a week.' })
+  @ApiForbiddenResponse({
+    description:
+      'No permission, or a child the caller is not a guardian of - the same answer for another ' +
+      'family’s child, another school’s and an id that names nobody.',
+  })
+  @ApiNotFoundResponse({ description: 'The child has left the school.' })
+  childTimetable(
+    @Req() request: Request,
+    @Param('studentId', new ParseUUIDPipe()) studentId: string,
+    @Query() query: MyTimetableQuery,
+  ): Promise<ChildTimetable> {
+    const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
+    const tenant = currentContext();
+    if (!claims || !tenant) throw new UnauthorizedException('Sign-in required.');
+    return this.myDay.childTimetable(tenant.tenantId, claims.sub, studentId, query);
   }
 }

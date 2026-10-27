@@ -3428,6 +3428,121 @@
         ],
         "type": "object"
       },
+      "ChildHoliday": {
+        "properties": {
+          "endsOn": {
+            "description": "Inclusive.",
+            "example": "2026-11-10",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChildHolidayKind"
+              }
+            ]
+          },
+          "schoolClosed": {
+            "description": "The campus is shut: a holiday or non-working day.",
+            "type": "boolean"
+          },
+          "startsOn": {
+            "description": "Inclusive.",
+            "example": "2026-11-08",
+            "type": "string"
+          },
+          "title": {
+            "example": "Diwali",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "startsOn",
+          "endsOn",
+          "schoolClosed"
+        ],
+        "type": "object"
+      },
+      "ChildHolidayKind": {
+        "enum": [
+          "holiday",
+          "non_working",
+          "exam",
+          "event"
+        ],
+        "type": "string"
+      },
+      "ChildTimetable": {
+        "properties": {
+          "as": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyTimetableAs"
+              }
+            ],
+            "description": "Whose day this is: a pupil’s, by the student record that is this login’s own, or a teacher’s, by the staff record that is."
+          },
+          "days": {
+            "description": "Every day in the range, in order, empty or not.",
+            "items": {
+              "$ref": "#/components/schemas/MyTimetableDay"
+            },
+            "type": "array"
+          },
+          "from": {
+            "example": "2026-10-19",
+            "type": "string"
+          },
+          "holidays": {
+            "description": "Calendar entries of the child’s campus that touch the range (S3-API-34).",
+            "items": {
+              "$ref": "#/components/schemas/ChildHoliday"
+            },
+            "type": "array"
+          },
+          "periods": {
+            "description": "The bell schedule the days are drawn against, breaks included, in bell order: a pupil’s campus’s for their year, and for a teacher every campus they teach at in the range plus their own. Each period names its campus.",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            },
+            "type": "array"
+          },
+          "staffId": {
+            "description": "Set for a teacher. A lesson whose teacherStaffId is not this one is the teacher’s own lesson being covered while they are away.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "description": "Set for a pupil.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "example": "2026-10-25",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as",
+          "studentId",
+          "staffId",
+          "from",
+          "to",
+          "periods",
+          "days",
+          "holidays"
+        ],
+        "type": "object"
+      },
       "ClassAttendance": {
         "properties": {
           "classId": {
@@ -25651,6 +25766,82 @@
           }
         ],
         "summary": "The children the caller is a guardian of",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/children/{studentId}/timetable": {
+      "get": {
+        "description": "For a guardian: what GET /v1/me/timetable gives the child on their own phone, plus the campus calendar entries that touch the range. Current pupils only, as /v1/me/children. student_records R, which the preset parent holds narrowed to own_children.",
+        "operationId": "getMyChildTimetable",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "studentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "One day. Send this, or from and to - not both.",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "example": "2026-10-19",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The first day of a range, inclusive.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-10-19",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day of a range, inclusive. A range covers at most 7 days, both ends counted.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10-25",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildTimetable"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No day given, a day that does not exist, or more than a week."
+          },
+          "403": {
+            "description": "No permission, or a child the caller is not a guardian of - the same answer for another family’s child, another school’s and an id that names nobody."
+          },
+          "404": {
+            "description": "The child has left the school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "My child’s day: their section’s lessons, covers and the campus holidays, for a day or up to a week",
         "tags": [
           "me"
         ]
