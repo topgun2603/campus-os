@@ -23,6 +23,30 @@ As served by `services/api/src/sync` (S3-MOB-03). One route per table:
 | `GET /v1/sync/sections` | `sections` | upsert |
 | `GET /v1/sync/students` | `students` | upsert, delete |
 | `GET /v1/sync/attendance-marks` | `attendance_marks` | upsert, delete, evict |
+| `GET /v1/sync/timetable-entries` | `timetable_entries` | upsert, delete |
+| `GET /v1/sync/exam-results` | `exam_results` | upsert, delete, evict |
+| `GET /v1/sync/content-items` | `content_items` | upsert, delete |
+| `GET /v1/sync/content-progress` | `content_progress` | upsert, delete, evict |
+| `GET /v1/sync/chat-channels` | `chat_channels` | upsert |
+| `GET /v1/sync/chat-messages` | `chat_messages` | upsert (a withdrawn message is its own tombstone) |
+
+S3-MOB-13 added the last six. Each reads under the module and reach rule of
+its console screen (`services/api/src/sync/sync.service.ts` says which), and
+`services/api/test/sync-feeds-api.test.mjs` proves another family and another
+school get none of it. Chat messages are read through chat's own catch-up
+(`GET /v1/chat/changes`), so seat windows, quiet-hours holds and the withdrawn
+mask are chat's rules, applied once; a withdrawn message arrives with
+`withdrawn: true` and no body, and the mirror never stores one.
+
+### Pruning and the forced resync
+
+Tombstones are pruned on the server (`pnpm sync:prune`, migration 0087; 90
+days by default). A cursor whose position and baseline are both at or below
+the school's prune horizon is answered with `reset: true`: the phone
+re-receives everything it may hold and the restart's last page deletes the
+rest, so a row deleted while the phone was off past the horizon is never
+resurrected or left behind. Nothing on the phone changes for this: it is the
+ordinary restart (`test/sync_classroom_test.dart`).
 
 - Query: `since` (the previous page's `next`, exactly; omitted on a first
   sync) and `limit` (1 to 1000; the phone asks 25 to 200).
@@ -150,7 +174,8 @@ whether or not the app is open (`background_sync.dart`, `workmanager`).
 
 `SyncEngine` (`sync_engine.dart`):
 
-- Tables in order: classes, sections, students, attendance marks.
+- Tables in order: classes, sections, students, attendance marks, timetable,
+  results, library items, lesson progress, chat channels, chat messages.
 - A page is applied in **one transaction** with its cursor and epoch, so the
   app can be killed anywhere and resume from the last committed page.
   Re-fetching a page that was not committed is safe: applying it twice is
@@ -196,7 +221,7 @@ final childMarksProvider = StreamProvider.autoDispose
 });
 ```
 
-**Adding a table** (S3-MOB-13 brings timetable, results, chat and LMS feeds):
+**Adding a table**:
 a Drift table in `local_database.dart` with a `syncEpoch` column, a schema
 step (`_rebuildMirrors` is fine for a new mirror), a `SyncedTable` in
 `synced_tables.dart` added to `syncedTables` in dependency order, its row
@@ -343,5 +368,5 @@ in the apps.
 - Pulling while the app is closed: the background task only pushes.
 - A queued remark removal is not yet drawn over the register: the row shows
   the saved remark until the pull after the send brings the server's version.
-- Pruning: a tombstone horizon on the server, and a cursor older than it
-  resetting, is S3-MOB-13.
+- Screens reading the S3-MOB-13 mirrors: timetable, results, chat and the
+  library still read the API; the mirrors are filled and kept, ready for them.

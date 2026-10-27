@@ -6,6 +6,7 @@ import 'package:ai_school_mobile/src/sync/local_database_host.dart';
 import 'package:ai_school_mobile/src/sync/sync_debug_screen.dart';
 import 'package:ai_school_mobile/src/sync/sync_failure.dart';
 import 'package:ai_school_mobile/src/sync/sync_providers.dart';
+import 'package:ai_school_mobile/src/sync/synced_tables.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +64,9 @@ void main() {
 
     await until(() => c.read(syncControllerProvider).lastSuccessAt != null);
 
-    expect({for (final a in feed.asked) a.feed}, hasLength(4));
+    expect({
+      for (final a in feed.asked) a.feed,
+    }, hasLength(syncedTables.length));
     expect(c.read(syncControllerProvider).lastSuccessAt, isNotNull);
   });
 
@@ -110,7 +113,7 @@ void main() {
     expect(feed.asked, isEmpty);
 
     await c.read(syncControllerProvider.notifier).syncNow();
-    expect(feed.asked, hasLength(4));
+    expect(feed.asked, hasLength(syncedTables.length));
   });
 
   test(

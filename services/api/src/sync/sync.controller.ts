@@ -14,10 +14,16 @@ import type { AccessTokenClaims } from '../auth/tokens.service';
 import { SyncService } from './sync.service';
 import {
   AttendanceMarkSyncPage,
+  ChatChannelSyncPage,
+  ChatMessageSyncPage,
   ClassSyncPage,
+  ContentItemSyncPage,
+  ContentProgressSyncPage,
+  ExamResultSyncPage,
   SectionSyncPage,
   StudentSyncPage,
   SyncQuery,
+  TimetableEntrySyncPage,
 } from './sync.dto';
 
 const FEED =
@@ -113,6 +119,123 @@ export class SyncController {
   ): Promise<AttendanceMarkSyncPage> {
     const { tenantId, userId } = this.caller(request);
     return this.sync.attendanceMarks(tenantId, userId, query);
+  }
+
+  // ------------------------------------------------------------ S3-MOB-13
+
+  @Get('timetable-entries')
+  // getTimetable's module, for a part of the same rows.
+  @RequirePermission({ module: 'student_records', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncTimetableEntries',
+    summary: 'Lessons changed since a cursor',
+    description:
+      `${FEED} The lessons of the sections this person holds, and the ones they teach. A ` +
+      'lesson deleted, moved to another section or handed to another teacher is a removal.',
+  })
+  @ApiOkResponse({ type: TimetableEntrySyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to student records. Drop the table.' })
+  timetableEntries(@Query() query: SyncQuery, @Req() request: Request): Promise<TimetableEntrySyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.timetableEntries(tenantId, userId, query);
+  }
+
+  @Get('exam-results')
+  // listExamResults' module: a child's published results.
+  @RequirePermission({ module: 'exams_grading', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncExamResults',
+    summary: 'Published results changed since a cursor',
+    description:
+      `${FEED} Only marks on a published sheet. A sheet published sends its marks; one ` +
+      'reopened takes them back; a child who moves out of reach is one `evict`.',
+  })
+  @ApiOkResponse({ type: ExamResultSyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to exams. Drop the table.' })
+  examResults(@Query() query: SyncQuery, @Req() request: Request): Promise<ExamResultSyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.examResults(tenantId, userId, query);
+  }
+
+  @Get('chat-channels')
+  // The module every chat read is under.
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncChatChannels',
+    summary: 'Conversations changed since a cursor',
+    description:
+      `${FEED} Conversations this person has or had a seat in, or moderates. A seat given, ` +
+      'ended or changed starts the table over.',
+  })
+  @ApiOkResponse({ type: ChatChannelSyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to chat. Drop the table.' })
+  chatChannels(@Query() query: SyncQuery, @Req() request: Request): Promise<ChatChannelSyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.chatChannels(tenantId, userId, query);
+  }
+
+  @Get('chat-messages')
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncChatMessages',
+    summary: 'Messages changed since a cursor',
+    description:
+      `${FEED} Read through chat's own catch-up (getChatChanges): each message as this ` +
+      'person’s seat reads it, held ones only once released. A withdrawn message comes back ' +
+      'as its tombstone, with no body. `limit` above 500 is taken as 500.',
+  })
+  @ApiOkResponse({ type: ChatMessageSyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to chat. Drop the table.' })
+  chatMessages(@Query() query: SyncQuery, @Req() request: Request): Promise<ChatMessageSyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.chatMessages(tenantId, userId, query);
+  }
+
+  @Get('content-items')
+  // The library's module.
+  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncContentItems',
+    summary: 'Library items changed since a cursor',
+    description:
+      `${FEED} As the library lists them: this person’s campuses and the school-wide ` +
+      'items, approved ones only unless they review.',
+  })
+  @ApiOkResponse({ type: ContentItemSyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to the library. Drop the table.' })
+  contentItems(@Query() query: SyncQuery, @Req() request: Request): Promise<ContentItemSyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.contentItems(tenantId, userId, query);
+  }
+
+  @Get('content-progress')
+  // The lesson-progress read's module.
+  @RequirePermission({ module: 'learning_progress', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncContentProgress',
+    summary: 'Lesson progress changed since a cursor',
+    description: `${FEED} For the children this person reaches; a child who moves out of reach is one \`evict\`.`,
+  })
+  @ApiOkResponse({ type: ContentProgressSyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to lesson progress. Drop the table.' })
+  contentProgress(
+    @Query() query: SyncQuery,
+    @Req() request: Request,
+  ): Promise<ContentProgressSyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.contentProgress(tenantId, userId, query);
   }
 
   private caller(request: Request): { tenantId: string; userId: string } {

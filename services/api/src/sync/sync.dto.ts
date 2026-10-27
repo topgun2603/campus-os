@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { ChatMessageRecord } from '../chat/chat.dto';
 
 export const DEFAULT_SYNC_LIMIT = 200;
 export const MAX_SYNC_LIMIT = 1000;
@@ -159,4 +160,164 @@ export class ClassSyncPage extends SyncPageBase {
 
 export class AttendanceMarkSyncPage extends SyncPageBase {
   @ApiProperty({ type: [AttendanceMarkSyncChange] }) changes!: AttendanceMarkSyncChange[];
+}
+
+// ------------------------------------------------- S3-MOB-13: classroom feeds
+
+export class TimetableEntrySyncRow {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty({ format: 'uuid' }) sectionId!: string;
+  @ApiProperty({ format: 'uuid' }) periodId!: string;
+  @ApiProperty({ minimum: 1, maximum: 7, description: 'ISO: Monday is 1.' }) dayOfWeek!: number;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) subjectId!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) teacherStaffId!: string | null;
+  @ApiProperty({ nullable: true, type: String }) room!: string | null;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+export class ExamResultSyncRow {
+  @ApiProperty({ format: 'uuid', description: 'The mark.' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty({ format: 'uuid' }) examId!: string;
+  @ApiProperty({ example: 'Term 1' }) examName!: string;
+  @ApiProperty({ example: '2026-27' }) academicYear!: string;
+  @ApiProperty({ format: 'uuid' }) subjectId!: string;
+  @ApiProperty({ example: 'Mathematics' }) subjectName!: string;
+  @ApiProperty({ nullable: true, type: Number }) marks!: number | null;
+  @ApiProperty() absent!: boolean;
+  @ApiProperty() totalMarks!: number;
+  @ApiProperty({ nullable: true, type: Number }) percentage!: number | null;
+  @ApiProperty({ nullable: true, type: String }) grade!: string | null;
+  @ApiProperty({ nullable: true, type: Number }) gradePoint!: number | null;
+  @ApiProperty({ nullable: true, type: Boolean }) passed!: boolean | null;
+  @ApiProperty({ nullable: true, type: String }) remark!: string | null;
+  @ApiProperty() signedOffBy!: string;
+  @ApiProperty({ format: 'date-time' }) publishedAt!: string;
+}
+
+export class ChatChannelSyncRow {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty({ example: 'class_group' }) kind!: string;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) sectionId!: string | null;
+  @ApiProperty({ description: 'For a direct conversation, the other person’s name.' }) name!: string;
+  @ApiProperty({ nullable: true, type: String }) topic!: string | null;
+  @ApiProperty({ example: 'active' }) status!: string;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) moderatorUserId!: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'This person’s seat, or null when they moderate without one.',
+  })
+  memberRole!: string | null;
+  @ApiProperty({ description: 'Their seat has ended: the record stays readable, closed.' })
+  left!: boolean;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String }) archivedAt!: string | null;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+export class ContentItemSyncRow {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Null: every campus.' })
+  branchId!: string | null;
+  @ApiProperty({ example: 'video' }) kind!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ nullable: true, type: String }) description!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) classId!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) subjectId!: string | null;
+  @ApiProperty({ example: 'staff' }) origin!: string;
+  @ApiProperty({ example: 'en' }) language!: string;
+  @ApiProperty({ example: 'school' }) visibility!: string;
+  @ApiProperty({ nullable: true, type: Number }) durationSeconds!: number | null;
+  @ApiProperty({ enum: ['pending', 'approved', 'rejected'] }) reviewState!: string;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+export class ContentProgressSyncRow {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty({ format: 'uuid' }) contentItemId!: string;
+  @ApiProperty() furthestPositionMs!: number;
+  @ApiProperty() watchedMs!: number;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String }) completedAt!: string | null;
+  @ApiProperty({ nullable: true, type: Number }) scorePercent!: number | null;
+  @ApiProperty() attempts!: number;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+const EVICT_DESCRIPTION =
+  OP_DESCRIPTION +
+  ' `evict`: remove every row held for `studentId` - the child has left this person’s ' +
+  'reach, and their rows with them.';
+
+export class TimetableEntrySyncChange {
+  @ApiProperty({ enum: ['upsert', 'delete'], description: OP_DESCRIPTION }) op!: 'upsert' | 'delete';
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiPropertyOptional({ type: TimetableEntrySyncRow }) row?: TimetableEntrySyncRow;
+}
+
+export class ExamResultSyncChange {
+  @ApiProperty({ enum: ['upsert', 'delete', 'evict'], description: EVICT_DESCRIPTION })
+  op!: 'upsert' | 'delete' | 'evict';
+  @ApiPropertyOptional({ format: 'uuid', description: 'Absent on `evict`.' }) id?: string;
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiPropertyOptional({ type: ExamResultSyncRow }) row?: ExamResultSyncRow;
+}
+
+export class ChatChannelSyncChange {
+  @ApiProperty({ enum: ['upsert'], description: OP_DESCRIPTION }) op!: 'upsert';
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: ChatChannelSyncRow }) row!: ChatChannelSyncRow;
+}
+
+export class ChatMessageSyncChange {
+  @ApiProperty({
+    enum: ['upsert'],
+    description:
+      OP_DESCRIPTION +
+      ' A withdrawn message is its own tombstone: an upsert with `withdrawn: true` and no ' +
+      'body or files, which replaces whatever the phone held.',
+  })
+  op!: 'upsert';
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: ChatMessageRecord }) row!: ChatMessageRecord;
+}
+
+export class ContentItemSyncChange {
+  @ApiProperty({ enum: ['upsert', 'delete'], description: OP_DESCRIPTION }) op!: 'upsert' | 'delete';
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiPropertyOptional({ type: ContentItemSyncRow }) row?: ContentItemSyncRow;
+}
+
+export class ContentProgressSyncChange {
+  @ApiProperty({ enum: ['upsert', 'delete', 'evict'], description: EVICT_DESCRIPTION })
+  op!: 'upsert' | 'delete' | 'evict';
+  @ApiPropertyOptional({ format: 'uuid', description: 'Absent on `evict`.' }) id?: string;
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiPropertyOptional({ type: ContentProgressSyncRow }) row?: ContentProgressSyncRow;
+}
+
+export class TimetableEntrySyncPage extends SyncPageBase {
+  @ApiProperty({ type: [TimetableEntrySyncChange] }) changes!: TimetableEntrySyncChange[];
+}
+
+export class ExamResultSyncPage extends SyncPageBase {
+  @ApiProperty({ type: [ExamResultSyncChange] }) changes!: ExamResultSyncChange[];
+}
+
+export class ChatChannelSyncPage extends SyncPageBase {
+  @ApiProperty({ type: [ChatChannelSyncChange] }) changes!: ChatChannelSyncChange[];
+}
+
+export class ChatMessageSyncPage extends SyncPageBase {
+  @ApiProperty({ type: [ChatMessageSyncChange] }) changes!: ChatMessageSyncChange[];
+}
+
+export class ContentItemSyncPage extends SyncPageBase {
+  @ApiProperty({ type: [ContentItemSyncChange] }) changes!: ContentItemSyncChange[];
+}
+
+export class ContentProgressSyncPage extends SyncPageBase {
+  @ApiProperty({ type: [ContentProgressSyncChange] }) changes!: ContentProgressSyncChange[];
 }

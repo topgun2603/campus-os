@@ -419,9 +419,15 @@ test('every change-feed route reads under the module its console screen does', (
     .sort();
   assert.deepEqual(feeds, [
     'GET /v1/sync/attendance-marks attendance:R',
+    'GET /v1/sync/chat-channels smart_lms:R',
+    'GET /v1/sync/chat-messages smart_lms:R',
     'GET /v1/sync/classes student_records:R',
+    'GET /v1/sync/content-items smart_lms:R',
+    'GET /v1/sync/content-progress learning_progress:R',
+    'GET /v1/sync/exam-results exams_grading:R',
     'GET /v1/sync/sections student_records:R',
     'GET /v1/sync/students student_records:R',
+    'GET /v1/sync/timetable-entries student_records:R',
   ]);
 
   const unexpected = routes

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import 'feed.dart';
@@ -7,13 +9,16 @@ import 'sync_failure.dart';
 /// One mirror table and the feed that fills it.
 ///
 /// The engine is generic; this is everything it needs to know about a table.
-/// Adding a table (S3-MOB-13: timetable, results, chat, LMS) is a Drift table
-/// in local_database.dart, a schema step, and one of these in [syncedTables].
+/// Adding a table is a Drift table in local_database.dart, a schema step, and
+/// one of these in [syncedTables].
 abstract class SyncedTable {
   const SyncedTable();
 
   /// The path segment under `/v1/sync/`, and the key of its [SyncStates] row.
   String get feed;
+
+  /// The mirror it fills, for whoever counts rows (the debug screen).
+  TableInfo<Table, Object?> table(LocalDatabase db);
 
   /// Applies one page's changes, stamping rows with [epoch]. Runs inside the
   /// engine's transaction; throw to roll the whole page back.
@@ -34,6 +39,12 @@ const List<SyncedTable> syncedTables = [
   SectionsTable(),
   StudentsTable(),
   AttendanceMarksTable(),
+  TimetableEntriesTable(),
+  ExamResultsTable(),
+  ContentItemsTable(),
+  ContentProgressTable(),
+  ChatChannelsTable(),
+  ChatMessagesTable(),
 ];
 
 /// A row's field, which must be there and be a [T].
@@ -56,6 +67,7 @@ T? _maybe<T>(Map<String, Object?> row, String key) {
 abstract class _ById<T extends Table, D> extends SyncedTable {
   const _ById();
 
+  @override
   TableInfo<T, D> table(LocalDatabase db);
   Insertable<D> toRow(Map<String, Object?> row, int epoch);
   Expression<String> idOf(T t);
@@ -186,7 +198,36 @@ class ClassesTable extends _ById<SchoolClasses, LocalClass> {
       );
 }
 
-class AttendanceMarksTable extends _ById<AttendanceMarks, LocalAttendanceMark> {
+/// Shared by the tables whose rows belong to a child, where `evict` removes
+/// every row held for `studentId`: the child left this person's reach.
+abstract class _ByStudent<T extends Table, D> extends _ById<T, D> {
+  const _ByStudent();
+
+  Expression<String> studentIdOf(T t);
+
+  @override
+  Future<void> apply(
+    LocalDatabase db,
+    List<FeedChange> changes,
+    int epoch,
+  ) async {
+    // In order, one at a time: an evict followed by the same child's rows
+    // coming back (out of reach and in again within one page) must end with
+    // the rows, and the reverse must end without them.
+    for (final change in changes) {
+      if (change.op == FeedOp.evict) {
+        await (db.delete(
+          table(db),
+        )..where((r) => studentIdOf(r).equals(change.studentId!))).go();
+      } else {
+        await super.apply(db, [change], epoch);
+      }
+    }
+  }
+}
+
+class AttendanceMarksTable
+    extends _ByStudent<AttendanceMarks, LocalAttendanceMark> {
   const AttendanceMarksTable();
 
   @override
@@ -198,6 +239,9 @@ class AttendanceMarksTable extends _ById<AttendanceMarks, LocalAttendanceMark> {
 
   @override
   Expression<String> idOf(AttendanceMarks t) => t.id;
+
+  @override
+  Expression<String> studentIdOf(AttendanceMarks t) => t.studentId;
 
   @override
   Expression<int> epochOf(AttendanceMarks t) => t.syncEpoch;
@@ -215,24 +259,231 @@ class AttendanceMarksTable extends _ById<AttendanceMarks, LocalAttendanceMark> {
         updatedAt: _need<String>(r, 'updatedAt'),
         syncEpoch: epoch,
       );
+}
+
+// ------------------------------------------------------------- S3-MOB-13
+
+class TimetableEntriesTable
+    extends _ById<TimetableEntries, LocalTimetableEntry> {
+  const TimetableEntriesTable();
 
   @override
-  Future<void> apply(
+  String get feed => 'timetable-entries';
+
+  @override
+  TableInfo<TimetableEntries, LocalTimetableEntry> table(LocalDatabase db) =>
+      db.timetableEntries;
+
+  @override
+  Expression<String> idOf(TimetableEntries t) => t.id;
+
+  @override
+  Expression<int> epochOf(TimetableEntries t) => t.syncEpoch;
+
+  @override
+  Insertable<LocalTimetableEntry> toRow(Map<String, Object?> r, int epoch) =>
+      TimetableEntriesCompanion.insert(
+        id: _need<String>(r, 'id'),
+        branchId: _need<String>(r, 'branchId'),
+        sectionId: _need<String>(r, 'sectionId'),
+        periodId: _need<String>(r, 'periodId'),
+        dayOfWeek: _need<num>(r, 'dayOfWeek').toInt(),
+        subjectId: Value(_maybe<String>(r, 'subjectId')),
+        teacherStaffId: Value(_maybe<String>(r, 'teacherStaffId')),
+        room: Value(_maybe<String>(r, 'room')),
+        updatedAt: _need<String>(r, 'updatedAt'),
+        syncEpoch: epoch,
+      );
+}
+
+class ExamResultsTable extends _ByStudent<ExamResults, LocalExamResult> {
+  const ExamResultsTable();
+
+  @override
+  String get feed => 'exam-results';
+
+  @override
+  TableInfo<ExamResults, LocalExamResult> table(LocalDatabase db) =>
+      db.examResults;
+
+  @override
+  Expression<String> idOf(ExamResults t) => t.id;
+
+  @override
+  Expression<String> studentIdOf(ExamResults t) => t.studentId;
+
+  @override
+  Expression<int> epochOf(ExamResults t) => t.syncEpoch;
+
+  @override
+  Insertable<LocalExamResult> toRow(Map<String, Object?> r, int epoch) =>
+      ExamResultsCompanion.insert(
+        id: _need<String>(r, 'id'),
+        studentId: _need<String>(r, 'studentId'),
+        examId: _need<String>(r, 'examId'),
+        examName: _need<String>(r, 'examName'),
+        academicYear: _need<String>(r, 'academicYear'),
+        subjectId: _need<String>(r, 'subjectId'),
+        subjectName: _need<String>(r, 'subjectName'),
+        marks: Value(_maybe<num>(r, 'marks')?.toDouble()),
+        absent: _need<bool>(r, 'absent'),
+        totalMarks: _need<num>(r, 'totalMarks').toDouble(),
+        percentage: Value(_maybe<num>(r, 'percentage')?.toDouble()),
+        grade: Value(_maybe<String>(r, 'grade')),
+        gradePoint: Value(_maybe<num>(r, 'gradePoint')?.toDouble()),
+        passed: Value(_maybe<bool>(r, 'passed')),
+        remark: Value(_maybe<String>(r, 'remark')),
+        signedOffBy: _need<String>(r, 'signedOffBy'),
+        publishedAt: _need<String>(r, 'publishedAt'),
+        syncEpoch: epoch,
+      );
+}
+
+class ContentItemsTable extends _ById<ContentItems, LocalContentItem> {
+  const ContentItemsTable();
+
+  @override
+  String get feed => 'content-items';
+
+  @override
+  TableInfo<ContentItems, LocalContentItem> table(LocalDatabase db) =>
+      db.contentItems;
+
+  @override
+  Expression<String> idOf(ContentItems t) => t.id;
+
+  @override
+  Expression<int> epochOf(ContentItems t) => t.syncEpoch;
+
+  @override
+  Insertable<LocalContentItem> toRow(Map<String, Object?> r, int epoch) =>
+      ContentItemsCompanion.insert(
+        id: _need<String>(r, 'id'),
+        branchId: Value(_maybe<String>(r, 'branchId')),
+        kind: _need<String>(r, 'kind'),
+        title: _need<String>(r, 'title'),
+        description: Value(_maybe<String>(r, 'description')),
+        classId: Value(_maybe<String>(r, 'classId')),
+        subjectId: Value(_maybe<String>(r, 'subjectId')),
+        origin: _need<String>(r, 'origin'),
+        language: _need<String>(r, 'language'),
+        visibility: _need<String>(r, 'visibility'),
+        durationSeconds: Value(_maybe<num>(r, 'durationSeconds')?.toInt()),
+        reviewState: _need<String>(r, 'reviewState'),
+        updatedAt: _need<String>(r, 'updatedAt'),
+        syncEpoch: epoch,
+      );
+}
+
+class ContentProgressTable
+    extends _ByStudent<ContentProgressRows, LocalContentProgress> {
+  const ContentProgressTable();
+
+  @override
+  String get feed => 'content-progress';
+
+  @override
+  TableInfo<ContentProgressRows, LocalContentProgress> table(
     LocalDatabase db,
-    List<FeedChange> changes,
-    int epoch,
-  ) async {
-    // In order, one at a time: an evict followed by the same child's marks
-    // coming back (out of reach and in again within one page) must end with
-    // the marks, and the reverse must end without them.
-    for (final change in changes) {
-      if (change.op == FeedOp.evict) {
-        await (db.delete(
-          db.attendanceMarks,
-        )..where((m) => m.studentId.equals(change.studentId!))).go();
-      } else {
-        await super.apply(db, [change], epoch);
-      }
-    }
+  ) => db.contentProgressRows;
+
+  @override
+  Expression<String> idOf(ContentProgressRows t) => t.id;
+
+  @override
+  Expression<String> studentIdOf(ContentProgressRows t) => t.studentId;
+
+  @override
+  Expression<int> epochOf(ContentProgressRows t) => t.syncEpoch;
+
+  @override
+  Insertable<LocalContentProgress> toRow(Map<String, Object?> r, int epoch) =>
+      ContentProgressRowsCompanion.insert(
+        id: _need<String>(r, 'id'),
+        studentId: _need<String>(r, 'studentId'),
+        contentItemId: _need<String>(r, 'contentItemId'),
+        furthestPositionMs: _need<num>(r, 'furthestPositionMs').toInt(),
+        watchedMs: _need<num>(r, 'watchedMs').toInt(),
+        completedAt: Value(_maybe<String>(r, 'completedAt')),
+        scorePercent: Value(_maybe<num>(r, 'scorePercent')?.toInt()),
+        attempts: _need<num>(r, 'attempts').toInt(),
+        updatedAt: _need<String>(r, 'updatedAt'),
+        syncEpoch: epoch,
+      );
+}
+
+class ChatChannelsTable extends _ById<ChatChannels, LocalChatChannel> {
+  const ChatChannelsTable();
+
+  @override
+  String get feed => 'chat-channels';
+
+  @override
+  TableInfo<ChatChannels, LocalChatChannel> table(LocalDatabase db) =>
+      db.chatChannels;
+
+  @override
+  Expression<String> idOf(ChatChannels t) => t.id;
+
+  @override
+  Expression<int> epochOf(ChatChannels t) => t.syncEpoch;
+
+  @override
+  Insertable<LocalChatChannel> toRow(Map<String, Object?> r, int epoch) =>
+      ChatChannelsCompanion.insert(
+        id: _need<String>(r, 'id'),
+        branchId: _need<String>(r, 'branchId'),
+        kind: _need<String>(r, 'kind'),
+        sectionId: Value(_maybe<String>(r, 'sectionId')),
+        name: _need<String>(r, 'name'),
+        topic: Value(_maybe<String>(r, 'topic')),
+        status: _need<String>(r, 'status'),
+        moderatorUserId: Value(_maybe<String>(r, 'moderatorUserId')),
+        memberRole: Value(_maybe<String>(r, 'memberRole')),
+        left: _need<bool>(r, 'left'),
+        archivedAt: Value(_maybe<String>(r, 'archivedAt')),
+        updatedAt: _need<String>(r, 'updatedAt'),
+        syncEpoch: epoch,
+      );
+}
+
+/// A withdrawn message arrives as an upsert with `withdrawn: true` and no
+/// body, and replaces the row whole - so its text is gone from the phone.
+class ChatMessagesTable extends _ById<ChatMessages, LocalChatMessage> {
+  const ChatMessagesTable();
+
+  @override
+  String get feed => 'chat-messages';
+
+  @override
+  TableInfo<ChatMessages, LocalChatMessage> table(LocalDatabase db) =>
+      db.chatMessages;
+
+  @override
+  Expression<String> idOf(ChatMessages t) => t.id;
+
+  @override
+  Expression<int> epochOf(ChatMessages t) => t.syncEpoch;
+
+  @override
+  Insertable<LocalChatMessage> toRow(Map<String, Object?> r, int epoch) {
+    final withdrawn = _need<bool>(r, 'withdrawn');
+    // Belt and braces: a withdrawn body never lands, whatever was sent.
+    final kept = withdrawn
+        ? ({...r}
+            ..remove('body')
+            ..remove('attachments'))
+        : r;
+    return ChatMessagesCompanion.insert(
+      id: _need<String>(r, 'id'),
+      channelId: _need<String>(r, 'channelId'),
+      authorUserId: _need<String>(r, 'authorUserId'),
+      authorLabel: _need<String>(r, 'authorLabel'),
+      body: Value(withdrawn ? null : _maybe<String>(r, 'body')),
+      receivedAt: _need<String>(r, 'receivedAt'),
+      withdrawn: withdrawn,
+      record: jsonEncode(kept),
+      syncEpoch: epoch,
+    );
   }
 }

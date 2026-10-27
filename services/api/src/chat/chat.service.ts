@@ -2780,7 +2780,7 @@ const UNREAD_COUNT = `(
  * channel keep the stored name. `viewer` is the SQL placeholder holding the
  * reader's user id, and the channel is aliased `c`.
  */
-const CHANNEL_NAME_FOR = (viewer: string): string =>
+export const CHANNEL_NAME_FOR = (viewer: string): string =>
   `CASE WHEN c.kind = 'direct'
             AND EXISTS (SELECT 1 FROM chat_channel_member v
                          WHERE v.tenant_id = c.tenant_id AND v.channel_id = c.id

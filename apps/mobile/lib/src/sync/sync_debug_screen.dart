@@ -16,22 +16,13 @@ final syncRowCountsProvider = StreamProvider<Map<String, int>>((ref) {
   if (db == null) return Stream.value(const {});
   return db
       .customSelect(
-        'SELECT ? AS feed, COUNT(*) AS n FROM students '
-        'UNION ALL SELECT ?, COUNT(*) FROM sections '
-        'UNION ALL SELECT ?, COUNT(*) FROM classes '
-        'UNION ALL SELECT ?, COUNT(*) FROM attendance_marks',
-        variables: [
-          Variable(const StudentsTable().feed),
-          Variable(const SectionsTable().feed),
-          Variable(const ClassesTable().feed),
-          Variable(const AttendanceMarksTable().feed),
-        ],
-        readsFrom: {
-          db.students,
-          db.sections,
-          db.schoolClasses,
-          db.attendanceMarks,
-        },
+        [
+          for (final table in syncedTables)
+            'SELECT ? AS feed, COUNT(*) AS n '
+                'FROM ${table.table(db).actualTableName}',
+        ].join(' UNION ALL '),
+        variables: [for (final table in syncedTables) Variable(table.feed)],
+        readsFrom: {for (final table in syncedTables) table.table(db)},
       )
       .watch()
       .map(

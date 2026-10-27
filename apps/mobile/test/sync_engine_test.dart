@@ -322,7 +322,18 @@ void main() {
 
         expect(
           [for (final a in feed.asked) a.feed],
-          ['classes', 'sections', 'students', 'attendance-marks'],
+          [
+            'classes',
+            'sections',
+            'students',
+            'attendance-marks',
+            'timetable-entries',
+            'exam-results',
+            'content-items',
+            'content-progress',
+            'chat-channels',
+            'chat-messages',
+          ],
         );
       },
     );

@@ -6,7 +6,9 @@ part 'local_database.g.dart';
 ///
 /// Two kinds of table live here, and they are treated differently:
 ///
-/// - **Mirrors** ([Students], [Sections], [SchoolClasses], [AttendanceMarks])
+/// - **Mirrors** ([Students], [Sections], [SchoolClasses], [AttendanceMarks],
+///   and S3-MOB-13's [TimetableEntries], [ExamResults], [ChatChannels],
+///   [ChatMessages], [ContentItems], [ContentProgressRows])
 ///   hold exactly what the change feed (S3-MOB-03, `GET /v1/sync/*`) serves,
 ///   column for column. They are a cache of the server: nothing on the phone
 ///   writes them except the sync engine applying a page, so a mirror can always
@@ -37,6 +39,12 @@ part 'local_database.g.dart';
     Sections,
     SchoolClasses,
     AttendanceMarks,
+    TimetableEntries,
+    ExamResults,
+    ChatChannels,
+    ChatMessages,
+    ContentItems,
+    ContentProgressRows,
     SyncStates,
     OutboxEntries,
     LessonTallies,
@@ -51,8 +59,9 @@ class LocalDatabase extends _$LocalDatabase {
   /// 1. S3-MOB-02: the four mirrors and the sync cursors.
   /// 2. S3-MOB-04: the outbox, and the lesson tallies it sends progress from.
   /// 3. S3-MOB-24: the register taps a teacher has not submitted yet.
+  /// 4. S3-MOB-13: timetable, results, chat and library mirrors.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +81,15 @@ class LocalDatabase extends _$LocalDatabase {
       if (from < 3) {
         await m.createTable(registerDrafts);
       }
+      if (from < 4) {
+        // New mirrors only: nothing held changes shape, so nothing re-pulls.
+        await m.createTable(timetableEntries);
+        await m.createTable(examResults);
+        await m.createTable(chatChannels);
+        await m.createTable(chatMessages);
+        await m.createTable(contentItems);
+        await m.createTable(contentProgressRows);
+      }
     },
   );
 
@@ -84,6 +102,12 @@ class LocalDatabase extends _$LocalDatabase {
       sections,
       schoolClasses,
       attendanceMarks,
+      timetableEntries,
+      examResults,
+      chatChannels,
+      chatMessages,
+      contentItems,
+      contentProgressRows,
     ];
     for (final table in mirrors) {
       await m.deleteTable(table.actualTableName);
@@ -182,6 +206,153 @@ class AttendanceMarks extends Table {
   /// teacher, rfid or bus.
   TextColumn get source => text()();
   TextColumn get note => text().nullable()();
+  TextColumn get updatedAt => text()();
+  IntColumn get syncEpoch => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// `GET /v1/sync/timetable-entries`: TimetableEntrySyncRow.
+@DataClassName('LocalTimetableEntry')
+class TimetableEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get branchId => text()();
+  TextColumn get sectionId => text()();
+  TextColumn get periodId => text()();
+
+  /// ISO: Monday is 1.
+  IntColumn get dayOfWeek => integer()();
+  TextColumn get subjectId => text().nullable()();
+  TextColumn get teacherStaffId => text().nullable()();
+  TextColumn get room => text().nullable()();
+  TextColumn get updatedAt => text()();
+  IntColumn get syncEpoch => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// `GET /v1/sync/exam-results`: ExamResultSyncRow. Published results only;
+/// the server never sends anything else.
+@DataClassName('LocalExamResult')
+@TableIndex(name: 'exam_results_by_student', columns: {#studentId})
+class ExamResults extends Table {
+  TextColumn get id => text()();
+  TextColumn get studentId => text()();
+  TextColumn get examId => text()();
+  TextColumn get examName => text()();
+  TextColumn get academicYear => text()();
+  TextColumn get subjectId => text()();
+  TextColumn get subjectName => text()();
+  RealColumn get marks => real().nullable()();
+  BoolColumn get absent => boolean()();
+  RealColumn get totalMarks => real()();
+  RealColumn get percentage => real().nullable()();
+  TextColumn get grade => text().nullable()();
+  RealColumn get gradePoint => real().nullable()();
+  BoolColumn get passed => boolean().nullable()();
+  TextColumn get remark => text().nullable()();
+  TextColumn get signedOffBy => text()();
+  TextColumn get publishedAt => text()();
+  IntColumn get syncEpoch => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// `GET /v1/sync/chat-channels`: ChatChannelSyncRow.
+@DataClassName('LocalChatChannel')
+class ChatChannels extends Table {
+  TextColumn get id => text()();
+  TextColumn get branchId => text()();
+  TextColumn get kind => text()();
+  TextColumn get sectionId => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get topic => text().nullable()();
+  TextColumn get status => text()();
+  TextColumn get moderatorUserId => text().nullable()();
+  TextColumn get memberRole => text().nullable()();
+
+  /// This person's seat has ended: readable, closed.
+  BoolColumn get left => boolean()();
+  TextColumn get archivedAt => text().nullable()();
+  TextColumn get updatedAt => text()();
+  IntColumn get syncEpoch => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// `GET /v1/sync/chat-messages`: ChatMessageRecord, as this person's seat
+/// reads it. A withdrawn message is stored as its tombstone - `withdrawn`
+/// true, no body - because the upsert that says so replaces the whole row.
+@DataClassName('LocalChatMessage')
+@TableIndex(
+  name: 'chat_messages_by_channel',
+  columns: {#channelId, #receivedAt},
+)
+class ChatMessages extends Table {
+  TextColumn get id => text()();
+  TextColumn get channelId => text()();
+  TextColumn get authorUserId => text()();
+  TextColumn get authorLabel => text()();
+
+  /// Null when withdrawn, and when this person may not read it.
+  TextColumn get body => text().nullable()();
+  TextColumn get receivedAt => text()();
+  BoolColumn get withdrawn => boolean()();
+
+  /// The whole record as served (JSON): reactions, files, receipts, edits.
+  /// A screen reads what it needs from it; nothing is kept beyond what was sent.
+  TextColumn get record => text()();
+  IntColumn get syncEpoch => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// `GET /v1/sync/content-items`: ContentItemSyncRow.
+@DataClassName('LocalContentItem')
+class ContentItems extends Table {
+  TextColumn get id => text()();
+
+  /// Null: every campus.
+  TextColumn get branchId => text().nullable()();
+  TextColumn get kind => text()();
+  TextColumn get title => text()();
+  TextColumn get description => text().nullable()();
+  TextColumn get classId => text().nullable()();
+  TextColumn get subjectId => text().nullable()();
+  TextColumn get origin => text()();
+  TextColumn get language => text()();
+  TextColumn get visibility => text()();
+  IntColumn get durationSeconds => integer().nullable()();
+  TextColumn get reviewState => text()();
+  TextColumn get updatedAt => text()();
+  IntColumn get syncEpoch => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// `GET /v1/sync/content-progress`: ContentProgressSyncRow - the server's
+/// record of a child's lessons. What this phone has watched and not yet sent
+/// is [LessonTallies], never this.
+@DataClassName('LocalContentProgress')
+@TableIndex(name: 'content_progress_by_student', columns: {#studentId})
+class ContentProgressRows extends Table {
+  @override
+  String get tableName => 'content_progress';
+
+  TextColumn get id => text()();
+  TextColumn get studentId => text()();
+  TextColumn get contentItemId => text()();
+  IntColumn get furthestPositionMs => integer()();
+  IntColumn get watchedMs => integer()();
+  TextColumn get completedAt => text().nullable()();
+  IntColumn get scorePercent => integer().nullable()();
+  IntColumn get attempts => integer()();
   TextColumn get updatedAt => text()();
   IntColumn get syncEpoch => integer()();
 

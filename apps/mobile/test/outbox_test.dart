@@ -597,7 +597,7 @@ void main() {
     expect(await all(v2), hasLength(1));
     expect(await v2.select(v2.lessonTallies).get(), isEmpty);
     final version = await v2.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 3);
+    expect(version.data.values.single, v2.schemaVersion);
     // And the step after it: the register drafts table exists too.
     expect(await v2.select(v2.registerDrafts).get(), isEmpty);
   });
@@ -626,7 +626,7 @@ void main() {
       expect(jsonDecode(kept.single.payload), {'n': 1});
       expect(await v3.select(v3.registerDrafts).get(), isEmpty);
       final version = await v3.customSelect('PRAGMA user_version').getSingle();
-      expect(version.data.values.single, 3);
+      expect(version.data.values.single, v3.schemaVersion);
     },
   );
 }

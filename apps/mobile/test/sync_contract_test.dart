@@ -52,6 +52,32 @@ void main() {
       'id', 'studentId', 'attendanceDate', 'periodId', 'state', 'source', //
       'note', 'updatedAt',
     ],
+    'timetable-entries': [
+      'id', 'branchId', 'sectionId', 'periodId', 'dayOfWeek', 'subjectId', //
+      'teacherStaffId', 'room', 'updatedAt',
+    ],
+    'exam-results': [
+      'id', 'studentId', 'examId', 'examName', 'academicYear', 'subjectId', //
+      'subjectName', 'marks', 'absent', 'totalMarks', 'percentage', 'grade',
+      'gradePoint', 'passed', 'remark', 'signedOffBy', 'publishedAt',
+    ],
+    'content-items': [
+      'id', 'branchId', 'kind', 'title', 'description', 'classId', //
+      'subjectId', 'origin', 'language', 'visibility', 'durationSeconds',
+      'reviewState', 'updatedAt',
+    ],
+    'content-progress': [
+      'id', 'studentId', 'contentItemId', 'furthestPositionMs', 'watchedMs', //
+      'completedAt', 'scorePercent', 'attempts', 'updatedAt',
+    ],
+    'chat-channels': [
+      'id', 'branchId', 'kind', 'sectionId', 'name', 'topic', 'status', //
+      'moderatorUserId', 'memberRole', 'left', 'archivedAt', 'updatedAt',
+    ],
+    'chat-messages': [
+      'id', 'channelId', 'authorUserId', 'authorLabel', 'body', //
+      'receivedAt', 'withdrawn',
+    ],
   };
 
   test('every synced table has a mapping here', () {

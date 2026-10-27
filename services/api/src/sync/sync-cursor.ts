@@ -79,3 +79,37 @@ export function decodeCursor(raw: string): SyncCursor {
   if (typeof f !== 'string' || !HEX.test(f)) throw refuse();
   return { xid: x, seq: s, id: i, baseline: b, fingerprint: f };
 }
+
+/**
+ * Where a phone is in the chat-messages feed (S3-MOB-13): chat's own catch-up
+ * cursor (chat/change-cursor.ts, 0059), carried unopened, and the reach
+ * fingerprint it was issued under. Chat keeps two positions - the write order
+ * and the clock that releases quiet-hours holds - and the sync feed reuses
+ * them rather than inventing a third.
+ */
+export interface WrappedCursor {
+  readonly fingerprint: string;
+  readonly inner: string;
+}
+
+export function encodeWrappedCursor(cursor: WrappedCursor): string {
+  const body = { v: 1, f: cursor.fingerprint, c: cursor.inner };
+  return Buffer.from(JSON.stringify(body), 'utf8').toString('base64url');
+}
+
+/** A wrapped cursor's shape, or a 400. The inner cursor is checked by its own decoder. */
+export function decodeWrappedCursor(raw: string): WrappedCursor {
+  const refuse = () => new BadRequestException('since is not a cursor this feed issued.');
+  let body: unknown;
+  try {
+    body = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+  } catch {
+    throw refuse();
+  }
+  if (!body || typeof body !== 'object') throw refuse();
+  const { v, f, c } = body as Record<string, unknown>;
+  if (v !== 1) throw refuse();
+  if (typeof f !== 'string' || !HEX.test(f)) throw refuse();
+  if (typeof c !== 'string' || c.length === 0 || c.length > 400) throw refuse();
+  return { fingerprint: f, inner: c };
+}
