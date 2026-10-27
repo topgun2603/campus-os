@@ -24,6 +24,8 @@ import { AuditScreen } from '../audit/AuditScreen.js';
 import { PermissionDesigner } from '../roles/PermissionDesigner.js';
 import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
+import { CalendarScreen } from '../calendar/CalendarScreen.js';
+import { apiCalendarSource } from '../calendar/calendar.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
 import { apiGstSource } from '../settings/gst.source.js';
 import { AcademicScreen } from '../settings/AcademicScreen.js';
@@ -394,6 +396,17 @@ const academicRoute = createRoute({
   ),
 });
 
+/** The school calendar: attendance, as the register it decides is. Everyone on a campus reads it; the API says who writes. */
+const calendarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/calendar',
+  component: () => (
+    <Gated path="/calendar">
+      <CalendarScreen source={apiCalendarSource(api)} />
+    </Gated>
+  ),
+});
+
 /** The GSTIN invoices are issued under: invoicing_payments, as the API's GET is. */
 const gstRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -587,6 +600,7 @@ export const routeTree = rootRoute.addChildren([
   doubtsRoute,
   coursesRoute,
   gstRoute,
+  calendarRoute,
   examsRoute,
   examStudioRoute,
   galleryRoute,

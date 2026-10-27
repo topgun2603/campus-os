@@ -134,6 +134,15 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance' },
       /*
+       * The school calendar (S3-WEB-11): holidays, closures, exam days, events.
+       *
+       * attendance, because the calendar's one effect on anything else is whether
+       * a day's register is owed, and the API files writing under that cell. The
+       * API reads it for anybody on a campus; the rail offers it to whoever holds
+       * the module. No badge: nothing here waits on a human.
+       */
+      { label: 'School calendar', to: '/calendar', module: 'attendance', icon: 'attendance' },
+      /*
        * The handoff's own address for the studio. /exams still answers, and
        * sends anybody who types it here.
        */

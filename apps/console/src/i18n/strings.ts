@@ -1267,6 +1267,48 @@ export interface Strings {
       check: string;
     };
   };
+  /** The school calendar: holidays, closures, exam days and events (S3-WEB-11). */
+  calendar: {
+    title: string;
+    lead: string;
+    module: string;
+    campus: string;
+    allCampuses: string;
+    kinds: { holiday: string; non_working: string; exam: string; event: string };
+    closed: string;
+    open: string;
+    range: (from: string, to: string) => string;
+    days: (n: number) => string;
+    addTitle: string;
+    addLead: string;
+    kind: string;
+    entryTitle: string;
+    note: string;
+    startsOn: string;
+    endsOn: string;
+    endsHint: string;
+    add: string;
+    save: string;
+    saving: string;
+    saved: string;
+    cancel: string;
+    edit: string;
+    remove: string;
+    removing: string;
+    removeAsk: (title: string) => string;
+    removeKeep: string;
+    readOnly: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    saveFailed: string;
+    removeFailed: string;
+    empty: string;
+    emptyLead: string;
+    refresh: string;
+    filteredEmpty: string;
+    problems: { title: string; start: string; end: string; order: string; span: string };
+  };
   courses: {
     title: string;
     lead: string;
@@ -1629,6 +1671,7 @@ const en: Strings = {
       'Fee structure': 'Fee structure',
       Invoices: 'Invoices',
       'GST registration': 'GST registration',
+      'School calendar': 'School calendar',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
     },
@@ -2852,6 +2895,53 @@ const en: Strings = {
       check: 'That GSTIN’s check character does not match the rest of it, so one of its characters is probably mistyped. Copy it again from the registration certificate.',
     },
   },
+  calendar: {
+    title: 'School calendar',
+    lead: 'Holidays, closures, exam days and events for each campus. Apps show them as soon as they are saved; a holiday or closure turns the day into a day off rather than a register nobody took.',
+    module: 'attendance',
+    campus: 'Campus',
+    allCampuses: 'All campuses',
+    kinds: { holiday: 'Holiday', non_working: 'Closure', exam: 'Exam day', event: 'Event' },
+    closed: 'School closed',
+    open: 'School open',
+    range: (from, to) => `${from} to ${to}`,
+    days: (n) => (n === 1 ? '1 day' : `${n} days`),
+    addTitle: 'Add to the calendar',
+    addLead: 'One campus per entry. For a school-wide holiday, add it to each campus.',
+    kind: 'Kind',
+    entryTitle: 'Title',
+    note: 'Note',
+    startsOn: 'First day',
+    endsOn: 'Last day',
+    endsHint: 'Leave empty for a single day.',
+    add: 'Add entry',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    cancel: 'Cancel',
+    edit: 'Edit',
+    remove: 'Remove',
+    removing: 'Removing…',
+    removeAsk: (title) => `Take “${title}” off the calendar?`,
+    removeKeep: 'Keep it',
+    readOnly: 'You can read the calendar but not change it. Changing it needs write access to attendance for the whole campus.',
+    offline: 'You are offline, so the calendar could not be loaded.',
+    offlineWrite: 'You are offline. The calendar can be changed once you are back online.',
+    failed: 'The calendar could not be loaded.',
+    saveFailed: 'The entry was not saved. Nothing changed.',
+    removeFailed: 'The entry was not removed. Nothing changed.',
+    empty: 'Nothing on the calendar yet.',
+    emptyLead: 'Holidays, closures, exam days and events for your campuses appear here.',
+    refresh: 'Refresh',
+    filteredEmpty: 'Nothing on this campus’s calendar.',
+    problems: {
+      title: 'Give the entry a title.',
+      start: 'Choose the first day.',
+      end: 'The last day is not a day on the calendar.',
+      order: 'The last day is before the first.',
+      span: 'An entry covers less than a year.',
+    },
+  },
   courses: {
     title: 'Courses',
     lead: 'Each course can have one moderated discussion: its learners seated, their guardians observing, a teacher accountable',
@@ -3244,6 +3334,7 @@ const hi: Strings = {
       'Fee structure': 'शुल्क संरचना',
       Invoices: 'बिल',
       'GST registration': 'जीएसटी पंजीकरण',
+      'School calendar': 'विद्यालय कैलेंडर',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
     },
@@ -4478,6 +4569,53 @@ const hi: Strings = {
       shape: 'यह GSTIN के रूप में नहीं है: राज्य के दो अंक, दस अक्षर का PAN, इकाई संख्या, Z और एक जाँच अक्षर।',
       state: (code) => `${code} जीएसटी का राज्य कोड नहीं है।`,
       check: 'इस GSTIN का जाँच अक्षर बाकी अक्षरों से मेल नहीं खाता, इसलिए शायद कोई अक्षर गलत लिखा गया है। इसे पंजीकरण प्रमाणपत्र से दोबारा देखकर लिखें।',
+    },
+  },
+  calendar: {
+    title: 'विद्यालय कैलेंडर',
+    lead: 'हर परिसर की छुट्टियाँ, बंदी, परीक्षा के दिन और कार्यक्रम। सहेजते ही ऐप में दिखते हैं; छुट्टी या बंदी वाला दिन अवकाश गिना जाता है, ऐसा रजिस्टर नहीं जो किसी ने भरा ही नहीं।',
+    module: 'उपस्थिति',
+    campus: 'परिसर',
+    allCampuses: 'सभी परिसर',
+    kinds: { holiday: 'छुट्टी', non_working: 'बंदी', exam: 'परीक्षा का दिन', event: 'कार्यक्रम' },
+    closed: 'विद्यालय बंद',
+    open: 'विद्यालय खुला',
+    range: (from, to) => `${from} से ${to}`,
+    days: (n) => `${n} दिन`,
+    addTitle: 'कैलेंडर में जोड़ें',
+    addLead: 'हर प्रविष्टि एक परिसर के लिए है। पूरे विद्यालय की छुट्टी हर परिसर में अलग से जोड़ें।',
+    kind: 'प्रकार',
+    entryTitle: 'शीर्षक',
+    note: 'टिप्पणी',
+    startsOn: 'पहला दिन',
+    endsOn: 'आख़िरी दिन',
+    endsHint: 'एक ही दिन हो तो खाली छोड़ें।',
+    add: 'प्रविष्टि जोड़ें',
+    save: 'बदलाव सहेजें',
+    saving: 'सहेजा जा रहा है…',
+    saved: 'सहेज लिया।',
+    cancel: 'रद्द करें',
+    edit: 'बदलें',
+    remove: 'हटाएँ',
+    removing: 'हटाया जा रहा है…',
+    removeAsk: (title) => `“${title}” को कैलेंडर से हटाएँ?`,
+    removeKeep: 'रहने दें',
+    readOnly: 'आप कैलेंडर पढ़ सकते हैं, बदल नहीं सकते। बदलने के लिए पूरे परिसर पर उपस्थिति में लिखने का अधिकार चाहिए।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए कैलेंडर लोड नहीं हो सका।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। ऑनलाइन होने पर ही कैलेंडर बदला जा सकेगा।',
+    failed: 'कैलेंडर लोड नहीं हो सका।',
+    saveFailed: 'प्रविष्टि सहेजी नहीं गई। कुछ भी नहीं बदला।',
+    removeFailed: 'प्रविष्टि हटाई नहीं गई। कुछ भी नहीं बदला।',
+    empty: 'कैलेंडर में अभी कुछ नहीं है।',
+    emptyLead: 'आपके परिसरों की छुट्टियाँ, बंदी, परीक्षा के दिन और कार्यक्रम यहाँ दिखेंगे।',
+    refresh: 'ताज़ा करें',
+    filteredEmpty: 'इस परिसर के कैलेंडर में कुछ नहीं है।',
+    problems: {
+      title: 'प्रविष्टि को एक शीर्षक दें।',
+      start: 'पहला दिन चुनें।',
+      end: 'आख़िरी दिन कैलेंडर का कोई दिन नहीं है।',
+      order: 'आख़िरी दिन पहले दिन से पहले है।',
+      span: 'एक प्रविष्टि एक साल से कम की होनी चाहिए।',
     },
   },
   courses: {
