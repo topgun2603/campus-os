@@ -99,6 +99,26 @@ class ResultsNotifier extends SnapshotNotifier<List<ExamReport>> {
       reportsOf(await ref.read(parentGatewayProvider).results(studentId));
 }
 
+// ------------------------------------------------------------------ the day
+
+/// A child's day today (S3-MOB-25), kept through a failed refresh like the
+/// other snapshots so a parent in a lift still reads this morning's lessons.
+final childDayProvider = AsyncNotifierProvider.autoDispose
+    .family<ChildDayNotifier, Fetched<ChildDay>, String>(
+      ChildDayNotifier.new,
+      retry: (_, _) => null,
+    );
+
+class ChildDayNotifier extends SnapshotNotifier<ChildDay> {
+  ChildDayNotifier(this.studentId);
+
+  final String studentId;
+
+  @override
+  Future<ChildDay> fetch() =>
+      ref.read(parentGatewayProvider).childDay(studentId, dayOnly(clock.now()));
+}
+
 // ------------------------------------------------------------ class compare
 
 /// The child's class's attendance this month, or null when the school

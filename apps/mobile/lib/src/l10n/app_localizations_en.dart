@@ -1604,6 +1604,62 @@ class AppLocalizationsEn extends AppLocalizations {
       'From your children\'s teachers and the school';
 
   @override
+  String get parentDayLabel => 'Today\'s timetable';
+
+  @override
+  String parentDayLessons(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lessons',
+      one: '1 lesson',
+    );
+    return '$name has $_temp0 today';
+  }
+
+  @override
+  String parentDayHours(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String parentDayStarts(String from, String to, String subject) {
+    return '$from to $to · starts with $subject';
+  }
+
+  @override
+  String parentDayAlso(String title) {
+    return 'Also today: $title';
+  }
+
+  @override
+  String parentDayClosed(String title) {
+    return 'No school today: $title';
+  }
+
+  @override
+  String parentDayClosedSupport(String name) {
+    return '$name has no lessons today.';
+  }
+
+  @override
+  String parentDayNone(String name) {
+    return 'No lessons for $name today';
+  }
+
+  @override
+  String get parentDayNoneSupport =>
+      'Nothing is on the timetable for today. The school may not have published it yet.';
+
+  @override
+  String get parentDayNotShared =>
+      'The timetable is not shared with this login. The school office can change that.';
+
+  @override
+  String get parentDayOffline =>
+      'Today\'s timetable needs a connection. It will show here once you are back online.';
+
+  @override
   String get parentOpenMessages => 'Open messages';
 
   @override
