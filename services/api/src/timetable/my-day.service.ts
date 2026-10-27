@@ -78,7 +78,7 @@ const SITS = 'NOT (d.dow = ANY (campus_off_days(e.branch_id)))';
  * them. A campus with nobody enrolled yet - a timetable being set up before
  * admissions - falls back to the latest year it has a bell schedule for.
  */
-const IN_SESSION = `in_session AS (
+export const IN_SESSION = `in_session AS (
   SELECT br.id AS branch_id,
          coalesce(
            (SELECT max(c.academic_year)

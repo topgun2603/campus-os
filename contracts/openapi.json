@@ -8939,9 +8939,11 @@
             "type": "string"
           },
           "status": {
+            "description": "Approving raises an unassigned cover for each lesson the teacher has on the leave’s open days; rejecting or cancelling an approved leave withdraws the covers nobody was assigned to.",
             "enum": [
               "approved",
-              "rejected"
+              "rejected",
+              "cancelled"
             ],
             "type": "string"
           }
@@ -8953,6 +8955,18 @@
       },
       "LeaveRequest": {
         "properties": {
+          "coversRaised": {
+            "description": "Decision responses only: covers this decision raised for the teacher’s lessons.",
+            "type": "number"
+          },
+          "coversStillAssigned": {
+            "description": "Decision responses only: covers still assigned to a person, left for a human to unwind.",
+            "type": "number"
+          },
+          "coversWithdrawn": {
+            "description": "Decision responses only: covers this decision withdrew because nobody was assigned.",
+            "type": "number"
+          },
           "days": {
             "example": 3,
             "type": "number"

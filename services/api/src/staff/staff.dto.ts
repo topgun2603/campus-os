@@ -395,6 +395,21 @@ export class LeaveRequest {
 
   @ApiPropertyOptional({ nullable: true })
   decisionNote!: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Decision responses only: covers this decision raised for the teacher’s lessons.',
+  })
+  coversRaised?: number;
+
+  @ApiPropertyOptional({
+    description: 'Decision responses only: covers this decision withdrew because nobody was assigned.',
+  })
+  coversWithdrawn?: number;
+
+  @ApiPropertyOptional({
+    description: 'Decision responses only: covers still assigned to a person, left for a human to unwind.',
+  })
+  coversStillAssigned?: number;
 }
 
 export class RequestLeave {
@@ -422,8 +437,13 @@ export class RequestLeave {
 }
 
 export class LeaveDecision {
-  @ApiProperty({ enum: ['approved', 'rejected'] })
-  @IsIn(['approved', 'rejected'])
+  @ApiProperty({
+    enum: ['approved', 'rejected', 'cancelled'],
+    description:
+      'Approving raises an unassigned cover for each lesson the teacher has on the leave’s ' +
+      'open days; rejecting or cancelling an approved leave withdraws the covers nobody was assigned to.',
+  })
+  @IsIn(['approved', 'rejected', 'cancelled'])
   status!: string;
 
   @ApiPropertyOptional({ example: 'Two other teachers are already away that week' })

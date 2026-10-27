@@ -7,6 +7,7 @@ import {
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { rupees } from '../finance/finance.service';
+import { raiseLeaveCovers, withdrawLeaveCovers } from '../timetable/leave-covers';
 import type {
   AddPayslip,
   CreatePayrollRun,
@@ -655,12 +656,19 @@ export class StaffService {
   }
 
   /**
-   * Approve or reject, and let the database refuse an overlap.
+   * Approve, reject or cancel, and let the database refuse an overlap.
    *
    * This is the endpoint the exclusion constraint exists for. Two approvers
    * pressing the button at the same moment both see no conflict if the
    * check is a SELECT; the constraint is the only thing that holds, and a
    * 409 is what the loser should see.
+   *
+   * The covers move with the decision, in the same transaction and audit
+   * (S3-API-08): approving raises an unassigned substitution for each lesson
+   * the teacher has on the leave's open days, and leaving the approved state
+   * withdraws the ones nobody was assigned to. Deciding what a request already
+   * is changes nothing and writes nothing, so a double click or a retried
+   * request cannot double the covers.
    */
   async decideLeave(
     tenantId: string,
@@ -669,23 +677,60 @@ export class StaffService {
     actorLabel: string | undefined,
     decision: LeaveDecision,
   ): Promise<LeaveRequest> {
+    const covers = { raised: 0, withdrawn: 0, assignedLeft: 0 };
     await this.db.mutate(async (client, audit) => {
       const before = await client.query<{ status: string }>(
-        'SELECT status FROM leave_request WHERE id = $1',
+        'SELECT status FROM leave_request WHERE id = $1 FOR UPDATE',
         [id],
       );
       const from = before.rows[0]?.status;
       if (!from) throw new NotFoundException('No such leave request.');
 
+      // A repeat of the decision already taken: the replay a retried request
+      // or a second click makes. Nothing changes and no cover is touched; the
+      // one audit line says the repeat happened, because a mutation may not
+      // be silent.
+      if (from === decision.status) {
+        audit({
+          action: 'leave.decision_repeated',
+          entityType: 'leave_request',
+          entityId: id,
+          before: { status: from },
+          after: { status: from },
+        });
+        return;
+      }
+      if (from === 'cancelled') {
+        throw new ConflictException('That leave was cancelled. Ask for it again if it is needed.');
+      }
+      if (decision.status === 'cancelled' && from === 'rejected') {
+        throw new ConflictException('That leave was rejected; there is nothing to cancel.');
+      }
+
+      // A cancelled request was never decided on: the schema ties decided_at
+      // to approved and rejected, so cancelling clears the decision stamp and
+      // the audit event is what says who cancelled it.
+      const decided = decision.status !== 'cancelled';
       try {
         await client.query(
           `UPDATE leave_request
-              SET status = $2, decided_at = now(), decided_by_label = $3, decision_note = $4
+              SET status = $2,
+                  decided_at = CASE WHEN $5::boolean THEN now() END,
+                  decided_by_label = CASE WHEN $5::boolean THEN $3::text END,
+                  decision_note = $4
             WHERE id = $1`,
-          [id, decision.status, actorLabel ?? null, decision.note ?? null],
+          [id, decision.status, actorLabel ?? null, decision.note ?? null, decided],
         );
       } catch (error) {
         throw translateLeave(error);
+      }
+
+      if (decision.status === 'approved') {
+        covers.raised = await raiseLeaveCovers(client, audit, id);
+      } else if (from === 'approved') {
+        const taken = await withdrawLeaveCovers(client, audit, id);
+        covers.withdrawn = taken.withdrawn;
+        covers.assignedLeft = taken.assignedLeft;
       }
 
       audit({
@@ -693,7 +738,13 @@ export class StaffService {
         entityType: 'leave_request',
         entityId: id,
         before: { status: from },
-        after: { status: decision.status, note: decision.note ?? null },
+        after: {
+          status: decision.status,
+          note: decision.note ?? null,
+          coversRaised: covers.raised,
+          coversWithdrawn: covers.withdrawn,
+          coversStillAssigned: covers.assignedLeft,
+        },
       });
     });
 
@@ -701,7 +752,12 @@ export class StaffService {
       (all) => all.filter((l) => l.id === id),
     );
     if (!row) throw new NotFoundException('No such leave request.');
-    return row;
+    return {
+      ...row,
+      coversRaised: covers.raised,
+      coversWithdrawn: covers.withdrawn,
+      coversStillAssigned: covers.assignedLeft,
+    };
   }
 }
 
