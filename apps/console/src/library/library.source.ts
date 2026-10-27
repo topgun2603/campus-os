@@ -1,0 +1,166 @@
+import type { ApiClient, components } from '@ai-school/api-client';
+
+/**
+ * Library and inventory, from `/v1/library` (S4-API-01; the screen is S4-WEB-03).
+ *
+ * Money is whole paise, an integer. A fine is a due recorded on the loan for the
+ * school's own counter: nothing here collects it.
+ *
+ * `error` is read for the API's own sentence on a 400, 403 or 409, which the
+ * contract does not enumerate in full - "already out on loan" is the API's to say.
+ */
+export type LibraryOverview = components['schemas']['LibraryOverview'];
+export type TitlePage = components['schemas']['TitlePage'];
+export type TitleView = components['schemas']['TitleView'];
+export type CopyView = components['schemas']['CopyView'];
+export type LoanPage = components['schemas']['LoanPage'];
+export type LoanView = components['schemas']['LoanView'];
+export type AssetView = components['schemas']['AssetView'];
+export type LoanFilter = 'open' | 'overdue' | 'returned' | 'owed' | 'all';
+
+/** A pupil to issue to, found by name or admission number. */
+export interface Pupil {
+  id: string;
+  name: string;
+  admissionNo: string;
+  label: string;
+}
+
+export interface TitleDraft {
+  branchId: string;
+  title: string;
+  author?: string;
+  copies: { accessionNo: string; pricePaise?: number }[];
+}
+
+export interface LibrarySnapshot {
+  overview: LibraryOverview;
+  titles: TitlePage;
+  loans: LoanPage;
+  assets: AssetView[];
+}
+
+export interface LibrarySource {
+  /** Everything the screen shows at once. */
+  read(query: { q?: string; loans: LoanFilter }): Promise<LibrarySnapshot>;
+  /** Just the catalogue, for a search box. */
+  titles(q: string): Promise<TitlePage>;
+  loans(filter: LoanFilter): Promise<LoanPage>;
+  pupils(q: string): Promise<Pupil[]>;
+  addTitle(draft: TitleDraft): Promise<TitleView>;
+  issue(copyId: string, studentId: string): Promise<LoanView>;
+  returnLoan(loanId: string, lost: boolean): Promise<LoanView>;
+  settleFine(loanId: string): Promise<LoanView>;
+  waiveFine(loanId: string, reason: string): Promise<LoanView>;
+  changeAsset(assetId: string, patch: { totalQty?: number; workingQty?: number }): Promise<AssetView>;
+}
+
+/** 0 is "never reached the server"; 403 no grant or no reach; 409 the book is not where it was thought. */
+export class LibraryError extends Error {
+  constructor(
+    readonly status: number,
+    readonly said: string = '',
+  ) {
+    super(said || `The library API returned ${status}`);
+    this.name = 'LibraryError';
+  }
+}
+
+function said(error: unknown): string {
+  const body = error as { message?: string | string[] } | undefined;
+  return Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
+}
+
+async function reach<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch {
+    throw new LibraryError(0);
+  }
+}
+
+export function apiLibrarySource(client: ApiClient): LibrarySource {
+  const titles = async (q: string): Promise<TitlePage> => {
+    const { data, response } = await reach(() =>
+      client.GET('/v1/library/titles', { params: { query: { ...(q.trim() ? { query: q.trim() } : {}), pageSize: 25 } } }),
+    );
+    if (!response.ok || !data) throw new LibraryError(response.status);
+    return data;
+  };
+  const loans = async (filter: LoanFilter): Promise<LoanPage> => {
+    const { data, response } = await reach(() =>
+      client.GET('/v1/library/loans', { params: { query: { status: filter, pageSize: 25 } } }),
+    );
+    if (!response.ok || !data) throw new LibraryError(response.status);
+    return data;
+  };
+  return {
+    titles,
+    loans,
+    async read({ q, loans: filter }) {
+      const [overview, catalogue, onLoan, stock] = await Promise.all([
+        reach(() => client.GET('/v1/library/overview')),
+        titles(q ?? ''),
+        loans(filter),
+        reach(() => client.GET('/v1/library/assets')),
+      ]);
+      for (const part of [overview, stock]) {
+        if (!part.response.ok) throw new LibraryError(part.response.status);
+      }
+      if (!overview.data || !stock.data) throw new LibraryError(overview.response.status);
+      return { overview: overview.data, titles: catalogue, loans: onLoan, assets: stock.data.items };
+    },
+    async pupils(q) {
+      const { data, response } = await reach(() =>
+        client.GET('/v1/students', { params: { query: { q, pageSize: 6 } } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status);
+      return data.items.map((s) => ({
+        id: s.id,
+        name: s.fullName,
+        admissionNo: s.admissionNo,
+        label: [s.className, s.sectionName].filter(Boolean).join(' '),
+      }));
+    },
+    async addTitle(draft) {
+      const { data, error, response } = await reach(() => client.POST('/v1/library/titles', { body: draft }));
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async issue(copyId, studentId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/loans', { body: { copyId, studentId } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async returnLoan(loanId, lost) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/loans/{loanId}/return', { params: { path: { loanId } }, body: { lost } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async settleFine(loanId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/loans/{loanId}/fine/settle', { params: { path: { loanId } } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async waiveFine(loanId, reason) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/library/loans/{loanId}/fine/waive', { params: { path: { loanId } }, body: { reason } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+    async changeAsset(assetId, patch) {
+      const { data, error, response } = await reach(() =>
+        client.PATCH('/v1/library/assets/{assetId}', { params: { path: { assetId } }, body: patch }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status, said(error));
+      return data;
+    },
+  };
+}

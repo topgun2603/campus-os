@@ -244,7 +244,16 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     pillar: 'Operations',
-    items: [{ label: 'Transport', to: '/transport', module: 'transport', icon: 'transport' }],
+    items: [
+      /*
+       * Library & inventory (S4-WEB-03): the handoff's /library, with its own
+       * `library` cell (README row 22) because the matrix has no row for it.
+       * R searches and reads, W issues and returns. No badge: an overdue book
+       * is a number on the screen, not a decision waiting in a queue.
+       */
+      { label: 'Library', to: '/library', module: 'library', icon: 'library' },
+      { label: 'Transport', to: '/transport', module: 'transport', icon: 'transport' },
+    ],
   },
   {
     pillar: 'Governance',

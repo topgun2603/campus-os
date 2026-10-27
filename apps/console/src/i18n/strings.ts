@@ -1335,6 +1335,72 @@ export interface Strings {
       check: string;
     };
   };
+  /** Library and inventory: catalogue, issue and return, overdue fines, non-book stock (S4-WEB-03). */
+  library: {
+    title: string;
+    lead: string;
+    module: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    empty: string;
+    emptyLead: string;
+    stats: { titles: string; onLoan: string; overdue: string; accruing: string; owed: string };
+    finesNote: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    noMatches: (query: string) => string;
+    catalogue: string;
+    copies: (available: number, total: number) => string;
+    standing: { available: string; allOut: string; none: string };
+    issue: string;
+    issueTitle: (title: string) => string;
+    copyLabel: string;
+    pupilLabel: string;
+    pupilPlaceholder: string;
+    noPupils: string;
+    searchingPupils: string;
+    confirmIssue: string;
+    issuing: string;
+    issued: (name: string, due: string) => string;
+    cancel: string;
+    loansHeading: string;
+    filters: { open: string; overdue: string; owed: string; returned: string; all: string };
+    noLoans: string;
+    filteredLoans: string;
+    dueOn: (day: string) => string;
+    lateBy: (days: number) => string;
+    returnedOn: (day: string) => string;
+    lostOn: (day: string) => string;
+    returnBook: string;
+    returning: string;
+    markLost: string;
+    lostAsk: (title: string) => string;
+    confirmLost: string;
+    keep: string;
+    returnedDone: (title: string) => string;
+    lostDone: (title: string) => string;
+    fineSoFar: (amount: string) => string;
+    fineDue: (amount: string) => string;
+    fineSettled: (amount: string) => string;
+    fineWaived: (amount: string, why: string) => string;
+    settle: string;
+    settling: string;
+    waive: string;
+    waiveReason: string;
+    waiveConfirm: string;
+    waiving: string;
+    inventory: string;
+    inventoryLead: string;
+    noStock: string;
+    working: (working: number, total: number) => string;
+    oneDown: string;
+    oneBack: string;
+    stockStanding: { allWorking: string; someDown: string; noneHeld: string };
+    actionFailed: string;
+  };
   /** The school calendar: holidays, closures, exam days and events (S3-WEB-11). */
   calendar: {
     title: string;
@@ -2020,6 +2086,7 @@ const en: Strings = {
       'GST registration': 'GST registration',
       'School calendar': 'School calendar',
       Timetable: 'Timetable',
+      Library: 'Library',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
     },
@@ -3329,6 +3396,77 @@ const en: Strings = {
       check: 'That GSTIN’s check character does not match the rest of it, so one of its characters is probably mistyped. Copy it again from the registration certificate.',
     },
   },
+  library: {
+    title: 'Library & inventory',
+    lead: 'Search the catalogue, issue and take books back, and keep an eye on what is overdue. Fines are recorded for the school to collect at its own counter; the platform never handles the money.',
+    module: 'library',
+    refresh: 'Refresh',
+    offline: 'You are offline, so the library cannot be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Issuing, returning and stock changes need a connection.',
+    failed: 'The library could not be loaded. Nothing has been changed.',
+    readOnly: 'You can search the catalogue and read loans. Issuing and returning need write access to the library.',
+    empty: 'The library has no titles yet.',
+    emptyLead: 'Titles and their copies are added through the library API; they will appear here.',
+    stats: {
+      titles: 'Titles',
+      onLoan: 'On loan',
+      overdue: 'Overdue',
+      accruing: 'Fines building up',
+      owed: 'Fines to collect',
+    },
+    finesNote: 'Recorded as dues for the school to collect itself.',
+    searchLabel: 'Search the catalogue',
+    searchPlaceholder: 'Title, author, ISBN or accession no.',
+    noMatches: (query) => `No title matches “${query}”.`,
+    catalogue: 'Catalogue',
+    copies: (available, total) => `${available} of ${total} on the shelf`,
+    standing: { available: 'Available', allOut: 'All out', none: 'No copies' },
+    issue: 'Issue',
+    issueTitle: (title) => `Issue “${title}”`,
+    copyLabel: 'Copy',
+    pupilLabel: 'Pupil',
+    pupilPlaceholder: 'Name or admission number',
+    noPupils: 'No pupil found.',
+    searchingPupils: 'Searching…',
+    confirmIssue: 'Issue book',
+    issuing: 'Issuing…',
+    issued: (name, due) => `Issued to ${name}, due ${due}.`,
+    cancel: 'Cancel',
+    loansHeading: 'Loans',
+    filters: { open: 'On loan', overdue: 'Overdue', owed: 'Fines owed', returned: 'Returned', all: 'All' },
+    noLoans: 'Nothing here.',
+    filteredLoans: 'No loans match this filter.',
+    dueOn: (day) => `Due ${day}`,
+    lateBy: (days) => (days === 1 ? '1 day late' : `${days} days late`),
+    returnedOn: (day) => `Returned ${day}`,
+    lostOn: (day) => `Lost ${day}`,
+    returnBook: 'Take back',
+    returning: 'Taking back…',
+    markLost: 'Lost',
+    lostAsk: (title) => `Record “${title}” as lost? The copy leaves circulation and its replacement price is charged.`,
+    confirmLost: 'Record as lost',
+    keep: 'Keep on loan',
+    returnedDone: (title) => `“${title}” is back on the shelf.`,
+    lostDone: (title) => `“${title}” was recorded as lost.`,
+    fineSoFar: (amount) => `${amount} so far`,
+    fineDue: (amount) => `${amount} due`,
+    fineSettled: (amount) => `${amount} collected`,
+    fineWaived: (amount, why) => `${amount} waived: ${why}`,
+    settle: 'Mark collected',
+    settling: 'Saving…',
+    waive: 'Waive',
+    waiveReason: 'Reason for waiving',
+    waiveConfirm: 'Waive fine',
+    waiving: 'Waiving…',
+    inventory: 'Inventory (non-book)',
+    inventoryLead: 'Held and working. Adjust a count when something breaks or comes back.',
+    noStock: 'No equipment is recorded yet.',
+    working: (working, total) => `${working} / ${total} working`,
+    oneDown: 'One down',
+    oneBack: 'One back',
+    stockStanding: { allWorking: 'All working', someDown: 'Some down', noneHeld: 'None held' },
+    actionFailed: 'That did not go through. Nothing was changed.',
+  },
   calendar: {
     title: 'School calendar',
     lead: 'Holidays, closures, exam days and events for each campus. Apps show them as soon as they are saved; a holiday or closure turns the day into a day off rather than a register nobody took.',
@@ -4049,6 +4187,7 @@ const hi: Strings = {
       'GST registration': 'जीएसटी पंजीकरण',
       'School calendar': 'विद्यालय कैलेंडर',
       Timetable: 'समय-सारणी',
+      Library: 'पुस्तकालय',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
     },
@@ -5365,6 +5504,77 @@ const hi: Strings = {
       state: (code) => `${code} जीएसटी का राज्य कोड नहीं है।`,
       check: 'इस GSTIN का जाँच अक्षर बाकी अक्षरों से मेल नहीं खाता, इसलिए शायद कोई अक्षर गलत लिखा गया है। इसे पंजीकरण प्रमाणपत्र से दोबारा देखकर लिखें।',
     },
+  },
+  library: {
+    title: 'पुस्तकालय और सामग्री',
+    lead: 'सूची में खोजें, किताबें जारी करें और वापस लें, और देखें कि क्या देय तिथि पार कर चुका है। जुर्माना केवल दर्ज होता है, स्कूल अपने काउंटर पर वसूलता है; पैसा प्लेटफ़ॉर्म से नहीं गुज़रता।',
+    module: 'पुस्तकालय',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए पुस्तकालय लोड नहीं हो सका। कुछ नहीं बदला।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। किताब जारी करने, वापस लेने और सामग्री बदलने के लिए कनेक्शन चाहिए।',
+    failed: 'पुस्तकालय लोड नहीं हो सका। कुछ नहीं बदला।',
+    readOnly: 'आप सूची खोज सकते हैं और उधार देख सकते हैं। किताब जारी करने और वापस लेने के लिए पुस्तकालय में लिखने की अनुमति चाहिए।',
+    empty: 'पुस्तकालय में अभी कोई शीर्षक नहीं है।',
+    emptyLead: 'शीर्षक और उनकी प्रतियाँ पुस्तकालय API से जोड़ी जाती हैं; वे यहाँ दिखेंगी।',
+    stats: {
+      titles: 'शीर्षक',
+      onLoan: 'उधार पर',
+      overdue: 'देय तिथि पार',
+      accruing: 'बढ़ता जुर्माना',
+      owed: 'वसूली योग्य जुर्माना',
+    },
+    finesNote: 'देय के रूप में दर्ज, स्कूल स्वयं वसूलता है।',
+    searchLabel: 'सूची में खोजें',
+    searchPlaceholder: 'शीर्षक, लेखक, ISBN या प्रवेश संख्या',
+    noMatches: (query) => `“${query}” से कोई शीर्षक नहीं मिला।`,
+    catalogue: 'सूची',
+    copies: (available, total) => `${total} में से ${available} शेल्फ़ पर`,
+    standing: { available: 'उपलब्ध', allOut: 'सब उधार पर', none: 'कोई प्रति नहीं' },
+    issue: 'जारी करें',
+    issueTitle: (title) => `“${title}” जारी करें`,
+    copyLabel: 'प्रति',
+    pupilLabel: 'विद्यार्थी',
+    pupilPlaceholder: 'नाम या प्रवेश संख्या',
+    noPupils: 'कोई विद्यार्थी नहीं मिला।',
+    searchingPupils: 'खोज रहे हैं…',
+    confirmIssue: 'किताब जारी करें',
+    issuing: 'जारी हो रही है…',
+    issued: (name, due) => `${name} को जारी की गई, देय ${due}।`,
+    cancel: 'रद्द करें',
+    loansHeading: 'उधार',
+    filters: { open: 'उधार पर', overdue: 'देय तिथि पार', owed: 'बकाया जुर्माना', returned: 'लौटाई गई', all: 'सभी' },
+    noLoans: 'यहाँ कुछ नहीं है।',
+    filteredLoans: 'इस फ़िल्टर में कोई उधार नहीं।',
+    dueOn: (day) => `देय ${day}`,
+    lateBy: (days) => `${days} दिन देर`,
+    returnedOn: (day) => `${day} को लौटाई`,
+    lostOn: (day) => `${day} को खोई`,
+    returnBook: 'वापस लें',
+    returning: 'वापस ली जा रही है…',
+    markLost: 'खो गई',
+    lostAsk: (title) => `“${title}” को खोई हुई दर्ज करें? प्रति चलन से हट जाएगी और उसकी बदलने की कीमत लगेगी।`,
+    confirmLost: 'खोई हुई दर्ज करें',
+    keep: 'उधार पर रहने दें',
+    returnedDone: (title) => `“${title}” शेल्फ़ पर वापस है।`,
+    lostDone: (title) => `“${title}” खोई हुई दर्ज की गई।`,
+    fineSoFar: (amount) => `अब तक ${amount}`,
+    fineDue: (amount) => `${amount} देय`,
+    fineSettled: (amount) => `${amount} वसूल`,
+    fineWaived: (amount, why) => `${amount} माफ़: ${why}`,
+    settle: 'वसूल हुआ',
+    settling: 'सहेज रहे हैं…',
+    waive: 'माफ़ करें',
+    waiveReason: 'माफ़ करने का कारण',
+    waiveConfirm: 'जुर्माना माफ़ करें',
+    waiving: 'माफ़ हो रहा है…',
+    inventory: 'सामग्री (किताबों के अलावा)',
+    inventoryLead: 'कुल और चालू। कुछ बिगड़े या ठीक हो तो गिनती बदलें।',
+    noStock: 'अभी कोई उपकरण दर्ज नहीं है।',
+    working: (working, total) => `${total} में से ${working} चालू`,
+    oneDown: 'एक बिगड़ा',
+    oneBack: 'एक ठीक हुआ',
+    stockStanding: { allWorking: 'सब चालू', someDown: 'कुछ बिगड़े', noneHeld: 'कोई नहीं' },
+    actionFailed: 'यह नहीं हो सका। कुछ नहीं बदला।',
   },
   calendar: {
     title: 'विद्यालय कैलेंडर',

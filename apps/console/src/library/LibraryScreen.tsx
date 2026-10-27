@@ -1,0 +1,891 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
+import { Badge, Button, Card, CardDescription, CardTitle, Input, Label } from '../ui/index.js';
+import { useTenant } from '../shell/tenant-context.js';
+import { useModules } from '../shell/modules-context.js';
+import { useLanguage, useStrings } from '../i18n/context.js';
+import type { Strings } from '../i18n/strings.js';
+import { isOverdue, paise, shelfCopy, stockStanding, titleStanding } from './library.js';
+import { LibraryError } from './library.source.js';
+import type {
+  AssetView,
+  LibrarySnapshot,
+  LibrarySource,
+  LoanFilter,
+  LoanView,
+  Pupil,
+  TitleView,
+} from './library.source.js';
+
+/**
+ * /library: the catalogue, issue and return, overdue fines and non-book stock
+ * (S4-WEB-03). The console's half of S4-API-01.
+ *
+ * Reading is `library` R and writing is W (A to waive a fine) - a grant, never a
+ * role name. The screen offers the controls to W and A and shows whatever the API
+ * still refuses - a campus the grant does not reach, a copy already out - in the
+ * API's own words. The API remains the boundary.
+ *
+ * Fines are money, in paise, and they are only ever recorded here as a due for the
+ * school's own counter. Nothing on this screen takes a payment.
+ */
+const MODULE = 'library';
+const SEARCH_DELAY_MS = 250;
+const ease = [0.22, 1, 0.36, 1] as const;
+
+export function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** What to say about a refused or failed write. The API's sentence wins; it names the mistake. */
+export function writeFailure(t: Strings, error: unknown): string {
+  if (error instanceof LibraryError) {
+    if (error.status === 0) return t.library.offlineWrite;
+    if (error.said) return error.said;
+  }
+  return t.library.actionFailed;
+}
+
+/** Which of the five states the screen is in. Offline is the banner above, not a state. */
+export function libraryStatus({
+  t,
+  snapshot,
+  failure,
+  offline,
+  roles,
+  searching,
+  onRetry,
+}: {
+  t: Strings;
+  snapshot: LibrarySnapshot | null;
+  failure: number | null;
+  offline: boolean;
+  roles: readonly string[];
+  /** Whether a search is narrowing the catalogue: an empty answer to it is not an empty library. */
+  searching: boolean;
+  onRetry: () => void;
+}): ScreenStatus {
+  if (failure !== null) {
+    if (failure === 403) {
+      return { kind: 'noPermission', module: t.library.module, roles: [...roles], onRefused: () => undefined };
+    }
+    return {
+      kind: 'error',
+      what: offline || failure === 0 ? t.library.offline : t.library.failed,
+      wrote: 'nothing',
+      traceId: `web_${Date.now().toString(36)}`,
+      onRetry,
+    };
+  }
+  if (!snapshot) return { kind: 'loading' };
+  const nothingAtAll =
+    !searching && snapshot.titles.total === 0 && snapshot.loans.total === 0 && snapshot.assets.length === 0;
+  if (nothingAtAll) {
+    return { kind: 'empty', what: t.library.empty, action: t.library.refresh, onAction: onRetry, note: t.library.emptyLead };
+  }
+  return { kind: 'ready' };
+}
+
+/** The strongest level held on library; undefined with no modules context, null without the module. */
+export function useLibraryLevel(): string | null | undefined {
+  const modules = useModules();
+  if (!modules) return undefined;
+  return modules.modules.find((m) => m.key === MODULE)?.level ?? null;
+}
+
+export function LibraryScreen({ source }: { source: LibrarySource }) {
+  const t = useStrings();
+  const locale = useLanguage()?.locale ?? 'en';
+  const { user } = useTenant();
+  const level = useLibraryLevel();
+  /** Whether to offer the controls at all. No modules context shows them and lets the API decide. */
+  const mayWrite = level === undefined || level === 'W' || level === 'A';
+  const mayWaive = level === undefined || level === 'A';
+
+  const [snapshot, setSnapshot] = useState<LibrarySnapshot | null>(null);
+  const [failure, setFailure] = useState<number | null>(null);
+  const [offline, setOffline] = useState(isOffline);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<LoanFilter>('open');
+  const [issuing, setIssuing] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // What the next read should ask for, without making `read` change on every keystroke.
+  const asked = useRef<{ query: string; filter: LoanFilter }>({ query: '', filter: 'open' });
+  asked.current = { query, filter };
+  const token = useRef(0);
+
+  const read = useCallback(
+    (quiet: boolean) => {
+      const mine = ++token.current;
+      if (!quiet) {
+        setFailure(null);
+        setSnapshot(null);
+      }
+      return source
+        .read({ q: asked.current.query, loans: asked.current.filter })
+        .then((next) => {
+          if (mine !== token.current) return;
+          setSnapshot(next);
+          setLoadedAt(new Date());
+        })
+        .catch((error: unknown) => {
+          if (mine !== token.current) return;
+          // A re-read after a change that fails leaves what is on screen alone.
+          if (quiet) return;
+          setFailure(error instanceof LibraryError ? error.status : 0);
+          setOffline(isOffline());
+        });
+    },
+    [source],
+  );
+  const load = useCallback(() => void read(false), [read]);
+  useEffect(load, [load]);
+
+  // The search box narrows the catalogue after a short pause; the rest of the screen stays put.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      const mine = ++token.current;
+      source
+        .titles(query)
+        .then((titles) => {
+          if (mine === token.current) setSnapshot((s) => (s ? { ...s, titles } : s));
+        })
+        .catch(() => undefined);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query, source]);
+
+  const changeFilter = (next: LoanFilter) => {
+    setFilter(next);
+    const mine = ++token.current;
+    source
+      .loans(next)
+      .then((loans) => {
+        if (mine === token.current) setSnapshot((s) => (s ? { ...s, loans } : s));
+      })
+      .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const down = () => setOffline(true);
+    const back = () => {
+      setOffline(false);
+      if (failure !== null) load();
+    };
+    window.addEventListener('offline', down);
+    window.addEventListener('online', back);
+    return () => {
+      window.removeEventListener('offline', down);
+      window.removeEventListener('online', back);
+    };
+  }, [failure, load]);
+
+  const status = libraryStatus({
+    t,
+    snapshot,
+    failure,
+    offline,
+    roles: user.roles,
+    searching: query.trim() !== '',
+    onRetry: load,
+  });
+  const write = mayWrite && !offline;
+  /** After a change the server's numbers replace ours, so what is shown is what the next counter sees. */
+  const changed = (message: string): void => {
+    setNotice(message);
+    void read(true);
+  };
+
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]" data-screen="library">
+      <header className="min-w-0">
+        <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.library.title}</h1>
+        <p className="m-0 mt-1 max-w-[70ch] text-body text-muted-foreground">{t.library.lead}</p>
+      </header>
+
+      <Screen
+        status={status}
+        {...(offline && snapshot && loadedAt ? { offline: { since: loadedAt } } : {})}
+        skeleton={<LibrarySkeleton />}
+      >
+        {snapshot ? (
+          <div className="flex flex-col gap-[var(--ais-space-base)]">
+            {!mayWrite ? (
+              <p
+                className="m-0 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] px-3 py-2 text-body text-muted-foreground"
+                data-part="read-only"
+              >
+                {t.library.readOnly}
+              </p>
+            ) : offline ? (
+              <p className="m-0 text-body text-muted-foreground" data-part="offline-write">
+                {t.library.offlineWrite}
+              </p>
+            ) : null}
+
+            <p className="m-0 min-h-[1.25rem] text-body text-muted-foreground" role="status" aria-live="polite" data-part="notice">
+              {notice}
+            </p>
+
+            <Stats snapshot={snapshot} t={t} />
+
+            <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+              <Card pad="default" className="flex min-w-0 flex-col gap-3" data-panel="catalogue">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <CardTitle>{t.library.catalogue}</CardTitle>
+                  <div className="flex min-w-[240px] flex-col gap-1.5">
+                    <Label htmlFor="library-search">{t.library.searchLabel}</Label>
+                    <Input
+                      id="library-search"
+                      type="search"
+                      value={query}
+                      placeholder={t.library.searchPlaceholder}
+                      autoComplete="off"
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                  </div>
+                </div>
+                {snapshot.titles.items.length === 0 ? (
+                  <p className="m-0 text-body text-muted-foreground" data-part="no-titles">
+                    {query.trim() ? t.library.noMatches(query.trim()) : t.library.empty}
+                  </p>
+                ) : (
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.catalogue}>
+                    {snapshot.titles.items.map((title, index) => (
+                      <motion.li
+                        key={title.id}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.18, delay: Math.min(index, 8) * 0.02, ease }}
+                        data-title={title.id}
+                      >
+                        <TitleRow
+                          title={title}
+                          t={t}
+                          write={write}
+                          open={issuing === title.id}
+                          source={source}
+                          onOpen={() => setIssuing(title.id)}
+                          onClose={() => setIssuing(null)}
+                          onIssued={(loan) => {
+                            setIssuing(null);
+                            changed(t.library.issued(loan.borrower.name, loan.dueOn));
+                          }}
+                        />
+                      </motion.li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+
+              <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]">
+                <Card pad="default" className="flex flex-col gap-3" data-panel="loans">
+                  <div>
+                    <CardTitle>{t.library.loansHeading}</CardTitle>
+                    <CardDescription>{t.library.finesNote}</CardDescription>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.library.loansHeading}>
+                    {(['open', 'overdue', 'owed', 'returned', 'all'] as const).map((f) => (
+                      <Button
+                        key={f}
+                        size="sm"
+                        variant={filter === f ? 'default' : 'secondary'}
+                        aria-pressed={filter === f}
+                        data-filter={f}
+                        onClick={() => changeFilter(f)}
+                      >
+                        {t.library.filters[f]}
+                      </Button>
+                    ))}
+                  </div>
+                  {snapshot.loans.items.length === 0 ? (
+                    <p className="m-0 text-body text-muted-foreground" data-part="no-loans">
+                      {filter === 'all' ? t.library.noLoans : t.library.filteredLoans}
+                    </p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.loansHeading}>
+                      {snapshot.loans.items.map((loan) => (
+                        <li key={loan.id} data-loan={loan.id}>
+                          <LoanRow
+                            loan={loan}
+                            t={t}
+                            locale={locale}
+                            write={write}
+                            waive={mayWaive && !offline}
+                            source={source}
+                            onChanged={changed}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+
+                <Card pad="default" className="flex flex-col gap-3" data-panel="inventory">
+                  <div>
+                    <CardTitle>{t.library.inventory}</CardTitle>
+                    <CardDescription>{t.library.inventoryLead}</CardDescription>
+                  </div>
+                  {snapshot.assets.length === 0 ? (
+                    <p className="m-0 text-body text-muted-foreground" data-part="no-stock">
+                      {t.library.noStock}
+                    </p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label={t.library.inventory}>
+                      {snapshot.assets.map((asset) => (
+                        <li key={asset.id} data-asset={asset.id}>
+                          <AssetRow asset={asset} t={t} write={write} source={source} onChanged={() => changed('')} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </Screen>
+    </div>
+  );
+}
+
+/** The same cards in grey, so nothing moves when the data lands. */
+function LibrarySkeleton() {
+  return (
+    <div className="flex flex-col gap-[var(--ais-space-base)]" data-part="skeleton">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Card key={i} pad="default" className="flex flex-col gap-2">
+            <Skeleton width="50%" height={12} />
+            <Skeleton width="40%" height={26} />
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-[var(--ais-space-base)] lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+        <Card pad="default" className="flex flex-col gap-3">
+          <Skeleton width="30%" height={18} />
+          <Skeleton height={56} />
+          <Skeleton height={56} />
+          <Skeleton height={56} />
+        </Card>
+        <Card pad="default" className="flex flex-col gap-3">
+          <Skeleton width="30%" height={18} />
+          <Skeleton height={48} />
+          <Skeleton height={48} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Stats({ snapshot, t }: { snapshot: LibrarySnapshot; t: Strings }) {
+  const o = snapshot.overview;
+  const cells: { key: string; label: string; value: string; tone?: 'danger' }[] = [
+    { key: 'titles', label: t.library.stats.titles, value: o.titles.toLocaleString('en-IN') },
+    { key: 'on-loan', label: t.library.stats.onLoan, value: o.onLoan.toLocaleString('en-IN') },
+    { key: 'overdue', label: t.library.stats.overdue, value: o.overdue.toLocaleString('en-IN'), ...(o.overdue > 0 ? { tone: 'danger' as const } : {}) },
+    { key: 'accruing', label: t.library.stats.accruing, value: paise(o.accruingFinesPaise) },
+    { key: 'owed', label: t.library.stats.owed, value: paise(o.owedFinesPaise) },
+  ];
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-part="stats">
+      {cells.map((c) => (
+        <Card key={c.key} pad="default" className="flex flex-col gap-1" data-stat={c.key}>
+          <span className="text-meta text-muted-foreground">{c.label}</span>
+          <span
+            className={c.tone === 'danger' ? 'text-page-title font-extrabold text-destructive' : 'text-page-title font-extrabold'}
+            data-part="value"
+          >
+            {c.value}
+          </span>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+const STANDING_TONE = { available: 'paid', allOut: 'pending', none: 'skipped' } as const;
+
+/** One title: how many copies are on the shelf, and an Issue button that opens the counter. */
+function TitleRow({
+  title,
+  t,
+  write,
+  open,
+  source,
+  onOpen,
+  onClose,
+  onIssued,
+}: {
+  title: TitleView;
+  t: Strings;
+  write: boolean;
+  open: boolean;
+  source: LibrarySource;
+  onOpen: () => void;
+  onClose: () => void;
+  onIssued: (loan: LoanView) => void;
+}) {
+  const standing = titleStanding(title);
+  const canIssue = write && shelfCopy(title) !== null;
+  return (
+    <div className="rounded-inner border border-border bg-card p-3" data-part="title" data-standing={standing}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <p className="m-0 text-row-title font-semibold" data-part="name">
+            {title.title}
+          </p>
+          <p className="m-0 text-meta text-muted-foreground">
+            {[title.author, title.subject].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <span className="text-meta text-muted-foreground" data-part="copies">
+          {t.library.copies(title.availableCount, title.copyCount)}
+        </span>
+        <Badge tone={STANDING_TONE[standing]} data-part="standing">
+          {t.library.standing[standing]}
+        </Badge>
+        {canIssue && !open ? (
+          <Button size="sm" variant="secondary" onClick={onOpen} data-action="issue-open">
+            {t.library.issue}
+          </Button>
+        ) : null}
+      </div>
+      <AnimatePresence initial={false}>
+        {open && write ? (
+          <motion.div
+            key="issue"
+            className="mt-3 overflow-hidden"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease }}
+          >
+            <IssuePanel title={title} t={t} source={source} onClose={onClose} onIssued={onIssued} />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Pick a copy and a pupil, and issue. The API says if the copy is already out. */
+function IssuePanel({
+  title,
+  t,
+  source,
+  onClose,
+  onIssued,
+}: {
+  title: TitleView;
+  t: Strings;
+  source: LibrarySource;
+  onClose: () => void;
+  onIssued: (loan: LoanView) => void;
+}) {
+  const shelf = title.copies.filter((c) => c.status === 'available');
+  const [copyId, setCopyId] = useState(shelf[0]?.id ?? '');
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<Pupil[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [pupil, setPupil] = useState<Pupil | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (pupil || q.trim().length < 2) {
+      setFound(null);
+      return undefined;
+    }
+    setSearching(true);
+    const timer = setTimeout(() => {
+      source
+        .pupils(q.trim())
+        .then((rows) => {
+          if (mounted.current) setFound(rows);
+        })
+        .catch((e: unknown) => {
+          if (mounted.current) {
+            setFound([]);
+            setError(writeFailure(t, e));
+          }
+        })
+        .finally(() => {
+          if (mounted.current) setSearching(false);
+        });
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [q, pupil, source, t]);
+
+  const submit = () => {
+    if (!copyId || !pupil || busy) return;
+    setBusy(true);
+    setError(null);
+    source
+      .issue(copyId, pupil.id)
+      .then((loan) => onIssued(loan))
+      .catch((e: unknown) => {
+        if (mounted.current) setError(writeFailure(t, e));
+      })
+      .finally(() => {
+        if (mounted.current) setBusy(false);
+      });
+  };
+
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
+      data-form="issue"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <p className="m-0 text-body font-semibold">{t.library.issueTitle(title.title)}</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`copy-${title.id}`}>{t.library.copyLabel}</Label>
+          <select
+            id={`copy-${title.id}`}
+            className="h-10 w-full rounded-inner border border-border-strong bg-card px-3 text-body text-foreground"
+            value={copyId}
+            onChange={(e) => setCopyId(e.target.value)}
+          >
+            {shelf.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.accessionNo}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`pupil-${title.id}`}>{t.library.pupilLabel}</Label>
+          <Input
+            id={`pupil-${title.id}`}
+            value={pupil ? pupil.name : q}
+            placeholder={t.library.pupilPlaceholder}
+            autoComplete="off"
+            readOnly={pupil !== null}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+      </div>
+      {pupil ? (
+        <p className="m-0 text-meta text-muted-foreground" data-part="chosen">
+          {pupil.admissionNo} · {pupil.label}{' '}
+          <button type="button" className="underline" onClick={() => setPupil(null)} data-action="change-pupil">
+            ×
+          </button>
+        </p>
+      ) : searching ? (
+        <p className="m-0 text-meta text-muted-foreground">{t.library.searchingPupils}</p>
+      ) : found ? (
+        found.length === 0 ? (
+          <p className="m-0 text-meta text-muted-foreground" data-part="no-pupils">
+            {t.library.noPupils}
+          </p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0" data-part="pupils">
+            {found.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="w-full rounded-inner border border-border bg-card px-3 py-2 text-left text-body"
+                  data-pupil={p.id}
+                  onClick={() => setPupil(p)}
+                >
+                  {p.name} <span className="text-meta text-muted-foreground">{p.admissionNo} · {p.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+      {error ? (
+        <p role="alert" className="m-0 text-body text-destructive" data-part="issue-error">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={!copyId || !pupil || busy} data-action="issue-confirm">
+          {busy ? t.library.issuing : t.library.confirmIssue}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose} data-action="issue-cancel">
+          {t.library.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** One loan: who has what, how late, the fine, and what can be done about it. */
+function LoanRow({
+  loan,
+  t,
+  locale,
+  write,
+  waive,
+  source,
+  onChanged,
+}: {
+  loan: LoanView;
+  t: Strings;
+  locale: string;
+  write: boolean;
+  waive: boolean;
+  source: LibrarySource;
+  onChanged: (message: string) => void;
+}) {
+  const [asking, setAsking] = useState<'lost' | 'waive' | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const open = loan.returnedOn === null;
+  const late = isOverdue(loan);
+  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  const run = (call: () => Promise<unknown>, message: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    call()
+      .then(() => {
+        if (mounted.current) setAsking(null);
+        onChanged(message);
+      })
+      .catch((e: unknown) => {
+        if (mounted.current) setError(writeFailure(t, e));
+      })
+      .finally(() => {
+        if (mounted.current) setBusy(false);
+      });
+  };
+
+  const fine =
+    open && loan.finePaise > 0
+      ? t.library.fineSoFar(paise(loan.finePaise))
+      : loan.fineState === 'due'
+        ? t.library.fineDue(paise(loan.finePaise))
+        : loan.fineState === 'settled'
+          ? t.library.fineSettled(paise(loan.finePaise))
+          : loan.fineState === 'waived'
+            ? t.library.fineWaived(paise(loan.finePaise), loan.fineNote ?? '')
+            : null;
+
+  return (
+    <div
+      className="rounded-inner border border-border bg-card p-3"
+      data-part="loan"
+      data-overdue={late ? 'true' : 'false'}
+      data-fine-state={loan.fineState}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-1">
+          <p className="m-0 text-body font-semibold" data-part="borrower">
+            {loan.borrower.name}
+            {loan.borrower.label ? <span className="text-meta text-muted-foreground"> · {loan.borrower.label}</span> : null}
+          </p>
+          <p className="m-0 text-meta text-muted-foreground" data-part="book">
+            {loan.title} · {loan.accessionNo}
+          </p>
+        </div>
+        {open ? (
+          <span className={late ? 'text-meta font-semibold text-destructive' : 'text-meta text-muted-foreground'} data-part="due">
+            {late ? t.library.lateBy(loan.daysOverdue) : t.library.dueOn(day(loan.dueOn))}
+          </span>
+        ) : (
+          <span className="text-meta text-muted-foreground" data-part="closed">
+            {loan.outcome === 'lost' ? t.library.lostOn(day(loan.returnedOn as string)) : t.library.returnedOn(day(loan.returnedOn as string))}
+          </span>
+        )}
+      </div>
+      {fine ? (
+        <p className="m-0 mt-1 text-meta font-semibold" data-part="fine">
+          {fine}
+        </p>
+      ) : null}
+
+      {write && open && asking === null ? (
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => source.returnLoan(loan.id, false), t.library.returnedDone(loan.title))} data-action="return">
+            {busy ? t.library.returning : t.library.returnBook}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking('lost')} data-action="lost">
+            {t.library.markLost}
+          </Button>
+        </div>
+      ) : null}
+      {write && !open && loan.fineState === 'due' && asking === null ? (
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => source.settleFine(loan.id), '')} data-action="settle">
+            {busy ? t.library.settling : t.library.settle}
+          </Button>
+          {waive ? (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking('waive')} data-action="waive">
+              {t.library.waive}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <AnimatePresence initial={false}>
+        {asking === 'lost' ? (
+          <motion.div
+            key="lost"
+            className="mt-2 flex flex-wrap items-center gap-2 overflow-hidden"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease }}
+            data-part="lost-ask"
+          >
+            <p className="m-0 text-body">{t.library.lostAsk(loan.title)}</p>
+            <Button size="sm" variant="destructive" disabled={busy} onClick={() => run(() => source.returnLoan(loan.id, true), t.library.lostDone(loan.title))} data-action="lost-confirm">
+              {t.library.confirmLost}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(null)} data-action="lost-keep">
+              {t.library.keep}
+            </Button>
+          </motion.div>
+        ) : null}
+        {asking === 'waive' ? (
+          <motion.form
+            key="waive"
+            className="mt-2 flex flex-col gap-2 overflow-hidden"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease }}
+            data-part="waive-ask"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (reason.trim().length >= 3) run(() => source.waiveFine(loan.id, reason.trim()), '');
+            }}
+          >
+            <Label htmlFor={`waive-${loan.id}`}>{t.library.waiveReason}</Label>
+            <Input id={`waive-${loan.id}`} value={reason} maxLength={300} autoComplete="off" onChange={(e) => setReason(e.target.value)} />
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" disabled={busy || reason.trim().length < 3} data-action="waive-confirm">
+                {busy ? t.library.waiving : t.library.waiveConfirm}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(null)} data-action="waive-cancel">
+                {t.library.cancel}
+              </Button>
+            </div>
+          </motion.form>
+        ) : null}
+        {error ? (
+          <motion.p
+            key="error"
+            role="alert"
+            className="m-0 mt-2 text-body text-destructive"
+            data-part="loan-error"
+            initial={{ opacity: 0, y: -2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15, ease }}
+          >
+            {error}
+          </motion.p>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** One line of non-book stock, with a one-tap count of what has broken or come back. */
+function AssetRow({
+  asset,
+  t,
+  write,
+  source,
+  onChanged,
+}: {
+  asset: AssetView;
+  t: Strings;
+  write: boolean;
+  source: LibrarySource;
+  onChanged: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const standing = stockStanding(asset);
+  const set = (workingQty: number) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    source
+      .changeAsset(asset.id, { workingQty })
+      .then(onChanged)
+      .catch((e: unknown) => {
+        if (mounted.current) setError(writeFailure(t, e));
+      })
+      .finally(() => {
+        if (mounted.current) setBusy(false);
+      });
+  };
+
+  return (
+    <div className="rounded-inner border border-border bg-card p-3" data-part="asset" data-standing={standing}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="min-w-0 flex-1 text-body font-semibold" data-part="asset-name">
+          {asset.name}
+        </span>
+        <Badge tone={standing === 'someDown' ? 'pending' : standing === 'allWorking' ? 'paid' : 'skipped'}>
+          {t.library.stockStanding[standing]}
+        </Badge>
+        <span className="text-meta text-muted-foreground" data-part="working">
+          {t.library.working(asset.workingQty, asset.totalQty)}
+        </span>
+      </div>
+      {write ? (
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" variant="secondary" disabled={busy || asset.workingQty <= 0} onClick={() => set(asset.workingQty - 1)} data-action="one-down">
+            {t.library.oneDown}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy || asset.workingQty >= asset.totalQty} onClick={() => set(asset.workingQty + 1)} data-action="one-back">
+            {t.library.oneBack}
+          </Button>
+        </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="m-0 mt-2 text-body text-destructive" data-part="asset-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

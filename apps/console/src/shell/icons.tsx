@@ -152,6 +152,17 @@ const PATHS = {
     </>
   ),
 
+  /* Books standing on a shelf, one leaning. Learning is an open book; a
+     library is several, and the lean is what stops it reading as a bar chart. */
+  library: (
+    <>
+      <path d="M3.5 20.4h17" />
+      <rect x="4.6" y="5" width="3.6" height="13.4" rx="1" />
+      <rect x="9.6" y="7.4" width="3.6" height="11" rx="1" />
+      <path d="m15.2 8.6 3.4-1 2.6 10.6-3.4 1Z" />
+    </>
+  ),
+
   /* A bus. Wheels below the body rather than inside it, so it is a bus at
      20px and not a window. */
   transport: (

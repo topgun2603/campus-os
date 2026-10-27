@@ -29,6 +29,8 @@ import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { CalendarScreen } from '../calendar/CalendarScreen.js';
 import { apiCalendarSource } from '../calendar/calendar.source.js';
+import { LibraryScreen } from '../library/LibraryScreen.js';
+import { apiLibrarySource } from '../library/library.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
 import { apiTimetableSource } from '../timetable/timetable.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
@@ -79,7 +81,8 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
    * finance screen is the one that belongs there, and it is built - see
    * invoicesRoute below.
    */
-  '/transport': { title: 'Transport', item: 'S4-WEB-03' },
+  // This said S4-WEB-03, which is the library; transport is S4-TRA-01.
+  '/transport': { title: 'Transport', item: 'S4-TRA-01' },
 };
 
 /**
@@ -417,6 +420,17 @@ const calendarRoute = createRoute({
   ),
 });
 
+/** Library and inventory (S4-WEB-03): `library` R searches and reads, W issues and returns. */
+const libraryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/library',
+  component: () => (
+    <Gated path="/library">
+      <LibraryScreen source={apiLibrarySource(api)} />
+    </Gated>
+  ),
+});
+
 /**
  * The timetable: student_records reads the grid; writing, re-solving and covers are roles_audit.
  * The screen reads both levels from the person's grants, and the API refuses the rest.
@@ -726,6 +740,7 @@ export const routeTree = rootRoute.addChildren([
   playerRoute,
   gstRoute,
   calendarRoute,
+  libraryRoute,
   timetableRoute,
   examsRoute,
   examStudioRoute,
