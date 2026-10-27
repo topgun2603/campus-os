@@ -33,42 +33,44 @@ class TeacherHomeworkTab extends ConsumerWidget {
       }
     });
 
-    return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(teacherHomeworkProvider),
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          AisPageHeader(
-            title: l.navHomework,
-            subtitle: l.learnHwTeacherSubtitle,
-          ),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (ref.watch(learnPreviewProvider))
-                    PreviewBanner(message: l.learnHwTeacherPreview),
-                  LearnAsync<List<HomeworkSet>>(
-                    value: sets,
-                    errorTitle: l.learnHwErrorTitle,
-                    comingTitle: l.learnHwComingTitle,
-                    comingBody: l.learnHwTeacherComingBody,
-                    onRetry: () => ref.invalidate(teacherHomeworkProvider),
-                    loading: const AisStack(
-                      children: [
-                        SkeletonInsightCard(),
-                        HomeworkListSkeleton(cards: 2),
-                      ],
+    return AisTabPage(
+      header: AisPageHeader(
+        title: l.navHomework,
+        subtitle: l.learnHwTeacherSubtitle,
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(teacherHomeworkProvider),
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (ref.watch(learnPreviewProvider))
+                      PreviewBanner(message: l.learnHwTeacherPreview),
+                    LearnAsync<List<HomeworkSet>>(
+                      value: sets,
+                      errorTitle: l.learnHwErrorTitle,
+                      comingTitle: l.learnHwComingTitle,
+                      comingBody: l.learnHwTeacherComingBody,
+                      onRetry: () => ref.invalidate(teacherHomeworkProvider),
+                      loading: const AisStack(
+                        children: [
+                          SkeletonInsightCard(),
+                          HomeworkListSkeleton(cards: 2),
+                        ],
+                      ),
+                      data: (all) => _content(context, all, queuedNew),
                     ),
-                    data: (all) => _content(context, all, queuedNew),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

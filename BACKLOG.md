@@ -206,7 +206,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 81 items, 225.5 engineer-days
+Weeks 9-15 - 82 items, 226.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -293,6 +293,7 @@ Weeks 9-15 - 81 items, 225.5 engineer-days
 | `S3-OPS-05` | OPS | 1 | Real-time chat in production: Redis for the socket adapter | S3-API-25, S1-INF-06 |
 | `S3-API-38` | API | 1 | A parent sees their child’s day | S3-API-30 |
 | `S3-MOB-22` | MOB | 3 | The apps read the real API: fees, timetable, comparisons, streaks, homework, practice and the calendar | S3-MOB-06, S3-MOB-07, S3-MOB-08, S3-MOB-17, S3-API-30, S3-API-35, S3-API-36, S2-API-21 |
+| `S3-MOB-23` | MOB | 1 | The top bar stays: every tab keeps its header fixed and only the body scrolls | S3-MOB-18 |
 
 ## Slice 4 - AI, transport, marketplace
 

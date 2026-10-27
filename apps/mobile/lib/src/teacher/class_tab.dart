@@ -101,23 +101,25 @@ class _ClassTabState extends ConsumerState<ClassTab> {
       };
     }
 
-    return ListView(
-      key: const Key('class-scroll'),
-      padding: EdgeInsets.zero,
-      children: [
-        AisPageHeader(
-          title: l.teacherClassTitle,
-          subtitle: l.teacherClassSubtitle,
-        ),
-        AisContent(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.section),
-            // Messages first: parents, pupils and colleagues, whatever the
-            // register is doing.
-            child: AisStack(children: [const MessagesEntry(), ...body]),
+    return AisTabPage(
+      header: AisPageHeader(
+        title: l.teacherClassTitle,
+        subtitle: l.teacherClassSubtitle,
+      ),
+      body: ListView(
+        key: const Key('class-scroll'),
+        padding: EdgeInsets.zero,
+        children: [
+          AisContent(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              // Messages first: parents, pupils and colleagues, whatever the
+              // register is doing.
+              child: AisStack(children: [const MessagesEntry(), ...body]),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

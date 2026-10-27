@@ -38,26 +38,31 @@ class _StudentHomeworkTabState extends ConsumerState<StudentHomeworkTab> {
     final learner = ref.watch(learnerProvider(Flavor.student));
     final preview = ref.watch(learnPreviewProvider);
 
-    Widget body(List<Widget> children) => RefreshIndicator(
-      onRefresh: () async {
-        final id = learner.value?.studentId;
-        if (id != null) ref.invalidate(studentHomeworkProvider(id));
-        ref.invalidate(learnSelfProvider);
-      },
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          AisPageHeader(title: l.navHomework, subtitle: l.learnHwTabSubtitle),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+    Widget body(List<Widget> children) => AisTabPage(
+      header: AisPageHeader(
+        title: l.navHomework,
+        subtitle: l.learnHwTabSubtitle,
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          final id = learner.value?.studentId;
+          if (id != null) ref.invalidate(studentHomeworkProvider(id));
+          ref.invalidate(learnSelfProvider);
+        },
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 

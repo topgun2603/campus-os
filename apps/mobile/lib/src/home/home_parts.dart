@@ -185,10 +185,10 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
   ),
   (Flavor.parent, _) => (item: 'S3-MOB-06', picture: AisIllustrationKind.empty),
   (Flavor.student, 'homework' || 'practice') ||
-  (Flavor.teacher, 'homework' || 'library') => (
-    item: 'S3-MOB-17',
-    picture: AisIllustrationKind.empty,
-  ),
+  (
+    Flavor.teacher,
+    'homework' || 'library',
+  ) => (item: 'S3-MOB-17', picture: AisIllustrationKind.empty),
   (Flavor.student, _) => (
     item: 'S3-MOB-07',
     picture: AisIllustrationKind.empty,
@@ -210,21 +210,23 @@ class ComingTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coming = comingFor(flavor, destination.id);
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        AisPageHeader(title: destination.label),
-        AisContent(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.section),
-            child: ComingSoon(
-              feature: destination.label,
-              item: coming.item,
-              illustration: coming.picture,
+    return AisTabPage(
+      header: AisPageHeader(title: destination.label),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          AisContent(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              child: ComingSoon(
+                feature: destination.label,
+                item: coming.item,
+                illustration: coming.picture,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

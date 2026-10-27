@@ -60,10 +60,17 @@ SystemUiOverlayStyle aisSystemBars(BuildContext context, {bool onInk = false}) {
 /// Once the page scrolls, a strip of paper sits under the status bar, so
 /// cards do not slide beneath the clock and the battery and the icons stay
 /// readable on whatever was scrolled there (seen on the phone, S3-MOB-18).
+///
+/// A tab whose header is pinned ([AisTabPage]) passes `strip: false`: the
+/// header itself sits under the status bar, so a strip drawn over it would
+/// paint paper across a pinned ink header (S3-MOB-23).
 class PaperStatusBar extends StatefulWidget {
-  const PaperStatusBar({super.key, required this.child});
+  const PaperStatusBar({super.key, required this.child, this.strip = true});
 
   final Widget child;
+
+  /// Whether to draw the paper strip once the page scrolls.
+  final bool strip;
 
   @override
   State<PaperStatusBar> createState() => _PaperStatusBarState();
@@ -91,7 +98,7 @@ class _PaperStatusBarState extends State<PaperStatusBar> {
         child: Stack(
           children: [
             widget.child,
-            if (_scrolled && top > 0)
+            if (widget.strip && _scrolled && top > 0)
               Positioned(
                 top: 0,
                 left: 0,
@@ -174,6 +181,8 @@ class _AisTabScaffoldState extends State<AisTabScaffold> {
                     ? TickerMode(
                         enabled: i == _index,
                         child: PaperStatusBar(
+                          // Every tab pins its own header (AisTabPage).
+                          strip: false,
                           child: widget.builder(
                             context,
                             widget.destinations[i],
@@ -286,8 +295,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final duration = context.reduceMotion ? Duration.zero : AisMotion.base;
+    final t = context.tokens;
     final ink = selected ? t.pillSelectedInk : t.colorTextMuted;
     return Semantics(
       selected: selected,
@@ -492,14 +501,47 @@ class AisHomeHeader extends StatelessWidget {
       );
     }
 
+    final compact = AisHeaderCollapse.of(context);
+
+    // What folds away on scroll: the greeting block and [bottom]. The bar
+    // above it - mark, name, actions - never leaves.
+    final extras = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: AisSpace.tight),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: AisSpace.base),
+              ],
+              Expanded(child: who),
+            ],
+          ),
+        ),
+        if (bottom != null) ...[
+          const SizedBox(height: AisSpace.base + 2),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
+            child: bottom!,
+          ),
+        ],
+        const SizedBox(height: AisMobileLayout.gutter - AisSpace.tight),
+      ],
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: aisSystemBars(context, onInk: true),
       child: Container(
+        key: const Key('home-header'),
         padding: EdgeInsets.fromLTRB(
           AisMobileLayout.gutter,
           top + AisSpace.tight,
           AisSpace.base,
-          AisMobileLayout.gutter,
+          AisSpace.tight,
         ),
         decoration: BoxDecoration(
           color: t.colorSurfaceInk,
@@ -518,43 +560,151 @@ class AisHomeHeader extends StatelessWidget {
                   _BrandMark(),
                   const SizedBox(width: AisSpace.tight),
                   Expanded(
+                    // Folded, the bar says who this is about in place of
+                    // the app's name.
                     child: Text(
-                      brand,
+                      compact && !loading ? title : brand,
+                      key: compact ? const Key('home-header-compact') : null,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AisMobileType.label.copyWith(
-                        color: t.colorTextOnInkSoft,
+                        color: compact
+                            ? t.colorTextOnInk
+                            : t.colorTextOnInkSoft,
+                        fontWeight: compact ? AisWeight.bold : null,
                       ),
                     ),
                   ),
                   ...actions,
                 ],
               ),
-              const SizedBox(height: AisSpace.tight),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: AisSpace.tight),
-                child: Row(
-                  children: [
-                    if (leading != null) ...[
-                      leading!,
-                      const SizedBox(width: AisSpace.base),
-                    ],
-                    Expanded(child: who),
-                  ],
+              ExcludeFocus(
+                excluding: compact,
+                child: ExcludeSemantics(
+                  excluding: compact,
+                  // A zero-length AnimatedSize re-dirties itself in layout, so
+                  // reduced motion swaps the block outright instead.
+                  child: context.reduceMotion
+                      ? (compact
+                            ? const SizedBox(width: double.infinity)
+                            : extras)
+                      : AnimatedSize(
+                          duration: AisMotion.base,
+                          curve: Curves.easeOut,
+                          alignment: Alignment.topCenter,
+                          child: compact
+                              ? const SizedBox(width: double.infinity)
+                              : extras,
+                        ),
                 ),
               ),
-              if (bottom != null) ...[
-                const SizedBox(height: AisSpace.base + 2),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: AisSpace.tight,
-                  ),
-                  child: bottom!,
-                ),
-              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Whether the header over this page has folded to its compact bar. Set by
+/// [AisTabPage]; false anywhere else, so a header drawn alone is whole.
+class AisHeaderCollapse extends InheritedWidget {
+  const AisHeaderCollapse({
+    super.key,
+    required this.compact,
+    required super.child,
+  });
+
+  final bool compact;
+
+  static bool of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<AisHeaderCollapse>()
+          ?.compact ??
+      false;
+
+  @override
+  bool updateShouldNotify(AisHeaderCollapse old) => old.compact != compact;
+}
+
+/// A tab's page: [header] fixed at the top, [body] scrolling under it.
+///
+/// Every tab used to put its header inside the list, so it scrolled away
+/// and the title, the actions and the account menu went with it
+/// (S3-MOB-23). Here the header is outside the scroll view. [body] is the
+/// scrollable, with its own pull-to-refresh, loading and error states
+/// unchanged: it simply starts below the header.
+///
+/// A tall ink [AisHomeHeader] folds to its compact bar - mark, name, actions
+/// - once the body has scrolled, and unfolds back at the top. The fold is
+/// the header's own animation, instant under reduced motion. It folds only
+/// when the body has room to keep scrolling after the viewport grows by the
+/// height it gave up, so the fold cannot undo itself.
+class AisTabPage extends StatefulWidget {
+  const AisTabPage({super.key, required this.header, required this.body});
+
+  final Widget header;
+  final Widget body;
+
+  /// Scrolled this far (dp), the header folds; back above [_unfoldAt], it
+  /// unfolds. The gap keeps it from flickering at the edge.
+  static const _foldAt = 48.0;
+  static const _unfoldAt = 6.0;
+
+  @override
+  State<AisTabPage> createState() => _AisTabPageState();
+}
+
+class _AisTabPageState extends State<AisTabPage> {
+  final _headerKey = GlobalKey();
+  bool _compact = false;
+
+  /// The header's height when whole, measured the last time it was.
+  double _wholeHeight = 0;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final pixels = n.metrics.pixels;
+    if (!_compact) {
+      final box = _headerKey.currentContext?.findRenderObject();
+      if (box is RenderBox && box.hasSize) _wholeHeight = box.size.height;
+      // What the fold gives back to the viewport, at most: the whole header
+      // less a bar's worth.
+      final gives = (_wholeHeight - AisMobileLayout.appBar).clamp(
+        0.0,
+        double.infinity,
+      );
+      if (pixels > AisTabPage._foldAt &&
+          n.metrics.maxScrollExtent - gives > AisTabPage._foldAt) {
+        setState(() => _compact = true);
+      }
+    } else if (pixels < AisTabPage._unfoldAt) {
+      setState(() => _compact = false);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AisHeaderCollapse(
+      compact: _compact,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KeyedSubtree(key: _headerKey, child: widget.header),
+          Expanded(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              // The header ends at its own foot; the body has no status bar
+              // left to pad under.
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: widget.body,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -616,7 +766,7 @@ class AppMark extends StatelessWidget {
 }
 
 /// The title of a tab that is not home: large, on the paper, with room for
-/// an action. Scrolls with the content.
+/// an action. Fixed above the page's scroll ([AisTabPage]).
 class AisPageHeader extends StatelessWidget {
   const AisPageHeader({
     super.key,
@@ -633,42 +783,47 @@ class AisPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final top = MediaQuery.paddingOf(context).top;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AisMobileLayout.gutter,
-        top + AisSpace.loose,
-        AisSpace.base,
-        AisSpace.base,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: context.style(AisMobileType.headline),
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: context.style(
-                      AisMobileType.caption,
-                      t.colorTextMuted,
+    // Paper under the status bar and behind the title: the page scrolls
+    // beneath this and shows through nowhere.
+    return ColoredBox(
+      color: t.colorSurfacePaper,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AisMobileLayout.gutter,
+          top + AisSpace.loose,
+          AisSpace.base,
+          AisSpace.base,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: context.style(AisMobileType.headline),
                     ),
                   ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: context.style(
+                        AisMobileType.caption,
+                        t.colorTextMuted,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          ...actions,
-        ],
+            ...actions,
+          ],
+        ),
       ),
     );
   }

@@ -82,26 +82,28 @@ class FeesTab extends ConsumerWidget {
       ];
     }
 
-    return RefreshIndicator(
-      onRefresh: notifier.refresh,
-      child: ListView(
-        key: const Key('fees-tab'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        children: [
-          AisPageHeader(
-            title: l.navFees,
-            subtitle: fetched == null
-                ? null
-                : l.parentFeesYearLabel(fetched.value.academicYear),
-          ),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: AisStack(gap: AisSpace.loose, children: content),
+    return AisTabPage(
+      header: AisPageHeader(
+        title: l.navFees,
+        subtitle: fetched == null
+            ? null
+            : l.parentFeesYearLabel(fetched.value.academicYear),
+      ),
+      body: RefreshIndicator(
+        onRefresh: notifier.refresh,
+        child: ListView(
+          key: const Key('fees-tab'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                child: AisStack(gap: AisSpace.loose, children: content),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

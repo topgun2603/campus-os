@@ -73,29 +73,33 @@ class AttendanceTab extends ConsumerWidget {
     final date = selection.date ?? today;
 
     Widget page(List<Widget> children, {Widget? bottom, bool days = false}) =>
-        Column(
-          children: [
-            Expanded(
-              child: ListView(
-                key: const Key('attendance-scroll'),
-                padding: EdgeInsets.zero,
-                children: [
-                  AisPageHeader(
-                    title: l.teacherAttendanceTitle,
-                    subtitle: _dayWord(context, date, today),
-                    actions: [if (days) _DayArrows(date: date, today: today)],
-                  ),
-                  AisContent(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: AisSpace.section),
-                      child: AisStack(children: children),
+        AisTabPage(
+          header: AisPageHeader(
+            title: l.teacherAttendanceTitle,
+            subtitle: _dayWord(context, date, today),
+            actions: [if (days) _DayArrows(date: date, today: today)],
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  key: const Key('attendance-scroll'),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    AisContent(
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AisSpace.section,
+                        ),
+                        child: AisStack(children: children),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            ?bottom,
-          ],
+              ?bottom,
+            ],
+          ),
         );
 
     final gate = mirrorState(

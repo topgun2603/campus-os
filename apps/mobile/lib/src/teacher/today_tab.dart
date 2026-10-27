@@ -234,27 +234,29 @@ class TodayTab extends ConsumerWidget {
       };
     }
 
-    return ListView(
-      key: const Key('today-scroll'),
-      padding: EdgeInsets.zero,
-      children: [
-        header,
-        AisContent(
-          child: Padding(
-            padding: const EdgeInsets.only(
-              top: AisSpace.loose,
-              bottom: AisSpace.section,
-            ),
-            child: AisStack(
-              gap: AisSpace.loose,
-              children: [
-                for (var i = 0; i < cards.length; i++)
-                  Appear(index: i, child: cards[i]),
-              ],
+    return AisTabPage(
+      header: header,
+      body: ListView(
+        key: const Key('today-scroll'),
+        padding: EdgeInsets.zero,
+        children: [
+          AisContent(
+            child: Padding(
+              padding: const EdgeInsets.only(
+                top: AisSpace.loose,
+                bottom: AisSpace.section,
+              ),
+              child: AisStack(
+                gap: AisSpace.loose,
+                children: [
+                  for (var i = 0; i < cards.length; i++)
+                    Appear(index: i, child: cards[i]),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

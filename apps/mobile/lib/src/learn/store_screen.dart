@@ -77,7 +77,6 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          if (widget.embedded) AisPageHeader(title: l.learnTitle),
           AisContent(
             child: Padding(
               padding: EdgeInsets.only(
@@ -153,7 +152,13 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
       ),
     );
 
-    if (widget.embedded) return list;
+    // The tab: its title stays put above the scrolling shelves.
+    if (widget.embedded) {
+      return AisTabPage(
+        header: AisPageHeader(title: l.learnTitle),
+        body: list,
+      );
+    }
     return Scaffold(
       appBar: AisAppBar(title: l.learnTitle),
       body: SafeArea(top: false, child: list),

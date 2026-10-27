@@ -26,53 +26,55 @@ class StudentClassTab extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final me = ref.watch(studentSelfProvider);
     final pupil = me.value;
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref
-          ..invalidate(studentSelfProvider)
-          ..invalidate(studentWeekProvider);
-        await ref
-            .read(studentSelfProvider.future)
-            .then<void>((_) {}, onError: (Object _) {});
-      },
-      child: ListView(
-        key: const Key('student-class'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        children: [
-          AisPageHeader(
-            title: l.navClass,
-            subtitle: pupil == null
-                ? null
-                : [?pupil.classLabel, pupil.branchName].join(' · '),
-          ),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: me.when(
-                data: (p) => _Class(pupil: p),
-                error: (error, _) => StudentFailurePanel(
-                  key: const Key('class-failure'),
-                  error: error,
-                  feature: l.navClass,
-                  errorTitle: l.studentClassError,
-                  onRetry: () => ref.invalidate(studentSelfProvider),
-                ),
-                loading: () => const Shimmer(
-                  key: Key('state-loading'),
-                  child: AisStack(
-                    gap: AisSpace.loose,
-                    children: [
-                      SkeletonInsightCard(visual: false),
-                      SkeletonList(rows: 3),
-                      SkeletonList(rows: 4),
-                    ],
+    return AisTabPage(
+      header: AisPageHeader(
+        title: l.navClass,
+        subtitle: pupil == null
+            ? null
+            : [?pupil.classLabel, pupil.branchName].join(' · '),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref
+            ..invalidate(studentSelfProvider)
+            ..invalidate(studentWeekProvider);
+          await ref
+              .read(studentSelfProvider.future)
+              .then<void>((_) {}, onError: (Object _) {});
+        },
+        child: ListView(
+          key: const Key('student-class'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                child: me.when(
+                  data: (p) => _Class(pupil: p),
+                  error: (error, _) => StudentFailurePanel(
+                    key: const Key('class-failure'),
+                    error: error,
+                    feature: l.navClass,
+                    errorTitle: l.studentClassError,
+                    onRetry: () => ref.invalidate(studentSelfProvider),
+                  ),
+                  loading: () => const Shimmer(
+                    key: Key('state-loading'),
+                    child: AisStack(
+                      gap: AisSpace.loose,
+                      children: [
+                        SkeletonInsightCard(visual: false),
+                        SkeletonList(rows: 3),
+                        SkeletonList(rows: 4),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

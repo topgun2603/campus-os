@@ -82,30 +82,32 @@ class ParentHomeTab extends ConsumerWidget {
             const MyCoursesCard(flavor: Flavor.parent),
           ];
 
-    return RefreshIndicator(
-      onRefresh: refresh,
-      child: ListView(
-        key: const Key('parent-home'),
-        padding: EdgeInsets.zero,
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          const ParentHeader(),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                top: AisSpace.loose,
-                bottom: AisSpace.section,
-              ),
-              child: AisStack(
-                gap: AisSpace.loose,
-                children: [
-                  for (var i = 0; i < cards.length; i++)
-                    Appear(index: i, child: cards[i]),
-                ],
+    return AisTabPage(
+      header: const ParentHeader(),
+      body: RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(
+          key: const Key('parent-home'),
+          padding: EdgeInsets.zero,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: AisSpace.loose,
+                  bottom: AisSpace.section,
+                ),
+                child: AisStack(
+                  gap: AisSpace.loose,
+                  children: [
+                    for (var i = 0; i < cards.length; i++)
+                      Appear(index: i, child: cards[i]),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

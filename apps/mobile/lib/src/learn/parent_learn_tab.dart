@@ -29,41 +29,43 @@ class ParentLearnTab extends ConsumerWidget {
     final learner = ref.watch(learnerProvider(Flavor.parent));
     final children = ref.watch(childrenProvider).value ?? const <Child>[];
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        final id = learner.value?.studentId;
-        if (id != null) {
-          ref
-            ..invalidate(studentHomeworkProvider(id))
-            ..invalidate(childCoursesProvider(id));
-        }
-      },
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          AisPageHeader(title: l.navLearn, subtitle: l.learnParentSubtitle),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: LearnAsync<LearnerRef?>(
-                value: learner,
-                errorTitle: l.childrenErrorTitle,
-                onRetry: () => ref.invalidate(childrenProvider),
-                loading: const AisStack(
-                  children: [SkeletonListRow(), SkeletonInsightCard()],
+    return AisTabPage(
+      header: AisPageHeader(title: l.navLearn, subtitle: l.learnParentSubtitle),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          final id = learner.value?.studentId;
+          if (id != null) {
+            ref
+              ..invalidate(studentHomeworkProvider(id))
+              ..invalidate(childCoursesProvider(id));
+          }
+        },
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                child: LearnAsync<LearnerRef?>(
+                  value: learner,
+                  errorTitle: l.childrenErrorTitle,
+                  onRetry: () => ref.invalidate(childrenProvider),
+                  loading: const AisStack(
+                    children: [SkeletonListRow(), SkeletonInsightCard()],
+                  ),
+                  data: (child) => child == null
+                      ? StatePanel(
+                          state: ScreenState.empty,
+                          illustration: AisIllustrationKind.family,
+                          title: l.noChildrenTitle,
+                          message: l.noChildrenBody,
+                        )
+                      : _ChildLearning(child: child, siblings: children.length),
                 ),
-                data: (child) => child == null
-                    ? StatePanel(
-                        state: ScreenState.empty,
-                        illustration: AisIllustrationKind.family,
-                        title: l.noChildrenTitle,
-                        message: l.noChildrenBody,
-                      )
-                    : _ChildLearning(child: child, siblings: children.length),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

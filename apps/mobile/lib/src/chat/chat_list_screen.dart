@@ -27,39 +27,41 @@ class ChatsTab extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final chat = ref.watch(chatControllerProvider);
     final list = chat.list;
-    return ListView(
-      key: const Key('chat-list'),
-      padding: EdgeInsets.zero,
-      children: [
-        AisPageHeader(
-          title: l.navMessages,
-          actions: [
-            AisIconButton(
-              icon: Icons.search_rounded,
-              tooltip: l.messagesSearchTooltip,
-              onPressed: () => context.push(chatSearchPath),
-            ),
-            AisIconButton(
-              icon: Icons.inventory_2_outlined,
-              tooltip: l.messagesArchived,
-              onPressed: () => context.push(chatArchivedPath),
-            ),
-            AisIconButton(
-              icon: Icons.add_comment_rounded,
-              tooltip: l.messagesNewChat,
-              onPressed: chat.load == ChatLoad.noPermission
-                  ? null
-                  : () => context.push(chatNewPath),
-            ),
-          ],
-        ),
-        AisContent(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.section),
-            child: _body(context, ref, chat, list),
+    return AisTabPage(
+      header: AisPageHeader(
+        title: l.navMessages,
+        actions: [
+          AisIconButton(
+            icon: Icons.search_rounded,
+            tooltip: l.messagesSearchTooltip,
+            onPressed: () => context.push(chatSearchPath),
           ),
-        ),
-      ],
+          AisIconButton(
+            icon: Icons.inventory_2_outlined,
+            tooltip: l.messagesArchived,
+            onPressed: () => context.push(chatArchivedPath),
+          ),
+          AisIconButton(
+            icon: Icons.add_comment_rounded,
+            tooltip: l.messagesNewChat,
+            onPressed: chat.load == ChatLoad.noPermission
+                ? null
+                : () => context.push(chatNewPath),
+          ),
+        ],
+      ),
+      body: ListView(
+        key: const Key('chat-list'),
+        padding: EdgeInsets.zero,
+        children: [
+          AisContent(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              child: _body(context, ref, chat, list),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

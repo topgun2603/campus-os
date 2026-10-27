@@ -3153,6 +3153,17 @@
         "S2-API-21"
       ],
       "notes": "The parent, student, teacher and learning screens were built against fakes because the server routes did not exist (2026-10-23); they now do. Replace every coming-soon and sample-data provider with the real route (S2-API-21, S2-PAY-08, S3-API-30..37), keep the UI, and make sure release builds never show sample data."
+    },
+    {
+      "id": "S3-MOB-23",
+      "slice": 3,
+      "area": "MOB",
+      "days": 1,
+      "title": "The top bar stays: every tab keeps its header fixed and only the body scrolls",
+      "deps": [
+        "S3-MOB-18"
+      ],
+      "notes": "Asked for by the owner (2026-10-27). Every tab placed its header (AisHomeHeader, AisPageHeader, ParentHeader) inside the scrolling list, so it scrolled away. One shared AisTabPage(header, body) pins the header above the scroll view; the tall ink home header collapses to a compact pinned bar (mark, title, actions) as the page scrolls, with reduced motion respected; PaperStatusBar draws no paper strip over a pinned header. Pull-to-refresh, the five states and the skeleton rule are kept. Pushed screens keep AisAppBar. The learning app flavor (S3-MOB-20, PR #66) is not on main yet: its tabs use the same headers and must use AisTabPage when that lands."
     }
   ]
 }

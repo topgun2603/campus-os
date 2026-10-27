@@ -31,39 +31,41 @@ class PracticeTab extends ConsumerWidget {
     final learner = ref.watch(learnerProvider(Flavor.student));
     final log = ref.watch(practiceLogProvider).value ?? const PracticeLog();
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        final id = learner.value?.studentId;
-        if (id != null) ref.invalidate(practiceSetsProvider(id));
-      },
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          AisPageHeader(
-            title: l.navPractice,
-            subtitle: l.learnPracticeSubtitle,
-          ),
-          AisContent(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AisSpace.section),
-              child: LearnAsync<LearnerRef?>(
-                value: learner,
-                errorTitle: l.learnPracticeErrorTitle,
-                onRetry: () => ref.invalidate(learnSelfProvider),
-                loading: const AisStack(
-                  children: [SkeletonInsightCard(), SkeletonList()],
+    return AisTabPage(
+      header: AisPageHeader(
+        title: l.navPractice,
+        subtitle: l.learnPracticeSubtitle,
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          final id = learner.value?.studentId;
+          if (id != null) ref.invalidate(practiceSetsProvider(id));
+        },
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            AisContent(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AisSpace.section),
+                child: LearnAsync<LearnerRef?>(
+                  value: learner,
+                  errorTitle: l.learnPracticeErrorTitle,
+                  onRetry: () => ref.invalidate(learnSelfProvider),
+                  loading: const AisStack(
+                    children: [SkeletonInsightCard(), SkeletonList()],
+                  ),
+                  data: (who) => who == null
+                      ? StatePanel(
+                          state: ScreenState.noPermission,
+                          title: l.learnNoStudentTitle,
+                          message: l.learnNoStudentBody,
+                        )
+                      : _Body(studentId: who.studentId, log: log),
                 ),
-                data: (who) => who == null
-                    ? StatePanel(
-                        state: ScreenState.noPermission,
-                        title: l.learnNoStudentTitle,
-                        message: l.learnNoStudentBody,
-                      )
-                    : _Body(studentId: who.studentId, log: log),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -23,92 +23,97 @@ class BusTab extends ConsumerWidget {
     final name = child == null ? null : firstName(child.fullName);
     final item = backlogItem('S4-TRA-02');
 
-    return ListView(
-      key: const Key('bus-tab'),
-      padding: EdgeInsets.zero,
-      children: [
-        AisPageHeader(title: l.navBus, subtitle: child?.fullName),
-        AisContent(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.section),
-            child: AisStack(
-              gap: AisSpace.loose,
-              children: [
-                AisCard(
-                  key: const Key('bus-coming'),
-                  padding: const EdgeInsets.all(AisMobileLayout.gutter),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const _RoutePicture(),
-                      const SizedBox(height: AisSpace.loose),
-                      Text(
-                        l.parentBusComingTitle,
-                        textAlign: TextAlign.center,
-                        style: context.style(AisMobileType.title),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        name == null
-                            ? l.parentBusComingBodyAny
-                            : l.parentBusComingBody(name),
-                        textAlign: TextAlign.center,
-                        style: context.style(
-                          AisMobileType.body,
-                          t.colorTextMuted,
+    return AisTabPage(
+      header: AisPageHeader(title: l.navBus, subtitle: child?.fullName),
+      body: ListView(
+        key: const Key('bus-tab'),
+        padding: EdgeInsets.zero,
+        children: [
+          AisContent(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              child: AisStack(
+                gap: AisSpace.loose,
+                children: [
+                  AisCard(
+                    key: const Key('bus-coming'),
+                    padding: const EdgeInsets.all(AisMobileLayout.gutter),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const _RoutePicture(),
+                        const SizedBox(height: AisSpace.loose),
+                        Text(
+                          l.parentBusComingTitle,
+                          textAlign: TextAlign.center,
+                          style: context.style(AisMobileType.title),
                         ),
-                      ),
-                      if (item != null) ...[
-                        const SizedBox(height: AisSpace.base),
-                        StatusPill(
-                          label: l.parentArrivesWith(item),
-                          tone: AisTone.info,
+                        const SizedBox(height: 6),
+                        Text(
+                          name == null
+                              ? l.parentBusComingBodyAny
+                              : l.parentBusComingBody(name),
+                          textAlign: TextAlign.center,
+                          style: context.style(
+                            AisMobileType.body,
+                            t.colorTextMuted,
+                          ),
+                        ),
+                        if (item != null) ...[
+                          const SizedBox(height: AisSpace.base),
+                          StatusPill(
+                            label: l.parentArrivesWith(item),
+                            tone: AisTone.info,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  AisSectionHeader(title: l.parentBusWhatYouSee),
+                  AisCard(
+                    padding: EdgeInsets.zero,
+                    child: AisListGroup(
+                      children: [
+                        AisListRow(
+                          leading: const ModuleMark(
+                            icon: Icons.map_rounded,
+                            hue: AisHue.operations,
+                          ),
+                          title: l.parentBusLive,
+                          subtitle: l.parentBusLiveSub,
+                          enabled: false,
+                        ),
+                        AisListRow(
+                          leading: const ModuleMark(
+                            icon: Icons.notifications_active_rounded,
+                            hue: AisHue.academics,
+                          ),
+                          title: l.parentBusNear,
+                          subtitle: l.parentBusNearSub,
+                          enabled: false,
+                        ),
+                        AisListRow(
+                          leading: const ModuleMark(
+                            icon: Icons.how_to_reg_rounded,
+                            hue: AisHue.finance,
+                          ),
+                          title: l.parentBusBoarded,
+                          subtitle: l.parentBusBoardedSub,
+                          enabled: false,
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                AisSectionHeader(title: l.parentBusWhatYouSee),
-                AisCard(
-                  padding: EdgeInsets.zero,
-                  child: AisListGroup(
-                    children: [
-                      AisListRow(
-                        leading: const ModuleMark(
-                          icon: Icons.map_rounded,
-                          hue: AisHue.operations,
-                        ),
-                        title: l.parentBusLive,
-                        subtitle: l.parentBusLiveSub,
-                        enabled: false,
-                      ),
-                      AisListRow(
-                        leading: const ModuleMark(
-                          icon: Icons.notifications_active_rounded,
-                          hue: AisHue.academics,
-                        ),
-                        title: l.parentBusNear,
-                        subtitle: l.parentBusNearSub,
-                        enabled: false,
-                      ),
-                      AisListRow(
-                        leading: const ModuleMark(
-                          icon: Icons.how_to_reg_rounded,
-                          hue: AisHue.finance,
-                        ),
-                        title: l.parentBusBoarded,
-                        subtitle: l.parentBusBoardedSub,
-                        enabled: false,
-                      ),
-                    ],
+                  InlineNotice(
+                    message: l.parentBusMeanwhile,
+                    tone: AisTone.info,
                   ),
-                ),
-                InlineNotice(message: l.parentBusMeanwhile, tone: AisTone.info),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

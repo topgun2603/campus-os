@@ -181,26 +181,28 @@ class _TabFrame extends StatelessWidget {
   final VoidCallback onRefresh;
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: () async => onRefresh(),
-    child: ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        AisPageHeader(title: title, subtitle: subtitle),
-        AisContent(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AisSpace.section),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                segments,
-                const SizedBox(height: AisSpace.base),
-                child,
-              ],
+  Widget build(BuildContext context) => AisTabPage(
+    header: AisPageHeader(title: title, subtitle: subtitle),
+    body: RefreshIndicator(
+      onRefresh: () async => onRefresh(),
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          AisContent(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AisSpace.section),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  segments,
+                  const SizedBox(height: AisSpace.base),
+                  child,
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
