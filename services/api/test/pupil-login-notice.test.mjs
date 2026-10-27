@@ -287,7 +287,7 @@ test('every guardian of the pupil is told, the other family is not, and it is au
     if (queued.length < 3) await new Promise((r) => setTimeout(r, 50));
   }
   assert.ok(queued.length >= 3, 'every guardian has an outbox row');
-  assert.ok(queued.every((r) => r.channel !== 'sms'), 'SMS is off unless the guardian chose it');
+  assert.ok(queued.every((r) => r.channel === 'sms'), 'never chose and no app: the safety alert goes by SMS (S3-API-55)');
 });
 
 test('each guardian reads their own notice and nobody else’s', async () => {

@@ -444,6 +444,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         let queued = 0;
         let skipped = 0;
         const reasons: Record<string, number> = {};
+        // Per user: how many rows of this event are actually going out.
+        const going = new Map<string, number>();
+        const fresh = new Set<string>(); // rows written now, not a replay
+        // A safety notice that no phone will carry: the in-app notice is all the
+        // guardian gets, so the school is told (S3-API-55).
+        const unreachable: string[] = [];
 
         const insert = async (
           userId: string,
@@ -475,10 +481,14 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
             ],
           );
           if (!rowCount) return;
+          fresh.add(userId);
           if (skip) {
             skipped += 1;
             reasons[skip] = (reasons[skip] ?? 0) + 1;
-          } else queued += 1;
+          } else {
+            queued += 1;
+            going.set(userId, (going.get(userId) ?? 0) + 1);
+          }
         };
 
         for (const { userId, skip } of input.recipients) {
@@ -489,12 +499,19 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
             await insert(userId, 'push', null, 'skipped', lang, null, skip);
             continue;
           }
-          const choice = chosen.get(userId) ?? DEFAULT_CHANNELS;
+          const row = chosen.get(userId);
+          const safety = EVENTS[input.kind].safety === true;
+          // A guardian who never chose, with no app on any phone, would get only the
+          // in-app notice nobody sees: a safety notice goes to their phone by SMS
+          // instead. An explicit choice is always respected (S3-API-55).
+          const choice =
+            row ?? (safety && !mine.length ? { push: false, whatsapp: false, sms: true } : DEFAULT_CHANNELS);
           if (!choice.push && !choice.whatsapp && !choice.sms) {
             // A safety notice is never dropped: the in-app notice written with the
             // event is the delivery, and the row says so (S3-API-54).
             const reason = EVENTS[input.kind].safety ? 'in_app_only' : 'opted_out';
             await insert(userId, 'push', null, 'skipped', lang, null, reason);
+            if (safety && fresh.has(userId)) unreachable.push(userId);
             continue;
           }
           // The later of "the message is still held" and "it is the small hours".
@@ -515,6 +532,17 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
               await insert(userId, channel, null, `${channel}:none`, lang, null, 'no_phone');
             } else await insert(userId, channel, null, channel, lang, after);
           }
+          if (safety && fresh.has(userId) && !going.get(userId)) unreachable.push(userId);
+        }
+
+        if (unreachable.length) {
+          audit({
+            action: 'notification.guardian_unreachable',
+            entityType: 'notification',
+            ...(input.branchId ? { branchId: input.branchId } : {}),
+            summary: `${input.kind}: ${unreachable.length} recipient(s) can only see the in-app notice`,
+            after: { kind: input.kind, dedupe: input.dedupe, userIds: unreachable },
+          });
         }
 
         audit({

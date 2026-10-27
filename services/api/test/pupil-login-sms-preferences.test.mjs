@@ -116,6 +116,7 @@ test.beforeEach(async () => {
   await owner.query('DELETE FROM notification');
   await owner.query('DELETE FROM device_token');
   await owner.query('DELETE FROM notification_preference');
+  await owner.query('DELETE FROM sms_message');
   await owner.query('DELETE FROM notification_setting');
   await owner.query('DELETE FROM whatsapp_template');
   // audit_event is append-only: each test reads what happened since it began.
@@ -372,7 +373,7 @@ test('SMS off (the default): the notice is not dropped, it goes by push, and no 
   await login('sms-off');
   await notifications.dispatchDue(school.tenantId);
   assert.equal(fcm.sent.filter((m) => m.data.kind === 'pupil_login').length, 1);
-  assert.equal((await rows("channel = 'sms'")).length, 0);
+  assert.equal((await rows("channel = 'sms' AND user_id = $1", [school.people.parent])).length, 0);
   assert.equal((await smsTo(await phoneOf('parent'))).length, before);
 });
 
@@ -385,7 +386,7 @@ test('SMS off and push off but WhatsApp on: still delivered, on WhatsApp', async
   await login('wa-only');
   await notifications.dispatchDue(school.tenantId);
   assert.equal(whatsapp.sent.length, 1);
-  assert.equal((await rows("channel = 'sms'")).length, 0);
+  assert.equal((await rows("channel = 'sms' AND user_id = $1", [school.people.parent])).length, 0);
 });
 
 test('every channel off: nothing leaves the building, and the row says the in-app notice stands', async () => {
@@ -455,7 +456,7 @@ test('a guardian with no mobile number gets no SMS row, and the push still goes'
   await login('no-phone');
   await notifications.dispatchDue(school.tenantId);
   assert.equal(fcm.sent.length, 1);
-  assert.equal((await rows("channel = 'sms'")).length, 0);
+  assert.equal((await rows("channel = 'sms' AND user_id = $1", [school.people.parent2])).length, 0);
 });
 
 test('another school hears nothing of it, and cannot see the rows', async () => {
@@ -481,4 +482,88 @@ test('another school hears nothing of it, and cannot see the rows', async () => 
     );
     assert.equal(n, 0, `${table}: cross-tenant read returns zero rows`);
   }
+});
+
+// ------------------------------------------------- S3-API-55: a parent with no app
+
+test('never chose and no app on any phone: the safety alert goes by SMS', async () => {
+  await login('never-chose-no-device');
+  const mine = await rows("event_kind = 'pupil_login' AND user_id = $1", [school.people.parent]);
+  assert.deepEqual(mine.map((r) => [r.channel, r.status]), [['sms', 'sent']]);
+  await notifications.dispatchDue(school.tenantId);
+  const messages = await smsTo(await phoneOf('parent'));
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].status, 'sent');
+  assert.equal(fcm.sent.length, 0);
+  for (const e of await audit('notification.guardian_unreachable')) {
+    assert.ok(!e.after.userIds.includes(school.people.parent), 'the parent was reached by SMS');
+  }
+});
+
+test('never chose but has the app: push, and no SMS', async () => {
+  await register('parent', 'phone-pl7');
+  await login('never-chose-device');
+  await notifications.dispatchDue(school.tenantId);
+  assert.equal(fcm.sent.filter((m) => m.data.kind === 'pupil_login').length, 1);
+  assert.equal((await rows("channel = 'sms' AND user_id = $1", [school.people.parent])).length, 0);
+  assert.equal((await smsTo(await phoneOf('parent'))).length, 0);
+});
+
+test('an ordinary event is unchanged: never chose and no device is still no_device, not SMS', async () => {
+  await notifications.enqueue({
+    tenantId: school.tenantId,
+    kind: 'homework',
+    ref: { homeworkId: randomUUID() },
+    dedupe: 'hw-nodev',
+    recipients: [{ userId: school.people.parent }],
+  });
+  const hw = await rows("event_kind = 'homework'");
+  assert.deepEqual(hw.map((r) => [r.channel, r.skip_reason]), [['push', 'no_device']]);
+  assert.equal((await audit('notification.guardian_unreachable')).length, 0);
+});
+
+test('SMS explicitly off and no device: in-app only, and the school can see the parent is unreachable', async () => {
+  // Turning SMS on and off again leaves a stored row: a choice, unlike the defaults.
+  await choose('parent', { push: true, whatsapp: false, sms: true });
+  await choose('parent', { push: true, whatsapp: false, sms: false });
+  await login('sms-off-no-device');
+  await notifications.dispatchDue(school.tenantId);
+  assert.equal((await rows("channel = 'sms' AND user_id = $1", [school.people.parent])).length, 0, 'the opt-out is respected');
+  assert.equal((await smsTo(await phoneOf('parent'))).length, 0);
+  assert.equal(fcm.sent.length, 0);
+  const [row] = await rows("event_kind = 'pupil_login' AND user_id = $1", [school.people.parent]);
+  assert.equal(row.status, 'skipped');
+  assert.equal(row.skip_reason, 'no_device');
+  const events = await audit('notification.guardian_unreachable');
+  assert.equal(events.length, 1);
+  assert.ok(events[0].after.userIds.includes(school.people.parent));
+});
+
+test('every channel explicitly off: in-app only, and the unreachable record is written once', async () => {
+  await choose('parent', { push: false, whatsapp: false, sms: false });
+  await login('all-off-unreachable');
+  const events = await audit('notification.guardian_unreachable');
+  assert.equal(events.length, 1);
+  assert.ok(events[0].after.userIds.includes(school.people.parent));
+  // Replaying the same login writes no second row, so no second record.
+  await login('all-off-unreachable');
+  assert.equal((await rows("event_kind = 'pupil_login' AND user_id = $1", [school.people.parent])).length, 1);
+  assert.equal((await audit('notification.guardian_unreachable')).length, 1);
+});
+
+test('the unreachable record belongs to its own school only', async () => {
+  await choose('parent', { push: false, whatsapp: false, sms: false });
+  await login('xt-unreachable');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const db = new DatabaseService();
+  const n = await db.withTenant(other.tenantId, async (c) =>
+    (
+      await c.query(
+        "SELECT count(*)::int AS n FROM audit_event WHERE action = 'notification.guardian_unreachable' AND occurred_at >= $1",
+        [since],
+      )
+    ).rows[0].n,
+  );
+  assert.equal(n, 0, 'cross-tenant read returns zero rows');
+  assert.ok((await audit('notification.guardian_unreachable')).length >= 1);
 });
