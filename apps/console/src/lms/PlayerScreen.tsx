@@ -23,6 +23,7 @@ import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { isOffline } from './LibraryPanel.js';
+import { canPlayHls, loadHlsJs, type HlsInstance, type HlsLoader } from './hls.js';
 import { LmsError } from './lms.source.js';
 import type { CourseDetail, CourseLearner } from './courses.source.js';
 import {
@@ -74,11 +75,13 @@ export interface PlayerScreenProps {
   initialLessonId?: string | undefined;
   /** Turns the API's relative playback path into one this page can load. */
   resolveUrl?: ((path: string) => string) | undefined;
+  /** Loads hls.js for a stream this browser cannot play itself. Tests swap it; the default imports the library. */
+  loadHls?: HlsLoader | undefined;
   /** Where "back to courses" goes. Absent in tests, which render the screen alone. */
   onBack?: (() => void) | undefined;
 }
 
-export function PlayerScreen({ source, courseId, initialLessonId, resolveUrl, onBack }: PlayerScreenProps) {
+export function PlayerScreen({ source, courseId, initialLessonId, resolveUrl, loadHls = loadHlsJs, onBack }: PlayerScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
 
@@ -212,6 +215,7 @@ export function PlayerScreen({ source, courseId, initialLessonId, resolveUrl, on
                 studentId={student}
                 row={rows.get(current.contentItemId) ?? null}
                 resolveUrl={resolveUrl}
+                loadHls={loadHls}
                 onFinished={(id) => setFinished((was) => (was.has(id) ? was : new Set(was).add(id)))}
                 onSaved={() => setReload((n) => n + 1)}
               />
@@ -436,6 +440,7 @@ function LessonPane({
   studentId,
   row,
   resolveUrl,
+  loadHls,
   onFinished,
   onSaved,
 }: {
@@ -446,6 +451,7 @@ function LessonPane({
   studentId: string;
   row: LessonRow | null;
   resolveUrl: ((path: string) => string) | undefined;
+  loadHls: HlsLoader;
   onFinished: (contentItemId: string) => void;
   onSaved: () => void;
 }) {
@@ -695,6 +701,52 @@ function LessonPane({
     });
   };
 
+  const src = media.state === 'ready' ? (resolveUrl ? resolveUrl(media.grant.url) : media.grant.url) : undefined;
+  // A Mux stream in a browser that cannot play HLS itself goes through hls.js,
+  // attached to this same <video>, so captions, keys and progress are unchanged.
+  const viaHls = media.state === 'ready' && media.grant.provider === 'mux' && !canPlayHls();
+  const [hlsUnsupported, setHlsUnsupported] = useState(false);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  useEffect(() => {
+    const el = video.current;
+    if (!viaHls || !el || !src) return undefined;
+    let live = true;
+    let hls: HlsInstance | null = null;
+    setHlsUnsupported(false);
+    loadHls().then(
+      (Hls) => {
+        if (!live) return;
+        if (!Hls.isSupported()) {
+          setHlsUnsupported(true);
+          return;
+        }
+        const engine = new Hls();
+        hls = engine;
+        let recovered = false;
+        engine.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          // One try at a media glitch; anything else is the same as the element failing.
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+            recovered = true;
+            engine.recoverMediaError();
+            return;
+          }
+          onErrorRef.current();
+        });
+        engine.attachMedia(el);
+        engine.loadSource(src);
+      },
+      () => {
+        if (live) setHlsUnsupported(true);
+      },
+    );
+    return () => {
+      live = false;
+      hls?.destroy();
+    };
+  }, [viaHls, src, loadHls]);
+
   // Picked up once, from wherever the learner's row says, whichever of the
   // video's metadata and the row arrives second.
   const picked = useRef(false);
@@ -764,7 +816,6 @@ function LessonPane({
             ? t.player.saveNoPermission
             : '';
 
-  const src = media.state === 'ready' ? (resolveUrl ? resolveUrl(media.grant.url) : media.grant.url) : undefined;
   const lang = (lesson?.language ?? 'en').slice(0, 2).toLowerCase();
 
   return (
@@ -796,7 +847,7 @@ function LessonPane({
             <span>{media.offline ? t.player.offline : t.player.mediaFailed}</span>
             <RetryButton label={t.player.retry} onClick={retryMedia} />
           </Notice>
-        ) : media.grant.provider === 'mux' && !canPlayHls() ? (
+        ) : viaHls && hlsUnsupported ? (
           <Notice tone="info" part="hls-unsupported">
             {t.player.hlsUnsupported}
           </Notice>
@@ -814,7 +865,7 @@ function LessonPane({
             <div className="overflow-hidden rounded-card bg-black">
               <video
                 ref={video}
-                src={src}
+                src={viaHls ? undefined : src}
                 className="aspect-video w-full"
                 playsInline
                 preload="metadata"
@@ -947,11 +998,6 @@ function LessonPane({
       ) : null}
     </div>
   );
-}
-
-function canPlayHls(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
 }
 
 function Notice({ tone, part, children }: { tone: 'info' | 'error'; part: string; children: ReactNode }) {

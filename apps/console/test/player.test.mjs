@@ -697,20 +697,154 @@ test('no media yet, a failed link, and a stream this browser cannot play each sa
   assert.ok(failed.q('[data-part="media-failed"]'));
   await failed.unmount();
 
-  const hls = await mount(
-    fakeSource({
-      playback: async () => ({
-        contentItemId: 'lesson-1',
-        url: 'https://stream.mux.com/x.m3u8',
-        expiresAt: new Date(Date.now() + 600000).toISOString(),
-        expiresInSeconds: 600,
-        contentType: 'application/x-mpegURL',
-        provider: 'mux',
-      }),
-    }),
-  );
-  assert.ok(hls.q('[data-part="hls-unsupported"]'), 'jsdom cannot play HLS, like a Chrome');
+  const hls = await mount(fakeSource({ playback: muxGrant }), { props: { loadHls: async () => fakeHls().Hls } });
+  assert.equal(hls.q('[data-part="hls-unsupported"]'), null, 'hls.js is the fallback now, not a dead end');
   await hls.unmount();
+
+  const noMse = fakeHls({ supported: false });
+  const stuck = await mount(fakeSource({ playback: muxGrant }), { props: { loadHls: async () => noMse.Hls } });
+  assert.ok(stuck.q('[data-part="hls-unsupported"]'), 'a browser with neither native HLS nor Media Source says so');
+  assert.equal(noMse.instances.length, 0);
+  await stuck.unmount();
+});
+
+const muxGrant = async () => ({
+  contentItemId: 'lesson-1',
+  url: 'https://stream.mux.com/x.m3u8',
+  expiresAt: new Date(Date.now() + 600000).toISOString(),
+  expiresInSeconds: 600,
+  contentType: 'application/x-mpegURL',
+  provider: 'mux',
+});
+
+/** A stand-in for hls.js that records what the player asked of it. */
+function fakeHls({ supported = true } = {}) {
+  const instances = [];
+  class Hls {
+    static isSupported() {
+      return supported;
+    }
+    static Events = { ERROR: 'hlsError' };
+    static ErrorTypes = { MEDIA_ERROR: 'mediaError' };
+    constructor() {
+      this.handlers = {};
+      this.loaded = [];
+      this.destroyed = false;
+      this.recovered = 0;
+      instances.push(this);
+    }
+    on(event, handler) {
+      this.handlers[event] = handler;
+    }
+    attachMedia(el) {
+      this.media = el;
+    }
+    loadSource(url) {
+      this.loaded.push(url);
+    }
+    recoverMediaError() {
+      this.recovered += 1;
+    }
+    destroy() {
+      this.destroyed = true;
+    }
+  }
+  return { Hls, instances };
+}
+
+/** Pretend to be Safari for the length of one test: the element plays HLS itself. */
+function nativeHls(on) {
+  const proto = window.HTMLMediaElement.prototype;
+  const was = proto.canPlayType;
+  proto.canPlayType = on ? (type) => (type === 'application/vnd.apple.mpegurl' ? 'maybe' : '') : was;
+  return () => {
+    proto.canPlayType = was;
+  };
+}
+
+test('hls.js plays a Mux stream where the browser cannot: attached to the same video, captions and keys intact', async () => {
+  const lib = fakeHls();
+  const view = await mount(fakeSource({ playback: muxGrant }), { props: { loadHls: async () => lib.Hls, resolveUrl: (p) => p } });
+  const video = view.q('video');
+  assert.equal(lib.instances.length, 1);
+  const [hls] = lib.instances;
+  assert.equal(hls.media, video, 'attached to the player’s own element');
+  assert.deepEqual(hls.loaded, ['https://stream.mux.com/x.m3u8']);
+  assert.equal(video.getAttribute('src'), null, 'the stream goes through hls.js, not the src attribute');
+  assert.equal(view.q('video track').getAttribute('kind'), 'captions', 'the caption track is still there');
+
+  const group = view.q('[data-part="player"]');
+  Object.defineProperty(video, 'duration', { configurable: true, value: 100 });
+  video.currentTime = 20;
+  await key(group, 'ArrowRight');
+  assert.equal(video.currentTime, 25, 'keyboard seeking works');
+  await key(group, 'c');
+  assert.ok(view.q(`button[aria-label="${t.player.captionsOn}"]`), 'and so do captions');
+
+  await view.unmount();
+  assert.equal(hls.destroyed, true, 'leaving the lesson releases the stream');
+});
+
+test('hls.js: progress is still saved for a chosen learner', async () => {
+  const lib = fakeHls();
+  const source = fakeSource({ playback: muxGrant });
+  const view = await mount(source, { props: { loadHls: async () => lib.Hls, resolveUrl: (p) => p } });
+  await choose(view.q('#player-learner'), 'st-aarav');
+  await settle();
+  const video = view.q('video');
+  await act(async () => video.dispatchEvent(new window.Event('play')));
+  await new Promise((r) => setTimeout(r, 15));
+  video.currentTime = 60;
+  await act(async () => video.dispatchEvent(new window.Event('timeupdate')));
+  await act(async () => video.dispatchEvent(new window.Event('pause')));
+  await settle();
+  assert.equal(source.calls.sync.length, 1);
+  assert.equal(source.calls.sync[0][0].studentId, 'st-aarav');
+  assert.ok(source.calls.sync[0][0].furthestPositionMs >= 60000);
+  await view.unmount();
+});
+
+test('hls.js: a fatal stream error is a failed video with a retry, and a media glitch is tried once first', async () => {
+  const lib = fakeHls();
+  const view = await mount(fakeSource({ playback: muxGrant }), { props: { loadHls: async () => lib.Hls, resolveUrl: (p) => p } });
+  const [hls] = lib.instances;
+  await act(async () => hls.handlers.hlsError('hlsError', { fatal: false, type: 'networkError' }));
+  assert.equal(view.q('[data-part="media-failed"]'), null, 'a non-fatal error is ignored');
+  await act(async () => hls.handlers.hlsError('hlsError', { fatal: true, type: 'mediaError' }));
+  assert.equal(hls.recovered, 1);
+  assert.equal(view.q('[data-part="media-failed"]'), null);
+  await act(async () => hls.handlers.hlsError('hlsError', { fatal: true, type: 'networkError' }));
+  assert.ok(view.q('[data-part="media-failed"]'));
+  await view.unmount();
+});
+
+test('where the browser plays HLS itself (Safari), hls.js is never loaded and the element gets the url', async () => {
+  const restore = nativeHls(true);
+  try {
+    let loads = 0;
+    const view = await mount(fakeSource({ playback: muxGrant }), {
+      props: {
+        resolveUrl: (p) => p,
+        loadHls: async () => {
+          loads += 1;
+          return fakeHls().Hls;
+        },
+      },
+    });
+    assert.equal(view.q('video').getAttribute('src'), 'https://stream.mux.com/x.m3u8');
+    assert.equal(loads, 0);
+    assert.equal(view.q('[data-part="hls-unsupported"]'), null);
+    await view.unmount();
+  } finally {
+    restore();
+  }
+});
+
+test('the real hls.js is bundled at a pinned version and reports no Media Source here', async () => {
+  const { default: Hls } = await import('hls.js');
+  assert.equal(Hls.isSupported(), false);
+  const { dependencies } = JSON.parse((await import('node:fs')).readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(dependencies['hls.js'], /^\d+\.\d+\.\d+$/, 'an exact version, no range');
 });
 
 test('a link that ran out is fetched again and the lesson goes on from the same place', async () => {
