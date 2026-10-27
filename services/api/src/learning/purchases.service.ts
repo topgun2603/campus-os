@@ -18,8 +18,8 @@ import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from '../payments/course-sales.service';
 import { PaymentsService } from '../payments/payments.service';
 import { RazorpayError, RazorpayUnavailableError } from '../payments/razorpay';
-import type { SchoolDestination } from '../payments/razorpay';
-import { saleAmounts } from '../payments/sale-split';
+import type { PlatformLeg, SchoolDestination } from '../payments/razorpay';
+import { CommissionExceedsSellerShare, commissionAmounts, saleAmounts } from '../payments/sale-split';
 import { campusGst, gstStateName, isInterState } from '../tax/gstin';
 import type {
   BuyCourse,
@@ -48,6 +48,19 @@ interface Target {
   buyerStateCode: string | null;
   /** A network sale's buyer: an opaque number from the open tenant (ADR-0014). */
   networkBuyerRef?: string | null;
+  /** A network sale's commission terms, read in the open tenant (ADR-0015). */
+  commission?: NetworkCommissionTerms | null;
+}
+
+/**
+ * The platform's commission terms in force, as the network checkout read them
+ * from the open tenant's network_commission (0100) - never from a client.
+ */
+export interface NetworkCommissionTerms {
+  rateBp: number;
+  gstRateBp: number;
+  /** The platform's Route linked account. Null only when the rate is zero. */
+  platformAccountRef: string | null;
 }
 
 /** What a network checkout needs from the seller's side, and gets back. */
@@ -59,6 +72,8 @@ export interface NetworkOpening {
   /** The price and rate the learner was shown, from the catalogue entry. */
   shownPricePaise: number;
   shownGstRateBp: number;
+  /** The commission terms in force, from the open tenant (ADR-0015). */
+  commission: NetworkCommissionTerms;
   requestId?: string | undefined;
 }
 
@@ -483,15 +498,48 @@ export class PurchasesService {
         creatorShareBp: listing.creator_share_bp,
       });
 
+      /*
+       * The platform's commission (S2-PAY-14, ADR-0015): a network sale only,
+       * on the terms the checkout read in the open tenant, snapshotted onto
+       * the order so a later rate never changes it. It comes out of what the
+       * seller keeps, never the GST it must remit or the creator's share.
+       */
+      const terms = network ? (target.commission ?? null) : null;
+      let commission = { commissionPaise: 0, commissionTaxPaise: 0, platformLegPaise: 0 };
+      if (terms && terms.rateBp > 0) {
+        try {
+          commission = commissionAmounts(amounts, { rateBp: terms.rateBp, gstRateBp: terms.gstRateBp });
+        } catch (error) {
+          if (error instanceof CommissionExceedsSellerShare) {
+            throw new UnprocessableEntityException(
+              'The platform’s commission on this course would be more than the seller keeps after ' +
+                'the creator’s share, so it cannot be sold to the network at this price.',
+            );
+          }
+          throw error;
+        }
+      }
+      let platformLeg: PlatformLeg | null = null;
+      if (commission.platformLegPaise > 0) {
+        const account = terms?.platformAccountRef;
+        if (!account) {
+          // 0100 refuses a rate with no account; this is the floor in code.
+          throw new ServiceUnavailableException('The network cannot take payments just now.');
+        }
+        platformLeg = { linkedAccount: account, amountPaise: commission.platformLegPaise };
+      }
+
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO course_order
            (tenant_id, branch_id, course_id, listing_id, kind, buyer_user_id, for_student_id,
             for_section_id, for_class_id, student_ids, seats, unit_price_paise, price_paise,
             gst_rate_bp, tax_paise, total_paise, hsn_sac, creator_user_id, creator_share_bp,
             creator_paise, school_paise, idempotency_key, supplier_gstin, place_of_supply,
-            network_buyer_ref)
+            network_buyer_ref, commission_rate_bp, commission_gst_rate_bp, commission_paise,
+            commission_tax_paise, commission_account_ref)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                 $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+                 $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27,
+                 $28, $29)
          RETURNING id`,
         [
           listing.branch_id,
@@ -519,6 +567,11 @@ export class PurchasesService {
           campus.gstin,
           placeOfSupply,
           target.networkBuyerRef ?? null,
+          terms?.rateBp ?? 0,
+          terms?.gstRateBp ?? 0,
+          commission.commissionPaise,
+          commission.commissionTaxPaise,
+          platformLeg?.linkedAccount ?? null,
         ],
       );
       const orderId = rows[0]?.id;
@@ -542,6 +595,14 @@ export class PurchasesService {
           // Whether the place of supply is the buyer's word or the campus's
           // default, which the order itself does not say.
           placeOfSupplyFrom: target.buyerStateCode ? 'buyer' : placeOfSupply ? 'campus' : null,
+          ...(terms
+            ? {
+                commissionRateBp: terms.rateBp,
+                commissionPaise: commission.commissionPaise,
+                commissionTaxPaise: commission.commissionTaxPaise,
+                commissionTo: platformLeg?.linkedAccount ?? null,
+              }
+            : {}),
         },
       });
 
@@ -549,6 +610,7 @@ export class PurchasesService {
         courseOrderId: orderId,
         branchId: listing.branch_id,
         amountPaise: amounts.totalPaise,
+        platformLeg,
       });
 
       return {
@@ -567,6 +629,7 @@ export class PurchasesService {
           branchId: listing.branch_id,
           courseId,
           destination: payment.destination,
+          platformLeg,
         },
       };
     });
@@ -581,6 +644,7 @@ export class PurchasesService {
       amountPaise: checkout.amountPaise,
       receipt,
       destination: place.destination,
+      platformLeg: place.platformLeg,
       notes: { courseOrderId: checkout.purchaseId, courseId: place.courseId },
       summary: `${rupees(checkout.amountPaise)} for course order ${receipt}`,
       after: { courseOrderId: checkout.purchaseId },
@@ -606,9 +670,12 @@ export class PurchasesService {
       payment_id: string;
       provider_ref: string | null;
       transfer_account_ref: string | null;
+      platform_leg_account_ref: string | null;
+      platform_leg_paise: string;
     }>(
       `SELECT o.seats, o.price_paise, o.tax_paise, o.total_paise, o.branch_id, o.course_id,
-              p.id AS payment_id, p.provider_ref, p.transfer_account_ref
+              p.id AS payment_id, p.provider_ref, p.transfer_account_ref,
+              p.platform_leg_account_ref, p.platform_leg_paise
          FROM course_order o JOIN payment p ON p.course_order_id = o.id
         WHERE o.id = $1`,
       [orderId],
@@ -633,6 +700,10 @@ export class PurchasesService {
         branchId: row.branch_id,
         courseId: row.course_id,
         destination: { linkedAccount: row.transfer_account_ref },
+        // The commission leg as the first press recorded it (ADR-0015).
+        platformLeg: row.platform_leg_account_ref
+          ? { linkedAccount: row.platform_leg_account_ref, amountPaise: Number(row.platform_leg_paise) }
+          : null,
       },
     };
   }
@@ -664,6 +735,7 @@ export class PurchasesService {
         studentIds: [],
         buyerStateCode: input.buyerStateCode,
         networkBuyerRef: input.buyerRef,
+        commission: input.commission,
       }, { pricePaise: input.shownPricePaise, gstRateBp: input.shownGstRateBp }),
     );
   }
@@ -1029,5 +1101,10 @@ function toSale(row: OrderRow): CourseSale {
  */
 interface Opening {
   checkout: CourseCheckout;
-  place: { branchId: string; courseId: string; destination: SchoolDestination } | null;
+  place: {
+    branchId: string;
+    courseId: string;
+    destination: SchoolDestination;
+    platformLeg: PlatformLeg | null;
+  } | null;
 }

@@ -95,6 +95,7 @@ export class CourseSalesService {
         totalPaise: Number(order.total_paise),
         creatorPaise: Number(order.creator_paise),
         schoolPaise: Number(order.school_paise),
+        ...commissionFacts(order),
         splitState: 'held',
       },
     });
@@ -229,6 +230,13 @@ export class CourseSalesService {
         // payout screen is read by the person who will ask where it went.
         creatorPaiseReversed: Number(order.creator_paise),
         schoolPaiseReversed: Number(order.school_paise),
+        // The platform's commission leg went back too (reverse_all, ADR-0015).
+        ...(Number(order.commission_paise) + Number(order.commission_tax_paise) > 0
+          ? {
+              commissionPaiseReversed: Number(order.commission_paise),
+              commissionTaxPaiseReversed: Number(order.commission_tax_paise),
+            }
+          : {}),
         providerRefundRef: refund.providerRefundRef,
       },
     });
@@ -389,7 +397,8 @@ export class CourseSalesService {
 const ORDER_COLUMNS = `id, tenant_id, branch_id, course_id, kind, buyer_user_id, for_student_id,
                        student_ids, seats, price_paise, gst_rate_bp, tax_paise, total_paise,
                        creator_paise, school_paise, split_state, status, invoice_number,
-                       network_buyer_ref`;
+                       network_buyer_ref, commission_paise, commission_tax_paise,
+                       commission_account_ref`;
 
 interface OrderRow {
   id: string;
@@ -411,4 +420,18 @@ interface OrderRow {
   split_state: string;
   status: string;
   invoice_number: string | null;
+  commission_paise: string;
+  commission_tax_paise: string;
+  commission_account_ref: string | null;
+}
+
+/** A network sale's commission, for the trail; nothing for any other sale. */
+function commissionFacts(order: OrderRow): Record<string, unknown> {
+  const leg = Number(order.commission_paise) + Number(order.commission_tax_paise);
+  if (leg === 0) return {};
+  return {
+    commissionPaise: Number(order.commission_paise),
+    commissionTaxPaise: Number(order.commission_tax_paise),
+    commissionTo: order.commission_account_ref,
+  };
 }

@@ -364,10 +364,14 @@ export class SettlementsService {
         amount_paise: string;
         transfer_account_ref: string;
         transfer_status: string | null;
+        platform_leg_account_ref: string | null;
+        platform_leg_paise: string;
+        platform_leg_status: string | null;
         captured: string;
         at_aggregator: string | null;
       }>(
         `SELECT id, branch_id, status, amount_paise, transfer_account_ref, transfer_status,
+                platform_leg_account_ref, platform_leg_paise, platform_leg_status,
                 provider_payload -> 'capture' ->> 'id' AS captured,
                 provider_payload -> 'refundedAtAggregator' ->> 'amountRefunded' AS at_aggregator
            FROM payment
@@ -392,28 +396,63 @@ export class SettlementsService {
         continue;
       }
 
-      // Only the leg to the school this payment's order named. Anything to
-      // another account is the misdirection the window check reports.
+      // Only the legs this payment's order named: the school's, and a network
+      // sale's commission leg to the platform (ADR-0015). Anything to another
+      // account is the misdirection the window check reports.
       const toSchool = transfers.filter((t) => t.recipient === row.transfer_account_ref);
       if (toSchool.length === 0) continue;
+      const platformLegPaise = Number(row.platform_leg_paise);
+      const toPlatform = row.platform_leg_account_ref
+        ? transfers.filter((t) => t.recipient === row.platform_leg_account_ref)
+        : [];
+      const reversed = (legs: RazorpayTransfer[]) =>
+        legs.reduce((sum, t) => sum + Number(t.amount_reversed ?? 0), 0);
 
-      const reversedPaise = toSchool.reduce((sum, t) => sum + Number(t.amount_reversed ?? 0), 0);
+      const schoolReversedPaise = reversed(toSchool);
+      const platformReversedPaise = reversed(toPlatform);
+      const reversedPaise = schoolReversedPaise + platformReversedPaise;
       const refundedPaise =
         row.status === 'refunded' ? Number(row.amount_paise) : Number(row.at_aggregator ?? 0);
-      const verdict = reversedPaise >= refundedPaise ? 'reversed' : 'not_reversed';
-      if (verdict === row.transfer_status) continue;
+      const verdict = legsReversed({
+        amountPaise: Number(row.amount_paise),
+        platformLegPaise,
+        refundedPaise,
+        schoolReversedPaise,
+        platformReversedPaise,
+      });
+      // The platform leg's own reading: reversed in full, or left standing.
+      const platformVerdict =
+        platformLegPaise > 0 && refundedPaise >= Number(row.amount_paise)
+          ? platformReversedPaise >= platformLegPaise
+            ? 'reversed'
+            : 'not_reversed'
+          : null;
+      if (
+        verdict === row.transfer_status &&
+        (platformVerdict === null || platformVerdict === row.platform_leg_status)
+      ) {
+        continue;
+      }
 
       await this.db.mutate(async (client, audit) => {
-        await client.query('UPDATE payment SET transfer_status = $2 WHERE id = $1', [
-          row.id,
-          verdict,
-        ]);
+        await client.query(
+          `UPDATE payment SET transfer_status = $2,
+                  platform_leg_status = coalesce($3, platform_leg_status)
+            WHERE id = $1`,
+          [row.id, verdict, platformVerdict],
+        );
         if (verdict === 'not_reversed') {
           this.logger.error(
             `Payment ${row.id}: ${refundedPaise} paise refunded, ${reversedPaise} taken back ` +
-              `from ${row.transfer_account_ref}.`,
+              `from ${row.transfer_account_ref}` +
+              (platformLegPaise > 0 ? ` and ${row.platform_leg_account_ref}.` : '.'),
           );
         }
+        // Which leg was left standing, when it was only the platform's.
+        const onlyPlatformLeft =
+          verdict === 'not_reversed' &&
+          platformVerdict === 'not_reversed' &&
+          schoolReversedPaise >= Number(row.amount_paise) - platformLegPaise;
         audit({
           action: verdict === 'reversed' ? 'payment.transfer_reversed' : 'payment.refund_left_transfer',
           entityType: 'payment',
@@ -421,15 +460,31 @@ export class SettlementsService {
           branchId: row.branch_id,
           summary:
             verdict === 'reversed'
-              ? 'The refund was taken back from the school’s linked account.'
-              : `${rupees(refundedPaise)} was refunded but only ${rupees(reversedPaise)} was taken ` +
-                'back from the school: the family was repaid with money that was not the ' +
-                'school’s, and the school still holds the fee.',
+              ? platformLegPaise > 0
+                ? 'The refund was taken back from the school’s linked account and the ' +
+                  'platform’s commission leg.'
+                : 'The refund was taken back from the school’s linked account.'
+              : onlyPlatformLeft
+                ? `The refund was taken back from the school, but the platform’s commission of ` +
+                  `${rupees(platformLegPaise)} was not reversed: the platform kept a commission ` +
+                  'on a sale that was refunded.'
+                : `${rupees(refundedPaise)} was refunded but only ${rupees(reversedPaise)} was taken ` +
+                  'back from the school: the family was repaid with money that was not the ' +
+                  'school’s, and the school still holds the fee.',
           after: {
             refundedPaise,
             reversedPaise,
             account: row.transfer_account_ref,
             transferRefs: toSchool.map((t) => t.id),
+            ...(platformLegPaise > 0
+              ? {
+                  schoolReversedPaise,
+                  platformLegPaise,
+                  platformReversedPaise,
+                  platformAccount: row.platform_leg_account_ref,
+                  platformTransferRefs: toPlatform.map((t) => t.id),
+                }
+              : {}),
           },
         });
       });
@@ -499,8 +554,9 @@ export class SettlementsService {
    *   transfer to anywhere else is not this payment's money arriving, and
    *   is the one discrepancy that would mean a school was paid another's
    *   fees;
-   * - **the amount** must be the whole payment, because the order asked
-   *   for one leg of the whole amount;
+   * - **the amount** must be the school's leg: the whole payment, less a
+   *   network sale's commission leg where there is one (ADR-0015). That leg
+   *   is recognised by its own account and amount and never settles here;
    * - **the payment** must have succeeded here.
    *
    * Anything that fails is counted as unmatched and left alone. Resolving
@@ -536,9 +592,13 @@ export class SettlementsService {
           transfer_account_ref: string | null;
           transfer_ref: string | null;
           transfer_status: string | null;
+          platform_leg_account_ref: string | null;
+          platform_leg_paise: string;
+          platform_leg_status: string | null;
         }>(
           `SELECT id, status, amount_paise, settlement_id, transfer_account_ref, transfer_ref,
-                  transfer_status
+                  transfer_status, platform_leg_account_ref, platform_leg_paise,
+                  platform_leg_status
              FROM payment
             WHERE provider = $1
               AND (provider_ref = $2 OR provider_payload -> 'capture' ->> 'id' = $2)`,
@@ -548,6 +608,43 @@ export class SettlementsService {
 
         if (!payment || payment.status !== 'succeeded') {
           unmatched += 1;
+          continue;
+        }
+
+        /*
+         * The commission leg of a network sale (ADR-0015): to the platform
+         * account the order named, for exactly the leg. It is the platform's
+         * money and never part of the school's settlement, so it is neither
+         * matched nor a discrepancy - only its outcome is noted, once.
+         */
+        if (
+          payment.platform_leg_account_ref &&
+          payment.platform_leg_account_ref === transfer.recipient &&
+          Number(transfer.amount) === Number(payment.platform_leg_paise)
+        ) {
+          const legSaid =
+            transfer.status === 'failed' ? 'failed' : transfer.status === 'processed' ? 'processed' : null;
+          if (
+            legSaid &&
+            (payment.platform_leg_status === null ||
+              (payment.platform_leg_status === 'failed' && legSaid === 'processed'))
+          ) {
+            await client.query(
+              `UPDATE payment SET platform_leg_status = $2, platform_leg_ref = coalesce(platform_leg_ref, $3)
+                WHERE id = $1`,
+              [payment.id, legSaid, transfer.id],
+            );
+            audit({
+              action: legSaid === 'failed' ? 'payment.platform_leg_failed' : 'payment.platform_leg_processed',
+              entityType: 'payment',
+              entityId: payment.id,
+              summary:
+                legSaid === 'failed'
+                  ? 'The platform’s commission leg did not reach the platform’s linked account.'
+                  : 'The platform’s commission leg reached the platform’s linked account.',
+              after: { transferRef: transfer.id, sentTo: transfer.recipient, from: 'import' },
+            });
+          }
           continue;
         }
 
@@ -626,10 +723,13 @@ export class SettlementsService {
           continue;
         }
 
-        if (Number(transfer.amount) !== Number(payment.amount_paise)) {
+        // The school's leg: the whole payment, less a network sale's
+        // commission leg where it has one (ADR-0015).
+        const schoolLeg = Number(payment.amount_paise) - Number(payment.platform_leg_paise);
+        if (Number(transfer.amount) !== schoolLeg) {
           this.logger.warn(
             `Payment ${payment.id}: transfer ${transfer.id} is ${transfer.amount}, ` +
-              `payment is ${payment.amount_paise}.`,
+              `the school's leg is ${schoolLeg}.`,
           );
           unmatched += 1;
           continue;
@@ -692,7 +792,7 @@ export class SettlementsService {
         `SELECT s.id, s.provider_ref, s.gross_paise, s.fee_paise, s.tax_paise, s.net_paise,
                 s.settled_on::text, s.status,
                 count(p.id)::int AS payments,
-                coalesce(sum(p.amount_paise), 0)::bigint AS matched_paise
+                coalesce(sum(p.amount_paise - p.platform_leg_paise), 0)::bigint AS matched_paise
            FROM settlement s
            LEFT JOIN payment p ON p.settlement_id = s.id
           GROUP BY s.id
@@ -709,7 +809,7 @@ export class SettlementsService {
         `SELECT s.id, s.provider_ref, s.gross_paise, s.fee_paise, s.tax_paise, s.net_paise,
                 s.settled_on::text, s.status,
                 count(p.id)::int AS payments,
-                coalesce(sum(p.amount_paise), 0)::bigint AS matched_paise
+                coalesce(sum(p.amount_paise - p.platform_leg_paise), 0)::bigint AS matched_paise
            FROM settlement s
            LEFT JOIN payment p ON p.settlement_id = s.id
           WHERE s.id = $1
@@ -791,4 +891,32 @@ function toSettlement(row: SettlementRow): Settlement {
     // calling it one would cry wolf on every import.
     reconciled: matched === 0 || matched === gross,
   };
+}
+
+/**
+ * Whether a refund took the money back from every leg it went out on
+ * (S2-PAY-07, and ADR-0015 for the second leg).
+ *
+ * A full refund is reversed only when the school's leg is reversed by its
+ * whole amount and a network sale's commission leg by its whole amount: one
+ * leg left standing is a party keeping money from a sale that was undone. A
+ * partial refund made at the aggregator (never by this API) cannot say which
+ * leg owed what, so the legs together must cover what was refunded.
+ */
+export function legsReversed(input: {
+  amountPaise: number;
+  platformLegPaise: number;
+  refundedPaise: number;
+  schoolReversedPaise: number;
+  platformReversedPaise: number;
+}): 'reversed' | 'not_reversed' {
+  if (input.refundedPaise >= input.amountPaise) {
+    const schoolLeg = input.amountPaise - input.platformLegPaise;
+    return input.schoolReversedPaise >= schoolLeg && input.platformReversedPaise >= input.platformLegPaise
+      ? 'reversed'
+      : 'not_reversed';
+  }
+  return input.schoolReversedPaise + input.platformReversedPaise >= input.refundedPaise
+    ? 'reversed'
+    : 'not_reversed';
 }

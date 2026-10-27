@@ -3,9 +3,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { NetworkListingNotApproved, PurchasesService } from '../learning/purchases.service';
+import type { NetworkCommissionTerms } from '../learning/purchases.service';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
 import { saleAmounts } from '../payments/sale-split';
@@ -137,6 +139,7 @@ export class NetworkStoreService {
     if (!ownChild) throw new NotFoundException('No such child in this family.');
 
     const alias = await this.alias(userId, entry, branchId);
+    const commission = await this.commissionTerms(tenantId);
 
     let checkout;
     try {
@@ -147,6 +150,7 @@ export class NetworkStoreService {
         buyerStateCode: body.buyerStateCode ?? null,
         shownPricePaise: Number(entry.price_paise),
         shownGstRateBp: entry.gst_rate_bp,
+        commission,
         requestId: currentRequestId(),
       });
     } catch (error) {
@@ -208,6 +212,7 @@ export class NetworkStoreService {
           totalPaise: checkout.amountPaise,
           refundDays: NETWORK_REFUND_DAYS,
           refundWatchLimitBp: NETWORK_REFUND_WATCH_LIMIT_BP,
+          commissionRateBp: commission.rateBp,
         },
       });
       return id;
@@ -258,6 +263,37 @@ export class NetworkStoreService {
       const { rows } = await client.query<EntryRow>(`${ENTRY_SELECT} WHERE e.id = $2`, [userId, entryId]);
       return rows[0];
     });
+  }
+
+  /**
+   * The platform's commission terms in force (S2-PAY-14, ADR-0015): the
+   * latest network_commission row that has begun, read in the open tenant.
+   * The seller's transaction is handed these, as it is handed the seller's
+   * tenant id from our catalogue entry; it never reads them itself.
+   *
+   * No row at all is a deployment 0100 did not seed. Selling without knowing
+   * the rate would be guessing at somebody's money, so it refuses.
+   */
+  private async commissionTerms(tenantId: string): Promise<NetworkCommissionTerms> {
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        rate_bp: number;
+        gst_rate_bp: number;
+        platform_account_ref: string | null;
+      }>(
+        `SELECT rate_bp, gst_rate_bp, platform_account_ref
+           FROM network_commission
+          WHERE effective_from <= now()
+          ORDER BY effective_from DESC
+          LIMIT 1`,
+      );
+      return rows[0];
+    });
+    if (!row) {
+      this.logger.error('No network commission terms are in force; has migration 0100 run?');
+      throw new ServiceUnavailableException('The network cannot take payments just now.');
+    }
+    return { rateBp: row.rate_bp, gstRateBp: row.gst_rate_bp, platformAccountRef: row.platform_account_ref };
   }
 
   private async ownsLearner(tenantId: string, userId: string, learnerId: string): Promise<boolean> {

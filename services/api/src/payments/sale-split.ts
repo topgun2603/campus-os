@@ -73,3 +73,68 @@ export function saleAmounts(terms: SaleTerms): SaleAmounts {
   }
   return out;
 }
+
+/**
+ * The platform's commission on a network sale (S2-PAY-14, ADR-0015).
+ *
+ * Two more roundings, each with one rule, and 0101 checks both in the
+ * database:
+ *
+ * **The commission is floored**, on the taxable value and never on the GST
+ * the learner paid - that is the exchequer's. The leftover fraction of a
+ * paisa stays with the seller, as the creator's share leaves it with the
+ * school: the seller is the supplier and the party the money settles to.
+ *
+ * **GST on the commission rounds half up**, on the commission as a whole.
+ *
+ * The platform's leg is the two together; the seller's leg is the rest of the
+ * order total, so the two legs sum to the payment exactly. A leg of nothing is
+ * no leg: Route refuses a transfer of zero.
+ */
+export interface CommissionTerms {
+  readonly rateBp: number;
+  readonly gstRateBp: number;
+}
+
+export interface CommissionAmounts {
+  readonly commissionPaise: number;
+  readonly commissionTaxPaise: number;
+  /** commission + its GST: what the platform's transfer carries. */
+  readonly platformLegPaise: number;
+  /** The order total less the platform leg: what the seller's transfer carries. */
+  readonly sellerLegPaise: number;
+}
+
+/** The commission would take more than the seller keeps. */
+export class CommissionExceedsSellerShare extends RangeError {
+  constructor(platformLegPaise: number, schoolPaise: number) {
+    super(
+      `A commission of ${platformLegPaise} paise with its GST is more than the ${schoolPaise} ` +
+        'paise the seller keeps after the creator’s share.',
+    );
+    this.name = 'CommissionExceedsSellerShare';
+  }
+}
+
+export function commissionAmounts(sale: SaleAmounts, terms: CommissionTerms): CommissionAmounts {
+  for (const [name, value] of Object.entries(terms)) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new RangeError(`${name} must be a non-negative whole number, not ${value}`);
+    }
+  }
+  if (terms.rateBp > 5_000) throw new RangeError('A commission above half the price is refused.');
+  if (terms.gstRateBp > 2_800) throw new RangeError('No GST rate is above 28%.');
+
+  const commission = (BigInt(sale.pricePaise) * BigInt(terms.rateBp)) / WHOLE;
+  const tax = (commission * BigInt(terms.gstRateBp) + WHOLE / 2n) / WHOLE;
+  const platformLeg = commission + tax;
+  if (platformLeg > BigInt(sale.schoolPaise)) {
+    throw new CommissionExceedsSellerShare(Number(platformLeg), sale.schoolPaise);
+  }
+  return {
+    commissionPaise: Number(commission),
+    commissionTaxPaise: Number(tax),
+    platformLegPaise: Number(platformLeg),
+    sellerLegPaise: sale.totalPaise - Number(platformLeg),
+  };
+}

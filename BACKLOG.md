@@ -132,7 +132,7 @@ Weeks 0-4 - 97 items, 189 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 71 items, 155 engineer-days
+Weeks 4-9 - 73 items, 158 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -209,6 +209,8 @@ Weeks 4-9 - 71 items, 155 engineer-days
 | `S2-PAY-12` | PAY | 2 | Parents pay part or all of a bill from any UPI app, and see payments still in progress | - |
 | `S2-PAY-13` | PAY | 1.5 | A school sets its own payout account, with a second approver | - |
 | `S2-PAY-14` | PAY | 2 | The platform takes a commission on course sales: an ADR and a second settlement leg | S3-API-16 |
+| `S2-PAY-15` | PAY | 2 | The platform invoices each seller for its commission, and credits it on a refund | S2-PAY-14 |
+| `S2-PAY-16` | PAY | 1 | A platform operator sets the network commission rate, with a second approver | S2-PAY-14 |
 
 ## Slice 3 - Classroom & mobile
 

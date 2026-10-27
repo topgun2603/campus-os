@@ -30,9 +30,10 @@ worse than none, because it is read as complete.
 | [0006](0006-permissions-in-postgres.md) | Permissions are columns on `role_grant` | Accepted |
 | [0007](0007-payment-aggregator.md) | Razorpay Route for collection and split settlement | Accepted |
 | [0008](0008-sms-provider.md) | SMS through AWS, and the DLT paperwork that is not code | Accepted |
-| [0009](0009-one-settlement-leg.md) | A payment settles in one leg, to the school | Accepted |
+| [0009](0009-one-settlement-leg.md) | A payment settles in one leg, to the school | Accepted; superseded for network course sales by [0015](0015-platform-commission-leg.md) |
 | [0010](0010-workflows-run-inside-the-api.md) | Workflow activities call the application's own services | Accepted |
 | [0011](0011-offline-sync-engine.md) | The mobile apps sync through our own engine, not PowerSync | Accepted |
 | [0012](0012-gst-supplier-particulars.md) | Invoices carry the supplier's GSTIN and the place of supply | Accepted; assumptions open with the CA |
 | [0013](0013-lesson-video-on-mux.md) | Lesson video on Mux | Accepted |
 | [0014](0014-network-catalogue.md) | The network catalogue: the seller's tenant keeps the sale, the open tenant keeps the buyer | Accepted |
+| [0015](0015-platform-commission-leg.md) | The platform's commission on a network sale is a second Route leg | Accepted; TCS s.52 open with the CA, risk accepted |

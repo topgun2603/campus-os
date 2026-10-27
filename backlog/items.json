@@ -3351,6 +3351,28 @@
       "notes": "Owner answer, 2026-10-27 (C3): yes, a percentage, the rate set later and configurable. Needs an ADR first (who is the supplier of what, how the Route split carries the commission, refunds that reverse both legs), then the second transfer leg. The CA's view on TCS s.52 and s.9(5) (owner question A12) is still open; the owner chose to sell from day one (C2) and accepts the risk."
     },
     {
+      "id": "S2-PAY-15",
+      "slice": 2,
+      "area": "PAY",
+      "days": 2,
+      "title": "The platform invoices each seller for its commission, and credits it on a refund",
+      "deps": [
+        "S2-PAY-14"
+      ],
+      "notes": "Found by S2-PAY-14 (2026-10-28, ADR-0015): the commission leg carries GST on the commission, which is the platform's B2B supply to the seller, so the platform owes the seller a tax invoice (its GSTIN, the seller's GSTIN, place of supply the seller's state, SAC for the CA to confirm) and a credit note when a refund reverses the leg. Read from course_order.commission_* in each seller's tenant, numbered on a platform series. Monthly or per sale is the CA's call."
+    },
+    {
+      "id": "S2-PAY-16",
+      "slice": 2,
+      "area": "PAY",
+      "days": 1,
+      "title": "A platform operator sets the network commission rate, with a second approver",
+      "deps": [
+        "S2-PAY-14"
+      ],
+      "notes": "Found by S2-PAY-14 (2026-10-28, ADR-0015): the rate is a network_commission row in the open tenant, seeded at 0% with no account. Changing it is a decision about every seller's money: a permission cell on role_grant (not the platform_operator role name), a proposal and a second approver as S2-PAY-13 does for payout accounts, audit in the open and platform tenants, and an effective_from in the future so sellers are told before it applies. Until then a rate is set by a migration in a reviewed PR."
+    },
+    {
       "id": "S3-API-38",
       "slice": 3,
       "area": "API",

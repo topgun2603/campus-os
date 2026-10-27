@@ -167,6 +167,61 @@ export function schoolTransfers(
   ];
 }
 
+/**
+ * The second leg of a network sale: the platform's commission and its GST, to
+ * the platform's own linked account (S2-PAY-14, ADR-0015). Taken from the
+ * order, which snapshotted the terms; never a caller's to choose.
+ */
+export interface PlatformLeg {
+  linkedAccount: string;
+  amountPaise: number;
+}
+
+/**
+ * The `transfers` for an order that may carry the platform's commission.
+ *
+ * With no leg, or a leg of nothing, it is `schoolTransfers` - ADR-0009's one
+ * leg. With one, it is two: the seller's leg of the rest, and the platform's.
+ * They sum to the order amount exactly, and that is checked here before
+ * anything is sent: a pair that summed to less would leave the difference in
+ * the platform's parent balance with nothing saying whose it is.
+ */
+export function orderTransfers(
+  destination: SchoolDestination,
+  amountPaise: number,
+  notes?: Record<string, string>,
+  platformLeg?: PlatformLeg | null,
+): RouteTransfer[] {
+  if (!platformLeg || platformLeg.amountPaise === 0) {
+    return schoolTransfers(destination, amountPaise, notes);
+  }
+  const platformAccount = platformLeg.linkedAccount.trim();
+  if (!platformAccount) throw new Error('A platform leg must name the platform’s linked account.');
+  if (platformAccount === destination.linkedAccount.trim()) {
+    throw new Error('The platform leg and the seller’s leg cannot go to one account.');
+  }
+  if (!Number.isSafeInteger(platformLeg.amountPaise) || platformLeg.amountPaise < 1) {
+    throw new RangeError(`A platform leg needs a whole, positive amount, not ${platformLeg.amountPaise}`);
+  }
+  if (platformLeg.amountPaise >= amountPaise) {
+    throw new RangeError('The platform leg cannot be the whole order.');
+  }
+  const transfers: RouteTransfer[] = [
+    ...schoolTransfers(destination, amountPaise - platformLeg.amountPaise, notes),
+    {
+      account: platformAccount,
+      amount: platformLeg.amountPaise,
+      currency: 'INR',
+      on_hold: false,
+      ...(notes ? { notes } : {}),
+    },
+  ];
+  if (transfers.reduce((sum, t) => sum + t.amount, 0) !== amountPaise) {
+    throw new Error('The legs of an order must sum to the order.');
+  }
+  return transfers;
+}
+
 /** One element of an order's `transfers`, as Route's order API takes it. */
 export interface RouteTransfer {
   account: string;
@@ -273,9 +328,16 @@ export class Razorpay {
     amountPaise: number;
     receipt: string;
     destination: SchoolDestination;
+    /** A network sale's commission (ADR-0015). Absent for everything else. */
+    platformLeg?: PlatformLeg | null;
     notes?: Record<string, string>;
   }): Promise<RazorpayOrder> {
-    const transfers = schoolTransfers(input.destination, input.amountPaise, transferNotes(input));
+    const transfers = orderTransfers(
+      input.destination,
+      input.amountPaise,
+      transferNotes(input),
+      input.platformLeg,
+    );
     const config = this.must();
     return this.call<RazorpayOrder>(config, 'POST', '/orders', {
       amount: input.amountPaise,
@@ -483,6 +545,10 @@ export class Razorpay {
    * family is repaid with the platform's money and the school keeps the
    * fee - the platform holding (negative) school money is the same breach
    * as holding positive school money.
+   *
+   * On a network sale with a commission (ADR-0015) it reverses both legs:
+   * the seller's from the seller's linked account and the commission from
+   * the platform's, so each party returns what it received.
    */
   async refundPayment(input: {
     paymentId: string;

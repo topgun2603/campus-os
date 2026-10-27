@@ -19,6 +19,7 @@ import type { Owed } from './owed';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
 import type {
+  PlatformLeg,
   RazorpayOrder,
   RazorpayPayment,
   RazorpayRefund,
@@ -228,15 +229,19 @@ export class PaymentsService {
       courseOrderId: string;
       branchId: string;
       amountPaise: number;
+      /** A network sale's commission leg, as the order recorded it (ADR-0015). */
+      platformLeg?: PlatformLeg | null;
     },
   ): Promise<{ paymentId: string; destination: SchoolDestination }> {
     const destination = await collectingDestination(client);
+    const leg = input.platformLeg && input.platformLeg.amountPaise > 0 ? input.platformLeg : null;
 
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO payment
          (tenant_id, branch_id, course_order_id, amount_paise, method, status, escrow_state,
-          provider, idempotency_key, transfer_account_ref)
-       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5, $6)
+          provider, idempotency_key, transfer_account_ref, platform_leg_account_ref,
+          platform_leg_paise)
+       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5, $6, $7, $8)
        RETURNING id`,
       [
         input.branchId,
@@ -245,6 +250,8 @@ export class PaymentsService {
         PROVIDER,
         `course:${input.courseOrderId}`,
         destination.linkedAccount,
+        leg?.linkedAccount ?? null,
+        leg?.amountPaise ?? 0,
       ],
     );
     const paymentId = rows[0]?.id;
@@ -274,6 +281,8 @@ export class PaymentsService {
     amountPaise: number;
     receipt: string;
     destination: SchoolDestination;
+    /** A network sale's commission leg, read back from its payment row (ADR-0015). */
+    platformLeg?: PlatformLeg | null;
     notes: Record<string, string>;
     summary: string;
     after: Record<string, unknown>;
@@ -284,6 +293,7 @@ export class PaymentsService {
         amountPaise: input.amountPaise,
         receipt: input.receipt,
         destination: input.destination,
+        platformLeg: input.platformLeg ?? null,
         notes: input.notes,
       });
     } catch (error) {
@@ -352,6 +362,13 @@ export class PaymentsService {
           orderId: order.id,
           amountPaise: input.amountPaise,
           transferTo: input.destination.linkedAccount,
+          ...(input.platformLeg?.amountPaise
+            ? {
+                sellerLegPaise: input.amountPaise - input.platformLeg.amountPaise,
+                platformLegPaise: input.platformLeg.amountPaise,
+                platformLegTo: input.platformLeg.linkedAccount,
+              }
+            : {}),
           ...input.after,
         },
       });
@@ -441,9 +458,11 @@ export class PaymentsService {
       branch_id: string;
       captured_id: string | null;
       transfer_account_ref: string | null;
+      platform_leg_account_ref: string | null;
+      platform_leg_paise: string;
     }>(
-      `SELECT status, amount_paise, branch_id, transfer_account_ref,
-              provider_payload -> 'capture' ->> 'id' AS captured_id
+      `SELECT status, amount_paise, branch_id, transfer_account_ref, platform_leg_account_ref,
+              platform_leg_paise, provider_payload -> 'capture' ->> 'id' AS captured_id
          FROM payment WHERE id = $1 FOR UPDATE`,
       [paymentId],
     );
@@ -472,8 +491,10 @@ export class PaymentsService {
       );
     }
 
-    // The refund comes back out of the school's linked account, which is
-    // the only place the money went (`reverse_all`).
+    // The refund comes back out of every account the money went to
+    // (`reverse_all`): the school's, and on a network sale with a commission
+    // the platform's too (ADR-0015), each returning what it received.
+    const platformLegPaise = Number(row.platform_leg_paise);
     const refund = await this.razorpay.refundPayment({
       paymentId: row.captured_id,
       amountPaise: Number(row.amount_paise),
@@ -500,6 +521,13 @@ export class PaymentsService {
         razorpayId: row.captured_id,
         status: refund.status,
         transferReversedFrom: row.transfer_account_ref,
+        ...(platformLegPaise > 0
+          ? {
+              sellerLegReversedPaise: Number(row.amount_paise) - platformLegPaise,
+              platformLegReversedPaise: platformLegPaise,
+              platformLegReversedFrom: row.platform_leg_account_ref,
+            }
+          : {}),
       },
     });
 
@@ -737,8 +765,12 @@ export class PaymentsService {
           amount_paise: string;
           transfer_account_ref: string | null;
           transfer_status: string | null;
+          platform_leg_account_ref: string | null;
+          platform_leg_paise: string;
+          platform_leg_status: string | null;
         }>(
-          `SELECT branch_id, amount_paise, transfer_account_ref, transfer_status
+          `SELECT branch_id, amount_paise, transfer_account_ref, transfer_status,
+                  platform_leg_account_ref, platform_leg_paise, platform_leg_status
              FROM payment WHERE id = $1 FOR UPDATE`,
           [found.id],
         );
@@ -759,6 +791,53 @@ export class PaymentsService {
           sentTo: transfer.recipient,
           amountPaise: transfer.amount,
         };
+
+        /*
+         * The commission leg of a network sale (ADR-0015): to the platform
+         * account its order named, for the leg's amount. Its outcome is the
+         * platform's, kept apart from the seller's transfer_status. A failed
+         * one is the platform's own commission still in its parent balance -
+         * no school's money - so it is recorded loudly and fails nothing.
+         */
+        if (
+          row.platform_leg_account_ref &&
+          row.platform_leg_account_ref === transfer.recipient &&
+          Number(transfer.amount) === Number(row.platform_leg_paise)
+        ) {
+          const next = failed ? 'failed' : 'processed';
+          const moves =
+            row.platform_leg_status === null || (row.platform_leg_status === 'failed' && !failed);
+          if (!moves) {
+            audit({
+              action: 'payment.platform_leg_replayed',
+              entityType: 'payment',
+              entityId: found.id,
+              branchId: row.branch_id,
+              summary: `A notice for the commission leg, already ${row.platform_leg_status}.`,
+              after: facts,
+            });
+            return 'ignored';
+          }
+          await client.query(
+            `UPDATE payment SET platform_leg_status = $2, platform_leg_ref = coalesce(platform_leg_ref, $3)
+              WHERE id = $1`,
+            [found.id, next, transfer.id],
+          );
+          if (failed) {
+            this.logger.error(`Payment ${found.id}: commission leg ${transfer.id} failed.`);
+          }
+          audit({
+            action: failed ? 'payment.platform_leg_failed' : 'payment.platform_leg_processed',
+            entityType: 'payment',
+            entityId: found.id,
+            branchId: row.branch_id,
+            summary: failed
+              ? 'The platform’s commission leg did not reach the platform’s linked account.'
+              : 'The platform’s commission leg reached the platform’s linked account.',
+            after: facts,
+          });
+          return 'applied';
+        }
 
         /*
          * To an account the order did not name. Not this payment's money
@@ -854,9 +933,10 @@ export class PaymentsService {
           after: {
             ...facts,
             recovered: row.transfer_status === 'failed',
-            ...(Number(transfer.amount) === Number(row.amount_paise)
+            // The seller's leg: the payment less any commission leg (ADR-0015).
+            ...(Number(transfer.amount) === Number(row.amount_paise) - Number(row.platform_leg_paise)
               ? {}
-              : { expectedPaise: Number(row.amount_paise) }),
+              : { expectedPaise: Number(row.amount_paise) - Number(row.platform_leg_paise) }),
           },
         });
         return 'applied';
