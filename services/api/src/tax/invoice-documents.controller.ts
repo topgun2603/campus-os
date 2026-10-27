@@ -82,7 +82,7 @@ export class InvoiceDocumentsController {
   }
 
   @Get('learning/purchases/:id/document')
-  @RequirePermission({ module: 'smart_lms', level: 'R' })
+  @RequirePermission({ module: 'course_purchases', level: 'R' })
   @ApiBearerAuth('tenant-jwt')
   @ApiProduces('text/html', 'application/pdf')
   @ApiOperation({

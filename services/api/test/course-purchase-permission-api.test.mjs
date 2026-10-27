@@ -359,10 +359,12 @@ test('the presets: everybody who reads the LMS starts a purchase, except the pup
     ['pupil'],
     'only the pupil reads the LMS without starting a purchase',
   );
-  // And nobody holds it who could not buy before: it is not a wider door.
+  // And nobody holds it who could not buy before: it is not a wider door. The
+  // one exception is the accounts preset, which holds R only (S3-API-49) to
+  // open course invoices; it cannot start a purchase, and has no LMS.
   assert.deepEqual(
-    rows.filter((r) => r.buys && !r.lms).map((r) => r.key),
-    [],
+    rows.filter((r) => r.buys && !r.lms).map((r) => `${r.key}:${r.buys}`),
+    ['accounts:R'],
   );
 });
 

@@ -56,7 +56,13 @@
     "Everybody who could buy before keeps it except the pupil: every preset",
     "role holding smart_lms but the pupil holds W here. Buying for a whole",
     "section or class stays on smart_lms A, and what one has bought, and the",
-    "seats one holds, stay on smart_lms R."
+    "seats one holds, stay on smart_lms R.",
+    "",
+    "A course purchase's invoice document (GET /v1/learning/purchases/{id}/document)",
+    "is guarded by R on this cell, not smart_lms R (S3-API-49), so that the",
+    "accounts preset can open it without being given the rest of the LMS. Accounts",
+    "holds course_purchases R and no smart_lms. W includes R, so everyone who could",
+    "open the document before still can; the pupil preset holds neither cell."
   ],
   "$fee_payments_note": [
     "fee_payments is split out of invoicing_payments (S2-PAY-08). A guardian",
@@ -146,6 +152,7 @@
       "student_records": "R",
       "fee_structure": "W",
       "invoicing_payments": "W",
+      "course_purchases": "R",
       "transport": "R",
       "staff_hr_payroll": "W"
     },

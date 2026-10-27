@@ -574,14 +574,28 @@ test('a refunded purchase still prints, and says it was refunded', async () => {
 });
 
 test('a purchase is the buyer’s or the principal’s: nobody else reads it, and another school finds nothing', async () => {
-  // Same reach as reading the purchase: the route needs smart_lms R, which the accounts preset lacks.
-  assert.equal((await courseDoc('accounts', school.orders.paid)).status, 403);
+  // The route needs R on course_purchases (S3-API-49), a cell the accounts preset holds.
+  // Finance reads any invoiced purchase through invoicing_payments R with no scope.
+  assert.equal((await courseDoc('accounts', school.orders.paid)).status, 200);
   assert.equal((await courseDoc('principal', school.orders.paid)).status, 200);
   for (const who of ['vikramDad', 'teacherA', 'rival', 'rivalMum']) {
     const r = await courseDoc(who, school.orders.paid);
     assert.equal(r.status, 404, `${who}: ${r.text}`);
     assert.doesNotMatch(r.text, /Quadratics|TX\/2026/);
   }
+});
+
+test('the accounts preset reads course invoices by a course_purchases R row, not by the LMS', async () => {
+  const { readMatrix } = await import('../dist/authz/matrix.js');
+  const mine = readMatrix().cells.filter((c) => c.roleKey === 'accounts');
+  const level = (module) => mine.find((c) => c.module === module)?.level;
+  assert.equal(level('course_purchases'), 'R');
+  for (const module of ['smart_lms', 'learning_progress', 'homework_submissions']) {
+    assert.equal(level(module), undefined, `accounts must not hold ${module}`);
+  }
+  // Not widened to writing a purchase either: that is a guardian's or staff teaching cell.
+  assert.notEqual(level('course_purchases'), 'W');
+  assert.equal((await courseDoc('accounts', school.orders.paid)).status, 200);
 });
 
 test('an order not yet invoiced has no document', async () => {
