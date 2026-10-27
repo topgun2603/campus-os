@@ -114,7 +114,8 @@ class FakeParentGateway implements ParentGateway {
   Set<DateTime> closed = {};
 
   @override
-  Future<Set<DateTime>> closedDays(DateTime from, DateTime to) async => closed;
+  Future<Set<DateTime>> closedDays(DateTime from, DateTime to) async =>
+      closed;
 
   @override
   Future<double?> classAttendance(String studentId) async => classRate;
@@ -122,20 +123,6 @@ class FakeParentGateway implements ParentGateway {
   @override
   Future<Map<String, double>> classExamAverages(String studentId) async =>
       classAverages;
-
-  /// What [childDay] answers, by child; a child missing here has an empty day.
-  Map<String, ChildDay> days = {};
-  ParentFailure? dayFailure;
-  int dayCalls = 0;
-
-  @override
-  Future<ChildDay> childDay(String studentId, DateTime date) {
-    dayCalls++;
-    return _answer(
-      () => days[studentId] ?? ChildDay(date: date, lessons: [], entries: []),
-      dayFailure,
-    );
-  }
 }
 
 /// Marks handed in as if the mirror held them.

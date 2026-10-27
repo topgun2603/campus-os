@@ -266,7 +266,11 @@ RDS it is the master user, which does not. Migration `0072` gives the owner a
 policy for exactly what those functions touch, scoped to the request's tenant
 except for the three lookups, and `db/test/owner-not-superuser.test.mjs`
 migrates as an owner with neither SUPERUSER nor BYPASSRLS and calls every one
-of them. A new definer fails that file until it is added there.
+of them. A new definer fails that file until it is added there. The same file
+migrates its empty database 0001 to the latest as that owner, which is what a
+fresh production database does: a migration that writes rows into a FORCEd
+table lifts FORCE for those tables in its own transaction, as the migrator
+does for `0042` (`LIFTS_FORCE` in `packages/migrate`).
 
 Changing anything goes through `mutate`, which hands you an `audit` function you
 have to call:
