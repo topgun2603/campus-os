@@ -75,6 +75,69 @@ export class PayoutAccount {
   payingOut!: boolean;
 }
 
+/**
+ * A change of payout account waiting on a second person (S2-PAY-13).
+ *
+ * Nothing here is in force. The account in `PayoutAccount` is the one every
+ * order names until a different member of staff approves this.
+ */
+export class PayoutAccountProposal {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'razorpay' })
+  provider!: string;
+
+  @ApiProperty({ example: 'acc_Nq8xYz1234abcd', description: 'The linked account it would become.' })
+  providerAccountRef!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  accountLabel!: string | null;
+
+  @ApiProperty({
+    enum: ['pending', 'active', 'suspended'],
+    description: 'The status the account takes when this is approved.',
+  })
+  accountStatus!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'acc_Old1234abcd',
+    description: 'The account in force when it was proposed, and still in force until approval.',
+  })
+  currentAccountRef!: string | null;
+
+  @ApiProperty({
+    enum: ['pending', 'approved', 'withdrawn', 'replaced', 'expired'],
+    description:
+      'Pending until a second person approves it, somebody withdraws it, a newer proposal ' +
+      'replaces it, or seven days pass.',
+  })
+  state!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  proposedBy!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  proposedAt!: string;
+
+  @ApiProperty({ format: 'date-time', description: 'Seven days after it was proposed.' })
+  expiresAt!: string;
+
+  @ApiProperty({
+    description:
+      'Whether the caller may approve it: pending, in time, and proposed by somebody else. ' +
+      'The proposer cannot approve their own change.',
+  })
+  canApprove!: boolean;
+
+  @ApiPropertyOptional({ nullable: true })
+  decidedBy!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  decidedAt!: string | null;
+}
+
 export class Settlement {
   @ApiProperty({ format: 'uuid' })
   id!: string;

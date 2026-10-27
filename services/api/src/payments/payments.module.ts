@@ -7,6 +7,7 @@ import { MandatesService } from './mandates.service';
 import { PaymentsController, PaymentWebhookController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { Razorpay } from './razorpay';
+import { PayoutProposalsService } from './payout-proposals.service';
 import { SettlementsController } from './settlements.controller';
 import { SettlementsService } from './settlements.service';
 
@@ -25,7 +26,14 @@ import { SettlementsService } from './settlements.service';
     MandatesController,
     SettlementsController,
   ],
-  providers: [PaymentsService, MandatesService, SettlementsService, CourseSalesService, Razorpay],
+  providers: [
+    PaymentsService,
+    MandatesService,
+    SettlementsService,
+    PayoutProposalsService,
+    CourseSalesService,
+    Razorpay,
+  ],
   exports: [PaymentsService, MandatesService, SettlementsService, CourseSalesService],
 })
 export class PaymentsModule {}

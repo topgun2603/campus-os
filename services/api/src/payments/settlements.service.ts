@@ -1,10 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { isSupportSession } from '../authz/scope.service';
 import { DatabaseService } from '../database/database.service';
 import { rupees } from '../finance/finance.service';
 import { CourseSalesService } from './course-sales.service';
@@ -71,14 +73,29 @@ export class SettlementsService {
    * make "where did this term's fees go" a question with no answer. The
    * old reference is not kept: the settlements already recorded are the
    * history, and they say what arrived rather than where it was sent.
+   *
+   * **Which linked account is the platform operators' onboarding path, and
+   * only theirs** (S2-PAY-13). Inside a support session this writes the
+   * account as it always has. A school's own staff may correct the label or
+   * the status of the account already recorded, but naming a different
+   * account - the first one included - takes two people: a proposal, and a
+   * second approver (`PayoutProposalsService`).
    */
   async setAccount(body: SetPayoutAccount): Promise<PayoutAccount> {
     await this.db
       .mutate(async (client, audit) => {
       const { rows } = await client.query<{ provider_account_ref: string }>(
-        'SELECT provider_account_ref FROM payout_account',
+        'SELECT provider_account_ref FROM payout_account FOR UPDATE',
       );
       const before = rows[0]?.provider_account_ref ?? null;
+
+      if (!isSupportSession() && before !== body.providerAccountRef) {
+        throw new ForbiddenException(
+          'Changing which linked account this school is paid into needs a second approver. ' +
+            'Propose the account instead, and another member of staff who may approve ' +
+            'payments approves it.',
+        );
+      }
 
       await client.query(
         `INSERT INTO payout_account (tenant_id, provider, provider_account_ref, account_label, status)

@@ -191,6 +191,7 @@ export class ApprovalsService {
   ): Promise<ApprovalRequest> {
     const before = await this.visible(tenantId, userId, id);
     await this.mustHold(tenantId, userId, before.module, 'A');
+    decidedElsewhere(before);
 
     if (before.status === 'withdrawn') {
       throw new ConflictException('That request was withdrawn, so there is nothing to decide.');
@@ -256,6 +257,7 @@ export class ApprovalsService {
   ): Promise<ApprovalRequest> {
     const before = await this.visible(tenantId, userId, id);
     await this.mustHold(tenantId, userId, before.module, 'W');
+    decidedElsewhere(before);
 
     if (before.status !== 'pending') {
       throw new ConflictException(`That request is already ${before.status}.`);
@@ -378,6 +380,20 @@ export class ApprovalsService {
   ): Promise<void> {
     const allowed = await this.permissions.isAllowed({ tenantId, userId, module, level });
     if (!allowed) throw new ForbiddenException('Not permitted.');
+  }
+}
+
+/**
+ * A change of payout account sits in this queue so that the other approvers
+ * see it, and is decided where deciding it writes the account (S2-PAY-13).
+ * Approving the queue entry here would mark it approved and change nothing -
+ * and would skip the rule that the proposer cannot approve their own change.
+ */
+function decidedElsewhere(row: Row): void {
+  if (row.entity_type === 'payout_account_proposal') {
+    throw new ConflictException(
+      'A change of payout account is approved or withdrawn on the payout account itself.',
+    );
   }
 }
 

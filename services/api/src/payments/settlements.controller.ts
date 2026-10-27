@@ -1,6 +1,19 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -8,11 +21,13 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { RequirePermission } from '../authz/permission.decorator';
+import { PayoutProposalsService } from './payout-proposals.service';
 import { SettlementsService } from './settlements.service';
 import {
   ImportQuery,
   ImportResult,
   PayoutAccount,
+  PayoutAccountProposal,
   Settlement,
   SetPayoutAccount,
 } from './settlements.dto';
@@ -35,7 +50,10 @@ import {
 @ApiTags('payments')
 @Controller({ path: 'settlements', version: '1' })
 export class SettlementsController {
-  constructor(private readonly settlements: SettlementsService) {}
+  constructor(
+    private readonly settlements: SettlementsService,
+    private readonly proposals: PayoutProposalsService,
+  ) {}
 
   @Get('account')
   @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
@@ -60,6 +78,9 @@ export class SettlementsController {
     operationId: 'setPayoutAccount',
     summary: 'Record the linked account a school settles to',
     description:
+      'The platform operators’ onboarding path: from a support session it records any ' +
+      'account. A school’s own staff may only correct the label or status of the account ' +
+      'already recorded; naming a different one needs a proposal and a second approver. ' +
       'The account itself is created by onboarding the school with the aggregator - ' +
       'KYC and paperwork, the same shape as registering a DLT sender - and this ' +
       'records the resulting id. No bank details are stored here; the aggregator ' +
@@ -70,6 +91,84 @@ export class SettlementsController {
   @ApiOkResponse({ type: PayoutAccount })
   setAccount(@Body() body: SetPayoutAccount): Promise<PayoutAccount> {
     return this.settlements.setAccount(body);
+  }
+
+  /*
+   * A school changes its own payout account with two people (S2-PAY-13).
+   *
+   * Each route needs A on invoicing_payments through a grant that names no
+   * scope, from the school's permission rows. The service adds the rule a
+   * permission cannot express: the second person is not the first.
+   */
+
+  @Get('account/proposal')
+  @RequirePermission({ module: 'invoicing_payments', level: 'R', unscoped: true })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getPayoutAccountProposal',
+    summary: 'A change of payout account waiting on a second approver',
+    description:
+      'Null when nothing is pending. Not in force: every payment keeps settling to the ' +
+      'current account until a different member of staff approves it.',
+  })
+  @ApiOkResponse({ type: PayoutAccountProposal })
+  proposal(): Promise<PayoutAccountProposal | null> {
+    return this.proposals.pending();
+  }
+
+  @Post('account/proposal')
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'proposePayoutAccount',
+    summary: 'Propose the linked account a school settles to',
+    description:
+      'Nothing changes yet. The proposal waits in the approvals queue of everyone else who ' +
+      'holds approval on payments, lapses after seven days, and replaces any proposal ' +
+      'already pending. A platform operator in a support session records the account ' +
+      'directly instead.',
+  })
+  @ApiCreatedResponse({ type: PayoutAccountProposal })
+  @ApiConflictResponse({ description: 'That is already the school’s account.' })
+  propose(@Body() body: SetPayoutAccount): Promise<PayoutAccountProposal> {
+    return this.proposals.propose(body);
+  }
+
+  @Post('account/proposal/:id/approve')
+  @HttpCode(200)
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'approvePayoutAccountProposal',
+    summary: 'Approve a proposed payout account, which then applies',
+    description:
+      'Only somebody other than the proposer, and only within seven days. The account ' +
+      'changes in the same transaction, and payments opened from then on settle to it.',
+  })
+  @ApiOkResponse({ type: PayoutAccount })
+  @ApiForbiddenResponse({ description: 'The caller proposed it, or may not approve payments.' })
+  @ApiNotFoundResponse({ description: 'No such proposal.' })
+  @ApiConflictResponse({
+    description:
+      'Already decided, lapsed, or the linked account is another school’s.',
+  })
+  approve(@Param('id', ParseUUIDPipe) id: string): Promise<PayoutAccount> {
+    return this.proposals.approve(id);
+  }
+
+  @Post('account/proposal/:id/withdraw')
+  @HttpCode(200)
+  @RequirePermission({ module: 'invoicing_payments', level: 'A', unscoped: true })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'withdrawPayoutAccountProposal',
+    summary: 'Withdraw a proposed payout account; the current one stays',
+  })
+  @ApiOkResponse({ type: PayoutAccountProposal })
+  @ApiNotFoundResponse({ description: 'No such proposal.' })
+  @ApiConflictResponse({ description: 'Already decided or lapsed.' })
+  withdraw(@Param('id', ParseUUIDPipe) id: string): Promise<PayoutAccountProposal> {
+    return this.proposals.withdraw(id);
   }
 
   @Post('import')

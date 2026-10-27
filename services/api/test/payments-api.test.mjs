@@ -451,8 +451,10 @@ test('a school cannot claim another school’s linked account', async () => {
     providerAccountRef: 'acc_payschool',
     status: 'active',
   });
-  assert.equal(refused.status, 409, JSON.stringify(refused.body));
-  assert.match(refused.body.message, /another school/);
+  // One person cannot name a different account at all (S2-PAY-13); the
+  // database's refusal of another school's account, through the two-person
+  // path, is in payout-proposals-api.test.mjs.
+  assert.equal(refused.status, 403, JSON.stringify(refused.body));
 
   const { rows } = await owner.query(
     'SELECT provider_account_ref FROM payout_account WHERE tenant_id = $1',

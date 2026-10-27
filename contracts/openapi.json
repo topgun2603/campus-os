@@ -11740,6 +11740,90 @@
         ],
         "type": "object"
       },
+      "PayoutAccountProposal": {
+        "properties": {
+          "accountLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "accountStatus": {
+            "description": "The status the account takes when this is approved.",
+            "enum": [
+              "pending",
+              "active",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "canApprove": {
+            "description": "Whether the caller may approve it: pending, in time, and proposed by somebody else. The proposer cannot approve their own change.",
+            "type": "boolean"
+          },
+          "currentAccountRef": {
+            "description": "The account in force when it was proposed, and still in force until approval.",
+            "example": "acc_Old1234abcd",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "Seven days after it was proposed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "proposedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "provider": {
+            "example": "razorpay",
+            "type": "string"
+          },
+          "providerAccountRef": {
+            "description": "The linked account it would become.",
+            "example": "acc_Nq8xYz1234abcd",
+            "type": "string"
+          },
+          "state": {
+            "description": "Pending until a second person approves it, somebody withdraws it, a newer proposal replaces it, or seven days pass.",
+            "enum": [
+              "pending",
+              "approved",
+              "withdrawn",
+              "replaced",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "providerAccountRef",
+          "accountStatus",
+          "state",
+          "proposedAt",
+          "expiresAt",
+          "canApprove"
+        ],
+        "type": "object"
+      },
       "PayrollDecision": {
         "properties": {
           "status": {
@@ -28876,7 +28960,7 @@
         ]
       },
       "put": {
-        "description": "The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
+        "description": "The platform operators’ onboarding path: from a support session it records any account. A school’s own staff may only correct the label or status of the account already recorded; naming a different one needs a proposal and a second approver. The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
         "operationId": "setPayoutAccount",
         "parameters": [],
         "requestBody": {
@@ -28907,6 +28991,161 @@
           }
         ],
         "summary": "Record the linked account a school settles to",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/account/proposal": {
+      "get": {
+        "description": "Null when nothing is pending. Not in force: every payment keeps settling to the current account until a different member of staff approves it.",
+        "operationId": "getPayoutAccountProposal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountProposal"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A change of payout account waiting on a second approver",
+        "tags": [
+          "payments"
+        ]
+      },
+      "post": {
+        "description": "Nothing changes yet. The proposal waits in the approvals queue of everyone else who holds approval on payments, lapses after seven days, and replaces any proposal already pending. A platform operator in a support session records the account directly instead.",
+        "operationId": "proposePayoutAccount",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPayoutAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountProposal"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "That is already the school’s account."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Propose the linked account a school settles to",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/account/proposal/{id}/approve": {
+      "post": {
+        "description": "Only somebody other than the proposer, and only within seven days. The account changes in the same transaction, and payments opened from then on settle to it.",
+        "operationId": "approvePayoutAccountProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccount"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller proposed it, or may not approve payments."
+          },
+          "404": {
+            "description": "No such proposal."
+          },
+          "409": {
+            "description": "Already decided, lapsed, or the linked account is another school’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve a proposed payout account, which then applies",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/v1/settlements/account/proposal/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawPayoutAccountProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutAccountProposal"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such proposal."
+          },
+          "409": {
+            "description": "Already decided or lapsed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Withdraw a proposed payout account; the current one stays",
         "tags": [
           "payments"
         ]

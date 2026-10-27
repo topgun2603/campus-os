@@ -615,6 +615,11 @@ const PROBES = {
     assert.equal(r.status, 403, r.text);
     assertNothingForeign('the linked account', r);
   },
+  'GET /v1/settlements/account/proposal': async (as) => {
+    const r = await call(as, 'GET', '/v1/settlements/account/proposal');
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('a proposed linked account', r);
+  },
   'GET /v1/settlements': async (as) => {
     const r = await call(as, 'GET', '/v1/settlements');
     assert.equal(r.status, 403, r.text);

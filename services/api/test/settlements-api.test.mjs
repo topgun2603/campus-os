@@ -113,6 +113,7 @@ test.before(async () => {
 
   token.bursar = await signIn('bursar@settle.example');
   token.clerk = await signIn('clerk@settle.example');
+  token.treasurer = await signIn('treasurer@settle.example');
 });
 
 test.after(async () => {
@@ -185,6 +186,9 @@ async function buildSchool() {
 
   for (const [key, level] of [
     ['bursar', 'A'],
+    // A second approver: a school changes its payout account with two
+    // people (S2-PAY-13).
+    ['treasurer', 'A'],
     ['clerk', 'W'],
   ]) {
     const u = await owner.query(
@@ -291,6 +295,20 @@ test('a school with no payout account says so rather than reporting nothing', as
   assert.match(attempt.body.message, /no payout account/i);
 });
 
+/**
+ * The school's own path to a linked account: one person proposes, another
+ * approves (S2-PAY-13). The refusals are in payout-proposals-api.test.mjs.
+ */
+async function record(providerAccountRef, accountLabel) {
+  const proposed = await post('settlements/account/proposal', 'bursar', {
+    providerAccountRef,
+    accountLabel,
+    status: 'active',
+  });
+  assert.equal(proposed.status, 201, JSON.stringify(proposed.body));
+  return post(`settlements/account/proposal/${proposed.body.id}/approve`, 'treasurer');
+}
+
 test('recording the linked account is an approval, not a write', async () => {
   // Changing where a school's fees are paid is the most valuable thing
   // an attacker could do in this API.
@@ -299,22 +317,21 @@ test('recording the linked account is an approval, not a write', async () => {
   });
   assert.equal(refused.status, 403);
 
-  const { status, body } = await put('settlements/account', 'bursar', {
+  // Nor can one approver do it alone.
+  const alone = await put('settlements/account', 'bursar', {
     providerAccountRef: 'acc_greenwood',
-    accountLabel: 'Greenwood Public School - HDFC ****4471',
     status: 'active',
   });
+  assert.equal(alone.status, 403);
+
+  const { status, body } = await record('acc_greenwood', 'Greenwood Public School - HDFC ****4471');
   assert.equal(status, 200);
   assert.equal(body.providerAccountRef, 'acc_greenwood');
   assert.equal(body.payingOut, true);
 });
 
 test('the audit trail names the account before and after', async () => {
-  await put('settlements/account', 'bursar', {
-    providerAccountRef: 'acc_moved',
-    accountLabel: 'A different bank',
-    status: 'active',
-  });
+  await record('acc_moved', 'A different bank');
 
   const { rows } = await owner.query(
     `SELECT before, after FROM audit_event
@@ -325,11 +342,7 @@ test('the audit trail names the account before and after', async () => {
   assert.equal(rows[0].after.providerAccountRef, 'acc_moved');
 
   // Put it back, so the rest of the tests read naturally.
-  await put('settlements/account', 'bursar', {
-    providerAccountRef: 'acc_greenwood',
-    accountLabel: 'Greenwood Public School - HDFC ****4471',
-    status: 'active',
-  });
+  await record('acc_greenwood', 'Greenwood Public School - HDFC ****4471');
 });
 
 test('a school has one payout account however many times it is set', async () => {
