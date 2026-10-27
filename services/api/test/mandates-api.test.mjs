@@ -43,7 +43,17 @@ const token = {};
 const id = {};
 
 /** What the fake Razorpay was asked to do, and what it answered. */
-const stub = { calls: [], recurringStatus: 'captured', recurringFails: null };
+const stub = {
+  calls: [],
+  recurringStatus: 'captured',
+  recurringFails: null,
+  // When set, a recurring charge is never answered (S2-PAY-07).
+  recurringHangs: false,
+  // What GET /orders/:id/payments answers, by order.
+  orderPayments: {},
+};
+/** Charges the fake is holding open. */
+const hung = new Set();
 
 test.before(async () => {
   fake = createServer((request, response) => {
@@ -72,7 +82,18 @@ test.before(async () => {
         return;
       }
 
+      const forOrder = /^\/orders\/([^/]+)\/payments$/.exec(request.url ?? '');
+      if (request.method === 'GET' && forOrder) {
+        response.end(JSON.stringify({ items: stub.orderPayments[forOrder[1]] ?? [] }));
+        return;
+      }
+
       if (request.method === 'POST' && request.url === '/payments/create/recurring') {
+        if (stub.recurringHangs) {
+          hung.add(response);
+          response.on('close', () => hung.delete(response));
+          return;
+        }
         if (stub.recurringFails) {
           response.statusCode = 400;
           response.end(JSON.stringify({ error: { description: stub.recurringFails } }));
@@ -128,6 +149,7 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  for (const response of hung) response.destroy();
   await app?.close();
   await owner?.end();
   await new Promise((resolve) => fake?.close(resolve));
@@ -847,6 +869,97 @@ test('a refused charge fails the debit and says why, rather than retrying blindl
   assert.equal(row.status, 'failed');
   assert.match(row.failure, /insufficient funds/);
   assert.equal(row.payment_id, null);
+});
+
+test('a debit’s payment is written before the money is asked for (S2-PAY-07)', async () => {
+  /*
+   * It used to be written after the charge, so a failure between the bank
+   * taking the money and the row being written left a real charge with no
+   * record here. A charge the aggregator never answers is the sharpest form
+   * of that: the money may well have moved.
+   */
+  const mandate = await usableMandate();
+  const { body: debit } = await schedule(mandate);
+  await post(`mandates/debits/notify?dueBy=${debit.dueOn}`, 'clerk');
+  await backdateNotice(debit.id, 26);
+
+  const deadline = process.env.RAZORPAY_TIMEOUT_MS;
+  process.env.RAZORPAY_TIMEOUT_MS = '400';
+  stub.recurringHangs = true;
+  let run;
+  try {
+    run = await post('mandates/debits/charge', 'bursar');
+  } finally {
+    stub.recurringHangs = false;
+    if (deadline === undefined) delete process.env.RAZORPAY_TIMEOUT_MS;
+    else process.env.RAZORPAY_TIMEOUT_MS = deadline;
+  }
+  assert.equal(run.status, 201, JSON.stringify(run.body));
+
+  // Not failed, and not to be tried again: it may have been taken.
+  const row = await debitRow(debit.id);
+  assert.equal(row.status, 'charged');
+  assert.ok(row.payment_id);
+  const { rows } = await owner.query(
+    'SELECT status, provider_ref, idempotency_key FROM payment WHERE id = $1',
+    [row.payment_id],
+  );
+  assert.equal(rows[0].status, 'pending');
+  assert.match(rows[0].provider_ref, /^order_/);
+  assert.equal(rows[0].idempotency_key, `autopay:${debit.id}`);
+
+  const charges = () => stub.calls.filter((c) => c.url === '/payments/create/recurring').length;
+  const before = charges();
+  await post('mandates/debits/charge', 'bursar');
+  assert.equal(charges(), before, 'a debit whose charge went unanswered was charged again');
+
+  // The aggregator's notice finds the row by its order, and says it moved.
+  const heard = await webhook(captured(rows[0].provider_ref, 250000));
+  assert.equal(heard.body.status, 'applied');
+  const after = await owner.query('SELECT status FROM payment WHERE id = $1', [row.payment_id]);
+  assert.equal(after.rows[0].status, 'succeeded');
+});
+
+test('a run interrupted after its order asks the aggregator before charging again', async () => {
+  const resumable = async () => {
+    const mandate = await usableMandate();
+    const { body: debit } = await schedule(mandate);
+    await post(`mandates/debits/notify?dueBy=${debit.dueOn}`, 'clerk');
+    await backdateNotice(debit.id, 26);
+    const order = `order_${randomUUID().replaceAll('-', '').slice(0, 14)}`;
+    // What an earlier run left: the row and its order, the debit still notified.
+    const { rows } = await owner.query(
+      `INSERT INTO payment (tenant_id, branch_id, amount_paise, method, status, escrow_state,
+                            provider, provider_ref, idempotency_key, mandate_id, transfer_account_ref)
+       VALUES ($1, $2, 250000, 'upi', 'pending', 'held', 'razorpay', $3, $4, $5, 'acc_autopay')
+       RETURNING id`,
+      [id.tenant, id.branch, order, `autopay:${debit.id}`, mandate],
+    );
+    return { debit, order, paymentId: rows[0].id };
+  };
+  const charges = () => stub.calls.filter((c) => c.url === '/payments/create/recurring');
+  const orders = () => stub.calls.filter((c) => c.url === '/orders').length;
+
+  // It got as far as charging: the aggregator has an attempt on the order.
+  const charged = await resumable();
+  stub.orderPayments[charged.order] = [
+    { id: 'pay_earlier', order_id: charged.order, amount: 250000, status: 'created' },
+  ];
+  const before = charges().length;
+  await post('mandates/debits/charge', 'bursar');
+  assert.equal(charges().length, before, 'charged a second time');
+  const linked = await debitRow(charged.debit.id);
+  assert.equal(linked.status, 'charged');
+  assert.equal(linked.payment_id, charged.paymentId);
+
+  // It stopped before charging: charged now, once, against the same order.
+  const notYet = await resumable();
+  const ordersBefore = orders();
+  await post('mandates/debits/charge', 'bursar');
+  const made = charges().filter((c) => c.sent.order_id === notYet.order);
+  assert.equal(made.length, 1);
+  assert.equal(orders(), ordersBefore, 'a second order was opened for the same debit');
+  assert.equal((await debitRow(notYet.debit.id)).payment_id, notYet.paymentId);
 });
 
 test('a school whose linked account is suspended takes no debit and registers no mandate', async () => {

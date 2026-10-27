@@ -59,6 +59,7 @@ const DEFINERS = [
   'app_build_floor_for(text,uuid)',
   'app_list_schools()',
   'app_resolve_payment(text,text)',
+  'app_resolve_payment_attempt(text,text)',
   'app_resolve_tenant(text)',
   'app_resolve_video(text,text,text)',
   'exam_mark_lock_guard()',
@@ -210,6 +211,13 @@ async function school(t, slug) {
       [t.id, t.branch, invoice.rows[0].id, t.providerRef, `k-${stamp}`, `acc_${stamp}`],
     );
     t.payment = payment.rows[0].id;
+    // The captured attempt, as a capture webhook writes it (S2-PAY-07).
+    t.attemptRef = `pay_attempt_${stamp}`;
+    await db.query(
+      `UPDATE payment SET provider_payload = jsonb_build_object('capture', jsonb_build_object('id', $2::text))
+        WHERE id = $1`,
+      [t.payment, t.attemptRef],
+    );
 
     const exam = await db.query(
       `INSERT INTO exam (tenant_id, class_id, academic_year, term_label, name, starts_on, ends_on)
@@ -403,6 +411,19 @@ test('a webhook finds its payment and the school it belongs to', async () => {
     A.providerRef,
   ]);
   assert.deepEqual(rows, [{ id: A.payment, tenant_id: A.id }]);
+});
+
+test('a transfer webhook finds its payment by the captured attempt, and only that one', async () => {
+  const { rows } = await app.query('SELECT * FROM app_resolve_payment_attempt($1, $2)', [
+    'razorpay',
+    A.attemptRef,
+  ]);
+  assert.deepEqual(rows, [{ id: A.payment, tenant_id: A.id }]);
+  const none = await app.query('SELECT * FROM app_resolve_payment_attempt($1, $2)', [
+    'razorpay',
+    'pay_nobody',
+  ]);
+  assert.deepEqual(none.rows, []);
 });
 
 test('a webhook finds nothing for a video that is not ours, and does not fail for lack of rights', async () => {

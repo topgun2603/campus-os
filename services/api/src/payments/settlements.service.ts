@@ -188,6 +188,8 @@ export class SettlementsService {
       unmatched: 0,
       needsAttention: [],
       misdirected: [],
+      transferFailed: [],
+      refundLeftTransfer: [],
     };
 
     const idOf = new Map<string, string>();
@@ -311,7 +313,125 @@ export class SettlementsService {
       if (!settlement.reconciled) result.needsAttention.push(settlement.id);
     }
 
+    await this.checkRefundReversals();
+    const troubled = await this.transferTrouble();
+    result.transferFailed = troubled.failed;
+    result.refundLeftTransfer = troubled.notReversed;
+
     return result;
+  }
+
+  /**
+   * Whether each refunded payment's transfer was taken back from the school
+   * (S2-PAY-07).
+   *
+   * A refund made through this API reverses the transfer (`reverse_all`). One
+   * made at Razorpay's dashboard does so only if whoever made it asked, and
+   * when they did not the family was repaid out of the platform's balance
+   * while the school kept the fee - the platform holding (negative) school
+   * money, which ADR-0007 forbids in either sign. Nothing about the refund
+   * itself says which happened; the transfer's `amount_reversed` does.
+   *
+   * Asked per payment rather than through the import's window, because a
+   * refund can come months after the transfer was made. Only payments whose
+   * reversal is not yet confirmed are asked about, so the cost is the
+   * refunds still in question, not every refund ever made. One that cannot
+   * be read is asked again on the next pass.
+   */
+  private async checkRefundReversals(): Promise<void> {
+    const refunded = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        branch_id: string;
+        status: string;
+        amount_paise: string;
+        transfer_account_ref: string;
+        transfer_status: string | null;
+        captured: string;
+        at_aggregator: string | null;
+      }>(
+        `SELECT id, branch_id, status, amount_paise, transfer_account_ref, transfer_status,
+                provider_payload -> 'capture' ->> 'id' AS captured,
+                provider_payload -> 'refundedAtAggregator' ->> 'amountRefunded' AS at_aggregator
+           FROM payment
+          WHERE provider = $1
+            AND transfer_account_ref IS NOT NULL
+            AND provider_payload -> 'capture' ->> 'id' IS NOT NULL
+            AND (status = 'refunded' OR provider_payload ? 'refundedAtAggregator')
+            AND transfer_status IS DISTINCT FROM 'reversed'
+            AND transfer_status IS DISTINCT FROM 'failed'
+          ORDER BY created_at`,
+        [PROVIDER],
+      );
+      return rows;
+    });
+
+    for (const row of refunded) {
+      let transfers: RazorpayTransfer[];
+      try {
+        transfers = await this.razorpay.transfersForPayment(row.captured);
+      } catch (error) {
+        this.logger.warn(`Transfers of ${row.id}: ${(error as Error).message}`);
+        continue;
+      }
+
+      // Only the leg to the school this payment's order named. Anything to
+      // another account is the misdirection the window check reports.
+      const toSchool = transfers.filter((t) => t.recipient === row.transfer_account_ref);
+      if (toSchool.length === 0) continue;
+
+      const reversedPaise = toSchool.reduce((sum, t) => sum + Number(t.amount_reversed ?? 0), 0);
+      const refundedPaise =
+        row.status === 'refunded' ? Number(row.amount_paise) : Number(row.at_aggregator ?? 0);
+      const verdict = reversedPaise >= refundedPaise ? 'reversed' : 'not_reversed';
+      if (verdict === row.transfer_status) continue;
+
+      await this.db.mutate(async (client, audit) => {
+        await client.query('UPDATE payment SET transfer_status = $2 WHERE id = $1', [
+          row.id,
+          verdict,
+        ]);
+        if (verdict === 'not_reversed') {
+          this.logger.error(
+            `Payment ${row.id}: ${refundedPaise} paise refunded, ${reversedPaise} taken back ` +
+              `from ${row.transfer_account_ref}.`,
+          );
+        }
+        audit({
+          action: verdict === 'reversed' ? 'payment.transfer_reversed' : 'payment.refund_left_transfer',
+          entityType: 'payment',
+          entityId: row.id,
+          branchId: row.branch_id,
+          summary:
+            verdict === 'reversed'
+              ? 'The refund was taken back from the school’s linked account.'
+              : `${rupees(refundedPaise)} was refunded but only ${rupees(reversedPaise)} was taken ` +
+                'back from the school: the family was repaid with money that was not the ' +
+                'school’s, and the school still holds the fee.',
+          after: {
+            refundedPaise,
+            reversedPaise,
+            account: row.transfer_account_ref,
+            transferRefs: toSchool.map((t) => t.id),
+          },
+        });
+      });
+    }
+  }
+
+  /** This school's payments whose transfer failed, or outlived its refund. */
+  private async transferTrouble(): Promise<{ failed: string[]; notReversed: string[] }> {
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ id: string; transfer_status: string }>(
+        `SELECT id, transfer_status FROM payment
+          WHERE transfer_status IN ('failed', 'not_reversed')
+          ORDER BY created_at`,
+      );
+      return {
+        failed: rows.filter((r) => r.transfer_status === 'failed').map((r) => r.id),
+        notReversed: rows.filter((r) => r.transfer_status === 'not_reversed').map((r) => r.id),
+      };
+    });
   }
 
   /**
@@ -398,8 +518,10 @@ export class SettlementsService {
           settlement_id: string | null;
           transfer_account_ref: string | null;
           transfer_ref: string | null;
+          transfer_status: string | null;
         }>(
-          `SELECT id, status, amount_paise, settlement_id, transfer_account_ref, transfer_ref
+          `SELECT id, status, amount_paise, settlement_id, transfer_account_ref, transfer_ref,
+                  transfer_status
              FROM payment
             WHERE provider = $1
               AND (provider_ref = $2 OR provider_payload -> 'capture' ->> 'id' = $2)`,
@@ -432,6 +554,47 @@ export class SettlementsService {
             },
           });
           misdirected.push(payment.id);
+          unmatched += 1;
+          continue;
+        }
+
+        /*
+         * What Route says of the transfer itself (S2-PAY-07): the import is
+         * the second way a failed transfer is noticed, for when the webhook
+         * was never delivered. Moves forward only, as the webhook does -
+         * unknown to failed or processed, and failed to processed when Route
+         * retried it.
+         */
+        const said =
+          transfer.status === 'failed' ? 'failed' : transfer.status === 'processed' ? 'processed' : null;
+        if (
+          said &&
+          said !== payment.transfer_status &&
+          (payment.transfer_status === null ||
+            (payment.transfer_status === 'failed' && said === 'processed'))
+        ) {
+          await client.query(
+            `UPDATE payment SET transfer_status = $2, transfer_ref = coalesce(transfer_ref, $3)
+              WHERE id = $1`,
+            [payment.id, said, transfer.id],
+          );
+          if (said === 'failed') {
+            this.logger.error(`Payment ${payment.id}: transfer ${transfer.id} failed.`);
+          }
+          audit({
+            action: said === 'failed' ? 'payment.transfer_failed' : 'payment.transfer_processed',
+            entityType: 'payment',
+            entityId: payment.id,
+            summary:
+              said === 'failed'
+                ? 'The transfer of this payment to the school’s linked account failed: the ' +
+                  'money has not reached the school.'
+                : 'The transfer reached the school’s linked account.',
+            after: { transferRef: transfer.id, sentTo: transfer.recipient, from: 'import' },
+          });
+        }
+        // A failed transfer is money that did not leave; nothing to settle.
+        if (said === 'failed') {
           unmatched += 1;
           continue;
         }

@@ -110,6 +110,17 @@ export class PaymentRecord {
 
   @ApiPropertyOptional({ nullable: true })
   settledAt!: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    enum: ['processed', 'failed', 'reversed', 'not_reversed'],
+    description:
+      'What became of the transfer to the school’s linked account, as the aggregator last ' +
+      'said: processed; failed (the money has not reached the school); reversed (refunded, ' +
+      'and taken back from the school); not_reversed (refunded, and the school kept it). ' +
+      'Null until the aggregator has said.',
+  })
+  transferStatus!: string | null;
 }
 
 export class ReconcileQuery {

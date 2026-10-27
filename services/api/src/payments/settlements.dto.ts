@@ -182,4 +182,22 @@ export class ImportResult {
       'name. Should always be empty; anything here is money in the wrong place.',
   })
   misdirected!: string[];
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'Payments of this school whose transfer to its linked account failed, so the money ' +
+      'has not reached the school. Reported every day until the aggregator says it went ' +
+      'through.',
+  })
+  transferFailed!: string[];
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'Payments refunded - at the aggregator’s dashboard, usually - without the transfer to ' +
+      'the school being taken back: the family was repaid with money that was not the ' +
+      'school’s, and the school still holds the fee.',
+  })
+  refundLeftTransfer!: string[];
 }

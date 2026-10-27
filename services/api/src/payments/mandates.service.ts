@@ -14,7 +14,7 @@ import { SmsService } from '../sms/sms.service';
 import { collectingDestination } from './linked-account';
 import { owedOn } from './owed';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
-import type { RazorpayOrder } from './razorpay';
+import type { RazorpayOrder, RazorpayPayment } from './razorpay';
 import type {
   ChargeResult,
   Debit,
@@ -671,7 +671,23 @@ export class MandatesService {
     return result;
   }
 
-  /** One debit: an order, a recurring charge, and a payment row that says so. */
+  /**
+   * One debit: a pending payment row, an order, a recurring charge, and the
+   * outcome written onto the row.
+   *
+   * The row comes first (S2-PAY-07). It used to be written after the charge,
+   * so anything that failed between the bank taking the money and the row
+   * being written - this process dying, the database refusing - left a real
+   * charge with no record here: no row for the capture webhook to find, and
+   * nothing for reconciliation to ask about. Now the row and its order exist
+   * before the charge is asked for, so a charge that happened is always one
+   * the webhook and reconciliation can find.
+   *
+   * And it is idempotent on the debit: the row's key is the debit's own id,
+   * so a run interrupted half-way and run again finds the row it left and
+   * asks the aggregator what became of its order before charging anything a
+   * second time.
+   */
   private async charge(row: {
     id: string;
     mandate_id: string;
@@ -682,115 +698,258 @@ export class MandatesService {
     token_ref: string | null;
   }): Promise<void> {
     const amount = Number(row.amount_paise);
+    const key = `autopay:${row.id}`;
 
     /*
+     * The row, in a short transaction of its own, with the bill locked.
+     *
      * A bill is paid once (S2-PAY-11). A debit against a bill that has since
      * been paid - by hand, at the counter, or by a checkout still open - is
      * not taken: the family is not charged for a bill that no longer owes
      * it. Thrown, so the run fails the debit with the reason, as it does
-     * one the bank refused.
-     */
-    if (row.invoice_id) {
-      const owed = await this.db.withCurrentTenant((client) => owedOn(client, row.invoice_id ?? ''));
-      const available = !owed || owed.status === 'void' ? 0 : owed.availablePaise;
-      if (amount > available) {
-        throw new UnprocessableEntityException(
-          `${rupees(amount)} is more than the ${rupees(available)} left to pay on that bill, so ` +
-            'it was not taken.',
-        );
-      }
-    }
-
-    /*
-     * Where this debit's money goes, read per debit rather than once per
+     * one the bank refused. Asked and written under one lock, so the
+     * pending row itself now holds the bill against a checkout opened in
+     * the moments the charge takes.
+     *
+     * Where this debit's money goes is read per debit rather than once per
      * run: a school whose account is suspended part-way through a run stops
      * collecting at the next debit, not at the next run. A school that
      * cannot collect fails the debit with the reason, which is the safe
      * direction - a debit not taken, not a debit taken into the platform.
      */
-    const destination = await this.db.withCurrentTenant((client) =>
-      collectingDestination(client),
-    );
-
-    const order = await this.razorpay.createOrder({
-      amountPaise: amount,
-      receipt: `autopay/${row.id.slice(0, 8)}`,
-      destination,
-      notes: { debitId: row.id, mandateId: row.mandate_id },
-    });
-
-    const charged = await this.razorpay.chargeToken({
-      customerId: row.customer_ref ?? '',
-      tokenId: row.token_ref ?? '',
-      orderId: order.id,
-      amountPaise: amount,
-      description: 'School fees',
-    });
-
-    await this.db.mutate(async (client, audit) => {
-      /*
-       * A payment row that knows it was automatic.
-       *
-       * Left pending unless Razorpay already says captured: the webhook
-       * is still the authority on whether money arrived, exactly as it
-       * is for a payment a parent makes by hand. This does not shortcut
-       * that.
-       */
-      let succeeded = charged.status === 'captured';
-      /*
-       * Asked again, locked, now that the money has moved: a bill paid in
-       * the moment between the check above and here is not credited twice.
-       * The row is written pending instead, and the capture webhook - which
-       * returns a payment beyond what its bill owes - decides it.
-       */
-      if (succeeded && row.invoice_id) {
-        const owed = await owedOn(client, row.invoice_id);
-        if (!owed || owed.status === 'void' || amount > owed.outstandingPaise) succeeded = false;
+    const opened = await this.db.mutate(async (client, audit) => {
+      const { rows: found } = await client.query<{
+        id: string;
+        status: string;
+        provider_ref: string | null;
+        transfer_account_ref: string | null;
+      }>(
+        `SELECT id, status, provider_ref, transfer_account_ref
+           FROM payment WHERE idempotency_key = $1 FOR UPDATE`,
+        [key],
+      );
+      const earlier = found[0];
+      if (earlier) {
+        audit({
+          action: 'mandate.debit_resumed',
+          entityType: 'mandate_debit',
+          entityId: row.id,
+          branchId: row.branch_id,
+          summary: 'A charge run met this debit’s payment from an earlier run.',
+          after: { paymentId: earlier.id, status: earlier.status, orderId: earlier.provider_ref },
+        });
+        return {
+          paymentId: earlier.id,
+          status: earlier.status,
+          orderId: earlier.provider_ref,
+          destination: earlier.transfer_account_ref
+            ? { linkedAccount: earlier.transfer_account_ref }
+            : await collectingDestination(client),
+        };
       }
+
+      if (row.invoice_id) {
+        const owed = await owedOn(client, row.invoice_id);
+        const available = !owed || owed.status === 'void' ? 0 : owed.availablePaise;
+        if (amount > available) {
+          throw new UnprocessableEntityException(
+            `${rupees(amount)} is more than the ${rupees(available)} left to pay on that bill, so ` +
+              'it was not taken.',
+          );
+        }
+      }
+      const destination = await collectingDestination(client);
+
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO payment
            (tenant_id, branch_id, invoice_id, amount_paise, method, status, escrow_state,
-            provider, provider_ref, provider_payload, idempotency_key, mandate_id, paid_at,
-            transfer_account_ref)
-         VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', $4, 'held', $5, $6, $7, $8, $9, $10,
-                 $11)
+            provider, idempotency_key, mandate_id, transfer_account_ref)
+         VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5, $6, $7)
          RETURNING id`,
         [
           row.branch_id,
           row.invoice_id,
           amount,
-          succeeded ? 'succeeded' : 'pending',
           PROVIDER,
-          order.id,
-          JSON.stringify({ order, recurring: charged }),
-          `autopay:${row.id}`,
+          key,
           row.mandate_id,
-          succeeded ? new Date().toISOString() : null,
           destination.linkedAccount,
         ],
       );
       const payment = rows[0];
       if (!payment) throw new ConflictException('The payment could not be recorded.');
-
-      await client.query(
-        `UPDATE mandate_debit SET status = 'charged', payment_id = $2 WHERE id = $1`,
-        [row.id, payment.id],
-      );
-
       audit({
-        action: 'mandate.debit_charged',
+        action: 'mandate.debit_opened',
         entityType: 'mandate_debit',
         entityId: row.id,
         branchId: row.branch_id,
-        summary: `${rupees(amount)} taken under a standing authorisation`,
-        after: {
-          paymentId: payment.id,
-          orderId: order.id,
-          razorpayId: charged.id,
-          transferTo: destination.linkedAccount,
-        },
+        summary: `${rupees(amount)} about to be taken under a standing authorisation`,
+        after: { paymentId: payment.id, transferTo: destination.linkedAccount },
+      });
+      return { paymentId: payment.id, status: 'pending', orderId: null, destination };
+    });
+
+    const { paymentId, destination } = opened;
+    if (opened.status !== 'pending') {
+      // Already decided by an earlier run, or by the aggregator's own notice.
+      if (opened.status === 'failed') throw new Error('An earlier attempt at this debit failed.');
+      await this.markCharged(row, paymentId, opened.orderId, null);
+      return;
+    }
+
+    let orderId = opened.orderId;
+    if (orderId) {
+      /*
+       * An earlier run got as far as the order and stopped. Whether it also
+       * charged is the aggregator's to say: any attempt against the order
+       * means a charge was asked for, and the webhook and reconciliation
+       * settle it. Charging again would be charging twice.
+       */
+      const attempts = await this.razorpay.paymentsForOrder(orderId);
+      if (attempts.length > 0) {
+        await this.markCharged(row, paymentId, orderId, null);
+        return;
+      }
+    } else {
+      let order: RazorpayOrder;
+      try {
+        order = await this.razorpay.createOrder({
+          amountPaise: amount,
+          receipt: `autopay/${row.id.slice(0, 8)}`,
+          destination,
+          notes: { debitId: row.id, mandateId: row.mandate_id },
+        });
+      } catch (error) {
+        // No order, so nothing anybody could have charged.
+        await this.closePayment(paymentId, 'No order was opened for the debit.');
+        throw error;
+      }
+      orderId = order.id;
+      await this.db.mutate(async (client, audit) => {
+        await client.query(
+          `UPDATE payment SET provider_ref = $2, provider_payload = $3
+            WHERE id = $1 AND provider_ref IS NULL`,
+          [paymentId, order.id, JSON.stringify({ order })],
+        );
+        audit({
+          action: 'payment.started',
+          entityType: 'payment',
+          entityId: paymentId,
+          branchId: row.branch_id,
+          summary: `${rupees(amount)} under a standing authorisation`,
+          after: { orderId: order.id, debitId: row.id, transferTo: destination.linkedAccount },
+        });
+      });
+    }
+
+    let charged: RazorpayPayment;
+    try {
+      charged = await this.razorpay.chargeToken({
+        customerId: row.customer_ref ?? '',
+        tokenId: row.token_ref ?? '',
+        orderId,
+        amountPaise: amount,
+        description: 'School fees',
+      });
+    } catch (error) {
+      if (error instanceof RazorpayError) {
+        // Refused: the bank or the aggregator said no, so nothing was taken.
+        await this.closePayment(paymentId, error.detail);
+        throw error;
+      }
+      /*
+       * No answer. The charge may have gone through, so the debit is not
+       * failed and is not tried again: it is charged, its payment pending,
+       * and the capture webhook or the reconcile pass - both of which can
+       * find this row by its order - say whether the money moved.
+       */
+      this.logger.warn(`Debit ${row.id}: the charge was not answered; left to the aggregator.`);
+      await this.markCharged(row, paymentId, orderId, null);
+      return;
+    }
+
+    await this.markCharged(row, paymentId, orderId, charged);
+  }
+
+  /**
+   * The debit is charged and its payment holds what the aggregator said.
+   *
+   * Left pending unless Razorpay already says captured: the webhook is still
+   * the authority on whether money arrived, exactly as it is for a payment a
+   * parent makes by hand. This does not shortcut that. And a capture is
+   * credited only if the bill still owes it, asked again under its lock: a
+   * bill paid meanwhile is not credited twice, and the capture webhook -
+   * which returns a payment beyond what its bill owes - decides it.
+   */
+  private async markCharged(
+    row: { id: string; branch_id: string; invoice_id: string | null; amount_paise: string },
+    paymentId: string,
+    orderId: string | null,
+    charged: RazorpayPayment | null,
+  ): Promise<void> {
+    const amount = Number(row.amount_paise);
+    await this.db.mutate(async (client, audit) => {
+      let succeeded = charged?.status === 'captured';
+      if (succeeded && row.invoice_id) {
+        const owed = await owedOn(client, row.invoice_id, { excluding: paymentId });
+        if (!owed || owed.status === 'void' || amount > owed.outstandingPaise) succeeded = false;
+      }
+      if (charged) {
+        await client.query(
+          `UPDATE payment
+              SET status = CASE WHEN $2 AND status = 'pending' THEN 'succeeded' ELSE status END,
+                  paid_at = CASE WHEN $2 AND status = 'pending' THEN now() ELSE paid_at END,
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $3::jsonb
+            WHERE id = $1`,
+          [paymentId, succeeded, JSON.stringify({ recurring: charged })],
+        );
+      }
+
+      const { rowCount } = await client.query(
+        `UPDATE mandate_debit SET status = 'charged', payment_id = $2
+          WHERE id = $1 AND status = 'notified'`,
+        [row.id, paymentId],
+      );
+
+      audit({
+        action: rowCount ? 'mandate.debit_charged' : 'mandate.debit_charge_replayed',
+        entityType: 'mandate_debit',
+        entityId: row.id,
+        branchId: row.branch_id,
+        summary: charged
+          ? `${rupees(amount)} taken under a standing authorisation`
+          : `${rupees(amount)} asked for under a standing authorisation; the aggregator will say ` +
+            'whether it was taken',
+        after: { paymentId, orderId, razorpayId: charged?.id ?? null },
       });
     });
+  }
+
+  /**
+   * The debit's payment, closed as failed: no charge was made against it.
+   * Best effort - if it cannot be written, the row is a pending one the
+   * reconcile pass meets, and it charged nobody.
+   */
+  private async closePayment(paymentId: string, why: string): Promise<void> {
+    try {
+      await this.db.mutate(async (client, audit) => {
+        await client.query(
+          `UPDATE payment
+              SET status = 'failed',
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+            WHERE id = $1 AND status = 'pending'`,
+          [paymentId, JSON.stringify({ debitFailed: why.slice(0, 500) })],
+        );
+        audit({
+          action: 'payment.failed',
+          entityType: 'payment',
+          entityId: paymentId,
+          summary: why.slice(0, 200) || 'The debit did not go through.',
+        });
+      });
+    } catch (error) {
+      this.logger.error(`Payment ${paymentId}: could not be closed: ${(error as Error).message}`);
+    }
   }
 
   private async failDebit(debitId: string, why: string): Promise<void> {

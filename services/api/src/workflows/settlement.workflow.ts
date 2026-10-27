@@ -1,4 +1,4 @@
-import { continueAsNew, proxyActivities, sleep } from '@temporalio/workflow';
+import { continueAsNew, patched, proxyActivities, sleep } from '@temporalio/workflow';
 import { CYCLE_INTERVAL, PASSES_BEFORE_RESTART } from './settlement.shared';
 import type {
   SettlementActivities,
@@ -74,6 +74,29 @@ export async function settlementCycle(
       await acts.reportUnreconciled(input.tenantId, imported.needsAttention);
     }
     unreconciled = imported.needsAttention;
+
+    /*
+     * Money in the wrong place, the same way (S2-PAY-07): a payment sent
+     * to an account its order did not name, a transfer that failed, a
+     * refund that left the school holding the fee. Each is in front of a
+     * person every day until the aggregator's own record says otherwise.
+     *
+     * Behind a patch marker, so a cycle already running when this shipped
+     * replays its history without meeting an activity it never scheduled.
+     */
+    if (patched('transfer-trouble-reported')) {
+      const trouble = {
+        misdirected: imported.misdirected ?? [],
+        transferFailed: imported.transferFailed ?? [],
+        refundLeftTransfer: imported.refundLeftTransfer ?? [],
+      };
+      if (
+        trouble.misdirected.length + trouble.transferFailed.length + trouble.refundLeftTransfer.length >
+        0
+      ) {
+        await acts.reportTransferTrouble(input.tenantId, trouble);
+      }
+    }
 
     await sleep(CYCLE_INTERVAL);
   }

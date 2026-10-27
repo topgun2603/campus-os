@@ -22,6 +22,22 @@ export interface CyclePass {
   matched: number;
   /** Payouts whose total does not agree with what we collected. */
   needsAttention: string[];
+  /**
+   * Payments whose money is in the wrong place (S2-PAY-07): transferred to
+   * an account their order did not name, a transfer that failed, or a
+   * refund that left the transfer standing. Optional, because a pass
+   * recorded before these were reported has none of them.
+   */
+  misdirected?: string[] | undefined;
+  transferFailed?: string[] | undefined;
+  refundLeftTransfer?: string[] | undefined;
+}
+
+/** Payments whose transfer is in trouble, by the kind of trouble. */
+export interface TransferTrouble {
+  misdirected: string[];
+  transferFailed: string[];
+  refundLeftTransfer: string[];
 }
 
 export interface SettlementCycleResult {
@@ -36,6 +52,7 @@ export interface SettlementCycleResult {
 export interface SettlementActivities {
   importSettlements(input: SettlementCycleInput): Promise<CyclePass>;
   reportUnreconciled(tenantId: string, settlementIds: string[]): Promise<void>;
+  reportTransferTrouble(tenantId: string, trouble: TransferTrouble): Promise<void>;
 }
 
 /**

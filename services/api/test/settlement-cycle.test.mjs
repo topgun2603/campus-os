@@ -266,6 +266,46 @@ test('reporting nothing writes nothing', async () => {
   assert.equal(rows[0].n, 2);
 });
 
+test('money in the wrong place is written down every day, on the payment’s own trail', async () => {
+  /*
+   * S2-PAY-07: a transfer to the wrong account, a transfer that failed, a
+   * refund that left the school holding the fee. Each is reported every
+   * pass, like a payout that does not reconcile, and nothing is moved.
+   */
+  const one = '00000000-0000-7000-8000-0000000000a1';
+  const two = '00000000-0000-7000-8000-0000000000a2';
+  const three = '00000000-0000-7000-8000-0000000000a3';
+  const trouble = { misdirected: [one], transferFailed: [two], refundLeftTransfer: [three] };
+  await activities.reportTransferTrouble(id.tenant, trouble);
+  await activities.reportTransferTrouble(id.tenant, trouble);
+
+  const { rows } = await owner.query(
+    `SELECT action, count(*)::int AS n, min(actor_label) AS who, min(entity_id::text) AS entity
+       FROM audit_event
+      WHERE action LIKE 'payment.%_unresolved'
+      GROUP BY action ORDER BY action`,
+  );
+  assert.deepEqual(
+    rows.map((r) => ({ ...r })),
+    [
+      { action: 'payment.refund_left_transfer_unresolved', n: 2, who: 'Settlement cycle', entity: three },
+      { action: 'payment.transfer_failed_unresolved', n: 2, who: 'Settlement cycle', entity: two },
+      { action: 'payment.transfer_misdirected_unresolved', n: 2, who: 'Settlement cycle', entity: one },
+    ],
+  );
+
+  // Nothing to report opens no transaction at all.
+  await activities.reportTransferTrouble(id.tenant, {
+    misdirected: [],
+    transferFailed: [],
+    refundLeftTransfer: [],
+  });
+  const after = await owner.query(
+    `SELECT count(*)::int AS n FROM audit_event WHERE action LIKE 'payment.%_unresolved'`,
+  );
+  assert.equal(after.rows[0].n, 6);
+});
+
 // ------------------------------------------------------------ the cycle
 
 test('the cycle keeps asking, day after day', async () => {
@@ -277,6 +317,7 @@ test('the cycle keeps asking, day after day', async () => {
   const env = await TestWorkflowEnvironment.createTimeSkipping();
   let passes = 0;
   let reported = 0;
+  const troubled = [];
 
   try {
     const worker = await Worker.create({
@@ -289,10 +330,15 @@ test('the cycle keeps asking, day after day', async () => {
           // Every third pass finds a payout that does not add up.
           return passes % 3 === 0
             ? { recorded: 1, matched: 2, needsAttention: ['a-payout'] }
-            : { recorded: 1, matched: 2, needsAttention: [] };
+            : passes % 3 === 1
+              ? { recorded: 1, matched: 2, needsAttention: [], transferFailed: ['a-payment'] }
+              : { recorded: 1, matched: 2, needsAttention: [] };
         },
         reportUnreconciled: async () => {
           reported += 1;
+        },
+        reportTransferTrouble: async (_tenant, trouble) => {
+          troubled.push(trouble);
         },
       },
     });
@@ -310,6 +356,15 @@ test('the cycle keeps asking, day after day', async () => {
 
     assert.ok(passes >= 5, `expected a pass a day, got ${passes}`);
     assert.ok(reported >= 1, 'a disagreement should have been reported');
+    // A failed transfer is reported the day it is seen, and only then.
+    assert.ok(troubled.length >= 1, 'a failed transfer should have been reported');
+    for (const trouble of troubled) {
+      assert.deepEqual(trouble, {
+        misdirected: [],
+        transferFailed: ['a-payment'],
+        refundLeftTransfer: [],
+      });
+    }
 
     await handle.terminate('test finished');
   } finally {

@@ -215,6 +215,24 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   /**
+   * The same, from a captured attempt's id (`pay_...`) rather than the
+   * order's, for a transfer webhook whose source names the attempt
+   * (S2-PAY-07). The same SECURITY DEFINER shape: one opaque id in, a row
+   * and a school out (0078).
+   */
+  async resolvePaymentByAttempt(
+    provider: string,
+    attempt: string,
+  ): Promise<{ id: string; tenantId: string } | null> {
+    const { rows } = await this.getPool().query<{ id: string; tenant_id: string }>(
+      'SELECT id, tenant_id FROM app_resolve_payment_attempt($1, $2)',
+      [provider, attempt],
+    );
+    const row = rows[0];
+    return row ? { id: row.id, tenantId: row.tenant_id } : null;
+  }
+
+  /**
    * The oldest build of one app the API still serves, and where to send an
    * older one.
    *

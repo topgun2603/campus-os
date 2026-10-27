@@ -21,6 +21,7 @@ import type {
   RazorpayOrder,
   RazorpayPayment,
   RazorpayRefund,
+  RazorpayTransfer,
   SchoolDestination,
 } from './razorpay';
 import type {
@@ -647,6 +648,10 @@ export class PaymentsService {
    * amount that is not the amount we asked for.
    */
   async applyWebhook(event: WebhookEvent): Promise<'applied' | 'ignored' | 'unknown'> {
+    if (event.event === 'transfer.processed' || event.event === 'transfer.failed') {
+      return this.transferEvent(event);
+    }
+
     const entity = event.payload?.payment?.entity;
     if (!entity) return 'ignored';
 
@@ -688,6 +693,172 @@ export class PaymentsService {
     // Everything else - authorized, settlement events - is subscribed to or
     // not at the dashboard and is not acted on here.
     return 'ignored';
+  }
+
+  /**
+   * What Route says became of a payment's transfer to the school
+   * (S2-PAY-07): `transfer.processed` or `transfer.failed`.
+   *
+   * A failed transfer is money captured from a family that did not reach
+   * the school - it is resting with the platform, the one place ADR-0007
+   * says it must never rest. It has to be noticed the day it happens, not
+   * when a settlement fails to arrive, so it is written onto the payment,
+   * audited, logged as an error, and reported every day by the settlement
+   * cycle until Route says the transfer went through.
+   *
+   * Applied once. The status only moves forward - unknown, then failed or
+   * processed, and failed to processed when Route retries it - so a replay,
+   * or a failure arriving after the success it preceded, changes nothing and
+   * says so in the trail.
+   */
+  private async transferEvent(event: WebhookEvent): Promise<'applied' | 'ignored' | 'unknown'> {
+    const transfer = event.payload?.transfer?.entity;
+    if (!transfer?.id || !transfer.source) return 'ignored';
+
+    // The source is the order or the captured attempt; Route's documentation
+    // shows both, so both are asked, and nothing else is guessed at.
+    const found =
+      (await this.db.resolvePaymentByRef(PROVIDER, transfer.source)) ??
+      (await this.db.resolvePaymentByAttempt(PROVIDER, transfer.source));
+    if (!found) {
+      this.logger.warn(`Razorpay ${event.event} for unknown source ${transfer.source}`);
+      return 'unknown';
+    }
+
+    const failed = event.event === 'transfer.failed';
+    return this.db.mutateAsTenant(
+      { tenantId: found.tenantId, actorLabel: 'Razorpay webhook' },
+      async (client, audit) => {
+        const { rows } = await client.query<{
+          branch_id: string;
+          amount_paise: string;
+          transfer_account_ref: string | null;
+          transfer_status: string | null;
+        }>(
+          `SELECT branch_id, amount_paise, transfer_account_ref, transfer_status
+             FROM payment WHERE id = $1 FOR UPDATE`,
+          [found.id],
+        );
+        const row = rows[0];
+        if (!row) {
+          audit({
+            action: 'payment.transfer_for_missing_row',
+            entityType: 'payment',
+            entityId: found.id,
+            summary: 'A transfer notice arrived for a payment that is no longer there.',
+          });
+          return 'ignored';
+        }
+
+        const facts = {
+          transferRef: transfer.id,
+          event: event.event,
+          sentTo: transfer.recipient,
+          amountPaise: transfer.amount,
+        };
+
+        /*
+         * To an account the order did not name. Not this payment's money
+         * arriving at its school, so it is not recorded as the transfer's
+         * outcome - it is the misdirection the settlement import also looks
+         * for, said here the moment Route says it.
+         */
+        if (row.transfer_account_ref !== transfer.recipient) {
+          this.logger.error(
+            `Payment ${found.id}: ${event.event} ${transfer.id} names ${transfer.recipient}, ` +
+              `not ${row.transfer_account_ref ?? 'any account'}.`,
+          );
+          audit({
+            action: 'payment.transfer_misdirected',
+            entityType: 'payment',
+            entityId: found.id,
+            branchId: row.branch_id,
+            summary: 'The aggregator transferred this payment to an account its order did not name.',
+            after: { ...facts, orderNamed: row.transfer_account_ref },
+          });
+          return 'applied';
+        }
+
+        const settled = row.transfer_status === 'reversed' || row.transfer_status === 'not_reversed';
+        if (failed) {
+          if (row.transfer_status === 'failed' || row.transfer_status === 'processed' || settled) {
+            audit({
+              action: 'payment.transfer_failure_ignored',
+              entityType: 'payment',
+              entityId: found.id,
+              branchId: row.branch_id,
+              summary:
+                row.transfer_status === 'failed'
+                  ? 'A transfer failure already recorded arrived again.'
+                  : `A transfer failure arrived for a transfer already ${row.transfer_status}.`,
+              after: facts,
+            });
+            return 'ignored';
+          }
+          const reason = transfer.error?.description ?? transfer.error?.reason ?? null;
+          await client.query(
+            `UPDATE payment
+                SET transfer_status = 'failed',
+                    transfer_ref = coalesce(transfer_ref, $2),
+                    provider_payload = coalesce(provider_payload, '{}'::jsonb) || $3::jsonb
+              WHERE id = $1`,
+            [found.id, transfer.id, JSON.stringify({ transferFailure: transfer })],
+          );
+          this.logger.error(
+            `Payment ${found.id}: transfer ${transfer.id} to ${transfer.recipient} failed` +
+              (reason ? `: ${reason}` : '.'),
+          );
+          audit({
+            action: 'payment.transfer_failed',
+            entityType: 'payment',
+            entityId: found.id,
+            branchId: row.branch_id,
+            summary:
+              'The transfer of this payment to the school’s linked account failed: the money ' +
+              'has not reached the school.',
+            after: { ...facts, reason },
+          });
+          return 'applied';
+        }
+
+        if (row.transfer_status === 'processed' || settled) {
+          audit({
+            action: 'payment.transfer_replayed',
+            entityType: 'payment',
+            entityId: found.id,
+            branchId: row.branch_id,
+            summary: `A transfer notice arrived for a transfer already ${row.transfer_status}.`,
+            after: facts,
+          });
+          return 'ignored';
+        }
+        await client.query(
+          `UPDATE payment
+              SET transfer_status = 'processed',
+                  transfer_ref = coalesce(transfer_ref, $2)
+            WHERE id = $1`,
+          [found.id, transfer.id],
+        );
+        audit({
+          action: 'payment.transfer_processed',
+          entityType: 'payment',
+          entityId: found.id,
+          branchId: row.branch_id,
+          summary:
+            row.transfer_status === 'failed'
+              ? 'The transfer that had failed has now reached the school’s linked account.'
+              : 'The transfer reached the school’s linked account.',
+          after: {
+            ...facts,
+            recovered: row.transfer_status === 'failed',
+            ...(Number(transfer.amount) === Number(row.amount_paise)
+              ? {}
+              : { expectedPaise: Number(row.amount_paise) }),
+          },
+        });
+        return 'applied';
+      },
+    );
   }
 
   private async capture(
@@ -1029,17 +1200,22 @@ export class PaymentsService {
   /**
    * A refund made at the aggregator rather than through this API.
    *
-   * Acted on only for a course order, and only when the whole amount went
-   * back: that is the one case where a refund takes something away - the
-   * seats it bought - and a refund issued from Razorpay's dashboard must not
-   * leave a family holding a course they were paid back for. A fee payment's
-   * refund is still the school's own reconciliation, as it was before, and is
-   * not touched here.
+   * A course order is acted on only when the whole amount went back: that
+   * is the one case where a refund takes something away - the seats it
+   * bought - and a refund issued from Razorpay's dashboard must not leave a
+   * family holding a course they were paid back for.
    *
-   * A refund issued at the dashboard reverses the school's transfer only if
-   * whoever issued it asked for that; this webhook cannot tell. The
-   * settlement import's transfer amounts are where a refund that left the
-   * transfer standing shows up (S2-PAY-05 follow-up).
+   * A fee payment's refund is noticed and not acted on (S2-PAY-07): it is
+   * written onto the payment and audited, and the bill is left as it was.
+   * Whether money returned at the dashboard un-pays a bill is the school's
+   * to decide, and a ledger adjusted by a webhook is not evidence.
+   *
+   * Either way, a refund issued at the dashboard reverses the school's
+   * transfer only if whoever issued it asked for that, and this webhook
+   * cannot tell. The settlement import asks Route about every refunded
+   * payment's transfer, and one left standing - the family repaid out of the
+   * platform's balance while the school keeps the fee - is reported every
+   * day until it is put right.
    */
   private async refunded(
     tenantId: string,
@@ -1053,7 +1229,7 @@ export class PaymentsService {
       );
       return rows[0]?.course_order_id ?? null;
     });
-    if (!courseOrderId) return 'ignored';
+    if (!courseOrderId) return this.refundedElsewhere(tenantId, paymentId, entity);
 
     return this.db.mutateAsTenant(
       { tenantId, actorLabel: 'Razorpay webhook' },
@@ -1100,6 +1276,93 @@ export class PaymentsService {
           reason: 'Refunded at the payment aggregator',
           byUserId: null,
           providerRefundRef: null,
+        });
+        return 'applied';
+      },
+    );
+  }
+
+  /**
+   * A refund of a payment that is not a course order, made at the
+   * aggregator: recorded, and nothing else moved (S2-PAY-07).
+   *
+   * Once per amount. Razorpay sends the event again for a second partial
+   * refund with a larger `amount_refunded`, which is new and recorded; the
+   * same amount again is a replay.
+   */
+  private async refundedElsewhere(
+    tenantId: string,
+    paymentId: string,
+    entity: RazorpayPaymentEntity,
+  ): Promise<'applied' | 'ignored'> {
+    return this.db.mutateAsTenant(
+      { tenantId, actorLabel: 'Razorpay webhook' },
+      async (client, audit) => {
+        const { rows } = await client.query<{
+          status: string;
+          branch_id: string;
+          amount_paise: string;
+          recorded: string | null;
+        }>(
+          `SELECT status, branch_id, amount_paise,
+                  provider_payload -> 'refundedAtAggregator' ->> 'amountRefunded' AS recorded
+             FROM payment WHERE id = $1 FOR UPDATE`,
+          [paymentId],
+        );
+        const row = rows[0];
+        const refunded = Number(entity.amount_refunded ?? 0);
+
+        // Refunded by this API (an overpayment returned), or already heard.
+        if (
+          !row ||
+          row.status === 'refunded' ||
+          refunded <= 0 ||
+          (row.recorded !== null && Number(row.recorded) >= refunded)
+        ) {
+          audit({
+            action: 'payment.refund_not_applied',
+            entityType: 'payment',
+            entityId: paymentId,
+            branchId: row?.branch_id,
+            summary:
+              row?.status === 'refunded'
+                ? 'A refund notice arrived for a payment this school already refunded.'
+                : 'A refund notice already recorded arrived again.',
+            after: { razorpayId: entity.id, amountRefunded: entity.amount_refunded ?? null },
+          });
+          return 'ignored';
+        }
+
+        /*
+         * A transfer already confirmed taken back is asked about again: a
+         * second partial refund needs a second reversal, and the import
+         * only asks about transfers not yet confirmed reversed.
+         */
+        await client.query(
+          `UPDATE payment
+              SET provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb,
+                  transfer_status = CASE WHEN transfer_status = 'reversed' THEN 'processed'
+                                         ELSE transfer_status END
+            WHERE id = $1`,
+          [
+            paymentId,
+            JSON.stringify({
+              refundedAtAggregator: { razorpayId: entity.id, amountRefunded: refunded },
+            }),
+          ],
+        );
+        this.logger.warn(
+          `Payment ${paymentId}: ${refunded} paise refunded at the aggregator, not through this API.`,
+        );
+        audit({
+          action: 'payment.refunded_at_aggregator',
+          entityType: 'payment',
+          entityId: paymentId,
+          branchId: row.branch_id,
+          summary:
+            `${rupees(refunded)} of ${rupees(Number(row.amount_paise))} was refunded at the ` +
+            'payment aggregator. Nothing here was changed; check the bill.',
+          after: { razorpayId: entity.id, amountRefunded: refunded, status: row.status },
         });
         return 'applied';
       },
@@ -1251,7 +1514,13 @@ export interface RazorpayPaymentEntity {
 
 export interface WebhookEvent {
   event: string;
-  payload?: { payment?: { entity?: RazorpayPaymentEntity } } | undefined;
+  payload?:
+    | {
+        payment?: { entity?: RazorpayPaymentEntity } | undefined;
+        /** On `transfer.*` events (S2-PAY-07). */
+        transfer?: { entity?: RazorpayTransfer } | undefined;
+      }
+    | undefined;
 }
 
 const asEntity = (payment: RazorpayPayment): RazorpayPaymentEntity => ({
@@ -1288,7 +1557,7 @@ function methodOf(method: string | undefined): string {
 }
 
 const COLUMNS = `id, invoice_id, mandate_id, amount_paise, status, escrow_state, method, provider,
-                 provider_ref, paid_at, settled_at`;
+                 provider_ref, paid_at, settled_at, transfer_status`;
 
 interface Row {
   id: string;
@@ -1302,6 +1571,7 @@ interface Row {
   provider_ref: string | null;
   paid_at: Date | null;
   settled_at: Date | null;
+  transfer_status: string | null;
 }
 
 function toRecord(row: Row): PaymentRecord {
@@ -1319,5 +1589,6 @@ function toRecord(row: Row): PaymentRecord {
     providerRef: row.provider_ref,
     paidAt: row.paid_at?.toISOString() ?? null,
     settledAt: row.settled_at?.toISOString() ?? null,
+    transferStatus: row.transfer_status,
   };
 }

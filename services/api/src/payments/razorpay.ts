@@ -103,6 +103,14 @@ export interface RazorpayTransfer {
   amount: number;
   currency?: string | undefined;
   amount_reversed?: number | undefined;
+  /**
+   * 'created' | 'pending' | 'processed' | 'failed' | 'reversed' |
+   * 'partially_reversed', as Route reports it. Not on every shape this
+   * codebase has been sent, so absent is "not said" rather than anything.
+   */
+  status?: string | undefined;
+  /** Why a failed transfer failed, where Route says. */
+  error?: { description?: string | null; reason?: string | null } | null | undefined;
   on_hold?: boolean | undefined;
   /** Null until the linked account's settlement has happened. */
   recipient_settlement_id?: string | null | undefined;
@@ -492,6 +500,24 @@ export class Razorpay {
         ...(input.notes ? { notes: input.notes } : {}),
       },
     );
+  }
+
+  /**
+   * The Route transfers made from one captured payment, with what has been
+   * reversed of each (S2-PAY-07).
+   *
+   * How a refund is checked against the school's side: a refund that took
+   * the money back from the school shows as `amount_reversed` on the
+   * transfer, and one that left the transfer standing does not.
+   */
+  async transfersForPayment(paymentId: string): Promise<RazorpayTransfer[]> {
+    const config = this.must();
+    const body = await this.call<{ items?: RazorpayTransfer[] }>(
+      config,
+      'GET',
+      `/payments/${encodeURIComponent(paymentId)}/transfers`,
+    );
+    return body.items ?? [];
   }
 
   /** The payments Razorpay has against one order, newest first in its own order. */

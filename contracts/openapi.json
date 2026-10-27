@@ -8343,6 +8343,20 @@
             "example": 2,
             "type": "number"
           },
+          "refundLeftTransfer": {
+            "description": "Payments refunded - at the aggregator’s dashboard, usually - without the transfer to the school being taken back: the family was repaid with money that was not the school’s, and the school still holds the fee.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "transferFailed": {
+            "description": "Payments of this school whose transfer to its linked account failed, so the money has not reached the school. Reported every day until the aggregator says it went through.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "unmatched": {
             "description": "Settled transfers that could not be placed against a payment here: one naming a payment this database does not have, for a different amount, or to an account the payment’s order did not name. Each is money the two records disagree about.",
             "example": 1,
@@ -8355,7 +8369,9 @@
           "matched",
           "unmatched",
           "needsAttention",
-          "misdirected"
+          "misdirected",
+          "transferFailed",
+          "refundLeftTransfer"
         ],
         "type": "object"
       },
@@ -10726,6 +10742,17 @@
               "failed",
               "refunded"
             ],
+            "type": "string"
+          },
+          "transferStatus": {
+            "description": "What became of the transfer to the school’s linked account, as the aggregator last said: processed; failed (the money has not reached the school); reversed (refunded, and taken back from the school); not_reversed (refunded, and the school kept it). Null until the aggregator has said.",
+            "enum": [
+              "processed",
+              "failed",
+              "reversed",
+              "not_reversed"
+            ],
+            "nullable": true,
             "type": "string"
           }
         },

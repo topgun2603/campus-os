@@ -3,7 +3,12 @@ import { DatabaseService } from '../database/database.service';
 import { runInTenantContext } from '../database/tenant-context';
 import { SettlementsService } from '../payments/settlements.service';
 import { DEFAULT_WINDOW_DAYS } from './settlement.shared';
-import type { CyclePass, SettlementActivities, SettlementCycleInput } from './settlement.shared';
+import type {
+  CyclePass,
+  SettlementActivities,
+  SettlementCycleInput,
+  TransferTrouble,
+} from './settlement.shared';
 
 /**
  * What the settlement cycle is allowed to touch.
@@ -44,6 +49,9 @@ export function settlementActivities(
           recorded: result.recorded,
           matched: result.matched,
           needsAttention: result.needsAttention,
+          misdirected: result.misdirected,
+          transferFailed: result.transferFailed,
+          refundLeftTransfer: result.refundLeftTransfer,
         };
       } catch (error) {
         if (isMissingAccount(error)) {
@@ -81,6 +89,58 @@ export function settlementActivities(
       });
 
       logger.warn(`${settlementIds.length} payouts do not reconcile.`);
+    },
+
+    /**
+     * Money in the wrong place, every day until it is not (S2-PAY-07).
+     *
+     * One event per payment per pass, on the payment's own trail, for the
+     * same reason as above. Nothing is moved: what to do about a transfer
+     * that failed or a refund the school was never charged for is a person's
+     * call, made with the aggregator, not the cycle's.
+     */
+    async reportTransferTrouble(tenantId: string, trouble: TransferTrouble): Promise<void> {
+      const events: Array<{ id: string; action: string; summary: string }> = [
+        ...trouble.misdirected.map((id) => ({
+          id,
+          action: 'payment.transfer_misdirected_unresolved',
+          summary:
+            'This payment was transferred to an account its order did not name, and still is.',
+        })),
+        ...trouble.transferFailed.map((id) => ({
+          id,
+          action: 'payment.transfer_failed_unresolved',
+          summary:
+            'The transfer of this payment to the school failed and has not gone through since: ' +
+            'the money is not with the school.',
+        })),
+        ...trouble.refundLeftTransfer.map((id) => ({
+          id,
+          action: 'payment.refund_left_transfer_unresolved',
+          summary:
+            'This payment was refunded without its transfer being taken back from the school, ' +
+            'and still has not been.',
+        })),
+      ];
+      if (events.length === 0) return;
+
+      await db.mutateAsTenant({ tenantId, actorLabel: ACTOR }, (_client, audit) => {
+        for (const event of events) {
+          audit({
+            action: event.action,
+            entityType: 'payment',
+            entityId: event.id,
+            summary: event.summary,
+          });
+        }
+        return Promise.resolve();
+      });
+
+      logger.error(
+        `${events.length} payments have money in the wrong place: ` +
+          `${trouble.misdirected.length} misdirected, ${trouble.transferFailed.length} failed, ` +
+          `${trouble.refundLeftTransfer.length} refunded with the transfer standing.`,
+      );
     },
   };
 }
