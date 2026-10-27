@@ -69,7 +69,7 @@ function declarations() {
   );
 }
 
-test('the matrix has the ten modules the handoff names, and the four it does not', () => {
+test('the matrix has the ten modules the handoff names, and the five it does not', () => {
   // So that the two tests below cannot pass by reading an empty set.
   //
   // Fourteen, not ten: learning_progress is split out of smart_lms
@@ -80,16 +80,19 @@ test('the matrix has the ten modules the handoff names, and the four it does not
   // invoicing_payments (S2-PAY-08) so that paying a child's bill is a cell a
   // guardian holds without holding the office's; homework_submissions is split
   // out of smart_lms (S3-API-35) so that handing homework in is a cell a pupil
-  // holds - and a school may give a guardian - without authoring anything. All
-  // four are recorded as deviations from the handoff in docs/design/README.md.
+  // holds - and a school may give a guardian - without authoring anything. The
+  // fifth, library (S4-API-01), is the handoff's "Library & inventory" screen,
+  // which its matrix has no row for. All five are recorded as deviations from
+  // the handoff in docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 14);
+  assert.equal(known.size, 15);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
   assert.ok(known.has('fee_payments'));
   assert.ok(known.has('homework_submissions'));
+  assert.ok(known.has('library'));
 });
 
 test('every module a route requires is one of them', () => {

@@ -6,6 +6,7 @@ import { ApprovalsModule } from './approvals/approvals.module';
 import { AuthModule } from './auth/auth.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { CalendarModule } from './calendar/calendar.module';
+import { LibraryModule } from './library/library.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
 import { CertificatesModule } from './certificates/certificates.module';
@@ -64,6 +65,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     ApprovalsModule,
     AttendanceModule,
     CalendarModule,
+    LibraryModule,
     AuditModule,
     CertificatesModule,
     ChatModule,

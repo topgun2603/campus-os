@@ -328,7 +328,7 @@ Weeks 9-15 - 107 items, 255 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 29 items, 116 engineer-days
+Weeks 15-22 - 30 items, 119 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -358,7 +358,8 @@ Weeks 15-22 - 29 items, 116 engineer-days
 | `S4-GRP-04` | GRP | 3 | Shared teacher pool: lend staff, group vacancies | S2-API-03, S4-GRP-01 |
 | `S4-WEB-01` | WEB | 5 | Student 360 profile: risk with reasons, mastery heatmap, next actions | S4-AI-03, S1-WEB-06 |
 | `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03 |
-| `S4-WEB-03` | WEB | 3 | Library and inventory: search, issue, return, overdue fines | S1-WEB-03, S2-DAT-02 |
+| `S4-API-01` | API | 3 | Library and inventory API: titles, copies, issue, return, fines, assets | S1-API-17 |
+| `S4-WEB-03` | WEB | 3 | Library and inventory: search, issue, return, overdue fines | S1-WEB-03, S2-DAT-02, S4-API-01 |
 | `S4-WEB-04` | WEB | 3 | Facilities and hostel: bed grid allotment, maintenance, spaces | S1-WEB-03, S2-DAT-02 |
 | `S4-WEB-05` | WEB | 3 | Events and calendar with publish to parent and student apps | S1-WEB-03, S3-MOB-10 |
 | `S4-WEB-06` | WEB | 3 | Alumni and donations: campaigns, 80G receipts, give-back | S1-WEB-03, S2-DAT-02 |

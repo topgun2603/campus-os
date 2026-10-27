@@ -248,6 +248,22 @@
         ],
         "type": "object"
       },
+      "AddCopies": {
+        "properties": {
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/NewCopy"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "copies"
+        ],
+        "type": "object"
+      },
       "AddPaperItem": {
         "properties": {
           "answerKey": {
@@ -849,6 +865,64 @@
           "requestedAt",
           "status",
           "canDecide"
+        ],
+        "type": "object"
+      },
+      "AssetList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssetView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AssetView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "example": "Science",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "location": {
+            "example": "Physics lab",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Lab microscopes",
+            "type": "string"
+          },
+          "totalQty": {
+            "example": 20,
+            "type": "number"
+          },
+          "workingQty": {
+            "example": 18,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "category",
+          "location",
+          "totalQty",
+          "workingQty"
         ],
         "type": "object"
       },
@@ -1524,6 +1598,38 @@
           "reviewState",
           "approvedBy",
           "retiredReason"
+        ],
+        "type": "object"
+      },
+      "Borrower": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "student",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "A pupil’s class and section, or a member of staff’s employee number.",
+            "example": "11-A",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Ishita Sharma",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "label"
         ],
         "type": "object"
       },
@@ -4832,6 +4938,40 @@
         ],
         "type": "object"
       },
+      "CopyView": {
+        "properties": {
+          "accessionNo": {
+            "example": "ACC-00412",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "What replacing it costs, charged when a loan is closed as lost. Null when not recorded. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 35000,
+            "nullable": true,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "on_loan",
+              "lost",
+              "withdrawn"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "accessionNo",
+          "status",
+          "pricePaise"
+        ],
+        "type": "object"
+      },
       "CourseCheckout": {
         "properties": {
           "amountPaise": {
@@ -5894,6 +6034,50 @@
         ],
         "type": "object"
       },
+      "CreateAsset": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "example": "Science",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "location": {
+            "example": "Physics lab",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "name": {
+            "example": "Lab microscopes",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "totalQty": {
+            "example": 20,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "workingQty": {
+            "description": "How many work. Not more than totalQty.",
+            "example": 18,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "name",
+          "totalQty",
+          "workingQty"
+        ],
+        "type": "object"
+      },
       "CreateBankItem": {
         "properties": {
           "answerKey": {
@@ -6781,6 +6965,56 @@
           "code",
           "name",
           "academicYear"
+        ],
+        "type": "object"
+      },
+      "CreateTitle": {
+        "properties": {
+          "author": {
+            "example": "A. P. J. Abdul Kalam",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "branchId": {
+            "description": "The campus library this title belongs to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "copies": {
+            "description": "At least one, at most a hundred, each with its own accession number.",
+            "items": {
+              "$ref": "#/components/schemas/NewCopy"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "isbn": {
+            "example": "978-81-7371-146-6",
+            "pattern": "^[0-9Xx-]{10,17}$",
+            "type": "string"
+          },
+          "language": {
+            "example": "English",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "subject": {
+            "example": "Biography",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "title": {
+            "example": "Wings of Fire",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "title",
+          "copies"
         ],
         "type": "object"
       },
@@ -9411,6 +9645,37 @@
         },
         "type": "object"
       },
+      "IssueLoan": {
+        "properties": {
+          "accessionNo": {
+            "description": "The copy, by the number on its cover (a scan).",
+            "example": "ACC-00412",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "copyId": {
+            "description": "The copy, by id. Send this or accessionNo.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "dueOn": {
+            "description": "The due day. Omitted, the campus’s loan days from today. Not before today.",
+            "example": "2026-11-11",
+            "type": "string"
+          },
+          "staffId": {
+            "description": "A member of staff. Send this or studentId.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "A pupil. Send this or staffId.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Kpi": {
         "properties": {
           "delta": {
@@ -9805,6 +10070,81 @@
         ],
         "type": "object"
       },
+      "LibraryOverview": {
+        "properties": {
+          "accruingFinesPaise": {
+            "description": "Fines built up on loans still out, in paise, as of today. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 112000,
+            "type": "number"
+          },
+          "copies": {
+            "description": "Copies not lost and not withdrawn.",
+            "example": 9100,
+            "type": "number"
+          },
+          "onLoan": {
+            "example": 412,
+            "type": "number"
+          },
+          "overdue": {
+            "description": "Loans out and past their due day.",
+            "example": 14,
+            "type": "number"
+          },
+          "owedFinesPaise": {
+            "description": "Fines on closed loans still due at the counter, in paise. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 40000,
+            "type": "number"
+          },
+          "titles": {
+            "example": 8240,
+            "type": "number"
+          }
+        },
+        "required": [
+          "titles",
+          "copies",
+          "onLoan",
+          "overdue",
+          "accruingFinesPaise",
+          "owedFinesPaise"
+        ],
+        "type": "object"
+      },
+      "LibraryPolicy": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "configured": {
+            "description": "False while nobody has set this campus’s rules: these are the defaults.",
+            "type": "boolean"
+          },
+          "finePerDayPaise": {
+            "description": "Paise per day late. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 100,
+            "type": "number"
+          },
+          "loanDays": {
+            "example": 14,
+            "type": "number"
+          },
+          "maxOpenLoans": {
+            "description": "Books one borrower may hold at once.",
+            "example": 3,
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "loanDays",
+          "finePerDayPaise",
+          "maxOpenLoans",
+          "configured"
+        ],
+        "type": "object"
+      },
       "LinkCodeIssuedDto": {
         "properties": {
           "code": {
@@ -9869,6 +10209,130 @@
           "code",
           "relationship",
           "consent"
+        ],
+        "type": "object"
+      },
+      "LoanPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoanView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 25,
+            "type": "number"
+          },
+          "total": {
+            "example": 14,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "LoanView": {
+        "properties": {
+          "accessionNo": {
+            "example": "ACC-00412",
+            "type": "string"
+          },
+          "borrower": {
+            "$ref": "#/components/schemas/Borrower"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "copyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "daysOverdue": {
+            "description": "Days past due: today for a loan still out, the return day for a closed one. Never negative.",
+            "example": 11,
+            "type": "number"
+          },
+          "dueOn": {
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "fineNote": {
+            "description": "The reason a fine was waived.",
+            "nullable": true,
+            "type": "string"
+          },
+          "finePaise": {
+            "description": "The fine in paise. For a loan still out it is what has built up so far and grows daily; once closed it is frozen. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 1100,
+            "type": "number"
+          },
+          "fineState": {
+            "description": "none: nothing owed. due: owed. settled: collected. waived: forgiven.",
+            "enum": [
+              "none",
+              "due",
+              "settled",
+              "waived"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedOn": {
+            "example": "2026-10-14",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "returned",
+              "lost"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "returnedOn": {
+            "example": "2026-10-30",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "example": "Wings of Fire",
+            "type": "string"
+          },
+          "titleId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "copyId",
+          "accessionNo",
+          "titleId",
+          "title",
+          "borrower",
+          "issuedOn",
+          "dueOn",
+          "returnedOn",
+          "outcome",
+          "daysOverdue",
+          "finePaise",
+          "fineState",
+          "fineNote"
         ],
         "type": "object"
       },
@@ -11615,6 +12079,27 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "NewCopy": {
+        "properties": {
+          "accessionNo": {
+            "description": "The number stamped inside the cover; unique across the school.",
+            "example": "ACC-00412",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9/._-]{0,39}$",
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "Replacement cost. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 35000,
+            "maximum": 100000000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "accessionNo"
+        ],
         "type": "object"
       },
       "NoticeResult": {
@@ -14591,6 +15076,16 @@
         ],
         "type": "object"
       },
+      "ReturnLoan": {
+        "properties": {
+          "lost": {
+            "default": false,
+            "description": "True when the book is not coming back. The loan closes as lost and the copy leaves circulation; the fine is the overdue fine plus the copy’s replacement cost.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ReviseGradingScale": {
         "properties": {
           "bands": {
@@ -15499,6 +15994,40 @@
           "accepts",
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "SetLibraryPolicy": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "finePerDayPaise": {
+            "description": "Paise per day late. Money is whole paise, an integer: 100 is one rupee. A fine is recorded as a due on the loan for the school’s own counter; it is never routed through the platform.",
+            "example": 100,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "loanDays": {
+            "example": 14,
+            "maximum": 180,
+            "minimum": 1,
+            "type": "number"
+          },
+          "maxOpenLoans": {
+            "example": 3,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "branchId",
+          "loanDays",
+          "finePerDayPaise",
+          "maxOpenLoans"
         ],
         "type": "object"
       },
@@ -17730,6 +18259,101 @@
         ],
         "type": "string"
       },
+      "TitlePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TitleView"
+            },
+            "type": "array"
+          },
+          "page": {
+            "example": 1,
+            "type": "number"
+          },
+          "pageSize": {
+            "example": 25,
+            "type": "number"
+          },
+          "total": {
+            "description": "Within this caller’s campuses and filters.",
+            "example": 8240,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object"
+      },
+      "TitleView": {
+        "properties": {
+          "author": {
+            "example": "A. P. J. Abdul Kalam",
+            "nullable": true,
+            "type": "string"
+          },
+          "availableCount": {
+            "description": "Copies on the shelf now.",
+            "example": 2,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/CopyView"
+            },
+            "type": "array"
+          },
+          "copyCount": {
+            "description": "Copies in circulation or out: not lost, not withdrawn.",
+            "example": 4,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isbn": {
+            "example": "9788173711466",
+            "nullable": true,
+            "type": "string"
+          },
+          "language": {
+            "example": "English",
+            "nullable": true,
+            "type": "string"
+          },
+          "subject": {
+            "example": "Biography",
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "example": "Wings of Fire",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "title",
+          "author",
+          "isbn",
+          "subject",
+          "language",
+          "copyCount",
+          "availableCount",
+          "copies"
+        ],
+        "type": "object"
+      },
       "TokenPairDto": {
         "properties": {
           "accessToken": {
@@ -17884,6 +18508,29 @@
             "example": "Custody order on file.",
             "maxLength": 500,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateAsset": {
+        "properties": {
+          "name": {
+            "example": "Lab microscopes",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "totalQty": {
+            "example": 20,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "workingQty": {
+            "example": 17,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "type": "object"
@@ -18227,6 +18874,21 @@
           "tenantSlug",
           "phone",
           "code"
+        ],
+        "type": "object"
+      },
+      "WaiveFine": {
+        "properties": {
+          "reason": {
+            "description": "Why. Recorded and audited.",
+            "example": "Book returned after the flood closure",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -27675,6 +28337,765 @@
         "summary": "The course store: what is on sale, at what price",
         "tags": [
           "learning"
+        ]
+      }
+    },
+    "/v1/library/assets": {
+      "get": {
+        "operationId": "listInventoryAssets",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Non-book stock: how many are held and how many work",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "Audited.",
+        "operationId": "addInventoryAsset",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAsset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "More working than held."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "The campus already has a line with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a line of non-book stock",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/assets/{assetId}": {
+      "patch": {
+        "description": "Saving what is already there writes nothing; any other change is audited with what it said before.",
+        "operationId": "changeInventoryAsset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assetId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAsset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "More working than held."
+          },
+          "403": {
+            "description": "No write access, or the line is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such stock line at this school."
+          },
+          "409": {
+            "description": "The campus already has a line with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a stock line’s name or counts",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/loans": {
+      "get": {
+        "description": "Open loans come first, earliest due first. A loan still out carries the fine it has built up so far; a closed one carries the fine frozen at its return.",
+        "operationId": "listLibraryLoans",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "open: out now. overdue: out now and past its due day. returned: closed. owed: closed with a fine still due. all: every loan.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "overdue",
+                "returned",
+                "owed",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "A borrower’s name or a book’s title or accession number.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "example": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Loans: out now, overdue, returned or fines still owed",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "Name the copy by id or accession number and the borrower by studentId or staffId. The borrower must be at the copy’s campus. Audited in the same transaction.",
+        "operationId": "issueLibraryBook",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueLoan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of copy or borrower named, or a due day before today."
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such copy, or no such borrower at the copy’s campus."
+          },
+          "409": {
+            "description": "The copy is already out, lost or withdrawn, or the borrower holds the limit."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Issue a copy to a pupil or a member of staff",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/loans/{loanId}/fine/settle": {
+      "post": {
+        "description": "The platform collects nothing: this is the school saying it has the money. Audited.",
+        "operationId": "settleLibraryFine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such loan at this school."
+          },
+          "409": {
+            "description": "There is no fine due on this loan."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record that the fine was collected at the school’s counter",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/loans/{loanId}/fine/waive": {
+      "post": {
+        "description": "Needs library A: forgiving money is a decision above issuing books. Audited with the reason.",
+        "operationId": "waiveLibraryFine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaiveFine"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No reason given."
+          },
+          "403": {
+            "description": "Not library A, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such loan at this school."
+          },
+          "409": {
+            "description": "There is no fine due on this loan."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Forgive a fine, with a reason",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/loans/{loanId}/return": {
+      "post": {
+        "description": "Freezes the overdue fine at today and records it as a due on the loan. A lost book adds the copy’s replacement price and leaves circulation. Not repeatable.",
+        "operationId": "returnLibraryBook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnLoan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such loan at this school."
+          },
+          "409": {
+            "description": "The loan was already closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a book back, or close the loan as lost",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/overview": {
+      "get": {
+        "description": "Counts across the campuses the caller reaches, or the one asked for. Accruing fines are what loans still out have built up as of today; owed fines are on closed loans, still due.",
+        "operationId": "getLibraryOverview",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Titles, copies, books on loan, overdue and the fines",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/policy": {
+      "get": {
+        "operationId": "getLibraryPolicy",
+        "parameters": [
+          {
+            "description": "The campus whose rules to read.",
+            "in": "query",
+            "name": "branchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryPolicy"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access, or a campus the caller does not reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A campus’s lending rules: days, fine per day, books at once",
+        "tags": [
+          "library"
+        ]
+      },
+      "put": {
+        "description": "Applies to loans issued from now on: a loan keeps the fine rate it was issued under. Saving what is already set writes nothing; any other change is audited with what it said before.",
+        "operationId": "setLibraryPolicy",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLibraryPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryPolicy"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Set a campus’s lending rules",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/titles": {
+      "get": {
+        "description": "Each title carries its copies and how many are on the shelf, so a counter can issue from the result.",
+        "operationId": "searchLibraryTitles",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a title, an author, an ISBN or an accession number, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "wings of fire",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only titles with at least one copy on the shelf.",
+            "in": "query",
+            "name": "availableOnly",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "example": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitlePage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Search the catalogue by title, author, ISBN or accession number",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "Audited. Accession numbers are unique across the school.",
+        "operationId": "addLibraryTitle",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTitle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A malformed accession number or ISBN, or a number listed twice."
+          },
+          "403": {
+            "description": "No write access to the library, or a campus the caller’s grants do not reach."
+          },
+          "409": {
+            "description": "An accession number is already in use."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a title with its first copies",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/titles/{titleId}/copies": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "addLibraryCopies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "titleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCopies"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the title is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such title at this school."
+          },
+          "409": {
+            "description": "An accession number is already in use."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add copies to a title",
+        "tags": [
+          "library"
         ]
       }
     },

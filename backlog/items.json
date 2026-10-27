@@ -2534,14 +2534,27 @@
       ]
     },
     {
+      "id": "S4-API-01",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Library and inventory API: titles, copies, issue, return, fines, assets",
+      "deps": [
+        "S1-API-17"
+      ],
+      "notes": "Registered by S4-WEB-03 (2026-10-28). Schema + RLS (0106), the library permission module (0107), search, issue, return, fines recorded as paise dues, non-book assets. Fines are recorded, not collected: they are dues for the school own fee flow, never routed through the platform."
+    },
+    {
       "id": "S4-WEB-03",
       "slice": 4,
       "area": "WEB",
       "days": 3,
       "title": "Library and inventory: search, issue, return, overdue fines",
+      "notes": "Found while starting it (2026-10-28): the handoff screen (Library & inventory, /library) had no schema and no API behind it - nothing in the repo holds a title, a copy, a loan or an asset. The API is S4-API-01, built first; this item is the console screen on top of it.",
       "deps": [
         "S1-WEB-03",
-        "S2-DAT-02"
+        "S2-DAT-02",
+        "S4-API-01"
       ]
     },
     {

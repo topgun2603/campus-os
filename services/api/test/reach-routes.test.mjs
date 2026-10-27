@@ -52,6 +52,11 @@ const ALLOWED = new Map([
   // teacher with no section scope. Nothing about the child is read or written
   // but the seat the database checks again (0044). See direct.service.ts.
   ['POST /v1/chat/direct', 'reach checked by chat_contacts() in the database'],
+  // Not a gap. A library is a campus's, not a section's: the copy being issued
+  // is found first and the caller's grant must reach its whole campus
+  // (LibraryService.mayWriteAt), and the borrower is looked up only at that
+  // same campus, so a pupil elsewhere is simply not found (S4-API-01).
+  ['POST /v1/library/loans', 'campus reach checked on the copy; the borrower must be at that campus'],
 ]);
 
 /**

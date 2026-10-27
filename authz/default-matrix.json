@@ -16,7 +16,9 @@
     "learning_progress, course_purchases, fee_payments, homework_submissions and",
     "pupil. See $learning_progress_note, $course_purchases_note,",
     "$fee_payments_note and $homework_submissions_note below, and",
-    "docs/design/README.md."
+    "docs/design/README.md.",
+    "",
+    "A fifth module, library, is also not the handoff's: see $library_note."
   ],
   "$learning_progress_note": [
     "learning_progress is split out of smart_lms (S3-API-15). The handoff has ten",
@@ -82,6 +84,14 @@
     "so no staff role and no role a school authored itself lost anything. A",
     "pupil does not pay, as they do not buy (S3-API-20)."
   ],
+  "$library_note": [
+    "library is the handoff's screen \"Library & inventory - search, issue/return,",
+    "overdue, assets\" (S4-API-01), which the matrix has no row for. R searches the",
+    "catalogue and reads loans and stock; W issues, returns, adds titles and",
+    "copies and records stock; A also waives a fine. Presets: principal A, hod R,",
+    "class_teacher R. A school clones the preset into a librarian and gives it W.",
+    "Parents and pupils hold nothing: borrowing from the app is not built."
+  ],
   "$homework_submissions_note": [
     "homework_submissions is split out of smart_lms (S3-API-35), for the same kind",
     "of reason as the two before it. Setting homework, marking it and sending it",
@@ -118,6 +128,7 @@
     "course_purchases": "Starting a course purchase: an order for a seat, for oneself or a child in reach",
     "fee_payments": "Paying a fee: opening a payment for what is owed on an invoice of a child in reach",
     "homework_submissions": "Handing in homework: a learner's answer, typed, photographed or a PDF, for a learner in reach",
+    "library": "Library and inventory: search the catalogue, issue and return books, overdue fines, non-book stock",
     "transport": "Routes, stops, vehicles and tracking",
     "roles_audit": "Roles, permissions and the audit trail"
   },
@@ -132,6 +143,7 @@
       "smart_lms": "W",
       "learning_progress": "W",
       "course_purchases": "W",
+      "library": "R",
       "transport": "R"
     },
     "hod": {
@@ -144,6 +156,7 @@
       "smart_lms": "A",
       "learning_progress": "W",
       "course_purchases": "W",
+      "library": "R",
       "staff_hr_payroll": "R"
     },
     "accounts": {
@@ -175,6 +188,7 @@
       "smart_lms": "A",
       "learning_progress": "W",
       "course_purchases": "W",
+      "library": "A",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"
