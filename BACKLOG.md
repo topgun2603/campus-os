@@ -209,7 +209,7 @@ Weeks 4-9 - 68 items, 149.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 92 items, 237.5 engineer-days
+Weeks 9-15 - 93 items, 238.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -293,6 +293,7 @@ Weeks 9-15 - 92 items, 237.5 engineer-days
 | `S3-API-44` | API | 1 | Pupils read their own attendance and their class comparisons | S3-API-42 |
 | `S3-API-45` | API | 0.5 | Resending a checkpoint code does not use up an attempt | - |
 | `S3-API-46` | API | 1 | Each campus sets its weekly off days | - |
+| `S3-API-47` | API | 1 | Every module reaches rows only through the grant that carries it | S3-API-43 |
 | `S3-WEB-11` | WEB | 2 | The console’s school calendar: holidays and events | - |
 | `S3-MOB-20` | MOB | 5 | The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens | S3-MOB-12, S3-API-09, S3-API-16 |
 | `S3-API-39` | API | 1 | The API knows the learning app: a fourth flavor in the build gate | S3-API-09 |

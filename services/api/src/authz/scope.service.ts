@@ -27,6 +27,16 @@ const RESOLVES_TO_STUDENT: Record<StudentRowKind, string> = {
 /**
  * The grant a reach is asked through: the module a route needs, and the level.
  *
+ * Every module, not only money (S3-API-47). The guard records the route's own
+ * requirement for the request (see reachThrough), and every reach asked in
+ * that request - the guard's row checks, its placement check and the lists a
+ * service narrows - is asked through the grants that carry it, unless the
+ * caller names another module explicitly, as the dashboard's fees tile does.
+ * A teacher who is also a parent writes attendance and marks through the
+ * staff grant, which carries W, and not for their own child in another
+ * section through the parent grant, which carries R; and reads what only the
+ * staff role carries without the parent grant's guardianship answering for it.
+ *
  * A person's grants are not one pool. A teacher who is also a parent holds a
  * staff grant and a parent grant, often at the same campus, and each carries
  * its own role's cells and its own scope. Reach asked with an access answers
@@ -43,6 +53,33 @@ export interface GrantAccess {
   readonly module: string;
   readonly level: 'R' | 'W' | 'A';
 }
+
+/**
+ * The requirement of the route a request is answering, keyed by the request's
+ * own context object - one per request, so nothing is shared between two.
+ * A WeakMap rather than a field on RequestContext: the context is built by
+ * the middleware before any guard has read the route.
+ */
+const ROUTE_ACCESS = new WeakMap<object, GrantAccess>();
+
+/**
+ * Records, for the rest of this request, the module and level its route needs.
+ *
+ * Called by the permission guard once it knows the requirement. Outside a
+ * guarded request - a websocket event, a workflow activity, a route that
+ * declares no module - nothing is recorded and reach is the union of the live
+ * grants, as it always was for those.
+ */
+export function reachThrough(access: GrantAccess): void {
+  const context = currentContext();
+  if (context) ROUTE_ACCESS.set(context, { module: access.module, level: access.level });
+}
+
+/** The access recorded for this request by reachThrough, if any. */
+const routeAccess = (): GrantAccess | undefined => {
+  const context = currentContext();
+  return context ? ROUTE_ACCESS.get(context) : undefined;
+};
 
 /** The levels that satisfy a requirement: A implies W implies R. */
 const AT_LEAST: Record<GrantAccess['level'], readonly string[]> = {
@@ -231,8 +268,9 @@ export interface StudentScope {
  * its own permission when it is built, not a hole in this one.
  *
  * Reach, not permission: who may read or write payroll at all is still the
- * role's cell on staff_hr_payroll. As with students, a person's reach is the
- * union of all their live grants, whichever role carries the module.
+ * role's cell on staff_hr_payroll. As with students, inside a guarded request
+ * a person's reach comes only from the live grants whose role carries the
+ * route's module at its level (S3-API-47), not from every grant they hold.
  */
 export interface StaffScope {
   /** A grant with no branch and no scope: every campus. */
@@ -360,19 +398,21 @@ export class ScopeService {
   async branchReach(
     tenantId: string,
     userId: string,
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<{ everyone: boolean; branchIds: string[] }> {
     // Support works across the campuses of the school it opened. A
     // session that could only see one would be a session that cannot
     // find the problem.
     if (isSupportSession()) return { everyone: true, branchIds: [] };
 
+    // Inside a guarded request, the campuses of the grants that carry the
+    // route's module (S3-API-47): a grant whose role holds nothing on it does
+    // not put its campus within reach.
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ branch_id: string | null }>(
-        `SELECT DISTINCT branch_id FROM role_grant
-          WHERE user_id = $1
-            AND valid_from <= now()
-            AND (valid_until IS NULL OR valid_until > now())`,
-        [userId],
+        `WITH ${liveGrants(access !== undefined, 2)}
+         SELECT DISTINCT branch_id FROM grants`,
+        [userId, ...accessParams(access)],
       );
 
       return {
@@ -397,11 +437,14 @@ export class ScopeService {
    * narrowed for a teacher who is also a parent is then their children's,
    * not their campus's: the staff grant that reaches the campus holds no cell
    * on the money. See GrantAccess.
+   *
+   * Without `access`, inside a guarded request, the route's own requirement
+   * is the access (S3-API-47); outside one, every live grant counts.
    */
   async studentScope(
     tenantId: string,
     userId: string,
-    access?: GrantAccess,
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<StudentScope> {
     /*
      * Support reaches every child in the school it opened.
@@ -512,7 +555,7 @@ export class ScopeService {
     tenantId: string,
     userId: string,
     id: string,
-    access?: GrantAccess,
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<boolean> {
     // Fixed fragments chosen by kind, never by the request: the id is $2.
     const subject = RESOLVES_TO_STUDENT[kind];
@@ -560,7 +603,7 @@ export class ScopeService {
     tenantId: string,
     userId: string,
     id: string,
-    access?: GrantAccess,
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<boolean> {
     const carrying = access !== undefined;
     return this.db.withTenant(tenantId, async (client) => {
@@ -598,19 +641,20 @@ export class ScopeService {
    * Not branchReach, which is where somebody works: a class teacher works at
    * a campus and reaches none of its payroll. See StaffScope for the rule.
    */
-  async staffScope(tenantId: string, userId: string): Promise<StaffScope> {
+  async staffScope(
+    tenantId: string,
+    userId: string,
+    access: GrantAccess | undefined = routeAccess(),
+  ): Promise<StaffScope> {
     // Support reaches the register of the school it opened, as it reaches
     // the roll - bounded by the grant, and inside one school by RLS.
     if (isSupportSession()) return { everyone: true, branchIds: [] };
 
     return this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ branch_id: string | null }>(
-        `SELECT DISTINCT branch_id FROM role_grant
-          WHERE user_id = $1
-            AND scope IS NULL
-            AND valid_from <= now()
-            AND (valid_until IS NULL OR valid_until > now())`,
-        [userId],
+        `WITH ${liveGrants(access !== undefined, 2)}
+         SELECT DISTINCT branch_id FROM grants WHERE scope IS NULL`,
+        [userId, ...accessParams(access)],
       );
       return {
         everyone: rows.some((r) => r.branch_id === null),
@@ -632,13 +676,14 @@ export class ScopeService {
     userId: string,
     kind: StaffRowKind,
     id: string,
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<boolean> {
     const campus = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ branch_id: string }>(STAFF_ROW_CAMPUS[kind], [id]);
       return rows[0]?.branch_id ?? null;
     });
     if (!campus) return false;
-    return staffWithin(await this.staffScope(tenantId, userId), campus);
+    return staffWithin(await this.staffScope(tenantId, userId, access), campus);
   }
 
   /**
@@ -656,13 +701,14 @@ export class ScopeService {
     userId: string,
     kind: CampusRowKind,
     id: string,
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<boolean> {
     const campus = await this.db.withTenant(tenantId, async (client) => {
       const { rows } = await client.query<{ branch_id: string }>(CAMPUS_ROW_CAMPUS[kind], [id]);
       return rows[0]?.branch_id ?? null;
     });
     if (!campus) return false;
-    const reach = await this.branchReach(tenantId, userId);
+    const reach = await this.branchReach(tenantId, userId, access);
     return reach.everyone || reach.branchIds.includes(campus);
   }
 
@@ -686,6 +732,7 @@ export class ScopeService {
     tenantId: string,
     userId: string,
     place: { branchId?: string; sectionId?: string },
+    access: GrantAccess | undefined = routeAccess(),
   ): Promise<boolean> {
     if (!place.sectionId && !place.branchId) return false;
 
@@ -707,7 +754,7 @@ export class ScopeService {
     });
     if (!resolved) return false;
 
-    return placementWithin(await this.studentScope(tenantId, userId), resolved);
+    return placementWithin(await this.studentScope(tenantId, userId, access), resolved);
   }
 
   /**

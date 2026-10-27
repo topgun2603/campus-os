@@ -3100,6 +3100,17 @@
       "notes": "Owner question D41. Today the phone guesses school days from past attendance marks. A per-campus setting (permission rows, audited), read by streaks, the timetable and absence alerts."
     },
     {
+      "id": "S3-API-47",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Every module reaches rows only through the grant that carries it",
+      "deps": [
+        "S3-API-43"
+      ],
+      "notes": "Found after S3-API-43 (2026-10-27): #89 made money routes reach rows only through the grants whose role holds the route's module at the level it needs. Every other module still used the union of all the caller's grants, so a teacher who is also a parent could write attendance or marks for their own child in another section through the parent path, read insights the parent role does not carry, and so on. Apply the carrying-grant rule generally, in the guard and the scope service rather than per route: row checks, placement, and every list a guarded request narrows. Data-driven from role_permission rows and grant scopes, never role names; campus-wide staff keep their reach. Teacher-parent tests per affected module, cross-family and cross-school zero rows, a lapsed grant, a carrying grant without the scope."
+    },
+    {
       "id": "S3-WEB-11",
       "slice": 3,
       "area": "WEB",

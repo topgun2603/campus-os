@@ -11,8 +11,8 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { DatabaseService } from '../database/database.service';
 import type { AccessTokenClaims } from '../auth/tokens.service';
-import { MONEY_MODULES, PermissionService } from './permission.service';
-import { ScopeService, isCampusRowKind } from './scope.service';
+import { PermissionService } from './permission.service';
+import { ScopeService, isCampusRowKind, reachThrough } from './scope.service';
 import type { GrantAccess } from './scope.service';
 import { PERMISSION } from './permission.decorator';
 import type {
@@ -173,6 +173,20 @@ export class PermissionGuard implements CanActivate {
       unscoped: requirement.unscoped === true,
     });
 
+    /*
+     * Every reach this request asks from here on - the row checks and the
+     * placement below, and the lists the service narrows - is asked through
+     * the grants that carry this route's module at this level, not the union
+     * of every grant the caller holds (S3-API-47). Recorded before any of
+     * them, so none can ask through the union by being early.
+     *
+     * Only when the call is allowed. A caller holding no grant that carries
+     * the cell is refused for permission below whatever their reach; asking
+     * that reach through no grants at all would turn "you may not do this"
+     * into "not for them", which is the wrong answer and the wrong audit row.
+     */
+    if (allowed) reachThrough({ module: requirement.module, level: requirement.level });
+
     const rows = this.rowsFrom(request, requirement);
     /*
      * Shape first. Guards run before pipes, so the route's own validation has
@@ -187,7 +201,16 @@ export class PermissionGuard implements CanActivate {
       if (!UUID.test(id)) throw new BadRequestException(`${check.key} must be a UUID`);
     }
     for (const { check, id } of rows) {
-      if (await this.reaches(tenant.tenantId, claims.sub, check, id, requirement)) continue;
+      if (
+        await this.reaches(
+          tenant.tenantId,
+          claims.sub,
+          check,
+          id,
+          allowed ? requirement : undefined,
+        )
+      )
+        continue;
       // Deliberately the same wording whether the row is out of reach or
       // does not exist. Distinguishing them turns this into a way to ask
       // whether a given child attends the school, or who is on the payroll.
@@ -287,8 +310,9 @@ export class PermissionGuard implements CanActivate {
    * Reach, asked the way this kind of row is reached - after walking an id
    * that is not the row's own, such as a payroll workflow's, to the row.
    *
-   * On a money module the row is asked through the grants that carry the
-   * route's cell, not through every grant the person holds (S3-API-43). A
+   * The row is asked through the grants that carry the route's cell, not
+   * through every grant the person holds (S3-API-43 for money, S3-API-47 for
+   * every module). A
    * teacher who is also a parent holds R on invoicing_payments through the
    * parent grant, narrowed to own_children, and a staff grant at the same
    * campus with no scope and no cell on payments; asked through the union,
@@ -301,9 +325,14 @@ export class PermissionGuard implements CanActivate {
     userId: string,
     check: RowCheck,
     sent: string,
-    requirement: PermissionRequirement,
+    requirement: PermissionRequirement | undefined,
   ): Promise<boolean> {
-    const access: GrantAccess | undefined = MONEY_MODULES.has(requirement.module)
+    // Every module, not only money (S3-API-47): the same mistake let a
+    // teacher-parent write their own child's attendance and marks in another
+    // section through the parent grant, which carries R and no W. With no
+    // requirement - the call is refused for permission anyway - reach is
+    // asked as it always was, so the refusal keeps its reason.
+    const access: GrantAccess | undefined = requirement
       ? { module: requirement.module, level: requirement.level }
       : undefined;
     let id = sent;
@@ -324,9 +353,9 @@ export class PermissionGuard implements CanActivate {
       return this.scope.canReachStudentRow(kind, tenantId, userId, id, access);
     }
     if (isCampusRowKind(kind)) {
-      return this.scope.canReachCampusRow(tenantId, userId, kind, id);
+      return this.scope.canReachCampusRow(tenantId, userId, kind, id, access);
     }
-    return this.scope.canReachStaff(tenantId, userId, kind, id);
+    return this.scope.canReachStaff(tenantId, userId, kind, id, access);
   }
 
   /**
