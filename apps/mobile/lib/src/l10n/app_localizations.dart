@@ -6991,6 +6991,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All caught up'**
   String get messagesEntryAllRead;
+
+  /// No description provided for @accountNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get accountNotifications;
+
+  /// No description provided for @notifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifTitle;
+
+  /// No description provided for @notifIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how the school reaches you. A notification only says that something is waiting - never what was said, a mark or an amount. You see those inside the app.'**
+  String get notifIntro;
+
+  /// No description provided for @notifQuietTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifQuietTitle;
+
+  /// No description provided for @notifQuietBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold alerts outside the school day and bring them in the morning. Absence alerts, payment receipts and child sign-ins always come straight away.'**
+  String get notifQuietBody;
+
+  /// No description provided for @notifChannelPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get notifChannelPush;
+
+  /// No description provided for @notifChannelWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get notifChannelWhatsapp;
+
+  /// No description provided for @notifChannelSms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get notifChannelSms;
+
+  /// No description provided for @notifNeedsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp and SMS go to a mobile number, and your account has none. Ask the school to add yours.'**
+  String get notifNeedsPhone;
+
+  /// No description provided for @notifNeedsPhoneShort.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp and SMS need a mobile number on your account.'**
+  String get notifNeedsPhoneShort;
+
+  /// No description provided for @notifOfflineCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. These are your last saved choices - connect to change them.'**
+  String get notifOfflineCopy;
+
+  /// No description provided for @notifSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That change could not be saved, so it was put back.'**
+  String get notifSaveFailed;
+
+  /// No description provided for @notifNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification choices are not available to this login.'**
+  String get notifNoPermission;
+
+  /// No description provided for @notifEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to choose yet'**
+  String get notifEmptyTitle;
+
+  /// No description provided for @notifEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When the school sends you something, you will choose how it reaches you here.'**
+  String get notifEmptyBody;
+
+  /// No description provided for @notifPermissionOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off on this phone'**
+  String get notifPermissionOffTitle;
+
+  /// No description provided for @notifPermissionOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow them to hear from the school when the app is closed.'**
+  String get notifPermissionOffBody;
+
+  /// No description provided for @notifPermissionBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn notifications on for this app in your phone\'s Settings.'**
+  String get notifPermissionBlocked;
+
+  /// No description provided for @notifPermissionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notifPermissionAllow;
+
+  /// No description provided for @notifEventChatMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notifEventChatMessage;
+
+  /// No description provided for @notifEventNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices'**
+  String get notifEventNotice;
+
+  /// No description provided for @notifEventHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get notifEventHomework;
+
+  /// No description provided for @notifEventFeeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee reminders'**
+  String get notifEventFeeDue;
+
+  /// No description provided for @notifEventPaymentReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipts'**
+  String get notifEventPaymentReceipt;
+
+  /// No description provided for @notifEventAbsenceAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence alerts'**
+  String get notifEventAbsenceAlert;
+
+  /// No description provided for @notifEventPupilLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Child sign-ins'**
+  String get notifEventPupilLogin;
+
+  /// No description provided for @pushOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get pushOpen;
+
+  /// No description provided for @pushAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get pushAllow;
+
+  /// No description provided for @pushNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pushNotNow;
+
+  /// No description provided for @pushExplainerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear from the school?'**
+  String get pushExplainerTitle;
+
+  /// No description provided for @pushExplainerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We can send a notification when there is a new message, notice or homework, a fee is due, a payment arrives, or your child is marked absent.'**
+  String get pushExplainerBody;
+
+  /// No description provided for @pushExplainerPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification only says that something is waiting. Marks, amounts and what people wrote stay inside the app. You can change this any time in Notifications.'**
+  String get pushExplainerPrivacy;
+
+  /// No description provided for @pushBannerChatMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get pushBannerChatMessage;
+
+  /// No description provided for @pushBannerNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'New notice from the school'**
+  String get pushBannerNotice;
+
+  /// No description provided for @pushBannerHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'New homework'**
+  String get pushBannerHomework;
+
+  /// No description provided for @pushBannerFeeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'A fee is due soon'**
+  String get pushBannerFeeDue;
+
+  /// No description provided for @pushBannerPaymentReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received'**
+  String get pushBannerPaymentReceipt;
+
+  /// No description provided for @pushBannerAbsenceAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence alert'**
+  String get pushBannerAbsenceAlert;
+
+  /// No description provided for @pushBannerPupilLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child signed in'**
+  String get pushBannerPupilLogin;
 }
 
 class _AppLocalizationsDelegate

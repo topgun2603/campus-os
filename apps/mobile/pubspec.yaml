@@ -68,6 +68,11 @@ dependencies:
   # The outbox sends while the app is closed (S3-MOB-19): Android's
   # WorkManager, iOS's background tasks. lib/src/sync/background_sync.dart.
   workmanager: ^0.10.10
+  # Push (S3-MOB-10). Both live behind lib/src/push/push_client.dart, so no
+  # test touches a platform channel; Firebase is initialised from --dart-define
+  # values only and push is off when they are absent.
+  firebase_core: ^4.0.0
+  firebase_messaging: ^16.0.0
 
 # The local database is encrypted at rest (S3-MOB-19, DPDP): package:sqlite3
 # bundles SQLite3MultipleCiphers in place of plain SQLite, on every platform

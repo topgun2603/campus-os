@@ -12,6 +12,7 @@ import 'learn/learn_routes.dart';
 import 'learn/lesson_screen.dart';
 import 'learn/store_screen.dart';
 import 'parent/parent_routes.dart';
+import 'push/notification_settings_screen.dart';
 import 'student/student_routes.dart';
 import 'sync/needs_attention.dart';
 import 'sync/sync_debug_screen.dart';
@@ -90,6 +91,10 @@ GoRouter buildRouter(
           path: galleryPath,
           builder: (context, state) => GalleryScreen(flavor: flavor),
         ),
+      GoRoute(
+        path: notificationSettingsPath,
+        builder: (context, state) => const NotificationSettingsScreen(),
+      ),
       // Changes that kept failing, to retry, discard or dismiss (S3-MOB-24).
       GoRoute(
         path: attentionPath,

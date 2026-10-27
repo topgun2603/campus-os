@@ -8,6 +8,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { CalendarService } from '../calendar/calendar.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import type {
   AttendanceBatchResult,
   AttendanceMarkResult,
@@ -62,6 +63,7 @@ export class AttendanceService {
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
     private readonly calendar: CalendarService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -382,6 +384,17 @@ export class AttendanceService {
           'Nothing was recorded.',
       );
     }
+
+    // A child newly marked absent: their guardians hear it (S3-MOB-10). A replay
+    // or an unchanged mark is not news, and the notification is keyed per child
+    // per day besides.
+    const absent = new Set(
+      body.marks.filter((mark) => mark.state === 'absent').map((mark) => mark.studentId),
+    );
+    const news = written.outcomes
+      .filter((o) => (o.outcome === 'created' || o.outcome === 'updated') && absent.has(o.studentId))
+      .map((o) => o.studentId);
+    if (news.length) void this.notifications.absences(tenantId, news, body.date);
 
     return { date: body.date, ...written.counts, results: written.outcomes };
   }

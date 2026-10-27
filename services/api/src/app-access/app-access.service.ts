@@ -12,6 +12,7 @@ import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { ScopeService } from '../authz/scope.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
+import { NotificationsService } from '../notifications/notifications.service';
 import { SmsService } from '../sms/sms.service';
 import { render } from '../sms/render';
 import { APP_WELCOME, PUPIL_LOGIN_NOTICE } from '../sms/templates';
@@ -107,6 +108,7 @@ export class AppAccessService {
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
     private readonly sms: SmsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ------------------------------------------------------------ guardians
@@ -778,6 +780,11 @@ export class AppAccessService {
     // The SMS follows the commit, as the welcome does, and never undoes the
     // login. The in-app notices were written with it.
     await this.smsGuardians(outcome.told, outcome.name, studentId);
+    // And a push, or WhatsApp where a guardian chose it (S3-MOB-10). Not SMS: the
+    // line above already sends that one, whatever the guardian chose.
+    if (outcome.told.length) {
+      void this.notifications.pupilLogin(tenantId, studentId, `${studentId}:${Date.now()}`);
+    }
 
     return this.db.withTenant(tenantId, async (client) =>
       toPupilLogin(await this.pupilRow(client, studentId), outcome.created, welcome),

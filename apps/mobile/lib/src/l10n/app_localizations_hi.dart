@@ -4614,4 +4614,133 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get messagesEntryAllRead => 'सब पढ़ लिया';
+
+  @override
+  String get accountNotifications => 'सूचनाएँ';
+
+  @override
+  String get notifTitle => 'सूचनाएँ';
+
+  @override
+  String get notifIntro =>
+      'चुनें कि स्कूल आप तक कैसे पहुँचे। सूचना बस बताती है कि कुछ आपका इंतज़ार कर रहा है - क्या कहा गया, कोई अंक या रकम नहीं। वह सब आप ऐप के अंदर देखते हैं।';
+
+  @override
+  String get notifQuietTitle => 'शांत समय';
+
+  @override
+  String get notifQuietBody =>
+      'स्कूल के समय के बाद की सूचनाएँ रोककर सुबह भेजें। अनुपस्थिति की सूचना, भुगतान की रसीद और बच्चे का साइन-इन हमेशा तुरंत आते हैं।';
+
+  @override
+  String get notifChannelPush => 'पुश';
+
+  @override
+  String get notifChannelWhatsapp => 'व्हाट्सऐप';
+
+  @override
+  String get notifChannelSms => 'एसएमएस';
+
+  @override
+  String get notifNeedsPhone =>
+      'व्हाट्सऐप और एसएमएस मोबाइल नंबर पर जाते हैं, और आपके खाते में कोई नंबर नहीं है। स्कूल से अपना नंबर जुड़वाएँ।';
+
+  @override
+  String get notifNeedsPhoneShort =>
+      'व्हाट्सऐप और एसएमएस के लिए खाते में मोबाइल नंबर चाहिए।';
+
+  @override
+  String get notifOfflineCopy =>
+      'आप ऑफ़लाइन हैं। ये आपके पिछली बार सहेजे गए विकल्प हैं - बदलने के लिए इंटरनेट से जुड़ें।';
+
+  @override
+  String get notifSaveFailed =>
+      'वह बदलाव सहेजा नहीं जा सका, इसलिए पहले जैसा कर दिया गया।';
+
+  @override
+  String get notifNoPermission =>
+      'इस लॉगिन के लिए सूचना के विकल्प उपलब्ध नहीं हैं।';
+
+  @override
+  String get notifEmptyTitle => 'अभी चुनने को कुछ नहीं';
+
+  @override
+  String get notifEmptyBody =>
+      'जब स्कूल आपको कुछ भेजेगा, तब आप यहाँ चुनेंगे कि वह आप तक कैसे पहुँचे।';
+
+  @override
+  String get notifPermissionOffTitle => 'इस फ़ोन पर सूचनाएँ बंद हैं';
+
+  @override
+  String get notifPermissionOffBody =>
+      'ऐप बंद होने पर भी स्कूल की बात सुनने के लिए इन्हें चालू करें।';
+
+  @override
+  String get notifPermissionBlocked =>
+      'अपने फ़ोन की सेटिंग में इस ऐप की सूचनाएँ चालू करें।';
+
+  @override
+  String get notifPermissionAllow => 'सूचनाएँ चालू करें';
+
+  @override
+  String get notifEventChatMessage => 'संदेश';
+
+  @override
+  String get notifEventNotice => 'सूचना-पट';
+
+  @override
+  String get notifEventHomework => 'होमवर्क';
+
+  @override
+  String get notifEventFeeDue => 'फीस की याद';
+
+  @override
+  String get notifEventPaymentReceipt => 'भुगतान की रसीद';
+
+  @override
+  String get notifEventAbsenceAlert => 'अनुपस्थिति की सूचना';
+
+  @override
+  String get notifEventPupilLogin => 'बच्चे का साइन-इन';
+
+  @override
+  String get pushOpen => 'खोलें';
+
+  @override
+  String get pushAllow => 'अनुमति दें';
+
+  @override
+  String get pushNotNow => 'अभी नहीं';
+
+  @override
+  String get pushExplainerTitle => 'स्कूल की खबर पाना चाहेंगे?';
+
+  @override
+  String get pushExplainerBody =>
+      'नया संदेश, सूचना या होमवर्क आने पर, फीस देय होने पर, भुगतान पहुँचने पर या बच्चे के अनुपस्थित दर्ज होने पर हम सूचना भेज सकते हैं।';
+
+  @override
+  String get pushExplainerPrivacy =>
+      'सूचना बस बताती है कि कुछ आपका इंतज़ार कर रहा है। अंक, रकम और लोगों के लिखे संदेश ऐप के अंदर ही रहते हैं। इसे आप कभी भी सूचनाएँ में बदल सकते हैं।';
+
+  @override
+  String get pushBannerChatMessage => 'नया संदेश';
+
+  @override
+  String get pushBannerNotice => 'स्कूल की नई सूचना';
+
+  @override
+  String get pushBannerHomework => 'नया होमवर्क';
+
+  @override
+  String get pushBannerFeeDue => 'फीस जल्द देय है';
+
+  @override
+  String get pushBannerPaymentReceipt => 'भुगतान मिल गया';
+
+  @override
+  String get pushBannerAbsenceAlert => 'अनुपस्थिति की सूचना';
+
+  @override
+  String get pushBannerPupilLogin => 'आपके बच्चे ने साइन इन किया';
 }

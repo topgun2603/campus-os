@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'src/app.dart';
 import 'src/auth/session_lock.dart';
 import 'src/flavor.dart';
+import 'src/push/firebase_push_client.dart';
+import 'src/push/push_client.dart';
 import 'src/sync/background_sync.dart';
 
 /// One entry point for all three apps.
@@ -16,7 +18,7 @@ import 'src/sync/background_sync.dart';
 ///
 /// `--flavor` picks the Android application id and launcher name and reaches
 /// Dart as [appFlavor], so the flavor is chosen in one place, not two.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(_fontLicences);
   final flavor = Flavor.fromName(appFlavor);
@@ -24,9 +26,13 @@ void main() {
   // awaited: the first frame does not wait on the OS scheduler.
   final background = backgroundSyncSupported;
   if (background) initBackgroundSync().catchError((Object _) {});
+  // Push is on only when the build was given Firebase's values (S3-MOB-10);
+  // a build without them, or a phone without Play services, runs without it.
+  final push = await FirebasePushClient.create();
   runApp(
     ProviderScope(
       overrides: [
+        if (push != null) pushClientProvider.overrideWithValue(push),
         // Shared with the background isolate: one refresh at a time.
         sessionLockProvider.overrideWithValue(FileSessionLock()),
         if (background)

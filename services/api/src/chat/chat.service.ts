@@ -26,6 +26,7 @@ import {
 import type { MessageRow } from './chat.records';
 import { decodeCursor, encodeCursor, LAST_ID } from './change-cursor';
 import { recordEndedSeatPost } from './ended-seat';
+import { NotificationsService } from '../notifications/notifications.service';
 import type {
   ChatChanges,
   ChatChangesQuery,
@@ -227,6 +228,7 @@ export class ChatService {
     private readonly permissions: PermissionService,
     private readonly scope: ScopeService,
     private readonly push: ChatPush,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ----------------------------------------------------------------- standing
@@ -1697,7 +1699,12 @@ export class ChatService {
 
       // After commit. A replay was pushed the first time it landed - or the
       // handsets caught up on it since - so it is not pushed again.
-      if (!sent.replayed) this.push.messageSent(tenantId, sent.message);
+      if (!sent.replayed) {
+        this.push.messageSent(tenantId, sent.message);
+        // To phones that are not connected (S3-MOB-10): a push saying only that
+        // there is something new, never the text.
+        void this.notifications.chatMessageSent(tenantId, sent.message.id);
+      }
       return sent;
     } catch (error) {
       await recordEndedSeatPost(this.db, channelId, error, body);

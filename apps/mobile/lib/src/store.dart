@@ -41,8 +41,28 @@ abstract final class StoreKeys {
   /// so the teacher's counts still follow the real calendar offline.
   static const schoolWeeks = 'teacher.school_weeks';
 
+  /// This install's id for push (S3-MOB-10), made once. Belongs to the phone:
+  /// the server keys the device on it, and the next person to sign in on this
+  /// phone takes the row over.
+  static const installationId = 'push.installation';
+
+  /// That the person was asked about notifications (and what they said), so
+  /// the explainer is shown once. Belongs to the person.
+  static const pushAsked = 'push.asked';
+
+  /// The notification choices as last fetched, so the settings screen can
+  /// still show them offline. Belongs to the person.
+  static const pushChoices = 'push.choices';
+
   /// Removed on sign-out.
-  static const personal = [session, selectedChild, learnProgress, schoolWeeks];
+  static const personal = [
+    session,
+    selectedChild,
+    learnProgress,
+    schoolWeeks,
+    pushAsked,
+    pushChoices,
+  ];
 }
 
 /// Keystore on Android, Keychain on iOS. Tokens never go anywhere else.

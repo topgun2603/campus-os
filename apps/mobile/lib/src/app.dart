@@ -6,6 +6,7 @@ import 'auth/auth_controller.dart';
 import 'flavor.dart';
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
+import 'push/push_lifecycle.dart';
 import 'router.dart';
 import 'sync/sync_lifecycle.dart';
 import 'theme/theme.dart';
@@ -78,7 +79,14 @@ class _AisAppState extends ConsumerState<AisApp> {
       builder: (context, child) => AisBrand(
         glyph: widget.flavor.glyph,
         child: _UpgradeGateView(
-          child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
+          child: PushLifecycle(
+            flavor: widget.flavor,
+            open: (route) =>
+                route == '/' ? _router.go(route) : _router.push(route),
+            navigatorContext: () =>
+                _router.routerDelegate.navigatorKey.currentContext,
+            child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );

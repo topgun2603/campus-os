@@ -7096,6 +7096,40 @@
         ],
         "type": "object"
       },
+      "EventPreference": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "chat_message",
+              "notice",
+              "homework",
+              "fee_due",
+              "payment_receipt",
+              "absence_alert",
+              "pupil_login"
+            ],
+            "type": "string"
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "sms": {
+            "description": "Needs a mobile number on the account.",
+            "type": "boolean"
+          },
+          "whatsapp": {
+            "description": "Needs a mobile number on the account.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "push",
+          "whatsapp",
+          "sms"
+        ],
+        "type": "object"
+      },
       "ExamComparison": {
         "properties": {
           "minimumOthers": {
@@ -11389,6 +11423,31 @@
         ],
         "type": "object"
       },
+      "NotificationPreferences": {
+        "properties": {
+          "events": {
+            "description": "One per event, defaults filled in.",
+            "items": {
+              "$ref": "#/components/schemas/EventPreference"
+            },
+            "type": "array"
+          },
+          "hasPhone": {
+            "description": "False when the account has no mobile number, so WhatsApp and SMS cannot be chosen.",
+            "type": "boolean"
+          },
+          "quietHours": {
+            "description": "Hold pushes outside the school day (7:00 to 20:00 by default) until morning. On unless the person turns it off. A child marked absent, a payment received and a pupil login are never held.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "quietHours",
+          "hasPhone",
+          "events"
+        ],
+        "type": "object"
+      },
       "OpenChatDirect": {
         "properties": {
           "contactUserId": {
@@ -14030,6 +14089,55 @@
         ],
         "type": "object"
       },
+      "RegisterDevice": {
+        "properties": {
+          "appFlavour": {
+            "enum": [
+              "parent",
+              "student",
+              "teacher"
+            ],
+            "type": "string"
+          },
+          "appVersion": {
+            "maxLength": 32,
+            "type": "string"
+          },
+          "installationId": {
+            "description": "Chosen by the app once per install. One phone is one row however often FCM rotates its token, and a second person signing in on the same phone takes the row over.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "locale": {
+            "description": "The language the app is showing, so WhatsApp and SMS speak it too.",
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "type": "string"
+          },
+          "platform": {
+            "description": "Android only until the iOS app exists.",
+            "enum": [
+              "android"
+            ],
+            "type": "string"
+          },
+          "token": {
+            "description": "The FCM registration token.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "installationId",
+          "token",
+          "platform"
+        ],
+        "type": "object"
+      },
       "RegisterMandate": {
         "properties": {
           "endsOn": {
@@ -15219,6 +15327,22 @@
         ],
         "type": "object"
       },
+      "SetNotificationPreferences": {
+        "properties": {
+          "events": {
+            "description": "Only the events being changed.",
+            "items": {
+              "$ref": "#/components/schemas/EventPreference"
+            },
+            "maxItems": 16,
+            "type": "array"
+          },
+          "quietHours": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "SetPayoutAccount": {
         "properties": {
           "accountLabel": {
@@ -15402,6 +15526,35 @@
         "required": [
           "branchId",
           "offDays"
+        ],
+        "type": "object"
+      },
+      "SetWhatsAppTemplate": {
+        "properties": {
+          "bspTemplateName": {
+            "description": "What the provider calls the approved template.",
+            "maxLength": 512,
+            "nullable": true,
+            "type": "string"
+          },
+          "dltTemplateId": {
+            "description": "The DLT-style template id recorded against the wording.",
+            "maxLength": 64,
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ],
         "type": "object"
       },
@@ -17883,6 +18036,76 @@
         },
         "required": [
           "status"
+        ],
+        "type": "object"
+      },
+      "WhatsAppTemplateView": {
+        "properties": {
+          "body": {
+            "example": "Hello {{1}}, new homework has been set on the {{2}} app.",
+            "type": "string"
+          },
+          "bspTemplateName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "utility",
+              "authentication",
+              "marketing"
+            ],
+            "type": "string"
+          },
+          "dltTemplateId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "key": {
+            "example": "notify_homework",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "hi"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted",
+              "approved",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "usable": {
+            "description": "Approved and named: the only state a message is sent from.",
+            "type": "boolean"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "language",
+          "name",
+          "body",
+          "variables",
+          "category",
+          "bspTemplateName",
+          "dltTemplateId",
+          "status",
+          "usable"
         ],
         "type": "object"
       },
@@ -27737,6 +27960,67 @@
         ]
       }
     },
+    "/v1/me/devices": {
+      "put": {
+        "description": "Called after sign-in and whenever FCM rotates the token. Keyed by the install, so repeating it is safe and a second person on the same phone takes the row over.",
+        "operationId": "registerMyDevice",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Register this phone for push",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/devices/{installationId}": {
+      "delete": {
+        "description": "Idempotent, and only ever the caller’s own phone.",
+        "operationId": "removeMyDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "installationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stop push to this phone (sign-out)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/v1/me/notices": {
       "get": {
         "description": "Newest first, at most 100. For example, a guardian is told here when their child is given an app login of their own. Nobody else’s notices are ever returned.",
@@ -27765,6 +28049,73 @@
         "summary": "In-app notices addressed to the caller",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/me/notification-preferences": {
+      "get": {
+        "description": "Defaults filled in: push on, WhatsApp and SMS off, quiet hours on.",
+        "operationId": "getMyNotificationPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Which events reach me by push, WhatsApp and SMS",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "put": {
+        "description": "Only the events named are changed. Every change is written to the audit trail. WhatsApp and SMS need a mobile number on the account.",
+        "operationId": "setMyNotificationPreferences",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNotificationPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "WhatsApp or SMS chosen on an account with no number."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change which events reach me, and how",
+        "tags": [
+          "notifications"
         ]
       }
     },
@@ -27861,6 +28212,94 @@
         "summary": "My day: the caller’s own lessons, covers included, for a day or up to a week",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/notifications/whatsapp-templates": {
+      "get": {
+        "description": "Two languages per event. A template is sent only once it is approved and named by the provider; until then a message that would use it is skipped with that reason.",
+        "operationId": "listWhatsAppTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WhatsAppTemplateView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every WhatsApp template the product sends, and where its approval stands",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/notifications/whatsapp-templates/{key}/{language}": {
+      "put": {
+        "operationId": "setWhatsAppTemplate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWhatsAppTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppTemplateView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "description": "Approved without the name the provider approved it under."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the provider’s name, the DLT-style id and the approval state",
+        "tags": [
+          "notifications"
         ]
       }
     },

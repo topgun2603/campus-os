@@ -16,6 +16,7 @@ import { MandatesService } from './mandates.service';
 import { collectingDestination } from './linked-account';
 import { ORDERLESS_LIVE_SECONDS, owedOn } from './owed';
 import type { Owed } from './owed';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
 import type {
   RazorpayOrder,
@@ -70,6 +71,7 @@ export class PaymentsService {
     private readonly razorpay: Razorpay,
     private readonly mandates: MandatesService,
     private readonly courseSales: CourseSalesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -681,6 +683,7 @@ export class PaymentsService {
       // with: answered 2xx, so the aggregator stops retrying it. A held one
       // stays pending, and the reconcile pass meets it again.
       const outcome = await this.capture(found.tenantId, found.id, entity);
+      if (outcome === 'applied') void this.notifications.paymentCaptured(found.tenantId, found.id);
       return outcome === 'refunded' ? 'applied' : outcome === 'held' ? 'ignored' : outcome;
     }
     if (event.event === 'payment.failed') {
@@ -1473,7 +1476,10 @@ export class PaymentsService {
           continue;
         }
         const outcome = await this.capture(tenantId, row.id, asEntity(captured));
-        if (outcome === 'applied') result.settled += 1;
+        if (outcome === 'applied') {
+          result.settled += 1;
+          void this.notifications.paymentCaptured(tenantId, row.id);
+        }
         // More than its bill owed: returned, or held for a person (S2-PAY-11).
         if (outcome === 'refunded' || outcome === 'held') result.needsAttention.push(row.id);
         if (outcome === 'held') result.stillPending += 1;

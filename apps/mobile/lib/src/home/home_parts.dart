@@ -8,6 +8,7 @@ import '../auth/auth_controller.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
+import '../push/notification_settings_screen.dart';
 import '../router.dart';
 import '../sync/needs_attention.dart';
 import '../sync/outbox_providers.dart';
@@ -51,6 +52,14 @@ class AccountMenu extends ConsumerWidget {
           child: ListTile(
             leading: const Icon(Icons.translate_rounded),
             title: Text(l.languageToggle),
+          ),
+        ),
+        PopupMenuItem<void>(
+          key: const Key('account-notifications'),
+          onTap: () => context.push(notificationSettingsPath),
+          child: ListTile(
+            leading: const Icon(Icons.notifications_rounded),
+            title: Text(l.accountNotifications),
           ),
         ),
         // Only when something is stuck: the way in for a phone whose banner

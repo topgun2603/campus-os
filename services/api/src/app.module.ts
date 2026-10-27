@@ -22,6 +22,7 @@ import { LearningModule } from './learning/learning.module';
 import { LinksModule } from './links/links.module';
 import { NetworkModule } from './network/network.module';
 import { MeModule } from './me/me.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OpenLearningModule } from './open/open.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PlatformModule } from './platform/platform.module';
@@ -78,6 +79,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     // The network catalogue: open learners buy a school's course (S3-API-16).
     NetworkModule,
     MeModule,
+    NotificationsModule,
     OpenLearningModule,
     PaymentsModule,
     PlatformModule,

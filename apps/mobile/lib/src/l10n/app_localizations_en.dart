@@ -4618,4 +4618,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesEntryAllRead => 'All caught up';
+
+  @override
+  String get accountNotifications => 'Notifications';
+
+  @override
+  String get notifTitle => 'Notifications';
+
+  @override
+  String get notifIntro =>
+      'Choose how the school reaches you. A notification only says that something is waiting - never what was said, a mark or an amount. You see those inside the app.';
+
+  @override
+  String get notifQuietTitle => 'Quiet hours';
+
+  @override
+  String get notifQuietBody =>
+      'Hold alerts outside the school day and bring them in the morning. Absence alerts, payment receipts and child sign-ins always come straight away.';
+
+  @override
+  String get notifChannelPush => 'Push';
+
+  @override
+  String get notifChannelWhatsapp => 'WhatsApp';
+
+  @override
+  String get notifChannelSms => 'SMS';
+
+  @override
+  String get notifNeedsPhone =>
+      'WhatsApp and SMS go to a mobile number, and your account has none. Ask the school to add yours.';
+
+  @override
+  String get notifNeedsPhoneShort =>
+      'WhatsApp and SMS need a mobile number on your account.';
+
+  @override
+  String get notifOfflineCopy =>
+      'You are offline. These are your last saved choices - connect to change them.';
+
+  @override
+  String get notifSaveFailed =>
+      'That change could not be saved, so it was put back.';
+
+  @override
+  String get notifNoPermission =>
+      'Notification choices are not available to this login.';
+
+  @override
+  String get notifEmptyTitle => 'Nothing to choose yet';
+
+  @override
+  String get notifEmptyBody =>
+      'When the school sends you something, you will choose how it reaches you here.';
+
+  @override
+  String get notifPermissionOffTitle => 'Notifications are off on this phone';
+
+  @override
+  String get notifPermissionOffBody =>
+      'Allow them to hear from the school when the app is closed.';
+
+  @override
+  String get notifPermissionBlocked =>
+      'Turn notifications on for this app in your phone\'s Settings.';
+
+  @override
+  String get notifPermissionAllow => 'Allow notifications';
+
+  @override
+  String get notifEventChatMessage => 'Messages';
+
+  @override
+  String get notifEventNotice => 'Notices';
+
+  @override
+  String get notifEventHomework => 'Homework';
+
+  @override
+  String get notifEventFeeDue => 'Fee reminders';
+
+  @override
+  String get notifEventPaymentReceipt => 'Payment receipts';
+
+  @override
+  String get notifEventAbsenceAlert => 'Absence alerts';
+
+  @override
+  String get notifEventPupilLogin => 'Child sign-ins';
+
+  @override
+  String get pushOpen => 'Open';
+
+  @override
+  String get pushAllow => 'Allow';
+
+  @override
+  String get pushNotNow => 'Not now';
+
+  @override
+  String get pushExplainerTitle => 'Hear from the school?';
+
+  @override
+  String get pushExplainerBody =>
+      'We can send a notification when there is a new message, notice or homework, a fee is due, a payment arrives, or your child is marked absent.';
+
+  @override
+  String get pushExplainerPrivacy =>
+      'A notification only says that something is waiting. Marks, amounts and what people wrote stay inside the app. You can change this any time in Notifications.';
+
+  @override
+  String get pushBannerChatMessage => 'New message';
+
+  @override
+  String get pushBannerNotice => 'New notice from the school';
+
+  @override
+  String get pushBannerHomework => 'New homework';
+
+  @override
+  String get pushBannerFeeDue => 'A fee is due soon';
+
+  @override
+  String get pushBannerPaymentReceipt => 'Payment received';
+
+  @override
+  String get pushBannerAbsenceAlert => 'Absence alert';
+
+  @override
+  String get pushBannerPupilLogin => 'Your child signed in';
 }

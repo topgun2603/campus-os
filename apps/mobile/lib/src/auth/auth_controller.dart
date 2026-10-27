@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
 import '../learn/learn_files.dart';
+import '../push/push_service.dart';
 import '../store.dart';
 import '../upgrade/upgrade_gate.dart';
 import '../sync/background_sync.dart';
@@ -119,6 +120,9 @@ class AuthController extends AsyncNotifier<Session?> {
   /// Signs out on the phone at once, then tells the server if it can.
   Future<void> signOut() async {
     final session = current;
+    // Stop push to this phone while the session can still say so (S3-MOB-10).
+    // Best effort and short; an offline sign-out is not held up by it.
+    if (session != null) await ref.read(pushServiceProvider).unregister();
     await _forget();
     if (session != null) {
       // Not awaited by the person: the phone is signed out whether or not the

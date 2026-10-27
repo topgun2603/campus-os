@@ -9,6 +9,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { placementWithin, ScopeService } from '../authz/scope.service';
 import type { StudentScope } from '../authz/scope.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { fileInfo } from './homework-files.service';
 import type { HomeworkFileRow } from './homework-files.service';
 import type {
@@ -152,6 +153,7 @@ export class HomeworkService {
   constructor(
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ---------------------------------------------------------------- reading
@@ -401,6 +403,10 @@ export class HomeworkService {
       }
       throw translateHomework(error);
     }
+
+    // After commit, and not for a replay: the pupils and their guardians hear that
+    // homework was set (S3-MOB-10), never what it says.
+    void this.notifications.homeworkSet(tenantId, ids);
 
     return {
       replayed: false,
