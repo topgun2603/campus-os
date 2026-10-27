@@ -17,14 +17,18 @@ import 'package:ai_school_mobile/src/learn/learn_files.dart';
 import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
 import 'package:ai_school_mobile/src/learn/lesson_video.dart';
 import 'package:ai_school_mobile/src/learn/library/library_gateway.dart';
+import 'package:ai_school_mobile/src/learn/library/library_mirror.dart';
 import 'package:ai_school_mobile/src/parent/children.dart';
 import 'package:ai_school_mobile/src/parent/homework_due.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
+import 'package:ai_school_mobile/src/parent/parent_mirror.dart';
 import 'package:ai_school_mobile/src/parent/parent_models.dart';
 import 'package:ai_school_mobile/src/parent/parent_providers.dart';
 import 'package:ai_school_mobile/src/store.dart';
-import 'package:ai_school_mobile/src/student/homework_due.dart' hide HomeworkDue;
+import 'package:ai_school_mobile/src/student/homework_due.dart'
+    hide HomeworkDue;
 import 'package:ai_school_mobile/src/student/student_gateway.dart';
+import 'package:ai_school_mobile/src/student/student_mirror.dart';
 import 'package:ai_school_mobile/src/upgrade/upgrade_gate.dart';
 import 'package:ai_school_mobile/src/sync/local_database_host.dart';
 import 'package:ai_school_mobile/src/sync/sync_providers.dart';
@@ -39,6 +43,7 @@ import 'learn/fakes.dart';
 import 'chat_fakes.dart';
 import 'learn_fakes.dart';
 import 'parent_fakes.dart';
+import 'mirror_fakes.dart';
 import 'student_fakes.dart';
 
 /// The auth API, faked. The code is [goodCode]; anything else is refused.
@@ -169,6 +174,7 @@ Future<ProviderContainer> pumpApp(
   // through it; every other test gets a home with no homework to read.
   bool homeworkFromLearning = false,
   FakeStudentGateway? student,
+  StudentSource? studentSource,
   FakeHomeworkDue? studentHomework,
   FakeAccessGateway? access,
   // Learning (S3-MOB-17): faked unless a test brings its own, so a screen
@@ -184,6 +190,9 @@ Future<ProviderContainer> pumpApp(
   FakePlayer? player,
   FakeOpener? opener,
   bool reduceMotion = true,
+  // Read the phone's own copy of the feeds (S3-MOB-27) instead of the fakes
+  // standing in for it: for the tests of that path (mirror_*_test.dart).
+  bool mirrors = false,
 }) async {
   // The phone's "remove animations", on by default here: the kit skips to
   // the end of every animation, and a skeleton's shimmer holds still, so a
@@ -194,6 +203,9 @@ Future<ProviderContainer> pumpApp(
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   }
+  final studentGateway = student ?? FakeStudentGateway();
+  final parentGateway = parent ?? quietParent();
+  final libraryGateway = library ?? FakeLibraryGateway();
   final container = ProviderContainer(
     overrides: [
       // The build number is the platform's; 0 sends no X-App-Build, as the
@@ -218,7 +230,13 @@ Future<ProviderContainer> pumpApp(
       ),
       // The student app's sources (S3-MOB-07), and what the person may do:
       // faked unless a test asks otherwise, a guardian's cells by default.
-      studentGatewayProvider.overrideWithValue(student ?? FakeStudentGateway()),
+      studentGatewayProvider.overrideWithValue(studentGateway),
+      // The week and the results are read from the phone's own copy in the
+      // app; here they come from the fake API unless a test brings a source.
+      if (!mirrors)
+        studentSourceProvider.overrideWithValue(
+          studentSource ?? GatewayStudentSource(studentGateway),
+        ),
       homeworkDueSourceProvider.overrideWithValue(
         studentHomework ?? FakeHomeworkDue(),
       ),
@@ -230,7 +248,11 @@ Future<ProviderContainer> pumpApp(
       // The parent's own screens (S3-MOB-06): an API that answers with a
       // family that owes nothing, and a register with no marks yet - unless
       // a test asks otherwise.
-      parentGatewayProvider.overrideWithValue(parent ?? quietParent()),
+      parentGatewayProvider.overrideWithValue(parentGateway),
+      if (!mirrors)
+        parentResultsSourceProvider.overrideWithValue(
+          GatewayParentResultsSource(parentGateway),
+        ),
       attendanceSourceProvider.overrideWithValue(
         attendance ?? FakeAttendanceSource(),
       ),
@@ -252,7 +274,11 @@ Future<ProviderContainer> pumpApp(
       localDatabaseFilesProvider.overrideWithValue(MemoryDatabaseFiles()),
       syncAutoStartProvider.overrideWithValue(false),
       learnFilesProvider.overrideWithValue(learnFiles ?? MemoryLearnFiles()),
-      libraryGatewayProvider.overrideWithValue(library ?? FakeLibraryGateway()),
+      libraryGatewayProvider.overrideWithValue(libraryGateway),
+      if (!mirrors)
+        librarySourceProvider.overrideWithValue(
+          GatewayLibrarySource(libraryGateway),
+        ),
       doubtsGatewayProvider.overrideWithValue(doubts ?? FakeDoubtsGateway()),
       ...overrides,
     ],

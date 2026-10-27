@@ -237,6 +237,7 @@
   "insightCourseNotStartedSelf": "आपने अभी {course} शुरू नहीं किया है",
   "insightCourseProgressSelf": "आपने {course} का {percent}% पूरा किया",
 
+  "mirrorStale": "रीफ़्रेश नहीं हो सका · अंतिम अपडेट {time}",
   "offlineSince": "ऑफ़लाइन · {time} तक सहेजी गई जानकारी",
   "queuedCount": "{count, plural, =1{1 भेजने के लिए रुका है} other{{count} भेजने के लिए रुके हैं}}",
   "willSendOnline": "ऑनलाइन होने पर भेजा जाएगा",

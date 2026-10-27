@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../sync/sync_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'courses_view.dart';
@@ -62,6 +65,7 @@ class _StudentLearnTabState extends ConsumerState<StudentLearnTab> {
       title: l.navLearn,
       subtitle: l.learnStudentSubtitle,
       onRefresh: () {
+        unawaited(ref.read(syncControllerProvider.notifier).syncNow());
         ref
           ..invalidate(libraryProvider)
           ..invalidate(learnChannelsProvider)
@@ -130,6 +134,7 @@ class _TeacherLibraryTabState extends ConsumerState<TeacherLibraryTab> {
       title: l.navLibrary,
       subtitle: l.learnTeacherLibrarySubtitle,
       onRefresh: () {
+        unawaited(ref.read(syncControllerProvider.notifier).syncNow());
         ref
           ..invalidate(libraryProvider)
           ..invalidate(learnChannelsProvider)

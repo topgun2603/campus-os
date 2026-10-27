@@ -49,6 +49,7 @@ part 'local_database.g.dart';
     OutboxEntries,
     LessonTallies,
     RegisterDrafts,
+    ReadCaches,
   ],
 )
 class LocalDatabase extends _$LocalDatabase {
@@ -61,7 +62,7 @@ class LocalDatabase extends _$LocalDatabase {
   /// 3. S3-MOB-24: the register taps a teacher has not submitted yet.
   /// 4. S3-MOB-13: timetable, results, chat and library mirrors.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,6 +90,11 @@ class LocalDatabase extends _$LocalDatabase {
         await m.createTable(chatMessages);
         await m.createTable(contentItems);
         await m.createTable(contentProgressRows);
+      }
+      if (from < 5) {
+        // The read cache is the phone's own (it holds what the screens last
+        // fetched to dress the mirrors), so it is created, never rebuilt.
+        await m.createTable(readCaches);
       }
     },
   );
@@ -519,4 +525,29 @@ class RegisterDrafts extends Table {
 
   @override
   Set<Column> get primaryKey => {sectionId, date, periodId, studentId};
+}
+
+/// What a screen last fetched from the API to dress a mirror (S3-MOB-27): the
+/// bell schedule and subject and teacher names the timetable feed only points
+/// at by id, and the grading notes a result row does not carry. The mirrors
+/// are the truth of which rows exist; this only labels them, so a row that
+/// leaves the mirror leaves the screen whatever is cached here.
+///
+/// Not a mirror: no feed fills it, a reset does not touch it, and a stale
+/// entry can only mean an old label. Wiped with the rest of the file at
+/// sign-out.
+@DataClassName('ReadCacheRow')
+class ReadCaches extends Table {
+  @override
+  String get tableName => 'read_cache';
+
+  TextColumn get key => text()();
+
+  /// JSON, whatever shape the one reader of this key wrote.
+  TextColumn get json => text()();
+
+  DateTimeColumn get savedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }

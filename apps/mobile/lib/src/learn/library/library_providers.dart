@@ -1,21 +1,28 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../sync/local_first.dart';
 import '../../sync/outbox_handlers.dart';
 import '../../sync/outbox_providers.dart';
 import '../learn_files.dart';
 import '../learn_models.dart';
 import 'library_gateway.dart';
+import 'library_mirror.dart';
 import 'library_models.dart';
 
-/// One page of the library for a request. autoDispose with no automatic
-/// retry: the screen says what went wrong and offers "Try again".
-final libraryProvider = FutureProvider.autoDispose
+/// One page of the library for a request, from the phone's own copy of the
+/// content-items feed (S3-MOB-27). autoDispose with no automatic retry: the
+/// screen says what went wrong and offers "Try again".
+final libraryProvider = StreamProvider.autoDispose
     .family<LibraryPage, LibraryRequest>(
-      (ref, r) =>
-          ref.watch(libraryGatewayProvider).library(text: r.text, kind: r.kind),
+      (ref, r) => ref.watch(librarySourceProvider).page(r),
       retry: (_, _) => null,
     );
+
+/// How current the library on this phone is, for the "last updated" line.
+final libraryFeedProvider = Provider.autoDispose<FeedCondition>(
+  (ref) => ref.watch(feedConditionProvider(contentItemsFeed)),
+);
 
 /// The school's subjects. They decorate the library rather than gate it: a
 /// person who may not read the year's structure still gets the library,
@@ -47,13 +54,20 @@ final transcriptProvider = FutureProvider.autoDispose
 
 typedef LessonsRequest = ({String courseId, String studentId});
 
-/// One child's lessons on one course, in order (S3-API-15).
-final lessonStepsProvider = FutureProvider.autoDispose
+/// One child's lessons on one course, in order (S3-API-15): the shape of the
+/// course as the API last said, the progress on each from the phone's own
+/// copy of the content-progress feed (S3-MOB-27).
+final lessonStepsProvider = StreamProvider.autoDispose
     .family<List<LessonStep>, LessonsRequest>(
       (ref, r) =>
-          ref.watch(libraryGatewayProvider).lessons(r.courseId, r.studentId),
+          ref.watch(librarySourceProvider).lessons(r.courseId, r.studentId),
       retry: (_, _) => null,
     );
+
+/// How current the progress on this phone is.
+final lessonsFeedProvider = Provider.autoDispose<FeedCondition>(
+  (ref) => ref.watch(feedConditionProvider(contentProgressFeed)),
+);
 
 /// What this phone recorded of a library item for a child: the lesson
 /// tally the player keeps (S3-MOB-12), whether or not the server has it yet.

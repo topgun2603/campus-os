@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../sync/local_first.dart';
+import '../sync/mirror_banner.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'student_insights.dart';
@@ -41,24 +43,33 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         ),
         children: [
           AisContent(
-            child: week.when(
-              data: (w) => _week(context, w),
-              error: (error, _) => StudentFailurePanel(
-                error: error,
-                feature: l.studentTimetableTitle,
-                errorTitle: l.studentTimetableError,
-                onRetry: () => ref.invalidate(studentWeekProvider),
-              ),
-              loading: () => const Shimmer(
-                key: Key('state-loading'),
-                child: AisStack(
-                  children: [
-                    SkeletonBox(height: 48),
-                    SkeletonInsightCard(visual: false),
-                    SkeletonList(rows: 5),
-                  ],
+            child: AisStack(
+              children: [
+                if (week.hasValue && ref.watch(studentWeekFeedProvider).stale)
+                  MirrorBanner(
+                    feed: ref.watch(studentWeekFeedProvider),
+                    onRetry: () => retryFeed(ref, studentWeekProvider),
+                  ),
+                week.when(
+                  data: (w) => _week(context, w),
+                  error: (error, _) => StudentFailurePanel(
+                    error: error,
+                    feature: l.studentTimetableTitle,
+                    errorTitle: l.studentTimetableError,
+                    onRetry: () => retryFeed(ref, studentWeekProvider),
+                  ),
+                  loading: () => const Shimmer(
+                    key: Key('state-loading'),
+                    child: AisStack(
+                      children: [
+                        SkeletonBox(height: 48),
+                        SkeletonInsightCard(visual: false),
+                        SkeletonList(rows: 5),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ],

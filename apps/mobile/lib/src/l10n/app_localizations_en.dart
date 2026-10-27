@@ -871,6 +871,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mirrorStale(String time) {
+    return 'Could not refresh. Last updated $time';
+  }
+
+  @override
   String offlineSince(String time) {
     return 'Offline · showing what was saved at $time';
   }

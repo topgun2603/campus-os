@@ -869,6 +869,11 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String mirrorStale(String time) {
+    return 'रीफ़्रेश नहीं हो सका · अंतिम अपडेट $time';
+  }
+
+  @override
   String offlineSince(String time) {
     return 'ऑफ़लाइन · $time तक सहेजी गई जानकारी';
   }

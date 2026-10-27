@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +10,10 @@ import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
 import '../learn/my_courses_card.dart';
 import '../store.dart';
+import '../sync/local_first.dart';
+import '../sync/mirror_banner.dart';
 import '../sync/needs_attention.dart';
+import '../sync/sync_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'homework_due.dart';
@@ -75,6 +80,7 @@ class _StudentTodayTabState extends ConsumerState<StudentTodayTab> {
       ..invalidate(announcementsProvider)
       ..invalidate(learningStreakProvider)
       ..invalidate(studentHomeworkDueProvider);
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     await ref
         .read(studentSelfProvider.future)
         .then<void>((_) {}, onError: (Object _) {});
@@ -202,6 +208,11 @@ class _YourDay extends ConsumerWidget {
           action: week.hasValue ? l.studentFullWeek : null,
           onAction: week.hasValue ? openWeek : null,
         ),
+        if (week.hasValue && ref.watch(studentWeekFeedProvider).stale)
+          MirrorBanner(
+            feed: ref.watch(studentWeekFeedProvider),
+            onRetry: () => retryFeed(ref, studentWeekProvider),
+          ),
         ...week.when(
           data: (w) => _day(context, w, openWeek),
           error: (error, _) => [
@@ -209,7 +220,7 @@ class _YourDay extends ConsumerWidget {
               error: error,
               feature: l.studentTimetableTitle,
               errorTitle: l.studentTimetableError,
-              onRetry: () => ref.invalidate(studentWeekProvider),
+              onRetry: () => retryFeed(ref, studentWeekProvider),
               compact: true,
             ),
           ],
@@ -589,7 +600,7 @@ class _ResultsCard extends ConsumerWidget {
           errorTitle: l.studentResultsError,
           noPermissionTitle: l.studentResultsNoPermissionTitle,
           noPermissionBody: l.studentResultsNoPermissionBody,
-          onRetry: () => ref.invalidate(studentResultsProvider),
+          onRetry: () => retryFeed(ref, studentResultsProvider),
           compact: true,
         ),
         loading: () => const Shimmer(

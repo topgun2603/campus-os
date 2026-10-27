@@ -3032,6 +3032,17 @@
       "notes": "S3-API-38 (#82) added GET /v1/me/children/{studentId}/timetable (with campus holidays), but the parent app does not call it yet. Regenerate the Dart client and show the selected child’s day on the parent home, with all five screen states."
     },
     {
+      "id": "S3-MOB-27",
+      "slice": 3,
+      "area": "MOB",
+      "days": 3,
+      "title": "The app's screens read the phone's own copy, and work offline",
+      "deps": [
+        "S3-MOB-13"
+      ],
+      "notes": "S3-MOB-13 (#104) mirrored six more feeds into the encrypted store (schema 4): timetable, published results, chat channels and messages, library items and lesson progress. The screens still read the API directly, so a phone with no signal showed the offline error where it held the data. Read the mirrors first and refresh through the feed; show cached data offline with a last-updated hint; keep offline-with-no-cache as the offline state and the five states, the skeleton rule and the pinned AisTabPage headers. A withdrawn chat message, or an item pruned and resynced away, must leave the screen. Failure-path tests: offline with a cache, offline without one, a feed error with a cache, a forced full resync."
+    },
+    {
       "id": "S3-MOB-26",
       "slice": 3,
       "area": "MOB",

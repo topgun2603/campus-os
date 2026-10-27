@@ -294,6 +294,8 @@
   "insightCourseProgressSelf": "You are {percent}% through {course}",
   "@insightCourseProgressSelf": { "placeholders": { "percent": { "type": "int" }, "course": { "type": "String" } } },
 
+  "mirrorStale": "Could not refresh. Last updated {time}",
+  "@mirrorStale": { "description": "S3-MOB-27: over a screen drawn from the phone's own copy when the last refresh failed but the network is there.", "placeholders": { "time": { "type": "String" } } },
   "offlineSince": "Offline · showing what was saved at {time}",
   "@offlineSince": { "placeholders": { "time": { "type": "String" } } },
   "queuedCount": "{count, plural, =1{1 waiting to send} other{{count} waiting to send}}",

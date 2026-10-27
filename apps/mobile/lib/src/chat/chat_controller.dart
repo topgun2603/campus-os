@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
+import '../sync/local_database.dart';
+import '../sync/local_first.dart';
+import '../sync/sync_providers.dart';
 import 'chat_failure.dart';
 import 'chat_gateway.dart';
 import 'chat_models.dart';
@@ -172,16 +175,32 @@ class ChatController extends Notifier<ChatState> {
   /// The server said chat is not on this account: stop reconnecting.
   bool _refused = false;
 
+  /// The phone's own copy of the chat feeds (S3-MOB-27), and what has been
+  /// taken from it: so a conversation shows with no signal, a withdrawn
+  /// message loses its words as the feed delivers it, and a message or
+  /// conversation the feed has dropped (pruned, or out of reach) leaves the
+  /// screen once the feed has the whole picture again.
+  LocalDatabase? _db;
+  StreamSubscription<_MirrorRead>? _mirror;
+  final _mirroredChannels = <String>{};
+  final _mirroredMessages = <String, ({String channelId, String record})>{};
+
   @override
   ChatState build() {
     ref.watch(_chatIdentityProvider);
     _gateway = ref.watch(chatGatewayProvider);
     _socket = ref.watch(chatSocketProvider);
     _stopped = false;
+    _db = ref.watch(localDatabaseProvider);
+    _mirroredChannels.clear();
+    _mirroredMessages.clear();
     _events = _socket.events.listen(_onEvent);
+    // After build: the first read looks at the state build returns.
+    Future<void>(_watchMirror);
     ref.onDispose(() {
       _stopped = true;
       _events?.cancel();
+      _mirror?.cancel();
       _socket.disconnect();
       for (final t in _typingTimers.values) {
         t.cancel();
@@ -259,6 +278,159 @@ class ChatController extends Notifier<ChatState> {
     } on Object {
       // A preview is a nicety; the list stands without it.
     }
+  }
+
+  // ----------------------------------------------------------- the mirror
+
+  void _watchMirror() {
+    final db = _db;
+    if (db == null || _stopped) return;
+    _mirror = db
+        .watchAny<_MirrorRead>([
+          db.chatChannels,
+          db.chatMessages,
+          db.syncStates,
+        ], () => _readMirror(db, {...state.threads.keys, ?state.openChannel}))
+        .listen(_foldMirror, onError: (Object _) {});
+  }
+
+  Future<_MirrorRead> _readMirror(LocalDatabase db, Set<String> open) async {
+    final channels = await db.select(db.chatChannels).get();
+    final latest = {
+      for (final r
+          in await db
+              .customSelect(
+                'SELECT channel_id, MAX(received_at) AS at FROM chat_messages '
+                'GROUP BY channel_id',
+                readsFrom: {db.chatMessages},
+              )
+              .get())
+        r.read<String>('channel_id'): DateTime.tryParse(r.read<String>('at')),
+    };
+    final messages = <String, List<LocalChatMessage>>{
+      for (final id in open)
+        id: await (db.select(
+          db.chatMessages,
+        )..where((m) => m.channelId.equals(id))).get(),
+    };
+    final feed = await feedConditionOf(db, const [
+      chatChannelsFeed,
+      chatMessagesFeed,
+    ], offline: false);
+    return _MirrorRead(channels, latest, messages, feed);
+  }
+
+  /// Reads the mirror now (for a conversation just opened) and folds it in.
+  Future<void> _applyMirror({String? extra}) async {
+    final db = _db;
+    if (db == null || _stopped) return;
+    try {
+      final read = await _readMirror(db, {
+        ...state.threads.keys,
+        ?state.openChannel,
+        ?extra,
+      });
+      if (!_stopped) _foldMirror(read);
+    } on Object {
+      // The phone's copy is a nicety; the network path stands without it.
+    }
+  }
+
+  void _foldMirror(_MirrorRead read) {
+    if (_stopped) return;
+    final settled = read.feed.settled;
+
+    // Conversations.
+    final channels = {...state.channels};
+    final seen = <String>{};
+    for (final row in read.channels) {
+      seen.add(row.id);
+      final held = channels[row.id];
+      final last = read.latest[row.id];
+      channels[row.id] = ChatChannel(
+        id: row.id,
+        kind: row.kind,
+        name: row.name,
+        topic: row.topic,
+        status: row.status,
+        myRole: row.left ? null : (row.memberRole ?? 'member'),
+        // What is only the server's to say, or only this phone's, is kept.
+        unreadCount: held?.unreadCount ?? 0,
+        lastMessageAt: [held?.lastMessageAt, last].nonNulls.fold<DateTime?>(
+          null,
+          (a, b) => a == null || b.isAfter(a) ? b : a,
+        ),
+        muted: held?.muted ?? false,
+        pinned: held?.pinned ?? false,
+        archived: (held?.archived ?? false) || row.archivedAt != null,
+        moderatorUserId: row.moderatorUserId,
+        members: held?.members ?? const [],
+      );
+    }
+    if (settled) {
+      for (final gone in _mirroredChannels.difference(seen)) {
+        channels.remove(gone);
+      }
+    }
+    _mirroredChannels
+      ..clear()
+      ..addAll(seen);
+
+    // Messages of the conversations in hand.
+    final threads = {...state.threads};
+    for (final entry in read.messages.entries) {
+      final thread = threads[entry.key] ?? const ChatThread();
+      final byId = {for (final m in thread.messages) m.id: m};
+      final present = <String>{};
+      for (final row in entry.value) {
+        present.add(row.id);
+        final applied = _mirroredMessages[row.id];
+        if (applied != null &&
+            applied.record == row.record &&
+            byId.containsKey(row.id)) {
+          continue;
+        }
+        try {
+          byId[row.id] = ChatMessage.fromJson(
+            jsonDecode(row.record) as Map<String, dynamic>,
+          );
+          _mirroredMessages[row.id] = (
+            channelId: entry.key,
+            record: row.record,
+          );
+        } on Object {
+          // A record this build cannot read: not drawn, not dropped either.
+        }
+      }
+      if (settled) {
+        final dropped = [
+          for (final e in _mirroredMessages.entries)
+            if (e.value.channelId == entry.key && !present.contains(e.key))
+              e.key,
+        ];
+        for (final id in dropped) {
+          byId.remove(id);
+          _mirroredMessages.remove(id);
+        }
+      }
+      final list = byId.values.toList();
+      _sort(list);
+      threads[entry.key] = thread.copyWith(
+        messages: list,
+        load: thread.messages.isEmpty && list.isNotEmpty
+            ? ChatLoad.ready
+            : null,
+      );
+    }
+
+    var load = state.load;
+    if (channels.isNotEmpty &&
+        (load == ChatLoad.loading ||
+            load == ChatLoad.offline ||
+            load == ChatLoad.error)) {
+      load = ChatLoad.ready;
+    }
+    state = state.copyWith(channels: channels, threads: threads, load: load);
   }
 
   // ------------------------------------------------------------- the socket
@@ -493,6 +665,8 @@ class ChatController extends Notifier<ChatState> {
   /// screen read. What the phone holds shows while the page loads.
   Future<void> openThread(String channelId) async {
     state = state.copyWith(openChannel: channelId);
+    // What the phone holds shows at once, signal or not.
+    await _applyMirror(extra: channelId);
     final held = state.threadOf(channelId);
     if (!held.complete) {
       state = state.copyWith(
@@ -788,3 +962,24 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(typing: {...state.typing, e.channelId: channel});
   }
 }
+
+/// One read of the chat mirrors.
+class _MirrorRead {
+  const _MirrorRead(this.channels, this.latest, this.messages, this.feed);
+
+  final List<LocalChatChannel> channels;
+
+  /// When each conversation's newest message arrived.
+  final Map<String, DateTime?> latest;
+
+  /// The messages of the conversations in hand, by conversation.
+  final Map<String, List<LocalChatMessage>> messages;
+  final FeedCondition feed;
+}
+
+/// How current the phone's copy of the chats is, for the "last updated" line.
+final chatFeedProvider = Provider.autoDispose<FeedCondition>(
+  (ref) => ref.watch(
+    feedConditionProvider(feedKey([chatChannelsFeed, chatMessagesFeed])),
+  ),
+);

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../sync/local_first.dart';
+import '../sync/mirror_banner.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'learn_parts.dart';
@@ -194,7 +196,8 @@ class CourseLessonsScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(
+          onRefresh: () async => retryFeed(
+            ref,
             lessonStepsProvider((courseId: courseId, studentId: studentId)),
           ),
           child: ListView(
@@ -209,7 +212,8 @@ class CourseLessonsScreen extends ConsumerWidget {
                   child: LearnAsync<List<LessonStep>>(
                     value: steps,
                     errorTitle: l.learnCoursesErrorTitle,
-                    onRetry: () => ref.invalidate(
+                    onRetry: () => retryFeed(
+                      ref,
                       lessonStepsProvider((
                         courseId: courseId,
                         studentId: studentId,
@@ -219,6 +223,16 @@ class CourseLessonsScreen extends ConsumerWidget {
                       children: [SkeletonInsightCard(), SkeletonList(rows: 4)],
                     ),
                     data: (all) {
+                      final banner = MirrorBanner(
+                        feed: ref.watch(lessonsFeedProvider),
+                        onRetry: () => retryFeed(
+                          ref,
+                          lessonStepsProvider((
+                            courseId: courseId,
+                            studentId: studentId,
+                          )),
+                        ),
+                      );
                       final required = all.where((s) => s.isRequired).toList();
                       final done = required.where((s) => s.completed).length;
                       final next = all
@@ -226,6 +240,7 @@ class CourseLessonsScreen extends ConsumerWidget {
                           .firstOrNull;
                       return AisStack(
                         children: [
+                          if (ref.watch(lessonsFeedProvider).stale) banner,
                           InsightCard(
                             key: const Key('course-lessons-summary'),
                             label: l.learnCourseSoFar,

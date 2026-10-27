@@ -208,6 +208,7 @@ whether or not the app is open (`background_sync.dart`, `workmanager`).
 | `LocalReads` (extension) | `watchClasses()`, `watchSections(classId:)`, `watchStudents(sectionId:)`, `watchStudent(id)`, `watchMarksForStudent(id, from:, to:)`, `watchMarksForSection(sectionId, date)`. Streams: a screen redraws when a pull lands. Add yours here. |
 | `syncControllerProvider` | `SyncStatus`: `running`, `lastSuccessAt`, `lastFailure`, `nextAttemptAt`, and `offline` - show the screen's offline state on it. `.notifier.syncNow()` for pull-to-refresh. |
 | `syncStatesProvider` | Every table's `sync_states` row (cursor, epoch, denied, last error). |
+| `feedConditionProvider(feedKey([...]))`, `watchMirror`, `MirrorBanner` | Where feeds stand, the mirror-first rule, and the "last updated" line (`local_first.dart`, `mirror_banner.dart`). |
 | `feedGatewayProvider`, `localDatabaseFilesProvider`, `syncAutoStartProvider`, `syncTimingProvider` | Seams for tests. `pumpApp` puts the database in memory and turns auto-start off. |
 
 Example, a feature's provider:
@@ -226,6 +227,55 @@ a Drift table in `local_database.dart` with a `syncEpoch` column, a schema
 step (`_rebuildMirrors` is fine for a new mirror), a `SyncedTable` in
 `synced_tables.dart` added to `syncedTables` in dependency order, its row
 fields in `test/sync_contract_test.dart`, and a count in the debug screen.
+
+## Screens read the mirror
+
+S3-MOB-27. The timetable, published results, chat, the library and
+lesson-by-lesson progress read the phone's own copy of their feeds
+(`student_mirror.dart`, `parent_mirror.dart`, `library_mirror.dart`,
+`chat_controller.dart`). The feed refreshes the mirror in the background
+(`SyncController`: at sign-in, on the timer, on pull-to-refresh and "Try
+again") and the screen redraws when a page lands.
+
+The rule is one function, `watchMirror` in `local_first.dart`:
+
+| The mirror holds | The feed | The screen draws |
+| --- | --- | --- |
+| rows | any | the rows. **A cache is shown whatever the network is doing** |
+| nothing | current (reached its end once) | the empty state: nothing is the answer |
+| nothing | not current, last sync unreachable | the offline state |
+| nothing | not current, failing | the error state |
+| nothing | not current, still arriving | the skeleton |
+| anything | 403 | the no-permission state |
+
+Over the rows, `MirrorBanner` says how old they are: the kit's offline banner
+("Offline, showing what was saved at 8:12") when the phone cannot reach the
+server, and "Could not refresh. Last updated 8:12" when it can but the feed is
+failing. Nothing while the copy is as fresh as the server's.
+
+**Leaving the screen.** A row the server deletes, or that leaves this person's
+reach, is deleted from the mirror and so from the screen. A restart (`reset`)
+deletes what was not sent again when its last page lands, and until then the
+screen keeps the old rows (`FeedCondition.settled`). Chat is the one place
+with state of its own beside the mirror (the socket, unread counts, REST
+pages), so `ChatController` remembers which messages and conversations it took
+from the mirror and drops those the settled feed no longer holds; a withdrawn
+message arrives as a bodiless row and replaces the text.
+
+**Dressing.** The feeds carry ids and flags, not everything a screen shows: the
+timetable has no bell schedule or subject and teacher names, a result has no
+grade note or scale, a library item no author, a course no lesson titles. The
+API read that used to be the screen stays as a background call whose answer is
+kept in `read_cache` (schema 5, one JSON value per key, wiped with the file at
+sign-out). The mirror is the truth of *which* rows exist and their figures;
+the cache only labels them. The timetable cannot be drawn without its bell
+schedule, so a phone that has never reached the API shows the offline state
+for it however current the feed is.
+
+Tests: `test/mirror_*_test.dart` run the real mirrors on an in-memory database
+filled by the real engine from a scripted feed (`pumpApp(mirrors: true)`).
+Other widget tests keep the gateway fakes standing in for the mirror
+(`test/mirror_fakes.dart`), so they stay about their screen's states.
 
 ## The outbox
 
@@ -368,5 +418,5 @@ in the apps.
 - Pulling while the app is closed: the background task only pushes.
 - A queued remark removal is not yet drawn over the register: the row shows
   the saved remark until the pull after the send brings the server's version.
-- Screens reading the S3-MOB-13 mirrors: timetable, results, chat and the
-  library still read the API; the mirrors are filled and kept, ready for them.
+- The library item, its transcript and its media, and a course's catalogue,
+  still read the API: the feeds carry the list and the progress, not these.

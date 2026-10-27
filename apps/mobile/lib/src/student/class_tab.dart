@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../chat/chat_entry.dart';
 import '../l10n/app_localizations.dart';
+import '../sync/local_first.dart';
+import '../sync/sync_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'student_models.dart';
@@ -38,6 +42,7 @@ class StudentClassTab extends ConsumerWidget {
           ref
             ..invalidate(studentSelfProvider)
             ..invalidate(studentWeekProvider);
+          unawaited(ref.read(syncControllerProvider.notifier).syncNow());
           await ref
               .read(studentSelfProvider.future)
               .then<void>((_) {}, onError: (Object _) {});
@@ -139,7 +144,7 @@ class _Class extends ConsumerWidget {
             error: error,
             feature: l.studentTeachersTitle,
             errorTitle: l.studentTimetableError,
-            onRetry: () => ref.invalidate(studentWeekProvider),
+            onRetry: () => retryFeed(ref, studentWeekProvider),
             compact: true,
           ),
         ],

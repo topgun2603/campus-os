@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../sync/mirror_banner.dart';
+import '../sync/sync_providers.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'chat_controller.dart';
@@ -108,8 +110,8 @@ class ChatsTab extends ConsumerWidget {
     return AisStack(
       gap: AisSpace.tight,
       children: [
-        if (!chat.connected)
-          InlineNotice(message: l.messagesSavedOffline, offline: true),
+        if (!chat.connected || ref.watch(chatFeedProvider).stale)
+          SavedChatsNotice(connected: chat.connected),
         for (var i = 0; i < list.length; i++)
           Appear(
             index: i,
@@ -308,6 +310,29 @@ class ArchivedChatsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Over chats drawn from the phone's own copy: says when it was last updated
+/// (S3-MOB-27), or, with nothing to date it by, that these are the saved ones.
+class SavedChatsNotice extends ConsumerWidget {
+  const SavedChatsNotice({super.key, required this.connected});
+
+  final bool connected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(chatFeedProvider);
+    if (feed.stale && feed.savedAt != null) {
+      return MirrorBanner(
+        feed: feed,
+        onRetry: () => ref.read(syncControllerProvider.notifier).syncNow(),
+      );
+    }
+    return InlineNotice(
+      message: AppLocalizations.of(context).messagesSavedOffline,
+      offline: true,
     );
   }
 }

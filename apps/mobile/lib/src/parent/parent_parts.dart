@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
+import '../sync/mirror_banner.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'children.dart';
@@ -134,17 +135,35 @@ Widget failurePanel(
 /// The offline strip over content that was fetched earlier and could not be
 /// refreshed: what is shown, and when it was saved.
 class StaleBanner extends StatelessWidget {
-  const StaleBanner({super.key, required this.fetched, this.onRetry});
+  const StaleBanner({
+    super.key,
+    required this.fetched,
+    this.onRetry,
+    this.hint = false,
+  });
 
   final Fetched<Object?> fetched;
   final VoidCallback? onRetry;
 
+  /// Also say "could not refresh, last updated ..." when the network is
+  /// there but the last refresh failed (the screens that read the phone's own
+  /// copy, S3-MOB-27, where what is shown may be older than the server's).
+  final bool hint;
+
   @override
-  Widget build(BuildContext context) => ParentOfflineBanner(
-    offline: fetched.offline,
-    savedAt: savedAt(context, fetched.at),
-    onRetry: onRetry,
-  );
+  Widget build(BuildContext context) {
+    if (hint && fetched.failure != null && !fetched.offline) {
+      return MirrorBanner(
+        feed: FeedCondition(failed: true, savedAt: fetched.at),
+        onRetry: onRetry,
+      );
+    }
+    return ParentOfflineBanner(
+      offline: fetched.offline,
+      savedAt: savedAt(context, fetched.at),
+      onRetry: onRetry,
+    );
+  }
 }
 
 /// The kit's [OfflineBanner], put in and taken out rather than toggled when

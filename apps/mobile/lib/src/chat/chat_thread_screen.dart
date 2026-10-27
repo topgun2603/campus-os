@@ -586,8 +586,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       appBar: _appBar(context, l, chat, channel, thread),
       body: Column(
         children: [
-          if (channel != null && !chat.connected)
-            InlineNotice(message: l.messagesSavedOffline, offline: true),
+          if (channel != null &&
+              (!chat.connected || ref.watch(chatFeedProvider).stale))
+            SavedChatsNotice(connected: chat.connected),
           if (thread.pins.isNotEmpty)
             _PinnedBar(
               text: previewOf(l, thread.pins.first),

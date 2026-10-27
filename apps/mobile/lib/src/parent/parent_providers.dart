@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../sync/local_first.dart';
+export '../sync/local_first.dart' show FeedCondition;
 import '../sync/local_reads.dart';
 import '../sync/sync_providers.dart';
 import 'attendance_math.dart';
 import 'parent_failure.dart';
 import 'parent_gateway.dart';
+import 'parent_mirror.dart';
 import 'parent_models.dart';
 
 /// What a screen last fetched, when, and whether the latest try to refresh
@@ -89,14 +94,65 @@ final childResultsProvider = AsyncNotifierProvider.autoDispose
       retry: (_, _) => null,
     );
 
-class ResultsNotifier extends SnapshotNotifier<List<ExamReport>> {
+/// A child's report cards, read from the phone's own copy of the exam-results
+/// feed (S3-MOB-27): there with no signal, redrawn when the feed lands, and
+/// kept (with the time it was updated) through a feed that is failing.
+class ResultsNotifier extends AsyncNotifier<Fetched<List<ExamReport>>> {
   ResultsNotifier(this.studentId);
 
   final String studentId;
 
   @override
-  Future<List<ExamReport>> fetch() async =>
-      reportsOf(await ref.read(parentGatewayProvider).results(studentId));
+  Future<Fetched<List<ExamReport>>> build() {
+    final first = Completer<Fetched<List<ExamReport>>>();
+    List<ExamReport>? reports;
+    var feed = ref.read(feedConditionProvider(examResultsFeed));
+
+    Fetched<List<ExamReport>> fetched() => Fetched(
+      reports!,
+      feed.savedAt ?? clock.now(),
+      failure: feed.offline
+          ? const ParentFailure(ParentFailureKind.offline)
+          : feed.failed
+          ? const ParentFailure(ParentFailureKind.server)
+          : null,
+    );
+
+    final sub = ref
+        .watch(parentResultsSourceProvider)
+        .results(studentId)
+        .listen(
+          (value) {
+            reports = value;
+            if (first.isCompleted) {
+              state = AsyncData(fetched());
+            } else {
+              first.complete(fetched());
+            }
+          },
+          onError: (Object error, StackTrace stack) {
+            if (first.isCompleted) {
+              if (ref.mounted) state = AsyncError(error, stack);
+            } else {
+              first.completeError(error, stack);
+            }
+          },
+        );
+    ref.onDispose(sub.cancel);
+    // The condition moves (offline, a failing refresh, a pull that landed)
+    // without the rows changing: the banner follows it.
+    ref.listen(feedConditionProvider(examResultsFeed), (_, next) {
+      feed = next;
+      if (reports != null && first.isCompleted && ref.mounted) {
+        state = AsyncData(fetched());
+      }
+    });
+    return first.future;
+  }
+
+  /// Pull-to-refresh: ask the feed. The rows redraw when it lands, and what
+  /// is shown stays if it cannot be reached.
+  Future<void> refresh() => ref.read(syncControllerProvider.notifier).syncNow();
 }
 
 // ------------------------------------------------------------------ the day
@@ -243,48 +299,8 @@ final childAttendanceProvider = StreamProvider.autoDispose
           .map((marks) => AttendanceHistory.fold(marks, closed: closed));
     });
 
-/// Where the attendance feed stands on this phone, for the screen's states.
-class FeedCondition {
-  const FeedCondition({
-    this.denied = false,
-    this.current = false,
-    this.offline = false,
-    this.failed = false,
-    this.savedAt,
-  });
-
-  /// The server said 403 for this feed: the school has not shared
-  /// attendance with this login.
-  final bool denied;
-
-  /// The feed has reached its end at least once, so an empty register is
-  /// empty and not "still arriving".
-  final bool current;
-
-  /// The last sync never reached the server.
-  final bool offline;
-
-  /// The last page of this feed failed for a reason other than the network.
-  final bool failed;
-
-  /// When the feed was last current.
-  final DateTime? savedAt;
-}
-
 const attendanceFeed = 'attendance-marks';
 
-final attendanceFeedProvider = Provider.autoDispose<FeedCondition>((ref) {
-  final status = ref.watch(syncControllerProvider);
-  final row = ref
-      .watch(syncStatesProvider)
-      .value
-      ?.where((s) => s.feed == attendanceFeed)
-      .firstOrNull;
-  return FeedCondition(
-    denied: row?.denied ?? false,
-    current: row?.currentAt != null,
-    offline: status.offline,
-    failed: row?.lastError != null && !status.running,
-    savedAt: row?.currentAt ?? row?.lastPulledAt,
-  );
-});
+final attendanceFeedProvider = Provider.autoDispose<FeedCondition>(
+  (ref) => ref.watch(feedConditionProvider(attendanceFeed)),
+);

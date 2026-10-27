@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../sync/local_first.dart';
+import '../sync/mirror_banner.dart';
 import '../theme/ais_tokens.dart';
 import '../ui/kit.dart';
 import 'student_insights.dart';
@@ -40,23 +42,33 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
         ),
         children: [
           AisContent(
-            child: results.when(
-              data: (r) => _results(context, r),
-              error: (error, _) => StudentFailurePanel(
-                error: error,
-                feature: l.studentResultsTitle,
-                errorTitle: l.studentResultsError,
-                noPermissionTitle: l.studentResultsNoPermissionTitle,
-                noPermissionBody: l.studentResultsNoPermissionBody,
-                onRetry: () => ref.invalidate(studentResultsProvider),
-              ),
-              loading: () => const Shimmer(
-                key: Key('state-loading'),
-                child: AisStack(
-                  gap: AisSpace.loose,
-                  children: [SkeletonInsightCard(), SkeletonList(rows: 4)],
+            child: AisStack(
+              children: [
+                if (results.hasValue &&
+                    ref.watch(studentResultsFeedProvider).stale)
+                  MirrorBanner(
+                    feed: ref.watch(studentResultsFeedProvider),
+                    onRetry: () => retryFeed(ref, studentResultsProvider),
+                  ),
+                results.when(
+                  data: (r) => _results(context, r),
+                  error: (error, _) => StudentFailurePanel(
+                    error: error,
+                    feature: l.studentResultsTitle,
+                    errorTitle: l.studentResultsError,
+                    noPermissionTitle: l.studentResultsNoPermissionTitle,
+                    noPermissionBody: l.studentResultsNoPermissionBody,
+                    onRetry: () => retryFeed(ref, studentResultsProvider),
+                  ),
+                  loading: () => const Shimmer(
+                    key: Key('state-loading'),
+                    child: AisStack(
+                      gap: AisSpace.loose,
+                      children: [SkeletonInsightCard(), SkeletonList(rows: 4)],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ],

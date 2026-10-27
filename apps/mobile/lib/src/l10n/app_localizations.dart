@@ -1430,6 +1430,12 @@ abstract class AppLocalizations {
   /// **'You are {percent}% through {course}'**
   String insightCourseProgressSelf(int percent, String course);
 
+  /// S3-MOB-27: over a screen drawn from the phone's own copy when the last refresh failed but the network is there.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh. Last updated {time}'**
+  String mirrorStale(String time);
+
   /// No description provided for @offlineSince.
   ///
   /// In en, this message translates to:

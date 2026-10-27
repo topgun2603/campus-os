@@ -44,6 +44,9 @@ Future<ProviderContainer> pumpLearn(
   String? tab,
   Locale? locale,
   bool phone = true,
+  // Read the phone's own copy of the feeds (S3-MOB-27); the test brings the
+  // feed gateway in [overrides].
+  bool mirrors = false,
   List<Override> overrides = const [],
 }) async {
   if (phone) phoneSized(tester);
@@ -58,6 +61,7 @@ Future<ProviderContainer> pumpLearn(
     family: family,
     learnFiles: files,
     locale: locale,
+    mirrors: mirrors,
     overrides: [
       homeworkGatewayProvider.overrideWithValue(
         homework ?? FakeHomeworkGateway(),

@@ -70,7 +70,7 @@ class _ResultsBody extends ConsumerWidget {
       ];
     } else if (fetched.value.isEmpty) {
       content = [
-        StaleBanner(fetched: fetched, onRetry: notifier.refresh),
+        StaleBanner(fetched: fetched, onRetry: notifier.refresh, hint: true),
         StatePanel(
           state: ScreenState.empty,
           title: l.parentResultsNone(name),
@@ -80,7 +80,7 @@ class _ResultsBody extends ConsumerWidget {
     } else {
       final reports = fetched.value;
       content = [
-        StaleBanner(fetched: fetched, onRetry: notifier.refresh),
+        StaleBanner(fetched: fetched, onRetry: notifier.refresh, hint: true),
         if (reports.where((r) => r.percent != null).length > 1)
           _TrendCard(reports: reports, name: name),
         AisSectionHeader(title: l.parentResultsExams),

@@ -9147,6 +9147,270 @@ class RegisterDraftsCompanion extends UpdateCompanion<RegisterDraftRow> {
   }
 }
 
+class $ReadCachesTable extends ReadCaches
+    with TableInfo<$ReadCachesTable, ReadCacheRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReadCachesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _savedAtMeta = const VerificationMeta(
+    'savedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> savedAt = GeneratedColumn<DateTime>(
+    'saved_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, json, savedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'read_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReadCacheRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('saved_at')) {
+      context.handle(
+        _savedAtMeta,
+        savedAt.isAcceptableOrUnknown(data['saved_at']!, _savedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_savedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  ReadCacheRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReadCacheRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      savedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}saved_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReadCachesTable createAlias(String alias) {
+    return $ReadCachesTable(attachedDatabase, alias);
+  }
+}
+
+class ReadCacheRow extends DataClass implements Insertable<ReadCacheRow> {
+  final String key;
+
+  /// JSON, whatever shape the one reader of this key wrote.
+  final String json;
+  final DateTime savedAt;
+  const ReadCacheRow({
+    required this.key,
+    required this.json,
+    required this.savedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['json'] = Variable<String>(json);
+    map['saved_at'] = Variable<DateTime>(savedAt);
+    return map;
+  }
+
+  ReadCachesCompanion toCompanion(bool nullToAbsent) {
+    return ReadCachesCompanion(
+      key: Value(key),
+      json: Value(json),
+      savedAt: Value(savedAt),
+    );
+  }
+
+  factory ReadCacheRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReadCacheRow(
+      key: serializer.fromJson<String>(json['key']),
+      json: serializer.fromJson<String>(json['json']),
+      savedAt: serializer.fromJson<DateTime>(json['savedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'json': serializer.toJson<String>(json),
+      'savedAt': serializer.toJson<DateTime>(savedAt),
+    };
+  }
+
+  ReadCacheRow copyWith({String? key, String? json, DateTime? savedAt}) =>
+      ReadCacheRow(
+        key: key ?? this.key,
+        json: json ?? this.json,
+        savedAt: savedAt ?? this.savedAt,
+      );
+  ReadCacheRow copyWithCompanion(ReadCachesCompanion data) {
+    return ReadCacheRow(
+      key: data.key.present ? data.key.value : this.key,
+      json: data.json.present ? data.json.value : this.json,
+      savedAt: data.savedAt.present ? data.savedAt.value : this.savedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadCacheRow(')
+          ..write('key: $key, ')
+          ..write('json: $json, ')
+          ..write('savedAt: $savedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, json, savedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReadCacheRow &&
+          other.key == this.key &&
+          other.json == this.json &&
+          other.savedAt == this.savedAt);
+}
+
+class ReadCachesCompanion extends UpdateCompanion<ReadCacheRow> {
+  final Value<String> key;
+  final Value<String> json;
+  final Value<DateTime> savedAt;
+  final Value<int> rowid;
+  const ReadCachesCompanion({
+    this.key = const Value.absent(),
+    this.json = const Value.absent(),
+    this.savedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReadCachesCompanion.insert({
+    required String key,
+    required String json,
+    required DateTime savedAt,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       json = Value(json),
+       savedAt = Value(savedAt);
+  static Insertable<ReadCacheRow> custom({
+    Expression<String>? key,
+    Expression<String>? json,
+    Expression<DateTime>? savedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (json != null) 'json': json,
+      if (savedAt != null) 'saved_at': savedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReadCachesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? json,
+    Value<DateTime>? savedAt,
+    Value<int>? rowid,
+  }) {
+    return ReadCachesCompanion(
+      key: key ?? this.key,
+      json: json ?? this.json,
+      savedAt: savedAt ?? this.savedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (savedAt.present) {
+      map['saved_at'] = Variable<DateTime>(savedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadCachesCompanion(')
+          ..write('key: $key, ')
+          ..write('json: $json, ')
+          ..write('savedAt: $savedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
@@ -9169,6 +9433,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   late final $OutboxEntriesTable outboxEntries = $OutboxEntriesTable(this);
   late final $LessonTalliesTable lessonTallies = $LessonTalliesTable(this);
   late final $RegisterDraftsTable registerDrafts = $RegisterDraftsTable(this);
+  late final $ReadCachesTable readCaches = $ReadCachesTable(this);
   late final Index attendanceMarksByStudent = Index(
     'attendance_marks_by_student',
     'CREATE INDEX attendance_marks_by_student ON attendance_marks (student_id, attendance_date)',
@@ -9208,6 +9473,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     outboxEntries,
     lessonTallies,
     registerDrafts,
+    readCaches,
     attendanceMarksByStudent,
     examResultsByStudent,
     chatMessagesByChannel,
@@ -13625,6 +13891,168 @@ typedef $$RegisterDraftsTableProcessedTableManager =
       RegisterDraftRow,
       PrefetchHooks Function()
     >;
+typedef $$ReadCachesTableCreateCompanionBuilder =
+    ReadCachesCompanion Function({
+      required String key,
+      required String json,
+      required DateTime savedAt,
+      Value<int> rowid,
+    });
+typedef $$ReadCachesTableUpdateCompanionBuilder =
+    ReadCachesCompanion Function({
+      Value<String> key,
+      Value<String> json,
+      Value<DateTime> savedAt,
+      Value<int> rowid,
+    });
+
+class $$ReadCachesTableFilterComposer
+    extends Composer<_$LocalDatabase, $ReadCachesTable> {
+  $$ReadCachesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get savedAt => $composableBuilder(
+    column: $table.savedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReadCachesTableOrderingComposer
+    extends Composer<_$LocalDatabase, $ReadCachesTable> {
+  $$ReadCachesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get savedAt => $composableBuilder(
+    column: $table.savedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReadCachesTableAnnotationComposer
+    extends Composer<_$LocalDatabase, $ReadCachesTable> {
+  $$ReadCachesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get savedAt =>
+      $composableBuilder(column: $table.savedAt, builder: (column) => column);
+}
+
+class $$ReadCachesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $ReadCachesTable,
+          ReadCacheRow,
+          $$ReadCachesTableFilterComposer,
+          $$ReadCachesTableOrderingComposer,
+          $$ReadCachesTableAnnotationComposer,
+          $$ReadCachesTableCreateCompanionBuilder,
+          $$ReadCachesTableUpdateCompanionBuilder,
+          (
+            ReadCacheRow,
+            BaseReferences<_$LocalDatabase, $ReadCachesTable, ReadCacheRow>,
+          ),
+          ReadCacheRow,
+          PrefetchHooks Function()
+        > {
+  $$ReadCachesTableTableManager(_$LocalDatabase db, $ReadCachesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReadCachesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReadCachesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReadCachesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<DateTime> savedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadCachesCompanion(
+                key: key,
+                json: json,
+                savedAt: savedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String json,
+                required DateTime savedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ReadCachesCompanion.insert(
+                key: key,
+                json: json,
+                savedAt: savedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReadCachesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $ReadCachesTable,
+      ReadCacheRow,
+      $$ReadCachesTableFilterComposer,
+      $$ReadCachesTableOrderingComposer,
+      $$ReadCachesTableAnnotationComposer,
+      $$ReadCachesTableCreateCompanionBuilder,
+      $$ReadCachesTableUpdateCompanionBuilder,
+      (
+        ReadCacheRow,
+        BaseReferences<_$LocalDatabase, $ReadCachesTable, ReadCacheRow>,
+      ),
+      ReadCacheRow,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
@@ -13657,4 +14085,6 @@ class $LocalDatabaseManager {
       $$LessonTalliesTableTableManager(_db, _db.lessonTallies);
   $$RegisterDraftsTableTableManager get registerDrafts =>
       $$RegisterDraftsTableTableManager(_db, _db.registerDrafts);
+  $$ReadCachesTableTableManager get readCaches =>
+      $$ReadCachesTableTableManager(_db, _db.readCaches);
 }

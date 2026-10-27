@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../sync/local_first.dart';
+import '../../sync/mirror_banner.dart';
 import '../../theme/ais_tokens.dart';
 import '../../ui/kit.dart';
 import '../learn_failure.dart';
@@ -123,6 +125,11 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
               ],
             ),
           ),
+        if (page.hasValue && ref.watch(libraryFeedProvider).stale)
+          MirrorBanner(
+            feed: ref.watch(libraryFeedProvider),
+            onRetry: () => retryFeed(ref, libraryProvider(_request)),
+          ),
         if (saved.isNotEmpty)
           _Saved(saved: saved.values.toList(), offline: offline),
         LearnAsync<LibraryPage>(
@@ -131,7 +138,7 @@ class _LibraryViewState extends ConsumerState<LibraryView> {
           offlineBody: saved.isEmpty
               ? l.learnLibOfflineBody
               : l.learnLibOfflineSaved,
-          onRetry: () => ref.invalidate(libraryProvider(_request)),
+          onRetry: () => retryFeed(ref, libraryProvider(_request)),
           loading: const SkeletonList(rows: 5),
           data: (p) => _items(context, p, subject, subjects, saved),
         ),

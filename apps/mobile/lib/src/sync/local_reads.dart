@@ -75,4 +75,50 @@ extension LocalReads on LocalDatabase {
       (rows) => [for (final r in rows) r.readTable(attendanceMarks)],
     );
   }
+
+  // ---------------------------------------------------------- S3-MOB-27
+
+  /// A section's week, from the entries the feed holds.
+  Stream<List<LocalTimetableEntry>> watchTimetable(String sectionId) =>
+      (select(timetableEntries)
+            ..where((e) => e.sectionId.equals(sectionId))
+            ..orderBy([
+              (e) => OrderingTerm(expression: e.dayOfWeek),
+              (e) => OrderingTerm(expression: e.periodId),
+            ]))
+          .watch();
+
+  /// One child's published results.
+  Stream<List<LocalExamResult>> watchExamResults(String studentId) =>
+      (select(examResults)
+            ..where((r) => r.studentId.equals(studentId))
+            ..orderBy([(r) => OrderingTerm(expression: r.publishedAt)]))
+          .watch();
+
+  /// The library items this person may see.
+  Stream<List<LocalContentItem>> watchContentItems() => (select(
+    contentItems,
+  )..orderBy([(c) => OrderingTerm(expression: c.title)])).watch();
+
+  /// One child's progress on every item they have touched.
+  Stream<List<LocalContentProgress>> watchContentProgress(String studentId) =>
+      (select(
+        contentProgressRows,
+      )..where((p) => p.studentId.equals(studentId))).watch();
+
+  Stream<List<LocalChatChannel>> watchChatChannels() => (select(
+    chatChannels,
+  )..orderBy([(c) => OrderingTerm(expression: c.name)])).watch();
+
+  /// A conversation's messages, newest first.
+  Stream<List<LocalChatMessage>> watchChatMessages(String channelId) =>
+      (select(chatMessages)
+            ..where((m) => m.channelId.equals(channelId))
+            ..orderBy([
+              (m) => OrderingTerm(
+                expression: m.receivedAt,
+                mode: OrderingMode.desc,
+              ),
+            ]))
+          .watch();
 }
