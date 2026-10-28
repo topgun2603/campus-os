@@ -291,6 +291,23 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
     ],
   },
+  {
+    pillar: 'Platform',
+    items: [
+      /*
+       * The platform operator's own area (S4-PLT-05). Each entry reads its own
+       * /me cell, so partial cells show partial entries and a school user,
+       * who holds none of them, never sees the pillar at all. The API stays
+       * the boundary; this only stops the rail lying.
+       *
+       * Disputes has no entry: S3-API-51 built the API only, and the screen
+       * is S3-WEB-16. Add it here when it lands.
+       */
+      { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'facilities' },
+      { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'courses' },
+      { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'fees' },
+    ],
+  },
 ];
 
 /** Every destination in the rail, which is what `isExactPath` reads. */

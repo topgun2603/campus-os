@@ -115,6 +115,52 @@ test('reaching nothing leaves a rail with the school still on it', async () => {
   assert.ok(!html.includes('rail-item'));
 });
 
+// ------------------------------------------------------- the platform pillar
+
+const PLATFORM = ['platform_tenants', 'network_review', 'network_commission'];
+const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission'];
+
+test('an operator sees a platform entry for each cell they hold', async () => {
+  const html = await render(modulesFor(PLATFORM));
+  for (const path of PLATFORM_PATHS) assert.match(html, new RegExp(`href="${path}"`));
+  assert.match(html, /Platform/);
+  assert.ok(!html.includes('href="/fees"'), 'a school section was offered to an operator');
+});
+
+test('a school admin holding every school module sees no platform entry', async () => {
+  const school = ALL.filter((m) => !PLATFORM.includes(m));
+  const html = await render(modulesFor(school));
+  for (const path of PLATFORM_PATHS) assert.ok(!html.includes(`href="${path}"`), `${path} shown to a school`);
+  assert.ok(!html.includes('rail-pillar ais-type-section-label">Platform'), 'the pillar heading was drawn');
+  assert.match(html, /href="\/fees"/);
+});
+
+test('partial platform cells show partial entries', async () => {
+  const html = await render(modulesFor(['network_review']));
+  assert.match(html, /href="\/platform\/reviews"/);
+  assert.ok(!html.includes('href="/platform/tenants"'));
+  assert.ok(!html.includes('href="/platform/commission"'));
+  const two = await render(modulesFor(['platform_tenants', 'network_commission']));
+  assert.match(two, /href="\/platform\/tenants"/);
+  assert.match(two, /href="\/platform\/commission"/);
+  assert.ok(!two.includes('href="/platform/reviews"'));
+});
+
+test('network_disputes alone opens no entry, since the dispute screen is not built', async () => {
+  const html = await render(modulesFor(['network_disputes']));
+  assert.ok(!html.includes('href="/platform'));
+});
+
+test('the platform pillar and its entries are translated into Hindi', async () => {
+  const { stringsFor } = await import('../dist-test/i18n/strings.js');
+  const hi = stringsFor('hi').nav;
+  const en = stringsFor('en').nav;
+  assert.notEqual(hi.pillars.Platform, en.pillars.Platform);
+  for (const label of ['Schools & plans', 'Course reviews', 'Network commission']) {
+    assert.ok(hi.items[label] && hi.items[label] !== label, `${label} has no Hindi`);
+  }
+});
+
 // -------------------------------------------------------------- the address
 
 test('a path this person cannot open says so rather than opening', async () => {

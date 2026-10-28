@@ -2441,6 +2441,7 @@ const en: Strings = {
       Money: 'Money',
       Operations: 'Operations',
       Governance: 'Governance',
+      Platform: 'Platform',
     },
     items: {
       Dashboard: 'Dashboard',
@@ -2461,6 +2462,9 @@ const en: Strings = {
       'Facilities & hostel': 'Facilities & hostel',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
+      'Schools & plans': 'Schools & plans',
+      'Course reviews': 'Course reviews',
+      'Network commission': 'Network commission',
     },
   },
   states: {
@@ -4932,6 +4936,7 @@ const hi: Strings = {
       Money: 'धन',
       Operations: 'संचालन',
       Governance: 'प्रशासन',
+      Platform: 'प्लेटफ़ॉर्म',
     },
     items: {
       Dashboard: 'डैशबोर्ड',
@@ -4952,6 +4957,9 @@ const hi: Strings = {
       'Facilities & hostel': 'सुविधाएँ और छात्रावास',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
+      'Schools & plans': 'विद्यालय और योजनाएँ',
+      'Course reviews': 'पाठ्यक्रम समीक्षा',
+      'Network commission': 'नेटवर्क कमीशन',
     },
   },
   states: {

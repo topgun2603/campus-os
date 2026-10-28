@@ -2498,6 +2498,31 @@
       ]
     },
     {
+      "id": "S4-PLT-05",
+      "slice": 4,
+      "area": "PLT",
+      "days": 1,
+      "title": "The platform area has its own navigation: tenants, reviews, commission and disputes in the rail for operators",
+      "deps": [
+        "S4-PLT-01",
+        "S3-WEB-14",
+        "S2-PAY-16"
+      ],
+      "notes": "Found by S4-PLT-01: /platform/reviews, /platform/commission and /platform/tenants were reachable only by typing the address. A Platform pillar joins the rail; each entry is gated by its own /me cell (network_review, network_commission, platform_tenants), so partial cells show partial entries and a school user, who holds none, sees no pillar. The disputes entry waits for its screen (S3-WEB-16): S3-API-51 built only the API."
+    },
+    {
+      "id": "S3-WEB-16",
+      "slice": 3,
+      "area": "WEB",
+      "days": 2,
+      "title": "The platform's refund dispute screen: a platform operator decides what falls outside the network refund policy",
+      "deps": [
+        "S3-API-51",
+        "S3-API-57"
+      ],
+      "notes": "Found by S4-PLT-05: S3-API-51 built the dispute API only (ADR-0014, owner decision G2: any platform operator decides). The console has no screen to list open disputes and decide them, so the network_disputes cell has no rail entry. Needs the queue, the order and policy facts beside the learner's request, decide with a required reason, and all five screen states. Add the Disputes entry to the Platform pillar in the rail (apps/console/src/shell/nav.ts) when it lands."
+    },
+    {
       "id": "S4-GRP-01",
       "slice": 4,
       "area": "GRP",
