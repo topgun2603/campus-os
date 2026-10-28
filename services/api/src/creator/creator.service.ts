@@ -13,10 +13,27 @@ import { DatabaseService } from '../database/database.service';
 import type { RequestContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
-import type { CreatorProfileDto, CreatorSignupDto, CreatorSignupResultDto } from './creator.dto';
+import type {
+  CreatorProfileDto,
+  CreatorSignInDto,
+  CreatorSignInResultDto,
+  CreatorSignupDto,
+  CreatorSignupResultDto,
+  MarketAccount,
+} from './creator.dto';
 
 /** The creator's one campus. The schema wants a branch on every row. */
 const STUDIO_BRANCH = 'STUDIO';
+
+/** The account a marketplace sign-in lands in: the preferred one if the phone holds it, else the other. */
+export function pickAccount(
+  prefer: MarketAccount,
+  hasCreator: boolean,
+  hasLearner: boolean,
+): MarketAccount | null {
+  const order: MarketAccount[] = prefer === 'creator' ? ['creator', 'learner'] : ['learner', 'creator'];
+  return order.find((a) => (a === 'creator' ? hasCreator : hasLearner)) ?? null;
+}
 
 /**
  * Independent creators: a teacher with no school, selling courses (S4-API-13,
@@ -164,6 +181,109 @@ export class CreatorService {
   }
 
   /**
+   * Signing in on the marketplace (S4-PUB-05). The marketplace asks for its
+   * code in the open learning tenant, because it cannot know - and nobody may
+   * ask it - which creator tenant a phone holds. The code is spent there, and
+   * only then does 0188's lookup say whether this phone has a creator tenant.
+   *
+   * A phone that holds both accounts gets the one it prefers; a phone that
+   * holds one gets that one. Either way the code is spent once. A phone that
+   * holds neither gets the same answer as a wrong code, so a correct guess
+   * reveals nothing about who teaches.
+   *
+   * Audit as for sign-up: the open tenant records the spent code, and the
+   * tenant signed in to records the session.
+   */
+  async signIn(body: CreatorSignInDto, device: DeviceInfo): Promise<CreatorSignInResultDto> {
+    const { tenantId: openTenantId } = await this.open.ids();
+    const prefer: MarketAccount = body.prefer ?? 'creator';
+    const openContext: RequestContext = {
+      tenantId: openTenantId,
+      actorLabel: 'Marketplace sign-in',
+      ip: device.ip,
+      requestId: currentRequestId(),
+    };
+
+    const outcome = await this.db.withTenant(openTenantId, async (client) => {
+      const openEvents: AuditEvent[] = [];
+      const record = (event: AuditEvent): void => {
+        openEvents.push(event);
+      };
+      const challenge = await this.auth.consumeOtp(client, record, body.phone, body.code);
+      if (!challenge) {
+        await writeAuditEvents(client, openContext, openEvents);
+        return null;
+      }
+
+      const lookup = await client.query<{ id: string | null }>(
+        'SELECT app_creator_tenant_for_spent_code($1) AS id',
+        [body.phone],
+      );
+      const creatorTenantId = lookup.rows[0]?.id ?? null;
+      const learner = await this.member(client, body.phone);
+      const account = pickAccount(prefer, creatorTenantId !== null, learner !== null);
+
+      if (!account) {
+        record({
+          action: 'auth.otp_failed',
+          entityType: 'otp_challenge',
+          entityId: challenge,
+          summary: `Correct code for ${body.phone}, which holds no marketplace account`,
+        });
+        await writeAuditEvents(client, openContext, openEvents);
+        return null;
+      }
+
+      if (account === 'learner' && learner) {
+        const tokens = await this.auth.startSession(client, record, openTenantId, learner, 'otp', device);
+        await writeAuditEvents(
+          client,
+          { ...openContext, userId: learner.id, actorLabel: learner.full_name },
+          openEvents,
+        );
+        return { ...tokens, account, tenantId: openTenantId, tenantSlug: OPEN_TENANT_SLUG };
+      }
+
+      const tenantId = creatorTenantId as string;
+      record({
+        action: 'auth.otp_spent',
+        entityType: 'otp_challenge',
+        entityId: challenge,
+        summary: `Code for ${body.phone} spent on a creator sign-in`,
+      });
+      await writeAuditEvents(client, openContext, openEvents);
+
+      // From here on the transaction is the creator's tenant, and only it.
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', tenantId]);
+      const creatorEvents: AuditEvent[] = [];
+      const audit = (event: AuditEvent): void => {
+        creatorEvents.push(event);
+      };
+      const user = await this.member(client, body.phone);
+      if (!user) {
+        audit({
+          action: 'auth.otp_failed',
+          entityType: 'app_user',
+          summary: `Correct code for ${body.phone}, whose creator account is disabled`,
+        });
+        await writeAuditEvents(client, { ...openContext, tenantId }, creatorEvents);
+        return null;
+      }
+      const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
+      await writeAuditEvents(
+        client,
+        { tenantId, userId: user.id, actorLabel: user.full_name, ip: device.ip, requestId: currentRequestId() },
+        creatorEvents,
+      );
+      const slug = await client.query<{ slug: string }>('SELECT slug FROM tenant WHERE id = $1', [tenantId]);
+      return { ...tokens, account, tenantId, tenantSlug: slug.rows[0]?.slug as string };
+    });
+
+    if (!outcome) throw new UnauthorizedException('That code is not valid.');
+    return outcome;
+  }
+
+  /**
    * Everything a new creator tenant holds: its campus, the creator's account,
    * the preset's roles and cells granted to them, and the profile.
    */
@@ -247,7 +367,7 @@ export class CreatorService {
     return user;
   }
 
-  /** The creator who already signed up, unless disabled. */
+  /** The account for this phone in the transaction's tenant, unless disabled. */
   private async member(
     client: PoolClient,
     phone: string,

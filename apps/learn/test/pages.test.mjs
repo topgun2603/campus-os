@@ -258,7 +258,8 @@ test('the sitemap lists courses and sellers, and survives the API being down', a
   assert.ok(urls.includes('/courses/physics-class-9'));
   assert.ok(urls.includes('/creators/meera-iyer'));
   assert.ok(urls.includes('/search?category=school-subjects'));
-  assert.equal((await buildSitemap(down)).length, 2);
+  assert.ok(urls.includes('/teach'));
+  assert.equal((await buildSitemap(down)).length, 3);
 });
 
 test('formatting: rupees, covers and monograms', () => {

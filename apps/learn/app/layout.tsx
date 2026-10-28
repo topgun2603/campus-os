@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { Compass, Search } from 'lucide-react';
+import { Compass, GraduationCap, LayoutDashboard, Search } from 'lucide-react';
 import { tokens } from '@ai-school/tokens';
 import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
@@ -94,10 +94,23 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Compass aria-hidden="true" /> {t.browse}
                   </a>
                 </Button>
+                {who?.kind === 'teacher' ? (
+                  <Button asChild variant="ghost" className="max-sm:hidden">
+                    <a href="/studio">
+                      <LayoutDashboard aria-hidden="true" /> {t.studio}
+                    </a>
+                  </Button>
+                ) : who ? null : (
+                  <Button asChild variant="ghost" className="max-lg:hidden">
+                    <a href="/teach">
+                      <GraduationCap aria-hidden="true" /> {t.teachOnLearn}
+                    </a>
+                  </Button>
+                )}
                 {who ? (
                   <>
                     <Button asChild variant="ghost" className="gap-2.5 pl-2">
-                      <a href="/welcome" aria-label={`${t.account}: ${who.name}`}>
+                      <a href={who.kind === 'teacher' ? '/studio' : '/welcome'} aria-label={`${t.account}: ${who.name}`}>
                         <Avatar name={who.name} size="sm" />
                         <span className="max-w-[9rem] truncate max-[400px]:hidden">{who.name || t.account}</span>
                       </a>
@@ -143,6 +156,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <li>
                     <a className={footerLink} href="/search?price=free">
                       {t.priceFree}
+                    </a>
+                  </li>
+                  <li>
+                    <a className={footerLink} href="/teach">
+                      {t.teachOnLearn}
                     </a>
                   </li>
                 </ul>

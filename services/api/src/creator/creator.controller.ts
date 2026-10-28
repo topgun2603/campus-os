@@ -22,6 +22,8 @@ import { CreatorService } from './creator.service';
 import {
   CreatorOtpRequestDto,
   CreatorProfileDto,
+  CreatorSignInDto,
+  CreatorSignInResultDto,
   CreatorSignupDto,
   CreatorSignupResultDto,
 } from './creator.dto';
@@ -75,6 +77,28 @@ export class CreatorSignupController {
   @ApiTooManyRequestsResponse({ description: 'Too many sign-up attempts from this address.' })
   signUp(@Body() body: CreatorSignupDto, @Req() request: Request): Promise<CreatorSignupResultDto> {
     return this.creators.signUp(body, {
+      userAgent: request.header('user-agent') ?? undefined,
+      ip: request.ip ?? undefined,
+    });
+  }
+
+  @Post('signin')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'signInOnMarketplace',
+    summary: 'Sign in on the marketplace with a code, to the creator account or the learner account',
+    description:
+      'The code is the one asked for in the open learning tenant (auth/otp/request with its slug). It is ' +
+      'spent there, and only then is the phone’s creator tenant looked up - nobody can ask which creator ' +
+      'a phone is without its code. A phone holding both accounts gets the one it prefers (creator by ' +
+      'default); a phone holding one gets that one. A phone holding neither is answered as a wrong code.',
+  })
+  @ApiOkResponse({ type: CreatorSignInResultDto })
+  @ApiBadRequestResponse({ description: 'A field is missing or malformed.' })
+  @ApiUnauthorizedResponse({ description: 'Wrong, expired or used code, or no account for this phone.' })
+  signIn(@Body() body: CreatorSignInDto, @Req() request: Request): Promise<CreatorSignInResultDto> {
+    return this.creators.signIn(body, {
       userAgent: request.header('user-agent') ?? undefined,
       ip: request.ip ?? undefined,
     });

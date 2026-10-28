@@ -1,0 +1,34 @@
+import { redirect } from 'next/navigation';
+import { StudioApp } from '../../src/studio/app';
+import { studioStrings } from '../../src/studio/strings';
+import type { StudioPage } from '../../src/studio/views';
+import { StudioShell, StudioState } from '../../src/studio/views';
+import { currentWho } from '../session';
+import { requestStrings } from '../strings';
+
+const PATHS: Record<StudioPage, string> = { dashboard: '/studio', kyc: '/studio/kyc', profile: '/studio/profile' };
+
+/**
+ * Every studio page: signed out goes to the studio's sign-in and back; a
+ * learner account is the no-permission state, with the way to the teacher
+ * account on the same number; a teacher gets the shell, and the page loads
+ * in the browser through /api/studio (the access token lives only there).
+ */
+export async function renderStudio(page: StudioPage) {
+  const [{ locale }, who] = await Promise.all([requestStrings(), currentWho()]);
+  if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(PATHS[page])}`);
+  const s = studioStrings(locale);
+  if (who.kind !== 'teacher') {
+    // No studio to frame: the learner account gets the state alone, not someone's sidebar.
+    return (
+      <div className="page-wrap pt-8 sm:pt-14">
+        <StudioState s={s} kind="learner" />
+      </div>
+    );
+  }
+  return (
+    <StudioShell s={s} page={page} name={who.name}>
+      <StudioApp locale={locale} page={page} />
+    </StudioShell>
+  );
+}

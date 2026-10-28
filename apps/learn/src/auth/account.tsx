@@ -76,11 +76,14 @@ export function WelcomeView({ t, who, returning, next }: { t: Strings; who: Who;
             </li>
           ))}
         </ol>
-        <Button asChild size="lg" className="mt-8 h-12 w-full">
-          <a href={next}>
-            {t.browseMarketplace}
+        <Button asChild variant="cta" size="lg" className="mt-8 h-12 w-full">
+          <a href={next.startsWith('/studio') ? next : '/studio'}>
+            {t.openStudio}
             <ArrowRight aria-hidden="true" />
           </a>
+        </Button>
+        <Button asChild variant="ghost" size="lg" className="mt-2 h-12 w-full">
+          <a href={next.startsWith('/studio') ? '/' : next}>{t.browseMarketplace}</a>
         </Button>
       </div>
     );

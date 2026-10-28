@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { OpenOtpRequestDto } from '../open/open.dto';
 
 /** A code to a phone, for a creator's sign-up. The same shape as open learning's. */
@@ -32,6 +32,51 @@ export class CreatorSignupDto extends OpenOtpRequestDto {
   })
   @Matches(/^[0-9]{2}$/, { message: 'stateCode must be a two-digit GST state code, e.g. 29.' })
   stateCode!: string;
+}
+
+export const MARKET_ACCOUNTS = ['creator', 'learner'] as const;
+export type MarketAccount = (typeof MARKET_ACCOUNTS)[number];
+
+/**
+ * Signing in on the marketplace with a code asked for in the open learning
+ * tenant (POST /v1/auth/otp/request with its slug, or creator/signup/otp).
+ */
+export class CreatorSignInDto extends OpenOtpRequestDto {
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Length(6, 6)
+  code!: string;
+
+  @ApiPropertyOptional({
+    enum: MARKET_ACCOUNTS,
+    default: 'creator',
+    description:
+      'Which account to sign in to when the phone holds both. A phone that holds only one is signed in ' +
+      'to that one whatever this says.',
+  })
+  @IsOptional()
+  @IsIn(MARKET_ACCOUNTS)
+  prefer?: MarketAccount;
+}
+
+export class CreatorSignInResultDto {
+  @ApiProperty()
+  accessToken!: string;
+
+  @ApiProperty()
+  refreshToken!: string;
+
+  @ApiProperty({ example: 900 })
+  expiresIn!: number;
+
+  @ApiProperty({ enum: MARKET_ACCOUNTS, description: 'Which account the tokens are for.' })
+  account!: MarketAccount;
+
+  @ApiProperty({ format: 'uuid' })
+  tenantId!: string;
+
+  @ApiProperty({ example: 'creator-0f3a9c21b7d4' })
+  tenantSlug!: string;
 }
 
 export class CreatorSignupResultDto {

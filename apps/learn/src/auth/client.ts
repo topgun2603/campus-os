@@ -10,7 +10,8 @@ import type { AuthError } from './bff.ts';
 
 export type ClientError = AuthError | 'offline' | 'csrf';
 
-export type Outcome<T> = { ok: true; data: T } | { ok: false; error: ClientError; field?: string };
+/** A refusal keeps the rest of its body in `detail` (the studio's field errors, the KYC as it now stands). */
+export type Outcome<T> = { ok: true; data: T } | { ok: false; error: ClientError; field?: string; detail?: Record<string, unknown> };
 
 let csrf: Promise<string | null> | null = null;
 
@@ -56,5 +57,5 @@ export async function postJson<T>(path: string, body: unknown, retried = false):
     return postJson<T>(path, body, true);
   }
   const error = typeof data['error'] === 'string' ? (data['error'] as ClientError) : response.status === 429 ? 'busy' : 'server';
-  return typeof data['field'] === 'string' ? { ok: false, error, field: data['field'] } : { ok: false, error };
+  return typeof data['field'] === 'string' ? { ok: false, error, field: data['field'], detail: data } : { ok: false, error, detail: data };
 }

@@ -10577,6 +10577,74 @@
         ],
         "type": "object"
       },
+      "CreatorSignInDto": {
+        "properties": {
+          "code": {
+            "example": "123456",
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          },
+          "phone": {
+            "description": "E.164. Indian mobiles are +91…",
+            "example": "+919876543210",
+            "type": "string"
+          },
+          "prefer": {
+            "default": "creator",
+            "description": "Which account to sign in to when the phone holds both. A phone that holds only one is signed in to that one whatever this says.",
+            "enum": [
+              "creator",
+              "learner"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ],
+        "type": "object"
+      },
+      "CreatorSignInResultDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "account": {
+            "description": "Which account the tokens are for.",
+            "enum": [
+              "creator",
+              "learner"
+            ],
+            "type": "string"
+          },
+          "expiresIn": {
+            "example": 900,
+            "type": "number"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tenantSlug": {
+            "example": "creator-0f3a9c21b7d4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "account",
+          "tenantId",
+          "tenantSlug"
+        ],
+        "type": "object"
+      },
       "CreatorSignupDto": {
         "properties": {
           "code": {
@@ -35996,6 +36064,45 @@
           }
         ],
         "summary": "The signed-in creator’s profile",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/signin": {
+      "post": {
+        "description": "The code is the one asked for in the open learning tenant (auth/otp/request with its slug). It is spent there, and only then is the phone’s creator tenant looked up - nobody can ask which creator a phone is without its code. A phone holding both accounts gets the one it prefers (creator by default); a phone holding one gets that one. A phone holding neither is answered as a wrong code.",
+        "operationId": "signInOnMarketplace",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorSignInDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorSignInResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A field is missing or malformed."
+          },
+          "401": {
+            "description": "Wrong, expired or used code, or no account for this phone."
+          }
+        },
+        "summary": "Sign in on the marketplace with a code, to the creator account or the learner account",
         "tags": [
           "creator"
         ]
