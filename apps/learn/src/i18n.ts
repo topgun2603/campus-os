@@ -88,6 +88,20 @@ const en = {
   footerExplore: 'Explore',
   footerLanguage: 'Language',
   skip: 'Skip to content',
+  pointReviewed: 'Every course reviewed before sale',
+  pointLanguages: 'Taught in English, Tamil and Hindi',
+  pointDevices: 'Watch on the web or in the Learn app',
+  popular: 'Popular',
+  shelfTitle: 'Courses to get you started',
+  shelfBody: 'The newest courses, and the biggest subjects on the site.',
+  categoriesBody: 'Board syllabus, entrance exams and the skills in between.',
+  includes: 'This course includes',
+  activeFilters: 'Active filters',
+  removeFilter: (name: string) => `Remove filter: ${name}`,
+  clearAll: 'Clear all',
+  close: 'Close',
+  coursesTitle: 'Courses',
+  filterResults: 'Filter results',
 };
 
 export type Strings = typeof en;

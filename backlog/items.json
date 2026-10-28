@@ -4179,6 +4179,17 @@
       "notes": "ADR-0020 (owner decisions 2026-10-28). Sales per course and period (gross, refunds, commission, GST on commission, net), the creator's current commission rate per course with what produced it (default, category, promo, creator or course override, and until when) from GET /v1/creator/commission, and payouts with settlement dates. No buyer identity (C6). Five screen states. Tests: a promo rate shows its end date, empty sales, an API error. Parallel group F."
     },
     {
+      "id": "S4-PUB-08",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "The marketplace site rebuilt on Tailwind and shadcn/ui, light by default",
+      "deps": [
+        "S4-PUB-01"
+      ],
+      "notes": "Owner review 2026-10-28: apps/learn did not look finished. Rebuild its UI on Tailwind CSS and shadcn/ui primitives (Button, Card, Badge, Input, Select, Sheet, Tabs, Skeleton), ADR-0023. brand.learn from packages/tokens mapped into the Tailwind theme and the shadcn CSS variables, so colour still comes from the tokens. Light theme always: dark tokens kept under an explicit class for a future toggle, never applied by prefers-color-scheme. Hero, search with filters (a Sheet on a phone), course cards, the course page with a sticky price card, the creator page. Framer Motion stays for movement with reduced motion honoured; skeletons mirror the final layout; all five screen states, SEO and 360px kept. `pnpm --filter @ai-school/learn dev` works from a fresh checkout (tokens built first). Verified by headless screenshots at 1440 and 375."
+    },
+    {
       "id": "S4-WEB-14",
       "slice": 4,
       "area": "WEB",

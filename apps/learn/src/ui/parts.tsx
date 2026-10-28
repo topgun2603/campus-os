@@ -1,51 +1,38 @@
 /**
- * The site's building blocks. Server components: plain markup, so a page is
- * complete HTML before any JavaScript arrives. Motion comes from the client
- * wrappers in ./motion.
+ * The site's building blocks, on shadcn/ui primitives and Tailwind (ADR-0023).
+ * Server components: plain markup, so a page is complete HTML before any
+ * JavaScript arrives. Motion comes from the client wrappers in ./motion.
  */
+import { ArrowRight, BookOpen, Library, Lock, Play, SearchX, TriangleAlert, WifiOff, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Strings } from '../i18n.ts';
 import { languageName } from '../i18n.ts';
+import { cn } from '../lib/cn.ts';
 import type { MarketCategory, MarketCourse } from '../market.ts';
 import { coverIndex, monogram, rupees } from '../market.ts';
 import { jsonLdText } from '../seo.ts';
-import { LiftLink, PressLink, Reveal, Shimmer, StaggerGrid, StaggerItem } from './motion.tsx';
-
-// ------------------------------------------------------------------ icons
-
-const icon = (d: ReactNode, size = 20) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {d}
-  </svg>
-);
-
-export const Icon = {
-  search: (s?: number) => icon(<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>, s),
-  play: (s?: number) => icon(<><circle cx="12" cy="12" r="9" /><path d="m10 8.5 5 3.5-5 3.5z" fill="currentColor" /></>, s),
-  globe: (s?: number) => icon(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>, s),
-  device: (s?: number) => icon(<><rect x="5" y="3" width="14" height="18" rx="3" /><path d="M11 17h2" /></>, s),
-  cap: (s?: number) => icon(<><path d="m2 9 10-5 10 5-10 5z" /><path d="M6 11v5c3 2.5 9 2.5 12 0v-5" /></>, s),
-  book: (s?: number) => icon(<><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5" /></>, s),
-  arrow: (s?: number) => icon(<path d="M5 12h14m-6-6 6 6-6 6" />, s),
-  cloudOff: (s?: number) => icon(<><path d="m2 2 20 20" /><path d="M5.8 8.2A5 5 0 0 0 7 18h10.5M20.5 15.5A3.5 3.5 0 0 0 17 10h-.5A6 6 0 0 0 9.4 6.1" /></>, s),
-  alert: (s?: number) => icon(<><path d="M12 3 2 20h20z" /><path d="M12 10v4M12 17.5v.5" /></>, s),
-  lock: (s?: number) => icon(<><rect x="4" y="10" width="16" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>, s),
-  shelf: (s?: number) => icon(<><path d="M3 20h18M5 20V8h3v12M10 20V5h3v15M15.5 20l-1-11 3-.5 2 11.3" /></>, s),
-  filter: (s?: number) => icon(<path d="M4 5h16l-6 8v6l-4-2v-4z" />, s),
-};
+import { Badge } from './badge.tsx';
+import { Button } from './button.tsx';
+import { LiftLink, PressLink, Reveal, StaggerGrid, StaggerItem } from './motion.tsx';
+import { Skeleton } from './skeleton.tsx';
 
 /** The leaf mark. Drawn, not an image, so it takes the theme's colours. */
-export function Logo({ name }: { name: string }) {
+export function Logo({ name, onDark = false }: { name: string; onDark?: boolean }) {
   return (
-    <span className="logo">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="10" fill="var(--learn-base)" />
-        <path d="M9 22c0-8 6-13 14-13 0 8-5 14-13 14" fill="var(--learn-cta)" />
-        <path d="M10 23c3-5 6-8 10-10" stroke="var(--learn-base)" strokeWidth="2" strokeLinecap="round" fill="none" />
+    <span className="inline-flex items-center gap-2.5">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" className="flex-none">
+        <rect width="32" height="32" rx="10" fill="var(--primary)" />
+        <path d="M9 22c0-8 6-13 14-13 0 8-5 14-13 14" fill="var(--cta)" />
+        <path d="M10 23c3-5 6-8 10-10" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" fill="none" />
       </svg>
-      <span className="logo-word">{name}</span>
+      <span className={cn('text-xl font-extrabold tracking-tight', onDark ? 'text-white' : 'text-foreground')}>{name}</span>
     </span>
   );
+}
+
+/** The widest a page's content runs, with the gutters. */
+export function PageWrap({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('page-wrap', className)}>{children}</div>;
 }
 
 // ------------------------------------------------------------------ cover
@@ -55,55 +42,107 @@ export function Logo({ name }: { name: string }) {
  * the subject as a monogram, and a soft pattern. Decorative; the title is in
  * the card's text for screen readers.
  */
-export function Cover({ course, size = 'card' }: { course: Pick<MarketCourse, 'slug' | 'title' | 'subjectLabel'>; size?: 'card' | 'hero' }) {
+export function Cover({ course, size = 'card', className }: { course: Pick<MarketCourse, 'slug' | 'title' | 'subjectLabel'>; size?: 'card' | 'hero'; className?: string }) {
   const i = coverIndex(course.slug);
   return (
-    <div className={`cover cover-${size}`} style={{ background: `linear-gradient(135deg, var(--learn-cover${i}-from), var(--learn-cover${i}-to))` }} aria-hidden="true">
-      <svg className="cover-pattern" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice">
-        <circle cx="170" cy="18" r="46" fill="rgba(255,255,255,0.10)" />
-        <circle cx="20" cy="120" r="54" fill="rgba(255,255,255,0.08)" />
-        <path d="M0 86 Q50 60 100 82 T200 74" stroke="rgba(255,255,255,0.18)" strokeWidth="2" fill="none" />
+    <div
+      className={cn(
+        'relative isolate overflow-hidden text-white',
+        `cover-${i}`,
+        size === 'card' ? 'aspect-[16/10] rounded-[20px]' : 'aspect-video rounded-cover',
+        className,
+      )}
+      aria-hidden="true"
+    >
+      <svg className="absolute inset-0 -z-10 size-full" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice">
+        <circle cx="172" cy="16" r="48" fill="rgba(255,255,255,0.10)" />
+        <circle cx="18" cy="122" r="56" fill="rgba(255,255,255,0.08)" />
+        <path d="M0 88 Q50 62 100 84 T200 76" stroke="rgba(255,255,255,0.18)" strokeWidth="2" fill="none" />
+        <path d="M0 100 Q50 74 100 96 T200 88" stroke="rgba(255,255,255,0.10)" strokeWidth="2" fill="none" />
       </svg>
-      <span className="cover-mono">{monogram(course.subjectLabel ?? course.title)}</span>
-      {course.subjectLabel ? <span className="cover-subject">{course.subjectLabel}</span> : null}
+      {course.subjectLabel ? (
+        <span className="absolute left-3 top-3 max-w-[70%] truncate rounded-button bg-white/18 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm">
+          {course.subjectLabel}
+        </span>
+      ) : null}
+      <span className={cn('absolute bottom-3 left-4 font-extrabold tracking-tight text-white/95', size === 'card' ? 'text-4xl' : 'text-6xl')}>
+        {monogram(course.subjectLabel ?? course.title)}
+      </span>
+      <span
+        className={cn(
+          'absolute bottom-3 right-3 flex items-center justify-center rounded-full bg-white/22 backdrop-blur-sm transition-colors group-hover:bg-cta group-hover:text-cta-foreground',
+          size === 'card' ? 'size-10' : 'size-14',
+        )}
+      >
+        <Play className={cn('fill-current', size === 'card' ? 'ml-0.5 size-4' : 'ml-1 size-6')} />
+      </span>
     </div>
   );
 }
 
-export function Price({ course, t }: { course: MarketCourse; t: Strings }) {
-  if (course.totalPaise === 0) return <span className="price price-free">{t.free}</span>;
+export function Price({ course, t, size = 'card' }: { course: MarketCourse; t: Strings; size?: 'card' | 'hero' }) {
+  if (course.totalPaise === 0) {
+    return (
+      <Badge variant="secondary" className={size === 'card' ? 'px-3 py-1 text-sm' : 'px-4 py-1.5 text-base'}>
+        {t.free}
+      </Badge>
+    );
+  }
   return (
-    <span className="price">
-      {rupees(course.totalPaise)} <span className="price-note">{t.inclGst}</span>
+    <span className="flex items-baseline gap-1.5">
+      <span className={cn('font-extrabold tracking-tight tabular-nums', size === 'card' ? 'text-lg' : 'text-4xl')}>{rupees(course.totalPaise)}</span>
+      <span className="text-xs font-medium text-muted-foreground">{t.inclGst}</span>
     </span>
   );
 }
 
+const dot = <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/50" />;
+
 export function CourseCard({ course, t }: { course: MarketCourse; t: Strings }) {
   return (
-    <LiftLink href={`/courses/${course.slug}`} className="card course-card">
+    <LiftLink
+      href={`/courses/${course.slug}`}
+      className="course-card group flex h-full flex-col rounded-card border bg-card p-2 shadow-soft outline-none transition-[box-shadow,border-color] hover:border-primary/25 hover:shadow-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-2"
+    >
       <Cover course={course} />
-      <div className="course-card-body">
-        <h3 className="course-card-title">{course.title}</h3>
-        <p className="course-card-seller">
-          {t.by} {course.seller.name}
+      <div className="flex flex-1 flex-col gap-1.5 px-2.5 pb-2.5 pt-3.5">
+        <h3 className="line-clamp-2 text-[17px] font-bold leading-snug tracking-tight transition-colors group-hover:text-primary">{course.title}</h3>
+        <p className="truncate text-sm text-muted-foreground">
+          {t.by} <span className="font-semibold text-foreground/85">{course.seller.name}</span>
         </p>
-        <p className="course-card-meta">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground">
           <span>{t.lessons(course.lessonCount)}</span>
-          {course.classLabel ? <span>{course.classLabel}</span> : null}
+          {course.classLabel ? (
+            <>
+              {dot}
+              <span>{course.classLabel}</span>
+            </>
+          ) : null}
+          {dot}
           <span>{languageName(course.language)}</span>
         </p>
-        <Price course={course} t={t} />
+        <div className="mt-auto pt-3">
+          <Price course={course} t={t} />
+        </div>
       </div>
     </LiftLink>
   );
 }
 
-export function CourseGrid({ courses, t }: { courses: MarketCourse[]; t: Strings }) {
+/** The one course grid, so a skeleton and the real thing share columns. */
+export const gridClass = {
+  wide: 'grid grid-cols-1 gap-5 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+  withSidebar: 'grid grid-cols-1 gap-5 min-[520px]:grid-cols-2 xl:grid-cols-3',
+  /** A swipeable row on a phone, the wide grid from 520px up. */
+  shelf:
+    '-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:w-[80%] [&>*]:flex-none [&>*]:snap-start min-[520px]:mx-0 min-[520px]:grid min-[520px]:grid-cols-2 min-[520px]:gap-5 min-[520px]:overflow-visible min-[520px]:px-0 min-[520px]:pb-0 min-[520px]:[&>*]:w-auto lg:grid-cols-3 xl:grid-cols-4',
+} as const;
+
+export function CourseGrid({ courses, t, layout = 'wide' }: { courses: MarketCourse[]; t: Strings; layout?: keyof typeof gridClass }) {
   return (
-    <StaggerGrid className="course-grid">
+    <StaggerGrid className={cn('course-grid', gridClass[layout])}>
       {courses.map((c) => (
-        <StaggerItem key={c.id} className="course-grid-item">
+        <StaggerItem key={c.id} className="min-w-0">
           <CourseCard course={c} t={t} />
         </StaggerItem>
       ))}
@@ -111,26 +150,35 @@ export function CourseGrid({ courses, t }: { courses: MarketCourse[]; t: Strings
   );
 }
 
-export function CategoryChips({ categories, current, hrefFor, allLabel, allHref }: {
+export function CategoryChips({ categories, current, hrefFor, allLabel, allHref, tone = 'plain' }: {
   categories: MarketCategory[];
   current?: string | null;
   hrefFor: (slug: string) => string;
   allLabel?: string;
   allHref?: string;
+  tone?: 'plain' | 'hero';
 }) {
+  const chip =
+    tone === 'hero'
+      ? 'inline-flex h-9 items-center gap-2 rounded-button border border-white/25 bg-white/10 px-4 text-sm font-semibold text-on-hero backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-cta'
+      : 'inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-button border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground';
+  const count =
+    tone === 'hero'
+      ? 'rounded-full bg-white/15 px-1.5 text-xs tabular-nums'
+      : 'rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-primary-foreground';
   return (
-    <ul className="chips">
+    <ul className={cn('flex gap-2', tone === 'hero' ? 'flex-wrap' : '-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden')}>
       {allLabel && allHref ? (
-        <li>
-          <PressLink href={allHref} className="chip" current={!current}>
+        <li className="flex-none">
+          <PressLink href={allHref} className={cn('group', chip)} current={!current}>
             {allLabel}
           </PressLink>
         </li>
       ) : null}
       {categories.map((c) => (
-        <li key={c.slug}>
-          <PressLink href={hrefFor(c.slug)} className="chip" current={current === c.slug}>
-            {c.name} <span className="chip-count">{c.courseCount}</span>
+        <li key={c.slug} className="flex-none">
+          <PressLink href={hrefFor(c.slug)} className={cn('group', chip)} current={current === c.slug}>
+            {c.name} <span className={count}>{c.courseCount}</span>
           </PressLink>
         </li>
       ))}
@@ -147,27 +195,29 @@ export type StateKind = 'empty' | 'noMatch' | 'error' | 'busy' | 'offline' | 'no
  * happened, a body that says what to do, and one way forward.
  */
 export function StateView({ kind, t, action }: { kind: StateKind; t: Strings; action?: { href: string; label: string } }) {
-  const map: Record<StateKind, { title: string; body: string; glyph: ReactNode; tone: string }> = {
-    empty: { title: t.emptyTitle, body: t.emptyBody, glyph: Icon.shelf(34), tone: 'calm' },
-    noMatch: { title: t.noMatchTitle, body: t.noMatchBody, glyph: Icon.search(34), tone: 'calm' },
-    error: { title: t.errorTitle, body: t.errorBody, glyph: Icon.alert(34), tone: 'warn' },
-    busy: { title: t.busyTitle, body: t.busyBody, glyph: Icon.alert(34), tone: 'warn' },
-    offline: { title: t.offlineTitle, body: t.offlineBody, glyph: Icon.cloudOff(34), tone: 'calm' },
-    noPermission: { title: t.noPermissionTitle, body: t.noPermissionBody, glyph: Icon.lock(34), tone: 'calm' },
-    notFound: { title: t.notFoundTitle, body: t.notFoundBody, glyph: Icon.book(34), tone: 'calm' },
+  const map: Record<StateKind, { title: string; body: string; Glyph: LucideIcon; warn: boolean }> = {
+    empty: { title: t.emptyTitle, body: t.emptyBody, Glyph: Library, warn: false },
+    noMatch: { title: t.noMatchTitle, body: t.noMatchBody, Glyph: SearchX, warn: false },
+    error: { title: t.errorTitle, body: t.errorBody, Glyph: TriangleAlert, warn: true },
+    busy: { title: t.busyTitle, body: t.busyBody, Glyph: TriangleAlert, warn: true },
+    offline: { title: t.offlineTitle, body: t.offlineBody, Glyph: WifiOff, warn: false },
+    noPermission: { title: t.noPermissionTitle, body: t.noPermissionBody, Glyph: Lock, warn: false },
+    notFound: { title: t.notFoundTitle, body: t.notFoundBody, Glyph: BookOpen, warn: false },
   };
   const s = map[kind];
   const role = kind === 'error' || kind === 'busy' ? 'alert' : 'status';
   return (
-    <Reveal className={`state state-${s.tone}`}>
-      <div role={role} data-state={kind}>
-        <span className="state-glyph">{s.glyph}</span>
-        <h2 className="state-title">{s.title}</h2>
-        <p className="state-body">{s.body}</p>
+    <Reveal className="mx-auto w-full max-w-2xl py-10 sm:py-14">
+      <div role={role} data-state={kind} className="flex flex-col items-center rounded-card border border-dashed bg-muted/60 px-6 py-12 text-center sm:px-12 sm:py-16">
+        <span className={cn('mb-6 flex size-16 items-center justify-center rounded-[22px]', s.warn ? 'bg-highlight text-highlight-foreground' : 'bg-secondary text-secondary-foreground')}>
+          <s.Glyph className="size-7" aria-hidden="true" />
+        </span>
+        <h2 className="text-balance text-2xl font-extrabold tracking-tight">{s.title}</h2>
+        <p className="mt-2.5 max-w-md text-pretty text-muted-foreground">{s.body}</p>
         {action ? (
-          <a className="btn btn-primary" href={action.href}>
-            {action.label}
-          </a>
+          <Button asChild className="mt-8">
+            <a href={action.href}>{action.label}</a>
+          </Button>
         ) : null}
       </div>
     </Reveal>
@@ -176,21 +226,28 @@ export function StateView({ kind, t, action }: { kind: StateKind; t: Strings; ac
 
 // -------------------------------------------------------------- skeletons
 
-/** A grid of card skeletons, the same boxes the real cards fill. */
-export function CardSkeletons({ count = 8 }: { count?: number }) {
+/** A card skeleton: the same boxes the real card fills, at the same sizes. */
+export function CardSkeleton() {
   return (
-    <ul className="course-grid" aria-hidden="true">
+    <div className="flex h-full flex-col rounded-card border bg-card p-2 shadow-soft">
+      <Skeleton className="aspect-[16/10] w-full rounded-[20px]" />
+      <div className="flex flex-1 flex-col gap-2.5 px-2.5 pb-2.5 pt-4">
+        <Skeleton className="h-4" width="90%" />
+        <Skeleton className="h-4" width="60%" />
+        <Skeleton className="mt-1 h-3.5" width="45%" />
+        <Skeleton className="h-3" width="55%" />
+        <Skeleton className="mt-3 h-6" width="34%" />
+      </div>
+    </div>
+  );
+}
+
+export function CardSkeletons({ count = 8, layout = 'wide' }: { count?: number; layout?: keyof typeof gridClass }) {
+  return (
+    <ul className={cn('course-grid', gridClass[layout])} aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="course-grid-item">
-          <div className="card course-card">
-            <Shimmer className="sk cover cover-card" />
-            <div className="course-card-body">
-              <Shimmer className="sk sk-line" width="88%" />
-              <Shimmer className="sk sk-line" width="60%" />
-              <Shimmer className="sk sk-line sk-small" width="45%" />
-              <Shimmer className="sk sk-line" width="30%" />
-            </div>
-          </div>
+        <li key={i} className="min-w-0">
+          <CardSkeleton />
         </li>
       ))}
     </ul>
@@ -210,13 +267,18 @@ export function JsonLd({ data }: { data: Record<string, unknown> | Record<string
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(data) }} />;
 }
 
-export function SectionHead({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
+export function SectionHead({ title, description, href, linkLabel, id }: { title: string; description?: string; href?: string; linkLabel?: string; id?: string }) {
   return (
-    <div className="section-head">
-      <h2>{title}</h2>
+    <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
+      <div className="min-w-0">
+        <h2 id={id} className="text-balance text-2xl font-extrabold tracking-tight sm:text-[28px]">
+          {title}
+        </h2>
+        {description ? <p className="mt-1.5 text-pretty text-muted-foreground">{description}</p> : null}
+      </div>
       {href && linkLabel ? (
-        <a className="section-link" href={href}>
-          {linkLabel} {Icon.arrow(16)}
+        <a className="inline-flex flex-none items-center gap-1.5 rounded-button px-1 text-sm font-bold text-primary transition-colors hover:text-deep" href={href}>
+          {linkLabel} <ArrowRight className="size-4" aria-hidden="true" />
         </a>
       ) : null}
     </div>

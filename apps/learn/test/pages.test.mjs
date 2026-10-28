@@ -147,7 +147,23 @@ test('search results show the count, keep the facets, and page with the cursor',
   assert.match(out, /Results for “physics”/);
   assert.match(out, /1\+ courses/);
   assert.match(out, /href="\/search\?q=physics&amp;category=school-subjects&amp;cursor=bzI0"/);
-  assert.match(out, /checked="" value="school-subjects"/);
+  // Each filter is a link to its own result page, the chosen one marked.
+  assert.match(out, /href="\/search\?q=physics&amp;category=school-subjects" aria-current="true"/);
+  assert.match(out, /href="\/search\?q=physics&amp;category=school-subjects&amp;price=free"/);
+  // The active category can be removed on its own, keeping the words.
+  assert.match(out, /href="\/search\?q=physics" aria-label="Remove filter: School subjects"/);
+});
+
+test('the site is light whatever the operating system prefers', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const layout = await readFile(new URL('../app/layout.tsx', import.meta.url), 'utf8');
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(code, /prefers-color-scheme/, 'dark tokens are never applied by the media query');
+  assert.match(code, /@custom-variant dark \(&:where\(\[data-theme='dark'\]/, 'dark: follows the attribute, not the OS');
+  assert.match(code, /\[data-theme='dark'\] \{/, 'the dark values are kept for an explicit toggle');
+  assert.match(layout, /data-theme="light"/);
+  assert.doesNotMatch(layout.replace(/\/\/.*$/gm, ''), /prefers-color-scheme/);
 });
 
 // ------------------------------------------------------------ error states

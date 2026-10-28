@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { pickLocale, stringsFor } from '../src/i18n';
+import { Button } from '../src/ui/button';
 import { useOnline } from '../src/ui/motion';
-import { StateView } from '../src/ui/parts';
+import { PageWrap, StateView } from '../src/ui/parts';
 
 /**
  * Anything a page threw. Offline when the browser says so (a client-side
@@ -15,13 +16,13 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
   useEffect(() => setLocale(document.documentElement.lang), []);
   const t = stringsFor(pickLocale(locale));
   return (
-    <div className="page">
+    <PageWrap>
       <StateView kind={online ? 'error' : 'offline'} t={t} />
-      <div className="more">
-        <button type="button" className="btn btn-ghost" onClick={() => reset()}>
+      <div className="-mt-4 flex justify-center">
+        <Button type="button" variant="outline" onClick={() => reset()}>
           {t.retry}
-        </button>
+        </Button>
       </div>
-    </div>
+    </PageWrap>
   );
 }

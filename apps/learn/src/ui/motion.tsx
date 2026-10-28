@@ -144,34 +144,13 @@ export function OfflineBanner({ text }: { text: string }) {
     <motion.div
       role="status"
       aria-live="polite"
-      className="offline-banner"
+      className="sticky top-0 z-50 flex items-center justify-center gap-2.5 bg-highlight px-4 py-2.5 text-center text-sm font-semibold text-highlight-foreground [&[hidden]]:hidden"
       initial={false}
       animate={online ? { opacity: 0, y: -12, pointerEvents: 'none' } : { opacity: 1, y: 0, pointerEvents: 'auto' }}
       hidden={online}
     >
-      <span className="offline-dot" aria-hidden="true" />
+      <span className="size-2 flex-none rounded-full bg-current" aria-hidden="true" />
       {text}
     </motion.div>
-  );
-}
-
-/**
- * The search filters: collapsed on a phone so the results come first, opened
- * on a wide screen where they sit in their own column.
- */
-export function FiltersBox({ summary, children }: { summary: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const wide = window.matchMedia('(min-width: 900px)');
-    const update = () => setOpen(wide.matches);
-    update();
-    wide.addEventListener('change', update);
-    return () => wide.removeEventListener('change', update);
-  }, []);
-  return (
-    <details className="facets-box" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{summary}</summary>
-      {children}
-    </details>
   );
 }

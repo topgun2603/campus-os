@@ -77,6 +77,9 @@ sites, **Flutter** for the three mobile apps, NestJS API, FastAPI AI gateway,
 PostgreSQL 16 in `ap-south-1`. Full reasoning and diagrams in
 `docs/stack-blueprint.html`.
 
+**Public web UI is Tailwind CSS + shadcn/ui** on the `@ai-school/tokens` colours,
+light by default and never switched by `prefers-color-scheme` (ADR-0023).
+
 **Animation is Framer Motion**, in the console and the public sites. Anything
 that moves moves through it rather than through hand-rolled CSS transitions, so
 motion is one vocabulary with one place to honour `prefers-reduced-motion` —

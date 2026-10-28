@@ -44,3 +44,4 @@ worse than none, because it is read as complete.
 | [0020](0020-learning-marketplace.md) | The learning marketplace: its own Next.js app and domain, one creator tenant per creator, a dynamic creator commission (30% default) on the existing terms table, parent consent and parent payment for under-18s | Accepted; tax points open with the CA |
 | [0021](0021-impersonation-extends-the-support-session.md) | Acting as a school's user extends the support session; it does not replace it | Accepted |
 | [0022](0022-marketplace-vendor-legs.md) | Marketplace orders settle to the vendor, held until shipped, with a commission leg | Accepted; TCS s.52 open with the CA |
+| [0023](0023-public-web-ui-on-tailwind-and-shadcn.md) | The public web UI is Tailwind CSS and shadcn/ui on the brand tokens, light by default; hand-written CSS rejected | Accepted |

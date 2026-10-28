@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
+import { Compass, Search } from 'lucide-react';
+import { tokens } from '@ai-school/tokens';
 import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
+import { Button } from '../src/ui/button';
+import { Input } from '../src/ui/input';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
-import { Icon, Logo } from '../src/ui/parts';
+import { Logo } from '../src/ui/parts';
 import { requestStrings } from './strings';
 import './globals.css';
 
@@ -29,17 +33,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0A6B3D' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A1F15' },
-  ],
+  // Light, always (ADR-0023): one theme colour, the header's own white.
+  colorScheme: 'light',
+  themeColor: tokens.brand.learn.card,
 };
+
+const footerLink = 'transition-colors hover:text-white';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, t } = await requestStrings();
   const name = siteName();
   return (
-    <html lang={locale}>
+    // data-theme="light" pins the light tokens whatever the OS prefers; a
+    // future toggle sets "dark" here and nothing else changes.
+    <html lang={locale} data-theme="light">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -52,56 +59,84 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <style>{'.rv{opacity:1!important;transform:none!important}'}</style>
         </noscript>
       </head>
-      <body>
+      <body className="min-h-dvh">
         <MotionProvider>
-          <a className="skip" href="#main">
+          <a className="absolute -top-16 left-3 z-[60] rounded-button bg-cta px-4 py-2.5 font-bold text-cta-foreground focus:top-3" href="#main">
             {t.skip}
           </a>
-          <header className="topbar">
-            <div className="topbar-inner">
-              <a href="/" className="brand-link" aria-label={`${name} - ${t.home}`}>
+          <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl backdrop-saturate-150">
+            <div className="page-wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-3 md:flex-nowrap">
+              <a href="/" className="rounded-xl" aria-label={`${name} - ${t.home}`}>
                 <Logo name={name} />
               </a>
-              <form action="/search" method="get" role="search" className="top-search">
+              <form action="/search" method="get" role="search" className="relative order-last w-full md:order-none md:max-w-xl md:flex-1">
                 <label htmlFor="top-q" className="sr-only">
                   {t.searchHint}
                 </label>
-                <span className="top-search-icon">{Icon.search(18)}</span>
-                <input id="top-q" name="q" type="search" placeholder={t.searchHint} autoComplete="off" enterKeyHint="search" maxLength={100} />
+                <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  id="top-q"
+                  name="q"
+                  type="search"
+                  placeholder={t.searchHint}
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  maxLength={100}
+                  className="bg-muted pl-11 focus-visible:bg-card"
+                />
               </form>
-              <nav className="topnav" aria-label={t.footerExplore}>
-                <a href="/search">{t.browse}</a>
+              <nav className="ml-auto flex items-center gap-1" aria-label={t.footerExplore}>
+                <Button asChild variant="ghost">
+                  <a href="/search">
+                    <Compass aria-hidden="true" /> {t.browse}
+                  </a>
+                </Button>
               </nav>
             </div>
           </header>
           <OfflineBanner text={t.offlineBanner} />
-          <main id="main">{children}</main>
-          <footer className="footer">
-            <div className="footer-inner">
-              <div>
-                <Logo name={name} />
-                <p className="footer-about">{t.footerAbout}</p>
+          <main id="main" className="min-h-[60vh] overflow-x-clip pb-20">
+            {children}
+          </main>
+          <footer className="bg-ink text-white/75">
+            <div className="page-wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr]">
+              <div className="max-w-sm">
+                <Logo name={name} onDark />
+                <p className="mt-4 text-sm leading-relaxed">{t.footerAbout}</p>
               </div>
               <nav aria-label={t.footerExplore}>
-                <p className="footer-title">{t.footerExplore}</p>
-                <ul>
+                <p className="mb-4 text-xs font-bold uppercase tracking-wider text-white">{t.footerExplore}</p>
+                <ul className="space-y-2.5 text-sm">
                   <li>
-                    <a href="/search">{t.allCourses}</a>
+                    <a className={footerLink} href="/search">
+                      {t.allCourses}
+                    </a>
                   </li>
                   <li>
-                    <a href="/search?sort=newest">{t.newest}</a>
+                    <a className={footerLink} href="/search?sort=newest">
+                      {t.newest}
+                    </a>
                   </li>
                   <li>
-                    <a href="/search?price=free">{t.priceFree}</a>
+                    <a className={footerLink} href="/search?price=free">
+                      {t.priceFree}
+                    </a>
                   </li>
                 </ul>
               </nav>
               <nav aria-label={t.footerLanguage}>
-                <p className="footer-title">{t.footerLanguage}</p>
-                <ul>
+                <p className="mb-4 text-xs font-bold uppercase tracking-wider text-white">{t.footerLanguage}</p>
+                <ul className="space-y-2.5 text-sm">
                   {LOCALES.map((l) => (
                     <li key={l}>
-                      <a href={`/lang?to=${l}`} hrefLang={l} lang={l} aria-current={l === locale ? 'true' : undefined} rel="nofollow">
+                      <a
+                        className={`${footerLink} aria-[current=true]:font-bold aria-[current=true]:text-cta`}
+                        href={`/lang?to=${l}`}
+                        hrefLang={l}
+                        lang={l}
+                        aria-current={l === locale ? 'true' : undefined}
+                        rel="nofollow"
+                      >
                         {languageName(l)}
                       </a>
                     </li>
@@ -109,7 +144,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </ul>
               </nav>
             </div>
-            <p className="footer-legal">© {new Date().getFullYear()} {name}</p>
+            <div className="border-t border-white/10">
+              <p className="page-wrap py-6 text-xs text-white/60">
+                &copy; {new Date().getFullYear()} {name}
+              </p>
+            </div>
           </footer>
         </MotionProvider>
       </body>
