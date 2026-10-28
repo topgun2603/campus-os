@@ -646,6 +646,12 @@ test('marks cannot be published without sign-off, and nothing unpublished reache
 
 test('submitted marks are locked to the teacher; the HOD signs off, then publishes', async () => {
   assert.equal((await post(`exams/papers/${id.paper}/marks/submit`, 'maths')).status, 200);
+  const sheetRow = await owner.query(
+    'SELECT submitted_by_user_id, submitted_by_label FROM exam_mark_sheet WHERE paper_id = $1',
+    [id.paper],
+  );
+  assert.equal(sheetRow.rows[0].submitted_by_user_id, id.user.maths, 'submitter recorded by id (S4-API-09)');
+  assert.equal(sheetRow.rows[0].submitted_by_label, 'maths person');
   const edit = await put(`exams/papers/${id.paper}/marks`, 'maths', {
     entries: [{ studentId: id.asha, marks: 9 }],
   });

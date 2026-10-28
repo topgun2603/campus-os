@@ -336,9 +336,10 @@ export class MarksService {
       );
       if (!rows[0]?.n) throw new UnprocessableEntityException('There are no marks on this sheet to submit.');
       return {
-        sql: `UPDATE exam_mark_sheet SET status = 'submitted', submitted_by_label = $2, submitted_at = now()
+        sql: `UPDATE exam_mark_sheet SET status = 'submitted', submitted_by_label = $2, submitted_by_user_id = $3,
+                    submitted_at = now()
                WHERE id = $1`,
-        params: [actorLabel()],
+        params: [actorLabel(), userId],
         action: 'exam_mark_sheet.submitted',
         summary: 'submitted for HOD sign-off',
       };

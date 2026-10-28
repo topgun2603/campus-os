@@ -627,3 +627,155 @@ test('every mutation wrote an audit_event in its own transaction', async () => {
   // Seven scores on one cycle: five competencies + none duplicated for the refused ones.
   assert.equal((await events('appraisal.scored')).length, 6);
 });
+
+// ----------------------------------------- marks_on_time is attributed by id (S4-API-09)
+
+let sheetSeq = 0;
+/** A submitted mark sheet on a fresh paper whose exam ended on `endsOn`, in `tenant`. */
+async function sheet({ tenant = id.tenant, branch = id.main, label, userId = null, endsOn = '2026-09-26', submittedAt }) {
+  sheetSeq += 1;
+  const klass = (
+    await q(
+      `INSERT INTO class (tenant_id, branch_id, academic_year, name, ordinal) VALUES ($1, $2, '2026-27', $3, 7) RETURNING id`,
+      [tenant, branch, `Sheet class ${sheetSeq}`],
+    )
+  ).id;
+  const exam = (
+    await q(
+      `INSERT INTO exam (tenant_id, class_id, academic_year, name, starts_on, ends_on)
+       VALUES ($1, $2, '2026-27', $3, '2026-09-18', $4) RETURNING id`,
+      [tenant, klass, `Exam ${sheetSeq}`, endsOn],
+    )
+  ).id;
+  const subject = (
+    await q(
+      `INSERT INTO subject (tenant_id, branch_id, academic_year, code, name) VALUES ($1, $2, '2026-27', $3, $3) RETURNING id`,
+      [tenant, branch, `S${sheetSeq}`],
+    )
+  ).id;
+  const paper = (
+    await q(
+      `INSERT INTO exam_paper (tenant_id, exam_id, subject_id, total_marks, duration_minutes) VALUES ($1, $2, $3, 10, 60) RETURNING id`,
+      [tenant, exam, subject],
+    )
+  ).id;
+  return (
+    await q(
+      `INSERT INTO exam_mark_sheet (tenant_id, paper_id, status, submitted_by_label, submitted_by_user_id, submitted_at)
+       VALUES ($1, $2, 'submitted', $3, $4, $5) RETURNING id`,
+      [tenant, paper, label, userId, submittedAt ?? '2026-09-27T10:00:00+05:30'],
+    )
+  ).id;
+}
+
+const newTeacher = async (no, name, tenant = id.tenant, branch = id.main) => {
+  const userId = (
+    await q("INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id", [
+      tenant,
+      name,
+      `${no.toLowerCase()}@appraisal.example`,
+    ])
+  ).id;
+  const staffId = (
+    await q(
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, user_id, category, joined_on)
+       VALUES ($1, $2, $3, $4, $5, 'teaching', '2020-06-01') RETURNING id`,
+      [tenant, branch, no, name, userId],
+    )
+  ).id;
+  return { userId, staffId };
+};
+
+const marksEvidence = async (staffId) => {
+  const cycle = await open('principal', staffId, 'hod', `Cycle ${staffId}`);
+  assert.equal(cycle.status, 201, cycle.text);
+  const r = await call('GET', `appraisals/${cycle.body.id}`, 'hod');
+  assert.equal(r.status, 200, r.text);
+  return r.body.evidence.items.find((i) => i.key === 'marks_on_time');
+};
+
+test('two teachers with the same name get separate marks evidence', async () => {
+  const a = await newTeacher('TW-1', 'Meera Nair');
+  const b = await newTeacher('TW-2', 'Meera Nair');
+  await sheet({ label: 'Meera Nair', userId: a.userId });
+  await sheet({ label: 'Meera Nair', userId: a.userId });
+  await sheet({ label: 'Meera Nair', userId: b.userId, submittedAt: '2026-11-30T10:00:00+05:30' });
+  const ea = await marksEvidence(a.staffId);
+  const eb = await marksEvidence(b.staffId);
+  assert.deepEqual([ea.count, ea.of], [2, 2], 'A: two sheets, both on time');
+  assert.deepEqual([eb.count, eb.of], [0, 1], 'B: one sheet, late; not A’s two');
+  assert.equal(ea.unattributed, 0);
+  assert.equal(eb.unattributed, 0);
+});
+
+test('renaming a teacher does not change which sheets are theirs', async () => {
+  const t = await newTeacher('TW-3', 'Old Name');
+  await sheet({ label: 'Old Name', userId: t.userId });
+  await q('UPDATE app_user SET full_name = $2 WHERE id = $1', [t.userId, 'Brand New Name']);
+  await q('UPDATE staff SET full_name = $2 WHERE id = $1', [t.staffId, 'Brand New Name']);
+  const e = await marksEvidence(t.staffId);
+  assert.deepEqual([e.count, e.of], [1, 1], 'the sheet still follows the account');
+  // And a different person who takes the old name inherits nothing.
+  const heir = await newTeacher('TW-4', 'Old Name');
+  const eh = await marksEvidence(heir.staffId);
+  assert.deepEqual([eh.count, eh.of], [0, 0]);
+});
+
+test('a sheet with no recorded submitter is left out and shown as unattributed', async () => {
+  const t = await newTeacher('TW-5', 'Unlinked Name');
+  await sheet({ label: 'Unlinked Name', userId: null });
+  const e = await marksEvidence(t.staffId);
+  assert.deepEqual([e.count, e.of], [0, 0], 'not guessed into the figure');
+  assert.equal(e.unattributed, 1, 'but the gap is visible');
+});
+
+test('the backfill attributes a unique name and leaves an ambiguous one null', async () => {
+  const fs = await import('node:fs/promises');
+  const sql = await fs.readFile(join(MIGRATIONS, '0143_mark_sheet_submitted_by_id.sql'), 'utf8');
+  const backfill = sql.slice(sql.indexOf('UPDATE exam_mark_sheet ms'), sql.indexOf('CREATE INDEX'));
+  const solo = await newTeacher('TW-6', 'Only One Of Me');
+  await newTeacher('TW-7', 'Two Of Us');
+  await newTeacher('TW-8', 'Two Of Us');
+  const uniqueSheet = await sheet({ label: 'Only One Of Me' });
+  const ambiguousSheet = await sheet({ label: 'Two Of Us' });
+  const strangerSheet = await sheet({ label: 'Nobody By This Name' });
+  // Another school's user of the same name is not a match either.
+  await newTeacher('RV-9', 'Cross Name', id.rival.tenant, id.rival.branch);
+  const crossSheet = await sheet({ label: 'Cross Name' });
+  await owner.query(backfill);
+  const by = async (sheetId) =>
+    (await q('SELECT submitted_by_user_id AS u FROM exam_mark_sheet WHERE id = $1', [sheetId])).u;
+  assert.equal(await by(uniqueSheet), solo.userId);
+  assert.equal(await by(ambiguousSheet), null, 'two accounts share the name: not guessed');
+  assert.equal(await by(strangerSheet), null);
+  assert.equal(await by(crossSheet), null);
+});
+
+test('cross-tenant: another school’s sheets never reach this school’s evidence, and RLS shows none', async () => {
+  const mine = await newTeacher('TW-10', 'Shared Person');
+  const theirs = await newTeacher('RV-10', 'Shared Person', id.rival.tenant, id.rival.branch);
+  await sheet({ tenant: id.rival.tenant, branch: id.rival.branch, label: 'Shared Person', userId: theirs.userId });
+  const e = await marksEvidence(mine.staffId);
+  assert.deepEqual([e.count, e.of, e.unattributed], [0, 0, 0]);
+
+  const app = new pg.Client({ connectionString: appUrl.toString() });
+  await app.connect();
+  try {
+    await app.query('BEGIN');
+    await app.query("SELECT set_config('app.tenant_id', $1, true)", [id.tenant]);
+    const seen = await app.query('SELECT 1 FROM exam_mark_sheet WHERE submitted_by_user_id = $1', [theirs.userId]);
+    assert.equal(seen.rowCount, 0);
+    await app.query('ROLLBACK');
+  } finally {
+    await app.end();
+  }
+});
+
+test('computing marks evidence writes no audit_event', async () => {
+  const t = await newTeacher('TW-11', 'Audit Quiet');
+  const cycle = await open('principal', t.staffId, 'hod', 'Audit quiet');
+  const count = async () => (await q('SELECT count(*)::int AS n FROM audit_event WHERE tenant_id = $1', [id.tenant])).n;
+  const before = await count();
+  assert.equal((await call('GET', `appraisals/${cycle.body.id}`, 'hod')).status, 200);
+  assert.equal(await count(), before);
+});

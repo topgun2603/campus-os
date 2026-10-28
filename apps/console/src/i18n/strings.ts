@@ -1731,6 +1731,7 @@ export interface Strings {
       source: string;
       ratio: (count: number, of: number) => string;
       nothingToMeasure: string;
+      unattributed: (n: number) => string;
       competenciesHeading: string;
       score: string;
       scoreOf: (n: number) => string;
@@ -4297,6 +4298,7 @@ const en: Strings = {
       source: 'Source',
       ratio: (count, of) => `${count} of ${of}`,
       nothingToMeasure: 'Nothing to measure in this period',
+      unattributed: (n) => `${n} submitted mark sheet${n === 1 ? '' : 's'} with this name but no recorded submitter - left out, not guessed`,
       competenciesHeading: 'Five competencies',
       score: 'Score',
       scoreOf: (n) => `${n} of 5`,
@@ -7019,6 +7021,7 @@ const hi: Strings = {
       source: 'स्रोत',
       ratio: (count, of) => `${of} में से ${count}`,
       nothingToMeasure: 'इस अवधि में मापने को कुछ नहीं',
+      unattributed: (n) => `इस नाम की ${n} जमा की गई अंक-शीट जिसका जमा करने वाला दर्ज नहीं है - अनुमान नहीं लगाया, शामिल नहीं की`,
       competenciesHeading: 'पाँच दक्षताएँ',
       score: 'अंक',
       scoreOf: (n) => `5 में से ${n}`,

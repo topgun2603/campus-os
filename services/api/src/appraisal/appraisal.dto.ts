@@ -70,6 +70,12 @@ export class EvidenceItem {
     description: 'The table and rule the figure is computed from. Evidence is never typed in.',
   })
   source!: string;
+  @ApiPropertyOptional({
+    example: 1,
+    description:
+      'marks_on_time only: submitted mark sheets carrying this teacher’s name but no recorded submitter. Left out of count and of; shown so the gap is visible.',
+  })
+  unattributed?: number;
 }
 
 export class EvidenceView {

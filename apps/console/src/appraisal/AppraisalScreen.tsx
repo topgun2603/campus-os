@@ -638,6 +638,11 @@ function EvidenceRow({ item, index }: { item: EvidenceItem; index: number }) {
           />
         </div>
       ) : null}
+      {item.key === 'marks_on_time' && (item.unattributed ?? 0) > 0 ? (
+        <span className="text-meta text-muted-foreground" data-part="unattributed" role="note">
+          {t.appraisal.detail.unattributed(item.unattributed ?? 0)}
+        </span>
+      ) : null}
       <span className="text-meta text-muted-foreground" data-part="source">
         {t.appraisal.detail.source}: {item.source}
       </span>

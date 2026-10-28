@@ -40,7 +40,7 @@ const SOURCES = {
   homework_set: 'homework: pieces of homework this teacher set in the period',
   homework_checked:
     'homework_submission: hand-ins to this teacher’s homework that have been marked or returned with feedback',
-  marks_on_time: `exam_mark_sheet: mark sheets this teacher submitted within ${MARKS_DUE_DAYS} days of the exam ending, matched by the name on the sheet`,
+  marks_on_time: `exam_mark_sheet: mark sheets this teacher submitted within ${MARKS_DUE_DAYS} days of the exam ending, matched by the submitter’s account id; sheets with no recorded submitter are left out and counted as unattributed`,
 } as const;
 
 interface Reach {
@@ -519,8 +519,21 @@ export class AppraisalService {
          FROM exam_mark_sheet ms
          JOIN exam_paper p ON p.tenant_id = ms.tenant_id AND p.id = ms.paper_id
          JOIN exam e ON e.tenant_id = p.tenant_id AND e.id = p.exam_id
+        WHERE ms.submitted_at IS NOT NULL AND ms.submitted_by_user_id = $1
+          AND e.ends_on BETWEEN $2 AND $3`,
+      [user, from, to],
+    );
+
+    // Sheets that carry this teacher's name but no recorded submitter: possibly
+    // theirs, left out rather than guessed at, and shown so the gap is visible.
+    const { rows: unattributed } = await client.query<{ n: string }>(
+      `SELECT count(*) AS n
+         FROM exam_mark_sheet ms
+         JOIN exam_paper p ON p.tenant_id = ms.tenant_id AND p.id = ms.paper_id
+         JOIN exam e ON e.tenant_id = p.tenant_id AND e.id = p.exam_id
          JOIN app_user u ON u.tenant_id = ms.tenant_id AND u.id = $1
-        WHERE ms.submitted_at IS NOT NULL AND ms.submitted_by_label = u.full_name
+        WHERE ms.submitted_at IS NOT NULL AND ms.submitted_by_user_id IS NULL
+          AND ms.submitted_by_label = u.full_name
           AND e.ends_on BETWEEN $2 AND $3`,
       [user, from, to],
     );
@@ -531,7 +544,13 @@ export class AppraisalService {
         { key: 'attendance_on_time', count: n(att[0]?.on_time), of: n(att[0]?.total), source: SOURCES.attendance_on_time },
         { key: 'homework_set', count: n(set[0]?.n), of: n(set[0]?.n), source: SOURCES.homework_set },
         { key: 'homework_checked', count: n(checked[0]?.done), of: n(checked[0]?.total), source: SOURCES.homework_checked },
-        { key: 'marks_on_time', count: n(marks[0]?.on_time), of: n(marks[0]?.total), source: SOURCES.marks_on_time },
+        {
+          key: 'marks_on_time',
+          count: n(marks[0]?.on_time),
+          of: n(marks[0]?.total),
+          source: SOURCES.marks_on_time,
+          unattributed: n(unattributed[0]?.n),
+        },
       ],
       linked: true,
       computedAt,

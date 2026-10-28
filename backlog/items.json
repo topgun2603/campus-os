@@ -2762,6 +2762,17 @@
       "notes": "Registered by S4-WEB-07 (2026-10-28): the handoff's structure lists Teacher Appraisal & Performance but nothing in the schema or API held a cycle, a score or a self-review. Schema + RLS (0137), the appraisal permission module (0138). Evidence is computed read-only from attendance, homework and mark sheets, never typed. Appraisals are sensitive HR data: the teacher and the appraiser chain only, by permission rows. A teacher cannot score themself; a finalised appraisal is locked. No AI scores anything."
     },
     {
+      "id": "S4-API-09",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Mark sheets record who submitted them by id, and appraisal evidence uses it",
+      "deps": [
+        "S4-API-08"
+      ],
+      "notes": "Found after S4-API-08/S4-WEB-07 (2026-10-28): exam_mark_sheet stores only submitted_by_label, so marks_on_time evidence matched a teacher by name; two teachers with one name, or a rename, would put the wrong evidence on an HR record. Adds submitted_by_user_id (0143), set on submit; backfills only a unique name match and leaves ambiguous rows null; appraisal evidence counts by id and shows an unattributed count instead of guessing."
+    },
+    {
       "id": "S4-WEB-08",
       "slice": 4,
       "area": "WEB",

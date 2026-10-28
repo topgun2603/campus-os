@@ -733,3 +733,26 @@ test('the API decides a proposal in one file, and never files one', () => {
   assert.deepEqual(deciding, ['ai/ai-proposals.service.ts']);
   assert.deepEqual(filing, []);
 });
+
+test('a sheet holding an AI-confirmed mark is attributed to the person who submits it, by id (S4-API-09)', async () => {
+  const s = id.school;
+  // The principal asked the model; the maths teacher read it, confirmed it and handed the sheet in.
+  const p = await propose(s, { payload: { studentId: s.students.jai, marks: 5 }, requestedBy: s.people.principal });
+  assert.equal((await confirm(p, 'maths')).status, 200);
+  const submittedEvents = async () =>
+    (await inSchool(s, "SELECT count(*)::int AS n FROM audit_event WHERE action = 'exam_mark_sheet.submitted'"))[0].n;
+  const before = await submittedEvents();
+
+  const submitted = await call('POST', `exams/papers/${s.paper}/marks/submit`, 'maths', {});
+  assert.equal(submitted.status, 200, JSON.stringify(submitted.body));
+
+  const [row] = await inSchool(
+    s,
+    'SELECT submitted_by_user_id, submitted_by_label FROM exam_mark_sheet WHERE paper_id = $1',
+    [s.paper],
+  );
+  assert.equal(row.submitted_by_user_id, s.people.maths, 'the submitter, not the requester');
+  assert.notEqual(row.submitted_by_user_id, s.people.principal);
+  assert.equal(row.submitted_by_label, 'maths person');
+  assert.equal(await submittedEvents(), before + 1, 'one audit event for the submit, as before');
+});

@@ -9144,6 +9144,11 @@
             "description": "The table and rule the figure is computed from. Evidence is never typed in.",
             "example": "attendance_mark: register sessions this teacher marked, synced by the end of the next day",
             "type": "string"
+          },
+          "unattributed": {
+            "description": "marks_on_time only: submitted mark sheets carrying this teacher’s name but no recorded submitter. Left out of count and of; shown so the gap is visible.",
+            "example": 1,
+            "type": "number"
           }
         },
         "required": [
