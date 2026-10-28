@@ -2647,6 +2647,97 @@
         ],
         "type": "object"
       },
+      "BankChange": {
+        "properties": {
+          "bankAccountHolder": {
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "description": "Masked: the last four digits only, everywhere.",
+            "type": "string"
+          },
+          "bankIfsc": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "previousRouteAccountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "proposedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "proposedByLabel": {
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "routeAccountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "routeRecordedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "replaced",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "vendorName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vendorId",
+          "vendorName",
+          "bankAccountHolder",
+          "bankIfsc",
+          "bankAccountLast4",
+          "routeAccountId",
+          "previousRouteAccountId",
+          "state",
+          "proposedByLabel",
+          "proposedAt",
+          "expiresAt",
+          "routeRecordedByLabel",
+          "decidedByLabel",
+          "decidedAt",
+          "reason"
+        ],
+        "type": "object"
+      },
       "BankItemView": {
         "properties": {
           "answerKey": {
@@ -18407,6 +18498,23 @@
         ],
         "type": "object"
       },
+      "OrderMove": {
+        "properties": {
+          "to": {
+            "description": "paid→accepted, accepted→shipped (dispatch), shipped→delivered. Anything else is refused.",
+            "enum": [
+              "accepted",
+              "shipped",
+              "delivered"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
       "OtpRequestedDto": {
         "properties": {
           "accepted": {
@@ -19359,6 +19467,90 @@
           "proposedAt",
           "expiresAt",
           "canApprove"
+        ],
+        "type": "object"
+      },
+      "PayoutAccountView": {
+        "properties": {
+          "bankAccountHolder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "description": "The last four digits only.",
+            "nullable": true,
+            "type": "string"
+          },
+          "bankIfsc": {
+            "nullable": true,
+            "type": "string"
+          },
+          "linkedAccountRecorded": {
+            "description": "Whether the platform has recorded the Route linked account.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bankAccountHolder",
+          "bankIfsc",
+          "bankAccountLast4",
+          "linkedAccountRecorded"
+        ],
+        "type": "object"
+      },
+      "PayoutBucket": {
+        "properties": {
+          "escrowState": {
+            "enum": [
+              "awaiting_payment",
+              "held",
+              "released",
+              "settled",
+              "reversed"
+            ],
+            "type": "string"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "platformLegPaise": {
+            "description": "The platform’s commission and its GST on those orders.",
+            "type": "number"
+          },
+          "vendorLegPaise": {
+            "description": "The vendor’s legs, in paise.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "escrowState",
+          "orders",
+          "vendorLegPaise",
+          "platformLegPaise"
+        ],
+        "type": "object"
+      },
+      "PayoutSchool": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutBucket"
+            },
+            "type": "array"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "buckets"
         ],
         "type": "object"
       },
@@ -21096,6 +21288,32 @@
         ],
         "type": "object"
       },
+      "ProposeBankChange": {
+        "properties": {
+          "bankAccountHolder": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "bankAccountNumber": {
+            "description": "The whole number, 9 to 18 digits. Only its last four digits are kept.",
+            "example": "000401234567",
+            "pattern": "^[0-9]{9,18}$",
+            "type": "string"
+          },
+          "bankIfsc": {
+            "example": "ICIC0004321",
+            "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bankAccountHolder",
+          "bankIfsc",
+          "bankAccountNumber"
+        ],
+        "type": "object"
+      },
       "ProposeCommissionRate": {
         "properties": {
           "effectiveFrom": {
@@ -21910,6 +22128,20 @@
         ],
         "type": "object"
       },
+      "RecordBankChangeAccount": {
+        "properties": {
+          "routeAccountId": {
+            "description": "The Route linked account made for the new bank.",
+            "example": "acc_Threadline02",
+            "pattern": "^acc_[A-Za-z0-9]{6,32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "routeAccountId"
+        ],
+        "type": "object"
+      },
       "RecordBoarding": {
         "properties": {
           "idempotencyKey": {
@@ -22547,6 +22779,19 @@
             "maxLength": 500,
             "minLength": 1,
             "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "RejectBankChange": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -24963,6 +25208,110 @@
         ],
         "type": "object"
       },
+      "SkuInput": {
+        "properties": {
+          "category": {
+            "enum": [
+              "uniforms",
+              "books",
+              "stationery"
+            ],
+            "type": "string"
+          },
+          "gstRateBp": {
+            "description": "The HSN’s GST slab, in basis points.",
+            "enum": [
+              0,
+              500,
+              1200,
+              1800,
+              2800
+            ],
+            "type": "number"
+          },
+          "hsn": {
+            "description": "HSN: 4, 6 or 8 digits.",
+            "example": "6203",
+            "pattern": "^[0-9]{4}([0-9]{2}){0,2}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "skuCode": {
+            "description": "The vendor’s own code; unique per vendor.",
+            "example": "TA-UNI-0612",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit, before GST, in paise.",
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "variant": {
+            "example": "Size 32",
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "skuCode",
+          "name",
+          "category",
+          "hsn",
+          "gstRateBp",
+          "unitPricePaise"
+        ],
+        "type": "object"
+      },
+      "SkuPatch": {
+        "properties": {
+          "gstRateBp": {
+            "enum": [
+              0,
+              500,
+              1200,
+              1800,
+              2800
+            ],
+            "type": "number"
+          },
+          "hsn": {
+            "example": "6203",
+            "pattern": "^[0-9]{4}([0-9]{2}){0,2}$",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "state": {
+            "description": "retired: leaves every catalogue; orders that name it keep it.",
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "variant": {
+            "maxLength": 80,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SolveTimetable": {
         "properties": {
           "academicYear": {
@@ -25582,6 +25931,7 @@
             "enum": [
               "pending_payment",
               "paid",
+              "accepted",
               "shipped",
               "delivered",
               "cancelled",
@@ -28580,6 +28930,8 @@
             "type": "array"
           },
           "pan": {
+            "description": "Masked: the last four characters only. In full only on the vendor’s own KYC form (getVendorKyc).",
+            "example": "XXXXXX234F",
             "nullable": true,
             "type": "string"
           },
@@ -28724,8 +29076,20 @@
             "type": "array"
           },
           "pan": {
+            "description": "Masked: the last four characters only. In full only on the vendor’s own KYC form (getVendorKyc).",
+            "example": "XXXXXX234F",
             "nullable": true,
             "type": "string"
+          },
+          "pendingBankChange": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankChange"
+              }
+            ],
+            "description": "A bank change waiting on the platform, if there is one. The account above stays in force until it is approved.",
+            "nullable": true,
+            "type": "object"
           },
           "routeAccountId": {
             "nullable": true,
@@ -28777,12 +29141,197 @@
           "missingForApproval",
           "createdAt",
           "history",
-          "schools"
+          "schools",
+          "pendingBankChange"
+        ],
+        "type": "object"
+      },
+      "VendorKyc": {
+        "properties": {
+          "bankAccountHolder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankIfsc": {
+            "nullable": true,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "enum": [
+                "uniforms",
+                "books",
+                "stationery"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "commissionRateBp": {
+            "type": "number"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "editable": {
+            "description": "Whether the details can be edited now: only in draft.",
+            "type": "boolean"
+          },
+          "gstin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/KycEvent"
+            },
+            "type": "array"
+          },
+          "kycState": {
+            "enum": [
+              "draft",
+              "submitted",
+              "under_review",
+              "approved",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "legalName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "linkedAccountRecorded": {
+            "description": "Whether the platform has recorded the Route linked account.",
+            "type": "boolean"
+          },
+          "missingForApproval": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pan": {
+            "description": "In full: this is the vendor’s own entry form.",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorId",
+          "displayName",
+          "legalName",
+          "categories",
+          "gstin",
+          "pan",
+          "bankAccountHolder",
+          "bankIfsc",
+          "bankAccountLast4",
+          "linkedAccountRecorded",
+          "commissionRateBp",
+          "kycState",
+          "stateReason",
+          "editable",
+          "missingForApproval",
+          "history"
+        ],
+        "type": "object"
+      },
+      "VendorKycInput": {
+        "properties": {
+          "bankAccountHolder": {
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountNumber": {
+            "description": "The whole number, 9 to 18 digits. Only its last four digits are kept.",
+            "example": "50100123454321",
+            "nullable": true,
+            "pattern": "^[0-9]{9,18}$",
+            "type": "string"
+          },
+          "bankIfsc": {
+            "example": "HDFC0001234",
+            "nullable": true,
+            "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$",
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "enum": [
+                "uniforms",
+                "books",
+                "stationery"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "gstin": {
+            "description": "Carries the PAN.",
+            "example": "29ABCDE1234F1Z5",
+            "nullable": true,
+            "pattern": "^[0-3][0-9][A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+            "type": "string"
+          },
+          "legalName": {
+            "description": "As on the GST registration.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "pan": {
+            "example": "ABCDE1234F",
+            "nullable": true,
+            "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VendorKycMove": {
+        "properties": {
+          "to": {
+            "description": "submitted: offer for review. draft: withdraw a submission.",
+            "enum": [
+              "submitted",
+              "draft"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
         ],
         "type": "object"
       },
       "VendorOrder": {
         "properties": {
+          "acceptedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "deliveredAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "escrowState": {
             "enum": [
               "awaiting_payment",
@@ -28829,10 +29378,16 @@
           "shipTo": {
             "$ref": "#/components/schemas/ShipTo"
           },
+          "shippedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "status": {
             "enum": [
               "pending_payment",
               "paid",
+              "accepted",
               "shipped",
               "delivered",
               "cancelled",
@@ -28873,7 +29428,46 @@
           "vendorLegPaise",
           "escrowState",
           "lines",
-          "paidAt"
+          "paidAt",
+          "acceptedAt",
+          "shippedAt",
+          "deliveredAt"
+        ],
+        "type": "object"
+      },
+      "VendorPayouts": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/PayoutAccountView"
+          },
+          "pendingBankChange": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankChange"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "schools": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutSchool"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "description": "Across every school.",
+            "items": {
+              "$ref": "#/components/schemas/PayoutBucket"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "account",
+          "pendingBankChange",
+          "totals",
+          "schools"
         ],
         "type": "object"
       },
@@ -28911,6 +29505,70 @@
           "state",
           "reason",
           "decidedByLabel",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "VendorSku": {
+        "properties": {
+          "category": {
+            "enum": [
+              "uniforms",
+              "books",
+              "stationery"
+            ],
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hsn": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skuCode": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST, as a parent pays it.",
+            "type": "number"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "variant": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "skuCode",
+          "name",
+          "category",
+          "variant",
+          "hsn",
+          "gstRateBp",
+          "unitPricePaise",
+          "unitTotalPaise",
+          "state",
           "updatedAt"
         ],
         "type": "object"
@@ -47327,6 +47985,57 @@
         ]
       }
     },
+    "/v1/platform/vendor-bank-changes": {
+      "get": {
+        "operationId": "listVendorBankChanges",
+        "parameters": [
+          {
+            "description": "Default: pending.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "withdrawn",
+                "replaced",
+                "expired"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankChange"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding marketplace_vendors."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Vendors’ bank changes, pending by default",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/vendors": {
       "get": {
         "operationId": "listVendors",
@@ -47513,6 +48222,190 @@
           }
         ],
         "summary": "Edit a vendor; KYC details only in draft",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/bank-changes/{changeId}/approve": {
+      "post": {
+        "description": "Neither the proposer nor whoever recorded the linked account may approve. The vendor’s bank and linked account change in this transaction; orders already placed keep the account they named. Audited.",
+        "operationId": "approveVendorBankChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "changeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding A, or the proposer or the recorder of the linked account."
+          },
+          "404": {
+            "description": "No such bank change for this vendor."
+          },
+          "409": {
+            "description": "Already decided, lapsed, or the linked account is another vendor’s."
+          },
+          "422": {
+            "description": "No linked account recorded yet (code linked_account_missing)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve a vendor’s bank change; the vendor is paid into it from now on",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/bank-changes/{changeId}/linked-account": {
+      "post": {
+        "description": "Whoever records it may not approve the change. Audited.",
+        "operationId": "recordVendorBankChangeAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "changeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBankChangeAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding W on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such bank change for this vendor."
+          },
+          "409": {
+            "description": "Already decided, or lapsed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the Route linked account made for a vendor’s new bank",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/bank-changes/{changeId}/reject": {
+      "post": {
+        "operationId": "rejectVendorBankChange",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "changeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectBankChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding A on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such bank change for this vendor."
+          },
+          "409": {
+            "description": "Already decided, or lapsed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reject a vendor’s bank change, with a reason",
         "tags": [
           "platform"
         ]
@@ -53491,6 +54384,202 @@
         ]
       }
     },
+    "/v1/vendor/bank-change": {
+      "post": {
+        "description": "Nothing changes until the platform records the new linked account and a second operator approves. Proposing again replaces the pending one. Lapses after seven days.",
+        "operationId": "proposeVendorBankChange",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeBankChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "409": {
+            "description": "The vendor is not approved, or that is already the account."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Propose paying an approved vendor into a new bank account",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/bank-change/withdraw": {
+      "post": {
+        "operationId": "withdrawVendorBankChange",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankChange"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Nothing pending."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take back the pending bank change",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/kyc": {
+      "get": {
+        "description": "The PAN in full - here and nowhere else. The bank account is its last four digits.",
+        "operationId": "getVendorKyc",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorKyc"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The caller’s vendor’s own KYC, for its entry form",
+        "tags": [
+          "vendor"
+        ]
+      },
+      "put": {
+        "description": "Only the fields sent change. The bank account number is kept as its last four digits. The entrant may never approve it. Audited, without the PAN or the account.",
+        "operationId": "enterVendorKyc",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorKycInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorKyc"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "409": {
+            "description": "Not in draft, or a GSTIN already another vendor’s."
+          },
+          "422": {
+            "description": "A GSTIN that does not carry the PAN, or another rule."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Enter the caller’s vendor’s KYC: GSTIN, PAN and bank, in draft only",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/kyc/status": {
+      "post": {
+        "operationId": "moveVendorKyc",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorKycMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorKyc"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "409": {
+            "description": "Not draft→submitted or submitted→draft."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Submit the caller’s vendor’s KYC for review, or withdraw a submission",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
     "/v1/vendor/orders": {
       "get": {
         "operationId": "listVendorOrders",
@@ -53510,7 +54599,7 @@
             "description": ""
           },
           "403": {
-            "description": "Not holding vendor_portal, or acting for no vendor."
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
           }
         },
         "security": [
@@ -53549,7 +54638,7 @@
             "description": ""
           },
           "403": {
-            "description": "Not holding vendor_portal, or acting for no vendor."
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
           },
           "404": {
             "description": "Not this vendor’s order - another vendor’s is not found."
@@ -53561,6 +54650,223 @@
           }
         ],
         "summary": "One of the caller’s vendor’s orders",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/orders/{id}/status": {
+      "post": {
+        "description": "paid→accepted, accepted→shipped, shipped→delivered. A suspended vendor accepts nothing new. The vendor’s leg stays on hold until the order ships (ADR-0022). Audited in the school’s own trail.",
+        "operationId": "moveVendorOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorOrder"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s order - another vendor’s is not found."
+          },
+          "409": {
+            "description": "Not the next move from where the order is, or a suspended vendor accepting."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Accept, dispatch or deliver one of the caller’s vendor’s orders",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/payouts": {
+      "get": {
+        "operationId": "getVendorPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorPayouts"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What the caller’s vendor is owed and paid, by escrow state and school. Read-only.",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus": {
+      "get": {
+        "operationId": "listVendorSkus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VendorSku"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The caller’s vendor’s catalogue, active and retired",
+        "tags": [
+          "vendor"
+        ]
+      },
+      "post": {
+        "description": "In a category the vendor’s KYC names. Parents see it once the vendor is approved and a school offers it.",
+        "operationId": "createVendorSku",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "409": {
+            "description": "The vendor already has a SKU with that code."
+          },
+          "422": {
+            "description": "A category the vendor is not listed for."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "List a SKU",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/skus/{id}": {
+      "patch": {
+        "description": "A new price applies to the next order; orders already placed keep theirs. There is no delete.",
+        "operationId": "updateVendorSku",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkuPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorSku"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal at this level, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s SKU - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit or retire a SKU",
         "tags": [
           "vendor"
         ]

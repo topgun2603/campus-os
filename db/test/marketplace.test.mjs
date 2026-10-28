@@ -548,6 +548,10 @@ test('an order moves only forward, holds escrow until shipped, and never changes
   await assert.rejects(set("escrow_state = 'released'"), /store_order_released_only_when_shipped/);
   await assert.rejects(set('total_paise = total_paise + 1, taxable_paise = taxable_paise + 1'), /do not change once it is placed/);
   await assert.rejects(set("vendor_account_ref = 'acc_Elsewhere01'"), /do not change once it is placed/);
+  // S4-MKT-02 (0184): a vendor accepts an order before it ships it.
+  await assert.rejects(set("status = 'shipped', escrow_state = 'released'"), /cannot go from paid to shipped/);
+  await set("status = 'accepted'");
+  await assert.rejects(set("escrow_state = 'released'"), /store_order_released_only_when_shipped/);
   await set("status = 'shipped', escrow_state = 'released'");
   await assert.rejects(set("status = 'paid'"), /cannot go from shipped to paid/);
   await assert.rejects(set("status = 'refunded', escrow_state = 'reversed'"), /store_order_reason_when_undone/);

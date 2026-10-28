@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query, Req, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -13,7 +13,6 @@ import type { Request } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
-import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
 import {
   CatalogueEntry,
   CatalogueItem,
@@ -21,10 +20,8 @@ import {
   PutCatalogueItem,
   StoreCampusQuery,
   StoreOrder,
-  VendorOrder,
 } from './marketplace.dto';
 import { StoreService } from './store.service';
-import { VENDOR_PORTAL_MODULE, VendorPortalService } from './vendor-portal.service';
 
 /**
  * A school's store (S4-MKT-01): what the platform lets it offer, what it puts
@@ -105,39 +102,6 @@ export class StoreController {
   order(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request): Promise<StoreOrder> {
     const { tenantId, userId } = caller(request);
     return this.store.order(tenantId, userId, id);
-  }
-}
-
-/**
- * A vendor's own orders (S4-MKT-01), for the vendor portal's "Orders &
- * fulfilment". `vendor_portal` R in the platform tenant opens it; the caller's
- * vendor_user link decides whose orders. What comes back is the delivery
- * minimum - see VendorPortalService.
- */
-@ApiTags('vendor')
-@ApiBearerAuth('tenant-jwt')
-@Controller({ path: 'vendor', version: '1' })
-@UseGuards(PlatformPermissionGuard)
-export class VendorPortalController {
-  constructor(private readonly portal: VendorPortalService) {}
-
-  @Get('orders')
-  @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'R' })
-  @ApiOperation({ operationId: 'listVendorOrders', summary: 'The caller’s vendor’s paid orders, at every school' })
-  @ApiOkResponse({ type: [VendorOrder] })
-  @ApiForbiddenResponse({ description: 'Not holding vendor_portal, or acting for no vendor.' })
-  orders(): Promise<VendorOrder[]> {
-    return this.portal.orders();
-  }
-
-  @Get('orders/:id')
-  @RequirePlatformPermission({ module: VENDOR_PORTAL_MODULE, level: 'R' })
-  @ApiOperation({ operationId: 'getVendorOrder', summary: 'One of the caller’s vendor’s orders' })
-  @ApiOkResponse({ type: VendorOrder })
-  @ApiForbiddenResponse({ description: 'Not holding vendor_portal, or acting for no vendor.' })
-  @ApiNotFoundResponse({ description: 'Not this vendor’s order - another vendor’s is not found.' })
-  order(@Param('id', ParseUUIDPipe) id: string): Promise<VendorOrder> {
-    return this.portal.order(id);
   }
 }
 

@@ -229,7 +229,8 @@ test('a fresh platform tenant gets the operator and vendor roles and their ten c
   );
   assert.deepEqual(marketplace.rows, [
     { key: 'platform_operator', module: 'marketplace_vendors', level: 'A' },
-    { key: 'vendor', module: 'vendor_portal', level: 'R' },
+    // W since S4-MKT-02: the vendor keeps its own SKUs, KYC and orders.
+    { key: 'vendor', module: 'vendor_portal', level: 'W' },
   ]);
   assert.deepEqual(await cells(fresh, id.platform), EXPECTED);
   // The fourth is not a network cell (S4-API-07): schools, plans and MRR.
@@ -359,22 +360,25 @@ test('migration 0129 granted the existing platform operator platform_tenants A, 
   await old.query("UPDATE role_permission SET level = 'A' WHERE tenant_id = $1 AND module = 'platform_tenants'", [id.oldPlatform]);
 });
 
-test('migration 0155 granted the existing platform the marketplace cells, and no school', async () => {
+test('migrations 0155 and 0185 granted the existing platform the marketplace cells, and no school', async () => {
   const held = (tenantId) =>
     old.query(
       `SELECT r.key, p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
         WHERE p.tenant_id = $1 AND p.module IN ('marketplace_vendors', 'vendor_portal') ORDER BY p.module`,
       [tenantId],
     );
+  // 0155 shipped the vendor at R; 0185 (S4-MKT-02) raised the shipped R to W.
   const expected = [
     { key: 'platform_operator', module: 'marketplace_vendors', level: 'A' },
-    { key: 'vendor', module: 'vendor_portal', level: 'R' },
+    { key: 'vendor', module: 'vendor_portal', level: 'W' },
   ];
   assert.deepEqual((await held(id.oldPlatform)).rows, expected);
   assert.deepEqual((await held(id.oldSchool)).rows, []);
-  const sql = await readFile(join(MIGRATIONS, '0155_marketplace_permissions.sql'), 'utf8');
-  await old.query(sql);
-  assert.deepEqual((await held(id.oldPlatform)).rows, expected, 'idempotent');
+  for (const file of ['0155_marketplace_permissions.sql', '0185_vendor_portal_permissions.sql']) {
+    await old.query(await readFile(join(MIGRATIONS, file), 'utf8'));
+    assert.deepEqual((await held(id.oldPlatform)).rows, expected, `${file} is idempotent`);
+  }
+  assert.deepEqual((await held(id.oldSchool)).rows, []);
 });
 
 test('migration 0121 is idempotent', async () => {

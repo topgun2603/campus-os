@@ -342,7 +342,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 84 items, 237 engineer-days
+Weeks 15-22 - 85 items, 240 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -367,6 +367,7 @@ Weeks 15-22 - 84 items, 237 engineer-days
 | `S4-MKT-01` | MKT | 3 | Vendor, SKU and order schema with KYC state machine | S2-DAT-02 |
 | `S4-MKT-02` | MKT | 5 | Vendor portal: catalog, orders, payouts and KYC | S4-MKT-01, S2-PAY-03 |
 | `S4-MKT-03` | MKT | 4 | School store and parent-facing bundles on the fee statement | S4-MKT-01, S2-PAY-03 |
+| `S4-MKT-04` | MKT | 3 | Vendor portal and vendor KYC review screens in the console | S4-MKT-02 |
 | `S4-PLT-01` | PLT | 4 | Platform console: tenants, plans, MRR, module gating | S1-DAT-01, S4-API-07 |
 | `S4-PLT-02` | PLT | 4 | Support desk, adoption health scores, sandbox reset | S4-PLT-01, S4-API-22 |
 | `S4-PLT-03` | PLT | 3 | Impersonation: time-boxed, logged, visible in the school's own audit | S4-PLT-01, S1-API-07 |

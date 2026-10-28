@@ -850,6 +850,36 @@ const IN_SERVICE = {
       assertNothingForeign(`a store order ${id}`, r);
     }
   },
+  // The vendor portal's money (S4-MKT-02) is the platform's, behind the
+  // vendor_portal and marketplace_vendors cells there: a parent - any school
+  // user - is refused at the guard, whatever they hold at their school, and
+  // moves nothing. The order a vendor would accept is Vikram's.
+  'GET /v1/vendor/payouts': async (as) => {
+    const r = await call(as, 'GET', '/v1/vendor/payouts');
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('a vendor’s payouts', r);
+  },
+  'POST /v1/vendor/orders/{id}/status': async (as) => {
+    const r = await call(as, 'POST', `/v1/vendor/orders/${school.vikram.storeOrder}/status`, { to: 'accepted' });
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('accepting a store order', r);
+    const { rows } = await owner.query('SELECT status FROM store_order WHERE id = $1', [school.vikram.storeOrder]);
+    assert.notEqual(rows[0].status, 'accepted');
+  },
+  'POST /v1/vendor/bank-change': async (as) => {
+    const r = await call(as, 'POST', '/v1/vendor/bank-change', {
+      bankAccountHolder: 'Asha’s mother',
+      bankIfsc: 'SBIN0001234',
+      bankAccountNumber: '123456789012',
+    });
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('a vendor bank change', r);
+  },
+  'GET /v1/platform/vendor-bank-changes': async (as) => {
+    const r = await call(as, 'GET', '/v1/platform/vendor-bank-changes');
+    assert.equal(r.status, 403, r.text);
+    assertNothingForeign('the vendors’ bank changes', r);
+  },
 };
 
 // ================================================================ the walk

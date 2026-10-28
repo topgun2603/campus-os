@@ -7,7 +7,7 @@
     "platform_tenants": "Schools, plans and MRR: R reads, A creates and edits plans and puts a school on one from a date (S4-API-07)",
     "platform_ai_addon": "The Claude add-on: R reads every school's add-on, A switches it on or off for a school from a date (S4-API-03)",
     "marketplace_vendors": "Marketplace vendors: R reads vendors and their KYC history, W creates and edits one in draft, submits, withdraws and reopens, A reviews, approves (never details one entered oneself), rejects, suspends, reinstates and approves a vendor for a school (S4-MKT-01)",
-    "vendor_portal": "A vendor's own people: R reads the vendor's own orders with the buyer's delivery minimum; reach is the vendor_user link (S4-MKT-01)",
+    "vendor_portal": "A vendor's own people: R reads the vendor's own orders (the buyer's delivery minimum only), SKUs, payouts and KYC; W enters its own KYC in draft and submits it, keeps its SKUs, accepts, dispatches and delivers its orders, and proposes a bank change for two operators to agree; reach is the vendor_user link (S4-MKT-01, S4-MKT-02)",
     "platform_impersonate": "Acting as one user of a school: A starts and ends a time-boxed, reasoned session that the school's own audit shows (S4-PLT-03)",
     "platform_support": "The support desk: R reads the queue and a thread, W assigns and replies, A closes a ticket (S4-API-22)",
     "platform_sandbox": "Sandbox schools: A resets a flagged demo school to its seed data (S4-API-22)"
@@ -28,8 +28,8 @@
     },
     "vendor": {
       "$name": "Vendor",
-      "$comment": "A marketplace vendor's own staff. The cell opens the vendor portal; which vendor's orders they see is the vendor_user link, never this role's name (S4-MKT-01).",
-      "vendor_portal": "R"
+      "$comment": "A marketplace vendor's own staff. The cell opens the vendor portal; which vendor's orders, SKUs and KYC they reach is the vendor_user link, never this role's name (S4-MKT-01). W since S4-MKT-02, migration 0185.",
+      "vendor_portal": "W"
     }
   }
 }

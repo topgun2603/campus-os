@@ -2474,7 +2474,8 @@
       "deps": [
         "S4-MKT-01",
         "S2-PAY-03"
-      ]
+      ],
+      "notes": "Split: this item is the schema (0184-0185) and the API - the vendor's own KYC, SKUs, order moves (paid → accepted → shipped → delivered), payouts, and the two-person bank change. The console screens are S4-MKT-04."
     },
     {
       "id": "S4-MKT-03",
@@ -2486,6 +2487,17 @@
         "S4-MKT-01",
         "S2-PAY-03"
       ]
+    },
+    {
+      "id": "S4-MKT-04",
+      "slice": 4,
+      "area": "MKT",
+      "days": 3,
+      "title": "Vendor portal and vendor KYC review screens in the console",
+      "deps": [
+        "S4-MKT-02"
+      ],
+      "notes": "Split from S4-MKT-02, which shipped the schema (0184-0185) and the API: /v1/vendor/* and the bank-change routes under /v1/platform/vendors. The console half, in the console's existing app rather than a separate route group, because the handoff and the prototype draw the vendor portal as one more role in the same shell: a 'Vendor' rail on the vendor_portal cell with the handoff's /v/catalog (SKU CRUD, retire), /v/orders (accept, dispatch, deliver; the delivery minimum only, per ADR-0022) and /v/payouts (read-only legs by escrow state, the account as its last four digits, the KYC form with GSTIN, PAN and bank - the PAN whole only there - and the bank-change proposal). And /platform/vendors on marketplace_vendors: the KYC review queue (pick up, record the Route linked account, approve or reject with a reason) and the bank-change queue (record the account, approve, reject). The API's refusals of self-approval (403, 'You entered these KYC details' / 'You recorded the linked account') are shown as they are. All five states, en/hi, Framer Motion."
     },
     {
       "id": "S4-PLT-01",

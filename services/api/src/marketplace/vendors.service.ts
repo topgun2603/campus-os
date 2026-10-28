@@ -10,6 +10,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import type { PlatformModule } from '../platform/platform-permission';
+import { pendingIn } from './bank-changes.service';
 import type {
   ApproveForSchool,
   CreateVendor,
@@ -137,6 +138,7 @@ export class VendorsService {
         ...toVendor(row),
         history: events.map(toEvent),
         schools: schools.map((s) => toSchool(s, names)),
+        pendingBankChange: await pendingIn(client, id),
       };
     });
   }
@@ -212,12 +214,21 @@ export class VendorsService {
         if (KYC_FIELDS.some(([k]) => k === key)) kyc = true;
       }
       if (!sets.length) throw new UnprocessableEntityException('Nothing to change.');
+      // S4-MKT-02: during review the platform records the Route linked account
+      // it made from the submitted details - that, and nothing else. The
+      // recorder becomes the enterer below, so somebody else approves (0184).
+      const linkedAccountDuringReview =
+        before.kyc_state === 'under_review' &&
+        Object.keys(changed).length === 1 &&
+        typeof changed.routeAccountId === 'string';
+      if (kyc && before.kyc_state !== 'draft' && !linkedAccountDuringReview) {
+        throw new ConflictException(
+          before.kyc_state === 'under_review'
+            ? 'This vendor is under review. Only its Route linked account can be recorded now.'
+            : `This vendor is ${before.kyc_state}. Its KYC details change only in draft: reopen it first.`,
+        );
+      }
       if (kyc) {
-        if (before.kyc_state !== 'draft') {
-          throw new ConflictException(
-            `This vendor is ${before.kyc_state}. Its KYC details change only in draft: reopen it first.`,
-          );
-        }
         values.push(me.userId, me.label);
         sets.push(`kyc_entered_by = $${values.length - 1}`, `kyc_entered_by_label = $${values.length}`);
       }
@@ -445,7 +456,7 @@ function toVendor(row: Row): Vendor {
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
     gstin: row.gstin,
-    pan: row.pan,
+    pan: maskPan(row.pan),
     stateCode: row.state_code,
     bankAccountHolder: row.bank_account_holder,
     bankIfsc: row.bank_ifsc,
@@ -506,6 +517,15 @@ function caller(): { userId: string; label: string } {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException();
   return { userId: context.userId, label: `${context.actorLabel ?? 'An operator'} (platform)` };
+}
+
+/**
+ * A PAN as everybody but its own vendor sees it (S4-MKT-02): the last four
+ * characters. The vendor's own entry form (getVendorKyc) is the one place it
+ * is shown whole.
+ */
+export function maskPan(pan: string | null): string | null {
+  return pan ? `${'X'.repeat(pan.length - 4)}${pan.slice(-4)}` : null;
 }
 
 function clean(value: string | null | undefined): string | null {

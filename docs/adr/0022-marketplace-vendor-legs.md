@@ -89,6 +89,13 @@ the same transaction.
   Route order with two transfers (vendor leg `on_hold`), the capture moving
   the order to `paid`/`held`. `S4-MKT-02` builds the vendor's own writes
   (SKUs, marking shipped, which releases the hold) behind `vendor_portal`.
+  *Amended by `S4-MKT-02`:* an order is `accepted` between `paid` and
+  `shipped` (0184). Marking it shipped is recorded, but nothing calls Route
+  yet: there is no transfer id until `S4-MKT-03` writes one, so `S4-MKT-03`
+  lifts the hold for orders that are `shipped`. An approved vendor's bank
+  and linked account change only by a second operator's approval of a
+  `vendor_bank_change` (S2-PAY-13's rule), never by the vendor alone; orders
+  already placed keep the account they named.
 - The platform's own linked account for marketplace commission is chosen at
   checkout (`S4-MKT-03`); until it exists, a vendor with a commission above
   zero cannot be sold from, by constraint.

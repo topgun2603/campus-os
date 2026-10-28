@@ -39,7 +39,7 @@ export const PLATFORM_MODULES = {
   marketplace_vendors:
     'Marketplace vendors: R reads vendors and their KYC history, W creates and edits one in draft, submits, withdraws and reopens, A reviews, approves (never details one entered oneself), rejects, suspends, reinstates and approves a vendor for a school (S4-MKT-01, migration 0155)',
   vendor_portal:
-    'A vendor’s own people: R reads the vendor’s own orders with the buyer’s delivery minimum; reach is the vendor_user link (S4-MKT-01, migration 0155)',
+    'A vendor’s own people: R reads the vendor’s own orders (the buyer’s delivery minimum only), SKUs, payouts and KYC; W enters its own KYC in draft and submits it, keeps its SKUs, accepts, dispatches and delivers its orders, and proposes a bank change; reach is the vendor_user link (S4-MKT-01, S4-MKT-02, migrations 0155 and 0185)',
   platform_impersonate:
     'Acting as one user of a school: A starts and ends a time-boxed, reasoned session the school’s own audit shows (S4-PLT-03, migration 0153)',
   platform_support:

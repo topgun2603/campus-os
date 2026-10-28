@@ -23,9 +23,14 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
+import { BankChangesService } from './bank-changes.service';
 import {
   ApproveForSchool,
+  BankChange,
+  BankChangeListQuery,
   CreateVendor,
+  RecordBankChangeAccount,
+  RejectBankChange,
   DecideKyc,
   RequestKycMove,
   RevokeForSchool,
@@ -48,7 +53,10 @@ import { VENDORS_MODULE, VendorsService } from './vendors.service';
 @Controller({ path: 'platform/vendors', version: '1' })
 @UseGuards(PlatformPermissionGuard)
 export class VendorsController {
-  constructor(private readonly vendors: VendorsService) {}
+  constructor(
+    private readonly vendors: VendorsService,
+    private readonly bankChanges: BankChangesService,
+  ) {}
 
   @Get()
   @RequirePlatformPermission({ module: VENDORS_MODULE, level: 'R' })
@@ -169,5 +177,86 @@ export class VendorsController {
     @Body() body: RevokeForSchool,
   ): Promise<VendorDetail> {
     return this.vendors.revokeForSchool(id, schoolId, body);
+  }
+
+  // ------------------------------------------------- bank changes (S4-MKT-02)
+
+  @Post(':id/bank-changes/:changeId/linked-account')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: VENDORS_MODULE, level: 'W' })
+  @ApiOperation({
+    operationId: 'recordVendorBankChangeAccount',
+    summary: 'Record the Route linked account made for a vendor’s new bank',
+    description: 'Whoever records it may not approve the change. Audited.',
+  })
+  @ApiOkResponse({ type: BankChange })
+  @ApiForbiddenResponse({ description: 'Not holding W on marketplace_vendors.' })
+  @ApiNotFoundResponse({ description: 'No such bank change for this vendor.' })
+  @ApiConflictResponse({ description: 'Already decided, or lapsed.' })
+  recordBankChangeAccount(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('changeId', ParseUUIDPipe) changeId: string,
+    @Body() body: RecordBankChangeAccount,
+  ): Promise<BankChange> {
+    return this.bankChanges.recordAccount(id, changeId, body.routeAccountId);
+  }
+
+  @Post(':id/bank-changes/:changeId/approve')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: VENDORS_MODULE, level: 'A' })
+  @ApiOperation({
+    operationId: 'approveVendorBankChange',
+    summary: 'Approve a vendor’s bank change; the vendor is paid into it from now on',
+    description:
+      'Neither the proposer nor whoever recorded the linked account may approve. The vendor’s bank and linked ' +
+      'account change in this transaction; orders already placed keep the account they named. Audited.',
+  })
+  @ApiOkResponse({ type: BankChange })
+  @ApiForbiddenResponse({ description: 'Not holding A, or the proposer or the recorder of the linked account.' })
+  @ApiNotFoundResponse({ description: 'No such bank change for this vendor.' })
+  @ApiConflictResponse({ description: 'Already decided, lapsed, or the linked account is another vendor’s.' })
+  @ApiUnprocessableEntityResponse({ description: 'No linked account recorded yet (code linked_account_missing).' })
+  approveBankChange(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('changeId', ParseUUIDPipe) changeId: string,
+  ): Promise<BankChange> {
+    return this.bankChanges.approve(id, changeId);
+  }
+
+  @Post(':id/bank-changes/:changeId/reject')
+  @HttpCode(HttpStatus.OK)
+  @RequirePlatformPermission({ module: VENDORS_MODULE, level: 'A' })
+  @ApiOperation({ operationId: 'rejectVendorBankChange', summary: 'Reject a vendor’s bank change, with a reason' })
+  @ApiOkResponse({ type: BankChange })
+  @ApiForbiddenResponse({ description: 'Not holding A on marketplace_vendors.' })
+  @ApiNotFoundResponse({ description: 'No such bank change for this vendor.' })
+  @ApiConflictResponse({ description: 'Already decided, or lapsed.' })
+  rejectBankChange(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('changeId', ParseUUIDPipe) changeId: string,
+    @Body() body: RejectBankChange,
+  ): Promise<BankChange> {
+    return this.bankChanges.reject(id, changeId, body.reason);
+  }
+}
+
+/**
+ * Every vendor's bank changes in one queue, for the operators who decide them
+ * (S4-MKT-02). Its own path so it does not sit under a vendor id.
+ */
+@ApiTags('platform')
+@ApiBearerAuth('tenant-jwt')
+@Controller({ path: 'platform/vendor-bank-changes', version: '1' })
+@UseGuards(PlatformPermissionGuard)
+export class VendorBankChangesController {
+  constructor(private readonly bankChanges: BankChangesService) {}
+
+  @Get()
+  @RequirePlatformPermission({ module: VENDORS_MODULE, level: 'R' })
+  @ApiOperation({ operationId: 'listVendorBankChanges', summary: 'Vendors’ bank changes, pending by default' })
+  @ApiOkResponse({ type: [BankChange] })
+  @ApiForbiddenResponse({ description: 'Not a platform user holding marketplace_vendors.' })
+  list(@Query() query: BankChangeListQuery): Promise<BankChange[]> {
+    return this.bankChanges.list(query.state);
   }
 }
