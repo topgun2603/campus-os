@@ -2749,6 +2749,17 @@
       "notes": "The S4-API-01 API lends to a studentId or a staffId; the S4-WEB-03 screen only offered pupils. Staff are searched through the existing GET /v1/staff register, which needs staff_hr_payroll R: without it the staff toggle is withheld. A dedicated library borrower search (library permission only) would let librarians without HR access issue to staff - registered as S4-API-02."
     },
     {
+      "id": "S4-WEB-10",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Finance: review fee-default risk and confirm or reject each recommended reminder",
+      "deps": [
+        "S4-AI-06"
+      ],
+      "notes": "S4-AI-06 built the API only: POST /v1/finance/fee-risk/run asks the model, GET /v1/finance/fee-risk lists open nudge proposals (score, band, reasons with their points, per-guardian channel and time), and PATCH /v1/ai/proposals/{id}/confirm|reject decides one. The console's finance screen still draws days overdue (docs/design/README.md row 12). This item draws the score as the sum of its reasons - never a bare number - with the recommended channel per guardian, a confirm that says nothing is sent until then, a reject that asks why, and the 422 'nobody can be reached, telephone them' case. Visible only with invoicing_payments W; all five screen states. Delete README row 12 when done."
+    },
+    {
       "id": "S1-API-28",
       "slice": 1,
       "area": "API",

@@ -39,6 +39,7 @@ from .contract import (
     ProposalResponse,
 )
 from .embeddings import DIMENSIONS, Embedder, EmbedderUnavailable, embedder_for
+from .fee_default import ModelInputError
 from .models import ModelProvider, provider_for
 from .observability import (
     REQUEST_ID_HEADER,
@@ -182,7 +183,12 @@ def create_app(
         tenant_id_var.set(str(body.tenant_id))
         rid = request_id_var.get() or accept_request_id(None)
 
-        output = await provider.propose(body)
+        try:
+            output = await provider.propose(body)
+        except ModelInputError as e:
+            # Which inputs, never what they held: they are a family's data.
+            log.info("Proposal inputs refused", extra={"kind": body.kind.value})
+            return problem(422, "invalid_inputs", str(e))
         try:
             written = await store.write(body, output, rid)
         except StoreError as e:

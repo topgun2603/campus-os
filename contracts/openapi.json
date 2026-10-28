@@ -9187,6 +9187,209 @@
         ],
         "type": "object"
       },
+      "FeeNudgeRecipient": {
+        "properties": {
+          "channel": {
+            "description": "Null when this guardian allows no channel the reminder could use.",
+            "enum": [
+              "push",
+              "whatsapp",
+              "sms"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Meera Menon",
+            "nullable": true,
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "why": {
+            "example": "3 of 4 earlier whatsapp reminder(s) were followed by a payment.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "channel",
+          "why"
+        ],
+        "type": "object"
+      },
+      "FeeRiskItem": {
+        "properties": {
+          "band": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
+          },
+          "confidence": {
+            "description": "Lower with less history to go on.",
+            "example": 0.9,
+            "nullable": true,
+            "type": "number"
+          },
+          "dueOn": {
+            "example": "2026-09-28",
+            "format": "date",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "After this it can only be rejected.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "invoiceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "example": "INV/2026-27/000123",
+            "type": "string"
+          },
+          "model": {
+            "example": "baseline/fee-default-1",
+            "type": "string"
+          },
+          "proposalId": {
+            "description": "The nudge proposal: confirm or reject it at /v1/ai/proposals/{id}.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "proposedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/FeeRiskReason"
+            },
+            "type": "array"
+          },
+          "recipients": {
+            "items": {
+              "$ref": "#/components/schemas/FeeNudgeRecipient"
+            },
+            "type": "array"
+          },
+          "score": {
+            "description": "Out of 100, the sum of the reasons’ points.",
+            "example": 41,
+            "type": "number"
+          },
+          "sendAfter": {
+            "description": "Not before this; quiet hours still apply.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Asha Menon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposalId",
+          "invoiceId",
+          "invoiceNumber",
+          "studentId",
+          "studentName",
+          "dueOn",
+          "score",
+          "band",
+          "confidence",
+          "reasons",
+          "recipients",
+          "sendAfter",
+          "model",
+          "proposedAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "FeeRiskList": {
+        "properties": {
+          "items": {
+            "description": "Open nudges, highest score first.",
+            "items": {
+              "$ref": "#/components/schemas/FeeRiskItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "FeeRiskReason": {
+        "properties": {
+          "detail": {
+            "example": "This bill is 30 day(s) past its due date.",
+            "type": "string"
+          },
+          "signal": {
+            "description": "What the model read.",
+            "example": "days_overdue",
+            "type": "string"
+          },
+          "weight": {
+            "description": "Points it added to the score.",
+            "example": 11.7,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "signal",
+          "detail",
+          "weight"
+        ],
+        "type": "object"
+      },
+      "FeeRiskRun": {
+        "properties": {
+          "asked": {
+            "description": "Overdue bills in reach that the model was asked about.",
+            "example": 12,
+            "type": "number"
+          },
+          "limit": {
+            "description": "At most this many bills are asked about per run, most overdue first. Run again for the rest.",
+            "example": 50,
+            "type": "number"
+          },
+          "proposed": {
+            "description": "New proposals filed.",
+            "example": 10,
+            "type": "number"
+          },
+          "replayed": {
+            "description": "Bills already proposed about today; the proposal on file was kept.",
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "asked",
+          "proposed",
+          "replayed",
+          "limit"
+        ],
+        "type": "object"
+      },
       "FeeStructure": {
         "properties": {
           "academicYear": {
@@ -17618,6 +17821,16 @@
           "inMaintenance",
           "beds"
         ],
+        "type": "object"
+      },
+      "RunFeeRisk": {
+        "properties": {
+          "branchId": {
+            "description": "One campus. Omitted means every bill the caller reaches.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SalaryComponent": {
@@ -29321,6 +29534,84 @@
         "summary": "One of the platform’s commission invoices to this school",
         "tags": [
           "payments"
+        ]
+      }
+    },
+    "/v1/finance/fee-risk": {
+      "get": {
+        "description": "One undecided, unexpired nudge proposal per overdue bill the caller reaches, with its score out of 100, the reasons that make it up (each with its points), and for each guardian the channel and time the model recommends. The score reads only the school’s own payment history - days late, part payments, reminders - and never a protected attribute. Nothing has been sent: a person confirms each reminder.",
+        "operationId": "listFeeRisk",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeRiskList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to invoicing and payments, or a support session."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open fee reminders a model recommends, highest default risk first",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/v1/finance/fee-risk/run": {
+      "post": {
+        "description": "The AI service scores each overdue bill and files a nudge proposal; it sends nothing. Asking twice on one day keeps the proposals already on file, and a new day’s proposal replaces an undecided one from an earlier day.",
+        "operationId": "runFeeRisk",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunFeeRisk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeRiskRun"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to invoicing and payments, or a support session."
+          },
+          "422": {
+            "description": "The AI service refused the inputs."
+          },
+          "503": {
+            "description": "The AI service is not configured or not reachable."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the fee-default model about the overdue bills in reach",
+        "tags": [
+          "finance"
         ]
       }
     },

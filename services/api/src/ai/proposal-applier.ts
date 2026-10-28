@@ -85,7 +85,7 @@ export interface ProposalApplier {
  *
  * A registry rather than imports, so the dependency points one way: exams and
  * learning know the AI module, the AI module knows neither. A kind nobody has
- * registered - risk, paper, route, nudge, until their items build them - is
+ * registered - risk, paper, route, until their items build them - is
  * refused, not guessed at.
  */
 @Injectable()

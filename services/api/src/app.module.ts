@@ -21,6 +21,7 @@ import { ExamsModule } from './exams/exams.module';
 import { ExportModule } from './export/export.module';
 import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
+import { FeeRiskModule } from './fee-risk/fee-risk.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { LinksModule } from './links/links.module';
@@ -82,6 +83,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     ExportModule,
     FeesModule,
     FinanceModule,
+    // Fee-default risk: a model proposes reminders, the office confirms them (S4-AI-06).
+    FeeRiskModule,
     HealthModule,
     LearningModule,
     LinksModule,

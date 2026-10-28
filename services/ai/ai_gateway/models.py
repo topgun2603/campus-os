@@ -18,7 +18,8 @@ import json
 from typing import Final, Protocol
 
 from .config import FAKE_PROVIDER, ConfigError
-from .contract import Evidence, ModelOutput, ProposalRequest
+from .contract import Evidence, Kind, ModelOutput, ProposalRequest
+from .fee_default import FeeDefaultBaseline
 
 
 class ModelProvider(Protocol):
@@ -95,7 +96,29 @@ class FakeModel:
         )
 
 
+class ByKind:
+    """The configured provider, except for the kinds that have a model of their own.
+
+    A `nudge` is the fee-default baseline (S4-AI-06) whatever AI_MODEL_PROVIDER
+    says: it is a transparent rule over the school's own ledger, needs no key
+    and no vendor, and is the same in every environment. Its model name,
+    'baseline/fee-default-1', is on every row it produces.
+    """
+
+    def __init__(self, default: ModelProvider, kinds: dict[Kind, ModelProvider]) -> None:
+        self.default = default
+        self.kinds = kinds
+
+    @property
+    def name(self) -> str:
+        return self.default.name
+
+    async def propose(self, request: ProposalRequest) -> ModelOutput:
+        provider = self.kinds.get(request.kind, self.default)
+        return await provider.propose(request)
+
+
 def provider_for(name: str) -> ModelProvider:
     if name == FAKE_PROVIDER:
-        return FakeModel()
+        return ByKind(FakeModel(), {Kind.NUDGE: FeeDefaultBaseline()})
     raise ConfigError(f"No model provider named {name!r}.")

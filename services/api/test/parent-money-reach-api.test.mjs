@@ -875,6 +875,8 @@ test('every money route checks a row, narrows its list, or needs a grant with no
   const NARROWED_IN_SERVICE = new Map([
     ['GET /v1/finance/collection', 'FinanceService.collection: studentFilter'],
     ['GET /v1/finance/outstanding', 'FinanceService.outstanding: studentFilter'],
+    ['GET /v1/finance/fee-risk', 'FeeRiskService.list: studentFilter through invoicing_payments W'],
+    ['POST /v1/finance/fee-risk/run', 'FeeRiskService.run: studentFilter through invoicing_payments W'],
     [
       'GET /v1/learning/purchases/{id}/document',
       'InvoiceDocumentsService.coursePurchase: buyer_user_id, unless invoicing_payments R with no scope',

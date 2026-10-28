@@ -9,7 +9,8 @@ from pydantic import ValidationError
 
 from ai_gateway.config import ConfigError
 from ai_gateway.contract import Evidence, Kind, ModelOutput, ProposalRequest
-from ai_gateway.models import FakeModel, provider_for
+from ai_gateway.fee_default import FeeDefaultBaseline
+from ai_gateway.models import ByKind, FakeModel, provider_for
 
 pytestmark = pytest.mark.anyio
 
@@ -90,6 +91,11 @@ def test_a_confidence_outside_zero_to_one_is_refused(confidence: float) -> None:
 
 
 def test_only_the_fake_provider_exists() -> None:
-    assert isinstance(provider_for("fake"), FakeModel)
+    provider = provider_for("fake")
+    assert isinstance(provider, ByKind)
+    assert isinstance(provider.default, FakeModel)
+    # A nudge is the fee-default baseline whichever provider is configured.
+    assert isinstance(provider.kinds[Kind.NUDGE], FeeDefaultBaseline)
+    assert set(provider.kinds) == {Kind.NUDGE}
     with pytest.raises(ConfigError):
         provider_for("claude")

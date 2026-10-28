@@ -40,6 +40,10 @@ class Kind(StrEnum):
     #: into exam_mark through the API's MarksService (S4-AI-02).
     OCR = "ocr"
     ROUTE = "route"
+    #: A fee reminder for one overdue bill (S4-AI-06). entity_type 'invoice';
+    #: payload: invoiceId, risk {score, band}, nudge {sendAfter, recipients
+    #: [{userId, channel|null, why}], reachable}, asOf, features. Confirmed
+    #: into the notification outbox through the API's FeeNudgeApplier.
     NUDGE = "nudge"
     #: A practice set suggested for one pupil, chosen from approved bank items
     #: (S3-API-36). Payload: title, subjectId, topic?, reason, itemIds[].

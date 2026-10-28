@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { runInTenantContext } from '../database/tenant-context';
@@ -48,6 +49,8 @@ interface Recipient {
   readonly userId: string;
   /** Set where the person is known not to want this one (a muted chat). */
   readonly skip?: string;
+  /** This channel only, if the person allows it; otherwise every channel they chose. */
+  readonly only?: Channel;
 }
 
 export interface EnqueueInput {
@@ -405,156 +408,177 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
    * Writes the outbox rows for one event. Idempotent on `dedupe`.
    */
   async enqueue(input: EnqueueInput): Promise<EnqueueResult> {
+    if (!input.recipients.length) return { queued: 0, skipped: 0 };
+    return this.db.mutateAsTenant({ tenantId: input.tenantId, actorLabel: ACTOR }, (client, audit) =>
+      this.enqueueWithin(client, audit, input),
+    );
+  }
+
+  /**
+   * `enqueue`, inside a transaction somebody else holds: a person's decision
+   * that a message should go - a confirmed fee nudge (S4-AI-06) - and the
+   * outbox rows it writes commit or roll back together, with that person's
+   * audit trail. The same rules: the recipient's choices, quiet hours, skipped
+   * rows with a reason. Idempotent on `dedupe`.
+   */
+  async enqueueWithin(client: PoolClient, audit: AuditRecorder, input: EnqueueInput): Promise<EnqueueResult> {
     const userIds = [...new Set(input.recipients.map((r) => r.userId))];
     if (!userIds.length) return { queued: 0, skipped: 0 };
+    const [users, prefs, settings, devices] = await Promise.all([
+      client.query<{ id: string; phone: string | null }>(
+        "SELECT id, phone FROM app_user WHERE id = ANY($1::uuid[]) AND status <> 'disabled'",
+        [userIds],
+      ),
+      client.query<{ user_id: string; push: boolean; whatsapp: boolean; sms: boolean }>(
+        `SELECT user_id, push, whatsapp, sms FROM notification_preference
+          WHERE event_kind = $1 AND user_id = ANY($2::uuid[])`,
+        [input.kind, userIds],
+      ),
+      client.query<{ user_id: string; quiet_hours: boolean }>(
+        'SELECT user_id, quiet_hours FROM notification_setting WHERE user_id = ANY($1::uuid[])',
+        [userIds],
+      ),
+      client.query<{ id: string; user_id: string; locale: string | null }>(
+        `SELECT id, user_id, locale FROM device_token
+          WHERE user_id = ANY($1::uuid[]) ORDER BY last_seen_at DESC, id`,
+        [userIds],
+      ),
+    ]);
+    const hold = EVENTS[input.kind].quiet ? await this.quietHold(client) : null;
 
-    return this.db.mutateAsTenant(
-      { tenantId: input.tenantId, actorLabel: ACTOR },
-      async (client, audit) => {
-        const [users, prefs, settings, devices] = await Promise.all([
-          client.query<{ id: string; phone: string | null }>(
-            "SELECT id, phone FROM app_user WHERE id = ANY($1::uuid[]) AND status <> 'disabled'",
-            [userIds],
-          ),
-          client.query<{ user_id: string; push: boolean; whatsapp: boolean; sms: boolean }>(
-            `SELECT user_id, push, whatsapp, sms FROM notification_preference
-              WHERE event_kind = $1 AND user_id = ANY($2::uuid[])`,
-            [input.kind, userIds],
-          ),
-          client.query<{ user_id: string; quiet_hours: boolean }>(
-            'SELECT user_id, quiet_hours FROM notification_setting WHERE user_id = ANY($1::uuid[])',
-            [userIds],
-          ),
-          client.query<{ id: string; user_id: string; locale: string | null }>(
-            `SELECT id, user_id, locale FROM device_token
-              WHERE user_id = ANY($1::uuid[]) ORDER BY last_seen_at DESC, id`,
-            [userIds],
-          ),
-        ]);
-        const hold = EVENTS[input.kind].quiet ? await this.quietHold(client) : null;
+    const phones = new Map(users.rows.map((u) => [u.id, u.phone]));
+    const chosen = new Map(prefs.rows.map((p) => [p.user_id, p]));
+    const quiet = new Map(settings.rows.map((s) => [s.user_id, s.quiet_hours]));
+    const byUser = new Map<string, typeof devices.rows>();
+    for (const device of devices.rows) {
+      byUser.set(device.user_id, [...(byUser.get(device.user_id) ?? []), device]);
+    }
 
-        const phones = new Map(users.rows.map((u) => [u.id, u.phone]));
-        const chosen = new Map(prefs.rows.map((p) => [p.user_id, p]));
-        const quiet = new Map(settings.rows.map((s) => [s.user_id, s.quiet_hours]));
-        const byUser = new Map<string, typeof devices.rows>();
-        for (const device of devices.rows) {
-          byUser.set(device.user_id, [...(byUser.get(device.user_id) ?? []), device]);
+    let queued = 0;
+    let skipped = 0;
+    const reasons: Record<string, number> = {};
+    // Per user: how many rows of this event are actually going out.
+    const going = new Map<string, number>();
+    const fresh = new Set<string>(); // rows written now, not a replay
+    // A safety notice that no phone will carry: the in-app notice is all the
+    // guardian gets, so the school is told (S3-API-55).
+    const unreachable: string[] = [];
+
+    const insert = async (
+      userId: string,
+      channel: Channel,
+      deviceId: string | null,
+      suffix: string,
+      lang: 'en' | 'hi',
+      after: Date | null,
+      skip?: string,
+    ) => {
+      const { rowCount } = await client.query(
+        `INSERT INTO notification
+           (tenant_id, branch_id, user_id, event_kind, channel, device_token_id,
+            idempotency_key, payload, status, skip_reason, deliver_after, next_attempt_at)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz,
+                 COALESCE($10::timestamptz, now()))
+         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`,
+        [
+          input.branchId ?? null,
+          userId,
+          input.kind,
+          channel,
+          deviceId,
+          `${input.dedupe}:${userId}:${suffix}`,
+          JSON.stringify({ ref: input.ref, lang }),
+          skip ? 'skipped' : 'queued',
+          skip ?? null,
+          skip ? null : after,
+        ],
+      );
+      if (!rowCount) return;
+      fresh.add(userId);
+      if (skip) {
+        skipped += 1;
+        reasons[skip] = (reasons[skip] ?? 0) + 1;
+      } else {
+        queued += 1;
+        going.set(userId, (going.get(userId) ?? 0) + 1);
+      }
+    };
+
+    for (const { userId, skip, only } of input.recipients) {
+      if (!phones.has(userId)) continue; // gone or disabled
+      const mine = byUser.get(userId) ?? [];
+      const lang: 'en' | 'hi' = mine[0]?.locale === 'hi' ? 'hi' : 'en';
+      if (skip) {
+        await insert(userId, 'push', null, 'skipped', lang, null, skip);
+        continue;
+      }
+      const row = chosen.get(userId);
+      const safety = EVENTS[input.kind].safety === true;
+      // A guardian who never chose, with no app on any phone, would get only the
+      // in-app notice nobody sees: a safety notice goes to their phone by SMS
+      // instead. An explicit choice is always respected (S3-API-55).
+      const chosenChannels =
+        row ?? (safety && !mine.length ? { push: false, whatsapp: false, sms: true } : DEFAULT_CHANNELS);
+      // A message meant for one channel goes on that one only, and only if
+      // the person still allows it there (a confirmed fee nudge, S4-AI-06).
+      const choice = only
+        ? {
+            push: only === 'push' && chosenChannels.push,
+            whatsapp: only === 'whatsapp' && chosenChannels.whatsapp,
+            sms: only === 'sms' && chosenChannels.sms,
+          }
+        : chosenChannels;
+      if (only && !choice[only] && (chosenChannels.push || chosenChannels.whatsapp || chosenChannels.sms)) {
+        await insert(userId, only, null, `${only}:off`, lang, null, 'channel_turned_off');
+        continue;
+      }
+      if (!choice.push && !choice.whatsapp && !choice.sms) {
+        // A safety notice is never dropped: the in-app notice written with the
+        // event is the delivery, and the row says so (S3-API-54).
+        const reason = EVENTS[input.kind].safety ? 'in_app_only' : 'opted_out';
+        await insert(userId, 'push', null, 'skipped', lang, null, reason);
+        if (safety && fresh.has(userId)) unreachable.push(userId);
+        continue;
+      }
+      // The later of "the message is still held" and "it is the small hours".
+      const heldByQuiet = (quiet.get(userId) ?? true) ? hold : null;
+      const after =
+        [input.deliverAfter ?? null, heldByQuiet].filter((d): d is Date => d !== null)
+          .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+
+      if (choice.push) {
+        if (!mine.length) await insert(userId, 'push', null, 'push:none', lang, null, 'no_device');
+        for (const device of mine) {
+          await insert(userId, 'push', device.id, `push:${device.id}`, lang, after);
         }
+      }
+      for (const channel of ['whatsapp', 'sms'] as const) {
+        if (!choice[channel]) continue;
+        if (!phones.get(userId)) {
+          await insert(userId, channel, null, `${channel}:none`, lang, null, 'no_phone');
+        } else await insert(userId, channel, null, channel, lang, after);
+      }
+      if (safety && fresh.has(userId) && !going.get(userId)) unreachable.push(userId);
+    }
 
-        let queued = 0;
-        let skipped = 0;
-        const reasons: Record<string, number> = {};
-        // Per user: how many rows of this event are actually going out.
-        const going = new Map<string, number>();
-        const fresh = new Set<string>(); // rows written now, not a replay
-        // A safety notice that no phone will carry: the in-app notice is all the
-        // guardian gets, so the school is told (S3-API-55).
-        const unreachable: string[] = [];
+    if (unreachable.length) {
+      audit({
+        action: 'notification.guardian_unreachable',
+        entityType: 'notification',
+        ...(input.branchId ? { branchId: input.branchId } : {}),
+        summary: `${input.kind}: ${unreachable.length} recipient(s) can only see the in-app notice`,
+        after: { kind: input.kind, dedupe: input.dedupe, userIds: unreachable },
+      });
+    }
 
-        const insert = async (
-          userId: string,
-          channel: Channel,
-          deviceId: string | null,
-          suffix: string,
-          lang: 'en' | 'hi',
-          after: Date | null,
-          skip?: string,
-        ) => {
-          const { rowCount } = await client.query(
-            `INSERT INTO notification
-               (tenant_id, branch_id, user_id, event_kind, channel, device_token_id,
-                idempotency_key, payload, status, skip_reason, deliver_after, next_attempt_at)
-             VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz,
-                     COALESCE($10::timestamptz, now()))
-             ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`,
-            [
-              input.branchId ?? null,
-              userId,
-              input.kind,
-              channel,
-              deviceId,
-              `${input.dedupe}:${userId}:${suffix}`,
-              JSON.stringify({ ref: input.ref, lang }),
-              skip ? 'skipped' : 'queued',
-              skip ?? null,
-              skip ? null : after,
-            ],
-          );
-          if (!rowCount) return;
-          fresh.add(userId);
-          if (skip) {
-            skipped += 1;
-            reasons[skip] = (reasons[skip] ?? 0) + 1;
-          } else {
-            queued += 1;
-            going.set(userId, (going.get(userId) ?? 0) + 1);
-          }
-        };
-
-        for (const { userId, skip } of input.recipients) {
-          if (!phones.has(userId)) continue; // gone or disabled
-          const mine = byUser.get(userId) ?? [];
-          const lang: 'en' | 'hi' = mine[0]?.locale === 'hi' ? 'hi' : 'en';
-          if (skip) {
-            await insert(userId, 'push', null, 'skipped', lang, null, skip);
-            continue;
-          }
-          const row = chosen.get(userId);
-          const safety = EVENTS[input.kind].safety === true;
-          // A guardian who never chose, with no app on any phone, would get only the
-          // in-app notice nobody sees: a safety notice goes to their phone by SMS
-          // instead. An explicit choice is always respected (S3-API-55).
-          const choice =
-            row ?? (safety && !mine.length ? { push: false, whatsapp: false, sms: true } : DEFAULT_CHANNELS);
-          if (!choice.push && !choice.whatsapp && !choice.sms) {
-            // A safety notice is never dropped: the in-app notice written with the
-            // event is the delivery, and the row says so (S3-API-54).
-            const reason = EVENTS[input.kind].safety ? 'in_app_only' : 'opted_out';
-            await insert(userId, 'push', null, 'skipped', lang, null, reason);
-            if (safety && fresh.has(userId)) unreachable.push(userId);
-            continue;
-          }
-          // The later of "the message is still held" and "it is the small hours".
-          const heldByQuiet = (quiet.get(userId) ?? true) ? hold : null;
-          const after =
-            [input.deliverAfter ?? null, heldByQuiet].filter((d): d is Date => d !== null)
-              .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
-
-          if (choice.push) {
-            if (!mine.length) await insert(userId, 'push', null, 'push:none', lang, null, 'no_device');
-            for (const device of mine) {
-              await insert(userId, 'push', device.id, `push:${device.id}`, lang, after);
-            }
-          }
-          for (const channel of ['whatsapp', 'sms'] as const) {
-            if (!choice[channel]) continue;
-            if (!phones.get(userId)) {
-              await insert(userId, channel, null, `${channel}:none`, lang, null, 'no_phone');
-            } else await insert(userId, channel, null, channel, lang, after);
-          }
-          if (safety && fresh.has(userId) && !going.get(userId)) unreachable.push(userId);
-        }
-
-        if (unreachable.length) {
-          audit({
-            action: 'notification.guardian_unreachable',
-            entityType: 'notification',
-            ...(input.branchId ? { branchId: input.branchId } : {}),
-            summary: `${input.kind}: ${unreachable.length} recipient(s) can only see the in-app notice`,
-            after: { kind: input.kind, dedupe: input.dedupe, userIds: unreachable },
-          });
-        }
-
-        audit({
-          action: 'notification.queued',
-          entityType: 'notification',
-          ...(input.branchId ? { branchId: input.branchId } : {}),
-          summary: `${input.kind}: ${queued} queued, ${skipped} skipped`,
-          after: { kind: input.kind, dedupe: input.dedupe, queued, skipped, reasons },
-        });
-        return { queued, skipped };
-      },
-    );
+    audit({
+      action: 'notification.queued',
+      entityType: 'notification',
+      ...(input.branchId ? { branchId: input.branchId } : {}),
+      summary: `${input.kind}: ${queued} queued, ${skipped} skipped`,
+      after: { kind: input.kind, dedupe: input.dedupe, queued, skipped, reasons },
+    });
+    return { queued, skipped };
   }
 
   /**

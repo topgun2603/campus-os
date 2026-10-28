@@ -107,6 +107,22 @@ const DRAFT_TIMEOUT_MS = 150_000;
 /** A batch of up to 64 short passages on a CPU, with the model cold. */
 const EMBED_TIMEOUT_MS = 120_000;
 
+/** POST /v1/proposals's body (ProposalRequest in contract.py): ask a model about one thing. */
+export interface ProposalRequest {
+  readonly tenantId: string;
+  readonly branchId?: string | null;
+  readonly kind: string;
+  readonly entityType: string;
+  readonly entityId: string;
+  readonly inputs: Record<string, unknown>;
+  readonly requestedBy?: string | null;
+  readonly idempotencyKey?: string | null;
+  readonly supersedes?: string | null;
+}
+
+/** How long to wait for a proposal from a model that needs no network call (the fee-default baseline). */
+const PROPOSE_TIMEOUT_MS = 15_000;
+
 @Injectable()
 export class AiGatewayClient {
   private readonly logger = new Logger(AiGatewayClient.name);
@@ -114,6 +130,55 @@ export class AiGatewayClient {
   /** Read per call, so a test can point the API at a gateway it started. */
   private base(): string {
     return (process.env['AI_SERVICE_URL'] ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+  }
+
+  /**
+   * POST /v1/proposals: one proposal about one thing, filed by the gateway
+   * (S4-AI-06's fee nudges). `created` is false when an idempotent retry was
+   * answered with the proposal already on file. A refusal of the inputs is a
+   * 422 in the gateway's words, which name a field and never its value;
+   * anything else the gateway could not say is a 503.
+   */
+  async propose(request: ProposalRequest): Promise<{ id: string; created: boolean }> {
+    const token = process.env['AI_SERVICE_TOKEN'];
+    if (!token) {
+      this.logger.error('AI_SERVICE_TOKEN is not set; the AI gateway cannot be called.');
+      throw new ServiceUnavailableException('The AI service is not configured for this deployment.');
+    }
+    const requestId = currentRequestId();
+    let response: Response;
+    try {
+      response = await fetch(`${this.base()}/v1/proposals`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+          ...(requestId ? { 'x-request-id': requestId } : {}),
+        },
+        body: JSON.stringify(request),
+        signal: AbortSignal.timeout(PROPOSE_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.error(`AI gateway unreachable at ${this.base()}: ${(error as Error).message}`);
+      throw new ServiceUnavailableException('The AI service could not be reached. Nothing was asked; try again shortly.');
+    }
+    const text = await response.text().catch(() => '');
+    if (response.status === 200 || response.status === 201) {
+      const id = (JSON.parse(text) as { proposal?: { id?: unknown } }).proposal?.id;
+      if (typeof id === 'string') return { id, created: response.status === 201 };
+    }
+    if (response.status === 422) {
+      let message = '';
+      try {
+        const said = (JSON.parse(text) as { message?: unknown }).message;
+        message = typeof said === 'string' ? said.slice(0, 300) : '';
+      } catch {
+        message = '';
+      }
+      throw new UnprocessableEntityException(message || 'The AI service refused these inputs.');
+    }
+    this.logger.error(`AI gateway answered ${response.status} to a proposal`);
+    throw new ServiceUnavailableException('The AI service could not file a proposal. Try again shortly.');
   }
 
   /**
