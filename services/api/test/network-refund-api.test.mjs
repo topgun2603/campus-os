@@ -717,6 +717,53 @@ test('the seller’s own refund issues the credit note too, and the learner sees
   assert.equal((await post('fifth', `open/purchases/${id.fifthPurchase}/refund`, { reason: 'Me too' })).status, 409);
 });
 
+test('an already noted network refund is not noted again when the aggregator’s notice arrives (S2-PAY-17)', async () => {
+  // Widening the note to every in-school sale must not give a network sale a
+  // second one: the aggregator's own refund notice, arriving after the
+  // seller's refund, finds the order refunded and issues nothing.
+  const orderId = await sellerOrderOf(id.fifthPurchase);
+  const before = await atSeller(id.fifthPurchase);
+  assert.equal(before.notes.length, 1);
+  const payment = (
+    await owner.query('SELECT provider_ref, amount_paise FROM payment WHERE course_order_id = $1', [orderId])
+  ).rows[0];
+  const raw = JSON.stringify({
+    event: 'payment.refunded',
+    payload: {
+      payment: {
+        entity: {
+          id: `pay_${randomUUID().replaceAll('-', '').slice(0, 12)}`,
+          order_id: payment.provider_ref,
+          amount: Number(payment.amount_paise),
+          amount_refunded: Number(payment.amount_paise),
+          status: 'refunded',
+          method: 'upi',
+        },
+      },
+    },
+  });
+  const response = await fetch(`${base}/v1/public/payments/razorpay/webhook`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-razorpay-signature': createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex'),
+    },
+    body: raw,
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, 'ignored');
+
+  const after = await atSeller(id.fifthPurchase);
+  assert.equal(after.notes.length, 1);
+  assert.equal(after.notes[0].number, before.notes[0].number);
+  assert.equal((await sellerAudit('course_credit_note.issued', orderId)).length, 1);
+
+  // The seller's own sales list shows the note beside the invoice.
+  const sales = await get('seller', 'learning/sales');
+  const sale = sales.body.items.find((s) => s.id === orderId);
+  assert.equal(sale.creditNoteNumber, before.notes[0].number);
+});
+
 // ====================================================== isolation and the floor
 
 test('requests and credit notes are invisible from every other tenant', async () => {
@@ -790,7 +837,7 @@ test('the floor: no request on somebody else’s purchase, no credit note on an 
          VALUES ($1, $2, $3, $4, 99, 'CN/X/99', 'Not refunded', '', now()::date, '', 0, 1, 0, 1)`,
         [id.seller.tenantId, id.seller.branchId, paidOrder, series],
       ),
-      /refunded, invoiced network sale/,
+      /refunded, invoiced course sale/,
     );
     await appClient.query('ROLLBACK');
     // And an issued one is never edited.

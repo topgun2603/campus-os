@@ -796,6 +796,25 @@ export interface Strings {
     conflict: string;
     module: string;
   };
+  /** A course's sales and their GST documents, on the seller's side (S2-PAY-17). */
+  courseSales: {
+    heading: string;
+    lead: string;
+    taxInvoice: (number: string) => string;
+    billOfSupply: (number: string) => string;
+    notInvoiced: string;
+    kind: Record<'self' | 'student' | 'section' | 'class' | 'network', string>;
+    status: Record<'pending' | 'paid' | 'failed' | 'refunded', string>;
+    seats: (n: number) => string;
+    creditNote: (number: string, on: string, amount: string) => string;
+    exemptNoNote: string;
+    awaitingNote: string;
+    more: (shown: number, total: number) => string;
+    empty: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   fees: {
     title: string;
     lead: string;
@@ -2863,6 +2882,30 @@ const en: Strings = {
     notSentOffline: 'You are offline. Nothing was sent.',
     refused: 'The school’s request was not accepted. Nothing was recorded.',
     conflict: 'This course’s state has just changed. The state has been refreshed.',
+    module: 'Smart LMS',
+  },
+  courseSales: {
+    heading: 'Sales and GST documents',
+    lead: 'Each sale of this course with the document it was billed on. A refunded taxable sale shows the credit note that reversed its tax invoice.',
+    taxInvoice: (number) => `Tax invoice ${number}`,
+    billOfSupply: (number) => `Bill of supply ${number}`,
+    notInvoiced: 'Not invoiced: never paid',
+    kind: {
+      self: 'For themselves',
+      student: 'For a child',
+      section: 'For a section',
+      class: 'For a class',
+      network: 'Network sale',
+    },
+    status: { pending: 'Awaiting payment', paid: 'Paid', failed: 'Failed', refunded: 'Refunded' },
+    seats: (n) => (n === 1 ? '1 seat' : `${n.toLocaleString('en-IN')} seats`),
+    creditNote: (number, on, amount) => `Credit note ${number}, issued ${on}, for ${amount}`,
+    exemptNoNote: 'No credit note: an exempt sale’s bill of supply charged no tax to reverse.',
+    awaitingNote: 'No credit note: refunded before credit notes covered school sales. Ask your accountant to issue one.',
+    more: (shown, total) => `Showing the latest ${shown} of ${total.toLocaleString('en-IN')} sales.`,
+    empty: 'Nobody has bought this course yet',
+    failed: 'The sales could not be loaded.',
+    offline: 'You are offline, so the sales could not be loaded.',
     module: 'Smart LMS',
   },
   fees: {
@@ -5017,6 +5060,30 @@ const hi: Strings = {
     notSentOffline: 'आप ऑफ़लाइन हैं। कुछ भेजा नहीं गया।',
     refused: 'विद्यालय ने यह नहीं माना। कुछ दर्ज नहीं हुआ।',
     conflict: 'इस पाठ्यक्रम की स्थिति अभी बदल गई है। स्थिति ताज़ा की गई है।',
+    module: 'स्मार्ट LMS',
+  },
+  courseSales: {
+    heading: 'बिक्री और GST दस्तावेज़',
+    lead: 'इस पाठ्यक्रम की हर बिक्री, उस दस्तावेज़ के साथ जिस पर उसका बिल बना। वापस की गई कर-योग्य बिक्री पर वह क्रेडिट नोट दिखता है जिसने उसका टैक्स इनवॉइस उलटा।',
+    taxInvoice: (number) => `टैक्स इनवॉइस ${number}`,
+    billOfSupply: (number) => `बिल ऑफ़ सप्लाई ${number}`,
+    notInvoiced: 'इनवॉइस नहीं बना: भुगतान नहीं हुआ',
+    kind: {
+      self: 'अपने लिए',
+      student: 'बच्चे के लिए',
+      section: 'सेक्शन के लिए',
+      class: 'कक्षा के लिए',
+      network: 'नेटवर्क बिक्री',
+    },
+    status: { pending: 'भुगतान की प्रतीक्षा', paid: 'भुगतान हुआ', failed: 'विफल', refunded: 'वापस किया' },
+    seats: (n) => (n === 1 ? '1 सीट' : `${n.toLocaleString('en-IN')} सीटें`),
+    creditNote: (number, on, amount) => `क्रेडिट नोट ${number}, ${on} को जारी, ${amount} का`,
+    exemptNoNote: 'कोई क्रेडिट नोट नहीं: छूट-प्राप्त बिक्री के बिल ऑफ़ सप्लाई पर कोई कर नहीं लगा था जिसे उलटा जाए।',
+    awaitingNote: 'कोई क्रेडिट नोट नहीं: यह विद्यालय की बिक्री पर क्रेडिट नोट शुरू होने से पहले वापस की गई थी। अपने लेखाकार से एक जारी करवाएँ।',
+    more: (shown, total) => `${total.toLocaleString('en-IN')} में से नवीनतम ${shown} बिक्री दिखाई जा रही है।`,
+    empty: 'अभी तक किसी ने यह पाठ्यक्रम नहीं खरीदा',
+    failed: 'बिक्री लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए बिक्री लोड नहीं हो सकी।',
     module: 'स्मार्ट LMS',
   },
   fees: {

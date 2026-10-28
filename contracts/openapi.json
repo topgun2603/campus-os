@@ -5680,6 +5680,17 @@
           "createdAt": {
             "type": "string"
           },
+          "creditNoteIssuedOn": {
+            "example": "2026-10-28",
+            "nullable": true,
+            "type": "string"
+          },
+          "creditNoteNumber": {
+            "description": "The GST credit note reversing the tax invoice, from the campus’s credit note series (CGST s.34), issued in the same commit as the refund of a taxable sale. Null until refunded, and always null on an exempt sale: its bill of supply charged no tax to reverse.",
+            "example": "CN/2627/00003",
+            "nullable": true,
+            "type": "string"
+          },
           "gstRateBp": {
             "example": 1800,
             "type": "number"
@@ -5843,6 +5854,17 @@
           },
           "creatorUserId": {
             "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "creditNoteIssuedOn": {
+            "example": "2026-10-28",
+            "nullable": true,
+            "type": "string"
+          },
+          "creditNoteNumber": {
+            "description": "The GST credit note reversing the tax invoice, from the campus’s credit note series (CGST s.34), issued in the same commit as the refund of a taxable sale. Null until refunded, and always null on an exempt sale: its bill of supply charged no tax to reverse.",
+            "example": "CN/2627/00003",
             "nullable": true,
             "type": "string"
           },

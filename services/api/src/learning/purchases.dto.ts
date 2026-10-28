@@ -317,6 +317,19 @@ export class CoursePurchase {
   @ApiPropertyOptional({ nullable: true })
   refundReason!: string | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'CN/2627/00003',
+    description:
+      'The GST credit note reversing the tax invoice, from the campus’s credit note series ' +
+      '(CGST s.34), issued in the same commit as the refund of a taxable sale. Null until ' +
+      'refunded, and always null on an exempt sale: its bill of supply charged no tax to reverse.',
+  })
+  creditNoteNumber!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '2026-10-28' })
+  creditNoteIssuedOn!: string | null;
+
   @ApiProperty()
   createdAt!: string;
 }

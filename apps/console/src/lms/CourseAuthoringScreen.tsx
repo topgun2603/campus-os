@@ -12,6 +12,8 @@ import { useLmsLevel } from './ChannelPanel.js';
 import { isOffline } from './LibraryPanel.js';
 import { NetworkPanel } from './NetworkPanel.js';
 import type { NetworkSource } from './network.source.js';
+import { SalesPanel } from './SalesPanel.js';
+import type { SalesSource } from './sales.source.js';
 import { CourseListSkeleton, CourseRow } from './CoursesScreen.js';
 import { LmsError, LmsWriteError, type ContentItem } from './lms.source.js';
 import type { Colleague, CourseDetail, CoursePage } from './courses.source.js';
@@ -62,11 +64,14 @@ export function CourseAuthoringScreen({
   source,
   initialCourseId,
   network,
+  sales,
 }: {
   source: AuthoringSource;
   initialCourseId?: string | undefined;
   /** The course's place on the network catalogue (S3-WEB-14). Absent, the panel is not offered. */
   network?: NetworkSource | undefined;
+  /** The course's sales and their GST documents (S2-PAY-17). Absent, the panel is not offered. */
+  sales?: SalesSource | undefined;
 }) {
   const t = useStrings();
   const { user, branch } = useTenant();
@@ -195,6 +200,7 @@ export function CourseAuthoringScreen({
               key={chosen}
               source={source}
               network={network}
+              sales={sales}
               courseId={chosen}
               level={level}
               me={{ userId: user.id, name: user.name }}
@@ -382,6 +388,7 @@ export function NewCourseForm({
 function AuthorPane({
   source,
   network,
+  sales,
   courseId,
   level,
   me,
@@ -391,6 +398,7 @@ function AuthorPane({
 }: {
   source: AuthoringSource;
   network: NetworkSource | undefined;
+  sales: SalesSource | undefined;
   courseId: string;
   level: string | null | undefined;
   me: Colleague;
@@ -511,6 +519,9 @@ function AuthorPane({
           />
           {network && course.status === 'published' ? (
             <NetworkPanel source={network} courseId={course.id} mayApprove={mayApprove} t={t} />
+          ) : null}
+          {sales && course.status === 'published' ? (
+            <SalesPanel source={sales} courseId={course.id} t={t} />
           ) : null}
         </>
       ) : null}

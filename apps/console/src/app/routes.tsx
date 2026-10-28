@@ -18,6 +18,7 @@ import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
 import { useMemo } from 'react';
 import { apiNetworkSource } from '../lms/network.source.js';
+import { apiSalesSource } from '../lms/sales.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
@@ -689,12 +690,13 @@ const authorRoute = createRoute({
 });
 
 const networkSource = apiNetworkSource(api);
+const salesSource = apiSalesSource(api);
 
 function AuthorCourses() {
   const { course } = authorRoute.useSearch();
   return (
     <Gated path="/lms/author">
-      <CourseAuthoringScreen source={authoring} network={networkSource} initialCourseId={course} />
+      <CourseAuthoringScreen source={authoring} network={networkSource} sales={salesSource} initialCourseId={course} />
     </Gated>
   );
 }

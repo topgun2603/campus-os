@@ -251,12 +251,26 @@ export class CourseSalesService {
       after: { revoked: revoked.rowCount ?? 0 },
     });
 
-    // A network sale's invoice is reversed by the seller's credit note, in
-    // this same transaction: whichever path refunded it - the seller, the
-    // buyer's request, AI School's decision, or the aggregator's notice
-    // (S3-API-51).
-    if (order.kind === 'network' && order.invoice_number) {
+    // A tax invoice is reversed by the seller's credit note, in this same
+    // transaction, whatever kind of sale it was - a network sale (S3-API-51)
+    // or the school's own to its families (S2-PAY-17) - and whichever path
+    // refunded it: finance, the buyer's request, AI School's decision, or the
+    // aggregator's notice. An exempt sale was billed on a bill of supply,
+    // which charged no tax, so it has nothing to credit (0118); the refund
+    // itself is the record, and its audit row says so.
+    if (creditNoteDue(order)) {
       await this.creditNoteWithin(client, audit, order, refund.reason);
+    } else if (order.invoice_number) {
+      audit({
+        action: 'course_credit_note.not_required',
+        entityType: 'course_order',
+        entityId: orderId,
+        branchId: order.branch_id,
+        summary:
+          `No credit note: ${order.invoice_number} is an exempt sale's bill of supply, ` +
+          'which charged no tax to reverse',
+        after: { againstInvoiceNumber: order.invoice_number, gstRateBp: order.gst_rate_bp },
+      });
     }
 
     // Each revoked seat ends the child's seat in the course discussion (0052),
@@ -293,8 +307,8 @@ export class CourseSalesService {
   // ------------------------------------------------------------- internals
 
   /**
-   * The GST credit note reversing a refunded network sale's tax invoice
-   * (0110, CGST section 34).
+   * The GST credit note reversing a refunded sale's tax invoice (0110, 0118,
+   * CGST section 34): a network sale's or the school's own.
    *
    * Numbered from the campus's credit note series for the financial year the
    * refund is in, by the same gapless allocator as the invoice. A school
@@ -523,6 +537,16 @@ interface OrderRow {
   commission_paise: string;
   commission_tax_paise: string;
   commission_account_ref: string | null;
+}
+
+/**
+ * Whether a refund of this order owes a GST credit note (0110, 0118): it was
+ * invoiced, on a tax invoice. A sale's invoice is from the taxable series
+ * exactly when it carries a rate (allocateInvoiceNumber), and 0118's trigger
+ * checks the series itself.
+ */
+export function creditNoteDue(order: { invoice_number: string | null; gst_rate_bp: number }): boolean {
+  return order.invoice_number !== null && order.gst_rate_bp > 0;
 }
 
 /** A network sale's commission, for the trail; nothing for any other sale. */

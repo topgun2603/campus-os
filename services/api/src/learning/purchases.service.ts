@@ -1074,10 +1074,12 @@ export class PurchasesService {
               o.invoice_number, o.invoiced_on::text, o.paid_at, o.refunded_at,
               o.refund_reason, o.created_at, o.creator_user_id, u.full_name AS creator_name,
               o.creator_share_bp, o.creator_paise, o.school_paise, o.split_state,
-              o.supplier_gstin, o.place_of_supply
+              o.supplier_gstin, o.place_of_supply,
+              n.number AS credit_note_number, n.issued_on::text AS credit_note_issued_on
          FROM course_order o
          JOIN course c ON c.id = o.course_id
          LEFT JOIN app_user u ON u.id = o.creator_user_id
+         LEFT JOIN course_credit_note n ON n.order_id = o.id
         WHERE ${where}
         ORDER BY o.created_at DESC, o.id DESC
         LIMIT 500`,
@@ -1155,6 +1157,8 @@ interface OrderRow {
   split_state: CourseSale['splitState'];
   supplier_gstin: string | null;
   place_of_supply: string | null;
+  credit_note_number: string | null;
+  credit_note_issued_on: string | null;
 }
 
 function toPurchase(row: OrderRow): CoursePurchase {
@@ -1184,6 +1188,8 @@ function toPurchase(row: OrderRow): CoursePurchase {
     paidAt: row.paid_at?.toISOString() ?? null,
     refundedAt: row.refunded_at?.toISOString() ?? null,
     refundReason: row.refund_reason,
+    creditNoteNumber: row.credit_note_number,
+    creditNoteIssuedOn: row.credit_note_issued_on,
     createdAt: row.created_at.toISOString(),
   };
 }
