@@ -424,11 +424,23 @@ test('a chat message pushes that something happened, and never what it said', as
   assert.equal(push.titleLocKey, 'push_title_chat_message');
   assert.equal(push.bodyLocKey, 'push_body_chat_message');
   assert.deepEqual(push.data, { kind: 'chat_message', channelId: channel, messageId: sent.id });
-  const wire = JSON.stringify(push);
+  // The two ids are random hex and carry "38" by chance about one run in four;
+  // they were asserted above, so take them out and look at everything else.
+  const wire = JSON.stringify(push)
+    .replaceAll(channel, '<channel>')
+    .replaceAll(sent.id, '<message>');
   for (const word of ['38', '45,000', 'scored', 'overdue', 'Rs']) {
     assert.ok(!wire.includes(word), `the push must not carry "${word}"`);
   }
-  const [row] = await rows("channel = 'push'");
+  // Every seat that reads the message gets a row (a seat with no phone is
+  // skipped), all created in one transaction, so "the first push row" is a
+  // coin toss on the row id. Ask for the row of the parent whose phone this is,
+  // and wait for it: fcm.sent fills when the provider is called, the row says
+  // sent in a later transaction.
+  const [row] = await until(async () => {
+    const found = await rows("channel = 'push' AND user_id = $1", [school.people.parent]);
+    return found.length === 1 && found[0].status === 'sent' ? found : null;
+  }, "the parent push row to be recorded as sent");
   assert.equal(row.status, 'sent');
   assert.equal(JSON.stringify(row).includes('scored'), false);
   const stored = await owner.query('SELECT payload FROM notification');

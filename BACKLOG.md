@@ -217,7 +217,7 @@ Weeks 4-9 - 75 items, 160 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 113 items, 266 engineer-days
+Weeks 9-15 - 114 items, 266.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -336,6 +336,7 @@ Weeks 9-15 - 113 items, 266 engineer-days
 | `S3-API-55` | API | 0.5 | A pupil-login alert reaches a parent with no app: SMS unless they turned it off | S3-API-54 |
 | `S3-API-56` | API | 1 | Platform operators hold the network permissions from setup: disputes, review and commission granted by preset, not by hand | S3-API-51, S3-API-53, S2-PAY-16 |
 | `S3-API-57` | API | 1 | Any platform operator decides a refund dispute (owner decision G2) | S3-API-51, S3-API-56 |
+| `S3-API-58` | API | 0.5 | The chat push test fails by chance: it takes a random recipient row and searches random ids for "38" | S3-MOB-10 |
 
 ## Slice 4 - AI, transport, marketplace
 
