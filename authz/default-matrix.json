@@ -19,7 +19,10 @@
     "docs/design/README.md.",
     "",
     "A fifth module, library, is also not the handoff's: see $library_note.",
-    "So is a sixth, events: see $events_note."
+    "So is a sixth, events: see $events_note.",
+    "",
+    "A seventh and eighth, hostel and facilities, are the handoff's \"Facilities &",
+    "hostel\" screen split in two: see $hostel_note."
   ],
   "$learning_progress_note": [
     "learning_progress is split out of smart_lms (S3-API-15). The handoff has ten",
@@ -93,6 +96,17 @@
     "class_teacher R. A school clones the preset into a librarian and gives it W.",
     "Parents and pupils hold nothing: borrowing from the app is not built."
   ],
+  "$hostel_note": [
+    "\"Facilities & hostel - bed grid allotment, maintenance, spaces\" (S4-API-05)",
+    "has no row in the handoff's matrix. It is two cells because the halves differ",
+    "in what they expose. hostel is who sleeps in which bed, which is child-safety",
+    "data: R reads the bed grid and allotments, W builds blocks, rooms and beds and",
+    "allots and vacates. Only the principal holds it as a preset (A); a school clones",
+    "a warden. Parents, pupils and teachers hold nothing. facilities is maintenance",
+    "jobs and bookable spaces, which name no child: R reads, W raises a job or books",
+    "a space, A assigns and closes jobs and manages spaces. Presets: principal A,",
+    "hod W, class_teacher W."
+  ],
   "$events_note": [
     "events is the handoff's screen \"Events & calendar - month grid, publish to apps\"",
     "(S4-API-04), which the matrix has no row for. R reads events, and is what a",
@@ -141,6 +155,8 @@
     "fee_payments": "Paying a fee: opening a payment for what is owed on an invoice of a child in reach",
     "homework_submissions": "Handing in homework: a learner's answer, typed, photographed or a PDF, for a learner in reach",
     "library": "Library and inventory: search the catalogue, issue and return books, overdue fines, non-book stock",
+    "hostel": "Hostel: blocks, rooms and beds, and who is allotted which bed (child-safety data)",
+    "facilities": "Facilities: maintenance jobs on rooms and spaces, and bookable spaces",
     "events": "Events: write them, publish them to a campus, class or section, cancel them; read the ones that concern you",
     "transport": "Routes, stops, vehicles and tracking",
     "roles_audit": "Roles, permissions and the audit trail"
@@ -157,6 +173,7 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "R",
+      "facilities": "W",
       "events": "W",
       "transport": "R"
     },
@@ -171,6 +188,7 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "R",
+      "facilities": "W",
       "events": "W",
       "staff_hr_payroll": "R"
     },
@@ -204,6 +222,8 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "A",
+      "hostel": "A",
+      "facilities": "A",
       "events": "A",
       "transport": "W",
       "roles_audit": "W",

@@ -208,6 +208,27 @@
         },
         "type": "object"
       },
+      "AddBeds": {
+        "properties": {
+          "beds": {
+            "example": [
+              "B5"
+            ],
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "beds"
+        ],
+        "type": "object"
+      },
       "AddChildDto": {
         "properties": {
           "consent": {
@@ -450,6 +471,76 @@
           "expiresAt",
           "applied",
           "replayed"
+        ],
+        "type": "object"
+      },
+      "AllotBed": {
+        "properties": {
+          "bedId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bedId",
+          "studentId"
+        ],
+        "type": "object"
+      },
+      "AllotmentView": {
+        "properties": {
+          "allottedOn": {
+            "example": "2026-10-01",
+            "type": "string"
+          },
+          "bedId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "bedLabel": {
+            "example": "Block A / 204 / B1",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "studentName": {
+            "example": "Ishita Sharma",
+            "type": "string"
+          },
+          "vacateNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "vacatedOn": {
+            "example": "2026-10-28",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "bedId",
+          "bedLabel",
+          "studentId",
+          "studentName",
+          "allottedOn",
+          "vacatedOn",
+          "vacateNote"
         ],
         "type": "object"
       },
@@ -1070,6 +1161,19 @@
         },
         "required": [
           "substituteStaffId"
+        ],
+        "type": "object"
+      },
+      "AssignTicket": {
+        "properties": {
+          "staffId": {
+            "description": "A member of staff at the job’s campus.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId"
         ],
         "type": "object"
       },
@@ -1741,6 +1845,191 @@
           "reviewState",
           "approvedBy",
           "retiredReason"
+        ],
+        "type": "object"
+      },
+      "BedView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "example": "B1",
+            "type": "string"
+          },
+          "occupant": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Occupant"
+              }
+            ],
+            "description": "Who sleeps in which bed is child-safety data: it is read only with the hostel permission and only at the campuses the caller’s grants reach. A parent holds no hostel cell and sees none of it.",
+            "nullable": true,
+            "type": "object"
+          },
+          "state": {
+            "description": "What the grid draws: occupied (green), free (outline), maintenance (peach: the room has an open job that closes it) or retired.",
+            "enum": [
+              "free",
+              "occupied",
+              "maintenance",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "status",
+          "state",
+          "occupant"
+        ],
+        "type": "object"
+      },
+      "BlockView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "boys",
+              "girls",
+              "mixed"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Boys’ hostel, block A",
+            "type": "string"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/RoomView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "kind",
+          "rooms"
+        ],
+        "type": "object"
+      },
+      "BookSpace": {
+        "properties": {
+          "endsAt": {
+            "description": "End of the booking. Half open: the next booking may start at this instant.",
+            "example": "2026-10-30T12:00:00+05:30",
+            "type": "string"
+          },
+          "purpose": {
+            "example": "Annual day rehearsal",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "spaceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Start of the booking, with an offset.",
+            "example": "2026-10-30T10:00:00+05:30",
+            "type": "string"
+          }
+        },
+        "required": [
+          "spaceId",
+          "startsAt",
+          "endsAt",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "BookingList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookingView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "BookingView": {
+        "properties": {
+          "bookedBy": {
+            "example": "Principal",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "endsAt": {
+            "example": "2026-10-30T06:30:00.000Z",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "purpose": {
+            "example": "Annual day rehearsal",
+            "type": "string"
+          },
+          "spaceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spaceName": {
+            "example": "Auditorium",
+            "type": "string"
+          },
+          "startsAt": {
+            "example": "2026-10-30T04:30:00.000Z",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "booked",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "spaceId",
+          "spaceName",
+          "startsAt",
+          "endsAt",
+          "purpose",
+          "status",
+          "bookedBy"
         ],
         "type": "object"
       },
@@ -4221,6 +4510,21 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CloseTicket": {
+        "properties": {
+          "resolution": {
+            "description": "What was done; required.",
+            "example": "Capacitor replaced",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution"
+        ],
         "type": "object"
       },
       "CollectionSummary": {
@@ -6772,6 +7076,36 @@
         ],
         "type": "object"
       },
+      "CreateBlock": {
+        "properties": {
+          "branchId": {
+            "description": "The campus this block stands on.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "boys and girls take only that gender; mixed takes any.",
+            "enum": [
+              "boys",
+              "girls",
+              "mixed"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "example": "Boys’ hostel, block A",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
       "CreateCalendarEntry": {
         "properties": {
           "branchId": {
@@ -7467,6 +7801,45 @@
         ],
         "type": "object"
       },
+      "CreateRoom": {
+        "properties": {
+          "beds": {
+            "description": "The beds in the room, by label.",
+            "example": [
+              "B1",
+              "B2",
+              "B3",
+              "B4"
+            ],
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          },
+          "floor": {
+            "example": 2,
+            "maximum": 50,
+            "minimum": -2,
+            "type": "number"
+          },
+          "label": {
+            "example": "204",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "floor",
+          "beds"
+        ],
+        "type": "object"
+      },
       "CreateSection": {
         "properties": {
           "capacity": {
@@ -7490,6 +7863,40 @@
           }
         },
         "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CreateSpace": {
+        "properties": {
+          "bookable": {
+            "default": true,
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "capacity": {
+            "example": 400,
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "kind": {
+            "example": "Hall",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "name": {
+            "example": "Auditorium",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
           "name"
         ],
         "type": "object"
@@ -8559,6 +8966,38 @@
           "endsOn",
           "marksPostedAt",
           "marksPostedBy"
+        ],
+        "type": "object"
+      },
+      "FacilitiesOverview": {
+        "properties": {
+          "openTickets": {
+            "example": 7,
+            "type": "number"
+          },
+          "roomsInMaintenance": {
+            "example": 3,
+            "type": "number"
+          },
+          "spaces": {
+            "example": 5,
+            "type": "number"
+          },
+          "upcomingBookings": {
+            "example": 4,
+            "type": "number"
+          },
+          "urgentTickets": {
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "openTickets",
+          "urgentTickets",
+          "roomsInMaintenance",
+          "spaces",
+          "upcomingBookings"
         ],
         "type": "object"
       },
@@ -10036,6 +10475,113 @@
         ],
         "type": "object"
       },
+      "HostelGrid": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockView"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/HostelTotals"
+          }
+        },
+        "required": [
+          "totals",
+          "blocks"
+        ],
+        "type": "object"
+      },
+      "HostelPupil": {
+        "properties": {
+          "admissionNo": {
+            "example": "ADM-1",
+            "type": "string"
+          },
+          "allotted": {
+            "description": "The pupil holds a bed now.",
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "gender": {
+            "description": "As the school recorded it.",
+            "example": "female",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "example": "Grade 8 A",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Ishita Sharma",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "admissionNo",
+          "label",
+          "gender",
+          "branchId",
+          "allotted"
+        ],
+        "type": "object"
+      },
+      "HostelPupilList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HostelPupil"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "HostelTotals": {
+        "properties": {
+          "beds": {
+            "description": "Beds not retired.",
+            "example": 120,
+            "type": "number"
+          },
+          "free": {
+            "description": "Free beds that can be allotted now.",
+            "example": 18,
+            "type": "number"
+          },
+          "maintenance": {
+            "description": "Beds in rooms an open job has closed.",
+            "example": 6,
+            "type": "number"
+          },
+          "occupied": {
+            "example": 96,
+            "type": "number"
+          }
+        },
+        "required": [
+          "beds",
+          "occupied",
+          "free",
+          "maintenance"
+        ],
+        "type": "object"
+      },
       "ImportResult": {
         "properties": {
           "fetched": {
@@ -11165,6 +11711,47 @@
           "label",
           "ordinal",
           "active"
+        ],
+        "type": "object"
+      },
+      "MaintenanceStaff": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "displayName": {
+            "example": "R. Iyer",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "staffCode": {
+            "example": "EMP-0041",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "staffCode",
+          "branchId"
+        ],
+        "type": "object"
+      },
+      "MaintenanceStaffList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceStaff"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -13218,6 +13805,40 @@
           "quietHours",
           "hasPhone",
           "events"
+        ],
+        "type": "object"
+      },
+      "Occupant": {
+        "properties": {
+          "allotmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "allottedOn": {
+            "example": "2026-10-01",
+            "type": "string"
+          },
+          "label": {
+            "description": "The pupil’s class and section.",
+            "example": "Grade 8 A",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Ishita Sharma",
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allotmentId",
+          "studentId",
+          "name",
+          "label",
+          "allottedOn"
         ],
         "type": "object"
       },
@@ -16013,6 +16634,48 @@
         ],
         "type": "object"
       },
+      "RaiseTicket": {
+        "properties": {
+          "closesRoom": {
+            "default": false,
+            "description": "Room only: take the room out of use until the job is closed.",
+            "type": "boolean"
+          },
+          "detail": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "priority": {
+            "default": "normal",
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "roomId": {
+            "description": "A hostel room. Name this or spaceId, not both.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "spaceId": {
+            "description": "A space. Name this or roomId, not both.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "Ceiling fan will not start",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
       "ReactToChatMessage": {
         "properties": {
           "emoji": {
@@ -16598,6 +17261,76 @@
         "required": [
           "module",
           "level"
+        ],
+        "type": "object"
+      },
+      "RoomOption": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "example": "Block A / 204",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "label"
+        ],
+        "type": "object"
+      },
+      "RoomOptionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoomOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "RoomView": {
+        "properties": {
+          "beds": {
+            "items": {
+              "$ref": "#/components/schemas/BedView"
+            },
+            "type": "array"
+          },
+          "floor": {
+            "example": 2,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inMaintenance": {
+            "description": "An open maintenance job closes this room: no bed in it can be allotted.",
+            "type": "boolean"
+          },
+          "label": {
+            "example": "204",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "floor",
+          "inMaintenance",
+          "beds"
         ],
         "type": "object"
       },
@@ -18204,6 +18937,64 @@
         ],
         "type": "object"
       },
+      "SpaceList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpaceView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "SpaceView": {
+        "properties": {
+          "bookable": {
+            "type": "boolean"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "capacity": {
+            "example": 400,
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "example": "Hall",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Auditorium",
+            "type": "string"
+          },
+          "upcomingBookings": {
+            "description": "Bookings from now that still hold the space.",
+            "example": 2,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "kind",
+          "capacity",
+          "bookable",
+          "upcomingBookings"
+        ],
+        "type": "object"
+      },
       "StaffBorrower": {
         "properties": {
           "branchId": {
@@ -19556,6 +20347,122 @@
         ],
         "type": "object"
       },
+      "TicketPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TicketView"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "Within this caller’s campuses and filter.",
+            "example": 12,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "TicketView": {
+        "properties": {
+          "assignedStaffId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "assignedStaffName": {
+            "example": "R. Iyer",
+            "nullable": true,
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closesRoom": {
+            "description": "While open, the room is in maintenance and no bed in it is allotted.",
+            "type": "boolean"
+          },
+          "detail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "raisedAt": {
+            "example": "2026-10-28T09:30:00.000Z",
+            "type": "string"
+          },
+          "resolution": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "assigned",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetKind": {
+            "enum": [
+              "room",
+              "space"
+            ],
+            "type": "string"
+          },
+          "targetLabel": {
+            "description": "The room (block and label) or the space’s name. Names no pupil.",
+            "example": "Block A / 204",
+            "type": "string"
+          },
+          "title": {
+            "example": "Ceiling fan will not start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "targetKind",
+          "targetId",
+          "targetLabel",
+          "title",
+          "detail",
+          "priority",
+          "closesRoom",
+          "status",
+          "assignedStaffId",
+          "assignedStaffName",
+          "resolution",
+          "raisedAt",
+          "closedAt"
+        ],
+        "type": "object"
+      },
       "TimelineEntry": {
         "properties": {
           "actor": {
@@ -20541,6 +21448,17 @@
           "body",
           "variables"
         ],
+        "type": "object"
+      },
+      "VacateBed": {
+        "properties": {
+          "note": {
+            "description": "Why; kept on the allotment and the audit trail.",
+            "example": "Moved to a day scholar",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "VerifyOtpDto": {
@@ -26645,6 +27563,615 @@
         ]
       }
     },
+    "/v1/facilities/bookings": {
+      "get": {
+        "description": "From now (or `from`). Cancelled bookings are not listed.",
+        "operationId": "listFacilityBookings",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One space.",
+            "in": "query",
+            "name": "spaceId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bookings ending after this instant. Default: now.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-10-28T00:00:00+05:30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to facilities."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Bookings that still hold a space, soonest first",
+        "tags": [
+          "facilities"
+        ]
+      },
+      "post": {
+        "description": "Half open: a booking may start the instant another ends. At most 24 hours. A space cannot be booked twice at once. Audited.",
+        "operationId": "bookFacilitySpace",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookSpace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Ends before it starts, is too long, or is wholly in the past."
+          },
+          "403": {
+            "description": "No write access to facilities, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such space at this school."
+          },
+          "409": {
+            "description": "The space is already booked then, or is not open for booking."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Book a space for a stretch of time",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/bookings/{bookingId}/cancel": {
+      "post": {
+        "description": "Audited. Not repeatable.",
+        "operationId": "cancelFacilityBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such booking at this school."
+          },
+          "409": {
+            "description": "The booking was already cancelled."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Release a booking",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/overview": {
+      "get": {
+        "operationId": "getFacilitiesOverview",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilitiesOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to facilities."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open jobs, rooms closed for repair, spaces and bookings",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/rooms": {
+      "get": {
+        "description": "Block and room label only: no beds and no occupants.",
+        "operationId": "listMaintenanceRooms",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOptionList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to facilities."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The hostel’s rooms by name, to raise a job on",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/spaces": {
+      "get": {
+        "operationId": "listFacilitySpaces",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to facilities."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Bookable spaces and how many bookings each holds",
+        "tags": [
+          "facilities"
+        ]
+      },
+      "post": {
+        "description": "Audited.",
+        "operationId": "addFacilitySpace",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSpace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not facilities A, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "The campus already has a space with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a space",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/staff": {
+      "get": {
+        "description": "Id, name, employee number and campus of active staff only; nothing from the HR or payroll register.",
+        "operationId": "searchMaintenanceStaff",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a name or an employee number, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "iyer",
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceStaffList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not facilities A."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Find a member of staff to give a job to",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/tickets": {
+      "get": {
+        "description": "Urgent first, newest first; closed jobs last. A job names its room or space, never a pupil.",
+        "operationId": "listMaintenanceTickets",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "active: open or assigned. open, assigned, closed: that state. all: every job.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "enum": [
+                "active",
+                "open",
+                "assigned",
+                "closed",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 40,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to facilities."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Maintenance jobs on hostel rooms and spaces",
+        "tags": [
+          "facilities"
+        ]
+      },
+      "post": {
+        "description": "Name the place by roomId or spaceId. With closesRoom the room is in maintenance until the job is closed and no bed in it is allotted. Audited.",
+        "operationId": "raiseMaintenanceTicket",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of room and space named, or closesRoom on a space."
+          },
+          "403": {
+            "description": "No write access to facilities, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such room or space at this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Raise a job on a hostel room or a space",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/tickets/{ticketId}/assign": {
+      "post": {
+        "description": "The person must work at the job’s campus. A job can be reassigned until it is closed. Audited.",
+        "operationId": "assignMaintenanceTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticketId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not facilities A, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such job, or no such member of staff at the job’s campus."
+          },
+          "409": {
+            "description": "The job is closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a job to a member of staff",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/v1/facilities/tickets/{ticketId}/close": {
+      "post": {
+        "description": "Releases a room the job had closed. Audited with the note. Not repeatable.",
+        "operationId": "closeMaintenanceTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticketId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No note of what was done."
+          },
+          "403": {
+            "description": "Not facilities A, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such job at this school."
+          },
+          "409": {
+            "description": "The job was already closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Close a job, with what was done",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
     "/v1/fees/classes": {
       "get": {
         "description": "Not `GET /v1/classes`, which answers which classes hold a child the caller may read and is behind `student_records` for that reason. A bursar may read no child at all and still has to price Grade 6. `priced` says a structure already names the class, so a picker can stop offering what would only come back a 409.",
@@ -28213,6 +29740,434 @@
         "summary": "Hand homework in, from a phone that may have been offline",
         "tags": [
           "homework"
+        ]
+      }
+    },
+    "/v1/hostel/allotments": {
+      "post": {
+        "description": "The pupil must be enrolled at the bed’s campus. A boys’ block takes only a pupil recorded as male and a girls’ block only female; a mixed block takes anyone. Audited in the same transaction.",
+        "operationId": "allotHostelBed",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllotBed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllotmentView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the hostel, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such bed, or no such pupil at the bed’s campus."
+          },
+          "409": {
+            "description": "The bed is taken, retired or in a room under maintenance; the pupil already holds a bed, is not enrolled, or does not fit the block."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a pupil a bed",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/allotments/{allotmentId}/vacate": {
+      "post": {
+        "description": "Frees the bed from today. Audited with the note. Not repeatable.",
+        "operationId": "vacateHostelBed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "allotmentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VacateBed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllotmentView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such allotment at this school."
+          },
+          "409": {
+            "description": "The allotment was already vacated."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "End a pupil’s stay in a bed",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/beds/{bedId}/retire": {
+      "post": {
+        "description": "Audited. Not repeatable.",
+        "operationId": "retireHostelBed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bedId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the bed is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such bed at this school."
+          },
+          "409": {
+            "description": "The bed is already retired, or still holds a pupil."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a bed out of use",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/blocks": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "addHostelBlock",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBlock"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "The campus already has a block with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a hostel block",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/blocks/{blockId}/rooms": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "addHostelRoom",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "blockId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoom"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A bed label listed twice or empty."
+          },
+          "403": {
+            "description": "No write access, or the block is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such block at this school."
+          },
+          "409": {
+            "description": "The block already has a room with that label."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a room to a block, with its beds",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/grid": {
+      "get": {
+        "description": "Beds are free, occupied, in maintenance (the room has an open job that closes it) or retired. Occupants are named only for callers holding the hostel permission at that campus.",
+        "operationId": "getHostelGrid",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostelGrid"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the hostel."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The bed grid: blocks, rooms, beds and who is in each",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/pupils": {
+      "get": {
+        "description": "Enrolled pupils at the campuses the caller’s hostel grants reach, by name or admission number: id, name, class, recorded gender and whether they hold a bed. Needs hostel W, not student-record access.",
+        "operationId": "searchHostelPupils",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a name or an admission number, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "ishita",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only pupils who hold no bed now.",
+            "in": "query",
+            "name": "unallottedOnly",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "maximum": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostelPupilList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the hostel."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Find a pupil to allot a bed to",
+        "tags": [
+          "hostel"
+        ]
+      }
+    },
+    "/v1/hostel/rooms/{roomId}/beds": {
+      "post": {
+        "description": "Audited.",
+        "operationId": "addHostelBeds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roomId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBeds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or the room is at a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such room at this school."
+          },
+          "409": {
+            "description": "The room already has a bed with one of those labels."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add beds to a room",
+        "tags": [
+          "hostel"
         ]
       }
     },

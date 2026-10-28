@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { LibraryModule } from './library/library.module';
+import { FacilitiesModule } from './facilities/facilities.module';
 import { EventsModule } from './events/events.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthzModule } from './authz/authz.module';
@@ -70,6 +71,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     AttendanceModule,
     CalendarModule,
     LibraryModule,
+    FacilitiesModule,
     EventsModule,
     AuditModule,
     CertificatesModule,

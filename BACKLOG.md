@@ -335,7 +335,7 @@ Weeks 9-15 - 111 items, 258 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 37 items, 132.5 engineer-days
+Weeks 15-22 - 38 items, 136.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -371,7 +371,8 @@ Weeks 15-22 - 37 items, 132.5 engineer-days
 | `S4-API-03` | API | 2 | Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto | S4-AI-04 |
 | `S4-WEB-03` | WEB | 3 | Library and inventory: search, issue, return, overdue fines | S1-WEB-03, S2-DAT-02, S4-API-01 |
 | `S4-API-04` | API | 3 | School events API: draft, publish to an audience, cancel, sync feed, notify | S1-API-17, S3-MOB-10 |
-| `S4-WEB-04` | WEB | 3 | Facilities and hostel: bed grid allotment, maintenance, spaces | S1-WEB-03, S2-DAT-02 |
+| `S4-API-05` | API | 4 | Facilities and hostel API: hostel blocks, rooms, beds, allotment, maintenance tickets, bookable spaces | S1-API-17 |
+| `S4-WEB-04` | WEB | 3 | Facilities and hostel: bed grid allotment, maintenance, spaces | S1-WEB-03, S2-DAT-02, S4-API-05 |
 | `S4-WEB-05` | WEB | 3 | Events and calendar with publish to parent and student apps | S1-WEB-03, S3-MOB-10, S4-API-04 |
 | `S4-WEB-06` | WEB | 3 | Alumni and donations: campaigns, 80G receipts, give-back | S1-WEB-03, S2-DAT-02 |
 | `S4-WEB-07` | WEB | 3 | Teacher appraisal: ERP evidence and five competencies | S1-WEB-03, S2-API-03 |

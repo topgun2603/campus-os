@@ -2603,6 +2603,17 @@
       ]
     },
     {
+      "id": "S4-API-05",
+      "slice": 4,
+      "area": "API",
+      "days": 4,
+      "title": "Facilities and hostel API: hostel blocks, rooms, beds, allotment, maintenance tickets, bookable spaces",
+      "deps": [
+        "S1-API-17"
+      ],
+      "notes": "Registered by S4-WEB-04 (2026-10-28): the handoff screen Facilities & hostel (/facilities) had no schema and no API behind it. Schema + RLS (0130), the hostel and facilities permission modules (0131), allot/vacate with no double allotment, maintenance tickets, spaces with no overlapping booking. Who sleeps in which bed is child-safety data: hostel permission and campus reach only, never a parent."
+    },
+    {
       "id": "S4-WEB-04",
       "slice": 4,
       "area": "WEB",
@@ -2610,8 +2621,10 @@
       "title": "Facilities and hostel: bed grid allotment, maintenance, spaces",
       "deps": [
         "S1-WEB-03",
-        "S2-DAT-02"
-      ]
+        "S2-DAT-02",
+        "S4-API-05"
+      ],
+      "notes": "Found while starting it (2026-10-28): nothing in the repo held a hostel bed, an allotment, a ticket or a bookable space. The API is S4-API-05, built first; this item is the console screen on top of it."
     },
     {
       "id": "S4-WEB-05",

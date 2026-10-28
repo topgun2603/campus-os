@@ -57,6 +57,13 @@ const ALLOWED = new Map([
   // (LibraryService.mayWriteAt), and the borrower is looked up only at that
   // same campus, so a pupil elsewhere is simply not found (S4-API-01).
   ['POST /v1/library/loans', 'campus reach checked on the copy; the borrower must be at that campus'],
+  // Not gaps. A hostel is a campus's: the bed being allotted is found first and
+  // the caller's hostel grant must reach its whole campus (CampusReach.mayWriteAt,
+  // pupil mode, which a section-scoped grant never satisfies), and the pupil is
+  // looked up only at that same campus, so one elsewhere is simply not found.
+  // Likewise a job is assigned only to staff at its own campus (S4-API-05).
+  ['POST /v1/hostel/allotments', 'campus reach checked on the bed; the pupil must be enrolled at that campus'],
+  ['POST /v1/facilities/tickets/{ticketId}/assign', 'campus reach checked on the job; the person must work at that campus'],
 ]);
 
 /**
