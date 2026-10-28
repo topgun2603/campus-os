@@ -17,6 +17,12 @@ import type { ReactNode } from 'react';
 export interface ModulesContextValue {
   /** Module keys with the strongest level held. Absent modules are not listed at all. */
   readonly modules: readonly { readonly key: string; readonly level: string }[];
+  /**
+   * The school's Claude add-on, from `/v1/me/context` (S4-API-11): a fact about
+   * the school, not a permission. No cap amount and no spend. Absent when
+   * unknown, which screens treat as "on" and leave to the gateway's refusal.
+   */
+  readonly claudeAddon?: { readonly enabled: boolean; readonly capReached: boolean } | undefined;
   readonly signOut: () => void;
   /**
    * Re-reads `/v1/me/context` and re-renders everything under it.

@@ -195,6 +195,17 @@ test('empty: no models offered', async () => {
   await m.unmount();
 });
 
+test('the school flag in /me says off before the settings read answers: ask the platform, no form', async () => {
+  const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
+  const m = await mount(
+    h(ModulesProvider, { value: { modules: [], claudeAddon: { enabled: false, capReached: false }, signOut: noop } },
+      h(AddonScreen, { source: { get: () => new Promise(() => {}) } })),
+  );
+  assert.ok(m.q('[data-part="ask-platform"]'));
+  assert.equal(m.q('[data-form="choose"]'), null);
+  await m.unmount();
+});
+
 test('off-state: the add-on not switched on says to ask the platform, and offers no form', async () => {
   const flagged = await school(fakeSchool({ load: () => addon({ enabled: false, since: null, switches: [] }) }).source);
   assert.ok(flagged.q('[data-part="ask-platform"]'));

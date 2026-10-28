@@ -6,20 +6,26 @@
  * rejection has the reason it requires.
  */
 
+/** The school-level flag `/v1/me/context` carries (S4-API-11). No amounts: those are behind `claude_addon`. */
+type AddonFlag = { readonly claudeAddon?: { readonly enabled: boolean; readonly capReached: boolean } | undefined };
+
 /**
  * Whether the platform has switched the Claude add-on on for this school.
  *
- * `/v1/me/context` lists `claude_addon` only while the add-on is on (S4-API-03:
- * "the module does not appear in /me"), so presence is the flag. With no
- * modules context at all - a test, a shell that failed to load it - nothing is
- * known and the answer is "on": the API refuses with `addon_disabled` anyway,
- * and a screen that hid the button on a guess would hide it from a school that
- * paid for it.
+ * A property of the school, read from the flag in `/v1/me/context`, never from
+ * the `claude_addon` permission cell: only the principal preset holds that
+ * cell, so a teacher would always see "off" (S4-API-11). With no flag at all -
+ * a test, a shell that failed to load it - nothing is known and the answer is
+ * "on": the gateway refuses with `addon_disabled` anyway, and a screen that
+ * hid the button on a guess would hide it from a school that paid for it.
  */
-export function claudeAddonOn(
-  modules: { readonly modules: readonly { readonly key: string }[] } | null,
-): boolean {
-  return modules ? modules.modules.some((m) => m.key === 'claude_addon') : true;
+export function claudeAddonOn(context: AddonFlag | null): boolean {
+  return context?.claudeAddon ? context.claudeAddon.enabled : true;
+}
+
+/** Whether this month's cap is spent. Unknown is "no": the gateway's refusal still decides. */
+export function claudeCapReached(context: AddonFlag | null): boolean {
+  return context?.claudeAddon?.capReached ?? false;
 }
 
 export type DraftOp = 'generate' | 'confirm' | 'reject';

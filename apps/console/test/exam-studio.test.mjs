@@ -299,7 +299,7 @@ async function quiet() {
 
 const level = (l) => [{ key: 'exams_grading', level: l }, { key: 'student_records', level: 'R' }];
 
-async function mount(source, { modules, initialPaperId, loading = false } = {}) {
+async function mount(source, { modules, initialPaperId, loading = false, claudeAddon } = {}) {
   const container = window.document.createElement('div');
   window.document.body.append(container);
   const root = createRoot(container);
@@ -307,7 +307,7 @@ async function mount(source, { modules, initialPaperId, loading = false } = {}) 
   const tree = h(
     TenantProvider,
     { value: tenant({ user: { id: 'user-t', name: 'Lakshmi Raghavan', roles: ['class_teacher'] } }) },
-    modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen,
+    modules ? h(ModulesProvider, { value: { modules, claudeAddon, signOut: noop } }, screen) : screen,
   );
   await act(async () => {
     root.render(tree);
@@ -702,9 +702,9 @@ test('the studio opens the exam’s first live paper, and step one reads its blu
   await unmount();
 });
 
-test('step two draws the model’s place; without the add-on in /me it is the off state, and a person fills the paper', async () => {
+test('step two draws the model’s place; with the add-on off in /me it is the off state, and a person fills the paper', async () => {
   const { source, calls } = fakeSource();
-  const { q, dialog, container, unmount } = await mount(source, { modules: level('W') });
+  const { q, dialog, container, unmount } = await mount(source, { modules: level('W'), claudeAddon: { enabled: false, capReached: false } });
   await click(q('[data-action="next"]'));
   await quiet();
   assert.match(q('[data-part="step-count"]').textContent, /STEP 2 OF 5/);
@@ -1010,13 +1010,13 @@ const PAPER_DRAFT = {
   confirmRequired: true,
 };
 
-const withAddon = (l) => [...level(l), { key: 'claude_addon', level: 'R' }];
+const ON = { enabled: true, capReached: false };
 const refuse = (status, said = '', code = '') => () => {
   throw new ExamsWriteError(status, said, code);
 };
 
-async function onDraftStep(source, modules = withAddon('W')) {
-  const m = await mount(source, { modules });
+async function onDraftStep(source, modules = level('W'), claudeAddon = ON) {
+  const m = await mount(source, { modules, claudeAddon });
   await click(m.q('[data-action="next"]'));
   await quiet();
   return m;
@@ -1024,8 +1024,11 @@ async function onDraftStep(source, modules = withAddon('W')) {
 
 test('draft helpers: the add-on flag is presence in /me, each refusal has its sentence, a reason is not whitespace', () => {
   const { claudeAddonOn, draftRefusal, reasonGiven, costLabel } = draftRules;
-  assert.equal(claudeAddonOn({ modules: [{ key: 'exams_grading' }] }), false);
-  assert.equal(claudeAddonOn({ modules: [{ key: 'claude_addon' }] }), true);
+  assert.equal(claudeAddonOn({ claudeAddon: { enabled: false, capReached: false } }), false);
+  assert.equal(claudeAddonOn({ claudeAddon: { enabled: true, capReached: false } }), true, 'no claude_addon cell needed');
+  assert.equal(claudeAddonOn({}), true, 'no flag: left to the gateway');
+  assert.equal(draftRules.claudeCapReached({ claudeAddon: { enabled: true, capReached: true } }), true);
+  assert.equal(draftRules.claudeCapReached(null), false);
   assert.equal(claudeAddonOn(null), true, 'unknown is left to the API');
   assert.equal(draftRefusal(0, '', 'generate'), 'offline');
   assert.equal(draftRefusal(403, 'addon_disabled', 'generate'), 'addonOff');
@@ -1045,7 +1048,7 @@ test('draft helpers: the add-on flag is presence in /me, each refusal has its se
 
 test('the add-on being off is the off state, not an error, and no request is made', async () => {
   const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
-  const { q, unmount } = await onDraftStep(source, level('W'));
+  const { q, unmount } = await onDraftStep(source, level('W'), { enabled: false, capReached: false });
   const ai = q('[data-part="ai-draft"]');
   assert.equal(ai.dataset.state, 'addon-off');
   assert.match(ai.textContent, /AI add-on is off for your school — ask the platform/);
@@ -1059,9 +1062,29 @@ test('the add-on off sentence exists in Hindi', () => {
   assert.notEqual(hi.exams.draft.refusals.capReached, t.exams.draft.refusals.capReached);
 });
 
+test('a teacher who does not hold claude_addon still sees the feature when the school has the add-on on', async () => {
+  const { source } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+  const { q, unmount } = await onDraftStep(source, level('W'), ON);
+  assert.ok(!level('W').some((m) => m.key === 'claude_addon'), 'the teacher holds no claude_addon cell');
+  assert.equal(q('[data-part="ai-draft"]').dataset.state, 'empty');
+  assert.ok(q('[data-action="generate"]'));
+  assert.equal(q('[data-part="addon-off"]'), null);
+  await unmount();
+});
+
+test('this month’s cap reached (the flag in /me) shows the cap message and no generate button', async () => {
+  const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+  const { q, unmount } = await onDraftStep(source, level('W'), { enabled: true, capReached: true });
+  assert.equal(q('[data-part="ai-draft"]').dataset.state, 'cap-reached');
+  assert.match(q('[data-part="cap-reached"]').textContent, /monthly AI limit is reached/);
+  assert.equal(q('[data-action="generate"]'), null);
+  assert.ok(!calls.some(([name]) => name === 'generate'));
+  await unmount();
+});
+
 test('without write on exams the draft panel is read-only: no-permission', async () => {
   const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
-  const { q, unmount } = await onDraftStep(source, withAddon('R'));
+  const { q, unmount } = await onDraftStep(source, level('R'));
   assert.equal(q('[data-part="ai-draft"]').dataset.state, 'no-permission');
   assert.ok(q('[data-part="no-permission"]'));
   assert.equal(q('[data-action="generate"]'), null);

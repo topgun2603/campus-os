@@ -340,7 +340,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 48 items, 158.5 engineer-days
+Weeks 15-22 - 49 items, 159.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -391,6 +391,7 @@ Weeks 15-22 - 48 items, 158.5 engineer-days
 | `S4-API-08` | API | 4 | Teacher appraisal API: cycles, computed ERP evidence, five competencies, self-review, lock on finalise | S2-API-03 |
 | `S4-API-09` | API | 1 | Mark sheets record who submitted them by id, and appraisal evidence uses it | S4-API-08 |
 | `S4-API-10` | API | 3 | Alumni and donations API: opt-in alumni register, campaigns, donations through the school's linked account, gap-free 80G receipts, Form 10BD data | S2-PAY-05, S2-PAY-07 |
+| `S4-API-11` | API | 1 | /me says whether the school's Claude add-on is on, so teachers see AI features without holding the setting permission | S4-API-03 |
 | `S4-API-12` | API | 2 | Group benchmarking API: attendance, fee collection and marks average per branch, small cells suppressed | S1-API-03 |
 | `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |
 | `S4-WEB-10` | WEB | 2 | Finance: review fee-default risk and confirm or reject each recommended reminder | S4-AI-06 |

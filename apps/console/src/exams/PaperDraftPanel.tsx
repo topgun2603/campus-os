@@ -36,6 +36,7 @@ export function PaperDraftPanel({
   paper,
   bank,
   addonOn,
+  capReached,
   canWrite,
   onCommitted,
 }: {
@@ -44,6 +45,7 @@ export function PaperDraftPanel({
   paper: PaperDetail;
   bank: readonly BankItem[] | null;
   addonOn: boolean;
+  capReached: boolean;
   canWrite: boolean;
   /** The paper changed under a confirm: read it again. */
   onCommitted: () => void;
@@ -154,9 +156,11 @@ export function PaperDraftPanel({
 
   // The add-on being off is a state of the school, not an error.
   const off = !addonOn || refusal === 'addonOff';
+  // The school's month is spent (the flag in /me, S4-API-11): the same sentence as the gateway's refusal, no request made.
+  const capped = !off && capReached;
 
   return (
-    <Card surface="ink" className="flex flex-col gap-[var(--ais-space-base)]" data-part="ai-draft" data-state={stateOf(off, canWrite, offline, phase, refusal)}>
+    <Card surface="ink" className="flex flex-col gap-[var(--ais-space-base)]" data-part="ai-draft" data-state={capped ? 'cap-reached' : stateOf(off, canWrite, offline, phase, refusal)}>
       <SectionLabel onInk>{t.exams.aiTitle}</SectionLabel>
 
       {off ? (
@@ -166,6 +170,10 @@ export function PaperDraftPanel({
             {t2.refusals.addonOff}
           </p>
         </div>
+      ) : capped ? (
+        <p className="m-0 text-body text-ink-foreground" role="status" data-part="cap-reached">
+          {t2.refusals.capReached}
+        </p>
       ) : !connected ? null : (
         <>
           <p className="m-0 text-body text-ink-foreground">{t2.lead}</p>

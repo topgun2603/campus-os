@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardTitle, Field, Input } from '../ui/index.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useModules } from '../shell/modules-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { AddonError } from './addon.source.js';
 import type { AddonSource, AddonTier, ClaudeAddon } from './addon.source.js';
@@ -52,8 +53,13 @@ export function AddonScreen({ source }: AddonScreenProps) {
 
   useEffect(() => load(), [load]);
 
-  const status = addonStatus({ t, addon, failure, roles: user.roles, onRetry: load });
-  const off = failure?.code === 'addon_disabled' || (addon !== null && !addon.enabled);
+  // The school-level flag from /me (S4-API-11) already knows the platform has it off; the
+  // settings read stays the source of truth for everything else on this screen.
+  const flagOff = useModules()?.claudeAddon?.enabled === false;
+  const status: ScreenStatus = flagOff
+    ? { kind: 'ready' }
+    : addonStatus({ t, addon, failure, roles: user.roles, onRetry: load });
+  const off = flagOff || failure?.code === 'addon_disabled' || (addon !== null && !addon.enabled);
 
   return (
     <div className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-screen="claude-addon">

@@ -45,6 +45,24 @@ export class ContextModule {
   level!: string;
 }
 
+export class ContextClaudeAddon {
+  @ApiProperty({
+    example: true,
+    description:
+      'Whether the platform has switched the Claude add-on on for this school, in force now. ' +
+      'A fact about the school, not a permission: every signed-in user is told.',
+  })
+  enabled!: boolean;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'Whether this month’s cap is reached. Always false with the add-on off or no cap set. ' +
+      'The cap amount and the spend are never here: they are on /v1/ai/addon, for claude_addon.',
+  })
+  capReached!: boolean;
+}
+
 export class MeContext {
   @ApiProperty({ type: ContextSchool })
   school!: ContextSchool;
@@ -82,6 +100,15 @@ export class MeContext {
       'is a rail that lies.',
   })
   modules!: ContextModule[];
+
+  @ApiProperty({
+    type: ContextClaudeAddon,
+    description:
+      'The school’s Claude add-on, read-only (S4-API-11). Screens that offer an AI feature ' +
+      'read this, not the claude_addon cell, which only gates changing the setting. The ' +
+      'gateway’s own refusal stays the source of truth.',
+  })
+  claudeAddon!: ContextClaudeAddon;
 
   @ApiProperty({ example: { id: 'uuid', name: 'Lakshmi Raghavan', roles: ['principal'] } })
   user!: { id: string; name: string; roles: string[] };

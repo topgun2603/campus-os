@@ -178,7 +178,7 @@ function SignedIn({
 
   return (
     <TenantProvider value={value}>
-      <ModulesProvider value={{ modules: context.modules, signOut: onSignOut, reload: onReload }}>
+      <ModulesProvider value={{ modules: context.modules, claudeAddon: context.claudeAddon, signOut: onSignOut, reload: onReload }}>
         <RouterProvider router={router} />
       </ModulesProvider>
     </TenantProvider>

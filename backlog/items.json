@@ -2800,6 +2800,17 @@
       "notes": "Registered by S4-WEB-06 (2026-10-28): the handoff's screen Alumni & donations (/alumni) had no schema and no API behind it. Schema + RLS (0141), the alumni and donations permission modules (0142; donations is a money module). Alumni are opt-in with separate contact consent. Online donations ride the existing payment row and webhook and go to the school's own Route linked account with no platform leg (no ADR gives the platform a commission on donations). Receipts are numbered from a gap-free series per campus and financial year, and carry the school's 80G registration and validity, the donor's PAN masked, the amount in words and the mode. Cash above Rs 2,000 is never 80G-eligible; a PAN is required for 80G above the threshold; a refund cancels the receipt with a note and keeps its number. The PAN is shown unmasked only to an unscoped invoicing_payments holder. Form 10BD is exported as data and CSV."
     },
     {
+      "id": "S4-API-11",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "/me says whether the school's Claude add-on is on, so teachers see AI features without holding the setting permission",
+      "deps": [
+        "S4-API-03"
+      ],
+      "notes": "Found by S4-WEB-09 (2026-10-28, docs/design/README.md row 14): the exam paper screen decided the add-on was on by looking for the claude_addon cell in /me, and only the principal preset holds that cell, so every teacher saw 'add-on is off' at a school that had it on. The add-on being on is a property of the school, not a permission; claude_addon A is only for changing the setting (S4-API-03). Fix: GET /v1/me/context gains claudeAddon {enabled, capReached}, read-only and school-level, for every signed-in user. It carries no cap amount and no spend. The Exam Studio and the S4-WEB-12 screen read the flag; claude_addon still gates the settings screen only. The gateway's own refusal stays the source of truth."
+    },
+    {
       "id": "S4-API-12",
       "slice": 4,
       "area": "API",

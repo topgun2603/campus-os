@@ -58,7 +58,7 @@ import {
 } from './StudioParts.js';
 import { BlueprintForm } from './BlueprintForm.js';
 import { PaperDraftPanel } from './PaperDraftPanel.js';
-import { claudeAddonOn } from './draft.js';
+import { claudeAddonOn, claudeCapReached } from './draft.js';
 import {
   BankPickerDialog,
   ReturnDialog,
@@ -99,6 +99,7 @@ export function ExamStudioScreen({
   const modulesContext = useModules();
   const level = levelOf(modulesContext);
   const addonOn = claudeAddonOn(modulesContext);
+  const capReached = claudeCapReached(modulesContext);
   const setter = canSet(level);
   const signer = canSign(level);
 
@@ -451,6 +452,7 @@ export function ExamStudioScreen({
                             source={source}
                             bank={bank}
                             addonOn={addonOn}
+                            capReached={capReached}
                             // Read the paper again in place: the panel stays up to say it was confirmed.
                             onCommitted={() => {
                               source
@@ -794,6 +796,7 @@ function StepBody({
   source,
   bank,
   addonOn,
+  capReached,
   onCommitted,
   onAsk,
   onSubmit,
@@ -811,6 +814,7 @@ function StepBody({
   source: ExamsSource;
   bank: BankItem[] | null;
   addonOn: boolean;
+  capReached: boolean;
   onCommitted: () => void;
   onAsk: (asking: Asking) => void;
   onSubmit: () => void;
@@ -829,6 +833,7 @@ function StepBody({
             paper={paper}
             bank={bank}
             addonOn={addonOn}
+            capReached={capReached}
             canWrite={setter && paper.status === 'draft'}
             onCommitted={onCommitted}
           />

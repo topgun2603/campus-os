@@ -532,3 +532,104 @@ test('a guardian in another school sees only that school’s children', async ()
   const here = await children(token.parent);
   assert.ok(!here.body.some((c) => c.fullName === 'Other Child'));
 });
+
+// ------------------------------------------------------- the Claude add-on (S4-API-11)
+
+const addonSwitch = (tenantId, enabled, at = 'now()') =>
+  owner.query(
+    `INSERT INTO ai_addon_switch (tenant_id, enabled, effective_from, reason, switched_by_label)
+     VALUES ($1, $2, ${at}, 'test', 'ops')`,
+    [tenantId, enabled],
+  );
+
+const spendFor = (tenantId, branchId, usd) =>
+  owner.query(
+    `INSERT INTO ai_proposal
+       (tenant_id, branch_id, kind, entity_type, entity_id, payload, evidence, confidence, model,
+        input_tokens, output_tokens, cost_usd)
+     VALUES ($1, $2, 'paper', 'exam_paper', $3, '{"items":[]}', '[{"signal":"gap","detail":"x"}]', 0.8,
+             'anthropic/claude-sonnet-5-5', 1000, 1000, $4)`,
+    [tenantId, branchId, randomUUID(), usd],
+  );
+
+test('a teacher at a school with the add-on off is told it is off, and holds no claude_addon cell', async () => {
+  const { body } = await context('teacher');
+  assert.deepEqual(body.claudeAddon, { enabled: false, capReached: false });
+  assert.ok(!moduleKeys(body).includes('claude_addon'));
+});
+
+test('the add-on on is the school’s fact: a teacher with no claude_addon cell is told, with nothing else', async () => {
+  await addonSwitch(fixture.tenantId, true);
+  const { body } = await context('teacher');
+  assert.ok(!moduleKeys(body).includes('claude_addon'), 'still no cell');
+  assert.deepEqual(body.claudeAddon, { enabled: true, capReached: false });
+  assert.deepEqual((await context('newcomer')).body.claudeAddon, { enabled: true, capReached: false });
+});
+
+test('cap reached shows in the flag, and the cap and the spend are never sent', async () => {
+  await owner.query(
+    `INSERT INTO ai_addon_setting (tenant_id, claude_tier, monthly_cap_usd, updated_by_label)
+     VALUES ($1, 'sonnet', 7.25, 'head')`,
+    [fixture.tenantId],
+  );
+  await spendFor(fixture.tenantId, fixture.branch.MAIN, 3);
+  assert.deepEqual((await context('teacher')).body.claudeAddon, { enabled: true, capReached: false });
+
+  await spendFor(fixture.tenantId, fixture.branch.MAIN, 4.25);
+  for (const who of ['teacher', 'principal', 'newcomer']) {
+    const { body } = await context(who);
+    assert.deepEqual(body.claudeAddon, { enabled: true, capReached: true }, who);
+    const serialised = JSON.stringify(body);
+    assert.ok(!serialised.includes('7.25'), `${who} was sent the cap`);
+    assert.ok(!/spent|monthlyCap|cost/i.test(serialised), `${who} was sent a spend`);
+  }
+});
+
+test('another school’s add-on never leaks: its flag is its own, both ways', async () => {
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
+
+  const other = (
+    await owner.query("INSERT INTO tenant (slug, name) VALUES ('addon-other', 'Other School') RETURNING id")
+  ).rows[0].id;
+  const branch = (
+    await owner.query("INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'MAIN', 'Main') RETURNING id", [other])
+  ).rows[0].id;
+  const user = (
+    await owner.query(
+      "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'Other Teacher', 'teacher@addon-other.example', 'active') RETURNING id",
+      [other],
+    )
+  ).rows[0].id;
+  await auth.setPassword(other, user, PASSWORD);
+
+  // Theirs: on, with no cap at all. Ours is on with its cap spent (above).
+  await addonSwitch(other, true);
+  const response = await fetch(`${base}/v1/auth/password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ tenantSlug: 'addon-other', email: 'teacher@addon-other.example', password: PASSWORD }),
+  });
+  assert.equal(response.status, 200);
+  const { accessToken } = await response.json();
+  const theirs = await fetch(`${base}/v1/me/context`, { headers: { authorization: `Bearer ${accessToken}` } });
+  assert.deepEqual((await theirs.json()).claudeAddon, { enabled: true, capReached: false }, 'our spend is not theirs');
+
+  // And the other way: they spend past a cap of their own; ours does not change.
+  await owner.query(
+    `INSERT INTO ai_addon_setting (tenant_id, claude_tier, monthly_cap_usd, updated_by_label) VALUES ($1, 'haiku', 1, 'x')`,
+    [other],
+  );
+  await spendFor(other, branch, 5);
+  const again = await fetch(`${base}/v1/me/context`, { headers: { authorization: `Bearer ${accessToken}` } });
+  assert.deepEqual((await again.json()).claudeAddon, { enabled: true, capReached: true });
+  assert.deepEqual((await context('teacher')).body.claudeAddon, { enabled: true, capReached: true });
+
+  // Switch ours off: capReached is not reported for an add-on that is off, theirs stays on.
+  await addonSwitch(fixture.tenantId, false, "now() + interval '1 millisecond'");
+  await owner.query('SELECT pg_sleep(0.05)');
+  assert.deepEqual((await context('teacher')).body.claudeAddon, { enabled: false, capReached: false });
+  const last = await fetch(`${base}/v1/me/context`, { headers: { authorization: `Bearer ${accessToken}` } });
+  assert.deepEqual((await last.json()).claudeAddon, { enabled: true, capReached: true });
+});

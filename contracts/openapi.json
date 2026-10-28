@@ -6549,6 +6549,25 @@
         ],
         "type": "object"
       },
+      "ContextClaudeAddon": {
+        "properties": {
+          "capReached": {
+            "description": "Whether this month’s cap is reached. Always false with the add-on off or no cap set. The cap amount and the spend are never here: they are on /v1/ai/addon, for claude_addon.",
+            "example": false,
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "Whether the platform has switched the Claude add-on on for this school, in force now. A fact about the school, not a permission: every signed-in user is told.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "capReached"
+        ],
+        "type": "object"
+      },
       "ContextModule": {
         "properties": {
           "key": {
@@ -14141,6 +14160,14 @@
             },
             "type": "array"
           },
+          "claudeAddon": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContextClaudeAddon"
+              }
+            ],
+            "description": "The school’s Claude add-on, read-only (S4-API-11). Screens that offer an AI feature read this, not the claude_addon cell, which only gates changing the setting. The gateway’s own refusal stays the source of truth."
+          },
           "impersonatedBy": {
             "description": "Present when a platform operator is acting as this user.",
             "example": "Support: priya@ai-school.example",
@@ -14193,6 +14220,7 @@
           "allBranches",
           "terms",
           "modules",
+          "claudeAddon",
           "user"
         ],
         "type": "object"

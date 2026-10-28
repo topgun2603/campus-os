@@ -77,8 +77,27 @@ export class MeService {
         [user.id],
       );
 
+      // The add-on is the school's, so every signed-in user is told whether it
+      // is on and whether the month's cap is spent (S4-API-11). Same sum as
+      // AiAddonService.readAddon; the amounts stay there, behind claude_addon.
+      const addon = await client.query<{ enabled: boolean; cap_reached: boolean }>(
+        `SELECT app_tenant_claude_on(app_current_tenant_id()) AS enabled,
+                coalesce(
+                  (SELECT s.monthly_cap_usd IS NOT NULL
+                          AND (SELECT coalesce(sum(p.cost_usd), 0)
+                                 FROM ai_proposal p
+                                WHERE p.tenant_id = app_current_tenant_id()
+                                  AND p.cost_usd IS NOT NULL
+                                  AND p.created_at >= app_billing_month_start()) >= s.monthly_cap_usd
+                     FROM ai_addon_setting s
+                    WHERE s.tenant_id = app_current_tenant_id()),
+                  false) AS cap_reached`,
+      );
+      const on = addon.rows[0]?.enabled ?? false;
+
       return {
         school: school.rows[0],
+        claudeAddon: { enabled: on, capReached: on && (addon.rows[0]?.cap_reached ?? false) },
         branches: branches.rows,
         allBranches: reach.everyone,
         terms: terms.rows.map((row) => ({

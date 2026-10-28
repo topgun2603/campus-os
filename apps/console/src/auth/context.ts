@@ -15,6 +15,8 @@ export interface LoadedContext {
   /** Modules the signed-in person reaches, for the nav rail (S1-WEB-09). */
   modules: readonly { key: string; level: string }[];
   allBranches: boolean;
+  /** The school's Claude add-on, a fact about the school and not a permission (S4-API-11). */
+  claudeAddon: { enabled: boolean; capReached: boolean };
 }
 
 export async function loadContext(): Promise<LoadedContext> {
@@ -36,6 +38,7 @@ export async function loadContext(): Promise<LoadedContext> {
     },
     modules: data.modules,
     allBranches: data.allBranches,
+    claudeAddon: data.claudeAddon,
   };
 }
 
