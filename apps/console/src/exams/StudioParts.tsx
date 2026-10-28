@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Check, Lock, LockOpen, Repeat, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Lock, LockOpen, Repeat, ShieldCheck, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Skeleton } from '../components/index.js';
 import { Badge, Button, Card, SectionLabel } from '../ui/index.js';
@@ -373,36 +373,6 @@ export function ItemRow({ tagged, controls, t }: { tagged: TaggedItem; controls:
         </span>
       ) : null}
     </article>
-  );
-}
-
-// --------------------------------------------------------- the AI proposal
-
-/**
- * Where a model's draft will arrive, and why nothing arrives yet.
- *
- * The ink surface, because this is the AI's place on the screen and the ink
- * ground is how a reader tells a model's output from a record. The button is
- * drawn and refused: generation is S4-AI-04, and it will propose into
- * ai_proposal rather than write to this paper. Drawing nothing would hide the
- * step the handoff is named after; drawing a working button with no model
- * behind it would be the lie the non-negotiable exists to prevent.
- */
-export function DraftProposal({ t }: { t: Strings }) {
-  return (
-    <Card surface="ink" className="flex flex-col gap-[var(--ais-space-tight)]" data-part="ai-draft">
-      <SectionLabel onInk>{t.exams.aiTitle}</SectionLabel>
-      <p className="m-0 text-body text-ink-foreground">{t.exams.aiLead}</p>
-      <span>
-        <Button variant="onInk" size="sm" disabled data-action="generate" title={t.exams.aiPending}>
-          <Sparkles aria-hidden="true" />
-          {t.exams.generate}
-        </Button>
-      </span>
-      <p className="m-0 border-t border-[var(--ais-color-border-on-ink)] pt-[var(--ais-space-tight)] text-meta text-ink-muted">
-        {t.exams.aiPending}
-      </p>
-    </Card>
   );
 }
 

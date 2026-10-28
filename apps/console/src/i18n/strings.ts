@@ -2565,9 +2565,44 @@ export interface Strings {
     marksStatus: { entering: string; submitted: string; signed_off: string; published: string };
     aiTitle: string;
     aiLead: string;
-    aiPending: string;
-    generate: string;
-    regenerate: string;
+    draft: {
+      lead: string;
+      frame: (marks: number, minutes: number) => string;
+      mix: (easy: number, medium: number, hard: number) => string;
+      chapters: string;
+      noChapters: string;
+      request: string;
+      requestAgain: string;
+      working: string;
+      addonOffTitle: string;
+      noPermission: string;
+      offline: string;
+      lockedStay: (n: number) => string;
+      reviewTitle: string;
+      summary: (fromBank: number, generated: number) => string;
+      skipped: (n: number) => string;
+      match: (pct: number, gap: number | null) => string;
+      usage: (model: string, cost: string, input: number | null, output: number | null) => string;
+      fromBank: string;
+      aiWritten: string;
+      bankText: string;
+      noOptions: string;
+      answerKey: string;
+      evidence: string;
+      confirm: string;
+      reject: string;
+      rejectTitle: string;
+      reasonLabel: string;
+      reasonRequired: string;
+      rejectSend: string;
+      cancel: string;
+      confirmed: string;
+      rejected: string;
+      refusals: Record<
+        'addonOff' | 'capReached' | 'bankTooSmall' | 'modelFailed' | 'notDraft' | 'stale' | 'expired' | 'permission' | 'offline' | 'plain',
+        string
+      >;
+    };
     lockedNote: string;
     unlockedNote: string;
     addFromBank: string;
@@ -5378,9 +5413,53 @@ const en: Strings = {
     marksStatus: { entering: 'Being entered', submitted: 'With the HOD', signed_off: 'Signed off', published: 'Published' },
     aiTitle: 'AI DRAFT',
     aiLead: 'The model will fill this paper inside the blueprint: bank questions first, new ones only for gaps. What it writes arrives as a proposal, and nothing reaches the paper until a named person confirms it.',
-    aiPending: 'Generation is not connected yet. It arrives with S4-AI-04.',
-    generate: 'Draft the paper',
-    regenerate: 'Regenerate unlocked items',
+    draft: {
+      lead: 'Claude fills the questions you have not locked, inside this blueprint: bank questions first, new ones only for gaps. You read the draft, then confirm or reject it.',
+      frame: (marks, minutes) => `${marks} marks · ${minutes} min`,
+      mix: (easy, medium, hard) => `Easy ${easy}% · Medium ${medium}% · Hard ${hard}%`,
+      chapters: 'Chapters',
+      noChapters: 'No chapter weightage set; the whole subject is in scope.',
+      request: 'Draft the paper',
+      requestAgain: 'Draft again',
+      working: 'Claude is drafting inside the blueprint. This can take a minute.',
+      addonOffTitle: 'AI add-on is off',
+      noPermission: 'Drafting a paper needs write access to exams. You can read the paper but not ask for a draft.',
+      offline: 'You are offline. A draft cannot be requested or decided until you are back.',
+      lockedStay: (n) => `${n} locked ${n === 1 ? 'question stays' : 'questions stay'} exactly as they are`,
+      reviewTitle: 'Review the draft',
+      summary: (fromBank, generated) => `${fromBank} from the bank · ${generated} written by AI`,
+      skipped: (n) => `${n} retired or weak bank ${n === 1 ? 'question was' : 'questions were'} left out.`,
+      match: (pct, gap) => `Blueprint match ${pct}%${gap === null ? '' : ` · chapters within ${gap}%`}`,
+      usage: (model, cost, input, output) =>
+        `${model} · cost ${cost} · ${input ?? '-'} tokens in, ${output ?? '-'} out`,
+      fromBank: 'From the bank',
+      aiWritten: 'AI-written - read closely',
+      bankText: 'Bank question; its text is in the bank.',
+      noOptions: 'No options',
+      answerKey: 'Answer',
+      evidence: 'Why this draft',
+      confirm: 'Confirm draft',
+      reject: 'Reject draft',
+      rejectTitle: 'Why are you rejecting this draft?',
+      reasonLabel: 'Reason (required)',
+      reasonRequired: 'Say why. The reason is kept with the decision.',
+      rejectSend: 'Reject with this reason',
+      cancel: 'Cancel',
+      confirmed: 'Draft confirmed. The paper now holds these questions and your locked ones.',
+      rejected: 'Draft rejected. The paper is unchanged.',
+      refusals: {
+        addonOff: 'AI add-on is off for your school — ask the platform.',
+        capReached: 'Your school’s monthly AI limit is reached. It resets next month, or the principal can raise the limit.',
+        bankTooSmall: 'There are not enough questions in the bank for this blueprint. Add or approve more questions, or loosen the blueprint.',
+        modelFailed: 'The model failed, so nothing was drafted. Try again.',
+        notDraft: 'This paper is no longer a draft, so it cannot be redrawn.',
+        stale: 'This draft is out of date: the paper changed after it was drafted, or a newer draft replaced it. Nothing was changed. Draft again.',
+        expired: 'This draft expired and can no longer be confirmed. Reject it, or draft again.',
+        permission: 'Your role does not reach this paper.',
+        offline: 'You are offline. Nothing was sent.',
+        plain: 'Not done. Nothing was changed — try again.',
+      },
+    },
     lockedNote: 'Locked items survive a regenerate. Everything else can be redrawn against the same blueprint.',
     unlockedNote: 'Lock the items you want to keep, then regenerate the rest. The blueprint and difficulty mix stay fixed.',
     addFromBank: 'Add from the bank',
@@ -8199,9 +8278,53 @@ const hi: Strings = {
     marksStatus: { entering: 'दर्ज हो रहे हैं', submitted: 'विभागाध्यक्ष के पास', signed_off: 'स्वीकृत', published: 'प्रकाशित' },
     aiTitle: 'AI मसौदा',
     aiLead: 'मॉडल ब्लूप्रिंट के भीतर यह प्रश्नपत्र भरेगा: पहले बैंक के प्रश्न, नए केवल कमी के लिए। वह जो लिखेगा वह एक प्रस्ताव होगा, और किसी नामित व्यक्ति की पुष्टि के बिना प्रश्नपत्र तक नहीं पहुँचेगा।',
-    aiPending: 'प्रश्न-निर्माण अभी जुड़ा नहीं है। यह S4-AI-04 के साथ आएगा।',
-    generate: 'मसौदा बनाएँ',
-    regenerate: 'बिना लॉक वाले दोबारा बनाएँ',
+    draft: {
+      lead: 'Claude उन प्रश्नों को भरता है जिन्हें आपने लॉक नहीं किया, इसी ब्लूप्रिंट के भीतर: पहले बैंक के प्रश्न, नए केवल कमी के लिए। आप मसौदा पढ़ते हैं, फिर पुष्टि करते हैं या अस्वीकार करते हैं।',
+      frame: (marks, minutes) => `${marks} अंक · ${minutes} मिनट`,
+      mix: (easy, medium, hard) => `आसान ${easy}% · मध्यम ${medium}% · कठिन ${hard}%`,
+      chapters: 'अध्याय',
+      noChapters: 'अध्यायवार भार तय नहीं है; पूरा विषय दायरे में है।',
+      request: 'मसौदा बनाएँ',
+      requestAgain: 'फिर से मसौदा बनाएँ',
+      working: 'Claude ब्लूप्रिंट के भीतर मसौदा बना रहा है। इसमें एक मिनट लग सकता है।',
+      addonOffTitle: 'AI ऐड-ऑन बंद है',
+      noPermission: 'मसौदा बनवाने के लिए परीक्षा में लिखने की अनुमति चाहिए। आप प्रश्नपत्र पढ़ सकते हैं, मसौदा नहीं माँग सकते।',
+      offline: 'आप ऑफ़लाइन हैं। ऑनलाइन होने तक मसौदा माँगा या तय नहीं किया जा सकता।',
+      lockedStay: (n) => `${n} लॉक किए प्रश्न जैसे हैं वैसे ही रहेंगे`,
+      reviewTitle: 'मसौदा जाँचें',
+      summary: (fromBank, generated) => `${fromBank} बैंक से · ${generated} AI ने लिखे`,
+      skipped: (n) => `${n} रिटायर या कमज़ोर बैंक प्रश्न छोड़े गए।`,
+      match: (pct, gap) => `ब्लूप्रिंट मेल ${pct}%${gap === null ? '' : ` · अध्याय ${gap}% के भीतर`}`,
+      usage: (model, cost, input, output) =>
+        `${model} · लागत ${cost} · ${input ?? '-'} टोकन इनपुट, ${output ?? '-'} आउटपुट`,
+      fromBank: 'बैंक से',
+      aiWritten: 'AI ने लिखा - ध्यान से पढ़ें',
+      bankText: 'बैंक का प्रश्न; इसका पाठ बैंक में है।',
+      noOptions: 'कोई विकल्प नहीं',
+      answerKey: 'उत्तर',
+      evidence: 'यह मसौदा क्यों',
+      confirm: 'मसौदे की पुष्टि करें',
+      reject: 'मसौदा अस्वीकार करें',
+      rejectTitle: 'आप यह मसौदा क्यों अस्वीकार कर रहे हैं?',
+      reasonLabel: 'कारण (ज़रूरी)',
+      reasonRequired: 'कारण बताएँ। वह निर्णय के साथ रखा जाता है।',
+      rejectSend: 'इस कारण के साथ अस्वीकार करें',
+      cancel: 'रद्द करें',
+      confirmed: 'मसौदे की पुष्टि हो गई। प्रश्नपत्र में अब ये प्रश्न और आपके लॉक किए प्रश्न हैं।',
+      rejected: 'मसौदा अस्वीकार हुआ। प्रश्नपत्र वैसा ही है।',
+      refusals: {
+        addonOff: 'आपके स्कूल के लिए AI ऐड-ऑन बंद है — प्लेटफ़ॉर्म से कहें।',
+        capReached: 'आपके स्कूल की मासिक AI सीमा पूरी हो गई। वह अगले महीने फिर खुलेगी, या प्राचार्य सीमा बढ़ा सकते हैं।',
+        bankTooSmall: 'इस ब्लूप्रिंट के लिए बैंक में पर्याप्त प्रश्न नहीं हैं। और प्रश्न जोड़ें या स्वीकृत करें, या ब्लूप्रिंट ढीला करें।',
+        modelFailed: 'मॉडल विफल रहा, इसलिए कुछ नहीं बना। फिर कोशिश करें।',
+        notDraft: 'यह प्रश्नपत्र अब मसौदा नहीं है, इसलिए दोबारा नहीं बन सकता।',
+        stale: 'यह मसौदा पुराना हो चुका है: बनने के बाद प्रश्नपत्र बदल गया, या नया मसौदा इसकी जगह आ गया। कुछ नहीं बदला। फिर से मसौदा बनाएँ।',
+        expired: 'यह मसौदा समाप्त हो गया और अब इसकी पुष्टि नहीं हो सकती। इसे अस्वीकार करें, या फिर से मसौदा बनाएँ।',
+        permission: 'आपकी भूमिका इस प्रश्नपत्र तक नहीं पहुँचती।',
+        offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+        plain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
+      },
+    },
     lockedNote: 'लॉक किए प्रश्न दोबारा बनाने पर बने रहते हैं। बाकी सब उसी ब्लूप्रिंट से फिर बन सकते हैं।',
     unlockedNote: 'जो प्रश्न रखने हैं उन्हें लॉक करें, फिर बाकी दोबारा बनाएँ। ब्लूप्रिंट और कठिनाई मिश्रण वही रहते हैं।',
     addFromBank: 'बैंक से जोड़ें',

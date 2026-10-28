@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CalendarPlus, PenLine, Plus, Send, ShieldCheck, Sparkles, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarPlus, PenLine, Plus, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
@@ -47,7 +47,6 @@ import {
   type TaggedItem,
 } from './studio.js';
 import {
-  DraftProposal,
   MixCard,
   OutputsCard,
   PanelSkeleton,
@@ -58,6 +57,8 @@ import {
   type StepRow,
 } from './StudioParts.js';
 import { BlueprintForm } from './BlueprintForm.js';
+import { PaperDraftPanel } from './PaperDraftPanel.js';
+import { claudeAddonOn } from './draft.js';
 import {
   BankPickerDialog,
   ReturnDialog,
@@ -95,7 +96,9 @@ export function ExamStudioScreen({
 }) {
   const t = useStrings();
   const { user } = useTenant();
-  const level = levelOf(useModules());
+  const modulesContext = useModules();
+  const level = levelOf(modulesContext);
+  const addonOn = claudeAddonOn(modulesContext);
   const setter = canSet(level);
   const signer = canSign(level);
 
@@ -445,6 +448,16 @@ export function ExamStudioScreen({
                             setter={setter}
                             signer={signer}
                             busy={busy}
+                            source={source}
+                            bank={bank}
+                            addonOn={addonOn}
+                            // Read the paper again in place: the panel stays up to say it was confirmed.
+                            onCommitted={() => {
+                              source
+                                .paper(paper.id)
+                                .then(setPaper)
+                                .catch(() => loadPaper());
+                            }}
                             onAsk={setAsking}
                             onSubmit={() =>
                               void write(
@@ -754,17 +767,13 @@ function NoPaper({ t, setter, onBlueprint }: { t: Strings; setter: boolean; onBl
   );
 }
 
-/** "Regenerate unlocked items": the model's, so refused until S4-AI-04, and saying what lock will mean. */
+/** What lock means for a redraw. The redraw itself is step two's "Draft again", which a person confirms. */
 function RegenerateFoot({ t, locked }: { t: Strings; locked: number }) {
   return (
     <footer className="flex flex-wrap items-center gap-3">
       <p className="m-0 min-w-52 flex-1 text-meta text-muted-foreground">
         {locked > 0 ? t.exams.lockedNote : t.exams.unlockedNote}
       </p>
-      <Button variant="secondary" size="sm" disabled title={t.exams.aiPending} data-action="regenerate">
-        <Sparkles aria-hidden="true" />
-        {t.exams.regenerate}
-      </Button>
     </footer>
   );
 }
@@ -782,6 +791,10 @@ function StepBody({
   setter,
   signer,
   busy,
+  source,
+  bank,
+  addonOn,
+  onCommitted,
   onAsk,
   onSubmit,
 }: {
@@ -795,6 +808,10 @@ function StepBody({
   setter: boolean;
   signer: boolean;
   busy: boolean;
+  source: ExamsSource;
+  bank: BankItem[] | null;
+  addonOn: boolean;
+  onCommitted: () => void;
   onAsk: (asking: Asking) => void;
   onSubmit: () => void;
 }) {
@@ -806,7 +823,15 @@ function StepBody({
 
       {stepKey === 'draft' ? (
         <>
-          <DraftProposal t={t} />
+          <PaperDraftPanel
+            t={t}
+            source={source}
+            paper={paper}
+            bank={bank}
+            addonOn={addonOn}
+            canWrite={setter && paper.status === 'draft'}
+            onCommitted={onCommitted}
+          />
           {canEdit ? (
             <span className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => onAsk('add')} disabled={busy} data-action="add-from-bank">

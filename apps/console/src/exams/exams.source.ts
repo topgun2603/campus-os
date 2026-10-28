@@ -18,6 +18,8 @@ export type PaperItem = components['schemas']['PaperItemView'];
 export type BankItem = components['schemas']['BankItemView'];
 export type MarkSheet = components['schemas']['MarkSheet'];
 export type AcademicYearView = components['schemas']['AcademicYearView'];
+export type PaperDraft = components['schemas']['PaperDraft'];
+export type PaperDraftItem = components['schemas']['PaperDraftItem'];
 
 export type QuestionType = 'mcq' | 'short' | 'long' | 'case';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -96,6 +98,16 @@ export interface ExamsSource {
    * item (422) and one already on the paper (409).
    */
   swap?: ((paperId: string, itemId: string, bankItemId: string) => Promise<PaperDetail>) | undefined;
+
+  /**
+   * Ask Claude to draft the paper's unlocked questions (S4-AI-04). Files an
+   * ai_proposal and returns it unconfirmed: nothing is on the paper.
+   */
+  generate?: ((paperId: string) => Promise<PaperDraft>) | undefined;
+  /** A person commits the draft (S4-AI-02): the only path from the model to the paper. */
+  confirmDraft?: ((proposalId: string) => Promise<void>) | undefined;
+  /** A person turns the draft down, saying why. */
+  rejectDraft?: ((proposalId: string, reason: string) => Promise<void>) | undefined;
 }
 
 /** The item that connected lock and swap, named wherever a source lacks them. */
@@ -256,6 +268,28 @@ export function apiExamsSource(client: ApiClient): ExamsSource {
       return data;
     },
 
+    async generate(paperId) {
+      const { data, error, response } = await reach(() =>
+        client.POST('/v1/exams/papers/{paperId}/generate', { params: { path: { paperId } }, body: {} }),
+      );
+      if (!response.ok || !data) throw new ExamsWriteError(response.status, said(error), codeOf(error));
+      return data;
+    },
+
+    async confirmDraft(proposalId) {
+      const { error, response } = await reach(() =>
+        client.PATCH('/v1/ai/proposals/{id}/confirm', { params: { path: { id: proposalId } }, body: {} }),
+      );
+      if (!response.ok) throw new ExamsWriteError(response.status, said(error), codeOf(error));
+    },
+
+    async rejectDraft(proposalId, reason) {
+      const { error, response } = await reach(() =>
+        client.PATCH('/v1/ai/proposals/{id}/reject', { params: { path: { id: proposalId } }, body: { reason } }),
+      );
+      if (!response.ok) throw new ExamsWriteError(response.status, said(error), codeOf(error));
+    },
+
     async markSheet(paperId) {
       const { data, response } = await reach(() =>
         client.GET('/v1/exams/papers/{paperId}/marks', { params: { path: { paperId } } }),
@@ -284,6 +318,12 @@ function said(error: unknown): string {
   return Array.isArray(body?.message) ? body.message.join('. ') : (body?.message ?? '');
 }
 
+/** The machine code a refusal carries (`addon_disabled`, `addon_cap_reached`), or ''. */
+function codeOf(error: unknown): string {
+  const code = (error as { code?: unknown } | undefined)?.code;
+  return typeof code === 'string' ? code : '';
+}
+
 /**
  * The status, carried through. 0 never reached the server; 403 is a role
  * without exams_grading, or a paper this person neither sets nor signs.
@@ -304,11 +344,14 @@ export class ExamsError extends Error {
  */
 export class ExamsWriteError extends ExamsError {
   readonly said: string;
+  /** The API's machine code, where it gave one. */
+  readonly code: string;
 
-  constructor(status: number, said: string) {
+  constructor(status: number, said: string, code = '') {
     super(status);
     this.name = 'ExamsWriteError';
     this.said = said;
+    this.code = code;
     if (said) this.message = said;
   }
 }

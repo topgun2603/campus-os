@@ -51,6 +51,7 @@ const { renderToStaticMarkup } = await import('react-dom/server');
 const { ExamStudioScreen, stepRows } = await import('../dist-test/exams/ExamStudioScreen.js');
 const { StepRail, ItemRow, MixCard, PaperItems } = await import('../dist-test/exams/StudioParts.js');
 const studio = await import('../dist-test/exams/studio.js');
+const draftRules = await import('../dist-test/exams/draft.js');
 const { apiExamsSource, ExamsError, ExamsWriteError, LOCK_AND_SWAP_ITEM } = await import(
   '../dist-test/exams/exams.source.js'
 );
@@ -234,6 +235,20 @@ function fakeSource(over = {}) {
       return { paperId: id, totalMarks: 10, status: 'entering', open: true, submittedBy: null, signedOffBy: null, signedOffAt: null, publishedAt: null, reopenedBy: null, reopenReason: null, reopenCount: 0, gradingScale: null, gradingScalePinned: false, rows: [{ entered: true }, { entered: false }] };
     },
   };
+  if (over.ai) {
+    source.generate = async (paperId) => {
+      record('generate', paperId);
+      return over.ai.generate(paperId);
+    };
+    source.confirmDraft = async (id) => {
+      record('confirmDraft', id);
+      return over.ai.confirm ? over.ai.confirm(id) : undefined;
+    };
+    source.rejectDraft = async (id, reason) => {
+      record('rejectDraft', id, reason);
+      return over.ai.reject ? over.ai.reject(id, reason) : undefined;
+    };
+  }
   if (over.lockAndSwap) {
     source.lock = async (paperId, itemId, locked) => {
       record('lock', paperId, itemId, locked);
@@ -595,15 +610,33 @@ test('lock and swap are the server’s routes, and a refusal comes back in its w
   await assert.rejects(offline.lock('p', 'i', false), (e) => e instanceof ExamsError && e.status === 0);
 });
 
-test('there is no path from this screen to a model', () => {
-  const source = apiExamsSource(fakeClient(() => ({ response: new Response(null, { status: 200 }), data: {} })));
+test('the only routes to a model are the draft request and a person’s confirm or reject', async () => {
+  const seen = [];
+  const source = apiExamsSource(
+    fakeClient((method, path, init) => {
+      seen.push([method, path, init?.body]);
+      return { response: new Response(null, { status: 200 }), data: { proposalId: 'p1' } };
+    }),
+  );
   assert.equal(typeof source.lock, 'function');
-  assert.equal(typeof source.swap, 'function');
   assert.equal(LOCK_AND_SWAP_ITEM, 'S3-API-14');
-  // AI proposes, a human commits: nothing here generates or confirms.
-  for (const name of Object.keys(source)) {
-    assert.ok(!/generat|confirm|propos/i.test(name), `${name} is not a path from a model`);
-  }
+  // AI proposes, a human commits: the model's names are these three and no others.
+  const modelNames = Object.keys(source).filter((name) => /generat|confirm|reject|propos/i.test(name));
+  assert.deepEqual(modelNames.sort(), ['confirmDraft', 'generate', 'rejectDraft']);
+
+  await source.generate('paper-1');
+  await source.confirmDraft('prop-1');
+  await source.rejectDraft('prop-1', 'Too hard.');
+  assert.deepEqual(seen, [
+    ['POST', '/v1/exams/papers/{paperId}/generate', {}],
+    ['PATCH', '/v1/ai/proposals/{id}/confirm', {}],
+    ['PATCH', '/v1/ai/proposals/{id}/reject', { reason: 'Too hard.' }],
+  ]);
+
+  const capped = apiExamsSource(
+    fakeClient(() => ({ response: new Response(null, { status: 403 }), error: { code: 'addon_cap_reached', message: 'cap' } })),
+  );
+  await assert.rejects(capped.generate('paper-1'), (e) => e instanceof ExamsWriteError && e.status === 403 && e.code === 'addon_cap_reached');
 });
 
 // ------------------------------------------------------------ the pieces
@@ -669,7 +702,7 @@ test('the studio opens the exam’s first live paper, and step one reads its blu
   await unmount();
 });
 
-test('step two draws the model’s place and refuses its button; the paper is filled by a person', async () => {
+test('step two draws the model’s place; without the add-on in /me it is the off state, and a person fills the paper', async () => {
   const { source, calls } = fakeSource();
   const { q, dialog, container, unmount } = await mount(source, { modules: level('W') });
   await click(q('[data-action="next"]'));
@@ -678,9 +711,8 @@ test('step two draws the model’s place and refuses its button; the paper is fi
 
   const ai = q('[data-part="ai-draft"]');
   assert.ok(ai, 'the AI draft is on the ink surface');
-  assert.ok(ai.querySelector('[data-action="generate"]').disabled, 'no button that pretends to generate');
-  assert.match(ai.textContent, /S4-AI-04/);
-  assert.ok(q('[data-action="regenerate"]').disabled);
+  assert.equal(ai.dataset.state, 'addon-off');
+  assert.equal(ai.querySelector('[data-action="generate"]'), null, 'no button to a model that is switched off');
 
   // Tags, from the bank.
   const first = q('[data-item="item-1"]');
@@ -938,6 +970,245 @@ test('a new paper: the blueprint form says what is wrong, and sends only a valid
   await quiet();
   assert.match(q('[data-part="step-count"]').textContent, /STEP 2 OF 5/, 'a set paper moves on to the draft');
   await unmount();
+});
+
+// ------------------------------------------------- the AI draft (S4-WEB-09)
+
+const draftItem = (over = {}) => ({
+  source: 'bank',
+  bankItemId: 'bank-4',
+  chapter: 'Quadratics',
+  difficulty: 'easy',
+  questionType: 'short',
+  marks: 3,
+  prompt: null,
+  options: null,
+  answerKey: null,
+  similarity: 0.9,
+  ...over,
+});
+
+const PAPER_DRAFT = {
+  proposalId: 'prop-1',
+  paperId: 'paper-1',
+  status: 'proposed',
+  model: 'anthropic/claude-sonnet-5-5',
+  createdAt: '2026-10-28T09:00:00Z',
+  replayed: false,
+  items: [
+    draftItem(),
+    draftItem({ source: 'generated', bankItemId: null, chapter: 'Statistics', difficulty: 'hard', marks: 4, prompt: 'Find the median of this new grouped data.', answerKey: '42' }),
+  ],
+  blueprintMatch: { overallPct: 96, difficultyPct: 98, chapterPct: 95, chapterWorstGapPct: 2, totalMarks: 10, itemMarks: 10 },
+  fromBank: 1,
+  generated: 1,
+  retiredSkipped: 2,
+  inputTokens: 1200,
+  outputTokens: 800,
+  costUsd: 0.0123,
+  evidence: [{ signal: 'blueprint_match', detail: 'Difficulty within 2% of the blueprint', entityType: null, entityId: null, weight: null }],
+  confirmRequired: true,
+};
+
+const withAddon = (l) => [...level(l), { key: 'claude_addon', level: 'R' }];
+const refuse = (status, said = '', code = '') => () => {
+  throw new ExamsWriteError(status, said, code);
+};
+
+async function onDraftStep(source, modules = withAddon('W')) {
+  const m = await mount(source, { modules });
+  await click(m.q('[data-action="next"]'));
+  await quiet();
+  return m;
+}
+
+test('draft helpers: the add-on flag is presence in /me, each refusal has its sentence, a reason is not whitespace', () => {
+  const { claudeAddonOn, draftRefusal, reasonGiven, costLabel } = draftRules;
+  assert.equal(claudeAddonOn({ modules: [{ key: 'exams_grading' }] }), false);
+  assert.equal(claudeAddonOn({ modules: [{ key: 'claude_addon' }] }), true);
+  assert.equal(claudeAddonOn(null), true, 'unknown is left to the API');
+  assert.equal(draftRefusal(0, '', 'generate'), 'offline');
+  assert.equal(draftRefusal(403, 'addon_disabled', 'generate'), 'addonOff');
+  assert.equal(draftRefusal(403, 'addon_cap_reached', 'generate'), 'capReached');
+  assert.equal(draftRefusal(403, '', 'confirm'), 'permission');
+  assert.equal(draftRefusal(422, '', 'generate'), 'bankTooSmall');
+  for (const status of [502, 503, 504]) assert.equal(draftRefusal(status, '', 'generate'), 'modelFailed');
+  assert.equal(draftRefusal(409, '', 'generate'), 'notDraft');
+  assert.equal(draftRefusal(409, '', 'confirm'), 'stale');
+  assert.equal(draftRefusal(410, '', 'confirm'), 'expired');
+  assert.equal(reasonGiven('  \n '), false);
+  assert.equal(reasonGiven(' too hard '), true);
+  assert.equal(costLabel(null), '-');
+  assert.equal(costLabel(0.0123), '$0.01');
+  assert.equal(costLabel(0.0042), '$0.0042');
+});
+
+test('the add-on being off is the off state, not an error, and no request is made', async () => {
+  const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+  const { q, unmount } = await onDraftStep(source, level('W'));
+  const ai = q('[data-part="ai-draft"]');
+  assert.equal(ai.dataset.state, 'addon-off');
+  assert.match(ai.textContent, /AI add-on is off for your school — ask the platform/);
+  assert.equal(q('[role="alert"]'), null);
+  assert.ok(!calls.some(([name]) => name === 'generate'));
+  await unmount();
+});
+
+test('the add-on off sentence exists in Hindi', () => {
+  assert.match(hi.exams.draft.refusals.addonOff, /AI ऐड-ऑन बंद है/);
+  assert.notEqual(hi.exams.draft.refusals.capReached, t.exams.draft.refusals.capReached);
+});
+
+test('without write on exams the draft panel is read-only: no-permission', async () => {
+  const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+  const { q, unmount } = await onDraftStep(source, withAddon('R'));
+  assert.equal(q('[data-part="ai-draft"]').dataset.state, 'no-permission');
+  assert.ok(q('[data-part="no-permission"]'));
+  assert.equal(q('[data-action="generate"]'), null);
+  assert.ok(!calls.some(([name]) => name === 'generate'));
+  await unmount();
+});
+
+test('requesting a draft shows the blueprint, then every question with its source, cost and tokens', async () => {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const { source, calls } = fakeSource({ ai: { generate: async () => (await gate, PAPER_DRAFT) } });
+  const { q, container, unmount } = await onDraftStep(source);
+  assert.equal(q('[data-part="ai-draft"]').dataset.state, 'empty');
+  assert.match(q('[data-part="draft-blueprint"]').textContent, /10 marks · 60 min/);
+  assert.match(q('[data-part="draft-blueprint"]').textContent, /Easy 30% · Medium 50% · Hard 20%/);
+
+  await click(q('[data-action="generate"]'));
+  assert.equal(q('[data-part="ai-draft"]').dataset.state, 'loading');
+  assert.ok(q('[data-part="draft-loading"]'));
+  await act(async () => release());
+  await quiet();
+
+  assert.deepEqual(calls.find(([n]) => n === 'generate'), ['generate', 'paper-1']);
+  const rows = [...container.querySelectorAll('[data-draft-item]')];
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].dataset.source, 'bank');
+  assert.match(rows[0].textContent, /From the bank/);
+  assert.match(rows[0].textContent, /Find the roots of 3x² − 5x − 2 = 0\./, 'a bank question is shown with the bank’s text');
+  assert.equal(rows[1].dataset.source, 'generated');
+  assert.match(rows[1].textContent, /AI-written/);
+  assert.match(rows[1].textContent, /median of this new grouped data/);
+  assert.match(q('[data-part="draft-usage"]').textContent, /claude-sonnet-5-5 · cost \$0\.01 · 1200 tokens in, 800 out/);
+  assert.match(q('[data-part="draft-summary"]').textContent, /1 from the bank · 1 written by AI · Blueprint match 96%/);
+  assert.match(q('[data-part="draft-locked"]').textContent, /1 locked question stays/, 'locked questions stay put');
+  // Nothing is on the paper: the draft is a proposal.
+  assert.ok(!calls.some(([n]) => n === 'confirmDraft' || n === 'addItem'));
+  await unmount();
+});
+
+for (const [label, status, code, key] of [
+  ['add-on off at the API', 403, 'addon_disabled', 'addonOff'],
+  ['monthly cap reached', 403, 'addon_cap_reached', 'capReached'],
+  ['bank too small', 422, '', 'bankTooSmall'],
+  ['model failed', 502, '', 'modelFailed'],
+  ['model timed out', 504, '', 'modelFailed'],
+  ['paper no longer a draft', 409, '', 'notDraft'],
+]) {
+  test(`refusal on request, ${label}: said plainly`, async () => {
+    const { source } = fakeSource({ ai: { generate: refuse(status, 'server words that are not shown', code) } });
+    const { q, unmount } = await onDraftStep(source);
+    await click(q('[data-action="generate"]'));
+    await quiet();
+    if (key === 'addonOff') {
+      assert.equal(q('[data-part="ai-draft"]').dataset.state, 'addon-off');
+      assert.match(q('[data-part="ai-draft"]').textContent, /AI add-on is off for your school — ask the platform/);
+    } else {
+      assert.equal(q('[data-part="draft-refusal"]').textContent, t.exams.draft.refusals[key]);
+      assert.equal(q('[data-part="draft-refusal"]').dataset.refusal, key);
+    }
+    await unmount();
+  });
+}
+
+test('the refusal sentences say what the handoff asks', () => {
+  const r = t.exams.draft.refusals;
+  assert.match(r.capReached, /monthly AI limit is reached/);
+  assert.match(r.bankTooSmall, /not enough questions in the bank for this blueprint/);
+  assert.match(r.modelFailed, /model failed.*Try again/);
+  assert.match(r.stale, /out of date/);
+  assert.match(r.expired, /expired/);
+});
+
+test('confirm sends the proposal, then reads the paper again', async () => {
+  const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+  const { q, unmount } = await onDraftStep(source);
+  await click(q('[data-action="generate"]'));
+  await quiet();
+  const papersBefore = calls.filter(([n]) => n === 'paper').length;
+  await click(q('[data-action="confirm-draft"]'));
+  await quiet();
+  assert.deepEqual(calls.find(([n]) => n === 'confirmDraft'), ['confirmDraft', 'prop-1']);
+  assert.equal(q('[data-part="draft-done"]').textContent, t.exams.draft.confirmed);
+  assert.ok(calls.filter(([n]) => n === 'paper').length > papersBefore, 'the committed paper is read back');
+  assert.equal(q('[data-part="draft-review"]'), null);
+  await unmount();
+});
+
+test('reject without a reason is blocked, and a whitespace reason is no reason', async () => {
+  const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+  const { q, unmount } = await onDraftStep(source);
+  await click(q('[data-action="generate"]'));
+  await quiet();
+  await click(q('[data-action="reject-draft"]'));
+  await submit(q('[data-part="reject-form"]'));
+  assert.ok(q('[data-part="reason-required"]'));
+  assert.ok(!calls.some(([n]) => n === 'rejectDraft'), 'no call without a reason');
+  await type(q('#draft-reject-reason'), '   ');
+  await submit(q('[data-part="reject-form"]'));
+  assert.ok(!calls.some(([n]) => n === 'rejectDraft'));
+
+  await type(q('#draft-reject-reason'), 'Too many hard questions.');
+  await submit(q('[data-part="reject-form"]'));
+  assert.deepEqual(calls.find(([n]) => n === 'rejectDraft'), ['rejectDraft', 'prop-1', 'Too many hard questions.']);
+  assert.equal(q('[data-part="draft-done"]').textContent, t.exams.draft.rejected);
+  await unmount();
+});
+
+test('a stale 409 on confirm says the draft is out of date and offers a new one; nothing is committed', async () => {
+  const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT, confirm: refuse(409, 'The paper changed since the model looked.') } });
+  const { q, unmount } = await onDraftStep(source);
+  await click(q('[data-action="generate"]'));
+  await quiet();
+  const papersBefore = calls.filter(([n]) => n === 'paper').length;
+  await click(q('[data-action="confirm-draft"]'));
+  await quiet();
+  assert.equal(q('[data-part="draft-refusal"]').dataset.refusal, 'stale');
+  assert.equal(q('[data-part="draft-refusal"]').textContent, t.exams.draft.refusals.stale);
+  assert.equal(calls.filter(([n]) => n === 'paper').length, papersBefore, 'the paper is not re-read as if committed');
+  assert.ok(q('[data-action="generate"]'), 'draft again is offered');
+  assert.ok(q('[data-action="reject-draft"]'), 'the old draft can still be turned down');
+  await unmount();
+});
+
+test('a 410 on confirm says the draft expired', async () => {
+  const { source } = fakeSource({ ai: { generate: async () => PAPER_DRAFT, confirm: refuse(410) } });
+  const { q, unmount } = await onDraftStep(source);
+  await click(q('[data-action="generate"]'));
+  await quiet();
+  await click(q('[data-action="confirm-draft"]'));
+  await quiet();
+  assert.equal(q('[data-part="draft-refusal"]').dataset.refusal, 'expired');
+  await unmount();
+});
+
+test('offline: the draft cannot be requested, and the panel says so', async () => {
+  setOnline(false);
+  try {
+    const { source, calls } = fakeSource({ ai: { generate: async () => PAPER_DRAFT } });
+    const { q, unmount } = await onDraftStep(source);
+    const ai = q('[data-part="ai-draft"]');
+    assert.ok(ai.querySelector('[data-part="offline"]'));
+    assert.ok(ai.querySelector('[data-action="generate"]').disabled);
+    assert.ok(!calls.some(([n]) => n === 'generate'));
+    await unmount();
+  } finally {
+    setOnline(true);
+  }
 });
 
 test('a link to a paper opens that paper', async () => {
