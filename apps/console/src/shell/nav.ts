@@ -247,6 +247,12 @@ export const NAV: readonly NavGroup[] = [
         canAwait: true,
       },
       /*
+       * Fee-default risk (S4-WEB-10): a model suggests which overdue bills to
+       * chase and a person confirms or rejects each. invoicing_payments, and the
+       * screen itself demands W: a reader gets the no-permission state.
+       */
+      { label: 'Fee risk', to: '/fee-risk', module: 'invoicing_payments', icon: 'invoices' },
+      /*
        * The GSTIN every tax invoice is issued under (S3-WEB-09).
        *
        * invoicing_payments, like the API's GET: what is recorded here is

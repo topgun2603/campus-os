@@ -1855,6 +1855,21 @@ export interface Strings {
       professionalism: { name: string; hint: string };
     };
   };
+  /** Fee-default risk: reasons, channel and time, confirm or reject each reminder (S4-WEB-10). */
+  feeRisk: {
+    title: string; lead: string; module: string; loading: string; offline: string; offlineWrite: string; failed: string;
+    notAllowed: string; serviceDown: string; actionFailed: string; empty: string;
+    run: string; running: string; runResult: (asked: number, proposed: number, replayed: number, limit: number) => string;
+    count: (n: number) => string; invoice: (n: string) => string; due: (d: string) => string;
+    bands: { low: string; medium: string; high: string };
+    score: (n: number) => string; points: (n: string) => string; total: string;
+    reasonsHeading: string; noReasons: string; recipientsHeading: string; guardian: string;
+    channels: { push: string; whatsapp: string; sms: string };
+    optedOut: string; nobodyReachable: string; sendAfter: (when: string) => string; sendAnytime: string;
+    expiresOn: (d: string) => string; expired: string; stale: string; refresh: string;
+    nothingSent: string; confirm: string; reject: string; rejectReason: string; reasonRequired: string; rejectSend: string;
+    cancel: string; saving: string; confirmed: (name: string) => string; rejected: (name: string) => string;
+  };
   /** Parental consent evidence: the gap list, a pupil's history, record a grant or a withdrawal (S4-WEB-11). */
   consent: {
     title: string;
@@ -2779,6 +2794,7 @@ const en: Strings = {
       Library: 'Library',
       'Facilities & hostel': 'Facilities & hostel',
       Consent: 'Consent',
+      'Fee risk': 'Fee risk',
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
@@ -4554,6 +4570,53 @@ const en: Strings = {
       professionalism: { name: 'Professionalism', hint: 'Punctuality, records and working with colleagues and parents.' },
     },
   },
+  feeRisk: {
+    title: 'Fee-default risk',
+    lead: 'A model reads the school’s own payment history and suggests which overdue bills deserve a reminder, to whom, by which channel and when. It only suggests. Nothing is sent until you confirm a reminder, and each one is decided on its own.',
+    module: 'invoicing payments',
+    loading: 'Loading fee-default risk',
+    offline: 'You are offline, so this could not be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Confirming or rejecting a reminder needs a connection.',
+    failed: 'This could not be loaded. Nothing has been changed.',
+    notAllowed: 'You do not have write access to invoicing and payments, so nothing was changed.',
+    serviceDown: 'The AI service is not available right now. Nothing was changed.',
+    actionFailed: 'That did not go through. Nothing was sent or recorded.',
+    empty: 'No overdue bill has an open reminder to review. Run a pass to ask the model about the overdue bills.',
+    run: 'Run a scoring pass',
+    running: 'Scoring',
+    runResult: (asked, proposed, replayed, limit) =>
+      `Asked about ${asked} overdue bill(s): ${proposed} new, ${replayed} already on file today. At most ${limit} are asked per pass; run again for the rest.`,
+    count: (n) => (n === 1 ? '1 reminder to review, highest risk first' : `${n} reminders to review, highest risk first`),
+    invoice: (n) => `Invoice ${n}`,
+    due: (d) => `due ${d}`,
+    bands: { low: 'Low risk', medium: 'Medium risk', high: 'High risk' },
+    score: (n) => `${n} of 100`,
+    points: (n) => `+${n} points`,
+    total: 'Total score',
+    reasonsHeading: 'Why this score',
+    noReasons: 'The model gave no reasons, so this score cannot be explained. Reject it.',
+    recipientsHeading: 'Who to remind',
+    guardian: 'Guardian',
+    channels: { push: 'App notification', whatsapp: 'WhatsApp', sms: 'SMS' },
+    optedOut: 'Has opted out of every channel',
+    nobodyReachable: 'Nobody can be reached by message: every guardian has opted out. Telephone the family.',
+    sendAfter: (when) => `Not before ${when}; quiet hours still apply.`,
+    sendAnytime: 'No preferred time; quiet hours still apply.',
+    expiresOn: (d) => `Can be confirmed until ${d}`,
+    expired: 'This suggestion has expired. It can only be rejected.',
+    stale: 'This reminder was already decided, or the bill has changed since the model looked. Refresh to see where it stands.',
+    refresh: 'Refresh the list',
+    nothingSent: 'Nothing is sent until you confirm. Confirming queues the usual fee reminder.',
+    confirm: 'Confirm and queue reminder',
+    reject: 'Reject',
+    rejectReason: 'Why not send this reminder?',
+    reasonRequired: 'Say why. The reason is kept with the decision.',
+    rejectSend: 'Reject with this reason',
+    cancel: 'Cancel',
+    saving: 'Saving',
+    confirmed: (name) => `Reminder for ${name} queued.`,
+    rejected: (name) => `Reminder for ${name} rejected.`,
+  },
   consent: {
     title: 'Consent',
     lead: 'The school collects each guardian’s consent; this records the evidence. Pupils with no consent in force for a purpose are listed so the office can chase them. Nothing here is ever edited or deleted: a change is a new record.',
@@ -5635,6 +5698,7 @@ const hi: Strings = {
       Library: 'पुस्तकालय',
       'Facilities & hostel': 'सुविधाएँ और छात्रावास',
       Consent: 'सहमति',
+      'Fee risk': 'फ़ीस जोखिम',
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
@@ -7417,6 +7481,53 @@ const hi: Strings = {
       student_care: { name: 'विद्यार्थी की देखभाल', hint: 'हर बच्चे की ज़रूरतों और भलाई पर ध्यान।' },
       professionalism: { name: 'व्यावसायिकता', hint: 'समय की पाबंदी, रिकॉर्ड, और सहकर्मियों व अभिभावकों के साथ काम।' },
     },
+  },
+  feeRisk: {
+    title: 'फ़ीस बकाया का जोखिम',
+    lead: 'एक मॉडल स्कूल के अपने भुगतान-इतिहास को पढ़कर सुझाता है कि किन बकाया बिलों पर याद दिलाना चाहिए, किसे, किस माध्यम से और कब। वह केवल सुझाव देता है। आपके पुष्टि करने तक कुछ नहीं भेजा जाता, और हर एक पर अलग से निर्णय होता है।',
+    module: 'चालान और भुगतान',
+    loading: 'फ़ीस बकाया का जोखिम लोड हो रहा है',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए यह लोड नहीं हो सका। कुछ भी नहीं बदला गया।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। अनुस्मारक की पुष्टि या अस्वीकृति के लिए कनेक्शन चाहिए।',
+    failed: 'यह लोड नहीं हो सका। कुछ भी नहीं बदला गया।',
+    notAllowed: 'आपके पास चालान और भुगतान में लिखने की अनुमति नहीं है, इसलिए कुछ नहीं बदला गया।',
+    serviceDown: 'AI सेवा अभी उपलब्ध नहीं है। कुछ नहीं बदला गया।',
+    actionFailed: 'यह पूरा नहीं हुआ। कुछ भी भेजा या दर्ज नहीं हुआ।',
+    empty: 'किसी बकाया बिल का कोई खुला अनुस्मारक समीक्षा के लिए नहीं है। मॉडल से बकाया बिलों के बारे में पूछने के लिए स्कोरिंग चलाएँ।',
+    run: 'स्कोरिंग चलाएँ',
+    running: 'स्कोर हो रहा है',
+    runResult: (asked, proposed, replayed, limit) =>
+      `${asked} बकाया बिलों के बारे में पूछा गया: ${proposed} नए, ${replayed} आज पहले से दर्ज। एक बार में अधिकतम ${limit} पूछे जाते हैं; बाकी के लिए फिर चलाएँ।`,
+    count: (n) => (n === 1 ? 'समीक्षा के लिए 1 अनुस्मारक, सबसे अधिक जोखिम पहले' : `समीक्षा के लिए ${n} अनुस्मारक, सबसे अधिक जोखिम पहले`),
+    invoice: (n) => `चालान ${n}`,
+    due: (d) => `देय तिथि ${d}`,
+    bands: { low: 'कम जोखिम', medium: 'मध्यम जोखिम', high: 'अधिक जोखिम' },
+    score: (n) => `100 में से ${n}`,
+    points: (n) => `+${n} अंक`,
+    total: 'कुल स्कोर',
+    reasonsHeading: 'यह स्कोर क्यों',
+    noReasons: 'मॉडल ने कोई कारण नहीं दिया, इसलिए इस स्कोर को समझाया नहीं जा सकता। इसे अस्वीकार करें।',
+    recipientsHeading: 'किसे याद दिलाएँ',
+    guardian: 'अभिभावक',
+    channels: { push: 'ऐप सूचना', whatsapp: 'व्हाट्सऐप', sms: 'एसएमएस' },
+    optedOut: 'हर माध्यम से बाहर हो चुके हैं',
+    nobodyReachable: 'संदेश से किसी तक नहीं पहुँचा जा सकता: हर अभिभावक ने मना किया है। परिवार को फ़ोन करें।',
+    sendAfter: (when) => `${when} से पहले नहीं; शांत घंटे फिर भी लागू रहेंगे।`,
+    sendAnytime: 'कोई पसंदीदा समय नहीं; शांत घंटे फिर भी लागू रहेंगे।',
+    expiresOn: (d) => `${d} तक पुष्टि की जा सकती है`,
+    expired: 'यह सुझाव समाप्त हो चुका है। इसे केवल अस्वीकार किया जा सकता है।',
+    stale: 'इस अनुस्मारक पर पहले ही निर्णय हो चुका है, या मॉडल के देखने के बाद बिल बदल गया है। स्थिति देखने के लिए ताज़ा करें।',
+    refresh: 'सूची ताज़ा करें',
+    nothingSent: 'आपके पुष्टि करने तक कुछ नहीं भेजा जाता। पुष्टि करने पर सामान्य फ़ीस अनुस्मारक कतार में जाता है।',
+    confirm: 'पुष्टि करें और अनुस्मारक कतार में डालें',
+    reject: 'अस्वीकार करें',
+    rejectReason: 'यह अनुस्मारक क्यों न भेजा जाए?',
+    reasonRequired: 'कारण बताइए। कारण निर्णय के साथ रखा जाता है।',
+    rejectSend: 'इस कारण के साथ अस्वीकार करें',
+    cancel: 'रद्द करें',
+    saving: 'सहेजा जा रहा है',
+    confirmed: (name) => `${name} के लिए अनुस्मारक कतार में डाला गया।`,
+    rejected: (name) => `${name} के लिए अनुस्मारक अस्वीकार किया गया।`,
   },
   consent: {
     title: 'सहमति',
