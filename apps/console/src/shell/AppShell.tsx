@@ -1,12 +1,17 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { NAV, isExactPath } from './nav.js';
 import type { NavItem } from './nav.js';
 import { Icon, ThemeIcon } from './icons.js';
 import { useRail } from './rail-state.js';
-import { CalendarDays, ChevronDown, MapPin } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, MapPin, Palette } from 'lucide-react';
+import { ACCENTS, DEFAULT_ACCENT, useAccent } from './accent.js';
+import { tintRail } from '../ui/tint.js';
+import { GoLink } from '../lib/go.js';
+import type { Accent } from './accent.js';
 import { cn } from '../lib/cn.js';
 import { THEMES, useTheme } from './theme.js';
 import type { Theme } from './theme.js';
@@ -66,19 +71,34 @@ export function AppShell({
   children,
   context,
   awaiting = {},
+  alerts,
 }: {
   children: ReactNode;
   /** The live, AI or approval column. Absent on screens that do not need one. */
   context?: ReactNode;
-  /** Counts of things needing a human, keyed by nav item label. */
+  /**
+   * Counts of things needing a human, keyed by nav item label.
+   *
+   * Empty by default, and the root passes nothing since S4-WEB-20: it used to
+   * pass `{ Exams: 3, Invoices: 12 }`, two numbers nobody had counted, on
+   * every screen, for every school. A badge is a claim that somebody is
+   * waiting; until a per-section count exists in the API, no claim is made.
+   */
   awaiting?: Readonly<Record<string, number>>;
+  /**
+   * The header's bell: approvals waiting on this person, from
+   * GET /v1/approvals?waitingOnMe=true, and where pressing it goes. `count`
+   * null is "could not be checked", which draws the bell with no badge rather
+   * than a zero. Absent, no bell is drawn - a test, or a shell with no API.
+   */
+  alerts?: { count: number | null; to: string } | undefined;
 }) {
   return (
     <div className="shell">
       <NavRail awaiting={awaiting} />
       <div className="shell-body">
         <SupportBand />
-        <Header />
+        <Header alerts={alerts} />
         <div className={context ? 'shell-main shell-main--with-context' : 'shell-main'}>
           <main className="shell-content">{children}</main>
           {context ? <aside className="shell-context">{context}</aside> : null}
@@ -333,7 +353,9 @@ function RailItem({
   return (
     <Link
       to={item.to}
-      className="rail-item"
+      // The section's own colour, by tint name (S4-WEB-20). CSS paints the
+      // glyph with it; the current section's glyph goes white on the pill.
+      className={`rail-item ${tintRail({ tint: item.hue })}`}
       // The router decides what is current, not window.location read
       // once at render: under client navigation the pathname never
       // changed and the highlight stayed on whichever section the
@@ -674,7 +696,161 @@ function ContextSummary() {
   );
 }
 
-function Header() {
+/**
+ * Where the reader is, in the bar's leading edge (S4-WEB-20).
+ *
+ * The reference puts a title in the top bar. The screen below has its own h1,
+ * so this is the section and its pillar rather than a second copy of the
+ * page's heading - the answer to "which part of the console is this" while
+ * the rail is collapsed. Not a heading element, for the same reason: one h1
+ * per screen, and it belongs to the screen.
+ */
+function HeaderTitle() {
+  const t = useStrings();
+  const { school } = useTenant();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+
+  // The longest nav path this one sits under: /lms/author beats /lms.
+  let found: { pillar: string; label: string } | null = null;
+  let best = -1;
+  for (const group of NAV) {
+    for (const item of group.items) {
+      const under = item.to === '/' ? path === '/' : path === item.to || path.startsWith(`${item.to}/`);
+      if (under && item.to.length > best) {
+        best = item.to.length;
+        found = { pillar: group.pillar, label: item.label };
+      }
+    }
+  }
+
+  return (
+    <div className="header-title" data-part="header-title">
+      <span className="header-title-pillar ais-type-section-label">
+        {found ? (t.nav.pillars[found.pillar] ?? found.pillar) : school.slug}
+      </span>
+      <span className="header-title-name">{found ? (t.nav.items[found.label] ?? found.label) : school.name}</span>
+    </div>
+  );
+}
+
+/**
+ * The bell. Approvals waiting on this person, and nothing invented.
+ *
+ * A link rather than a menu: the queue already has a home on the dashboard,
+ * with the decide buttons beside each request, and a second copy of it in a
+ * popover would be two places to approve one thing.
+ */
+function AlertBell({ alerts }: { alerts: { count: number | null; to: string } }) {
+  const t = useStrings();
+  const { count, to } = alerts;
+  const label =
+    count === null ? t.look.notificationsUnknown : count > 0 ? t.look.notificationsWaiting(count) : t.look.notificationsNone;
+
+  return (
+    // GoLink, not the router's Link: a Link to "/" is "current" on the
+    // dashboard, and the rail's Dashboard item is the one place that says so.
+    <GoLink to={to} className="header-bell" aria-label={`${t.look.notifications}: ${label}`} title={label} data-part="bell">
+      <Bell aria-hidden="true" />
+      <AnimatePresence initial={false}>
+        {count !== null && count > 0 ? (
+          <motion.span
+            key="badge"
+            className="header-bell-badge"
+            aria-hidden="true"
+            initial={{ scale: 0.4 }}
+            animate={{ scale: 1 }}
+            exit={{ scale: 0.4, opacity: 0 }}
+            transition={SPRING}
+          >
+            {count > 99 ? '99+' : count}
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </GoLink>
+  );
+}
+
+/**
+ * This person's colour theme (S4-WEB-20).
+ *
+ * The school picks the console's colour in Settings; this is the override for
+ * one login, and its first choice is always "the school's" so an override is
+ * never a dead end. Each swatch carries its own data-accent, so it shows its
+ * own rail and pill rather than the colours already in force.
+ */
+function AccentMenu() {
+  const t = useStrings();
+  const accent = useAccent();
+  const [open, setOpen] = useState(false);
+  if (!accent) return null;
+
+  const schoolChoice: Accent = accent.school ?? DEFAULT_ACCENT;
+  const value = accent.user ?? 'school';
+
+  return (
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          className="header-icon-button"
+          aria-label={t.look.colourTheme}
+          title={t.look.colourTheme}
+          data-part="accent-menu"
+        >
+          <Palette aria-hidden="true" />
+        </button>
+      </DropdownMenu.Trigger>
+      <AnimatePresence>
+        {open ? (
+          <DropdownMenu.Portal forceMount>
+            <DropdownMenu.Content className="profile-menu accent-menu" align="end" sideOffset={8} asChild>
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={FADE}
+              >
+                <div className="profile-who">
+                  <span className="profile-who-name">{t.look.colourTheme}</span>
+                  <span className="profile-who-role ais-type-meta">{t.look.colourThemeLead}</span>
+                </div>
+                <DropdownMenu.Separator className="profile-rule" />
+                <DropdownMenu.RadioGroup
+                  value={value}
+                  onValueChange={(next) => accent.setUserAccent(next === 'school' ? null : (next as Accent))}
+                >
+                  <DropdownMenu.RadioItem value="school" className="profile-item accent-item">
+                    <AccentSwatch accent={schoolChoice} />
+                    <span className="flex-1">{t.look.followSchool(t.look.accents[schoolChoice])}</span>
+                    <DropdownMenu.ItemIndicator>
+                      <Check className="size-4" aria-hidden="true" />
+                    </DropdownMenu.ItemIndicator>
+                  </DropdownMenu.RadioItem>
+                  {ACCENTS.map((option) => (
+                    <DropdownMenu.RadioItem key={option} value={option} className="profile-item accent-item">
+                      <AccentSwatch accent={option} />
+                      <span className="flex-1">{t.look.accents[option]}</span>
+                      <DropdownMenu.ItemIndicator>
+                        <Check className="size-4" aria-hidden="true" />
+                      </DropdownMenu.ItemIndicator>
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+              </motion.div>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        ) : null}
+      </AnimatePresence>
+    </DropdownMenu.Root>
+  );
+}
+
+/** Two halves: the rail it paints and the pill it lights. Both read from the accent's own tokens. */
+export function AccentSwatch({ accent }: { accent: Accent }) {
+  return <span className="accent-swatch" data-accent={accent} aria-hidden="true" />;
+}
+
+function Header({ alerts }: { alerts?: { count: number | null; to: string } | undefined }) {
   // The school, the person and the session left with S1-WEB-20 - ProfileMenu
   // reads them itself now. What is left here is what qualifies the screen
   // below: which campus, which term, which language.
@@ -699,6 +875,9 @@ function Header() {
      * instead would change the desktop bar's focus order to buy a phone's.
      */
     <header className="header @container flex-wrap">
+      <div className="hidden @5xl:flex">
+        <HeaderTitle />
+      </div>
       <div className="header-context order-last basis-full @2xl:order-none @2xl:basis-auto">
         {/*
           The branch and the term are in the header rather than inside each
@@ -737,6 +916,7 @@ function Header() {
       {/* ml-auto keeps it at the right edge when it has the first row to itself. */}
       <div className="header-who ml-auto">
         <ThemeSwitch />
+        <AccentMenu />
 
         {language ? (
           <Select
@@ -746,6 +926,8 @@ function Header() {
             options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
           />
         ) : null}
+
+        {alerts ? <AlertBell alerts={alerts} /> : null}
 
         <ProfileMenu />
       </div>

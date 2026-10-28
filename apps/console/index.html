@@ -7,21 +7,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!--
-      800 matters, and was missing.
+      The console's faces since S4-WEB-20 (owner, 2026-10-28): Figtree to read
+      (--ais-font-ui) and Lexend for titles and numbers (--ais-font-display).
+      Every weight the tokens and the components name is requested, so none is
+      synthesised by smearing a lighter one.
 
-      The design system sets page titles and every KPI number at weight 800
-      with -0.5px tracking. Only 400-700 was requested, so the browser
-      synthesised the extra weight by smearing the 700 outlines - which is why
-      the headings looked soft without it being obvious why. A synthesised
-      weight is never as good as a drawn one.
-    -->
-    <!--
-      Hindi: Noto Sans Devanagari, the second family in --ais-font-sans.
-      Jakarta has no Devanagari; without this the console fell back to the
-      system face while the mobile apps bundle Noto. Same weights as Jakarta.
+      Hindi and Tamil: Noto Sans Devanagari and Noto Sans Tamil, the second
+      and third family in every console stack. Neither Latin face has those
+      scripts; without these the console falls back to the system face while
+      the mobile apps bundle Noto. Same weights as the reading face.
+
+      Plus Jakarta Sans stays in the request for one reason: /gallery sets the
+      old type beside the new so the change can be judged, and a browser only
+      downloads a face it actually draws, so nobody else pays for it.
     -->
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Lexend:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <!--
@@ -41,13 +42,14 @@
       try {
         var t = localStorage.getItem('ais.theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-        // The school's accent, for the same reason and in the same breath.
+        // The colour theme, for the same reason and in the same breath. Always
+        // an attribute: the console's default (navy, S4-WEB-20) is not the
+        // stylesheet's base indigo, so its absence would be the wrong colour.
         var a = localStorage.getItem('ais.accent');
-        if (a && a !== 'indigo' && /^[a-z]+$/.test(a)) {
-          document.documentElement.setAttribute('data-accent', a);
-        }
+        document.documentElement.setAttribute('data-accent', a && /^[a-z]+$/.test(a) ? a : 'navy');
       } catch (e) {
         /* Private windows throw on access. A default theme is a fine outcome. */
+        document.documentElement.setAttribute('data-accent', 'navy');
       }
     </script>
   </head>

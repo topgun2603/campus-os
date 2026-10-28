@@ -4328,6 +4328,17 @@
       "notes": "Registered by S4-WEB-13. The console can only pick drivers and attendants already on a route because the transport API has no crew list. GET /v1/transport/crew with search (name), duty filter and branch reach, under transport W, copying S4-API-02: id, name, duty, licence expiry for drivers, branch; no licence number, HR or payroll fields. The console crew picker switches to it. No migration."
     },
     {
+      "id": "S4-WEB-20",
+      "slice": 4,
+      "area": "WEB",
+      "days": 6,
+      "title": "The console takes the owner reference look: coloured shell, stat and chart cards, working empty states, selectable colour themes",
+      "deps": [
+        "S1-WEB-30"
+      ],
+      "notes": "Owner, 2026-10-28: the console is plain - no colour, no distinct icons, tiny empty states - and must look like the education ERP dashboards they showed (deep navy rail with a distinct coloured icon per section and a bright active pill; light page; white rounded cards; four tinted stat cards with a coloured icon tile, big number and delta; bar, donut and funnel chart cards; coloured notice and upcoming-event lists; tables with row action buttons; a top bar with a bell badge and avatar with name and role). Owner also wants multiple selectable colour themes (e.g. navy, green, purple, plus the existing light/dark/system), chosen per school and per user, all through packages/tokens so nothing is hardcoded. Scope: shell, nav icons, stat card, chart card, notice and event list, table pattern, empty state with a primary action filling the width, theme presets and picker. Dashboard data and the five key screens are separate items. Record this as an owner decision overriding the design system in docs/design/README.md. Framer Motion for motion; honour prefers-reduced-motion; all five screen states; no invented numbers - an unbuilt metric stays unavailable."
+    },
+    {
       "id": "S3-DAT-07",
       "slice": 3,
       "area": "DAT",

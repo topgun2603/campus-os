@@ -92,6 +92,8 @@ import { api, baseUrl, ensureSession, enterSupport } from '../auth/session.js';
 import { NoPermissionState } from '../components/index.js';
 import { useModules } from '../shell/modules-context.js';
 import { useTenant } from '../shell/tenant-context.js';
+import { useWaitingOnMe } from '../shell/alerts.js';
+import { apiApprovalSource } from '../approvals/approvals.source.js';
 
 /**
  * Where the nav rail's links go.
@@ -192,12 +194,23 @@ export const rootRoute = createRootRoute({
  * column to say so. A screen that has something to put there passes its own.
  */
 function Shell() {
+  /*
+   * No `awaiting` badges on the rail, and that is deliberate (S4-WEB-20).
+   * This passed `{ Exams: 3, Invoices: 12 }` - two numbers nobody counted, on
+   * every screen for every school - since the rail was first drawn. The API
+   * has no per-section count yet, so the rail makes no claim; the one real
+   * count, approvals waiting on this person, is the bell's.
+   */
+  const waiting = useWaitingOnMe(shellApprovals);
   return (
-    <AppShell awaiting={{ Exams: 3, Invoices: 12 }}>
+    <AppShell alerts={{ count: waiting, to: '/' }}>
       <Outlet />
     </AppShell>
   );
 }
+
+/** The bell's source: the same endpoint the dashboard's approval queue reads. */
+const shellApprovals = apiApprovalSource(api);
 
 /**
  * A screen that has not been built.

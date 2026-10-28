@@ -48,25 +48,24 @@ body {
   margin: 0;
   background: var(--ais-color-surface-paper);
   color: var(--ais-color-text-primary);
-  font-family: var(--ais-font-sans);
+  font-family: var(--ais-font-ui);
+  font-size: var(--ais-type-body-size);
+  line-height: var(--ais-type-body-leading);
   /*
    * Type rendering, which the console never set.
    *
-   * Plus Jakarta Sans is a geometric face and at 12.5px body size the default
-   * hinting on Windows thickens it unevenly - the reason the interface read as
-   * slightly muddy next to the same screens on a Mac. These three are what a
-   * type-led interface turns on:
+   * The default hinting on Windows thickens a geometric face unevenly at body
+   * size - the reason the interface read as slightly muddy next to the same
+   * screens on a Mac. antialiased stops glyph edges snapping to the subpixel
+   * grid; optimizeLegibility turns on the face's kerning pairs.
    *
-   *   antialiased, so glyph edges are not snapped to the subpixel grid
-   *   optimizeLegibility, for the kerning pairs and ligatures the face carries
-   *   'cv11' and 'ss01', which give the single-storey 'a' and the straight 'l'
-   *   this face was drawn with - without them the digits and the lowercase l
-   *   are hard to tell apart in an admission number.
+   * There used to be a third line, 'cv11' and 'ss01', for Plus Jakarta Sans's
+   * alternate 'a' and 'l'. Figtree (S4-WEB-20) draws the open forms by
+   * default, so there is nothing to switch on.
    */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: 'cv11', 'ss01';
   /* Tabular figures everywhere by default: a column of money or attendance
      percentages must line up, and proportional digits make 1 narrower than 8
      so the decimal points wander. */
@@ -184,7 +183,17 @@ body {
 /* -------------------------------------------------------------------- rail */
 
 .rail {
-  background: var(--ais-color-surface-ink);
+  /*
+   * The owner's reference rail (S4-WEB-20): the accent's ink, deepening
+   * towards the foot. Both stops are the token - the second is the same colour
+   * mixed toward black, not a second colour - so every accent and both themes
+   * get the same depth without a value written here.
+   */
+  background: linear-gradient(
+    180deg,
+    var(--ais-color-surface-ink) 0%,
+    color-mix(in oklab, var(--ais-color-surface-ink) 80%, black) 100%
+  );
   color: var(--ais-color-text-on-ink);
   display: flex;
   flex-direction: column;
@@ -408,6 +417,9 @@ body {
   inset: 0;
   border-radius: inherit;
   background: var(--ais-color-accent-indigo);
+  /* The reference's bright pill glows a little against the navy. The glow is
+     the accent itself, faded, so it follows the colour theme. */
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--ais-color-accent-indigo) 80%, transparent);
   z-index: 0;
 }
 
@@ -430,6 +442,12 @@ body {
   font-weight: var(--ais-weight-semibold);
 }
 
+/* On the pill the glyph goes the pill's text colour: a blue icon on a blue
+   pill is an icon that vanishes exactly where the reader is. */
+.rail-item--current .rail-item-icon {
+  color: inherit;
+}
+
 /* The marker already says which one is current. A hover tint on top of it
    makes the current item look pressed rather than chosen. */
 .rail-item--current:hover .rail-item-inner {
@@ -444,26 +462,33 @@ body {
 .rail-item-icon {
   display: flex;
   flex: none;
+  /*
+   * One colour per section (S4-WEB-20). `--rail-hue` is set on the link from
+   * the nav table's tint name, so the value is `tint.<hue>.onRail` in the
+   * tokens and nothing here is a colour. The fallback is the label's own
+   * colour, for a section somebody adds without a hue.
+   */
+  color: var(--rail-hue, currentColor);
   /* The transform origin matters: the hover tilt is meant to look like the
      glyph nodding, not like it orbiting the corner of its box. */
   transform-origin: center;
 }
 
 .rail-glyph {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   /* Slightly lighter than the label's weight so an icon does not shout over
      the word next to it, and the same across all nine so the rail does not
      look like it was assembled from two sets. */
-  stroke-width: 1.6;
+  stroke-width: 1.8;
 }
 
 /* Collapsed, the glyph is the whole control rather than a companion to a
    word, so it carries a little more weight and size. */
 .rail--collapsed .rail-glyph {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.75;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.9;
 }
 
 .rail-item-label {
@@ -640,17 +665,65 @@ body {
 .profile-trigger {
   display: flex;
   align-items: center;
-  justify-content: center;
-  /* 32px, matching the theme switch and the language picker beside it, so
-     the three read as one row of controls rather than three sizes. */
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--ais-color-border-strong);
+  gap: var(--ais-space-tight);
+  /*
+   * The avatar, then the name and the role (S4-WEB-20, the reference's top
+   * bar). The circle is still 32px, matching the controls beside it; the
+   * button grows to hold the words and gives them up on a narrow bar.
+   */
+  height: 40px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid var(--ais-color-border-hairline);
   border-radius: var(--ais-radius-pill);
   background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-primary);
   cursor: pointer;
   flex: none;
+  text-align: left;
+}
+
+.profile-trigger > .profile-avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.profile-trigger-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.profile-trigger-name {
+  font-size: var(--ais-type-body-size);
+  font-weight: var(--ais-weight-semibold);
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-trigger-role {
+  font-size: var(--ais-type-meta-size);
+  color: var(--ais-color-text-muted);
+}
+
+.profile-trigger-caret {
+  width: 14px;
+  height: 14px;
+  color: var(--ais-color-text-faint);
+}
+
+@container (max-width: 56rem) {
+  .profile-trigger {
+    padding-right: 3px;
+  }
+
+  .profile-trigger-who,
+  .profile-trigger-caret {
+    display: none;
+  }
 }
 
 .profile-trigger:hover {
@@ -668,9 +741,12 @@ body {
   justify-content: center;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
-  background: var(--ais-color-surface-ink);
-  color: var(--ais-color-text-on-ink);
+  border-radius: var(--ais-radius-pill);
+  /* The pill's colour rather than the rail's: the avatar is the brightest
+     point on the bar in the reference. Its text flips with the theme, as on
+     the nav pill. */
+  background: var(--ais-color-accent-indigo);
+  color: var(--ais-color-text-on-accent);
   font-family: var(--ais-font-mono);
   font-size: var(--ais-type-meta-size);
   font-weight: var(--ais-weight-semibold);
@@ -774,4 +850,142 @@ body {
 .header-picker .select-trigger {
   padding-left: 33px;
   border-radius: var(--ais-radius-pill);
+}
+
+/* ------------------------------------------- the reference top bar (S4-WEB-20) */
+
+/*
+ * Where the reader is, at the bar's leading edge. The pillar small and upper
+ * case, the section under it - the same pairing the rail uses, so the two
+ * read as one statement.
+ */
+.header-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding-right: var(--ais-space-loose);
+  border-right: 1px solid var(--ais-color-border-hairline);
+}
+
+.header-title-pillar {
+  color: var(--ais-color-accent-indigo);
+}
+
+.header-title-name {
+  font-size: var(--ais-type-card-title-size);
+  font-weight: var(--ais-weight-bold);
+  letter-spacing: var(--ais-type-card-title-tracking);
+  color: var(--ais-color-text-primary);
+  white-space: nowrap;
+}
+
+/* The palette and the bell: round, the height of the controls beside them. */
+.header-icon-button,
+.header-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--ais-color-border-hairline);
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-surface-card);
+  color: var(--ais-color-text-secondary);
+  cursor: pointer;
+  flex: none;
+}
+
+.header-icon-button svg,
+.header-bell svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-icon-button:hover,
+.header-bell:hover {
+  border-color: var(--ais-color-accent-indigo);
+  color: var(--ais-color-accent-indigo);
+}
+
+.header-icon-button:focus-visible,
+.header-bell:focus-visible {
+  outline: 2px solid var(--ais-color-accent-indigo);
+  outline-offset: 2px;
+}
+
+/*
+ * The red badge. Danger rather than the accent, because it is the reference's
+ * and because a count of decisions waiting on you is the one thing in the bar
+ * that should pull the eye. Its text is text.onAccent, which flips with the
+ * theme for the same reason it does on the nav pill: the dark danger is too
+ * light for white.
+ */
+.header-bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--ais-radius-pill);
+  background: var(--ais-color-semantic-danger);
+  color: var(--ais-color-text-on-accent);
+  box-shadow: 0 0 0 2px var(--ais-color-surface-card);
+  font-family: var(--ais-font-mono);
+  font-size: var(--ais-type-section-label-size);
+  font-weight: var(--ais-weight-bold);
+  line-height: 18px;
+  text-align: center;
+}
+
+/* The colour theme menu: a row per accent, each with its own two-tone swatch. */
+.accent-menu {
+  min-width: 240px;
+}
+
+.accent-item {
+  gap: var(--ais-space-tight);
+  font-weight: var(--ais-weight-medium);
+}
+
+.accent-item[data-state='checked'] {
+  color: var(--ais-color-text-primary);
+  font-weight: var(--ais-weight-semibold);
+}
+
+/*
+ * The rail it paints and the pill it lights, split on the diagonal. The
+ * element carries its own data-accent, so these two properties are that
+ * accent's - the generated [data-accent] rules are unscoped for exactly this.
+ */
+.accent-swatch {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: var(--ais-radius-pill);
+  background: linear-gradient(
+    135deg,
+    var(--ais-color-surface-ink) 0 50%,
+    var(--ais-color-accent-indigo) 50% 100%
+  );
+  box-shadow: 0 0 0 1px var(--ais-color-border-hairline);
+}
+
+/*
+ * Titles and numbers in the display face (S4-WEB-20).
+ *
+ * The utilities that set a title's size - text-page-title, text-metric,
+ * text-card-title - are size and leading only (theme.css says why), so the
+ * face travels with them here, once, instead of on forty screens. h1 and h2
+ * follow too: every screen's heading is one or the other.
+ */
+h1,
+h2,
+.text-page-title,
+.text-metric,
+.text-card-title {
+  font-family: var(--ais-font-display);
 }

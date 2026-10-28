@@ -65,6 +65,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
     required this.stateErrorInk,
     required this.stateNoPermissionBg,
     required this.stateNoPermissionInk,
+    required this.tintBlueBg,
+    required this.tintBlueInk,
+    required this.tintBlueSolid,
+    required this.tintBlueOnRail,
+    required this.tintGreenBg,
+    required this.tintGreenInk,
+    required this.tintGreenSolid,
+    required this.tintGreenOnRail,
+    required this.tintAmberBg,
+    required this.tintAmberInk,
+    required this.tintAmberSolid,
+    required this.tintAmberOnRail,
+    required this.tintPurpleBg,
+    required this.tintPurpleInk,
+    required this.tintPurpleSolid,
+    required this.tintPurpleOnRail,
+    required this.tintRoseBg,
+    required this.tintRoseInk,
+    required this.tintRoseSolid,
+    required this.tintRoseOnRail,
+    required this.tintTealBg,
+    required this.tintTealInk,
+    required this.tintTealSolid,
+    required this.tintTealOnRail,
     required this.shadowCard,
     required this.shadowRaised,
     required this.shadowModal,
@@ -122,6 +146,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
   final Color stateErrorInk;
   final Color stateNoPermissionBg;
   final Color stateNoPermissionInk;
+  final Color tintBlueBg;
+  final Color tintBlueInk;
+  final Color tintBlueSolid;
+  final Color tintBlueOnRail;
+  final Color tintGreenBg;
+  final Color tintGreenInk;
+  final Color tintGreenSolid;
+  final Color tintGreenOnRail;
+  final Color tintAmberBg;
+  final Color tintAmberInk;
+  final Color tintAmberSolid;
+  final Color tintAmberOnRail;
+  final Color tintPurpleBg;
+  final Color tintPurpleInk;
+  final Color tintPurpleSolid;
+  final Color tintPurpleOnRail;
+  final Color tintRoseBg;
+  final Color tintRoseInk;
+  final Color tintRoseSolid;
+  final Color tintRoseOnRail;
+  final Color tintTealBg;
+  final Color tintTealInk;
+  final Color tintTealSolid;
+  final Color tintTealOnRail;
   final List<BoxShadow> shadowCard;
   final List<BoxShadow> shadowRaised;
   final List<BoxShadow> shadowModal;
@@ -184,6 +232,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
     stateErrorInk: Color(0xFFC0372C),
     stateNoPermissionBg: Color(0xFFF0F1F5),
     stateNoPermissionInk: Color(0xFF5A6273),
+    tintBlueBg: Color(0xFFEAF1FF),
+    tintBlueInk: Color(0xFF1D4ED8),
+    tintBlueSolid: Color(0xFF2563EB),
+    tintBlueOnRail: Color(0xFF8DB8FF),
+    tintGreenBg: Color(0xFFE8F7EE),
+    tintGreenInk: Color(0xFF166534),
+    tintGreenSolid: Color(0xFF16A34A),
+    tintGreenOnRail: Color(0xFF6EE3A2),
+    tintAmberBg: Color(0xFFFFF4E0),
+    tintAmberInk: Color(0xFF92400E),
+    tintAmberSolid: Color(0xFFD97706),
+    tintAmberOnRail: Color(0xFFFFC96B),
+    tintPurpleBg: Color(0xFFF2ECFE),
+    tintPurpleInk: Color(0xFF6D28D9),
+    tintPurpleSolid: Color(0xFF7C3AED),
+    tintPurpleOnRail: Color(0xFFC9B0FF),
+    tintRoseBg: Color(0xFFFFEDF1),
+    tintRoseInk: Color(0xFFBE123C),
+    tintRoseSolid: Color(0xFFE11D48),
+    tintRoseOnRail: Color(0xFFFF9DB2),
+    tintTealBg: Color(0xFFE3F6F4),
+    tintTealInk: Color(0xFF0F766E),
+    tintTealSolid: Color(0xFF0D9488),
+    tintTealOnRail: Color(0xFF6ADBCF),
     shadowCard: [BoxShadow(offset: Offset(0.0, 1.0), blurRadius: 2.0, spreadRadius: -1.0, color: Color(0x140F1218)), BoxShadow(offset: Offset(0.0, 2.0), blurRadius: 6.0, spreadRadius: -2.0, color: Color(0x0F0F1218))],
     shadowRaised: [BoxShadow(offset: Offset(0.0, 2.0), blurRadius: 4.0, spreadRadius: -2.0, color: Color(0x1A0F1218)), BoxShadow(offset: Offset(0.0, 8.0), blurRadius: 20.0, spreadRadius: -6.0, color: Color(0x240F1218))],
     shadowModal: [BoxShadow(offset: Offset(0.0, 8.0), blurRadius: 16.0, spreadRadius: -8.0, color: Color(0x330F1218)), BoxShadow(offset: Offset(0.0, 32.0), blurRadius: 72.0, spreadRadius: -16.0, color: Color(0x660F1218))],
@@ -242,6 +314,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
     stateErrorInk: Color(0xFFF08A80),
     stateNoPermissionBg: Color(0xFF262C44),
     stateNoPermissionInk: Color(0xFF9AA3BC),
+    tintBlueBg: Color(0xFF1B2A4D),
+    tintBlueInk: Color(0xFFA8C6FF),
+    tintBlueSolid: Color(0xFF3B82F6),
+    tintBlueOnRail: Color(0xFF8DB8FF),
+    tintGreenBg: Color(0xFF163826),
+    tintGreenInk: Color(0xFF7EE2A8),
+    tintGreenSolid: Color(0xFF22A355),
+    tintGreenOnRail: Color(0xFF6EE3A2),
+    tintAmberBg: Color(0xFF3B2C14),
+    tintAmberInk: Color(0xFFFBC56B),
+    tintAmberSolid: Color(0xFFD97706),
+    tintAmberOnRail: Color(0xFFFFC96B),
+    tintPurpleBg: Color(0xFF2C2450),
+    tintPurpleInk: Color(0xFFCDB8FD),
+    tintPurpleSolid: Color(0xFF8B5CF6),
+    tintPurpleOnRail: Color(0xFFC9B0FF),
+    tintRoseBg: Color(0xFF43202B),
+    tintRoseInk: Color(0xFFFDA9BC),
+    tintRoseSolid: Color(0xFFE11D48),
+    tintRoseOnRail: Color(0xFFFF9DB2),
+    tintTealBg: Color(0xFF123936),
+    tintTealInk: Color(0xFF72E3D6),
+    tintTealSolid: Color(0xFF0D9488),
+    tintTealOnRail: Color(0xFF6ADBCF),
     shadowCard: [BoxShadow(offset: Offset(0.0, 1.0), blurRadius: 2.0, spreadRadius: -1.0, color: Color(0x80000000))],
     shadowRaised: [BoxShadow(offset: Offset(0.0, 6.0), blurRadius: 18.0, spreadRadius: -4.0, color: Color(0xA6000000))],
     shadowModal: [BoxShadow(offset: Offset(0.0, 28.0), blurRadius: 68.0, spreadRadius: -12.0, color: Color(0xCC000000))],
@@ -301,6 +397,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
     Color? stateErrorInk,
     Color? stateNoPermissionBg,
     Color? stateNoPermissionInk,
+    Color? tintBlueBg,
+    Color? tintBlueInk,
+    Color? tintBlueSolid,
+    Color? tintBlueOnRail,
+    Color? tintGreenBg,
+    Color? tintGreenInk,
+    Color? tintGreenSolid,
+    Color? tintGreenOnRail,
+    Color? tintAmberBg,
+    Color? tintAmberInk,
+    Color? tintAmberSolid,
+    Color? tintAmberOnRail,
+    Color? tintPurpleBg,
+    Color? tintPurpleInk,
+    Color? tintPurpleSolid,
+    Color? tintPurpleOnRail,
+    Color? tintRoseBg,
+    Color? tintRoseInk,
+    Color? tintRoseSolid,
+    Color? tintRoseOnRail,
+    Color? tintTealBg,
+    Color? tintTealInk,
+    Color? tintTealSolid,
+    Color? tintTealOnRail,
     List<BoxShadow>? shadowCard,
     List<BoxShadow>? shadowRaised,
     List<BoxShadow>? shadowModal,
@@ -358,6 +478,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
       stateErrorInk: stateErrorInk ?? this.stateErrorInk,
       stateNoPermissionBg: stateNoPermissionBg ?? this.stateNoPermissionBg,
       stateNoPermissionInk: stateNoPermissionInk ?? this.stateNoPermissionInk,
+      tintBlueBg: tintBlueBg ?? this.tintBlueBg,
+      tintBlueInk: tintBlueInk ?? this.tintBlueInk,
+      tintBlueSolid: tintBlueSolid ?? this.tintBlueSolid,
+      tintBlueOnRail: tintBlueOnRail ?? this.tintBlueOnRail,
+      tintGreenBg: tintGreenBg ?? this.tintGreenBg,
+      tintGreenInk: tintGreenInk ?? this.tintGreenInk,
+      tintGreenSolid: tintGreenSolid ?? this.tintGreenSolid,
+      tintGreenOnRail: tintGreenOnRail ?? this.tintGreenOnRail,
+      tintAmberBg: tintAmberBg ?? this.tintAmberBg,
+      tintAmberInk: tintAmberInk ?? this.tintAmberInk,
+      tintAmberSolid: tintAmberSolid ?? this.tintAmberSolid,
+      tintAmberOnRail: tintAmberOnRail ?? this.tintAmberOnRail,
+      tintPurpleBg: tintPurpleBg ?? this.tintPurpleBg,
+      tintPurpleInk: tintPurpleInk ?? this.tintPurpleInk,
+      tintPurpleSolid: tintPurpleSolid ?? this.tintPurpleSolid,
+      tintPurpleOnRail: tintPurpleOnRail ?? this.tintPurpleOnRail,
+      tintRoseBg: tintRoseBg ?? this.tintRoseBg,
+      tintRoseInk: tintRoseInk ?? this.tintRoseInk,
+      tintRoseSolid: tintRoseSolid ?? this.tintRoseSolid,
+      tintRoseOnRail: tintRoseOnRail ?? this.tintRoseOnRail,
+      tintTealBg: tintTealBg ?? this.tintTealBg,
+      tintTealInk: tintTealInk ?? this.tintTealInk,
+      tintTealSolid: tintTealSolid ?? this.tintTealSolid,
+      tintTealOnRail: tintTealOnRail ?? this.tintTealOnRail,
       shadowCard: shadowCard ?? this.shadowCard,
       shadowRaised: shadowRaised ?? this.shadowRaised,
       shadowModal: shadowModal ?? this.shadowModal,
@@ -420,6 +564,30 @@ class AisTokens extends ThemeExtension<AisTokens> {
       stateErrorInk: Color.lerp(stateErrorInk, other.stateErrorInk, t)!,
       stateNoPermissionBg: Color.lerp(stateNoPermissionBg, other.stateNoPermissionBg, t)!,
       stateNoPermissionInk: Color.lerp(stateNoPermissionInk, other.stateNoPermissionInk, t)!,
+      tintBlueBg: Color.lerp(tintBlueBg, other.tintBlueBg, t)!,
+      tintBlueInk: Color.lerp(tintBlueInk, other.tintBlueInk, t)!,
+      tintBlueSolid: Color.lerp(tintBlueSolid, other.tintBlueSolid, t)!,
+      tintBlueOnRail: Color.lerp(tintBlueOnRail, other.tintBlueOnRail, t)!,
+      tintGreenBg: Color.lerp(tintGreenBg, other.tintGreenBg, t)!,
+      tintGreenInk: Color.lerp(tintGreenInk, other.tintGreenInk, t)!,
+      tintGreenSolid: Color.lerp(tintGreenSolid, other.tintGreenSolid, t)!,
+      tintGreenOnRail: Color.lerp(tintGreenOnRail, other.tintGreenOnRail, t)!,
+      tintAmberBg: Color.lerp(tintAmberBg, other.tintAmberBg, t)!,
+      tintAmberInk: Color.lerp(tintAmberInk, other.tintAmberInk, t)!,
+      tintAmberSolid: Color.lerp(tintAmberSolid, other.tintAmberSolid, t)!,
+      tintAmberOnRail: Color.lerp(tintAmberOnRail, other.tintAmberOnRail, t)!,
+      tintPurpleBg: Color.lerp(tintPurpleBg, other.tintPurpleBg, t)!,
+      tintPurpleInk: Color.lerp(tintPurpleInk, other.tintPurpleInk, t)!,
+      tintPurpleSolid: Color.lerp(tintPurpleSolid, other.tintPurpleSolid, t)!,
+      tintPurpleOnRail: Color.lerp(tintPurpleOnRail, other.tintPurpleOnRail, t)!,
+      tintRoseBg: Color.lerp(tintRoseBg, other.tintRoseBg, t)!,
+      tintRoseInk: Color.lerp(tintRoseInk, other.tintRoseInk, t)!,
+      tintRoseSolid: Color.lerp(tintRoseSolid, other.tintRoseSolid, t)!,
+      tintRoseOnRail: Color.lerp(tintRoseOnRail, other.tintRoseOnRail, t)!,
+      tintTealBg: Color.lerp(tintTealBg, other.tintTealBg, t)!,
+      tintTealInk: Color.lerp(tintTealInk, other.tintTealInk, t)!,
+      tintTealSolid: Color.lerp(tintTealSolid, other.tintTealSolid, t)!,
+      tintTealOnRail: Color.lerp(tintTealOnRail, other.tintTealOnRail, t)!,
       shadowCard: BoxShadow.lerpList(shadowCard, other.shadowCard, t)!,
       shadowRaised: BoxShadow.lerpList(shadowRaised, other.shadowRaised, t)!,
       shadowModal: BoxShadow.lerpList(shadowModal, other.shadowModal, t)!,
@@ -476,14 +644,16 @@ class AisAccent {
 
 /// The six accents a school can choose, contrast-checked in packages/tokens.
 abstract final class AisAccents {
+  static const AisAccent navy = AisAccent(key: 'navy', name: 'Navy', light: AisAccentShades(base: Color(0xFF2563EB), deep: Color(0xFF1D4ED8), selectedBg: Color(0xFFE0EAFF), selectedInk: Color(0xFF1D4ED8), ink: Color(0xFF16205A)), dark: AisAccentShades(base: Color(0xFF7FA8FF), deep: Color(0xFFA9C4FF), selectedBg: Color(0xFF1E2C52), selectedInk: Color(0xFFA3C0FF), ink: Color(0xFF18224C)));
   static const AisAccent indigo = AisAccent(key: 'indigo', name: 'Indigo', light: AisAccentShades(base: Color(0xFF4F46E5), deep: Color(0xFF3730A3), selectedBg: Color(0xFFE4E1FB), selectedInk: Color(0xFF4F46E5), ink: Color(0xFF2E3A69)), dark: AisAccentShades(base: Color(0xFF8B84F7), deep: Color(0xFFA9A3FA), selectedBg: Color(0xFF2B2850), selectedInk: Color(0xFFA9A2FB), ink: Color(0xFF2A3356)));
   static const AisAccent teal = AisAccent(key: 'teal', name: 'Teal', light: AisAccentShades(base: Color(0xFF0C767F), deep: Color(0xFF095A61), selectedBg: Color(0xFFEBF8F9), selectedInk: Color(0xFF0C767F), ink: Color(0xFF1B4145)), dark: AisAccentShades(base: Color(0xFF5AC8D2), deep: Color(0xFF86DBE2), selectedBg: Color(0xFF1C3F43), selectedInk: Color(0xFF7ED4DD), ink: Color(0xFF1C3F46)));
   static const AisAccent emerald = AisAccent(key: 'emerald', name: 'Emerald', light: AisAccentShades(base: Color(0xFF0F7B4F), deep: Color(0xFF0A5A39), selectedBg: Color(0xFFE3F5EC), selectedInk: Color(0xFF0F7B4F), ink: Color(0xFF1C4034)), dark: AisAccentShades(base: Color(0xFF4FC98B), deep: Color(0xFF7FDCAB), selectedBg: Color(0xFF193D2C), selectedInk: Color(0xFF66D49B), ink: Color(0xFF1C4135)));
   static const AisAccent plum = AisAccent(key: 'plum', name: 'Plum', light: AisAccentShades(base: Color(0xFF8B2C7E), deep: Color(0xFF661E5C), selectedBg: Color(0xFFF6DFF3), selectedInk: Color(0xFF8B2C7E), ink: Color(0xFF4A2145)), dark: AisAccentShades(base: Color(0xFFDB8ACF), deep: Color(0xFFE9AEE0), selectedBg: Color(0xFF44283F), selectedInk: Color(0xFFE09BD5), ink: Color(0xFF472644)));
+  static const AisAccent violet = AisAccent(key: 'violet', name: 'Violet', light: AisAccentShades(base: Color(0xFF7C3AED), deep: Color(0xFF6D28D9), selectedBg: Color(0xFFF0E8FE), selectedInk: Color(0xFF6D28D9), ink: Color(0xFF2B1B5C)), dark: AisAccentShades(base: Color(0xFFB79BFA), deep: Color(0xFFCDB9FC), selectedBg: Color(0xFF32265A), selectedInk: Color(0xFFC7AEFB), ink: Color(0xFF2C2154)));
   static const AisAccent amber = AisAccent(key: 'amber', name: 'Amber', light: AisAccentShades(base: Color(0xFFA65A0B), deep: Color(0xFF7C4207), selectedBg: Color(0xFFFDF0DF), selectedInk: Color(0xFFA65A0B), ink: Color(0xFF4A331A)), dark: AisAccentShades(base: Color(0xFFE5A85A), deep: Color(0xFFF0BE7A), selectedBg: Color(0xFF43331D), selectedInk: Color(0xFFEDB169), ink: Color(0xFF493620)));
   static const AisAccent slate = AisAccent(key: 'slate', name: 'Slate', light: AisAccentShades(base: Color(0xFF41506B), deep: Color(0xFF2C3850), selectedBg: Color(0xFFE2E6EE), selectedInk: Color(0xFF41506B), ink: Color(0xFF28303F)), dark: AisAccentShades(base: Color(0xFF9AACC9), deep: Color(0xFFB8C6DC), selectedBg: Color(0xFF2C3444), selectedInk: Color(0xFFA9B8D2), ink: Color(0xFF2B3242)));
 
-  static const List<AisAccent> all = [indigo, teal, emerald, plum, amber, slate];
+  static const List<AisAccent> all = [navy, indigo, teal, emerald, plum, violet, amber, slate];
 }
 
 /// Colours only one brand app uses, in one theme (tokens.json, brand.*.look).
@@ -575,6 +745,10 @@ abstract final class AisFont {
   static const List<String> sansFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
   static const String mono = 'JetBrains Mono';
   static const List<String> monoFallback = ['Noto Sans Devanagari'];
+  static const String ui = 'Figtree';
+  static const List<String> uiFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
+  static const String display = 'Lexend';
+  static const List<String> displayFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
 }
 
 /// Font weights.
@@ -590,12 +764,12 @@ abstract final class AisWeight {
 /// travel together; a widget that picks three of them is a bug. Colour
 /// comes from the theme. A phone screen reads AisMobileType instead.
 abstract final class AisType {
-  static const TextStyle pageTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 30.0, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.8);
-  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 27.0, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8);
-  static const TextStyle cardTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 16.0, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -0.2);
-  static const TextStyle rowTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: -0.1);
-  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 13.0, fontWeight: FontWeight.w500, height: 1.6, letterSpacing: 0.0);
-  static const TextStyle meta = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.0);
+  static const TextStyle pageTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 28.0, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: 0.0);
+  static const TextStyle metric = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 26.0, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: 0.0);
+  static const TextStyle cardTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 17.0, fontWeight: FontWeight.w600, height: 1.35, letterSpacing: 0.0);
+  static const TextStyle rowTitle = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 15.0, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0.0);
+  static const TextStyle body = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 14.0, fontWeight: FontWeight.w400, height: 1.55, letterSpacing: 0.0);
+  static const TextStyle meta = TextStyle(fontFamily: AisFont.sans, fontFamilyFallback: AisFont.sansFallback, fontSize: 12.0, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0.06);
   static const TextStyle sectionLabel = TextStyle(fontFamily: AisFont.mono, fontFamilyFallback: AisFont.monoFallback, fontSize: 10.5, fontWeight: FontWeight.w700, height: 1.0, letterSpacing: 1.05);
 }
 

@@ -68,7 +68,7 @@ widens the system without arguing for it:
 
 `mobile` is the phone's register (S3-MOB-15): a larger type scale, layout,
 corners and durations. `build-dart.mjs` emits it as `AisMobileType`,
-`AisMobileLayout`, `AisMobileRadius` and `AisMobileMotion`, and emits the six
+`AisMobileLayout`, `AisMobileRadius` and `AisMobileMotion`, and emits the eight
 school accents as `AisAccents` with `AisTokens.withAccent` - the same five
 overrides `[data-accent]` makes, from one table (`scripts/accent-fields.mjs`).
 

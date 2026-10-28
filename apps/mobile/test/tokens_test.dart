@@ -29,8 +29,8 @@ void main() {
     expect(AisType.sectionLabel.fontFamily, AisFont.mono);
   });
 
-  test('the six accents arrive, each with a light and a dark set', () {
-    expect(AisAccents.all, hasLength(6));
+  test('the eight accents arrive, each with a light and a dark set', () {
+    expect(AisAccents.all, hasLength(8)); // navy and violet joined in S4-WEB-20
     // accent.plum in tokens.json.
     expect(AisAccents.plum.light.base, const Color(0xFF8B2C7E));
     expect(AisAccents.plum.dark.base, const Color(0xFFDB8ACF));

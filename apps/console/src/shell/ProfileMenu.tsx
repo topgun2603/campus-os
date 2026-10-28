@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronDown } from 'lucide-react';
 import { useTenant } from './tenant-context.js';
 import { useModules } from './modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -38,6 +39,13 @@ export function initialsOf(name: string): string {
   return `${first}${last}`.toUpperCase() || '?';
 }
 
+/** "class_teacher" -> "Class teacher". The role's key until roles carry a display name of their own. */
+export function roleLabel(role: string | undefined): string | null {
+  if (!role) return null;
+  const words = role.replaceAll('_', ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+}
+
 export function ProfileMenu() {
   const { school, user } = useTenant();
   const modules = useModules();
@@ -59,13 +67,23 @@ export function ProfileMenu() {
            * state come from the Trigger.
            */
           aria-label={t.shell.account(user.name)}
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.94 }}
+          whileTap={{ scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
         >
           <span className="profile-avatar" aria-hidden="true">
             {initialsOf(user.name)}
           </span>
+          {/*
+            Name and role beside the avatar (S4-WEB-20, the reference's top
+            bar). Hidden from a screen reader: the button's own name already
+            carries the person, and reading it twice says nothing new. The bar
+            hides these on a narrow width and keeps the circle.
+          */}
+          <span className="profile-trigger-who" aria-hidden="true">
+            <span className="profile-trigger-name">{user.name}</span>
+            <span className="profile-trigger-role">{roleLabel(user.roles[0]) ?? t.shell.noRole}</span>
+          </span>
+          <ChevronDown className="profile-trigger-caret" aria-hidden="true" />
         </motion.button>
       </DropdownMenu.Trigger>
 

@@ -1,5 +1,7 @@
 import { forwardRef } from 'react';
 import { cn } from '../lib/cn.js';
+import { Button } from './button.js';
+import type { ButtonProps } from './button.js';
 
 /**
  * The data table.
@@ -93,6 +95,36 @@ export function TableCell({
   ...props
 }: React.TdHTMLAttributes<HTMLTableCellElement>): React.ReactElement {
   return <td className={cn('px-4 py-2.5 align-middle', className)} {...props} />;
+}
+
+/**
+ * The row's own buttons, at its trailing edge (S4-WEB-20).
+ *
+ * The reference draws "View results" as a small outlined button in every row.
+ * Outlined in the action colour rather than filled: a column of filled buttons
+ * is a column of shouting, and the row itself is still the hit target - these
+ * are for the second thing a row offers, not the first. `stopPropagation`, so
+ * pressing one does not also open the row underneath it.
+ */
+export function RowActions({
+  className,
+  label,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { label: string }): React.ReactElement {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn('flex items-center justify-end gap-1.5', className)}
+      onClick={(event) => event.stopPropagation()}
+      {...props}
+    />
+  );
+}
+
+/** One of them: the Button primitive, outlined and row-sized. */
+export function RowAction(props: Omit<ButtonProps, 'variant' | 'size'>): React.ReactElement {
+  return <Button variant="outline" size="xs" {...props} />;
 }
 
 /** The name-over-code pairing a roster row leads with. */

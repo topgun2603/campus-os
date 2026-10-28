@@ -236,6 +236,20 @@ if (tokens.accent) {
 // Type utilities - the four values of a type style always travel together.
 lines.push('');
 lines.push('/* Type styles. Use these rather than assembling size and weight by hand. */');
+/*
+ * Which face each style is set in (S4-WEB-20). Titles and numbers in the
+ * display face, the label in mono, everything else in the console's reading
+ * face - each falling back to `sans` where the tokens do not name one.
+ */
+const DISPLAY = new Set(['pageTitle', 'metric', 'cardTitle']);
+const faceOf = (name) =>
+  name === 'sectionLabel'
+    ? 'mono'
+    : DISPLAY.has(name) && tokens.font.display
+      ? 'display'
+      : tokens.font.ui
+        ? 'ui'
+        : 'sans';
 for (const name of Object.keys(tokens.type)) {
   if (name.startsWith('$')) continue;
   const p = `--ais-type-${kebab(name)}`;
@@ -244,7 +258,7 @@ for (const name of Object.keys(tokens.type)) {
   lines.push(`  font-weight: var(${p}-weight);`);
   lines.push(`  line-height: var(${p}-leading);`);
   lines.push(`  letter-spacing: var(${p}-tracking);`);
-  lines.push(`  font-family: var(--ais-font-${name === 'sectionLabel' ? 'mono' : 'sans'});`);
+  lines.push(`  font-family: var(--ais-font-${faceOf(name)});`);
   if (name === 'sectionLabel') {
     // The design system's own sample is "TRANSPORT · LIVE" and the prototype
     // applies it. Without this, 0.08em of tracking on 10px sentence-case mono

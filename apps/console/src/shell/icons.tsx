@@ -277,6 +277,114 @@ const PATHS = {
       <path d="M3.2 18.4h17.6M4.6 20.8h14.8" />
     </>
   ),
+
+  /*
+   * S4-WEB-20: one glyph per section.
+   *
+   * The owner's reference look gives every section its own icon, and the rail
+   * had three calendars, four shields and three receipts - which collapsed is
+   * three identical squares a person has to hover to tell apart. Same grid and
+   * stroke as the rest.
+   */
+
+  /* A month page with its days dotted in: the whole year, not one register. */
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.4" />
+      <path d="M8 3.2v3.6M16 3.2v3.6M3.5 10h17" />
+      <path d="M8 13.6h.01M12 13.6h.01M16 13.6h.01M8 17h.01M12 17h.01" strokeWidth="2.2" />
+    </>
+  ),
+
+  /* A clock over a grid line: periods in a day. */
+  timetable: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 7.4V12l3 1.9" />
+    </>
+  ),
+
+  /* A pen on a line: a course being written rather than taken. */
+  author: (
+    <>
+      <path d="M4 20h4.4L19 9.4a2.1 2.1 0 0 0-3-3L5.4 17 4 20Z" />
+      <path d="m14.4 8 2.9 2.9" />
+    </>
+  ),
+
+  /* A warning triangle: a bill a model thinks will not be paid. */
+  risk: (
+    <>
+      <path d="M10.3 4.6 3.1 17.2a2 2 0 0 0 1.7 3h14.4a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0Z" />
+      <path d="M12 9.6v4.2" />
+      <circle cx="12" cy="16.9" r=".6" />
+    </>
+  ),
+
+  /* A percent sign in a box: the tax a GSTIN is registered for. */
+  tax: (
+    <>
+      <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3" />
+      <path d="m8.6 15.4 6.8-6.8" />
+      <circle cx="9" cy="9" r="1.3" />
+      <circle cx="15" cy="15" r="1.3" />
+    </>
+  ),
+
+  /* A four-point spark: the AI add-on. Not lime - lime is for a proposal waiting on a person. */
+  sparkle: (
+    <>
+      <path d="M12 3.4c.6 4.4 2.2 6 6.6 6.6-4.4.6-6 2.2-6.6 6.6-.6-4.4-2.2-6-6.6-6.6 4.4-.6 6-2.2 6.6-6.6Z" />
+      <path d="M18.6 15.4c.2 1.6.8 2.2 2.4 2.4-1.6.2-2.2.8-2.4 2.4-.2-1.6-.8-2.2-2.4-2.4 1.6-.2 2.2-.8 2.4-2.4Z" />
+    </>
+  ),
+
+  /* A lifebuoy: asking for help. */
+  support: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <circle cx="12" cy="12" r="3.4" />
+      <path d="m6.1 6.1 3.5 3.5M14.4 14.4l3.5 3.5M17.9 6.1l-3.5 3.5M9.6 14.4l-3.5 3.5" />
+    </>
+  ),
+
+  /* Stacked layers: schools on plans. */
+  plans: (
+    <>
+      <path d="M12 3.6 3.4 8 12 12.4 20.6 8 12 3.6Z" />
+      <path d="m3.4 12 8.6 4.4 8.6-4.4M3.4 16l8.6 4.4 8.6-4.4" />
+    </>
+  ),
+
+  /* A star with a tick under it: a course reviewed for the network. */
+  review: (
+    <>
+      <path d="m12 3.6 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8L12 3.6Z" />
+    </>
+  ),
+
+  /* A coin with a slice taken: the platform's share. */
+  commission: (
+    <>
+      <path d="M20.4 12A8.4 8.4 0 1 1 12 3.6V12h8.4Z" />
+      <path d="M15 3.9A8.4 8.4 0 0 1 20.1 9H15V3.9Z" />
+    </>
+  ),
+
+  /* Scales: a refund in dispute. */
+  dispute: (
+    <>
+      <path d="M12 4v16M7 20h10M5 7h14" />
+      <path d="m5 7-2.4 6a2.4 2.4 0 0 0 4.8 0L5 7ZM19 7l-2.4 6a2.4 2.4 0 0 0 4.8 0L19 7Z" />
+    </>
+  ),
+
+  /* A pulse line: how well a school has taken to the product. */
+  health: (
+    <>
+      <path d="M3.4 12.4h4l2.2-5 4 10 2.4-5h4.6" />
+    </>
+  ),
 } as const;
 
 /**

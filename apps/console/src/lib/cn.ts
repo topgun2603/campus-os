@@ -47,6 +47,8 @@ export const THEME_SCALES = {
   shadow: ['card', 'raised', 'modal'],
   tracking: ['page-title', 'metric', 'card-title', 'row-title', 'label'],
   ease: ['press'],
+  // Re-pointed at the type scale's weight in theme.css (S4-WEB-20).
+  'font-weight': ['extrabold', 'black'],
 } as const satisfies Partial<Record<DefaultThemeGroupIds, readonly string[]>>;
 
 /** The type steps on their own - the scale most callers mean. */

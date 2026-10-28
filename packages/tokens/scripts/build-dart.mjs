@@ -38,7 +38,7 @@ const OUT = join(ROOT, 'apps', 'mobile', 'lib', 'src', 'theme', 'ais_tokens.dart
 const tokens = JSON.parse(readFileSync(join(PKG, 'src', 'tokens.json'), 'utf8'));
 
 /** The groups whose values differ between light and dark. */
-const THEMED_COLOR = ['color', 'module', 'pill', 'state'];
+const THEMED_COLOR = ['color', 'module', 'pill', 'state', 'tint'];
 const THEMED_SHADOW = 'shadow';
 
 const camel = (parts) =>

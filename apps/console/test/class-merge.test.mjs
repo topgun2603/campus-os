@@ -67,6 +67,7 @@ const UTILITY = {
   shadow: 'shadow',
   tracking: 'tracking',
   ease: 'ease',
+  'font-weight': 'font',
 };
 
 test('every scale cn() knows has a utility to test it with', () => {

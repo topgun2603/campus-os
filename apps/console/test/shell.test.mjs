@@ -94,7 +94,7 @@ test('a pillar is not styled like the sections under it', async () => {
   // not two levels, whatever the markup says.
   const html = await render();
   assert.match(html, /class="rail-pillar ais-type-section-label"/);
-  assert.match(html, /class="rail-item"/);
+  assert.match(html, /class="rail-item[ "]/);
   // Different classes doing different work, rather than one class on both.
   assert.ok(!/class="rail-item[^"]*ais-type-section-label/.test(html));
 });

@@ -5,7 +5,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { makeRouter } from './app/router.js';
 import { TenantProvider } from './shell/tenant-context.js';
 import { ModulesProvider } from './shell/modules-context.js';
-import { AccentProvider } from './shell/accent.js';
+import { AccentProvider, AccentScope } from './shell/accent.js';
 import { ThemeProvider } from './shell/theme.js';
 import { SignInScreen } from './auth/SignInScreen.js';
 import { couldResume, ensureSession, signOut } from './auth/session.js';
@@ -178,6 +178,8 @@ function SignedIn({
 
   return (
     <TenantProvider value={value}>
+      {/* Whose colour theme: the school's, unless this person chose their own. */}
+      <AccentScope school={context.base.school.slug} user={context.base.user.id} />
       <ModulesProvider value={{ modules: context.modules, claudeAddon: context.claudeAddon, signOut: onSignOut, reload: onReload }}>
         <RouterProvider router={router} />
       </ModulesProvider>

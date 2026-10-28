@@ -74,8 +74,23 @@
   --radius-section: var(--ais-radius-section);
 
   /* ------------------------------------------------------------------ type */
-  --font-sans: var(--ais-font-sans);
+  /*
+   * The console's reading face and its display face (S4-WEB-20). `sans` is
+   * the reading face here, so every `font-sans` in src/ui follows it; the
+   * tokens' own `font.sans` stays the phones' bundled family.
+   */
+  --font-sans: var(--ais-font-ui);
+  --font-display: var(--ais-font-display);
   --font-mono: var(--ais-font-mono);
+
+  /*
+   * 800 is retired from the console (owner, 2026-10-28: the headings read
+   * cramped). Forty-odd screens write `font-extrabold` on their titles; this
+   * points that utility at the heaviest weight the type scale still uses,
+   * rather than editing every one of them and leaving the next to write 800.
+   */
+  --font-weight-extrabold: var(--ais-type-page-title-weight);
+  --font-weight-black: var(--ais-weight-bold);
 
   /*
    * The type scale, as Tailwind font-size names.

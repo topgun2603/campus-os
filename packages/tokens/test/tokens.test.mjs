@@ -238,6 +238,40 @@ test('the palette has not silently grown', () => {
   assert.equal(Object.keys(tokens.color.surface).filter((k) => !k.startsWith('$')).length, 3);
   assert.equal(Object.keys(tokens.module).filter((k) => !k.startsWith('$')).length, 4);
   assert.equal(Object.keys(tokens.color.semantic).filter((k) => !k.startsWith('$')).length, 4);
+  // Six tints, argued for in S4-WEB-20: the owner's reference look (2026-10-28)
+  // colours four stat cards, chart series and one icon per nav section, and
+  // four module tints cannot tell six neighbours apart. A seventh is another
+  // argument, made here.
+  assert.equal(Object.keys(tokens.tint).filter((k) => !k.startsWith('$')).length, 6);
+});
+
+test('every tint holds its text, its marks and its rail icon, in both themes', () => {
+  /*
+   * A tint does four jobs and each has its own floor. `ink` is text on `bg`
+   * (4.5:1). `solid` is an icon tile with a white glyph and a chart mark on a
+   * card - both graphics, so 3:1 (WCAG 1.4.11). `onRail` is a section icon on
+   * the ink rail, which every accent repaints, so it is checked against all
+   * of them in both themes.
+   */
+  const failures = [];
+  const note = (name, ratio, min) => {
+    if (ratio < min) failures.push(`${name} is ${ratio.toFixed(2)}:1, under ${min}`);
+  };
+  const accents = Object.entries(tokens.accent).filter(([k]) => !k.startsWith('$'));
+  for (const [key, light] of Object.entries(tokens.tint)) {
+    if (key.startsWith('$')) continue;
+    for (const theme of ['light', 'dark']) {
+      const v = { ...light, ...(theme === 'dark' ? tokens.dark.tint?.[key] : {}) };
+      const card = themed(theme)('color.surface.card');
+      note(`${theme}: tint.${key} ink on bg`, contrast(v.ink, v.bg), FLOOR);
+      note(`${theme}: white on tint.${key} solid`, contrast('#FFFFFF', v.solid), 3);
+      note(`${theme}: tint.${key} solid on card`, contrast(v.solid, card), 3);
+      for (const [name, a] of accents) {
+        note(`${theme}: tint.${key} onRail on ${name} rail`, contrast(light.onRail, theme === 'dark' ? a.darkInk : a.ink), 3);
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
 });
 
 test('radius never exceeds 22px outside the phone frame', () => {
@@ -448,7 +482,7 @@ test('a warm call to action is a fill with dark ink, never words on white', () =
   assert.deepEqual(failures, []);
 });
 
-test('all six accent palettes hold 4.5:1 everywhere text sits on them', () => {
+test('every accent palette holds 4.5:1 everywhere text sits on them', () => {
   /*
    * Six palettes times both themes times every place the accent carries
    * text: filled (the current nav item, the primary button), as link text on
@@ -656,7 +690,33 @@ test('phone motion is quick, except where watching it is the point', () => {
 test('Hindi has a face of its own in both stacks', () => {
   // Plus Jakarta Sans and JetBrains Mono have no Devanagari. Without a named
   // second family, a Hindi screen falls through to whatever the phone ships.
-  for (const name of ['sans', 'mono']) {
+  for (const name of ['sans', 'mono', 'ui', 'display']) {
     assert.match(tokens.font[name], /^'[^']+', 'Noto Sans Devanagari'/, `font.${name} has no Devanagari fallback`);
   }
+  // And Tamil, for the console's two faces (S3-WEB-10 names it; S4-WEB-20 kept it).
+  for (const name of ['ui', 'display']) {
+    assert.match(tokens.font[name], /'Noto Sans Tamil'/, `font.${name} has no Tamil fallback`);
+  }
+});
+
+test('no type style is squeezed: no negative tracking, nothing heavier than 700', () => {
+  /*
+   * S4-WEB-20, from the owner: the old titles were 800 weight at -0.8px and
+   * read cramped. Tightening a face is a decision about one face at one size,
+   * and it was being made for every heading in the product; this keeps it
+   * from creeping back one style at a time.
+   */
+  for (const [name, style] of Object.entries(tokens.type)) {
+    if (name.startsWith('$')) continue;
+    assert.ok(!String(style.tracking).startsWith('-'), `type.${name} has negative tracking ${style.tracking}`);
+    assert.ok(Number(style.weight) <= 700, `type.${name} is ${style.weight}, heavier than 700`);
+  }
+});
+
+test('titles and numbers are set in the display face, reading text in the UI face', () => {
+  const familyOf = (name) =>
+    new RegExp(`\\.ais-type-${name} \\{[^}]*font-family: var\\(--ais-font-([a-z]+)\\)`).exec(css)?.[1];
+  for (const name of ['page-title', 'metric', 'card-title']) assert.equal(familyOf(name), 'display', name);
+  for (const name of ['row-title', 'body', 'meta']) assert.equal(familyOf(name), 'ui', name);
+  assert.equal(familyOf('section-label'), 'mono');
 });

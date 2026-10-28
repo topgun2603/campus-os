@@ -1,4 +1,5 @@
 import type { IconName } from './icons.js';
+import type { Tint } from '../ui/tint.js';
 
 /**
  * The nav rail, grouped by pillar.
@@ -28,6 +29,13 @@ export interface NavItem {
    * later by whoever was collapsing the rail that day.
    */
   readonly icon: IconName;
+  /**
+   * The colour of the section's icon on the rail (S4-WEB-20, the owner's
+   * reference look). A tint name, never a colour: the value is
+   * `tint.<hue>.onRail` in packages/tokens. Neighbours differ, so the rail
+   * can be scanned by colour as well as by shape.
+   */
+  readonly hue: Tint;
   /** Whether this section can carry a badge of things awaiting a human. */
   readonly canAwait?: boolean;
   /**
@@ -70,7 +78,7 @@ export function isExactPath(to: string, all: readonly string[] = NAV_PATHS): boo
 export const NAV: readonly NavGroup[] = [
   {
     pillar: 'Today',
-    items: [{ label: 'Dashboard', to: '/', module: 'student_records', icon: 'dashboard' }],
+    items: [{ label: 'Dashboard', to: '/', module: 'student_records', icon: 'dashboard', hue: 'blue' }],
   },
   {
     pillar: 'People',
@@ -94,10 +102,10 @@ export const NAV: readonly NavGroup[] = [
         label: 'Admissions',
         to: '/admissions',
         module: 'student_records',
-        icon: 'admissions',
+        icon: 'admissions', hue: 'teal',
         canAwait: true,
       },
-      { label: 'Students', to: '/students', module: 'student_records', icon: 'students' },
+      { label: 'Students', to: '/students', module: 'student_records', icon: 'students', hue: 'blue' },
       /*
        * Under People rather than under Money, although payroll is money
        * going out.
@@ -115,7 +123,7 @@ export const NAV: readonly NavGroup[] = [
         label: 'Staff & payroll',
         to: '/staff',
         module: 'staff_hr_payroll',
-        icon: 'staff',
+        icon: 'staff', hue: 'purple',
         canAwait: true,
       },
       /*
@@ -123,7 +131,7 @@ export const NAV: readonly NavGroup[] = [
        * Performance". Its own cell (README row 25), not staff_hr_payroll, because an
        * appraisal is read by the teacher and their appraiser and not by accounts.
        */
-      { label: 'Teacher appraisal', to: '/appraisal', module: 'appraisal', icon: 'appraisal' },
+      { label: 'Teacher appraisal', to: '/appraisal', module: 'appraisal', icon: 'appraisal', hue: 'amber' },
       /*
        * student_records, like admissions: a certificate states facts about
        * a child from the child's record, so whoever may read the record is
@@ -137,14 +145,14 @@ export const NAV: readonly NavGroup[] = [
         label: 'Certificates',
         to: '/certificates',
         module: 'student_records',
-        icon: 'certificates',
+        icon: 'certificates', hue: 'rose',
       },
     ],
   },
   {
     pillar: 'Academics',
     items: [
-      { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance' },
+      { label: 'Attendance', to: '/attendance', module: 'attendance', icon: 'attendance', hue: 'green' },
       /*
        * The school calendar (S3-WEB-11): holidays, closures, exam days, events.
        *
@@ -153,7 +161,7 @@ export const NAV: readonly NavGroup[] = [
        * API reads it for anybody on a campus; the rail offers it to whoever holds
        * the module. No badge: nothing here waits on a human.
        */
-      { label: 'School calendar', to: '/calendar', module: 'attendance', icon: 'attendance' },
+      { label: 'School calendar', to: '/calendar', module: 'attendance', icon: 'calendar', hue: 'amber' },
       /*
        * Events (S4-WEB-05): the handoff's /events, with its own `events` cell
        * (README row 23) because the matrix has no row for it. R reads, W writes
@@ -161,7 +169,7 @@ export const NAV: readonly NavGroup[] = [
        * school calendar above. No badge: a draft is not a decision waiting on
        * anyone else.
        */
-      { label: 'Events', to: '/events', module: 'events', icon: 'events' },
+      { label: 'Events', to: '/events', module: 'events', icon: 'events', hue: 'rose' },
       /*
        * The timetable (S3-WEB-01): grid, gaps, covers and re-solve.
        *
@@ -170,13 +178,13 @@ export const NAV: readonly NavGroup[] = [
        * assigning a cover are roles_audit W, which the screen reads from the
        * person's own grants.
        */
-      { label: 'Timetable', to: '/timetable', module: 'student_records', icon: 'attendance' },
+      { label: 'Timetable', to: '/timetable', module: 'student_records', icon: 'timetable', hue: 'teal' },
       /*
        * The handoff's own address for the studio. /exams still answers, and
        * sends anybody who types it here.
        */
-      { label: 'Exams', to: '/exams/studio', module: 'exams_grading', icon: 'exams', canAwait: true },
-      { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning' },
+      { label: 'Exams', to: '/exams/studio', module: 'exams_grading', icon: 'exams', hue: 'purple', canAwait: true },
+      { label: 'Learning', to: '/lms', module: 'smart_lms', icon: 'learning', hue: 'blue' },
       /*
        * Doubts and study groups, beside the library they come out of.
        *
@@ -189,7 +197,7 @@ export const NAV: readonly NavGroup[] = [
         label: 'Doubts & groups',
         to: '/lms/doubts',
         module: 'smart_lms',
-        icon: 'doubts',
+        icon: 'doubts', hue: 'amber',
         canAwait: true,
       },
       /*
@@ -199,13 +207,13 @@ export const NAV: readonly NavGroup[] = [
        * discussion are all read at R and opened at W on that one cell. No
        * badge - nothing here queues for a person.
        */
-      { label: 'Courses', to: '/lms/courses', module: 'smart_lms', icon: 'courses' },
+      { label: 'Courses', to: '/lms/courses', module: 'smart_lms', icon: 'courses', hue: 'green' },
       /*
        * Building a course (S3-WEB-06), beside the screen that runs one. Kept as
        * its own screen and linked both ways rather than folded into Courses:
        * owner question D1 asks, and the default is to keep it.
        */
-      { label: 'Author courses', to: '/lms/author', module: 'smart_lms', icon: 'courses' },
+      { label: 'Author courses', to: '/lms/author', module: 'smart_lms', icon: 'author', hue: 'rose' },
       /*
        * Academic settings: the classes, sections and subjects a school runs.
        *
@@ -231,19 +239,19 @@ export const NAV: readonly NavGroup[] = [
         label: 'Academic settings',
         to: '/settings/academic',
         module: 'student_records',
-        icon: 'academic',
+        icon: 'academic', hue: 'teal',
       },
     ],
   },
   {
     pillar: 'Money',
     items: [
-      { label: 'Fee structure', to: '/fees', module: 'fee_structure', icon: 'fees' },
+      { label: 'Fee structure', to: '/fees', module: 'fee_structure', icon: 'fees', hue: 'green' },
       {
         label: 'Invoices',
         to: '/invoices',
         module: 'invoicing_payments',
-        icon: 'invoices',
+        icon: 'invoices', hue: 'amber',
         canAwait: true,
       },
       /*
@@ -251,7 +259,7 @@ export const NAV: readonly NavGroup[] = [
        * chase and a person confirms or rejects each. invoicing_payments, and the
        * screen itself demands W: a reader gets the no-permission state.
        */
-      { label: 'Fee risk', to: '/fee-risk', module: 'invoicing_payments', icon: 'invoices' },
+      { label: 'Fee risk', to: '/fee-risk', module: 'invoicing_payments', icon: 'risk', hue: 'rose' },
       /*
        * The GSTIN every tax invoice is issued under (S3-WEB-09).
        *
@@ -264,7 +272,7 @@ export const NAV: readonly NavGroup[] = [
         label: 'GST registration',
         to: '/settings/gst',
         module: 'invoicing_payments',
-        icon: 'invoices',
+        icon: 'tax', hue: 'purple',
       },
     ],
   },
@@ -277,22 +285,22 @@ export const NAV: readonly NavGroup[] = [
        * R searches and reads, W issues and returns. No badge: an overdue book
        * is a number on the screen, not a decision waiting in a queue.
        */
-      { label: 'Library', to: '/library', module: 'library', icon: 'library' },
+      { label: 'Library', to: '/library', module: 'library', icon: 'library', hue: 'blue' },
       /*
        * Facilities & hostel (S4-WEB-04): the handoff's /facilities. Two cells
        * (README row 24) because who sleeps in which bed is child-safety data
        * and jobs and spaces are not: the rail shows the section to either, and
        * the screen draws only the tabs the person's cells allow.
        */
-      { label: 'Facilities & hostel', to: '/facilities', module: 'facilities', alsoModule: 'hostel', icon: 'facilities' },
-      { label: 'Transport', to: '/transport', module: 'transport', icon: 'transport' },
+      { label: 'Facilities & hostel', to: '/facilities', module: 'facilities', alsoModule: 'hostel', icon: 'facilities', hue: 'teal' },
+      { label: 'Transport', to: '/transport', module: 'transport', icon: 'transport', hue: 'amber' },
       /*
        * Alumni & donations (S4-WEB-06): the handoff's /alumni. Two cells
        * (README row 27) because donations are money and the register is not:
        * the rail shows the section to either, and the screen draws only the
        * tabs the person's cells allow.
        */
-      { label: 'Alumni & donations', to: '/alumni', module: 'alumni', alsoModule: 'donations', icon: 'alumni' },
+      { label: 'Alumni & donations', to: '/alumni', module: 'alumni', alsoModule: 'donations', icon: 'alumni', hue: 'purple' },
     ],
   },
   {
@@ -303,19 +311,19 @@ export const NAV: readonly NavGroup[] = [
        * metric. On its own group_benchmarking cell, so somebody without it -
        * every preset but the principal - never sees the pillar.
        */
-      { label: 'Benchmarking', to: '/group/benchmark', module: 'group_benchmarking', icon: 'benchmark' },
+      { label: 'Benchmarking', to: '/group/benchmark', module: 'group_benchmarking', icon: 'benchmark', hue: 'blue' },
       /*
        * Consolidated finance (S4-GRP-02): the group P&L. On its own
        * group_finance cell, a money module, so a grant narrowed to sections
        * never opens it.
        */
-      { label: 'Consolidated finance', to: '/group/finance', module: 'group_finance', icon: 'ledger' },
+      { label: 'Consolidated finance', to: '/group/finance', module: 'group_finance', icon: 'ledger', hue: 'green' },
     ],
   },
   {
     pillar: 'Governance',
     items: [
-      { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' },
+      { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance', hue: 'purple' },
       /*
        * Settings is the lists the school picks from.
        *
@@ -330,12 +338,12 @@ export const NAV: readonly NavGroup[] = [
        * its own `consent` cell, so a principal and a teacher reading the gap
        * list see it and a clerk without the cell does not.
        */
-      { label: 'Consent', to: '/consent', module: 'consent', icon: 'consent' },
+      { label: 'Consent', to: '/consent', module: 'consent', icon: 'consent', hue: 'green' },
       /* The school's Claude model and monthly cap (S4-WEB-12), on its own claude_addon cell. */
-      { label: 'Claude add-on', to: '/settings/claude', module: 'claude_addon', icon: 'governance' },
+      { label: 'Claude add-on', to: '/settings/claude', module: 'claude_addon', icon: 'sparkle', hue: 'rose' },
       /* Ask the platform for help (S4-PLT-02), on the school's own `support` cell. */
-      { label: 'Support', to: '/support', module: 'support', icon: 'governance' },
-      { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
+      { label: 'Support', to: '/support', module: 'support', icon: 'support', hue: 'teal' },
+      { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings', hue: 'blue' },
     ],
   },
   {
@@ -347,15 +355,15 @@ export const NAV: readonly NavGroup[] = [
        * who holds none of them, never sees the pillar at all. The API stays
        * the boundary; this only stops the rail lying.
        */
-      { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'facilities' },
-      { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'courses' },
-      { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'fees' },
+      { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'plans', hue: 'blue' },
+      { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'review', hue: 'green' },
+      { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'commission', hue: 'amber' },
       /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
-      { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'governance' },
-      { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'invoices' },
+      { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'sparkle', hue: 'purple' },
+      { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'dispute', hue: 'rose' },
       /* The support desk and adoption health (S4-PLT-02), each on its own cell. */
-      { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'governance' },
-      { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'dashboard' },
+      { label: 'Support desk', to: '/platform/support', module: 'platform_support', icon: 'support', hue: 'teal' },
+      { label: 'Adoption health', to: '/platform/adoption', module: 'platform_tenants', icon: 'health', hue: 'green' },
     ],
   },
 ];

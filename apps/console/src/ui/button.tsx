@@ -70,6 +70,12 @@ const button = cva(
         destructive:
           'bg-card text-destructive border border-destructive/30 hover:bg-destructive/10',
         link: 'text-primary underline-offset-4 hover:underline',
+        /*
+         * A row's second action (S4-WEB-20): outlined in the action colour,
+         * the reference's "View results". Never the row's first action - the
+         * whole row is that - so it is quieter than secondary is on a form.
+         */
+        outline: 'bg-card text-primary border border-primary/40 hover:border-primary hover:bg-accent',
       },
       size: {
         // 20px radius pill, from the design system's button spec.
@@ -78,6 +84,8 @@ const button = cva(
         // The mobile minimum. A whole row is the hit target on a phone.
         lg: 'h-11 rounded-pill px-6 text-body',
         icon: 'size-9 rounded-full',
+        // Inside a table row: the row's own height decides, not the button's.
+        xs: 'h-7 rounded-chip px-2.5 text-meta [&_svg]:size-3.5',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

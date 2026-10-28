@@ -2,13 +2,13 @@ import { Check, Palette } from 'lucide-react';
 import { Card } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
 import { useStrings } from '../i18n/context.js';
-import { ACCENTS, ACCENT_NAMES, useAccent } from '../shell/accent.js';
+import { ACCENTS, DEFAULT_ACCENT, useAccent } from '../shell/accent.js';
 import type { Accent } from '../shell/accent.js';
 
 /**
  * The school's colour.
  *
- * Six, not a colour field. A free hex input is a school choosing a colour that
+ * A fixed set, not a colour field. A free hex input is a school choosing a colour that
  * fails contrast against the white text on its own nav rail, and there is
  * nobody here to catch it - every one of these is checked at 4.5:1 for the
  * text that sits on it, in both themes, which is the whole reason they are a
@@ -50,8 +50,10 @@ export function AccentPicker() {
           <Swatch
             key={option}
             accent={option}
-            selected={accent.accent === option}
-            onSelect={() => accent.setAccent(option)}
+            // The school's choice, not what is on screen: a person with their
+            // own colour still sees which one the school picked.
+            selected={(accent.school ?? DEFAULT_ACCENT) === option}
+            onSelect={() => accent.setSchoolAccent(option)}
           />
         ))}
       </div>
@@ -68,6 +70,7 @@ function Swatch({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const name = useStrings().look.accents[accent];
   return (
     <button
       type="button"
@@ -108,7 +111,7 @@ function Swatch({
           selected ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
         )}
       >
-        {ACCENT_NAMES[accent]}
+        {name}
       </span>
     </button>
   );

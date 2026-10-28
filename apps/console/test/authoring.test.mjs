@@ -748,11 +748,40 @@ test('loading: the list and the course are skeletons that mirror their layout', 
   await m2.unmount();
 });
 
-test('empty: no courses says how to start one', async () => {
+test('empty: no courses fills the screen with one way to start, and no Refresh', async () => {
+  /*
+   * S4-WEB-20. The empty list was a small card in the left column, a blank
+   * right column, and a Refresh button that gave back the same empty list.
+   */
   const { source } = fakeSource({ courses: [] });
   const m = await mount(source, { modules: WRITER, courseId: undefined });
   assert.match(m.container.textContent, /No courses to author yet/);
-  assert.match(m.container.textContent, /Start one with New course/);
+  const empty = m.q('[data-part="author-empty"]');
+  assert.ok(empty, 'the whole-width empty state is drawn');
+  assert.equal(m.q('[data-panel="author-courses"]'), null, 'the two-column layout is dropped');
+  assert.equal(m.q('[data-part="new-course"]'), null, 'the header does not offer a second New course');
+  const buttons = [...empty.querySelectorAll('button')];
+  assert.equal(buttons.length, 1, 'exactly one action');
+  assert.match(buttons[0].textContent, /New course/);
+  assert.ok(!/refresh/i.test(m.container.textContent), 'no Refresh anywhere');
+
+  // The one action does what it says: the new-course form, full width.
+  await click(buttons[0]);
+  await settle();
+  assert.equal(m.q('[data-part="author-empty"]'), null);
+  assert.ok(m.all('input').length > 0, 'the new course form is open');
+  assert.equal(m.q('[data-panel="author-courses"]'), null, 'still no empty list column beside the form');
+  await m.unmount();
+});
+
+test('empty, for somebody who may only read: the one action goes to the courses, not to a form', async () => {
+  const { source } = fakeSource({ courses: [] });
+  const m = await mount(source, { modules: READER, courseId: undefined });
+  const empty = m.q('[data-part="author-empty"]');
+  assert.ok(empty);
+  const buttons = [...empty.querySelectorAll('button')];
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0].textContent, /See the courses/);
   await m.unmount();
 });
 

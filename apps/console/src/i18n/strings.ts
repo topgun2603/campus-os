@@ -154,6 +154,30 @@ export interface Strings {
     offlineNothing: string;
     importFrom: string;
   };
+  /** The reference look (S4-WEB-20): colour themes, the header bell, cards and charts. */
+  look: {
+    colourTheme: string;
+    colourThemeLead: string;
+    /** The first choice in the header's palette: follow whatever the school chose. */
+    followSchool: (name: string) => string;
+    accents: Record<'navy' | 'indigo' | 'teal' | 'emerald' | 'violet' | 'plum' | 'amber' | 'slate', string>;
+    /** A metric with nothing behind it yet. Never a zero. */
+    unavailable: string;
+    unavailableNote: string;
+    notifications: string;
+    notificationsWaiting: (count: number) => string;
+    notificationsNone: string;
+    notificationsUnknown: string;
+    nothingToChart: string;
+    total: string;
+    viewAll: string;
+    isNew: string;
+    noNotices: string;
+    noEvents: string;
+    rowActions: string;
+    /** The share of a whole, for a ring or a donut segment read aloud. */
+    percentOf: (part: string, whole: string) => string;
+  };
   students: {
     title: string;
     search: string;
@@ -2711,6 +2735,10 @@ export interface Strings {
     courseFailed: string;
     gone: string;
     pickOne: string;
+    /** The one line under an empty list, beside the one button that fills it. */
+    emptyLine: string;
+    /** For somebody who may read courses but not write them. */
+    browseCourses: string;
     more: (shown: number, total: number) => string;
     status: { draft: string; published: string; archived: string };
     newForm: {
@@ -3340,6 +3368,36 @@ const en: Strings = {
         : `${count} changes are saved on this device and will send when you are back.`,
     offlineNothing: 'Anything you do now is saved here and sent when you are back.',
     importFrom: 'Import from a spreadsheet',
+  },
+  look: {
+    colourTheme: 'Colour theme',
+    colourThemeLead: 'Yours only. Everybody else keeps the school colour.',
+    followSchool: (name) => `School colour (${name})`,
+    accents: {
+      navy: 'Navy',
+      indigo: 'Indigo',
+      teal: 'Teal',
+      emerald: 'Green',
+      violet: 'Purple',
+      plum: 'Plum',
+      amber: 'Amber',
+      slate: 'Slate',
+    },
+    unavailable: 'Unavailable',
+    unavailableNote: 'Not measured yet',
+    notifications: 'Notifications',
+    notificationsWaiting: (count) =>
+      count === 1 ? '1 approval waiting on you' : `${count} approvals waiting on you`,
+    notificationsNone: 'Nothing waiting on you',
+    notificationsUnknown: 'Notifications could not be checked',
+    nothingToChart: 'Nothing to chart yet',
+    total: 'Total',
+    viewAll: 'View all',
+    isNew: 'New',
+    noNotices: 'No notices right now',
+    noEvents: 'Nothing coming up',
+    rowActions: 'Actions',
+    percentOf: (part, whole) => `${part} of ${whole}`,
   },
   students: {
     title: 'Student records',
@@ -6163,6 +6221,8 @@ const en: Strings = {
     courseFailed: 'This course could not be loaded.',
     gone: 'This course is no longer at this school.',
     pickOne: 'Choose a course on the left, or start a new one.',
+    emptyLine: 'A course starts as a draft that only staff can see.',
+    browseCourses: 'See the courses',
     more: (shown, total) => `Showing the first ${shown} of ${total} courses`,
     status: { draft: 'Draft', published: 'Published', archived: 'Archived' },
     newForm: {
@@ -6833,6 +6893,36 @@ const hi: Strings = {
         : `${count} बदलाव इस डिवाइस पर सहेजे हैं और वापस आने पर भेजे जाएँगे।`,
     offlineNothing: 'अब आप जो भी करेंगे वह यहीं सहेजा जाएगा और वापस आने पर भेजा जाएगा।',
     importFrom: 'स्प्रेडशीट से आयात करें',
+  },
+  look: {
+    colourTheme: 'रंग थीम',
+    colourThemeLead: 'केवल आपके लिए। बाकी सब विद्यालय का रंग देखते रहेंगे।',
+    followSchool: (name) => `विद्यालय का रंग (${name})`,
+    accents: {
+      navy: 'नेवी',
+      indigo: 'इंडिगो',
+      teal: 'टील',
+      emerald: 'हरा',
+      violet: 'बैंगनी',
+      plum: 'प्लम',
+      amber: 'एम्बर',
+      slate: 'स्लेट',
+    },
+    unavailable: 'उपलब्ध नहीं',
+    unavailableNote: 'अभी मापा नहीं गया',
+    notifications: 'सूचनाएँ',
+    notificationsWaiting: (count) =>
+      count === 1 ? '1 मंज़ूरी आपकी प्रतीक्षा में' : `${count} मंज़ूरियाँ आपकी प्रतीक्षा में`,
+    notificationsNone: 'आपकी प्रतीक्षा में कुछ नहीं',
+    notificationsUnknown: 'सूचनाएँ जाँची नहीं जा सकीं',
+    nothingToChart: 'दिखाने के लिए अभी कुछ नहीं',
+    total: 'कुल',
+    viewAll: 'सभी देखें',
+    isNew: 'नया',
+    noNotices: 'अभी कोई सूचना नहीं',
+    noEvents: 'आगे कुछ नहीं है',
+    rowActions: 'कार्रवाई',
+    percentOf: (part, whole) => `${whole} में से ${part}`,
   },
   students: {
     title: 'विद्यार्थी रिकॉर्ड',
@@ -9664,6 +9754,8 @@ const hi: Strings = {
     courseFailed: 'यह पाठ्यक्रम लोड नहीं हो सका।',
     gone: 'यह पाठ्यक्रम अब इस विद्यालय में नहीं है।',
     pickOne: 'बाईं ओर से कोई पाठ्यक्रम चुनें, या नया शुरू करें।',
+    emptyLine: 'पाठ्यक्रम मसौदे के रूप में शुरू होता है, जिसे केवल कर्मचारी देख सकते हैं।',
+    browseCourses: 'पाठ्यक्रम देखें',
     more: (shown, total) => `${total} में से पहले ${shown} पाठ्यक्रम दिखाए जा रहे हैं`,
     status: { draft: 'मसौदा', published: 'प्रकाशित', archived: 'संग्रहीत' },
     newForm: {

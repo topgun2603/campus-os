@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ArrowUp, Lock, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Lock, Plus, PlaySquare, X } from 'lucide-react';
 import { Screen, Skeleton, type ScreenStatus } from '../components/index.js';
-import { Badge, Button, Card, CardTitle, Input, Select, Textarea } from '../ui/index.js';
+import { Badge, Button, Card, CardTitle, EmptyState, Input, Select, Textarea } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
-import { GoLink } from '../lib/go.js';
+import { GoLink, useGo } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useStrings } from '../i18n/context.js';
 import type { Strings } from '../i18n/strings.js';
@@ -122,6 +122,15 @@ export function CourseAuthoringScreen({
   }, [failure, load]);
 
   const status = authorListStatus({ t, listed, failure, offline, roles: user.roles, onRetry: load });
+  const go = useGo();
+  /*
+   * Nothing to author, and nothing being started: the whole screen is the
+   * empty state (S4-WEB-20). It used to be a small card in the left column
+   * with a blank right column beside it and a Refresh button - which gives
+   * back the same empty list. Now it fills the width and offers the one thing
+   * that fills it.
+   */
+  const nothingYet = status.kind === 'empty' && !starting;
   const current = listed ? (listed.items.find((c) => c.id === chosen) ?? null) : null;
   // A course just created is not in the list we hold until it is read again.
   const open = chosen !== null && (current !== null || (listed !== null && !starting));
@@ -133,7 +142,7 @@ export function CourseAuthoringScreen({
           <h1 className="m-0 text-page-title font-extrabold tracking-page-title">{t.authoring.title}</h1>
           <p className="m-0 mt-1 text-body text-muted-foreground">{t.authoring.lead}</p>
         </div>
-        {mayWrite ? (
+        {mayWrite && !nothingYet ? (
           <Button type="button" size="sm" data-part="new-course" onClick={() => setStarting(true)}>
             <Plus aria-hidden="true" />
             {t.authoring.newCourse}
@@ -141,6 +150,34 @@ export function CourseAuthoringScreen({
         ) : null}
       </header>
 
+      {nothingYet ? (
+        <EmptyState
+          data-part="author-empty"
+          tint="rose"
+          icon={<PlaySquare />}
+          title={t.authoring.empty}
+          line={t.authoring.emptyLine}
+          action={
+            mayWrite
+              ? { label: t.authoring.newCourse, icon: <Plus className="size-4" />, onClick: () => setStarting(true) }
+              : { label: t.authoring.browseCourses, onClick: () => go('/lms/courses') }
+          }
+        />
+      ) : status.kind === 'empty' && starting ? (
+        // The first course: the form alone, full width. A list column beside
+        // it would only repeat that there are no courses.
+        <NewCourseForm
+          source={source}
+          branchId={branch?.id ?? null}
+          t={t}
+          onCancel={() => setStarting(false)}
+          onCreated={(course) => {
+            setStarting(false);
+            setChosen(course.id);
+            load();
+          }}
+        />
+      ) : (
       <div className="grid items-start gap-[var(--ais-space-base)] xl:grid-cols-[minmax(260px,0.7fr)_minmax(0,1.6fr)]">
         <Card pad="default" className="flex min-w-0 flex-col gap-[var(--ais-space-base)]" data-panel="author-courses">
           <CardTitle>{t.authoring.listTitle}</CardTitle>
@@ -215,6 +252,7 @@ export function CourseAuthoringScreen({
           ) : null}
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -249,7 +287,9 @@ export function authorListStatus({
   }
   if (!listed) return { kind: 'loading' };
   if (listed.items.length === 0) {
-    return { kind: 'empty', what: t.authoring.empty, action: t.authoring.refresh, onAction: onRetry, note: t.authoring.emptyLead };
+    // Drawn by the screen itself as a whole-width EmptyState, whose one action
+    // is New course; this is what Screen would say if it were ever asked.
+    return { kind: 'empty', what: t.authoring.empty, action: t.authoring.newCourse, note: t.authoring.emptyLine };
   }
   return { kind: 'ready' };
 }
