@@ -486,6 +486,76 @@
         ],
         "type": "object"
       },
+      "AdoptionComponent": {
+        "properties": {
+          "basis": {
+            "description": "What the numbers count, in words.",
+            "type": "string"
+          },
+          "denominator": {
+            "description": "What it is a share of (the bottom of the fraction); 0 means no data.",
+            "type": "number"
+          },
+          "key": {
+            "enum": [
+              "logins",
+              "attendance",
+              "online_fees",
+              "homework"
+            ],
+            "type": "string"
+          },
+          "numerator": {
+            "description": "The recorded count the score is made from (the top of the fraction).",
+            "type": "number"
+          },
+          "score": {
+            "description": "The component as a percentage, or null when the school has nothing to measure it against.",
+            "maximum": 100,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "score",
+          "numerator",
+          "denominator",
+          "basis"
+        ],
+        "type": "object"
+      },
+      "AdoptionOverview": {
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "basis": {
+            "description": "How the score is made: the mean of four components, each a share of something the school already recorded in the window. A component with nothing to measure is left out, not counted as zero.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Lowest score first; schools with no data last.",
+            "items": {
+              "$ref": "#/components/schemas/SchoolAdoption"
+            },
+            "type": "array"
+          },
+          "windowDays": {
+            "description": "Days looked back over.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "windowDays",
+          "asOf",
+          "basis",
+          "items"
+        ],
+        "type": "object"
+      },
       "AiProposalApplied": {
         "properties": {
           "detail": {
@@ -1899,6 +1969,16 @@
         "required": [
           "substituteStaffId"
         ],
+        "type": "object"
+      },
+      "AssignSupportTicket": {
+        "properties": {
+          "assigneeId": {
+            "description": "A platform user to assign it to. Leave out to take it yourself.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AssignTicket": {
@@ -5759,6 +5839,16 @@
           "note": {
             "example": "Fixed; invoice regenerated.",
             "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CloseSupportTicket": {
+        "properties": {
+          "note": {
+            "description": "Added to the thread as the last message when given.",
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -19145,6 +19235,104 @@
         ],
         "type": "object"
       },
+      "PlatformSupportTicket": {
+        "properties": {
+          "assignedTo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "billing",
+              "bug",
+              "how_to",
+              "data",
+              "other"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "closedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messages": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/SupportTicketMessage"
+            },
+            "type": "array"
+          },
+          "number": {
+            "description": "What a person quotes on the phone; 1, 2, 3 ... within the school.",
+            "type": "number"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting_on_school",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "subject",
+          "category",
+          "priority",
+          "status",
+          "raisedBy",
+          "assignedTo",
+          "lastActivityAt",
+          "createdAt",
+          "closedAt",
+          "closedBy",
+          "messages",
+          "schoolId",
+          "schoolName"
+        ],
+        "type": "object"
+      },
       "PlaybackGrant": {
         "properties": {
           "contentItemId": {
@@ -20473,6 +20661,95 @@
         ],
         "type": "object"
       },
+      "QueuedSupportTicket": {
+        "properties": {
+          "assignedTo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "assignedToId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "billing",
+              "bug",
+              "how_to",
+              "data",
+              "other"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "number": {
+            "description": "What a person quotes on the phone; 1, 2, 3 ... within the school.",
+            "type": "number"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "schoolSlug": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting_on_school",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "subject",
+          "category",
+          "priority",
+          "status",
+          "raisedBy",
+          "assignedTo",
+          "lastActivityAt",
+          "createdAt",
+          "schoolId",
+          "schoolName",
+          "schoolSlug",
+          "assignedToId"
+        ],
+        "type": "object"
+      },
       "RaiseApproval": {
         "properties": {
           "amountPaise": {
@@ -20564,6 +20841,49 @@
         "required": [
           "timetableEntryId",
           "onDate"
+        ],
+        "type": "object"
+      },
+      "RaiseSupportTicket": {
+        "properties": {
+          "body": {
+            "description": "What happened, in the school’s words. The first message of the thread.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "category": {
+            "default": "other",
+            "enum": [
+              "billing",
+              "bug",
+              "how_to",
+              "data",
+              "other"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "default": "normal",
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "example": "Fee receipts show the wrong campus",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body"
         ],
         "type": "object"
       },
@@ -21635,6 +21955,20 @@
         ],
         "type": "object"
       },
+      "ReplyToSupportTicket": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
       "ReportChatMessage": {
         "properties": {
           "reason": {
@@ -21745,6 +22079,19 @@
         "required": [
           "tenantSlug",
           "phone"
+        ],
+        "type": "object"
+      },
+      "ResetSandbox": {
+        "properties": {
+          "confirm": {
+            "description": "The school’s slug, typed out. A reset deletes everything the school has recorded since the seed.",
+            "example": "greenwood-public",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm"
         ],
         "type": "object"
       },
@@ -22252,6 +22599,37 @@
         ],
         "type": "object"
       },
+      "SandboxReset": {
+        "properties": {
+          "restored": {
+            "description": "What the seed put back.",
+            "type": "object"
+          },
+          "rowsDeleted": {
+            "description": "Rows deleted.",
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolSlug": {
+            "type": "string"
+          },
+          "tablesCleared": {
+            "description": "Tables emptied of this school’s rows.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolSlug",
+          "tablesCleared",
+          "rowsDeleted",
+          "restored"
+        ],
+        "type": "object"
+      },
       "ScheduleDebit": {
         "properties": {
           "amountPaise": {
@@ -22352,6 +22730,54 @@
           "name",
           "createdAt",
           "open"
+        ],
+        "type": "object"
+      },
+      "SchoolAdoption": {
+        "properties": {
+          "band": {
+            "enum": [
+              "healthy",
+              "watch",
+              "at_risk",
+              "no_data"
+            ],
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/AdoptionComponent"
+            },
+            "type": "array"
+          },
+          "isSandbox": {
+            "description": "A demo school the platform may reset.",
+            "type": "boolean"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "schoolSlug": {
+            "type": "string"
+          },
+          "score": {
+            "description": "The mean of the components that have data. Null when none do.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "schoolSlug",
+          "isSandbox",
+          "score",
+          "band",
+          "components"
         ],
         "type": "object"
       },
@@ -25437,6 +25863,48 @@
         ],
         "type": "string"
       },
+      "SupportQueue": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/SupportQueueCounts"
+          },
+          "items": {
+            "description": "Most recently active first; closed tickets last.",
+            "items": {
+              "$ref": "#/components/schemas/QueuedSupportTicket"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "counts"
+        ],
+        "type": "object"
+      },
+      "SupportQueueCounts": {
+        "properties": {
+          "closed": {
+            "type": "number"
+          },
+          "inProgress": {
+            "type": "number"
+          },
+          "open": {
+            "type": "number"
+          },
+          "waitingOnSchool": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "inProgress",
+          "waitingOnSchool",
+          "closed"
+        ],
+        "type": "object"
+      },
       "SupportSession": {
         "properties": {
           "accessToken": {
@@ -25478,6 +25946,214 @@
           "expiresIn",
           "expiresAt",
           "reason"
+        ],
+        "type": "object"
+      },
+      "SupportTicket": {
+        "properties": {
+          "assignedTo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "billing",
+              "bug",
+              "how_to",
+              "data",
+              "other"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "closedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messages": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/SupportTicketMessage"
+            },
+            "type": "array"
+          },
+          "number": {
+            "description": "What a person quotes on the phone; 1, 2, 3 ... within the school.",
+            "type": "number"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting_on_school",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "subject",
+          "category",
+          "priority",
+          "status",
+          "raisedBy",
+          "assignedTo",
+          "lastActivityAt",
+          "createdAt",
+          "closedAt",
+          "closedBy",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "SupportTicketList": {
+        "properties": {
+          "items": {
+            "description": "Newest activity first.",
+            "items": {
+              "$ref": "#/components/schemas/SupportTicketSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "SupportTicketMessage": {
+        "properties": {
+          "author": {
+            "example": "Lakshmi Raghavan",
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "school",
+              "operator"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "author",
+          "body",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "SupportTicketSummary": {
+        "properties": {
+          "assignedTo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "billing",
+              "bug",
+              "how_to",
+              "data",
+              "other"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "number": {
+            "description": "What a person quotes on the phone; 1, 2, 3 ... within the school.",
+            "type": "number"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting_on_school",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "subject",
+          "category",
+          "priority",
+          "status",
+          "raisedBy",
+          "assignedTo",
+          "lastActivityAt",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -43616,6 +44292,37 @@
         ]
       }
     },
+    "/v1/platform/adoption": {
+      "get": {
+        "description": "Counted from what each school already recorded in the last 30 days - sign-ins, attendance marked, fees collected online, homework set. A component with nothing to measure is left out, not zero.",
+        "operationId": "getAdoptionHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdoptionOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every school’s adoption health: one score, and the four components it is made of",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/app-builds": {
       "get": {
         "operationId": "listPlatformAppBuildFloors",
@@ -44646,6 +45353,282 @@
         ]
       }
     },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}": {
+      "get": {
+        "operationId": "getSchoolSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_support."
+          },
+          "404": {
+            "description": "No such school or ticket."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One ticket with its thread",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/assign": {
+      "post": {
+        "description": "Audited in the school’s trail under the operator’s name. An open ticket becomes in progress.",
+        "operationId": "assignSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding W on platform_support."
+          },
+          "404": {
+            "description": "No such school or ticket."
+          },
+          "409": {
+            "description": "The ticket is closed (code ticket_closed)."
+          },
+          "422": {
+            "description": "The named person is not an active member of the support desk."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Assign a ticket to an operator (yourself when none is named)",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/close": {
+      "post": {
+        "description": "Audited. Closing a closed ticket is refused: it would overwrite who closed it, and when.",
+        "operationId": "closeSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_support."
+          },
+          "404": {
+            "description": "No such school or ticket."
+          },
+          "409": {
+            "description": "Already closed (code ticket_closed)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Close a ticket, with an optional last message",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/schools/{schoolId}/tickets/{id}/replies": {
+      "post": {
+        "description": "Audited in the school’s trail. The ticket waits on the school.",
+        "operationId": "replyToSchoolSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyToSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding W on platform_support."
+          },
+          "404": {
+            "description": "No such school or ticket."
+          },
+          "409": {
+            "description": "The ticket is closed (code ticket_closed)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Answer a school",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/support/tickets": {
+      "get": {
+        "description": "Headers only; open a ticket to read its thread.",
+        "operationId": "getSupportQueue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportQueue"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_support."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every school’s tickets: open work first, with the counts by status",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/tenants": {
       "get": {
         "description": "The MRR is the sum of plan list prices and says so. Nothing about anybody inside a school.",
@@ -44672,6 +45655,48 @@
           }
         ],
         "summary": "Every school with its plan, its modules, any scheduled change, and the MRR",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/adoption": {
+      "get": {
+        "operationId": "getSchoolAdoptionHealth",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolAdoption"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_tenants."
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One school’s adoption health",
         "tags": [
           "platform"
         ]
@@ -44936,6 +45961,65 @@
           }
         ],
         "summary": "Put a school on a plan, from now or from a date",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/sandbox-reset": {
+      "post": {
+        "description": "Refused (403, code not_a_sandbox) for any school not flagged as a sandbox - a flag fixed at creation. The body must carry the school’s slug (422, confirmation_mismatch). All or nothing, in one transaction, and audited in the school’s own trail, which a reset never empties.",
+        "operationId": "resetSandboxSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetSandbox"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxReset"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No platform_sandbox A, or the school is not a sandbox (code not_a_sandbox)."
+          },
+          "404": {
+            "description": "No such school."
+          },
+          "409": {
+            "description": "The sandbox holds records that cannot be deleted (code reset_blocked)."
+          },
+          "422": {
+            "description": "The slug typed does not match."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a sandbox school back to its seed data",
         "tags": [
           "platform"
         ]
@@ -48887,6 +49971,173 @@
         "summary": "Allow or refuse the platform acting as this school’s users",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/v1/support/tickets": {
+      "get": {
+        "operationId": "listSupportTickets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No support R."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school’s own support tickets, newest activity first",
+        "tags": [
+          "support"
+        ]
+      },
+      "post": {
+        "description": "Audited in the school’s trail.",
+        "operationId": "raiseSupportTicket",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No support W."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Raise a ticket with the platform",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{id}": {
+      "get": {
+        "operationId": "getSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No support R."
+          },
+          "404": {
+            "description": "No such ticket - including a ticket of another school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One of the school’s tickets with its thread",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/v1/support/tickets/{id}/replies": {
+      "post": {
+        "description": "Audited. A closed ticket takes no reply.",
+        "operationId": "replyToSupportTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyToSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicket"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No support W."
+          },
+          "404": {
+            "description": "No such ticket."
+          },
+          "409": {
+            "description": "The ticket is closed (code ticket_closed)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add to the thread",
+        "tags": [
+          "support"
         ]
       }
     },

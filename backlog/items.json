@@ -2506,7 +2506,8 @@
       "days": 4,
       "title": "Support desk, adoption health scores, sandbox reset",
       "deps": [
-        "S4-PLT-01"
+        "S4-PLT-01",
+        "S4-API-22"
       ]
     },
     {
@@ -2865,6 +2866,17 @@
         "S1-API-03"
       ],
       "notes": "Found by S4-GRP-01 (2026-10-28): the group console has no API to compare branches. A group_benchmarking permission module (R), and GET /v1/group/benchmark: per branch, over whole calendar months, attendance %, fee collection % and the published-marks average, computed from existing rows as aggregates only, never a pupil row. A figure over fewer than 10 pupils is withheld, and so is the group average when it would let a withheld branch be worked out. Only the branches the grant reaches whole, within one tenant; read-only, RLS-respecting, no SECURITY DEFINER. Tests: small cell, empty period, single-branch user, no permission, another tenant."
+    },
+    {
+      "id": "S4-API-22",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Support desk, adoption health and sandbox reset API",
+      "deps": [
+        "S4-API-07"
+      ],
+      "notes": "Found by S4-PLT-02 (2026-10-28): the platform console has no API for any of the three. Migrations 0176-0177. Support: support_ticket and support_message live in the school's own tenant (RLS: a school reads only its own); a school module `support` (R, W; principal W) and platform modules platform_support (R queue, W assign and reply, A close) and platform_sandbox (A); the cross-school queue is the one definer, app_platform_support_queue (headers only, platform callers only, owner policy, in the owner-not-superuser test). Adoption health: GET /v1/platform/adoption, the mean of four ratios over 30 days (sign-ins, attendance days marked, online share of fees, sections that set homework), each shown, a component with nothing to measure left out, no data gives no score. Sandbox reset: tenant.is_sandbox fixed at creation; POST /v1/platform/tenants/:id/sandbox-reset refuses a non-sandbox (403 not_a_sandbox), needs the typed slug, deletes in foreign-key order and re-runs the seed (now shared as seed/demo-school.ts) in one transaction, audited in the school's trail. A sandbox holding insert-only records (homework, ledgers) is refused whole with reset_blocked, because the application role may not delete them."
     },
     {
       "id": "S4-WEB-08",

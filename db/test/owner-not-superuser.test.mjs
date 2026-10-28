@@ -59,6 +59,7 @@ const DEFINERS = [
   'app_build_floor_for(text,uuid)',
   'app_list_schools()',
   'app_platform_school_roster()',
+  'app_platform_support_queue(integer)',
   'app_platform_tenant()',
   'app_resolve_payment(text,text)',
   'app_resolve_payment_attempt(text,text)',
@@ -651,6 +652,32 @@ test('the operator’s roster lists every school to the platform, and nothing to
   assert.ok(!ids.includes(P.id), 'the platform is not a school');
   assert.deepEqual((await roster(A.id)).rows, []);
   assert.deepEqual((await roster(null)).rows, []);
+});
+
+test('the support queue lists every school’s ticket headers to the platform, and nothing to anybody else', async () => {
+  await platform();
+  await inTenant(admin, A.id, (db) =>
+    db.query(
+      "INSERT INTO support_ticket (tenant_id, number, subject, raised_by, raised_by_label) VALUES ($1, 1, 'Receipts', $2, 'Head')",
+      [A.id, randomUUID()],
+    ),
+  );
+  await inTenant(admin, B.id, (db) =>
+    db.query(
+      "INSERT INTO support_ticket (tenant_id, number, subject, raised_by, raised_by_label) VALUES ($1, 1, 'Marks', $2, 'Head')",
+      [B.id, randomUUID()],
+    ),
+  );
+  const queue = (as) => trying(app, as, (db) => db.query('SELECT school_id, subject FROM app_platform_support_queue(50)'));
+  const seen = (await queue(P.id)).rows.map((r) => r.school_id);
+  assert.ok(seen.includes(A.id) && seen.includes(B.id), 'the owner reads both schools for the platform');
+  assert.deepEqual((await queue(A.id)).rows, [], 'a school gets nothing from it');
+  assert.deepEqual((await queue(null)).rows, []);
+  // A school reads its own tickets through its own policy, and only those.
+  await trying(app, A.id, async (db) => {
+    const { rows } = await db.query('SELECT tenant_id FROM support_ticket');
+    assert.deepEqual(rows.map((r) => r.tenant_id), [A.id]);
+  });
 });
 
 test('the downgrade probe answers the platform about one school, and refuses a school', async () => {

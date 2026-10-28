@@ -167,6 +167,13 @@
     "pupils hold nothing: the handoff has no parent view of consent. A school that gives",
     "a guardian R gets only their own children's, through the own_children scope."
   ],
+  "$support_note": [
+    "support (S4-API-22) is how a school asks the platform for help: the support desk. The",
+    "handoff's matrix has no row for it. R reads the school's own tickets and their threads;",
+    "W raises a ticket and replies on it. It is a module of its own because who may write to",
+    "the platform on a school's behalf is the school's decision. Preset: principal W. A school",
+    "authors a support-contact role by cloning one and adding this cell."
+  ],
   "$group_benchmarking_note": [
     "group_benchmarking (S4-API-12) is the handoff's Group / franchise screen \"Benchmarking -",
     "metric switch, per-branch comparison\", which its matrix has no row for. R compares the",
@@ -256,6 +263,7 @@
     "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
     "group_benchmarking": "Group benchmarking: compare the campuses a grant reaches whole on attendance, fee collection and marks, as aggregates only",
     "school_store": "School store: the catalogue a school offers its parents from platform-approved vendors, and their orders",
+    "support": "Support: raise a ticket with the platform and follow the thread; R reads the school's own tickets, W raises and replies",
     "roles_audit": "Roles, permissions and the audit trail"
   },
   "roles": {
@@ -341,6 +349,7 @@
       "claude_addon": "A",
       "group_benchmarking": "R",
       "school_store": "W",
+      "support": "W",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"

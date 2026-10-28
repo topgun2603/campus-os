@@ -340,7 +340,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 80 items, 229.5 engineer-days
+Weeks 15-22 - 81 items, 231.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -366,7 +366,7 @@ Weeks 15-22 - 80 items, 229.5 engineer-days
 | `S4-MKT-02` | MKT | 5 | Vendor portal: catalog, orders, payouts and KYC | S4-MKT-01, S2-PAY-03 |
 | `S4-MKT-03` | MKT | 4 | School store and parent-facing bundles on the fee statement | S4-MKT-01, S2-PAY-03 |
 | `S4-PLT-01` | PLT | 4 | Platform console: tenants, plans, MRR, module gating | S1-DAT-01, S4-API-07 |
-| `S4-PLT-02` | PLT | 4 | Support desk, adoption health scores, sandbox reset | S4-PLT-01 |
+| `S4-PLT-02` | PLT | 4 | Support desk, adoption health scores, sandbox reset | S4-PLT-01, S4-API-22 |
 | `S4-PLT-03` | PLT | 3 | Impersonation: time-boxed, logged, visible in the school's own audit | S4-PLT-01, S1-API-07 |
 | `S4-PLT-04` | PLT | 5 | Careers network and candidate portal across tenants | S4-PLT-01 |
 | `S4-PLT-05` | PLT | 1 | The platform area has its own navigation: tenants, reviews, commission and disputes in the rail for operators | S4-PLT-01, S3-WEB-14, S2-PAY-16 |
@@ -397,6 +397,7 @@ Weeks 15-22 - 80 items, 229.5 engineer-days
 | `S4-API-10` | API | 3 | Alumni and donations API: opt-in alumni register, campaigns, donations through the school's linked account, gap-free 80G receipts, Form 10BD data | S2-PAY-05, S2-PAY-07 |
 | `S4-API-11` | API | 1 | /me says whether the school's Claude add-on is on, so teachers see AI features without holding the setting permission | S4-API-03 |
 | `S4-API-12` | API | 2 | Group benchmarking API: attendance, fee collection and marks average per branch, small cells suppressed | S1-API-03 |
+| `S4-API-22` | API | 2 | Support desk, adoption health and sandbox reset API | S4-API-07 |
 | `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |
 | `S4-WEB-10` | WEB | 2 | Finance: review fee-default risk and confirm or reject each recommended reminder | S4-AI-06 |
 | `S4-API-13` | API | 2.5 | Any teacher signs up as a creator: phone OTP opens a creator tenant with the creator preset | S3-API-09, S3-DAT-06 |

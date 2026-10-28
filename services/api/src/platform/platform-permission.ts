@@ -42,6 +42,10 @@ export const PLATFORM_MODULES = {
     'A vendor’s own people: R reads the vendor’s own orders with the buyer’s delivery minimum; reach is the vendor_user link (S4-MKT-01, migration 0155)',
   platform_impersonate:
     'Acting as one user of a school: A starts and ends a time-boxed, reasoned session the school’s own audit shows (S4-PLT-03, migration 0153)',
+  platform_support:
+    'The support desk: R reads the queue and a thread, W assigns and replies, A closes a ticket (S4-API-22, migration 0177)',
+  platform_sandbox:
+    'Sandbox schools: A resets a school flagged as a sandbox to its seed data, with a typed confirmation (S4-API-22, migration 0177)',
 } as const;
 
 export type PlatformModule = keyof typeof PLATFORM_MODULES;
