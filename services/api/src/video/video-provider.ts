@@ -106,6 +106,9 @@ export type VideoEvent =
       /** The signed playback id, or null when the asset has none. */
       readonly playbackId: string | null;
       readonly durationSeconds: number | null;
+      /** The video track's size in pixels, or null when the provider did not say. */
+      readonly width: number | null;
+      readonly height: number | null;
     }
   | {
       readonly kind: 'asset.errored';

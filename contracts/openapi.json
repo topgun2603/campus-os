@@ -9898,6 +9898,33 @@
         ],
         "type": "object"
       },
+      "CreateShortDto": {
+        "properties": {
+          "caption": {
+            "example": "The discriminant in 40 seconds",
+            "maxLength": 300,
+            "type": "string"
+          },
+          "courseId": {
+            "description": "A course of the creator’s own to point learners to.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "description": "The clip’s length as the browser read it, so a long clip is refused before it is uploaded. What decides is the provider’s measurement on submit.",
+            "example": 42,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "caption",
+          "durationSeconds"
+        ],
+        "type": "object"
+      },
       "CreateSpace": {
         "properties": {
           "bookable": {
@@ -10697,6 +10724,92 @@
           "bio",
           "subjects",
           "photoUpdatedAt"
+        ],
+        "type": "object"
+      },
+      "CreatorShortDto": {
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "courseId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "courseTitle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "durationSeconds": {
+            "nullable": true,
+            "type": "number"
+          },
+          "height": {
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why a ready video cannot be a short.",
+            "enum": [
+              "not_vertical",
+              "too_long",
+              "video_failed"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "reviewNote": {
+            "description": "The reviewer’s reason, when rejected or delisted.",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "description": "Where the short stands: awaiting its upload, processing, needs fixing (see problem), ready to submit, in review, live on the feed, rejected (see reviewNote), withdrawn by the creator, or delisted by the platform.",
+            "enum": [
+              "awaiting_upload",
+              "processing",
+              "needs_fixing",
+              "ready",
+              "in_review",
+              "live",
+              "rejected",
+              "withdrawn",
+              "delisted"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "width": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "caption",
+          "courseId",
+          "courseTitle",
+          "state",
+          "problem",
+          "reviewNote",
+          "durationSeconds",
+          "width",
+          "height",
+          "submittedAt",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -26188,6 +26301,28 @@
         ],
         "type": "object"
       },
+      "ShortUploadDto": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "shortId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "uploadUrl": {
+            "description": "The one-time URL the browser PUTs the clip to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shortId",
+          "uploadUrl",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "SignOffMarks": {
         "properties": {
           "note": {
@@ -29572,6 +29707,21 @@
           },
           "vehicleId": {
             "description": "Another vehicle, or null for none. One with fewer seats than the route has riders is refused.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateShortDto": {
+        "properties": {
+          "caption": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "courseId": {
+            "description": "Null removes the link.",
             "format": "uuid",
             "nullable": true,
             "type": "string"
@@ -36503,6 +36653,286 @@
           }
         ],
         "summary": "Upload or replace the creator’s photograph",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/shorts": {
+      "get": {
+        "operationId": "listCreatorShorts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CreatorShortDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The creator’s shorts, newest first, with where each stands",
+        "tags": [
+          "creator"
+        ]
+      },
+      "post": {
+        "description": "A clip over 60 seconds is refused here, before it is uploaded. Audited.",
+        "operationId": "createCreatorShort",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShortDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No W on smart_lms."
+          },
+          "404": {
+            "description": "The course is not this creator’s."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Start a short: a caption, an optional course of the creator’s own, and the clip’s length",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/shorts/{id}": {
+      "get": {
+        "operationId": "getCreatorShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such short in this studio."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One short",
+        "tags": [
+          "creator"
+        ]
+      },
+      "patch": {
+        "operationId": "updateCreatorShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShortDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "In review or on the feed: withdraw it first."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change the caption or the linked course",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/shorts/{id}/submit": {
+      "post": {
+        "description": "It must be processed, vertical and at most 60 seconds by the provider’s measurement. Nothing is on the feed until the platform approves it.",
+        "operationId": "submitCreatorShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Already in review or on the feed."
+          },
+          "422": {
+            "description": "Not uploaded or not processed yet, not vertical, or too long."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Send a short for review",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/shorts/{id}/upload": {
+      "post": {
+        "description": "Replacing the clip of a short in review or on the feed needs it withdrawn first.",
+        "operationId": "createCreatorShortUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortUploadDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "In review or on the feed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A one-time URL the browser sends the clip to",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/shorts/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawCreatorShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Neither in review nor on the feed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a short out of review or off the feed",
         "tags": [
           "creator"
         ]

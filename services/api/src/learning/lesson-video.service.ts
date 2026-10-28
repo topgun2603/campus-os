@@ -393,11 +393,13 @@ export class LessonVideoService {
             'The video service produced no signed playback id for this film.');
         }
 
+        // The size, when the provider gave it: whether a clip is vertical (ADR-0024).
         await client.query(
           `UPDATE content_video
-              SET status = 'ready', asset_id = $2, playback_id = $3, failure_reason = NULL
+              SET status = 'ready', asset_id = $2, playback_id = $3, failure_reason = NULL,
+                  width = $4, height = $5
             WHERE id = $1`,
-          [row.id, event.assetId, event.playbackId],
+          [row.id, event.assetId, event.playbackId, event.width, event.height],
         );
 
         /*

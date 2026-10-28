@@ -19,6 +19,7 @@ import { CertificatesModule } from './certificates/certificates.module';
 import { ChatModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
 import { CreatorModule } from './creator/creator.module';
+import { ShortsModule } from './shorts/shorts.module';
 import { ConsentModule } from './consent/consent.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { DashModule } from './dash/dash.module';
@@ -118,6 +119,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     NotificationsModule,
     OpenLearningModule,
     CreatorModule,
+    ShortsModule,
     PaymentsModule,
     MarketplaceModule,
     PlatformModule,
