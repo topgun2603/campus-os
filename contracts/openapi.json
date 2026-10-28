@@ -1755,6 +1755,24 @@
         ],
         "type": "object"
       },
+      "ApproveForSchool": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "reason"
+        ],
+        "type": "object"
+      },
       "AssetList": {
         "properties": {
           "items": {
@@ -3364,6 +3382,108 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CatalogueEntry": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "onSale": {
+            "type": "boolean"
+          },
+          "skuId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "visible": {
+            "description": "Whether parents see it now: on sale, and the vendor, its approval for this school and the SKU all live.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "skuId",
+          "onSale",
+          "visible"
+        ],
+        "type": "object"
+      },
+      "CatalogueItem": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "uniforms",
+              "books",
+              "stationery"
+            ],
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hsn": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skuCode": {
+            "type": "string"
+          },
+          "skuId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit, before GST.",
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST, as a parent pays it.",
+            "type": "number"
+          },
+          "variant": {
+            "nullable": true,
+            "type": "string"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "vendorName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skuId",
+          "vendorId",
+          "vendorName",
+          "skuCode",
+          "name",
+          "category",
+          "variant",
+          "hsn",
+          "gstRateBp",
+          "unitPricePaise",
+          "unitTotalPaise",
+          "id",
+          "branchId"
+        ],
         "type": "object"
       },
       "CertificateSeriesOption": {
@@ -9759,6 +9879,104 @@
         ],
         "type": "object"
       },
+      "CreateVendor": {
+        "properties": {
+          "bankAccountHolder": {
+            "description": "KYC.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "description": "KYC. The last four digits only: the full number is held by Razorpay on the linked account.",
+            "example": "4321",
+            "nullable": true,
+            "pattern": "^[0-9]{4}$",
+            "type": "string"
+          },
+          "bankIfsc": {
+            "description": "KYC.",
+            "example": "HDFC0001234",
+            "nullable": true,
+            "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$",
+            "type": "string"
+          },
+          "categories": {
+            "description": "KYC. What the vendor may list.",
+            "items": {
+              "enum": [
+                "uniforms",
+                "books",
+                "stationery"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "commissionGstRateBp": {
+            "description": "KYC. GST on the commission, basis points. Default 18%.",
+            "maximum": 2800,
+            "minimum": 0,
+            "type": "number"
+          },
+          "commissionRateBp": {
+            "description": "KYC. Commission in basis points of the taxable value.",
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "contactEmail": {
+            "maxLength": 254,
+            "nullable": true,
+            "type": "string"
+          },
+          "contactPhone": {
+            "description": "E.164.",
+            "example": "+919812345678",
+            "nullable": true,
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "displayName": {
+            "example": "Threadline Apparel",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gstin": {
+            "description": "KYC. Carries the PAN.",
+            "example": "29ABCDE1234F1Z5",
+            "nullable": true,
+            "pattern": "^[0-3][0-9][A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+            "type": "string"
+          },
+          "legalName": {
+            "description": "KYC. As on the GST registration.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "pan": {
+            "description": "KYC.",
+            "example": "ABCDE1234F",
+            "nullable": true,
+            "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+            "type": "string"
+          },
+          "routeAccountId": {
+            "description": "KYC. The Route linked account.",
+            "example": "acc_Threadline01",
+            "nullable": true,
+            "pattern": "^acc_[A-Za-z0-9]{6,32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "type": "object"
+      },
       "CrewList": {
         "properties": {
           "items": {
@@ -10238,6 +10456,28 @@
           "amount",
           "dueOn",
           "status"
+        ],
+        "type": "object"
+      },
+      "DecideKyc": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "to": {
+            "description": "under_review: pick a submission up. approved: from review, or reinstating a suspended vendor (reason required). rejected and suspended need a reason.",
+            "enum": [
+              "under_review",
+              "approved",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
         ],
         "type": "object"
       },
@@ -13828,6 +14068,52 @@
         ],
         "type": "object"
       },
+      "KycEvent": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "byLabel": {
+            "type": "string"
+          },
+          "from": {
+            "enum": [
+              "draft",
+              "submitted",
+              "under_review",
+              "approved",
+              "rejected",
+              "suspended"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "enum": [
+              "draft",
+              "submitted",
+              "under_review",
+              "approved",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "reason",
+          "byLabel",
+          "at"
+        ],
+        "type": "object"
+      },
       "LearningStreak": {
         "properties": {
           "best": {
@@ -17043,6 +17329,67 @@
         ],
         "type": "object"
       },
+      "OfferedSku": {
+        "properties": {
+          "category": {
+            "enum": [
+              "uniforms",
+              "books",
+              "stationery"
+            ],
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hsn": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skuCode": {
+            "type": "string"
+          },
+          "skuId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "unitPricePaise": {
+            "description": "Taxable value of one unit, before GST.",
+            "type": "number"
+          },
+          "unitTotalPaise": {
+            "description": "One unit with GST, as a parent pays it.",
+            "type": "number"
+          },
+          "variant": {
+            "nullable": true,
+            "type": "string"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "vendorName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "skuId",
+          "vendorId",
+          "vendorName",
+          "skuCode",
+          "name",
+          "category",
+          "variant",
+          "hsn",
+          "gstRateBp",
+          "unitPricePaise",
+          "unitTotalPaise"
+        ],
+        "type": "object"
+      },
       "OpenChatDirect": {
         "properties": {
           "contactUserId": {
@@ -17239,6 +17586,49 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "OrderLine": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "gstPaise": {
+            "type": "number"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "hsn": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "skuCode": {
+            "type": "string"
+          },
+          "taxablePaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "unitPricePaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "skuCode",
+          "description",
+          "hsn",
+          "quantity",
+          "unitPricePaise",
+          "taxablePaise",
+          "gstRateBp",
+          "gstPaise",
+          "totalPaise"
+        ],
         "type": "object"
       },
       "OtpRequestedDto": {
@@ -20061,6 +20451,28 @@
         ],
         "type": "object"
       },
+      "PutCatalogueItem": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "onSale": {
+            "description": "false takes it off sale at the campus; the row stays.",
+            "type": "boolean"
+          },
+          "skuId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "skuId",
+          "onSale"
+        ],
+        "type": "object"
+      },
       "RaiseApproval": {
         "properties": {
           "amountPaise": {
@@ -21262,6 +21674,26 @@
         ],
         "type": "object"
       },
+      "RequestKycMove": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "to": {
+            "description": "submitted: offer the details for review. draft: withdraw a submission, or reopen a rejected or suspended vendor (reason required).",
+            "enum": [
+              "submitted",
+              "draft"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
       "RequestLeave": {
         "properties": {
           "endsOn": {
@@ -21351,6 +21783,19 @@
         },
         "required": [
           "bands",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "RevokeForSchool": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
           "reason"
         ],
         "type": "object"
@@ -23346,6 +23791,29 @@
         ],
         "type": "object"
       },
+      "ShipTo": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "pincode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "address",
+          "pincode"
+        ],
+        "type": "object"
+      },
       "SignOffMarks": {
         "properties": {
           "note": {
@@ -23950,6 +24418,90 @@
           "radiusM",
           "pickupAt",
           "dropAt"
+        ],
+        "type": "object"
+      },
+      "StoreOrder": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "forStudentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "gstPaise": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            },
+            "type": "array"
+          },
+          "shipTo": {
+            "$ref": "#/components/schemas/ShipTo"
+          },
+          "status": {
+            "enum": [
+              "pending_payment",
+              "paid",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "supplierGstin": {
+            "type": "string"
+          },
+          "supplierLegalName": {
+            "type": "string"
+          },
+          "supplyType": {
+            "enum": [
+              "intra_state",
+              "inter_state"
+            ],
+            "type": "string"
+          },
+          "taxablePaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "vendorId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "vendorId",
+          "supplierLegalName",
+          "supplierGstin",
+          "supplyType",
+          "status",
+          "forStudentId",
+          "shipTo",
+          "taxablePaise",
+          "gstPaise",
+          "totalPaise",
+          "lines",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -26243,6 +26795,101 @@
         },
         "type": "object"
       },
+      "UpdateVendor": {
+        "properties": {
+          "bankAccountHolder": {
+            "description": "KYC.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "description": "KYC. The last four digits only: the full number is held by Razorpay on the linked account.",
+            "example": "4321",
+            "nullable": true,
+            "pattern": "^[0-9]{4}$",
+            "type": "string"
+          },
+          "bankIfsc": {
+            "description": "KYC.",
+            "example": "HDFC0001234",
+            "nullable": true,
+            "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$",
+            "type": "string"
+          },
+          "categories": {
+            "description": "KYC. What the vendor may list.",
+            "items": {
+              "enum": [
+                "uniforms",
+                "books",
+                "stationery"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "commissionGstRateBp": {
+            "description": "KYC. GST on the commission, basis points. Default 18%.",
+            "maximum": 2800,
+            "minimum": 0,
+            "type": "number"
+          },
+          "commissionRateBp": {
+            "description": "KYC. Commission in basis points of the taxable value.",
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "contactEmail": {
+            "maxLength": 254,
+            "nullable": true,
+            "type": "string"
+          },
+          "contactPhone": {
+            "description": "E.164.",
+            "example": "+919812345678",
+            "nullable": true,
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "type": "string"
+          },
+          "displayName": {
+            "description": "Not a KYC detail: changes in any state.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gstin": {
+            "description": "KYC. Carries the PAN.",
+            "example": "29ABCDE1234F1Z5",
+            "nullable": true,
+            "pattern": "^[0-3][0-9][A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+            "type": "string"
+          },
+          "legalName": {
+            "description": "KYC. As on the GST registration.",
+            "maxLength": 160,
+            "nullable": true,
+            "type": "string"
+          },
+          "pan": {
+            "description": "KYC.",
+            "example": "ABCDE1234F",
+            "nullable": true,
+            "pattern": "^[A-Z]{5}[0-9]{4}[A-Z]$",
+            "type": "string"
+          },
+          "routeAccountId": {
+            "description": "KYC. The Route linked account.",
+            "example": "acc_Threadline01",
+            "nullable": true,
+            "pattern": "^acc_[A-Za-z0-9]{6,32}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpsertOption": {
         "properties": {
           "active": {
@@ -26465,6 +27112,430 @@
           "status",
           "papers",
           "flags"
+        ],
+        "type": "object"
+      },
+      "Vendor": {
+        "properties": {
+          "approvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "approvedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountHolder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankIfsc": {
+            "nullable": true,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "enum": [
+                "uniforms",
+                "books",
+                "stationery"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "commissionGstRateBp": {
+            "type": "number"
+          },
+          "commissionRateBp": {
+            "type": "number"
+          },
+          "contactEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contactPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "gstin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kycEnteredByLabel": {
+            "type": "string"
+          },
+          "kycState": {
+            "enum": [
+              "draft",
+              "submitted",
+              "under_review",
+              "approved",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "legalName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "missingForApproval": {
+            "description": "The KYC details still missing before this vendor can be approved. Empty when complete.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pan": {
+            "nullable": true,
+            "type": "string"
+          },
+          "routeAccountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "stateChangedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "From the GSTIN.",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateReason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "legalName",
+          "categories",
+          "contactEmail",
+          "contactPhone",
+          "gstin",
+          "pan",
+          "stateCode",
+          "bankAccountHolder",
+          "bankIfsc",
+          "bankAccountLast4",
+          "routeAccountId",
+          "commissionRateBp",
+          "commissionGstRateBp",
+          "kycState",
+          "kycEnteredByLabel",
+          "stateReason",
+          "stateChangedAt",
+          "approvedByLabel",
+          "approvedAt",
+          "missingForApproval",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "VendorDetail": {
+        "properties": {
+          "approvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "approvedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountHolder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankIfsc": {
+            "nullable": true,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "enum": [
+                "uniforms",
+                "books",
+                "stationery"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "commissionGstRateBp": {
+            "type": "number"
+          },
+          "commissionRateBp": {
+            "type": "number"
+          },
+          "contactEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contactPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "gstin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/KycEvent"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kycEnteredByLabel": {
+            "type": "string"
+          },
+          "kycState": {
+            "enum": [
+              "draft",
+              "submitted",
+              "under_review",
+              "approved",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "legalName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "missingForApproval": {
+            "description": "The KYC details still missing before this vendor can be approved. Empty when complete.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pan": {
+            "nullable": true,
+            "type": "string"
+          },
+          "routeAccountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "schools": {
+            "items": {
+              "$ref": "#/components/schemas/VendorSchool"
+            },
+            "type": "array"
+          },
+          "stateChangedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "From the GSTIN.",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateReason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "legalName",
+          "categories",
+          "contactEmail",
+          "contactPhone",
+          "gstin",
+          "pan",
+          "stateCode",
+          "bankAccountHolder",
+          "bankIfsc",
+          "bankAccountLast4",
+          "routeAccountId",
+          "commissionRateBp",
+          "commissionGstRateBp",
+          "kycState",
+          "kycEnteredByLabel",
+          "stateReason",
+          "stateChangedAt",
+          "approvedByLabel",
+          "approvedAt",
+          "missingForApproval",
+          "createdAt",
+          "history",
+          "schools"
+        ],
+        "type": "object"
+      },
+      "VendorOrder": {
+        "properties": {
+          "escrowState": {
+            "enum": [
+              "awaiting_payment",
+              "held",
+              "released",
+              "settled",
+              "reversed"
+            ],
+            "type": "string"
+          },
+          "gstPaise": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            },
+            "type": "array"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "placeOfSupplyStateCode": {
+            "type": "string"
+          },
+          "platformLegPaise": {
+            "description": "The platform’s commission and its GST.",
+            "type": "number"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "shipTo": {
+            "$ref": "#/components/schemas/ShipTo"
+          },
+          "status": {
+            "enum": [
+              "pending_payment",
+              "paid",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "supplyType": {
+            "enum": [
+              "intra_state",
+              "inter_state"
+            ],
+            "type": "string"
+          },
+          "taxablePaise": {
+            "type": "number"
+          },
+          "totalPaise": {
+            "type": "number"
+          },
+          "vendorLegPaise": {
+            "description": "What settles to the vendor’s linked account.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "status",
+          "shipTo",
+          "supplyType",
+          "placeOfSupplyStateCode",
+          "taxablePaise",
+          "gstPaise",
+          "totalPaise",
+          "platformLegPaise",
+          "vendorLegPaise",
+          "escrowState",
+          "lines",
+          "paidAt"
+        ],
+        "type": "object"
+      },
+      "VendorSchool": {
+        "properties": {
+          "decidedByLabel": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "revoked"
+            ],
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "schoolName",
+          "state",
+          "reason",
+          "decidedByLabel",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -43870,6 +44941,432 @@
         ]
       }
     },
+    "/v1/platform/vendors": {
+      "get": {
+        "operationId": "listVendors",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "submitted",
+                "under_review",
+                "approved",
+                "rejected",
+                "suspended"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Vendor"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding marketplace_vendors."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every vendor, optionally in one KYC state",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "Any KYC detail may be given now or later. Whoever enters them may not approve them.",
+        "operationId": "createVendor",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVendor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding W on marketplace_vendors."
+          },
+          "409": {
+            "description": "The GSTIN or the linked account is already another vendor’s."
+          },
+          "422": {
+            "description": "A GSTIN that does not carry the PAN, or another rule."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Add a vendor, in draft",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}": {
+      "get": {
+        "operationId": "getVendor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding marketplace_vendors."
+          },
+          "404": {
+            "description": "No such vendor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One vendor, its KYC history and the schools it sells at",
+        "tags": [
+          "platform"
+        ]
+      },
+      "patch": {
+        "description": "The name and contact change in any state. Changing a KYC detail makes the caller its enterer.",
+        "operationId": "updateVendor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVendor"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding W on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such vendor."
+          },
+          "409": {
+            "description": "A KYC detail outside draft, or a duplicate GSTIN or linked account."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Edit a vendor; KYC details only in draft",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/kyc/decision": {
+      "post": {
+        "description": "submitted→under_review, under_review→approved|rejected, approved→suspended, suspended→approved. Approval needs every KYC detail (legal name, GSTIN, PAN, bank, Route linked account, a category) and a decider who did not enter them. Reject, suspend and reinstate need a reason. Audited.",
+        "operationId": "decideVendorKyc",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideKyc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding A on marketplace_vendors, or approving details one entered."
+          },
+          "404": {
+            "description": "No such vendor."
+          },
+          "409": {
+            "description": "Not a move the state machine allows from where the vendor is."
+          },
+          "422": {
+            "description": "KYC details missing (code kyc_incomplete), or no reason."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Review, approve, reject, suspend or reinstate a vendor",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/kyc/request": {
+      "post": {
+        "description": "draft→submitted, submitted→draft, rejected|suspended→draft (reason required). Audited.",
+        "operationId": "requestVendorKycMove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestKycMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding W on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such vendor."
+          },
+          "409": {
+            "description": "Not a move the state machine allows from where the vendor is."
+          },
+          "422": {
+            "description": "A reopen without a reason."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Submit a vendor for review, withdraw it, or reopen a rejected or suspended one",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/schools": {
+      "post": {
+        "description": "The school then sees the vendor’s live SKUs to choose from. Audited, with the reason.",
+        "operationId": "approveVendorForSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveForSchool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding A on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such vendor or school."
+          },
+          "409": {
+            "description": "The vendor is not approved, or is already approved for that school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Let an approved vendor sell at a school",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/vendors/{id}/schools/{schoolId}/revoke": {
+      "post": {
+        "description": "Its SKUs leave that school’s catalogue at once; its orders there stay. Audited, with the reason.",
+        "operationId": "revokeVendorForSchool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schoolId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeForSchool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding A on marketplace_vendors."
+          },
+          "404": {
+            "description": "No such vendor, or not approved for that school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stop a vendor selling at a school",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/public/admissions/enquiry": {
       "post": {
         "description": "Unauthenticated and rate limited by address. It can only ever create an application at the first stage: there is no field here that chooses one, because a public form that could write \"offered\" would be a public form that admits children. An unknown school gets the same answer as a known one, so this cannot be used to enumerate which schools are on the platform.",
@@ -46176,6 +47673,208 @@
         "summary": "Remove a salary line",
         "tags": [
           "staff"
+        ]
+      }
+    },
+    "/v1/store/catalogue": {
+      "get": {
+        "description": "On sale at the campus, from a vendor approved and approved for this school, SKU active.",
+        "operationId": "listStoreCatalogue",
+        "parameters": [
+          {
+            "description": "The campus whose catalogue to read.",
+            "in": "query",
+            "name": "branchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogueItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the school store, or a campus the caller does not reach."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The catalogue parents at a campus see",
+        "tags": [
+          "store"
+        ]
+      },
+      "put": {
+        "description": "Only a SKU the platform offers this school goes on sale. Audited.",
+        "operationId": "putStoreCatalogueItem",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutCatalogueItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueEntry"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the school store, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "Taking off sale a SKU that was never on sale here."
+          },
+          "409": {
+            "description": "Already in that state."
+          },
+          "422": {
+            "description": "A SKU the platform does not offer this school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a SKU on sale at a campus, or take it off",
+        "tags": [
+          "store"
+        ]
+      }
+    },
+    "/v1/store/offer": {
+      "get": {
+        "description": "What the school may put on sale. A suspended vendor, a revoked approval or a retired SKU is not here.",
+        "operationId": "listStoreOffer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OfferedSku"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the school store."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Every live SKU from vendors the platform approved for this school",
+        "tags": [
+          "store"
+        ]
+      }
+    },
+    "/v1/store/orders": {
+      "get": {
+        "operationId": "listStoreOrders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StoreOrder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the school store."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Store orders: one’s own, or every one at the campuses a grant with no scope covers",
+        "tags": [
+          "store"
+        ]
+      }
+    },
+    "/v1/store/orders/{id}": {
+      "get": {
+        "operationId": "getStoreOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to the school store."
+          },
+          "404": {
+            "description": "No such order the caller reaches - another family’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One store order, with its lines",
+        "tags": [
+          "store"
         ]
       }
     },
@@ -49236,6 +50935,81 @@
         "summary": "Add a vehicle",
         "tags": [
           "transport"
+        ]
+      }
+    },
+    "/v1/vendor/orders": {
+      "get": {
+        "operationId": "listVendorOrders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VendorOrder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal, or acting for no vendor."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The caller’s vendor’s paid orders, at every school",
+        "tags": [
+          "vendor"
+        ]
+      }
+    },
+    "/v1/vendor/orders/{id}": {
+      "get": {
+        "operationId": "getVendorOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorOrder"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not holding vendor_portal, or acting for no vendor."
+          },
+          "404": {
+            "description": "Not this vendor’s order - another vendor’s is not found."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One of the caller’s vendor’s orders",
+        "tags": [
+          "vendor"
         ]
       }
     },

@@ -30,6 +30,7 @@ import { GroupModule } from './group/group.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { LinksModule } from './links/links.module';
+import { MarketplaceModule } from './marketplace/marketplace.module';
 import { MarketModule } from './market/market.module';
 import { NetworkModule } from './network/network.module';
 import { MeModule } from './me/me.module';
@@ -114,6 +115,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     NotificationsModule,
     OpenLearningModule,
     PaymentsModule,
+    MarketplaceModule,
     PlatformModule,
     RolesModule,
     SettingsModule,

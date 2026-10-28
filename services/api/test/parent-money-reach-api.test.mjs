@@ -476,6 +476,46 @@ async function buildSchool(slug, domain) {
   );
   const vikramWaiver = approval[0].id;
 
+  // A uniform bought for Vikram from a marketplace vendor (S4-MKT-01): the
+  // order is the school's row, the vendor and its SKU the platform's.
+  const { rows: platform } = await owner.query(
+    "INSERT INTO tenant (slug, name, kind) VALUES ('pm-platform', 'AI School', 'platform') RETURNING id",
+  );
+  const { rows: hq } = await owner.query(
+    "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id",
+    [platform[0].id],
+  );
+  const { rows: vendor } = await owner.query(
+    `INSERT INTO vendor (tenant_id, branch_id, display_name, kyc_entered_by, kyc_entered_by_label)
+     VALUES ($1, $2, 'Threadline', $3, 'Ops') RETURNING id`,
+    [platform[0].id, hq[0].id, randomUUID()],
+  );
+  const { rows: uniform } = await owner.query(
+    `INSERT INTO vendor_sku (tenant_id, branch_id, vendor_id, sku_code, name, category, hsn, gst_rate_bp, unit_price_paise)
+     VALUES ($1, $2, $3, 'TL-1', 'Winter uniform', 'uniforms', '6203', 500, 432100) RETURNING id`,
+    [platform[0].id, hq[0].id, vendor[0].id],
+  );
+  await owner.query('BEGIN');
+  const { rows: storeOrder } = await owner.query(
+    `INSERT INTO store_order
+       (tenant_id, branch_id, buyer_user_id, for_student_id, vendor_id, supplier_legal_name, supplier_gstin,
+        supplier_state_code, place_of_supply_state_code, ship_to_name, ship_to_phone, ship_to_address,
+        ship_to_pincode, taxable_paise, gst_paise, total_paise, vendor_account_ref, vendor_leg_paise,
+        idempotency_key)
+     VALUES ($1, $2, $3, $4, $5, 'Threadline Pvt Ltd', '29ABCDE1234F1Z5', '29', '29', 'Vikram Rao Senior',
+             '+919000000077', '7 Vikram Street', '560001', 432100, 21605, 453705, 'acc_Threadline1', 453705, $6)
+     RETURNING id`,
+    [tenantId, branchId, people.vikramDad, students.vikram, vendor[0].id, randomUUID()],
+  );
+  await owner.query(
+    `INSERT INTO store_order_line (tenant_id, order_id, vendor_id, sku_id, sku_code, description, hsn, quantity,
+                                   unit_price_paise, taxable_paise, gst_rate_bp, gst_paise, total_paise)
+     VALUES ($1, $2, $3, $4, 'TL-1', 'Winter uniform', '6203', 1, 432100, 432100, 500, 21605, 453705)`,
+    [tenantId, storeOrder[0].id, vendor[0].id, uniform[0].id],
+  );
+  await owner.query('COMMIT');
+  const vikramStoreOrder = storeOrder[0].id;
+
   return {
     tenantId,
     branchId,
@@ -493,6 +533,7 @@ async function buildSchool(slug, domain) {
       courseOrder: vikramCourseOrder,
       coursePayment: vikramCoursePayment,
       waiver: vikramWaiver,
+      storeOrder: vikramStoreOrder,
     },
     settlement,
   };
@@ -526,6 +567,9 @@ function foreignMarkers() {
     ['Vikram’s course', 'Quadratics for Vikram'],
     ['the waiver asked for Vikram', v.waiver],
     ['the waiver’s reason', 'lost his job'],
+    ['Vikram’s store order', v.storeOrder],
+    ['Vikram’s store order total', '453705'],
+    ['Vikram’s delivery address', 'Vikram Street'],
     ['the school’s payout', school.settlement],
     ['the payout’s reference', 'setl_PMSCHOOLPAYOUT'],
     ['the payout’s amount', '5555500'],
@@ -789,6 +833,22 @@ const IN_SERVICE = {
     const r = await call(as, 'GET', '/v1/dash/summary');
     assert.equal(r.status, 200, r.text);
     assertNothingForeign('the dashboard', r);
+  },
+  // Marketplace orders (S4-MKT-01) are guarded by school_store, which also
+  // carries the catalogue (a price list), and narrowed in StoreService to the
+  // buyer unless a grant with no scope carries the cell.
+  'GET /v1/store/orders': async (as) => {
+    const r = await call(as, 'GET', '/v1/store/orders');
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.body, [], 'Asha’s family has bought nothing');
+    assertNothingForeign('the store orders', r);
+  },
+  'GET /v1/store/orders/{id}': async (as) => {
+    for (const id of [school.vikram.storeOrder, randomUUID()]) {
+      const r = await call(as, 'GET', `/v1/store/orders/${id}`);
+      assert.equal(r.status, 404, r.text);
+      assertNothingForeign(`a store order ${id}`, r);
+    }
   },
 };
 
@@ -1063,6 +1123,9 @@ test('a family still reads their own: Vikram’s father his son’s payments and
   }
   const purchase = await call('vikramDad', 'GET', `/v1/learning/purchases/${school.vikram.courseOrder}`);
   assert.equal(purchase.status, 200, purchase.text);
+  const uniform = await call('vikramDad', 'GET', `/v1/store/orders/${school.vikram.storeOrder}`);
+  assert.equal(uniform.status, 200, uniform.text);
+  assert.equal(uniform.body.totalPaise, 453705);
   // And not Asha's.
   assert.equal((await call('vikramDad', 'GET', `/v1/payments/${school.asha.payment}`)).status, 403);
 });

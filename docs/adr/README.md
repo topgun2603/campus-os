@@ -30,7 +30,7 @@ worse than none, because it is read as complete.
 | [0006](0006-permissions-in-postgres.md) | Permissions are columns on `role_grant` | Accepted |
 | [0007](0007-payment-aggregator.md) | Razorpay Route for collection and split settlement | Accepted |
 | [0008](0008-sms-provider.md) | SMS through AWS, and the DLT paperwork that is not code | Accepted |
-| [0009](0009-one-settlement-leg.md) | A payment settles in one leg, to the school | Accepted; superseded for network course sales by [0015](0015-platform-commission-leg.md) |
+| [0009](0009-one-settlement-leg.md) | A payment settles in one leg, to the school | Accepted; superseded for network course sales by [0015](0015-platform-commission-leg.md) and for marketplace orders by [0022](0022-marketplace-vendor-legs.md) |
 | [0010](0010-workflows-run-inside-the-api.md) | Workflow activities call the application's own services | Accepted |
 | [0011](0011-offline-sync-engine.md) | The mobile apps sync through our own engine, not PowerSync | Accepted |
 | [0012](0012-gst-supplier-particulars.md) | Invoices carry the supplier's GSTIN and the place of supply | Accepted; assumptions open with the CA |
@@ -43,3 +43,4 @@ worse than none, because it is read as complete.
 | [0019](0019-transport-geography-without-postgis.md) | Transport stops are lat/lng and a radius with a haversine function, not PostGIS; location history is kept 90 days | Accepted |
 | [0020](0020-learning-marketplace.md) | The learning marketplace: its own Next.js app and domain, one creator tenant per creator, a dynamic creator commission (30% default) on the existing terms table, parent consent and parent payment for under-18s | Accepted; tax points open with the CA |
 | [0021](0021-impersonation-extends-the-support-session.md) | Acting as a school's user extends the support session; it does not replace it | Accepted |
+| [0022](0022-marketplace-vendor-legs.md) | Marketplace orders settle to the vendor, held until shipped, with a commission leg | Accepted; TCS s.52 open with the CA |

@@ -95,11 +95,12 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   // thirteenth, alumni and donations (S4-API-10), are the "Alumni & donations" screen
   // split in two because one half is money. The fourteenth, group_benchmarking
   // (S4-API-12), is the Group / franchise "Benchmarking" screen, which the matrix
-  // has no row for. All fourteen are recorded as deviations from the handoff in
-  // docs/design/README.md.
+  // has no row for. The fifteenth, school_store (S4-MKT-01), is the "Store &
+  // orders" screen and the parent-facing store, likewise. All fifteen are
+  // recorded as deviations from the handoff in docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 24);
+  assert.equal(known.size, 25);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
@@ -115,6 +116,7 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   assert.ok(known.has('alumni'));
   assert.ok(known.has('donations'));
   assert.ok(known.has('group_benchmarking'));
+  assert.ok(known.has('school_store'));
 });
 
 test('every module a route requires is one of them', () => {

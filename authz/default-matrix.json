@@ -222,6 +222,15 @@
     "this cell to its parent role, with no code change. No staff preset holds it:",
     "a teacher marks what was handed in and does not hand in for a child."
   ],
+  "$school_store_note": [
+    "school_store (S4-MKT-01) is the handoff's \"Store & orders\" screen (/store: approved catalog,",
+    "cart, publish bundles) and the parent-facing store, which its matrix has no row for. R reads",
+    "the campus catalogue parents see and orders: a grant narrowed to own children reads the",
+    "caller's own orders only, and a grant with no scope every order at the campuses it covers.",
+    "W also reads what the platform approved for the school and chooses what goes on sale.",
+    "Presets: principal W, accounts R, parent R (inferred, like the rest of the parent row). The",
+    "vendors themselves are the platform's (marketplace_vendors, platform preset). ADR-0022."
+  ],
   "modules": {
     "student_records": "Student records, guardians and enrolment",
     "attendance": "Daily and period attendance",
@@ -246,6 +255,7 @@
     "alumni": "Alumni: the opt-in register, contact consent, and what alumni give back",
     "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
     "group_benchmarking": "Group benchmarking: compare the campuses a grant reaches whole on attendance, fee collection and marks, as aggregates only",
+    "school_store": "School store: the catalogue a school offers its parents from platform-approved vendors, and their orders",
     "roles_audit": "Roles, permissions and the audit trail"
   },
   "roles": {
@@ -292,6 +302,7 @@
       "invoicing_payments": "W",
       "course_purchases": "R",
       "donations": "W",
+      "school_store": "R",
       "transport": "R",
       "staff_hr_payroll": "W"
     },
@@ -329,6 +340,7 @@
       "donations": "A",
       "claude_addon": "A",
       "group_benchmarking": "R",
+      "school_store": "W",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"
@@ -345,6 +357,7 @@
       "course_purchases": "W",
       "fee_payments": "W",
       "events": "R",
+      "school_store": "R",
       "transport": "R"
     },
     "pupil": {
