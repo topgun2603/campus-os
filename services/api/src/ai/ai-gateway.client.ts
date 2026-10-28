@@ -253,15 +253,24 @@ export class AiGatewayClient {
     }
 
     let message = '';
+    let code = '';
     try {
-      const said = (JSON.parse(text) as { message?: unknown }).message;
-      message = typeof said === 'string' ? said : '';
+      const said = JSON.parse(text) as { message?: unknown; error?: unknown };
+      message = typeof said.message === 'string' ? said.message : '';
+      code = typeof said.error === 'string' ? said.error : '';
     } catch {
       message = '';
     }
     switch (response.status) {
       case 403:
-        throw new ForbiddenException(message || 'The Claude add-on is not switched on for this school.');
+        // addon_disabled or addon_cap_reached (S4-API-03): the code goes on, so
+        // a screen can say "not bought" and "this month's cap" differently.
+        throw new ForbiddenException({
+          statusCode: 403,
+          error: 'Forbidden',
+          code: code || 'addon_disabled',
+          message: message || 'The Claude add-on is not switched on for this school.',
+        });
       case 409:
         throw new ConflictException(message || 'That draft conflicts with one already on file.');
       case 422:

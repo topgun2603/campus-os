@@ -62,6 +62,10 @@ export interface ModuleAccess {
  * Three things must agree before an answer is yes: the school has the module,
  * a role of theirs reaches it, and the grant is inside its validity window.
  */
+
+/** The paid Claude add-on's module: the one the gate opens on the platform's switch (S4-API-03). */
+export const CLAUDE_ADDON_MODULE = 'claude_addon';
+
 @Injectable()
 export class PermissionService {
   private readonly logger = new Logger(PermissionService.name);
@@ -153,7 +157,8 @@ export class PermissionService {
   }
 
   /**
-   * Whether the school's plan, and only the plan, has closed this module.
+   * Whether the school's plan, and only the plan, has closed this module -
+   * or, for the Claude add-on, whether the platform has not switched it on.
    *
    * Asked after a refusal, to say why - the refusal itself is already decided
    * by `app_tenant_has_module` inside every lookup above. Fails open to false
@@ -163,10 +168,16 @@ export class PermissionService {
   async closedByPlan(tenantId: string, module: string): Promise<boolean> {
     try {
       return await this.db.withTenant(tenantId, async (client) => {
-        const { rows } = await client.query<{ closed: boolean }>('SELECT app_tenant_plan_closes($1, $2) AS closed', [
-          tenantId,
-          module,
-        ]);
+        // The Claude add-on is the gate's one extra flag (0135): bought beside a
+        // plan, so what closes it is the platform's switch, not the plan.
+        const sql =
+          module === CLAUDE_ADDON_MODULE
+            ? 'SELECT NOT app_tenant_claude_on($1) AS closed'
+            : 'SELECT app_tenant_plan_closes($1, $2) AS closed';
+        const { rows } = await client.query<{ closed: boolean }>(
+          sql,
+          module === CLAUDE_ADDON_MODULE ? [tenantId] : [tenantId, module],
+        );
         return rows[0]?.closed === true;
       });
     } catch (error) {

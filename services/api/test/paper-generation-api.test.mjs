@@ -490,6 +490,8 @@ test('the gateway’s refusals reach the teacher in its words, and nothing is fi
   const paper = await freshPaper(s, 'D');
   const cases = [
     [403, 'addon_disabled', 'The Claude add-on is not switched on for this school.'],
+    // S4-API-03: the cap, with its code passed on so a screen can tell the two apart.
+    [403, 'addon_cap_reached', 'This month’s Claude spend has reached the school’s cap.'],
     [422, 'bank_too_small', 'The bank covers 2 of the 8 marks to fill; at most half may be newly written.'],
     [502, 'invalid_model_output', 'The model’s answer was not a set of questions in the expected shape.'],
     [504, 'model_timeout', 'The model did not answer in time. Nothing was filed.'],
@@ -499,6 +501,7 @@ test('the gateway’s refusals reach the teacher in its words, and nothing is fi
     const refused = await generate(paper.id, 'maths');
     assert.equal(refused.status, status, JSON.stringify(refused.body));
     assert.equal(refused.body.message, message);
+    if (status === 403) assert.equal(refused.body.code, error);
   }
   stub.answer = { status: 500, body: { error: 'internal', message: 'Traceback (most recent call last)' } };
   const broken = await generate(paper.id, 'maths');

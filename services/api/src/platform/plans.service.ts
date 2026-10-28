@@ -20,7 +20,7 @@ import type {
   TenantRow,
   UpdatePlan,
 } from './plans.dto';
-import { isSchoolModule, SCHOOL_MODULES } from './school-modules';
+import { ADDON_MODULES, isSchoolModule, SCHOOL_MODULES } from './school-modules';
 import type { PlatformModule } from './platform-permission';
 
 /** The platform's permission cell for schools and plans (0129). */
@@ -432,6 +432,12 @@ async function holdsData(client: PoolClient, schoolId: string, module: string): 
 const reachable = (enabled: string[] | null, module: string): boolean => enabled === null || enabled.includes(module);
 
 function cleanModules(modules: readonly string[]): string[] {
+  const addons = modules.filter((m) => (ADDON_MODULES as readonly string[]).includes(m));
+  if (addons.length > 0) {
+    throw new UnprocessableEntityException(
+      `${addons.join(', ')} is an add-on, bought beside a plan and switched per school, not a module a plan includes.`,
+    );
+  }
   const unknown = modules.filter((m) => !isSchoolModule(m));
   if (unknown.length > 0) {
     throw new UnprocessableEntityException(

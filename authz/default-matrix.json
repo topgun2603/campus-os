@@ -28,7 +28,9 @@
     "\"Performance\" module, which the matrix has no row for: see $appraisal_note.",
     "",
     "A tenth, consent, is the consent evidence ADR-0018 asks the platform to hold:",
-    "see $consent_note."
+    "see $consent_note.",
+    "",
+    "An eleventh, claude_addon, is the paid Claude add-on: see $claude_addon_note."
   ],
   "$appraisal_note": [
     "appraisal (S4-API-08) is teacher appraisal, which is sensitive HR data and so its own",
@@ -142,6 +144,17 @@
     "parent R and pupil R (their own children and own record).",
     "Holidays and closures stay on the calendar under attendance W (S3-API-34)."
   ],
+  "$claude_addon_note": [
+    "claude_addon is the paid Claude add-on (S4-API-03, ADR 0016 and ADR 0017),",
+    "which the handoff predates. R reads the school's add-on - whether the",
+    "platform has switched it on, the model and the cap - and this month's",
+    "spend; A chooses the model (haiku, sonnet, opus or auto) and the monthly",
+    "cap. That commits the school's money, so the preset is the principal's",
+    "alone, at A. No cell switches the add-on on: that is a billing act, the",
+    "platform's (platform_ai_addon), and until it has, the gate keeps this",
+    "whole module closed whatever a role holds. An add-on is bought beside a",
+    "plan, not in one, so it is not a module a plan includes."
+  ],
   "$homework_submissions_note": [
     "homework_submissions is split out of smart_lms (S3-API-35), for the same kind",
     "of reason as the two before it. Setting homework, marking it and sending it",
@@ -183,6 +196,7 @@
     "hostel": "Hostel: blocks, rooms and beds, and who is allotted which bed (child-safety data)",
     "facilities": "Facilities: maintenance jobs on rooms and spaces, and bookable spaces",
     "events": "Events: write them, publish them to a campus, class or section, cancel them; read the ones that concern you",
+    "claude_addon": "The Claude add-on: read whether it is on and this month's spend; choose the model and the monthly cap (switching it on is the platform's)",
     "transport": "Routes, stops, vehicles and tracking",
     "consent": "Consent evidence: what each pupil's guardian agreed to, per purpose, and its withdrawal",
     "roles_audit": "Roles, permissions and the audit trail"
@@ -257,6 +271,7 @@
       "appraisal": "A",
       "events": "A",
       "consent": "W",
+      "claude_addon": "A",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"
@@ -277,10 +292,10 @@
     },
     "pupil": {
       "$name": "Pupil",
-      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. exams_grading R (S3-API-31), so a pupil reads their own published results and the school's grading scale - the parent's cell, about the same child; the mark sheet, papers and the question bank are reached by teaching or signing off a paper, which a pupil never does. homework_submissions W (S3-API-35), so a pupil hands their own homework in. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. student_records R (S3-API-42), so the library can list the school's subjects for its filters: the pupil is held to their own record by the grant, and GET /v1/academic narrows a pupil to their own campus and to the subject list. A school that does not want its pupils reading results removes the cell; 0066 wrote it for schools that existed before it. attendance R (S3-API-44): a pupil reads their own register and, with exams_grading, the class comparison cells (attendance and exams) for their own record; the grant's own_record scope is what keeps them to themselves, and the comparison still withholds a class figure unless 5 or more other children stand behind it (D40). Writing attendance stays a teacher's. Other insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20). No fee_payments either, for the same reason: a guardian pays a child's bill (S2-PAY-08).",      "smart_lms": "R",
+      "$comment": "INFERRED, NOT TRANSCRIBED, like the parent row: the handoff's screen map has 'Parent / student - MOBILE - own child / own record' and 'Student - today / practice: strengths, homework, AI practice set', and no matrix row. The LMS cells (S3-API-15): smart_lms R to open the catalogue, play a lesson and sit in a class channel, and learning_progress W to record their own watching and checkpoints. exams_grading R (S3-API-31), so a pupil reads their own published results and the school's grading scale - the parent's cell, about the same child; the mark sheet, papers and the question bank are reached by teaching or signing off a paper, which a pupil never does. homework_submissions W (S3-API-35), so a pupil hands their own homework in. A pupil's grant carries {\"own_record\": true}, which reaches the one student whose login this is (student.user_id, 0044) and nobody else - not a classmate, not a sibling. student_records R (S3-API-42), so the library can list the school's subjects for its filters: the pupil is held to their own record by the grant, and GET /v1/academic narrows a pupil to their own campus and to the subject list. A school that does not want its pupils reading results removes the cell; 0066 wrote it for schools that existed before it. attendance R (S3-API-44): a pupil reads their own register and, with exams_grading, the class comparison cells (attendance and exams) for their own record; the grant's own_record scope is what keeps them to themselves, and the comparison still withholds a class figure unless 5 or more other children stand behind it (D40). Writing attendance stays a teacher's. Other insights for the 'today' screen are left out until that screen is built; adding them is a cell here, not code. No course_purchases, deliberately: the owner's rule (2026-10-22) is that a child does not start a purchase - a guardian or staff does (S3-API-20). No fee_payments either, for the same reason: a guardian pays a child's bill (S2-PAY-08).",
+      "smart_lms": "R",
       "student_records": "R",
       "attendance": "R",
-      "smart_lms": "R",
       "learning_progress": "W",
       "exams_grading": "R",
       "homework_submissions": "W",

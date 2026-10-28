@@ -11,7 +11,7 @@ import type { Request } from 'express';
 import { currentContext } from '../database/tenant-context';
 import { DatabaseService } from '../database/database.service';
 import type { AccessTokenClaims } from '../auth/tokens.service';
-import { PermissionService } from './permission.service';
+import { CLAUDE_ADDON_MODULE, PermissionService } from './permission.service';
 import { ScopeService, isCampusRowKind, reachThrough } from './scope.service';
 import type { GrantAccess } from './scope.service';
 import { PERMISSION } from './permission.decorator';
@@ -266,8 +266,21 @@ export class PermissionGuard implements CanActivate {
     return true;
   }
 
-  /** 403 with a code the clients can read: this module is not on the school's plan. */
+  /**
+   * 403 with a code the clients can read: this module is not on the school's
+   * plan, or (claude_addon) the add-on has not been bought.
+   */
   private planRefusal(module: string): ForbiddenException {
+    if (module === CLAUDE_ADDON_MODULE) {
+      return new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'addon_disabled',
+        module,
+        message:
+          'The Claude add-on is not switched on for your school. Ask your school administrator to contact us to buy it.',
+      });
+    }
     return new ForbiddenException({
       statusCode: 403,
       error: 'Forbidden',

@@ -49,6 +49,9 @@ const AI_MAY = {
   // that school bought the Claude add-on. Read only, under SELECT policies.
   question_bank_item: ['SELECT'],
   ai_addon_setting: ['SELECT'],
+  // S4-API-03 (0135): whether the platform has switched the add-on on, read
+  // under the same tenant policy. The switch is the platform's to write.
+  ai_addon_switch: ['SELECT'],
 };
 
 const dbName = `ai_school_aiprop_${randomUUID().replaceAll('-', '')}`.slice(0, 60);

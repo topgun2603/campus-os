@@ -10,8 +10,10 @@ confirm), which places the questions through ExamsService.
 
 The order of work, and where each refusal happens:
 
-  1. The school's add-on. No row, or switched off: refused (403) before a
-     token is spent. The tier it chose names the model (ADR 0016).
+  1. The school's add-on. Never switched on, or switched off: refused (403,
+     addon_disabled) before a token is spent. This month's spend at or over
+     the school's cap: refused (403, addon_cap_reached), likewise. The tier
+     it chose names the model (ADR 0016; auto's rule is tiers.py).
   2. The plan. The blueprint's difficulty mix and chapter weightage, applied
      to the marks the locked questions leave, in whole marks.
   3. Retrieval. Per chapter, the school's approved items of the allowed types,
@@ -46,27 +48,15 @@ from .contract import (
 from .embeddings import Embedder
 from .observability import get_logger
 from .store import ProposalStore, Written
+from .tiers import AUTO_FLOOR, TIERS
+from .tiers import cost_usd as cost_usd
+from .tiers import model_for as _model_for
 
 # ------------------------------------------------------------------ models
 
-#: The add-on's tiers (ADR 0016). The school chooses; Sonnet is the default.
-TIERS: Final[dict[str, str]] = {
-    "haiku": "claude-haiku-5-5",
-    "sonnet": "claude-sonnet-5-5",
-    "opus": "claude-opus-5-5",
-}
-DEFAULT_TIER: Final = "sonnet"
-#: What 'auto' means for a paper: Sonnet. Writing a handful of questions to a
-#: blueprint is everyday work, and the review queue catches what it misses.
-AUTO_TIER_FOR_PAPERS: Final = "sonnet"
-
-#: List price, US dollars per million tokens (input, output). Haiku's is the
-#: under-100K-prompt rate; a gap request is a few thousand tokens.
-PRICES_PER_MTOK: Final[dict[str, tuple[float, float]]] = {
-    "claude-haiku-5-5": (0.10, 0.50),
-    "claude-sonnet-5-5": (2.00, 10.00),
-    "claude-opus-5-5": (4.00, 20.00),
-}
+#: The tiers, auto's rule and the prices live in tiers.py (S4-API-03); these
+#: names stay importable from here for the callers that already use them.
+AUTO_TIER_FOR_PAPERS: Final = AUTO_FLOOR["paper"]
 
 #: At most this share of the marks to fill may be newly written. Beyond it the
 #: bank is too small for the blueprint, and a paper that is mostly a model's is
@@ -78,16 +68,8 @@ log = get_logger()
 
 
 def model_for(tier: str | None) -> str:
-    if tier == "auto":
-        tier = AUTO_TIER_FOR_PAPERS
-    return TIERS.get(tier or DEFAULT_TIER, TIERS[DEFAULT_TIER])
-
-
-def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float | None:
-    price = PRICES_PER_MTOK.get(model)
-    if price is None:
-        return None
-    return round((input_tokens * price[0] + output_tokens * price[1]) / 1_000_000, 6)
+    """The model a paper is drafted with: the school's tier, or auto's floor for papers."""
+    return _model_for(tier, "paper")
 
 
 class PaperError(Exception):
@@ -473,6 +455,15 @@ class PaperService:
                 403,
                 "The Claude add-on is not switched on for this school, so papers cannot be drafted "
                 "by a model. The paper can still be filled from the bank or typed.",
+            )
+        if addon.cap_usd is not None and addon.spent_usd >= addon.cap_usd:
+            raise PaperError(
+                "addon_cap_reached",
+                403,
+                f"This month's Claude spend (US${addon.spent_usd:.2f}) has reached the "
+                f"school's cap of US${addon.cap_usd:.2f}. A model will draft again next "
+                "month, or sooner if the school raises its cap. The paper can still be "
+                "filled from the bank or typed.",
             )
         model = model_for(addon.tier)
 

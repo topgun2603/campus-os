@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AcademicModule } from './academic/academic.module';
 import { AiModule } from './ai/ai.module';
+import { AiAddonModule } from './ai-addon/ai-addon.module';
 import { AdmissionsModule } from './admissions/admissions.module';
 import { AppAccessModule } from './app-access/app-access.module';
 import { ApprovalsModule } from './approvals/approvals.module';
@@ -77,6 +78,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     FacilitiesModule,
     AppraisalModule,
     EventsModule,
+    // The paid Claude add-on: switched on by the platform, chosen by the school (S4-API-03).
+    AiAddonModule,
     AuditModule,
     CertificatesModule,
     ChatModule,

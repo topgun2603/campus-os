@@ -2729,6 +2729,18 @@
       "notes": "Registered by S4-AI-04 (2026-10-28). The wizard step \"AI drafts the paper\": POST /v1/exams/papers/{id}/generate, show items with bank/new flags, blueprint match and evidence, then a person confirms via PATCH /v1/ai/proposals/{id}/confirm. Replaces the refused Regenerate / Draft the paper buttons (docs/design/README.md row 14). All five screen states, including add-on off."
     },
     {
+      "id": "S4-WEB-12",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1.5,
+      "title": "Claude add-on cards: the platform switches it per school, the school picks the model and cap",
+      "deps": [
+        "S4-API-03",
+        "S4-PLT-01"
+      ],
+      "notes": "Registered by S4-API-03 (2026-10-28), which shipped the routes and no UI. Platform console, on a school's row in the tenants screen (platform_ai_addon): GET/POST /v1/platform/tenants/{id}/claude-addon - on or off from now or a date, with a reason; the switch history; this month's spend and cap. School console, under settings (claude_addon): GET/PUT /v1/ai/addon - choose haiku, sonnet, opus or auto with each tier's model and ADR 0017's cost estimate, an optional monthly cap in US dollars, this month's spend against it. All five screen states; no-permission covers both a missing cell and addon_disabled (not bought), and the cap-reached state says so in words."
+    },
+    {
       "id": "S4-API-02",
       "slice": 4,
       "area": "API",

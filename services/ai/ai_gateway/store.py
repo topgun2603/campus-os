@@ -242,9 +242,15 @@ class PostgresProposalStore:
             await _name_tenant(cursor, tenant_id)
             await cursor.execute(_ADDON, {"tenant_id": tenant_id})
             row = await cursor.fetchone()
-        if row is None:
+        # Never switched and never chosen: not bought, and nothing to say.
+        if row is None or (not row["switched"] and not row["chosen"]):
             return None
-        return Addon(enabled=bool(row["claude_enabled"]), tier=row["claude_tier"])
+        return Addon(
+            enabled=bool(row["claude_enabled"]),
+            tier=row["claude_tier"],
+            cap_usd=None if row["monthly_cap_usd"] is None else float(row["monthly_cap_usd"]),
+            spent_usd=float(row["spent_usd"]),
+        )
 
     async def candidates(self, query: BankQuery) -> list[BankItem]:
         params = {
@@ -302,8 +308,25 @@ def _vector_literal(values: tuple[float, ...]) -> str:
     return "[" + ",".join(repr(float(v)) for v in values) + "]"
 
 
+#: The add-on as the gateway needs it before spending (0135): the platform's
+#: switch in force now (no switch is off), the school's tier and cap, and this
+#: calendar month's spend. tenant_id is in every WHERE as well as the policies.
 _ADDON = """
-SELECT claude_enabled, claude_tier FROM ai_addon_setting WHERE tenant_id = %(tenant_id)s
+SELECT coalesce(
+         (SELECT w.enabled FROM ai_addon_switch w
+           WHERE w.tenant_id = %(tenant_id)s AND w.effective_from <= now()
+           ORDER BY w.effective_from DESC LIMIT 1),
+         false) AS claude_enabled,
+       EXISTS (SELECT 1 FROM ai_addon_switch w WHERE w.tenant_id = %(tenant_id)s) AS switched,
+       s.tenant_id IS NOT NULL AS chosen,
+       s.claude_tier,
+       s.monthly_cap_usd,
+       (SELECT coalesce(sum(p.cost_usd), 0) FROM ai_proposal p
+         WHERE p.tenant_id = %(tenant_id)s
+           AND p.cost_usd IS NOT NULL
+           AND p.created_at >= app_billing_month_start()) AS spent_usd
+  FROM (SELECT 1) AS one
+  LEFT JOIN ai_addon_setting s ON s.tenant_id = %(tenant_id)s
 """
 
 #: Approved items of one subject, of the blueprint's types, not already on the

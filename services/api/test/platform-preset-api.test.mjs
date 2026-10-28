@@ -219,8 +219,8 @@ const EXPECTED = [
   { key: 'platform_operator', module: 'network_review', level: 'R' },
 ];
 
-test('a fresh platform tenant gets the operator role and its four cells from the preset', async () => {
-  assert.deepEqual(id.first, { rolesCreated: 1, cellsWritten: 4 });
+test('a fresh platform tenant gets the operator role and its five cells from the preset', async () => {
+  assert.deepEqual(id.first, { rolesCreated: 1, cellsWritten: 5 });
   assert.deepEqual(await cells(fresh, id.platform), EXPECTED);
   // The fourth is not a network cell (S4-API-07): schools, plans and MRR.
   const tenants = await fresh.query(
@@ -228,6 +228,12 @@ test('a fresh platform tenant gets the operator role and its four cells from the
     [id.platform],
   );
   assert.deepEqual(tenants.rows, [{ level: 'A' }]);
+  // The fifth (S4-API-03): switching a school's Claude add-on on or off.
+  const addon = await fresh.query(
+    "SELECT p.level FROM role_permission p WHERE p.tenant_id = $1 AND p.module = 'platform_ai_addon'",
+    [id.platform],
+  );
+  assert.deepEqual(addon.rows, [{ level: 'A' }]);
 });
 
 test('its operator reaches disputes, review and commission', async () => {

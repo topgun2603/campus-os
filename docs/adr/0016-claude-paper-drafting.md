@@ -36,7 +36,16 @@ output tokens, and its list price in US dollars (`input_tokens`,
 `output_tokens`, `cost_usd`, immutable once written). That is what a bill to
 the school, or a question about one, is built from.
 
-Switching the add-on on is a billing act and has no route yet: `S4-API-03`.
+Switching the add-on on is a billing act, built by `S4-API-03` (migrations
+0135-0136): the platform switches it on or off per school from a moment
+(`ai_addon_switch`, insert-only, in the school's tenant so the gateway can read
+it; `platform_ai_addon` A), and `claude_enabled` left this table. The school,
+holding `claude_addon` A, chooses the tier and an optional monthly cap in US
+dollars, summed from `ai_proposal.cost_usd` over the Indian calendar month;
+the gateway refuses with 403 `addon_cap_reached` once it is reached. In the
+gate, `claude_addon` is opened by the switch alone - an add-on is bought
+beside a plan, not in one. What `auto` chooses per kind of work, and how it
+escalates, is written once, in `services/ai/ai_gateway/tiers.py`.
 
 **2. The official Anthropic SDK, structured output, and a second check.** The
 gateway calls Claude through `anthropic` (`AsyncAnthropic`), asks for JSON

@@ -1,7 +1,7 @@
 """What the paper drafter reads: one school's question bank and its add-on.
 
-Read, never written. The AI role holds SELECT on question_bank_item and
-ai_addon_setting under policies keyed on the tenant the store names for each
+Read, never written. The AI role holds SELECT on question_bank_item,
+ai_addon_setting and ai_addon_switch under policies keyed on the tenant the store names for each
 transaction (migration 0119), so a read for one school can return nothing of
 another's even if a WHERE clause here were wrong.
 """
@@ -15,11 +15,20 @@ from uuid import UUID
 
 @dataclass(frozen=True)
 class Addon:
-    """A school's ai_addon_setting row."""
+    """A school's Claude add-on, as the gateway reads it before spending.
+
+    `enabled` is the platform's switch in force now (ai_addon_switch, 0135);
+    the tier and the cap are the school's choice (ai_addon_setting); the spend
+    is this calendar month's sum of ai_proposal.cost_usd (Asia/Kolkata).
+    """
 
     enabled: bool
     #: 'haiku' | 'sonnet' | 'opus' | 'auto', or None for the default.
     tier: str | None
+    #: At most this many US dollars a month; None is no cap.
+    cap_usd: float | None = None
+    #: What this month's proposals have cost so far, in US dollars.
+    spent_usd: float = 0.0
 
 
 @dataclass(frozen=True)

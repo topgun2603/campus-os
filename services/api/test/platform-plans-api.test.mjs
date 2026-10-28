@@ -41,7 +41,10 @@ appUrl.password = 'ai_school_dev';
 
 const PASSWORD = 'a perfectly ordinary passphrase';
 const ALL_MODULES = JSON.parse(readFileSync(join(REPO, 'authz', 'default-matrix.json'), 'utf8')).modules;
-const SCHOOL_MODULES = Object.keys(ALL_MODULES).filter((m) => !m.startsWith('$'));
+// Less the add-ons, which a school buys beside its plan and no plan includes
+// (S4-API-03: the gate opens claude_addon on the platform's switch alone).
+const ADDONS = ['claude_addon'];
+const SCHOOL_MODULES = Object.keys(ALL_MODULES).filter((m) => !m.startsWith('$') && !ADDONS.includes(m));
 
 let owner;
 let appDb;

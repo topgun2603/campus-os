@@ -32,6 +32,8 @@ from ai_gateway.papers import (
     model_for,
     plan,
 )
+from ai_gateway.tiers import LADDER, PRICES_PER_MTOK, TIERS, tier_for
+from ai_gateway.tiers import model_for as tier_model_for
 from tests.conftest import TOKEN, MemoryStore, make_settings
 
 TENANT = uuid.uuid4()
@@ -206,6 +208,31 @@ def test_the_plan_spends_exactly_the_marks_the_locked_questions_leave() -> None:
     assert all(s.marks > 0 for s in slots)
 
 
+def test_auto_starts_at_the_floor_for_the_work_and_escalates_one_rung_at_a_time() -> None:
+    """The rule written in tiers.py (S4-API-03), case by case."""
+    # Papers: Sonnet, and drafting never escalates past what it is asked.
+    assert tier_for("auto", "paper") == "sonnet"
+    assert tier_for("auto", "paper", 1) == "opus"
+    # Answer sheets: Haiku first; unsure goes to Sonnet; still unclear to Opus.
+    assert tier_for("auto", "answer_sheet") == "haiku"
+    assert tier_for("auto", "answer_sheet", 1) == "sonnet"
+    assert tier_for("auto", "answer_sheet", 2) == "opus"
+    # Never past Opus.
+    assert tier_for("auto", "answer_sheet", 9) == "opus"
+    # A kind of work nobody has placed runs at the default.
+    assert tier_for("auto", "something_new") == "sonnet"
+    # A fixed tier is the school's choice and is never escalated.
+    for fixed in ("haiku", "sonnet", "opus"):
+        assert tier_for(fixed, "answer_sheet", 2) == fixed
+    assert tier_for(None, "answer_sheet", 2) == "sonnet"
+    assert tier_model_for("auto", "answer_sheet", 1) == "claude-sonnet-5-5"
+    with pytest.raises(ValueError):
+        tier_for("auto", "paper", -1)
+    # The ladder is cheapest first, by list price.
+    prices = [PRICES_PER_MTOK[TIERS[t]] for t in LADDER]
+    assert prices == sorted(prices)
+
+
 def test_tiers_name_models_and_sonnet_is_the_default() -> None:
     assert model_for(None) == "claude-sonnet-5-5"
     assert model_for("auto") == "claude-sonnet-5-5"
@@ -325,6 +352,33 @@ def test_the_add_on_off_is_refused_before_anything_is_spent(
     assert "add-on" in response.json()["message"]
     assert claude.messages.calls == [] and bank.queries == []
     assert store.rows == {}
+
+
+@pytest.mark.parametrize("spent", [5.0, 7.25])
+def test_a_reached_cap_is_refused_before_anything_is_spent(
+    client: TestClient,
+    store: MemoryStore,
+    bank: MemoryBank,
+    claude: FakeClaude,
+    spent: float,
+) -> None:
+    # S4-API-03: at the cap or past it (a call that overshot), the next is refused.
+    bank.addon_row = Addon(enabled=True, tier="opus", cap_usd=5.0, spent_usd=spent)
+    response = generate(client)
+    assert response.status_code == 403
+    body = response.json()
+    assert body["error"] == "addon_cap_reached"
+    assert "US$5.00" in body["message"] and "cap" in body["message"]
+    assert claude.messages.calls == [] and bank.queries == []
+    assert store.rows == {}
+
+
+def test_under_the_cap_drafts(
+    client: TestClient, store: MemoryStore, bank: MemoryBank, claude: FakeClaude
+) -> None:
+    bank.addon_row = Addon(enabled=True, tier=None, cap_usd=5.0, spent_usd=4.99)
+    claude.messages.answer = fills_every_gap
+    assert generate(client).status_code == 201
 
 
 def test_another_schools_bank_is_empty_so_its_draft_is_refused(

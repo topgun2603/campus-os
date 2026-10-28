@@ -51,8 +51,14 @@ async def admin(conn: psycopg.AsyncConnection, sql: str, params: list[object]) -
     return None if row is None else row[0]
 
 
-async def make_school(addon: str | None = "on", tier: str | None = None) -> School:
-    """A school with a Mathematics subject and, unless addon is None, an add-on row."""
+async def make_school(
+    addon: str | None = "on", tier: str | None = None, cap: float | None = None
+) -> School:
+    """A school with a Mathematics subject and, unless addon is None, an add-on.
+
+    "on" and "off" are a platform switch from an hour ago (ai_addon_switch,
+    S4-API-03) plus the school's own setting; None is neither.
+    """
     slug = f"ai04-{uuid.uuid4().hex[:12]}"
     async with await psycopg.AsyncConnection.connect(ADMIN_URL, autocommit=True) as conn:
         tenant = await admin(
@@ -79,9 +85,15 @@ async def make_school(addon: str | None = "on", tier: str | None = None) -> Scho
             async with conn.transaction():
                 await conn.execute("SELECT set_config('app.tenant_id', %s, true)", [str(tenant)])
                 await conn.execute(
-                    "INSERT INTO ai_addon_setting (tenant_id, claude_enabled, claude_tier) "
+                    "INSERT INTO ai_addon_switch "
+                    "(tenant_id, enabled, effective_from, reason, switched_by_label) "
+                    "VALUES (%s, %s, now() - interval '1 hour', 'test', 'test')",
+                    [tenant, addon == "on"],
+                )
+                await conn.execute(
+                    "INSERT INTO ai_addon_setting (tenant_id, claude_tier, monthly_cap_usd) "
                     "VALUES (%s, %s, %s)",
-                    [tenant, addon == "on", tier],
+                    [tenant, tier, cap],
                 )
     assert isinstance(tenant, uuid.UUID) and isinstance(branch, uuid.UUID)
     assert isinstance(user, uuid.UUID) and isinstance(subject, uuid.UUID)
@@ -263,6 +275,10 @@ async def test_retrieval_never_crosses_schools(store: PostgresProposalStore) -> 
             await conn.execute("SELECT 1 FROM ai_addon_setting WHERE tenant_id = %s", [theirs.id])
         ).fetchall()
         assert addon == []
+        switches = await (
+            await conn.execute("SELECT 1 FROM ai_addon_switch WHERE tenant_id = %s", [theirs.id])
+        ).fetchall()
+        assert switches == []
         await conn.rollback()
         assert await (await conn.execute("SELECT id FROM question_bank_item")).fetchall() == []
         await conn.rollback()
@@ -275,7 +291,11 @@ async def test_retrieval_never_crosses_schools(store: PostgresProposalStore) -> 
         "INSERT INTO question_bank_item (tenant_id) VALUES (gen_random_uuid())",
         # Embeddings are computed here and stored by the API (S4-AI-09).
         "UPDATE question_bank_item SET embedding = NULL, embedded_at = NULL",
-        "UPDATE ai_addon_setting SET claude_enabled = true",
+        "UPDATE ai_addon_setting SET claude_tier = 'opus'",
+        # S4-API-03: switching the add-on on is the platform's, never the gateway's.
+        "INSERT INTO ai_addon_switch (tenant_id, enabled, effective_from, reason, "
+        "switched_by_label) VALUES (gen_random_uuid(), true, now(), 'x', 'x')",
+        "UPDATE ai_addon_switch SET enabled = true",
         "INSERT INTO exam_paper_item (tenant_id) VALUES (gen_random_uuid())",
     ],
 )
@@ -376,3 +396,97 @@ async def test_a_school_whose_add_on_is_off_is_refused(store: PostgresProposalSt
         await service.generate(request_for(school), "ai04-off")
     assert caught.value.code == "addon_disabled"
     assert claude.messages.calls == []
+
+
+# ------------------------------------------------- the add-on's switch and cap (S4-API-03)
+
+
+async def switch(school: School, enabled: bool, at: str) -> None:
+    """A platform switch for this school, at an SQL moment (e.g. "now()")."""
+    async with await psycopg.AsyncConnection.connect(ADMIN_URL) as conn:
+        await conn.execute("SELECT set_config('app.tenant_id', %s, true)", [str(school.id)])
+        await conn.execute(
+            "INSERT INTO ai_addon_switch "
+            "(tenant_id, enabled, effective_from, reason, switched_by_label) "
+            f"VALUES (%s, %s, {at}, 'test', 'test')",
+            [school.id, enabled],
+        )
+        await conn.commit()
+
+
+async def cost(school: School, usd: float, at: str = "now()") -> None:
+    """A proposal that cost something, filed at an SQL moment."""
+    async with await psycopg.AsyncConnection.connect(ADMIN_URL) as conn:
+        await conn.execute("SELECT set_config('app.tenant_id', %s, true)", [str(school.id)])
+        await conn.execute(
+            "INSERT INTO ai_proposal (tenant_id, branch_id, kind, entity_type, entity_id, "
+            "payload, evidence, confidence, model, input_tokens, output_tokens, cost_usd, "
+            "created_at) VALUES (%s, %s, 'paper', 'exam_paper', gen_random_uuid(), "
+            """'{"items":[]}', '[{"signal":"gap","detail":"x"}]', 0.8, """
+            f"'anthropic/claude-sonnet-5-5', 10, 10, %s, {at})",
+            [school.id, school.branch, usd],
+        )
+        await conn.commit()
+
+
+async def test_the_switch_in_force_is_the_latest_whose_moment_has_passed(
+    store: PostgresProposalStore,
+) -> None:
+    school = await make_school()  # on from an hour ago
+    await switch(school, False, "now() + interval '2 days'")
+    addon = await store.addon(school.id)
+    assert addon is not None and addon.enabled, "a scheduled switch-off waits for its moment"
+
+    await switch(school, False, "now() - interval '1 minute'")  # off mid-month
+    addon = await store.addon(school.id)
+    assert addon is not None and not addon.enabled
+
+    await add_item(school, "Algebra", "easy", 5)
+    claude = FakeClaude()
+    service = PaperService(store, store, EMBEDDER, AnthropicPaperModel(30, client=claude))
+    with pytest.raises(PaperError) as caught:
+        await service.generate(request_for(school), "api03-off-mid-month")
+    assert caught.value.code == "addon_disabled"
+    assert claude.messages.calls == []
+
+
+async def test_a_switch_with_no_setting_is_sonnet_and_no_switch_is_not_bought(
+    store: PostgresProposalStore,
+) -> None:
+    none = await make_school(addon=None)
+    assert await store.addon(none.id) is None
+    await switch(none, True, "now()")
+    addon = await store.addon(none.id)
+    assert addon is not None
+    assert (addon.enabled, addon.tier, addon.cap_usd) == (True, None, None)
+
+
+async def test_the_cap_sums_this_month_and_refuses_before_a_token_is_spent(
+    store: PostgresProposalStore,
+) -> None:
+    school = await make_school(cap=1.0)
+    other = await make_school(cap=1.0)
+    await cost(school, 5.0, "app_billing_month_start() - interval '1 day'")  # last month
+    await cost(school, 0.6)
+    await cost(other, 50.0)  # another school's spend is not this one's
+    addon = await store.addon(school.id)
+    assert addon is not None
+    assert addon.spent_usd == pytest.approx(0.6)
+
+    for _ in range(2):
+        await add_item(school, "Algebra", "easy", 2)
+    await add_item(school, "Algebra", "medium", 5)
+    claude = FakeClaude()
+    claude.messages.answer = fills_every_gap
+    service = PaperService(store, store, EMBEDDER, AnthropicPaperModel(30, client=claude))
+    # Under the cap: drafts.
+    await service.generate(request_for(school), "api03-under-cap")
+
+    await cost(school, 0.4)  # now exactly at the cap
+    calls = len(claude.messages.calls)
+    with pytest.raises(PaperError) as caught:
+        await service.generate(request_for(school), "api03-at-cap")
+    assert caught.value.code == "addon_cap_reached"
+    assert caught.value.status == 403
+    assert "cap" in caught.value.message
+    assert len(claude.messages.calls) == calls, "refused before the model ran"

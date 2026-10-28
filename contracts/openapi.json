@@ -356,6 +356,41 @@
         ],
         "type": "object"
       },
+      "AddonSwitch": {
+        "properties": {
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inForce": {
+            "description": "True once its moment has passed.",
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "switchedBy": {
+            "example": "Gowtham (platform)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "enabled",
+          "effectiveFrom",
+          "reason",
+          "switchedBy",
+          "inForce"
+        ],
+        "type": "object"
+      },
       "AiProposalApplied": {
         "properties": {
           "detail": {
@@ -4399,6 +4434,32 @@
         ],
         "type": "object"
       },
+      "ChooseClaudeAddon": {
+        "properties": {
+          "monthlyCapUsd": {
+            "description": "At most this many US dollars a calendar month, to the cent. Null or absent is no cap.",
+            "example": 50,
+            "maximum": 100000,
+            "minimum": 0.01,
+            "nullable": true,
+            "type": "number"
+          },
+          "tier": {
+            "description": "haiku, sonnet, opus or auto. Nothing else.",
+            "enum": [
+              "haiku",
+              "sonnet",
+              "opus",
+              "auto"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "type": "object"
+      },
       "ClassAttendance": {
         "properties": {
           "classId": {
@@ -4587,6 +4648,100 @@
           "ordinal",
           "active",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ClaudeAddon": {
+        "properties": {
+          "capReached": {
+            "description": "The cap is reached: the gateway refuses paid work (addon_cap_reached) until next month or a higher cap.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "Switched on by the platform, now. No switch is off: not bought.",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "The model the tier calls; null for auto.",
+            "nullable": true,
+            "type": "string"
+          },
+          "monthStartsAt": {
+            "description": "The start of the month being summed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "monthlyCapUsd": {
+            "description": "At most this many US dollars a calendar month. Null is no cap.",
+            "nullable": true,
+            "type": "number"
+          },
+          "scheduled": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledSwitch"
+              }
+            ],
+            "description": "The next switch, when one is scheduled.",
+            "nullable": true,
+            "type": "object"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "description": "When the switch in force took effect; null when it was never switched.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "spentThisMonthUsd": {
+            "description": "What the school’s proposals have cost this calendar month (Asia/Kolkata), at list price, in US dollars - the sum of ai_proposal.cost_usd.",
+            "type": "number"
+          },
+          "switches": {
+            "description": "Every switch, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/AddonSwitch"
+            },
+            "type": "array"
+          },
+          "tier": {
+            "description": "The school’s choice; Sonnet until it makes one.",
+            "enum": [
+              "haiku",
+              "sonnet",
+              "opus",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "tierChosen": {
+            "description": "False until the school has chosen a tier itself.",
+            "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/TierOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "schoolId",
+          "enabled",
+          "since",
+          "scheduled",
+          "tier",
+          "tierChosen",
+          "model",
+          "monthlyCapUsd",
+          "spentThisMonthUsd",
+          "monthStartsAt",
+          "capReached",
+          "switches",
+          "tiers"
         ],
         "type": "object"
       },
@@ -18869,6 +19024,22 @@
         ],
         "type": "object"
       },
+      "ScheduledSwitch": {
+        "properties": {
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "effectiveFrom"
+        ],
+        "type": "object"
+      },
       "School": {
         "properties": {
           "createdAt": {
@@ -21695,6 +21866,30 @@
         ],
         "type": "object"
       },
+      "SwitchClaudeAddon": {
+        "properties": {
+          "effectiveFrom": {
+            "description": "From when. Absent is now; a future moment schedules it; the past is refused.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "On or off.",
+            "type": "boolean"
+          },
+          "reason": {
+            "example": "Signed the add-on order form for the 2026-27 year.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SyncProgress": {
         "properties": {
           "packets": {
@@ -22026,6 +22221,35 @@
           "resolution",
           "raisedAt",
           "closedAt"
+        ],
+        "type": "object"
+      },
+      "TierOption": {
+        "properties": {
+          "description": {
+            "example": "Sonnet for everything.",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "haiku",
+              "sonnet",
+              "opus",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "description": "The model this tier calls; null for auto, which picks per task.",
+            "example": "claude-sonnet-5-5",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "model",
+          "description"
         ],
         "type": "object"
       },
@@ -24197,6 +24421,81 @@
         "summary": "Move an application to another stage",
         "tags": [
           "admissions"
+        ]
+      }
+    },
+    "/v1/ai/addon": {
+      "get": {
+        "operationId": "getClaudeAddon",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeAddon"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No claude_addon R, or the add-on is not switched on (code addon_disabled)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school’s Claude add-on: on or off, the model, the cap and this month’s spend",
+        "tags": [
+          "ai"
+        ]
+      },
+      "put": {
+        "description": "Audited. There is no field that switches the add-on on: that is the platform’s billing act, and a request that sends one is refused (400). The cap is in US dollars, the unit proposals record their cost in; once a calendar month’s spend reaches it, the gateway refuses paid work (addon_cap_reached).",
+        "operationId": "chooseClaudeAddon",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseClaudeAddon"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeAddon"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A tier outside haiku, sonnet, opus and auto; a bad cap; an unknown field."
+          },
+          "403": {
+            "description": "No claude_addon A, or the add-on is not switched on (code addon_disabled)."
+          },
+          "409": {
+            "description": "Switched off between the check and the write (code addon_disabled)."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Choose the model (haiku, sonnet, opus or auto) and an optional monthly cap",
+        "tags": [
+          "ai"
         ]
       }
     },
@@ -38576,6 +38875,105 @@
           }
         ],
         "summary": "Every school with its plan, its modules, any scheduled change, and the MRR",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/claude-addon": {
+      "get": {
+        "operationId": "getSchoolClaudeAddon",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeAddon"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding platform_ai_addon."
+          },
+          "404": {
+            "description": "No such school."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A school’s Claude add-on, its switches and this month’s spend",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "description": "A billing act. Insert-only: correcting one is a later switch. Audited in the school’s trail under the operator’s name. Off takes effect at its moment, mid-month or not: the gateway refuses from then on.",
+        "operationId": "switchSchoolClaudeAddon",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchClaudeAddon"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeAddon"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform operator holding A on platform_ai_addon."
+          },
+          "404": {
+            "description": "No such school."
+          },
+          "409": {
+            "description": "Already on (or off) at that moment (code addon_unchanged), or the moment is taken."
+          },
+          "422": {
+            "description": "A moment in the past or more than a year ahead."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Switch a school’s Claude add-on on or off, from now or from a date",
         "tags": [
           "platform"
         ]
