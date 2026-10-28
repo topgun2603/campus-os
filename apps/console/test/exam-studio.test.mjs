@@ -677,7 +677,7 @@ test('step rows name the item for what is not built, rather than printing the pr
   const tagged = studio.tagItems(paper.items, BANK);
   const examDetail = { ...exam(), papers: [summary(), summary({ id: 'p-b', setLabel: 'B' })] };
   const grade = stepRows('grade', { t, exam: examDetail, paper, tagged, sheet: { rows: [{ entered: true }, { entered: false }], signedOffBy: null, publishedAt: null } });
-  assert.ok(grade.some((r) => r.v === 'Not built' && /S4-AI-05/.test(r.note)));
+  assert.ok(grade.some((r) => r.v === 'Scan and review' && /Claude reads them/.test(r.note)), 'the OCR row is built: S4-WEB-18');
   assert.ok(grade.some((r) => r.note === '1 of 2 children entered'));
   const draft = stepRows('draft', { t, exam: examDetail, paper, tagged, sheet: null });
   assert.ok(draft.some((r) => /S4-AI-04/.test(r.note)), 'no model drafts until generation exists');

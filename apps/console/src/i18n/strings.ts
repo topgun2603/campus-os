@@ -1907,6 +1907,101 @@ export interface Strings {
     nothingSent: string; confirm: string; reject: string; rejectReason: string; reasonRequired: string; rejectSend: string;
     cancel: string; saving: string; confirmed: (name: string) => string; rejected: (name: string) => string;
   };
+  /** Answer-sheet scans and the review queue of what Claude read from them (S4-WEB-18). */
+  sheets: {
+    title: string;
+    lead: string;
+    module: string;
+    examLabel: string;
+    paperLabel: string;
+    sectionLabel: string;
+    allSections: string;
+    pickExam: string;
+    pickPaper: string;
+    noExams: string;
+    noPapers: string;
+    noSignedOff: string;
+    loadFailed: string;
+    loadOffline: string;
+    offlineBanner: string;
+    noWrite: string;
+    addonOffTitle: string;
+    uploadTitle: string;
+    uploadLead: string;
+    noPupils: string;
+    chooseScan: string;
+    replaceScan: string;
+    scanFor: (name: string) => string;
+    progress: (done: number, total: number) => string;
+    status: Record<'waiting' | 'uploading' | 'uploaded' | 'failed' | 'read' | 'skipped', string>;
+    readAll: string;
+    reading: string;
+    readLead: string;
+    readNothing: string;
+    readDone: (read: number, skipped: number) => string;
+    remaining: (n: number) => string;
+    skippedTitle: string;
+    queueTitle: string;
+    queueCounts: (open: number, flagged: number, unread: number) => string;
+    queueEmpty: string;
+    queueEmptyHint: string;
+    refresh: string;
+    flagged: string;
+    clear: string;
+    confidence: (pct: number) => string;
+    readBy: (model: string) => string;
+    scanLoading: string;
+    scanFailed: string;
+    scanNone: string;
+    scanPdf: string;
+    regionOn: (question: string, page: number) => string;
+    noRegion: string;
+    questionN: (n: string) => string;
+    aiMark: (marks: string) => string;
+    yourMark: string;
+    outOf: (max: number) => string;
+    unreadMark: string;
+    needsCheck: string;
+    markMissing: string;
+    markInvalid: (max: number) => string;
+    totalTitle: string;
+    writtenTotal: (n: number) => string;
+    questionsSum: (n: number) => string;
+    mismatch: (written: number, sum: number) => string;
+    agrees: string;
+    noWritten: string;
+    confirm: string;
+    confirming: string;
+    confirmed: string;
+    confirmBlocked: string;
+    reject: string;
+    rejectTitle: string;
+    reasonLabel: string;
+    reasonRequired: string;
+    rejectSend: string;
+    cancel: string;
+    rejected: string;
+    consentLink: string;
+    refusals: Record<
+      | 'noConsent'
+      | 'consentWithdrawn'
+      | 'addonOff'
+      | 'capReached'
+      | 'modelFailed'
+      | 'stale'
+      | 'expired'
+      | 'notSignedOff'
+      | 'notInClass'
+      | 'tooLarge'
+      | 'unsupported'
+      | 'alreadyConfirmed'
+      | 'permission'
+      | 'offline'
+      | 'plain',
+      string
+    >;
+    studio: { value: string; note: string; link: string };
+  };
   /** Parental consent evidence: the gap list, a pupil's history, record a grant or a withdrawal (S4-WEB-11). */
   consent: {
     title: string;
@@ -4976,6 +5071,103 @@ const en: Strings = {
     saving: 'Saving',
     confirmed: (name) => `Reminder for ${name} queued.`,
     rejected: (name) => `Reminder for ${name} rejected.`,
+  },
+  sheets: {
+    title: 'Answer sheets',
+    lead: 'Upload scanned, hand-marked answer sheets for a signed-off paper. Claude reads the marks; a teacher checks each unsure one against the page and confirms. Nothing reaches the mark sheet until you do.',
+    module: 'exams',
+    examLabel: 'Exam',
+    paperLabel: 'Paper',
+    sectionLabel: 'Section',
+    allSections: 'All sections',
+    pickExam: 'Choose an exam',
+    pickPaper: 'Choose a paper',
+    noExams: 'No exam is scheduled yet, so there are no sheets to scan.',
+    noPapers: 'This exam has no paper yet.',
+    noSignedOff: 'Only a signed-off paper can have its answer sheets scanned. This one is not signed off yet.',
+    loadFailed: 'The exams could not be loaded. Nothing was changed.',
+    loadOffline: 'You are offline, so the exams could not be loaded.',
+    offlineBanner: 'You are offline. Scans cannot be uploaded and reads cannot be decided until you are back.',
+    noWrite: 'Scanning answer sheets needs write access to exams.',
+    addonOffTitle: 'AI add-on is off',
+    uploadTitle: 'Upload scans',
+    uploadLead: 'One scan per pupil: a photo (JPEG, PNG, WebP) or a PDF. Scanning again adds a newer scan.',
+    noPupils: 'No pupil is on this paper’s mark sheet for this section.',
+    chooseScan: 'Choose scan',
+    replaceScan: 'Scan again',
+    scanFor: (name) => `Scan for ${name}`,
+    progress: (done, total) => `${done} of ${total} uploaded`,
+    status: { waiting: 'No scan', uploading: 'Uploading', uploaded: 'Uploaded', failed: 'Not uploaded', read: 'Read, in the queue', skipped: 'Not read' },
+    readAll: 'Read the uploaded sheets with Claude',
+    reading: 'Claude is reading the sheets. This can take a minute.',
+    readLead: 'Reads up to 40 sheets that have no read yet. Each read counts against the school’s monthly AI limit.',
+    readNothing: 'There is no uploaded sheet waiting to be read.',
+    readDone: (read, skipped) => `${read} read and queued for review · ${skipped} not read`,
+    remaining: (n) => `${n} more ${n === 1 ? 'sheet is' : 'sheets are'} waiting. Read again to continue.`,
+    skippedTitle: 'Not read',
+    queueTitle: 'Review queue',
+    queueCounts: (open, flagged, unread) => `${open} to review · ${flagged} flagged · ${unread} not read yet`,
+    queueEmpty: 'Nothing to review',
+    queueEmptyHint: 'Upload scans and have Claude read them, and each read waits here for a teacher.',
+    refresh: 'Refresh',
+    flagged: 'Check against the page',
+    clear: 'No flags',
+    confidence: (pct) => `${pct}% sure`,
+    readBy: (model) => `Read by ${model}`,
+    scanLoading: 'Loading the scan',
+    scanFailed: 'The scan could not be shown. You can still enter the marks.',
+    scanNone: 'There is no scan on file for this read.',
+    scanPdf: 'This scan is a PDF. Open it to check the page; the region cannot be drawn on it.',
+    regionOn: (q, page) => `Question ${q} is read from page ${page}`,
+    noRegion: 'The read did not say where on the page.',
+    questionN: (n) => `Q${n}`,
+    aiMark: (marks) => `Claude read ${marks}`,
+    yourMark: 'Mark',
+    outOf: (max) => `out of ${max}`,
+    unreadMark: 'Claude could not read this mark',
+    needsCheck: 'Unsure - check it',
+    markMissing: 'Enter a mark.',
+    markInvalid: (max) => `Enter a mark from 0 to ${max}, to two decimals at most.`,
+    totalTitle: 'Total',
+    writtenTotal: (n) => `Written on the sheet: ${n}`,
+    questionsSum: (n) => `Questions add up to ${n}`,
+    mismatch: (written, sum) => `The total written on the sheet (${written}) does not match the questions (${sum}). Check the page, then confirm the questions’ total.`,
+    agrees: 'The questions now add up to the written total.',
+    noWritten: 'No total was read from the sheet.',
+    confirm: 'Confirm marks',
+    confirming: 'Confirming',
+    confirmed: 'Confirmed. These marks are entered for the pupil.',
+    confirmBlocked: 'Every flagged question needs a valid mark before this can be confirmed.',
+    reject: 'Reject this read',
+    rejectTitle: 'Why are you rejecting this read?',
+    reasonLabel: 'Reason (required)',
+    reasonRequired: 'Say why. The reason is kept with the decision.',
+    rejectSend: 'Reject with this reason',
+    cancel: 'Cancel',
+    rejected: 'Rejected. Nothing was entered; mark this sheet by hand.',
+    consentLink: 'Record consent',
+    refusals: {
+      noConsent: 'No consent from a parent is on record for this pupil’s answer sheets. Record parent consent first.',
+      consentWithdrawn: 'A parent has withdrawn consent for this pupil’s answer sheets. Mark this sheet by hand.',
+      addonOff: 'AI add-on is off for your school — ask the platform.',
+      capReached: 'Your school’s monthly AI limit is reached. It resets next month, or the principal can raise the limit.',
+      modelFailed: 'The model failed, so nothing was read. Try again.',
+      stale: 'This read is out of date: the mark sheet changed after it was read, or a newer read replaced it. Nothing was changed. Refresh the queue.',
+      expired: 'This read expired and can no longer be confirmed. Reject it and mark the sheet by hand, or read it again.',
+      notSignedOff: 'This paper is not signed off, so its sheets cannot be scanned yet.',
+      notInClass: 'This pupil is not in the class that sat this paper.',
+      tooLarge: 'That file is too large. A photo can be up to 10 MB and a PDF up to 20 MB.',
+      unsupported: 'That file type cannot be used. Send a JPEG, PNG, WebP or PDF.',
+      alreadyConfirmed: 'This sheet already has a confirmed read.',
+      permission: 'Your role does not reach this paper or this pupil.',
+      offline: 'You are offline. Nothing was sent.',
+      plain: 'Not done. Nothing was changed — try again.',
+    },
+    studio: {
+      value: 'Scan and review',
+      note: 'Upload answer-sheet scans; Claude reads them and a teacher confirms each one',
+      link: 'Open answer sheets',
+    },
   },
   consent: {
     title: 'Consent',
@@ -8224,6 +8416,103 @@ const hi: Strings = {
     saving: 'सहेजा जा रहा है',
     confirmed: (name) => `${name} के लिए अनुस्मारक कतार में डाला गया।`,
     rejected: (name) => `${name} के लिए अनुस्मारक अस्वीकार किया गया।`,
+  },
+  sheets: {
+    title: 'उत्तर-पुस्तिकाएँ',
+    lead: 'हस्ताक्षरित प्रश्नपत्र की स्कैन की हुई, हाथ से जाँची उत्तर-पुस्तिकाएँ अपलोड करें। Claude अंक पढ़ता है; शिक्षक हर अनिश्चित अंक को पन्ने से मिलाकर पुष्टि करता है। आपके पुष्टि करने तक कुछ भी अंक-तालिका में नहीं जाता।',
+    module: 'परीक्षाएँ',
+    examLabel: 'परीक्षा',
+    paperLabel: 'प्रश्नपत्र',
+    sectionLabel: 'अनुभाग',
+    allSections: 'सभी अनुभाग',
+    pickExam: 'परीक्षा चुनें',
+    pickPaper: 'प्रश्नपत्र चुनें',
+    noExams: 'अभी कोई परीक्षा तय नहीं है, इसलिए स्कैन करने को कुछ नहीं है।',
+    noPapers: 'इस परीक्षा का अभी कोई प्रश्नपत्र नहीं है।',
+    noSignedOff: 'केवल हस्ताक्षरित प्रश्नपत्र की उत्तर-पुस्तिकाएँ स्कैन हो सकती हैं। यह अभी हस्ताक्षरित नहीं है।',
+    loadFailed: 'परीक्षाएँ लोड नहीं हो सकीं। कुछ नहीं बदला।',
+    loadOffline: 'आप ऑफ़लाइन हैं, इसलिए परीक्षाएँ लोड नहीं हो सकीं।',
+    offlineBanner: 'आप ऑफ़लाइन हैं। वापस आने तक स्कैन अपलोड नहीं हो सकते और पढ़े गए अंकों पर निर्णय नहीं हो सकता।',
+    noWrite: 'उत्तर-पुस्तिकाएँ स्कैन करने के लिए परीक्षाओं में लिखने की अनुमति चाहिए।',
+    addonOffTitle: 'AI ऐड-ऑन बंद है',
+    uploadTitle: 'स्कैन अपलोड करें',
+    uploadLead: 'हर विद्यार्थी का एक स्कैन: फ़ोटो (JPEG, PNG, WebP) या PDF। दोबारा स्कैन करने पर नया स्कैन जुड़ता है।',
+    noPupils: 'इस अनुभाग के लिए इस प्रश्नपत्र की अंक-तालिका में कोई विद्यार्थी नहीं है।',
+    chooseScan: 'स्कैन चुनें',
+    replaceScan: 'फिर से स्कैन करें',
+    scanFor: (name) => `${name} का स्कैन`,
+    progress: (done, total) => `${total} में से ${done} अपलोड हुए`,
+    status: { waiting: 'स्कैन नहीं', uploading: 'अपलोड हो रहा है', uploaded: 'अपलोड हुआ', failed: 'अपलोड नहीं हुआ', read: 'पढ़ा गया, कतार में', skipped: 'पढ़ा नहीं गया' },
+    readAll: 'अपलोड की गई पुस्तिकाएँ Claude से पढ़वाएँ',
+    reading: 'Claude पुस्तिकाएँ पढ़ रहा है। इसमें एक मिनट लग सकता है।',
+    readLead: 'जिनका पाठ अभी नहीं हुआ ऐसी 40 तक पुस्तिकाएँ पढ़ता है। हर पाठ स्कूल की मासिक AI सीमा में गिना जाता है।',
+    readNothing: 'पढ़े जाने के इंतज़ार में कोई अपलोड की गई पुस्तिका नहीं है।',
+    readDone: (read, skipped) => `${read} पढ़ी गईं और समीक्षा कतार में · ${skipped} नहीं पढ़ी गईं`,
+    remaining: (n) => `${n} पुस्तिकाएँ इंतज़ार में हैं। जारी रखने के लिए फिर से पढ़वाएँ।`,
+    skippedTitle: 'पढ़ी नहीं गईं',
+    queueTitle: 'समीक्षा कतार',
+    queueCounts: (open, flagged, unread) => `${open} समीक्षा के लिए · ${flagged} चिह्नित · ${unread} अभी पढ़ी नहीं गईं`,
+    queueEmpty: 'समीक्षा के लिए कुछ नहीं',
+    queueEmptyHint: 'स्कैन अपलोड करें और Claude से पढ़वाएँ; हर पाठ यहाँ शिक्षक के इंतज़ार में रहता है।',
+    refresh: 'ताज़ा करें',
+    flagged: 'पन्ने से मिलाकर देखें',
+    clear: 'कोई चिह्न नहीं',
+    confidence: (pct) => `${pct}% भरोसा`,
+    readBy: (model) => `${model} ने पढ़ा`,
+    scanLoading: 'स्कैन लोड हो रहा है',
+    scanFailed: 'स्कैन दिखाया नहीं जा सका। आप अंक फिर भी भर सकते हैं।',
+    scanNone: 'इस पाठ के लिए कोई स्कैन दर्ज नहीं है।',
+    scanPdf: 'यह स्कैन PDF है। पन्ना देखने के लिए इसे खोलें; इस पर क्षेत्र नहीं बनाया जा सकता।',
+    regionOn: (q, page) => `प्रश्न ${q} पन्ना ${page} से पढ़ा गया`,
+    noRegion: 'पाठ ने नहीं बताया कि पन्ने पर कहाँ है।',
+    questionN: (n) => `प्र${n}`,
+    aiMark: (marks) => `Claude ने ${marks} पढ़ा`,
+    yourMark: 'अंक',
+    outOf: (max) => `${max} में से`,
+    unreadMark: 'Claude यह अंक पढ़ नहीं सका',
+    needsCheck: 'अनिश्चित - जाँचें',
+    markMissing: 'अंक भरें।',
+    markInvalid: (max) => `0 से ${max} के बीच अंक भरें, दशमलव के दो स्थान तक।`,
+    totalTitle: 'कुल',
+    writtenTotal: (n) => `पुस्तिका पर लिखा: ${n}`,
+    questionsSum: (n) => `प्रश्नों का जोड़ ${n}`,
+    mismatch: (written, sum) => `पुस्तिका पर लिखा कुल (${written}) प्रश्नों के जोड़ (${sum}) से नहीं मिलता। पन्ना जाँचें, फिर प्रश्नों के कुल की पुष्टि करें।`,
+    agrees: 'प्रश्नों का जोड़ अब लिखे कुल से मिलता है।',
+    noWritten: 'पुस्तिका से कोई कुल नहीं पढ़ा गया।',
+    confirm: 'अंकों की पुष्टि करें',
+    confirming: 'पुष्टि हो रही है',
+    confirmed: 'पुष्टि हुई। ये अंक विद्यार्थी के लिए दर्ज हो गए।',
+    confirmBlocked: 'पुष्टि से पहले हर चिह्नित प्रश्न का सही अंक चाहिए।',
+    reject: 'इस पाठ को अस्वीकार करें',
+    rejectTitle: 'आप इस पाठ को क्यों अस्वीकार कर रहे हैं?',
+    reasonLabel: 'कारण (अनिवार्य)',
+    reasonRequired: 'कारण बताएँ। वह निर्णय के साथ रखा जाता है।',
+    rejectSend: 'इस कारण के साथ अस्वीकार करें',
+    cancel: 'रद्द करें',
+    rejected: 'अस्वीकार किया गया। कुछ दर्ज नहीं हुआ; इस पुस्तिका के अंक हाथ से भरें।',
+    consentLink: 'सहमति दर्ज करें',
+    refusals: {
+      noConsent: 'इस विद्यार्थी की उत्तर-पुस्तिकाओं के लिए माता-पिता की कोई सहमति दर्ज नहीं है। पहले माता-पिता की सहमति दर्ज करें।',
+      consentWithdrawn: 'माता-पिता ने इस विद्यार्थी की उत्तर-पुस्तिकाओं की सहमति वापस ले ली है। इस पुस्तिका के अंक हाथ से भरें।',
+      addonOff: 'आपके स्कूल के लिए AI ऐड-ऑन बंद है — प्लेटफ़ॉर्म से कहें।',
+      capReached: 'आपके स्कूल की मासिक AI सीमा पूरी हो गई। वह अगले महीने फिर खुलेगी, या प्राचार्य सीमा बढ़ा सकते हैं।',
+      modelFailed: 'मॉडल विफल रहा, इसलिए कुछ नहीं पढ़ा गया। फिर कोशिश करें।',
+      stale: 'यह पाठ पुराना हो चुका है: पढ़ने के बाद अंक-तालिका बदल गई, या नया पाठ इसकी जगह आ गया। कुछ नहीं बदला। कतार ताज़ा करें।',
+      expired: 'यह पाठ समाप्त हो गया और अब इसकी पुष्टि नहीं हो सकती। इसे अस्वीकार कर अंक हाथ से भरें, या फिर से पढ़वाएँ।',
+      notSignedOff: 'यह प्रश्नपत्र हस्ताक्षरित नहीं है, इसलिए इसकी पुस्तिकाएँ अभी स्कैन नहीं हो सकतीं।',
+      notInClass: 'यह विद्यार्थी उस कक्षा में नहीं है जिसने यह प्रश्नपत्र दिया।',
+      tooLarge: 'वह फ़ाइल बहुत बड़ी है। फ़ोटो 10 MB और PDF 20 MB तक हो सकती है।',
+      unsupported: 'वह फ़ाइल प्रकार काम नहीं करता। JPEG, PNG, WebP या PDF भेजें।',
+      alreadyConfirmed: 'इस पुस्तिका का पाठ पहले ही पुष्ट हो चुका है।',
+      permission: 'आपकी भूमिका इस प्रश्नपत्र या इस विद्यार्थी तक नहीं पहुँचती।',
+      offline: 'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया।',
+      plain: 'नहीं हुआ। कुछ नहीं बदला — फिर कोशिश करें।',
+    },
+    studio: {
+      value: 'स्कैन और समीक्षा',
+      note: 'उत्तर-पुस्तिका के स्कैन अपलोड करें; Claude उन्हें पढ़ता है और शिक्षक हर एक की पुष्टि करता है',
+      link: 'उत्तर-पुस्तिकाएँ खोलें',
+    },
   },
   consent: {
     title: 'सहमति',

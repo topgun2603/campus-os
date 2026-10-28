@@ -77,6 +77,8 @@ import { CourseAuthoringScreen } from '../lms/CourseAuthoringScreen.js';
 import { apiAuthoringSource } from '../lms/authoring.source.js';
 import { ExamStudioScreen } from '../exams/ExamStudioScreen.js';
 import { apiExamsSource } from '../exams/exams.source.js';
+import { AnswerSheetScreen } from '../answer-sheets/AnswerSheetScreen.js';
+import { apiSheetsSource } from '../answer-sheets/sheets.source.js';
 import { PlayerScreen } from '../lms/PlayerScreen.js';
 import { apiPlayerSource } from '../lms/player.source.js';
 import { useGo } from '../lib/go.js';
@@ -916,6 +918,26 @@ function ExamStudio() {
 }
 
 /**
+ * Answer-sheet scans and the review queue (S4-WEB-18). Reached from the studio's
+ * marks step rather than the rail, with the paper in the address. Gated inside the
+ * screen: it needs exams_grading W, which the rail's R-level entry does not say.
+ */
+const sheets = apiSheetsSource(api);
+
+const answerSheetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/exams/scans',
+  validateSearch: (search: Record<string, unknown>): { paper?: string } =>
+    typeof search['paper'] === 'string' && search['paper'] !== '' ? { paper: search['paper'] } : {},
+  component: AnswerSheets,
+});
+
+function AnswerSheets() {
+  const { paper } = answerSheetsRoute.useSearch();
+  return <AnswerSheetScreen source={sheets} initialPaperId={paper} />;
+}
+
+/**
  * /exams was the rail's address while the screen was a placeholder, and it is
  * the one somebody types. It goes to the studio rather than to a 404.
  */
@@ -991,6 +1013,7 @@ export const routeTree = rootRoute.addChildren([
   alumniRoute,
   timetableRoute,
   examsRoute,
+  answerSheetsRoute,
   examStudioRoute,
   galleryRoute,
 ]);

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CalendarPlus, PenLine, Plus, Send, ShieldCheck, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarPlus, PenLine, Plus, ScanLine, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import { Screen, type ScreenStatus } from '../components/index.js';
 import { Badge, Button, Card, Select } from '../ui/index.js';
 import { cn } from '../lib/cn.js';
+import { GoLink } from '../lib/go.js';
 import { useTenant } from '../shell/tenant-context.js';
 import { useModules } from '../shell/modules-context.js';
 import { useStrings } from '../i18n/context.js';
@@ -852,6 +853,19 @@ function StepBody({
         </>
       ) : null}
 
+      {stepKey === 'grade' && paper.status === 'signed_off' && setter ? (
+        <span className="flex flex-wrap gap-2" data-part="grade-actions">
+          <GoLink
+            to={`/exams/scans?paper=${paper.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-chip border border-border-strong bg-card px-4 text-body font-medium"
+            data-action="open-answer-sheets"
+          >
+            <ScanLine aria-hidden="true" className="size-4" />
+            {t.sheets.studio.link}
+          </GoLink>
+        </span>
+      ) : null}
+
       {stepKey === 'approve' ? (
         <span className="flex flex-wrap gap-2" data-part="approve-actions">
           {paper.status === 'draft' && setter ? (
@@ -993,7 +1007,7 @@ export function stepRows(
         },
         { k: s.marksSigned, v: sheet?.signedOffBy ?? '—', note: s.marksSignedNote },
         { k: s.published, v: sheet?.publishedAt ? sheet.publishedAt.slice(0, 10) : s.notYet, note: s.publishedNote },
-        { k: s.ocr, v: s.notBuilt, note: s.ocrNote },
+        { k: s.ocr, v: t.sheets.studio.value, note: t.sheets.studio.note },
       ];
     }
   }
