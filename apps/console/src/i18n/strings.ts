@@ -2106,6 +2106,112 @@ export interface Strings {
       };
     };
   };
+  transport: {
+    title: string;
+    lead: string;
+    module: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    actionFailed: string;
+    cancel: string;
+    saving: string;
+    campus: string;
+    childSafety: string;
+    tabs: { routes: string; vehicles: string; crew: string; manifest: string };
+    emptyRoutes: string;
+    emptyRoutesLead: string;
+    stats: { routes: string; vehicles: string; riders: string; attention: string };
+    routes: {
+      heading: string;
+      add: string;
+      code: string;
+      name: string;
+      vehicle: string;
+      noVehicle: string;
+      driver: string;
+      attendant: string;
+      unassigned: string;
+      pick: string;
+      riders: (riders: number, capacity: number | null) => string;
+      full: string;
+      seatsLeft: (n: number) => string;
+      added: (code: string) => string;
+      changed: string;
+      stopsHeading: string;
+      noStops: string;
+      addStop: string;
+      stopPlace: string;
+      stopName: string;
+      lat: string;
+      lng: string;
+      radius: string;
+      pickupAt: string;
+      dropAt: string;
+      numberEntry: string;
+      geofence: (m: number) => string;
+      stopAdded: (name: string) => string;
+      stopProblems: { name: string; seq: string; lat: string; lng: string; radius: string; time: string };
+      crewHeading: string;
+      assignHeading: string;
+      findPupil: string;
+      noPupil: string;
+      stopChoice: string;
+      assign: string;
+      assigned: (pupil: string, stop: string) => string;
+      refused: string;
+      retired: string;
+    };
+    vehicles: {
+      heading: string;
+      empty: string;
+      emptyLead: string;
+      add: string;
+      registration: string;
+      kind: string;
+      kinds: { bus: string; van: string; car: string };
+      capacity: string;
+      seats: (n: number) => string;
+      papers: { fitness: string; permit: string; insurance: string };
+      expired: string;
+      dueSoon: string;
+      ok: string;
+      on: (date: string) => string;
+      daysLeft: (n: number) => string;
+      daysOver: (n: number) => string;
+      attention: (n: number) => string;
+      added: (reg: string) => string;
+    };
+    crew: {
+      heading: string;
+      lead: string;
+      none: string;
+      add: string;
+      findStaff: string;
+      noStaff: string;
+      duty: string;
+      duties: { driver: string; attendant: string };
+      licenceNo: string;
+      licenceExpiresOn: string;
+      added: (name: string) => string;
+      onRoute: (code: string) => string;
+    };
+    manifest: {
+      heading: string;
+      pick: string;
+      today: (date: string) => string;
+      empty: string;
+      emptyLead: string;
+      pupils: (n: number) => string;
+      noPupils: string;
+      state: { none: string; board: string; alight: string };
+      outside: string;
+      remove: string;
+      removed: (name: string) => string;
+    };
+  };
   facilities: {
     title: string;
     lead: string;
@@ -5053,6 +5159,119 @@ const en: Strings = {
         save: 'Record',
         added: (name) => `Recorded for ${name}.`,
       },
+    },
+  },
+  transport: {
+    title: 'Transport',
+    lead: 'Routes and their stops, the fleet and its papers, who drives and who rides, and today’s manifest. Live position and the parent’s view are separate.',
+    module: 'transport',
+    refresh: 'Refresh',
+    offline: 'You are offline, so this could not be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Adding, assigning and changing crew need a connection.',
+    failed: 'This could not be loaded. Nothing has been changed.',
+    readOnly: 'You can read this but not change it. Changes need write access.',
+    actionFailed: 'That did not go through. Nothing was changed.',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    campus: 'Campus',
+    childSafety: 'Where a child boards is child-safety data. It is kept for 90 days.',
+    tabs: { routes: 'Routes', vehicles: 'Vehicles', crew: 'Crew', manifest: 'Today’s manifest' },
+    emptyRoutes: 'No routes yet',
+    emptyRoutesLead: 'Add a route, then its stops in the order the bus meets them.',
+    stats: { routes: 'Routes', vehicles: 'Vehicles', riders: 'Pupils riding', attention: 'Papers needing attention' },
+    routes: {
+      heading: 'Routes',
+      add: 'Add a route',
+      code: 'Code',
+      name: 'Name',
+      vehicle: 'Vehicle',
+      noVehicle: 'No vehicle',
+      driver: 'Driver',
+      attendant: 'Attendant',
+      unassigned: 'Not assigned',
+      pick: 'Open',
+      riders: (riders, capacity) => (capacity === null ? `${riders} riding` : `${riders} of ${capacity} seats`),
+      full: 'Full',
+      seatsLeft: (n) => `${n} ${n === 1 ? 'seat' : 'seats'} left`,
+      added: (code) => `Route ${code} added.`,
+      changed: 'Route updated.',
+      stopsHeading: 'Stops, in order',
+      noStops: 'This route has no stops yet.',
+      addStop: 'Add a stop',
+      stopPlace: 'Place along the route',
+      stopName: 'Stop name',
+      lat: 'Latitude',
+      lng: 'Longitude',
+      radius: 'Geofence radius (metres)',
+      pickupAt: 'Morning pickup (HH:MM)',
+      dropAt: 'Afternoon drop (HH:MM)',
+      numberEntry: 'Type the latitude and longitude as decimal degrees, for example 12.9716 and 77.6408. The geofence is a circle around that point.',
+      geofence: (m) => `${m} m geofence`,
+      stopAdded: (name) => `Stop ${name} added.`,
+      stopProblems: {
+        name: 'Give the stop a name.',
+        seq: 'The place along the route is a whole number from 1 to 200.',
+        lat: 'Latitude is a number from -90 to 90.',
+        lng: 'Longitude is a number from -180 to 180.',
+        radius: 'The radius is a whole number of metres from 20 to 1000.',
+        time: 'Times are written HH:MM, for example 07:10.',
+      },
+      crewHeading: 'Vehicle and crew',
+      assignHeading: 'Put a pupil on this route',
+      findPupil: 'Find a pupil by name or admission number',
+      noPupil: 'No pupil matches that.',
+      stopChoice: 'Boards at',
+      assign: 'Assign',
+      assigned: (pupil, stop) => `${pupil} boards at ${stop}.`,
+      refused: 'Not assigned.',
+      retired: 'Retired',
+    },
+    vehicles: {
+      heading: 'Fleet',
+      empty: 'No vehicles yet',
+      emptyLead: 'Add a vehicle with its fitness, permit and insurance dates.',
+      add: 'Add a vehicle',
+      registration: 'Registration number',
+      kind: 'Kind',
+      kinds: { bus: 'Bus', van: 'Van', car: 'Car' },
+      capacity: 'Seats',
+      seats: (n) => `${n} seats`,
+      papers: { fitness: 'Fitness', permit: 'Permit', insurance: 'Insurance' },
+      expired: 'Expired',
+      dueSoon: 'Due soon',
+      ok: 'In date',
+      on: (date) => `until ${date}`,
+      daysLeft: (n) => `${n} ${n === 1 ? 'day' : 'days'} left`,
+      daysOver: (n) => `${n} ${n === 1 ? 'day' : 'days'} past`,
+      attention: (n) => `${n} ${n === 1 ? 'vehicle has' : 'vehicles have'} a paper past its date or due within 30 days.`,
+      added: (reg) => `Vehicle ${reg} added.`,
+    },
+    crew: {
+      heading: 'Drivers and attendants',
+      lead: 'Put a member of staff on transport, then choose them on a route. A driver needs a licence.',
+      none: 'No crew are named on any route yet.',
+      add: 'Add crew',
+      findStaff: 'Find staff by name or employee number',
+      noStaff: 'No member of staff matches that.',
+      duty: 'Duty',
+      duties: { driver: 'Driver', attendant: 'Attendant' },
+      licenceNo: 'Licence number',
+      licenceExpiresOn: 'Licence expires on',
+      added: (name) => `${name} is on transport.`,
+      onRoute: (code) => `Route ${code}`,
+    },
+    manifest: {
+      heading: 'Today’s manifest',
+      pick: 'Route',
+      today: (date) => `Today, ${date}`,
+      empty: 'Pick a route',
+      emptyLead: 'The manifest lists who boards at each stop, and what was recorded today.',
+      pupils: (n) => `${n} ${n === 1 ? 'pupil' : 'pupils'}`,
+      noPupils: 'Nobody boards here.',
+      state: { none: 'Not yet', board: 'Boarded', alight: 'Dropped' },
+      outside: 'Recorded outside the stop’s geofence',
+      remove: 'Take off route',
+      removed: (name) => `${name} is off this route.`,
     },
   },
   facilities: {
@@ -8155,6 +8374,119 @@ const hi: Strings = {
         save: 'दर्ज करें',
         added: (name) => `${name} के लिए दर्ज हुआ।`,
       },
+    },
+  },
+  transport: {
+    title: 'परिवहन',
+    lead: 'मार्ग और उनके स्टॉप, बेड़ा और उसके कागज़ात, कौन चलाता है और कौन सवार है, और आज की मैनिफ़ेस्ट। लाइव स्थिति और अभिभावक का दृश्य अलग हैं।',
+    module: 'परिवहन',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए यह लोड नहीं हो सका। कुछ नहीं बदला गया।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। जोड़ने, सौंपने और चालक दल बदलने के लिए कनेक्शन चाहिए।',
+    failed: 'यह लोड नहीं हो सका। कुछ नहीं बदला गया।',
+    readOnly: 'आप इसे पढ़ सकते हैं, बदल नहीं सकते। बदलाव के लिए लिखने की अनुमति चाहिए।',
+    actionFailed: 'यह पूरा नहीं हुआ। कुछ नहीं बदला गया।',
+    cancel: 'रद्द करें',
+    saving: 'सहेज रहे हैं…',
+    campus: 'परिसर',
+    childSafety: 'बच्चा कहाँ चढ़ता है, यह बाल-सुरक्षा का डेटा है। इसे 90 दिन रखा जाता है।',
+    tabs: { routes: 'मार्ग', vehicles: 'वाहन', crew: 'चालक दल', manifest: 'आज की मैनिफ़ेस्ट' },
+    emptyRoutes: 'अभी कोई मार्ग नहीं',
+    emptyRoutesLead: 'एक मार्ग जोड़ें, फिर उसके स्टॉप उसी क्रम में जिसमें बस उन्हें पार करती है।',
+    stats: { routes: 'मार्ग', vehicles: 'वाहन', riders: 'सवार विद्यार्थी', attention: 'ध्यान माँगते कागज़ात' },
+    routes: {
+      heading: 'मार्ग',
+      add: 'मार्ग जोड़ें',
+      code: 'कोड',
+      name: 'नाम',
+      vehicle: 'वाहन',
+      noVehicle: 'कोई वाहन नहीं',
+      driver: 'चालक',
+      attendant: 'सहायक',
+      unassigned: 'सौंपा नहीं गया',
+      pick: 'खोलें',
+      riders: (riders, capacity) => (capacity === null ? `${riders} सवार` : `${capacity} में से ${riders} सीटें`),
+      full: 'भरा हुआ',
+      seatsLeft: (n) => `${n} सीट बाकी`,
+      added: (code) => `मार्ग ${code} जुड़ा।`,
+      changed: 'मार्ग बदल गया।',
+      stopsHeading: 'स्टॉप, क्रम से',
+      noStops: 'इस मार्ग में अभी कोई स्टॉप नहीं।',
+      addStop: 'स्टॉप जोड़ें',
+      stopPlace: 'मार्ग पर स्थान',
+      stopName: 'स्टॉप का नाम',
+      lat: 'अक्षांश',
+      lng: 'देशांतर',
+      radius: 'जियोफ़ेंस त्रिज्या (मीटर)',
+      pickupAt: 'सुबह चढ़ना (HH:MM)',
+      dropAt: 'दोपहर उतरना (HH:MM)',
+      numberEntry: 'अक्षांश और देशांतर दशमलव डिग्री में लिखें, जैसे 12.9716 और 77.6408। जियोफ़ेंस उस बिंदु के चारों ओर एक वृत्त है।',
+      geofence: (m) => `${m} मी जियोफ़ेंस`,
+      stopAdded: (name) => `स्टॉप ${name} जुड़ा।`,
+      stopProblems: {
+        name: 'स्टॉप को नाम दें।',
+        seq: 'मार्ग पर स्थान 1 से 200 के बीच एक पूर्ण संख्या है।',
+        lat: 'अक्षांश -90 से 90 के बीच की संख्या है।',
+        lng: 'देशांतर -180 से 180 के बीच की संख्या है।',
+        radius: 'त्रिज्या 20 से 1000 मीटर के बीच एक पूर्ण संख्या है।',
+        time: 'समय HH:MM में लिखें, जैसे 07:10।',
+      },
+      crewHeading: 'वाहन और चालक दल',
+      assignHeading: 'इस मार्ग पर विद्यार्थी चढ़ाएँ',
+      findPupil: 'नाम या प्रवेश संख्या से विद्यार्थी खोजें',
+      noPupil: 'इससे कोई विद्यार्थी नहीं मिला।',
+      stopChoice: 'यहाँ चढ़ेगा',
+      assign: 'सौंपें',
+      assigned: (pupil, stop) => `${pupil} ${stop} पर चढ़ेगा।`,
+      refused: 'सौंपा नहीं गया।',
+      retired: 'बंद',
+    },
+    vehicles: {
+      heading: 'बेड़ा',
+      empty: 'अभी कोई वाहन नहीं',
+      emptyLead: 'फ़िटनेस, परमिट और बीमा की तारीखों के साथ वाहन जोड़ें।',
+      add: 'वाहन जोड़ें',
+      registration: 'पंजीकरण संख्या',
+      kind: 'प्रकार',
+      kinds: { bus: 'बस', van: 'वैन', car: 'कार' },
+      capacity: 'सीटें',
+      seats: (n) => `${n} सीटें`,
+      papers: { fitness: 'फ़िटनेस', permit: 'परमिट', insurance: 'बीमा' },
+      expired: 'समाप्त',
+      dueSoon: 'जल्द समाप्त',
+      ok: 'मान्य',
+      on: (date) => `${date} तक`,
+      daysLeft: (n) => `${n} दिन बाकी`,
+      daysOver: (n) => `${n} दिन पहले समाप्त`,
+      attention: (n) => `${n} वाहन के कागज़ात की तारीख़ निकल चुकी है या 30 दिन में निकलने वाली है।`,
+      added: (reg) => `वाहन ${reg} जुड़ा।`,
+    },
+    crew: {
+      heading: 'चालक और सहायक',
+      lead: 'किसी कर्मचारी को परिवहन में जोड़ें, फिर उसे किसी मार्ग पर चुनें। चालक के पास लाइसेंस होना चाहिए।',
+      none: 'अभी किसी मार्ग पर कोई चालक दल नहीं है।',
+      add: 'चालक दल जोड़ें',
+      findStaff: 'नाम या कर्मचारी संख्या से खोजें',
+      noStaff: 'इससे कोई कर्मचारी नहीं मिला।',
+      duty: 'ज़िम्मेदारी',
+      duties: { driver: 'चालक', attendant: 'सहायक' },
+      licenceNo: 'लाइसेंस संख्या',
+      licenceExpiresOn: 'लाइसेंस की समाप्ति',
+      added: (name) => `${name} परिवहन में जुड़े।`,
+      onRoute: (code) => `मार्ग ${code}`,
+    },
+    manifest: {
+      heading: 'आज की मैनिफ़ेस्ट',
+      pick: 'मार्ग',
+      today: (date) => `आज, ${date}`,
+      empty: 'एक मार्ग चुनें',
+      emptyLead: 'मैनिफ़ेस्ट बताती है कि हर स्टॉप पर कौन चढ़ता है और आज क्या दर्ज हुआ।',
+      pupils: (n) => `${n} विद्यार्थी`,
+      noPupils: 'यहाँ कोई नहीं चढ़ता।',
+      state: { none: 'अभी नहीं', board: 'चढ़ा', alight: 'उतरा' },
+      outside: 'स्टॉप के जियोफ़ेंस के बाहर दर्ज हुआ',
+      remove: 'मार्ग से हटाएँ',
+      removed: (name) => `${name} इस मार्ग से हट गए।`,
     },
   },
   facilities: {

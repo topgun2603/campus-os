@@ -2744,6 +2744,18 @@
       "notes": "Registered by S4-API-03 (2026-10-28), which shipped the routes and no UI. Platform console, on a school's row in the tenants screen (platform_ai_addon): GET/POST /v1/platform/tenants/{id}/claude-addon - on or off from now or a date, with a reason; the switch history; this month's spend and cap. School console, under settings (claude_addon): GET/PUT /v1/ai/addon - choose haiku, sonnet, opus or auto with each tier's model and ADR 0017's cost estimate, an optional monthly cap in US dollars, this month's spend against it. All five screen states; no-permission covers both a missing cell and addon_disabled (not bought), and the cap-reached state says so in words."
     },
     {
+      "id": "S4-WEB-13",
+      "slice": 4,
+      "area": "WEB",
+      "days": 3,
+      "title": "Transport in the console: routes, stops, vehicles, crew and pupil assignments",
+      "deps": [
+        "S1-WEB-03",
+        "S4-TRA-01"
+      ],
+      "notes": "Registered by S4-TRA-01 (2026-10-28), which shipped /v1/transport and left /transport a placeholder. Module transport: routes with ordered stops (a stop's lat, lng and radius by number entry, ADR-0019 - no map library), vehicles with fitness, permit and insurance dates highlighted when past or within 30 days, crew (driver with licence, attendant) put on routes, pupil-to-stop assignment showing the capacity-full refusal in the API's words, and today's manifest. Every control follows the cell level held (R reads, W writes), never a role name. Not here: live GPS and the fleet map (S4-TRA-02), the parent's view (S3-MOB), route optimisation (S4-TRA-03). The API has no list of crew or of staff by duty, so crew choices on a route are the crew already named on routes plus those added in the session."
+    },
+    {
       "id": "S4-API-02",
       "slice": 4,
       "area": "API",

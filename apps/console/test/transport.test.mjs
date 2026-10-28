@@ -1,0 +1,714 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { tenant } from './fixture.mjs';
+
+/**
+ * Transport in the console (S4-WEB-13): the screen on top of S4-TRA-01.
+ *
+ * Held here: the five states; that stops are drawn in their order whatever
+ * order they arrive in; that a vehicle paper past its date or due within 30
+ * days is flagged; that a full vehicle's refusal is shown in the API's own
+ * words and the pupil is not reported assigned; that a stop is typed as
+ * numbers and a bad number is caught before asking; that a person without the
+ * transport cell never asks for a route; and that controls follow the level
+ * held, never a role name.
+ */
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'http://localhost/transport',
+  pretendToBeVisual: true,
+});
+const { window } = dom;
+const install = (name, value) =>
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+for (const name of Object.getOwnPropertyNames(window)) {
+  if (!(name in globalThis)) install(name, window[name]);
+}
+for (const name of ['window', 'document', 'navigator', 'Event', 'CustomEvent', 'localStorage', 'AbortController', 'AbortSignal']) {
+  install(name, name === 'window' ? window : window[name]);
+}
+window.matchMedia ??= () => ({
+  matches: false,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  addListener: () => {},
+  removeListener: () => {},
+});
+globalThis.matchMedia = window.matchMedia;
+globalThis.ResizeObserver = window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let online = true;
+Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
+
+const { act, createElement: h } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { TransportScreen } = await import('../dist-test/transport/TransportScreen.js');
+const { inOrder, nextSeq, daysUntil, worstPaper, needingAttention, seatsLeft, isFull, stopFromForm, parseNumber, knownCrew, manifestCount } =
+  await import('../dist-test/transport/transport.js');
+const { TransportError, apiTransportSource } = await import('../dist-test/transport/transport.source.js');
+const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
+const { ModulesProvider } = await import('../dist-test/shell/modules-context.js');
+const { LanguageProvider } = await import('../dist-test/i18n/context.js');
+const { NAV } = await import('../dist-test/shell/nav.js');
+const { stringsFor } = await import('../dist-test/i18n/strings.js');
+
+const t = stringsFor('en');
+const noop = () => undefined;
+
+// ------------------------------------------------------------------ data
+
+const paper = (name, state, expiresOn) => ({ paper: name, state, expiresOn });
+const vehicle = (over = {}) => ({
+  id: 'veh-1',
+  branchId: 'branch-main',
+  registrationNo: 'KA01AB1234',
+  kind: 'bus',
+  capacity: 2,
+  status: 'active',
+  flags: [],
+  papers: [paper('fitness', 'ok', '2027-06-01'), paper('permit', 'ok', '2027-06-01'), paper('insurance', 'ok', '2027-06-01')],
+  ...over,
+});
+const EXPIRED = vehicle({
+  id: 'veh-2',
+  registrationNo: 'KA02CD5678',
+  capacity: 20,
+  flags: ['insurance_expired', 'fitness_due_soon'],
+  papers: [paper('insurance', 'expired', '2026-10-20'), paper('fitness', 'due_soon', '2026-11-10'), paper('permit', 'ok', '2027-06-01')],
+});
+const stop = (seq, name, over = {}) => ({
+  id: `stop-${seq}`,
+  seq,
+  name,
+  lat: 12.97 + seq / 100,
+  lng: 77.64,
+  radiusM: 100,
+  pickupAt: '07:10',
+  dropAt: null,
+  ...over,
+});
+const route = (over = {}) => ({
+  id: 'route-1',
+  branchId: 'branch-main',
+  code: 'R-04',
+  name: 'Indiranagar loop',
+  status: 'active',
+  riders: 2,
+  vehicle: { id: 'veh-1', registrationNo: 'KA01AB1234', capacity: 2, flags: [] },
+  driver: { id: 'crew-d', name: 'Mani Kumar' },
+  attendant: null,
+  // Deliberately out of order: the screen draws them by place.
+  stops: [stop(3, 'School gate'), stop(1, '100ft Road'), stop(2, 'Metro station')],
+  ...over,
+});
+const SNAPSHOT = { routes: [route()], vehicles: [vehicle(), EXPIRED] };
+const EMPTY = { routes: [], vehicles: [] };
+
+const manifest = (over = {}) => ({
+  routeId: 'route-1',
+  code: 'R-04',
+  name: 'Indiranagar loop',
+  serviceDate: '2026-10-28',
+  vehicle: null,
+  events: [
+    { id: 'ev-1', kind: 'board', routeId: 'route-1', stopId: 'stop-2', stopName: 'Metro station', studentId: 'pu-2', serviceDate: '2026-10-28', occurredAt: '2026-10-28T01:40:00.000Z', insideGeofence: false },
+  ],
+  stops: [
+    { ...stop(2, 'Metro station'), pupils: [{ studentId: 'pu-2', name: 'Ishita Sharma', label: 'Grade 8 B', lastToday: 'board' }] },
+    { ...stop(1, '100ft Road'), pupils: [{ studentId: 'pu-1', name: 'Rohan Verma', label: 'Grade 8 A', lastToday: 'none' }] },
+  ],
+  ...over,
+});
+
+const PUPILS = [{ id: 'pu-9', fullName: 'Arjun Rao', admissionNo: 'ADM-9', className: 'Grade 8', status: 'enrolled' }];
+const STAFF = [{ id: 'st-1', fullName: 'Ravi Iyer', employeeNo: 'E-11', designation: 'Driver', status: 'active', hasLogin: false, joinedOn: '2020-01-01' }];
+
+/** A source that remembers what it was asked, and answers from a script. */
+function fakeSource(over = {}) {
+  const calls = { overview: 0, manifest: [], addRoute: [], updateRoute: [], addStop: [], addVehicle: [], addCrew: [], staff: [], pupils: [], assign: [], unassign: [] };
+  const fail = (key) => {
+    if (over[key] instanceof Error) throw over[key];
+  };
+  return {
+    calls,
+    async overview() {
+      calls.overview += 1;
+      fail('overview');
+      return over.overview ?? SNAPSHOT;
+    },
+    async manifest(id) {
+      calls.manifest.push(id);
+      fail('manifest');
+      return over.manifest ?? manifest();
+    },
+    async addRoute(d) {
+      calls.addRoute.push(d);
+      fail('addRoute');
+      return route({ id: 'route-new', code: d.code, name: d.name });
+    },
+    async updateRoute(id, c) {
+      calls.updateRoute.push([id, c]);
+      fail('updateRoute');
+      return route();
+    },
+    async addStop(id, d) {
+      calls.addStop.push([id, d]);
+      fail('addStop');
+      return { id: 'stop-new', ...d, pickupAt: d.pickupAt ?? null, dropAt: d.dropAt ?? null };
+    },
+    async addVehicle(d) {
+      calls.addVehicle.push(d);
+      fail('addVehicle');
+      return vehicle({ id: 'veh-new', registrationNo: d.registrationNo });
+    },
+    async addCrew(d) {
+      calls.addCrew.push(d);
+      fail('addCrew');
+      return { id: 'crew-new', branchId: 'branch-main', staffId: d.staffId, name: 'Ravi Iyer', duty: d.duty, licenceNo: d.licenceNo ?? null, licenceExpiresOn: d.licenceExpiresOn ?? null };
+    },
+    async staff(q) {
+      calls.staff.push(q);
+      return STAFF;
+    },
+    async pupils(q) {
+      calls.pupils.push(q);
+      return over.pupils ?? PUPILS;
+    },
+    async assign(stopId, studentId) {
+      calls.assign.push([stopId, studentId]);
+      fail('assign');
+      return { id: 'as-1', branchId: 'branch-main', routeId: 'route-1', routeCode: 'R-04', stopId, stopName: 'Metro station', studentId, studentName: 'Arjun Rao', startsOn: '2026-10-28', endsOn: null };
+    },
+    async unassign(studentId) {
+      calls.unassign.push(studentId);
+      fail('unassign');
+      return { id: 'as-1', branchId: 'branch-main', routeId: 'route-1', routeCode: 'R-04', stopId: 'stop-1', stopName: '100ft Road', studentId, studentName: 'Rohan Verma', startsOn: '2026-10-01', endsOn: '2026-10-28' };
+    },
+  };
+}
+
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 40))));
+const settleSearch = () => act(async () => void (await new Promise((r) => setTimeout(r, 330))));
+const settleMotion = () => act(async () => void (await new Promise((r) => setTimeout(r, 260))));
+
+async function mount(source, { modules, ctx, locale = 'en' } = {}) {
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container);
+  const screen = h(LanguageProvider, { locale, setLocale: noop }, h(TransportScreen, { source }));
+  await act(async () => {
+    root.render(
+      h(
+        TenantProvider,
+        { value: tenant(ctx) },
+        modules ? h(ModulesProvider, { value: { modules, signOut: noop } }, screen) : screen,
+      ),
+    );
+  });
+  await settle();
+  const $ = (sel) => container.querySelector(sel);
+  return {
+    container,
+    $,
+    $$: (sel) => [...container.querySelectorAll(sel)],
+    text: () => container.textContent,
+    unmount: async () => {
+      await act(async () => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+const click = (el) =>
+  act(async () => {
+    el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  });
+
+async function type(el, value) {
+  const proto = el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
+  const setValue = Object.getOwnPropertyDescriptor(proto, 'value').set;
+  await act(async () => {
+    setValue.call(el, value);
+    el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  });
+}
+
+const submit = (form) =>
+  act(async () => {
+    form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+
+const openTab = async ($, name) => {
+  await click($(`[data-tab="${name}"]`));
+  await settleMotion();
+  await settle();
+};
+
+const OFFICE = [{ key: 'transport', level: 'W' }];
+const READER = [{ key: 'transport', level: 'R' }];
+const NOTHING = [{ key: 'fees', level: 'A' }];
+
+// ------------------------------------------------------------- helpers
+
+test('stops come back in the order a bus meets them; the next place is one after the last', () => {
+  assert.deepEqual(inOrder([{ seq: 3 }, { seq: 1 }, { seq: 2 }]).map((s) => s.seq), [1, 2, 3]);
+  assert.equal(nextSeq([]), 1);
+  assert.equal(nextSeq([{ seq: 3 }, { seq: 1 }]), 4);
+});
+
+test('days until a paper lapses, and the worst paper of a vehicle', () => {
+  const today = new Date(2026, 9, 28);
+  assert.equal(daysUntil('2026-10-28', today), 0);
+  assert.equal(daysUntil('2026-11-27', today), 30);
+  assert.equal(daysUntil('2026-10-20', today), -8);
+  assert.equal(daysUntil('soon', today), null);
+  assert.equal(worstPaper(vehicle()), 'ok');
+  assert.equal(worstPaper(EXPIRED), 'expired');
+  assert.equal(worstPaper(vehicle({ papers: [paper('fitness', 'due_soon', '2026-11-10')] })), 'due_soon');
+  assert.equal(needingAttention([vehicle(), EXPIRED]), 1);
+});
+
+test('seats left, and whether a route is full', () => {
+  assert.equal(seatsLeft({ vehicle: { capacity: 40 }, riders: 12 }), 28);
+  assert.equal(seatsLeft({ vehicle: null, riders: 3 }), null);
+  assert.equal(isFull({ vehicle: { capacity: 2 }, riders: 2 }), true);
+  assert.equal(isFull({ vehicle: { capacity: 2 }, riders: 1 }), false);
+  assert.equal(isFull({ vehicle: null, riders: 9 }), false);
+  assert.equal(manifestCount(manifest().stops), 2);
+});
+
+test('a stop is read from typed numbers, and the first thing wrong is named', () => {
+  const ok = { seq: '4', name: ' Park ', lat: '12.9716', lng: '77.6408', radiusM: '120', pickupAt: '07:10', dropAt: '' };
+  assert.deepEqual(stopFromForm(ok), { stop: { seq: 4, name: 'Park', lat: 12.9716, lng: 77.6408, radiusM: 120, pickupAt: '07:10' } });
+  assert.deepEqual(stopFromForm({ ...ok, name: ' ' }), { problem: 'name' });
+  assert.deepEqual(stopFromForm({ ...ok, seq: '0' }), { problem: 'seq' });
+  assert.deepEqual(stopFromForm({ ...ok, lat: '91' }), { problem: 'lat' });
+  assert.deepEqual(stopFromForm({ ...ok, lat: 'north' }), { problem: 'lat' });
+  assert.deepEqual(stopFromForm({ ...ok, lng: '-181' }), { problem: 'lng' });
+  assert.deepEqual(stopFromForm({ ...ok, radiusM: '19' }), { problem: 'radius' });
+  assert.deepEqual(stopFromForm({ ...ok, radiusM: '1001' }), { problem: 'radius' });
+  assert.deepEqual(stopFromForm({ ...ok, pickupAt: '7:10' }), { problem: 'time' });
+  assert.equal(parseNumber('-12.5'), -12.5);
+  assert.equal(parseNumber('12.'), null);
+  assert.equal(parseNumber(''), null);
+});
+
+test('crew already named on routes, plus any added this session', () => {
+  const crew = knownCrew([route()], [{ id: 'crew-a', name: 'Sita', duty: 'attendant' }]);
+  assert.deepEqual(crew.drivers, [{ id: 'crew-d', name: 'Mani Kumar' }]);
+  assert.deepEqual(crew.attendants, [{ id: 'crew-a', name: 'Sita' }]);
+});
+
+test('the rail names transport, and the API source reads the two lists', async () => {
+  assert.ok(NAV.flatMap((g) => g.items).some((i) => i.to === '/transport' && i.module === 'transport'));
+  const seen = [];
+  const body = (data) => new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
+  const client = {
+    GET: async (path) => {
+      seen.push(path);
+      return { data: path.endsWith('routes') ? { items: [route()] } : { items: [vehicle()] }, response: body({}) };
+    },
+  };
+  const out = await apiTransportSource(client).overview();
+  assert.deepEqual(seen.sort(), ['/v1/transport/routes', '/v1/transport/vehicles']);
+  assert.equal(out.routes.length, 1);
+  const refused = { GET: async () => ({ data: undefined, response: new Response('{}', { status: 403 }) }) };
+  await assert.rejects(apiTransportSource(refused).overview(), (e) => e instanceof TransportError && e.status === 403);
+});
+
+// ---------------------------------------------------------- five states
+
+test('loading: the skeleton mirrors the cards and nothing is offered', async () => {
+  let release;
+  const source = { ...fakeSource(), overview: () => new Promise((r) => (release = r)) };
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  assert.ok($('[data-part="skeleton"]'));
+  assert.equal($('[data-panel="route"]'), null);
+  assert.equal($('[data-action="route-open"]'), null);
+  await act(async () => release(SNAPSHOT));
+  await settle();
+  assert.ok($('[data-panel="route"]'));
+  assert.equal($('[data-part="skeleton"]'), null);
+  await unmount();
+});
+
+test('ready: the stats, the route list and the child-safety line', async () => {
+  const { $, unmount } = await mount(fakeSource(), { modules: OFFICE });
+  assert.equal($('[data-stat="routes"] [data-part="value"]').textContent, '1');
+  assert.equal($('[data-stat="vehicles"] [data-part="value"]').textContent, '2');
+  assert.equal($('[data-stat="riders"] [data-part="value"]').textContent, '2');
+  assert.equal($('[data-stat="attention"] [data-part="value"]').textContent, '1');
+  assert.ok($('[data-part="child-safety"]'));
+  assert.match($('[data-route="route-1"]').textContent, /R-04/);
+  await unmount();
+});
+
+test('empty: a reader is told there is nothing; the office can add a route', async () => {
+  const reader = await mount(fakeSource({ overview: EMPTY }), { modules: READER });
+  assert.match(reader.text(), new RegExp(t.transport.emptyRoutes));
+  assert.equal(reader.$('[data-action="route-open"]'), null);
+  await reader.unmount();
+
+  const office = await mount(fakeSource({ overview: EMPTY }), { modules: OFFICE });
+  assert.ok(office.$('[data-part="no-routes"]'));
+  assert.ok(office.$('[data-action="route-open"]'));
+  await office.unmount();
+});
+
+test('error: a failed read says nothing was changed and Try again reads again', async () => {
+  const source = fakeSource({ overview: new TransportError(500) });
+  const { container, text, $, unmount } = await mount(source, { modules: OFFICE });
+  assert.match(text(), new RegExp(t.transport.failed));
+  assert.match(text(), new RegExp(t.states.wroteNothing));
+  assert.equal($('[data-panel="route"]'), null);
+  await click([...container.querySelectorAll('button')].find((b) => b.textContent === t.states.retry));
+  await settle();
+  assert.equal(source.calls.overview, 2);
+  await unmount();
+});
+
+test('no permission: without the transport cell nothing is asked; a 403 is the same state', async () => {
+  const source = fakeSource();
+  const none = await mount(source, { modules: NOTHING });
+  assert.match(none.text(), new RegExp(t.states.cannotOpen(t.transport.module)));
+  assert.equal(source.calls.overview, 0, 'a person without the cell never asks for a route');
+  assert.equal(none.$('[data-panel="route"]'), null);
+  await none.unmount();
+
+  const refused = await mount(fakeSource({ overview: new TransportError(403) }), { modules: READER });
+  assert.match(refused.text(), new RegExp(t.states.cannotOpen(t.transport.module)));
+  assert.ok(!refused.text().includes('R-04'));
+  await refused.unmount();
+});
+
+test('offline: with nothing loaded it is the error state; loaded, a banner over what we had and no writes', async () => {
+  online = false;
+  const failed = await mount(fakeSource({ overview: new TransportError(0) }), { modules: OFFICE });
+  assert.match(failed.text(), new RegExp(t.transport.offline));
+  await failed.unmount();
+
+  online = true;
+  const { $, unmount } = await mount(fakeSource(), { modules: OFFICE });
+  assert.equal($('[data-state="offline"]'), null);
+  assert.ok($('[data-action="route-open"]'));
+  online = false;
+  await act(async () => {
+    window.dispatchEvent(new window.Event('offline'));
+  });
+  assert.ok($('[data-state="offline"]'), 'the banner');
+  assert.ok($('[data-route="route-1"]'), 'what we had is still on screen');
+  assert.equal($('[data-action="route-open"]'), null);
+  assert.equal($('[data-action="stop-open"]'), null);
+  assert.equal($('[data-part="offline-write"]').textContent, t.transport.offlineWrite);
+  online = true;
+  await unmount();
+});
+
+// ---------------------------------------------------------------- routes
+
+test('stops are drawn in their order whatever order they arrive in', async () => {
+  const { $$, unmount } = await mount(fakeSource(), { modules: OFFICE });
+  const order = $$('[data-part="stops"] [data-stop]').map((li) => li.dataset.seq);
+  assert.deepEqual(order, ['1', '2', '3']);
+  assert.match($$('[data-part="stops"] [data-stop]')[0].textContent, /100ft Road/);
+  assert.match($$('[data-part="stops"] [data-stop]')[0].textContent, /100 m geofence/);
+  await unmount();
+});
+
+test('adding a stop sends the numbers typed, with the next place filled in', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await click($('[data-action="stop-open"]'));
+  assert.equal($('#stop-seq').value, '4');
+  await type($('#stop-name'), 'Park');
+  await type($('#stop-lat'), '12.9716');
+  await type($('#stop-lng'), '77.6408');
+  await type($('#stop-radius'), '150');
+  await submit($('[data-form="stop"]'));
+  await settle();
+  assert.deepEqual(source.calls.addStop, [['route-1', { seq: 4, name: 'Park', lat: 12.9716, lng: 77.6408, radiusM: 150 }]]);
+  assert.match($('[data-part="notice"]').textContent, /Park/);
+  await unmount();
+});
+
+test('a latitude out of range is caught before asking, in words', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await click($('[data-action="stop-open"]'));
+  await type($('#stop-name'), 'Nowhere');
+  await type($('#stop-lat'), '123');
+  await type($('#stop-lng'), '77');
+  await submit($('[data-form="stop"]'));
+  assert.equal($('[data-part="stop-error"]').textContent, t.transport.routes.stopProblems.lat);
+  assert.equal(source.calls.addStop.length, 0);
+  await unmount();
+});
+
+test('a place already taken shows the API’s own sentence and keeps the form open', async () => {
+  const source = fakeSource({ addStop: new TransportError(409, 'The route already has a stop at that place in its order.') });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await click($('[data-action="stop-open"]'));
+  await type($('#stop-name'), 'Park');
+  await type($('#stop-lat'), '12.9');
+  await type($('#stop-lng'), '77.6');
+  await submit($('[data-form="stop"]'));
+  await settle();
+  assert.equal($('[data-part="stop-error"]').textContent, 'The route already has a stop at that place in its order.');
+  assert.ok($('[data-form="stop"]'));
+  await unmount();
+});
+
+test('adding a route sends its campus, code and name', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE, ctx: { branch: { id: 'branch-north', code: 'N', name: 'Mogappair Campus' } } });
+  await click($('[data-action="route-open"]'));
+  await type($('#route-code'), 'R-09');
+  await type($('#route-name'), 'Airport road');
+  await submit($('[data-form="route"]'));
+  await settle();
+  assert.deepEqual(source.calls.addRoute, [{ branchId: 'branch-north', code: 'R-09', name: 'Airport road' }]);
+  assert.match($('[data-part="notice"]').textContent, /R-09/);
+  await unmount();
+});
+
+test('crew and vehicle on a route: choosing sends the change, and a vehicle with too few seats is refused in words', async () => {
+  const source = fakeSource({ updateRoute: new TransportError(409, 'The vehicle has fewer seats than the route has riders.') });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await type($('#rt-vehicle'), 'veh-2');
+  assert.equal(source.calls.updateRoute.length, 1);
+  assert.deepEqual(source.calls.updateRoute[0], ['route-1', { vehicleId: 'veh-2' }]);
+  await settle();
+  assert.match($('[data-part="capacity-refusal"]').textContent, /fewer seats than the route has riders/);
+  await unmount();
+
+  const ok = fakeSource();
+  const second = await mount(ok, { modules: OFFICE });
+  await type(second.$('#rt-driver'), '');
+  assert.deepEqual(ok.calls.updateRoute[0], ['route-1', { driverId: null }]);
+  await settle();
+  assert.match(second.$('[data-part="notice"]').textContent, new RegExp(t.transport.routes.changed));
+  await second.unmount();
+});
+
+// ------------------------------------------------------ pupil assignment
+
+async function findPupil($) {
+  await type($('#finder-pupil'), 'Arj');
+  await settleSearch();
+  await click($('[data-match="pu-9"]'));
+}
+
+test('assigning a pupil sends the stop and the pupil, and says where they board', async () => {
+  const source = fakeSource({ overview: { routes: [route({ riders: 1 })], vehicles: [vehicle()] } });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await findPupil($);
+  await type($('#assign-stop'), 'stop-2');
+  await submit($('[data-form="assign"]'));
+  await settle();
+  assert.deepEqual(source.calls.assign, [['stop-2', 'pu-9']]);
+  assert.equal($('[data-part="capacity-refusal"]'), null);
+  assert.match($('[data-part="notice"]').textContent, /Arjun Rao boards at Metro station/);
+  await unmount();
+});
+
+test('a full vehicle: the route says Full beforehand, and the refusal is shown in the API’s words, not as success', async () => {
+  const said = 'The vehicle is full: KA01AB1234 has 2 seats and 2 ride.';
+  const source = fakeSource({ assign: new TransportError(409, said) });
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  assert.ok($('[data-route="route-1"] [data-part="full"]'), 'Full on the list');
+  assert.ok($('[data-panel="route"] [data-part="full"]'), 'Full on the route');
+  assert.ok($('[data-part="full-note"]'));
+  await findPupil($);
+  await submit($('[data-form="assign"]'));
+  await settle();
+  const refusal = $('[data-part="capacity-refusal"]');
+  assert.ok(refusal, 'drawn as a refusal');
+  assert.equal(refusal.getAttribute('role'), 'alert');
+  assert.equal(refusal.querySelector('[data-part="refusal-said"]').textContent, said);
+  assert.match(refusal.textContent, new RegExp(t.transport.routes.refused));
+  assert.equal($('[data-part="notice"]').textContent, '', 'not reported as assigned');
+  assert.ok($('[data-form="assign"]'), 'the form stays open');
+  await unmount();
+});
+
+test('a dropped connection while assigning says it needs one; a search with no match says so', async () => {
+  const source = fakeSource({ assign: new TransportError(0), pupils: [] });
+  const none = await mount(source, { modules: OFFICE });
+  await type(none.$('#finder-pupil'), 'Zed');
+  await settleSearch();
+  assert.ok(none.$('[data-part="no-match"]'));
+  await none.unmount();
+
+  const dropped = await mount(fakeSource({ assign: new TransportError(0) }), { modules: OFFICE });
+  await findPupil(dropped.$);
+  await submit(dropped.$('[data-form="assign"]'));
+  await settle();
+  assert.equal(dropped.$('[data-part="assign-error"]').textContent, t.transport.offlineWrite);
+  await dropped.unmount();
+});
+
+// -------------------------------------------------------------- vehicles
+
+test('vehicles: a paper past its date is flagged expired, one within 30 days due soon, the rest in date', async () => {
+  const { $, $$, text, unmount } = await mount(fakeSource(), { modules: OFFICE });
+  await openTab($, 'vehicles');
+  assert.equal($('[data-vehicle="veh-1"]').dataset.state, 'ok');
+  assert.equal($('[data-vehicle="veh-2"]').dataset.state, 'expired');
+  assert.equal($('[data-vehicle="veh-2"] [data-paper="insurance"]').dataset.state, 'expired');
+  assert.equal($('[data-vehicle="veh-2"] [data-paper="fitness"]').dataset.state, 'due_soon');
+  assert.equal($('[data-vehicle="veh-2"] [data-paper="permit"]').dataset.state, 'ok');
+  assert.match($('[data-vehicle="veh-2"] [data-paper="insurance"]').textContent, new RegExp(t.transport.vehicles.expired));
+  assert.match($('[data-vehicle="veh-2"] [data-paper="fitness"]').textContent, new RegExp(t.transport.vehicles.dueSoon));
+  assert.match($('[data-vehicle="veh-2"] [data-paper="insurance"]').textContent, /past/, 'how long ago');
+  assert.ok($('[data-vehicle="veh-2"]').className.includes('border-destructive'), 'drawn in the danger colour');
+  assert.ok(!$('[data-vehicle="veh-1"]').className.includes('border-destructive'));
+  assert.equal($$('[data-vehicle="veh-2"] [data-paper]').map((p) => p.dataset.paper).join(), 'fitness,permit,insurance');
+  assert.match($('[data-part="attention"]').textContent, new RegExp(t.transport.vehicles.attention(1)));
+  assert.ok(text().includes('KA02CD5678'));
+  await unmount();
+});
+
+test('vehicles: nothing needing attention shows no banner; an empty fleet says so', async () => {
+  const fine = await mount(fakeSource({ overview: { routes: [route()], vehicles: [vehicle()] } }), { modules: OFFICE });
+  await openTab(fine.$, 'vehicles');
+  assert.equal(fine.$('[data-part="attention"]'), null);
+  await fine.unmount();
+
+  const none = await mount(fakeSource({ overview: { routes: [route()], vehicles: [] } }), { modules: READER });
+  await openTab(none.$, 'vehicles');
+  assert.ok(none.$('[data-part="no-vehicles"]'));
+  assert.equal(none.$('[data-action="vehicle-open"]'), null);
+  await none.unmount();
+});
+
+test('adding a vehicle sends its dates', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE, ctx: { branch: { id: 'branch-main', code: 'M', name: 'Anna Nagar Campus' } } });
+  await openTab($, 'vehicles');
+  await click($('[data-action="vehicle-open"]'));
+  assert.equal($('[data-action="vehicle-save"]').disabled, true, 'dates are required');
+  await type($('#veh-reg'), 'KA09ZZ0001');
+  await type($('#veh-capacity'), '32');
+  await type($('#veh-fitness'), '2027-01-01');
+  await type($('#veh-permit'), '2027-02-01');
+  await type($('#veh-insurance'), '2027-03-01');
+  await submit($('[data-form="vehicle"]'));
+  await settle();
+  assert.deepEqual(source.calls.addVehicle, [
+    { branchId: 'branch-main', registrationNo: 'KA09ZZ0001', kind: 'bus', capacity: 32, fitnessExpiresOn: '2027-01-01', permitExpiresOn: '2027-02-01', insuranceExpiresOn: '2027-03-01' },
+  ]);
+  await unmount();
+});
+
+// ------------------------------------------------------------------ crew
+
+test('crew: a driver needs a licence; the crew added is then offered on routes', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'crew');
+  assert.match($('[data-crew="crew-d"]').textContent, /Mani Kumar/);
+  await click($('[data-action="crew-open"]'));
+  await type($('#finder-staff'), 'Rav');
+  await settleSearch();
+  await click($('[data-match="st-1"]'));
+  assert.equal($('[data-action="crew-save"]').disabled, true, 'a driver with no licence');
+  await type($('#crew-licence'), 'KA0120200001');
+  await type($('#crew-licence-expiry'), '2030-01-01');
+  await submit($('[data-form="crew"]'));
+  await settle();
+  assert.deepEqual(source.calls.addCrew, [{ staffId: 'st-1', duty: 'driver', licenceNo: 'KA0120200001', licenceExpiresOn: '2030-01-01' }]);
+  assert.ok($('[data-crew="crew-new"]'));
+  await openTab($, 'routes');
+  assert.ok([...$('#rt-driver').options].some((o) => o.value === 'crew-new'), 'offered as a driver');
+  await unmount();
+});
+
+// -------------------------------------------------------------- manifest
+
+test('today’s manifest: stops in order, who boards, what was recorded and where outside the geofence', async () => {
+  const source = fakeSource();
+  const { $, $$, unmount } = await mount(source, { modules: OFFICE });
+  await openTab($, 'manifest');
+  await type($('#manifest-route'), 'route-1');
+  await settle();
+  assert.deepEqual(source.calls.manifest, ['route-1']);
+  assert.deepEqual($$('[data-manifest-stop]').map((s) => s.dataset.seq), ['1', '2']);
+  assert.match($('[data-part="service-date"]').textContent, /2026-10-28/);
+  assert.match($('[data-pupil="pu-2"]').textContent, /Boarded/);
+  assert.ok($('[data-pupil="pu-2"] [data-part="outside"]'));
+  assert.match($('[data-pupil="pu-1"]').textContent, /Not yet/);
+  assert.equal($('[data-pupil="pu-1"] [data-part="outside"]'), null);
+  await unmount();
+});
+
+test('manifest: before a route is picked it asks for one; a refused manifest is the no-permission state; taking a pupil off asks the API', async () => {
+  const none = await mount(fakeSource(), { modules: READER });
+  await openTab(none.$, 'manifest');
+  assert.ok(none.$('[data-part="manifest-empty"]') || none.$('[data-panel="manifest"]'));
+  await none.unmount();
+
+  const refused = await mount(fakeSource({ manifest: new TransportError(403) }), { modules: READER });
+  await openTab(refused.$, 'manifest');
+  await type(refused.$('#manifest-route'), 'route-1');
+  await settle();
+  assert.match(refused.text(), new RegExp(t.states.cannotOpen(t.transport.module)));
+  assert.equal(refused.$('[data-panel="manifest"]'), null);
+  await refused.unmount();
+
+  const source = fakeSource();
+  const office = await mount(source, { modules: OFFICE });
+  await openTab(office.$, 'manifest');
+  await type(office.$('#manifest-route'), 'route-1');
+  await settle();
+  await click(office.$('[data-pupil="pu-1"] [data-action="unassign"]'));
+  await settle();
+  assert.deepEqual(source.calls.unassign, ['pu-1']);
+  assert.match(office.$('[data-part="notice"]').textContent, /Rohan Verma is off this route/);
+  await office.unmount();
+});
+
+// ----------------------------------------------------------- permissions
+
+test('a reader sees every route but is offered nothing that writes, whatever their roles are called', async () => {
+  const { $, unmount } = await mount(fakeSource(), { modules: READER, ctx: { user: { id: 'u', name: 'Principal', roles: ['principal', 'transport'] } } });
+  assert.ok($('[data-part="read-only"]'));
+  for (const action of ['route-open', 'stop-open', 'assign']) assert.equal($(`[data-action="${action}"]`), null, action);
+  assert.equal($('[data-form="assign"]'), null);
+  assert.equal($('#rt-vehicle').disabled, true);
+  assert.equal($('#rt-driver').disabled, true);
+  await openTab($, 'vehicles');
+  assert.equal($('[data-action="vehicle-open"]'), null);
+  await openTab($, 'crew');
+  assert.equal($('[data-action="crew-open"]'), null);
+  await unmount();
+});
+
+// ---------------------------------------------------------------- Hindi
+
+test('Hindi: the title, tabs and a vehicle paper are translated', async () => {
+  const hi = stringsFor('hi');
+  const { $, text, unmount } = await mount(fakeSource(), { modules: OFFICE, locale: 'hi' });
+  assert.match(text(), new RegExp(hi.transport.title));
+  assert.equal($('[data-tab="vehicles"]').textContent, hi.transport.tabs.vehicles);
+  await openTab($, 'vehicles');
+  assert.match($('[data-vehicle="veh-2"] [data-paper="insurance"]').textContent, new RegExp(hi.transport.vehicles.expired));
+  assert.notEqual(hi.transport.title, t.transport.title);
+  await unmount();
+});
+
+test('every English string has a Hindi counterpart of the same shape', () => {
+  const hi = stringsFor('hi').transport;
+  const walk = (en, other, path) => {
+    for (const [k, v] of Object.entries(en)) {
+      assert.ok(k in other, `${path}.${k} missing in Hindi`);
+      if (typeof v === 'object') walk(v, other[k], `${path}.${k}`);
+      else assert.equal(typeof other[k], typeof v, `${path}.${k}`);
+    }
+  };
+  walk(t.transport, hi, 'transport');
+});

@@ -47,6 +47,8 @@ import { EventsScreen } from '../events/EventsScreen.js';
 import { apiEventsSource } from '../events/events.source.js';
 import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
+import { TransportScreen } from '../transport/TransportScreen.js';
+import { apiTransportSource } from '../transport/transport.source.js';
 import { FacilitiesScreen } from '../facilities/FacilitiesScreen.js';
 import { apiFacilitiesSource } from '../facilities/facilities.source.js';
 import { ConsentScreen } from '../consent/ConsentScreen.js';
@@ -108,8 +110,7 @@ const NOT_BUILT: Record<string, { title: string; item: string }> = {
    * finance screen is the one that belongs there, and it is built - see
    * invoicesRoute below.
    */
-  // This said S4-WEB-03, which is the library; transport is S4-TRA-01.
-  '/transport': { title: 'Transport', item: 'S4-TRA-01' },
+  // Transport was the last placeholder here; S4-WEB-13 built it (transportRoute below).
 };
 
 /**
@@ -533,6 +534,17 @@ const facilitiesRoute = createRoute({
   ),
 });
 
+/** Transport (S4-WEB-13): the `transport` module; routes, stops, vehicles, crew, pupil assignments and today's manifest. */
+const transportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/transport',
+  component: () => (
+    <Gated path="/transport">
+      <TransportScreen source={apiTransportSource(api)} />
+    </Gated>
+  ),
+});
+
 /** Alumni & donations (S4-WEB-06): `alumni` for the register and give-back, `donations` (money) for campaigns, donations and 80G receipts; the screen draws the tabs a person's cells allow. */
 const alumniRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -948,6 +960,7 @@ export const routeTree = rootRoute.addChildren([
   eventsRoute,
   libraryRoute,
   facilitiesRoute,
+  transportRoute,
   consentRoute,
   feeRiskRoute,
   groupBenchmarkRoute,

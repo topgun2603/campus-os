@@ -68,12 +68,18 @@ test('every link in the nav rail resolves to a route', async () => {
 test('a section that is not built says which item builds it', async () => {
   // One person builds this and the registry is the only memory the project
   // has. "Coming soon" is a sentence nobody can act on; an item id is one that
-  // can be looked up in a command.
-  // Exams was the one this asserted against until S3-WEB-02 built the studio;
-  // transport is the placeholder left in the rail.
-  const html = await at('/transport');
+  // can be looked up in a command. Every rail destination is built now (the
+  // last, /transport, by S4-WEB-13), so the placeholder is asserted directly.
+  const { NotBuilt } = await import('../dist-test/app/routes.js');
+  const html = renderToStaticMarkup(h(NotBuilt, { title: 'Later', item: 'S9-WEB-01' }));
   assert.match(html, /This screen is not built yet/);
   assert.match(html, /backlog\.mjs show S\d-[A-Z]+-\d+/);
+});
+
+test('transport is a screen, not a placeholder', async () => {
+  const html = await at('/transport');
+  assert.match(html, /data-screen="transport"/);
+  assert.ok(!html.includes('This screen is not built yet'));
 });
 
 test('the exam studio is at the handoff’s address, and /exams goes there', async () => {
