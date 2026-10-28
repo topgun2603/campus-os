@@ -84,10 +84,14 @@ class Replay extends Error {
  * that becomes a mark, smart_lms W for a practice set - read from role_grant
  * and role_permission, never from a role's name. Then the owning module's own
  * reach rule, from the grant's scope: a teacher confirms marks for children
- * they teach that subject to, as on the mark sheet. The person whose action
- * asked the model is never the one who confirms its answer, and a support
- * session decides nothing: the record of decision is a named person of the
- * school.
+ * they teach that subject to, as on the mark sheet. That is the whole test,
+ * for the person whose action asked the model as for anyone else: the teacher
+ * who scanned the answer sheets may check and confirm the marks the model
+ * read from them (owner decision G1, S4-AI-08, which replaced S4-AI-02's
+ * "never the requester"). What G1 did not change is that a person decides: a
+ * request always carries a user, never a model or a service, and only a
+ * signed-in user reaches this service. A support session decides nothing: the
+ * record of decision is a named person of the school.
  *
  * WHAT IS REFUSED. A kind no module has registered an applier for (422); a
  * proposal already decided or superseded (409 - except a retried confirm by
@@ -129,12 +133,6 @@ export class AiProposalsService {
         if (row.status !== 'proposed') {
           throw new ConflictException(
             `This proposal is already ${row.status}. A decision is final; ask the model again for a new one.`,
-          );
-        }
-        if (row.requested_by === userId) {
-          throw new ForbiddenException(
-            'The person who asked the model cannot confirm its answer. Somebody else with write ' +
-              'access to this area decides it.',
           );
         }
         if (row.expired) {

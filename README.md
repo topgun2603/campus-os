@@ -373,8 +373,10 @@ marks the old one superseded, and only if nobody has decided it.
 A human commits through the API - `PATCH /v1/ai/proposals/:id/confirm` (and`
 `/reject`, with a reason), `S4-AI-02`, in `services/api/src/ai`. The caller needs
 write on the module the proposal's kind commits into (exams_grading for an`
-ocr` read, smart_lms for a `practice` set) and that module's reach; the person
-who asked the model cannot confirm its answer. The payload is applied through
+ocr` read, smart_lms for a `practice` set) and that module's reach. That holds
+for the person who asked the model too: the teacher who scanned the answer
+sheets may confirm the marks it read (owner decision G1, `S4-AI-08`). A support
+session never decides. The payload is applied through
 the owning module's own service, in one transaction with the decision and its
 audit event. A retried confirm by the confirmer returns what was committed;
 expired (`ai_proposal_ttl`, `0104`), stale or already-decided proposals are

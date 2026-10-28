@@ -53,12 +53,13 @@ export class AiProposalsController {
       'answer-sheet read, smart_lms for a practice set) and the owning module’s reach over what ' +
       'it is about. The payload is applied through that module’s own service, with its own ' +
       'validation and audit, in one transaction with the decision. Accepted as the model proposed ' +
-      'it or not at all. The person who asked the model cannot confirm its answer. A retried ' +
+      'it or not at all. The person who asked the model may confirm its answer on the same terms ' +
+      'as anyone else; a support session never can. A retried ' +
       'confirm by the same person answers with what was committed and writes nothing.',
   })
   @ApiOkResponse({ type: AiProposalDecision })
   @ApiForbiddenResponse({
-    description: 'No write access to the area this proposal commits into, the requester, or a support session.',
+    description: 'No write access to the area this proposal commits into, or a support session.',
   })
   @ApiNotFoundResponse({ description: 'No such proposal, or not about anybody the caller reaches.' })
   @ApiConflictResponse({

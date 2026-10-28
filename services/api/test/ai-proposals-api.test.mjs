@@ -21,9 +21,11 @@ import { migrate } from '@ai-school/migrate';
  *
  * **Who decides is the kind's module and the module's reach (D7).** Read from
  * role_grant and role_permission: a parent with R is refused, a teacher who
- * does not teach the child that subject finds nothing, write on exams does not
- * decide a practice set, and the person who asked the model cannot confirm
- * its answer.
+ * does not teach the child that subject finds nothing, and write on exams does
+ * not decide a practice set. The person who asked the model is held to the
+ * same test and no other: with write and reach they confirm its answer
+ * (owner decision G1, S4-AI-08); without, asking granted nothing. A support
+ * session decides nothing.
  *
  * **Once.** A retried confirm by the confirmer answers with what was
  * committed and writes nothing; anybody else, or a reject, gets a 409; two at
@@ -92,7 +94,32 @@ test.before(async () => {
 
   for (const who of PEOPLE) token[who] = await signIn('ai-school-a', `${who}@a.example`);
   token.rival = await signIn('ai-school-b', 'principal@b.example');
+
+  // A platform operator, for a support session inside school A.
+  await buildPlatform();
+  token.operator = await signIn('platform', 'ops@platform.example');
 });
+
+async function buildPlatform() {
+  const q = async (sql, params) => (await owner.query(sql, params)).rows[0];
+  const { AuthService, TokensService } = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new AuthService(new DatabaseService(), new TokensService(), { send: () => Promise.resolve() });
+  const tenant = (await q("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).id;
+  const user = await q(
+    "INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, 'Ops', 'ops@platform.example', 'active') RETURNING id",
+    [tenant],
+  );
+  await auth.setPassword(tenant, user.id, PASSWORD);
+  const role = await q("INSERT INTO role (tenant_id, key, name) VALUES ($1, 'platform_operator', 'platform_operator') RETURNING id", [
+    tenant,
+  ]);
+  await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)', [
+    tenant,
+    user.id,
+    role.id,
+  ]);
+}
 
 test.after(async () => {
   await app?.close();
@@ -210,6 +237,9 @@ async function buildSchool(slug, domain) {
     ['farah', 'ADM-6', 'Farah Khan', 'A'],
     ['gopi', 'ADM-7', 'Gopi Nair', 'A'],
     ['diya', 'ADM-8', 'Diya Nair', 'B'],
+    ['hari', 'ADM-9', 'Hari Iyer', 'A'],
+    ['isha', 'ADM-10', 'Isha Das', 'A'],
+    ['jai', 'ADM-11', 'Jai Kapoor', 'A'],
   ]) {
     s.students[key] = await pupil(no, name, s.section[letter]);
   }
@@ -433,21 +463,82 @@ test('two confirms at once write one mark', async () => {
   assert.equal((await audits(s, 'exam_mark.entered', s.students.gopi)).length, 1);
 });
 
-test('the person who asked the model cannot confirm its answer; a teacher of the child can', async () => {
+// Owner decision G1 (S4-AI-08) flipped this. S4-AI-02 refused the person who
+// asked the model; now the teacher who scanned the sheets checks and confirms
+// the marks it read, on the same terms as anybody else - write and reach.
+test('the teacher who asked the model may confirm its answer themselves (G1)', async () => {
   const s = id.school;
   const asked = await propose(s, {
-    payload: { studentId: s.students.chen, marks: 6 },
+    payload: { studentId: s.students.hari, marks: 6 },
     requestedBy: s.people.maths,
   });
-  const own = await confirm(asked, 'maths');
-  assert.equal(own.status, 403, JSON.stringify(own.body));
-  assert.match(own.body.message, /asked the model/);
-  assert.equal((await proposalRow(s, asked)).status, 'proposed');
+  const own = await confirm(asked, 'maths', { note: 'Checked against the scanned sheet.' });
+  assert.equal(own.status, 200, JSON.stringify(own.body));
+  assert.equal(own.body.status, 'accepted');
+  assert.equal(own.body.confirmedBy, 'maths person');
 
-  const other = await propose(s, { payload: { studentId: s.students.dev, marks: 5 } });
-  const done = await confirm(other, 'maths');
-  assert.equal(done.status, 200, JSON.stringify(done.body));
-  assert.equal(Number((await marksOf(s, s.students.dev))[0].marks_awarded), 5);
+  const [mark] = await marksOf(s, s.students.hari);
+  assert.equal(Number(mark.marks_awarded), 6);
+  assert.equal(mark.ai_proposal_id, asked);
+  assert.equal(mark.entered_by_label, 'maths person');
+  assert.equal((await proposalRow(s, asked)).confirmed_by, s.people.maths);
+  assert.equal((await audits(s, 'ai_proposal.accepted', asked)).length, 1, 'audited as any confirm is');
+
+  // Still once: the requester's retry is a replay, and nothing is written twice.
+  const again = await confirm(asked, 'maths');
+  assert.equal(again.status, 200);
+  assert.equal(again.body.replayed, true);
+  assert.equal((await marksOf(s, s.students.hari)).length, 1);
+
+  // And the requester may reject their own, with a reason.
+  const second = await propose(s, {
+    payload: { studentId: s.students.isha, marks: 3 },
+    requestedBy: s.people.maths,
+  });
+  const turned = await reject(second, 'maths', { reason: 'The scan cut off question 1.' });
+  assert.equal(turned.status, 200, JSON.stringify(turned.body));
+  assert.equal(turned.body.status, 'rejected');
+  assert.equal((await marksOf(s, s.students.isha)).length, 0);
+});
+
+test('asking the model grants nothing: a requester without write or reach is refused', async () => {
+  const s = id.school;
+  // A parent (exams_grading R) who somehow asked: refused, as any reader is.
+  const byParent = await propose(s, {
+    payload: { studentId: s.students.asha, marks: 2 },
+    requestedBy: s.people.parent,
+  });
+  assert.equal((await confirm(byParent, 'parent')).status, 403);
+  assert.equal((await reject(byParent, 'parent', { reason: 'Mine to decide' })).status, 403);
+  assert.equal((await proposalRow(s, byParent)).status, 'proposed');
+
+  // A teacher with write who does not teach the child Maths: not reached.
+  const byScience = await propose(s, {
+    payload: { studentId: s.students.jai, marks: 5 },
+    requestedBy: s.people.science,
+  });
+  assert.equal((await confirm(byScience, 'science')).status, 404);
+  assert.equal((await reject(byScience, 'science', { reason: 'Mine to decide' })).status, 404);
+  assert.equal((await proposalRow(s, byScience)).status, 'proposed');
+  assert.equal((await marksOf(s, s.students.jai)).length, 0);
+});
+
+test('a support session decides nothing, even inside a school it opened', async () => {
+  const s = id.school;
+  const opened = await call('POST', `platform/schools/${s.tenant}/open`, 'operator', {
+    reason: 'Checking the answer-sheet review queue, ticket 77.',
+    minutes: 30,
+  });
+  assert.equal(opened.status, 201, JSON.stringify(opened.body));
+  token.support = opened.body.accessToken;
+
+  const p = await propose(s, { payload: { studentId: s.students.jai, marks: 7 }, requestedBy: s.people.maths });
+  const refused = await confirm(p, 'support');
+  assert.equal(refused.status, 403, JSON.stringify(refused.body));
+  assert.match(refused.body.message, /support session/);
+  assert.equal((await reject(p, 'support', { reason: 'Looks wrong' })).status, 403);
+  assert.equal((await proposalRow(s, p)).status, 'proposed');
+  assert.equal((await marksOf(s, s.students.jai)).length, 0);
 });
 
 // ------------------------------------------------------------------- reject

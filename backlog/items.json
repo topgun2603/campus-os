@@ -2355,6 +2355,17 @@
       ]
     },
     {
+      "id": "S4-AI-08",
+      "slice": 4,
+      "area": "AI",
+      "days": 1,
+      "title": "The teacher who requested an AI reading may confirm it themselves (owner decision G1)",
+      "deps": [
+        "S4-AI-02"
+      ],
+      "notes": "Owner decision G1 (2026-10-28): the teacher who scanned the answer sheets may review and confirm the marks the model read. S4-AI-02 refused confirmation by the requester. Now the requester confirms or rejects on the same terms as anyone else: write on the module the kind commits into and that module's reach. Unchanged: a model or service identity never confirms, a support session never decides, the replay/409/410/stale rules, audit in the same transaction, and 0105's database rule. A human still checks every mark before it counts."
+    },
+    {
       "id": "S4-TRA-01",
       "slice": 4,
       "area": "TRA",

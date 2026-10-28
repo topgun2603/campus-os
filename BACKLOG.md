@@ -334,7 +334,7 @@ Weeks 9-15 - 110 items, 257 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 30 items, 119 engineer-days
+Weeks 15-22 - 31 items, 120 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -347,6 +347,7 @@ Weeks 15-22 - 30 items, 119 engineer-days
 | `S4-AI-05` | AI | 6 | OCR pipeline and low-confidence teacher review queue | S4-AI-02, DEC-05 |
 | `S4-AI-06` | AI | 4 | Fee-default risk model and nudge channel recommendation | S4-AI-01, S2-DAT-02 |
 | `S4-AI-07` | AI | 5 | Content to notes to quiz pipeline with transcript ingestion | S4-AI-01, S3-OPS-01 |
+| `S4-AI-08` | AI | 1 | The teacher who requested an AI reading may confirm it themselves (owner decision G1) | S4-AI-02 |
 | `S4-TRA-01` | TRA | 4 | Route, stop, vehicle and boarding schema with PostGIS geofences | S1-DAT-02 |
 | `S4-TRA-02` | TRA | 5 | EMQX ingestion, Redis geo store, SSE fan-out to parent apps | S4-TRA-01 |
 | `S4-TRA-03` | TRA | 4 | OR-Tools VRP route optimisation and traffic re-route proposals | S4-TRA-01, S4-AI-01 |
