@@ -4610,6 +4610,18 @@
         "S4-MOB-07"
       ],
       "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. A Learn card in the parent and student apps: opens the Learn app by deep link when installed, its Play Store page otherwise. The same phone number signs in to Learn; a linked family sees the school's courses there."
+    },
+    {
+      "id": "S4-WEB-22",
+      "slice": 4,
+      "area": "WEB",
+      "days": 0.5,
+      "title": "Lesson players use hls.js first, so a Mux lesson plays in current Chrome",
+      "deps": [
+        "S4-PUB-04",
+        "S3-WEB-13"
+      ],
+      "notes": "Found 2026-10-28 while building S4-WEB-21: current Chrome answers canPlayType(application/vnd.apple.mpegurl) yet failed a signed Mux stream natively (readyState 0, no duration); through hls.js the same URL played. The console lesson player and the marketplace player chose native whenever canPlayType said yes. Both now use hls.js wherever Media Source Extensions exist (MediaSource or ManagedMediaSource) and the browser's own player only where they do not (older iOS Safari)."
     }
   ]
 }

@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 104 items, 279 engineer-days
+Weeks 15-22 - 105 items, 279.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -458,3 +458,4 @@ Weeks 15-22 - 104 items, 279 engineer-days
 | `S4-OPS-20` | OPS | 2 | Deploy learn-api and the marketplace site on their own: service, host, pipeline | S4-API-30 |
 | `S4-MOB-07` | MOB | 4 | The Learn app as its own Flutter project, sharing a core package with the school apps | S4-MOB-03 |
 | `S4-MOB-08` | MOB | 1 | Explore courses: the school apps open the Learn app or its store page | S4-MOB-07 |
+| `S4-WEB-22` | WEB | 0.5 | Lesson players use hls.js first, so a Mux lesson plays in current Chrome | S4-PUB-04, S3-WEB-13 |

@@ -54,7 +54,7 @@ import { Spinner } from '../ui/motion.tsx';
 import type { LoadError } from './client.ts';
 import { getJson, progressStore, recentCourses, rememberOpened, syncProgress } from './client.ts';
 import type { HlsInstance } from './hls.ts';
-import { canPlayHls, loadHls } from './hls.ts';
+import { loadHls, preferHlsJs } from './hls.ts';
 import { playerHref } from './library.tsx';
 import type { CourseLessons, GrantOutcome, Lesson, PlaybackGrant } from './model.ts';
 import {
@@ -719,7 +719,7 @@ function VideoStage({
   const finishedOnce = useRef(Boolean(lesson.progress?.completedAt));
 
   // ---- the stream: native, or through hls.js for Mux in Chrome, Edge and Firefox
-  const viaHls = grant.provider === 'mux' && !canPlayHls();
+  const viaHls = grant.provider === 'mux' && preferHlsJs();
   const failedRef = useRef(onFailed);
   failedRef.current = onFailed;
 
