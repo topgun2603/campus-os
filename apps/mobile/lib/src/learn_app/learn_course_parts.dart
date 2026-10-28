@@ -259,7 +259,7 @@ class LearnPriceSummary extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
+                    LearnAmount(
                       rupees(price.totalPaise),
                       style: AisMobileType.display.copyWith(
                         color: t.colorTextPrimary,
@@ -473,7 +473,7 @@ class _Stop extends StatelessWidget {
               const SizedBox(width: AisMobileLayout.cardPadding),
               // The path: a line through every stop, the stop on it.
               SizedBox(
-                width: 40,
+                width: _Dot.extent(context) + 8,
                 child: CustomPaint(
                   painter: _PathLine(first: first, last: last, colour: line),
                   child: Center(
@@ -578,14 +578,20 @@ class _Dot extends StatelessWidget {
   final bool done;
   final bool current;
 
+  /// 32 at the phone's normal text, growing with it (S4-MOB-01): at 200% a
+  /// fixed 32 cut the lesson's number in half.
+  static double extent(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(32).clamp(32.0, 64.0);
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
     final filled = done || current;
+    final size = extent(context);
     return Container(
-      width: 32,
-      height: 32,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -681,36 +687,28 @@ class LearnNextCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: label,
       padding: const EdgeInsets.all(10),
-      child: Row(
-        children: [
-          LearnCover(
-            seed: seed,
-            width: 64,
-            height: 64,
-            radius: 18,
-            iconSize: 22,
-            icon: Icons.skip_next_rounded,
-          ),
-          const SizedBox(width: AisSpace.base),
-          Expanded(
-            child: Text(
-              label,
-              style: context
-                  .scripted(AisMobileType.subtitle)
-                  .copyWith(
-                    color: t.colorTextPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ),
-          const SizedBox(width: AisSpace.tight),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: look.cta, shape: BoxShape.circle),
-            child: Icon(Icons.arrow_forward_rounded, color: look.onCta),
-          ),
-        ],
+      child: LearnFlexRow(
+        reserve: 64 + AisSpace.base + AisSpace.tight + 40,
+        leading: LearnCover(
+          seed: seed,
+          width: 64,
+          height: 64,
+          radius: 18,
+          iconSize: 22,
+          icon: Icons.skip_next_rounded,
+        ),
+        body: Text(
+          label,
+          style: context
+              .scripted(AisMobileType.subtitle)
+              .copyWith(color: t.colorTextPrimary, fontWeight: FontWeight.w700),
+        ),
+        trailing: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: look.cta, shape: BoxShape.circle),
+          child: Icon(Icons.arrow_forward_rounded, color: look.onCta),
+        ),
       ),
     );
   }

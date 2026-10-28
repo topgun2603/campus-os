@@ -63,35 +63,47 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                           AisSpace.base,
                           0,
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: look.cta,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Icon(
-                                Icons.eco_rounded,
-                                color: look.onCta,
-                                size: 24,
-                              ),
+                        // The language menu is as wide as its words; past
+                        // what it leaves, the name goes under the mark.
+                        child: LearnFlexRow(
+                          // The screen's width less the padding: the sliver
+                          // above measures this, which a LayoutBuilder
+                          // cannot be asked.
+                          width:
+                              MediaQuery.sizeOf(context).width -
+                              AisMobileLayout.gutter -
+                              AisSpace.base,
+                          reserve:
+                              40 +
+                              AisSpace.base -
+                              2 +
+                              LanguageMenu.width(context),
+                          gap: AisSpace.base - 2,
+                          trailingGap: 0,
+                          minEms: 5,
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: look.cta,
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            const SizedBox(width: AisSpace.base - 2),
-                            Expanded(
-                              child: Text(
-                                Flavor.learn.title,
-                                style: context
-                                    .scripted(AisMobileType.headline)
-                                    .copyWith(
-                                      color: look.onHero,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                              ),
+                            child: Icon(
+                              Icons.eco_rounded,
+                              color: look.onCta,
+                              size: 24,
                             ),
-                            const LanguageMenu(onInk: true),
-                          ],
+                          ),
+                          body: Text(
+                            Flavor.learn.title,
+                            style: context
+                                .scripted(AisMobileType.headline)
+                                .copyWith(
+                                  color: look.onHero,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          trailing: const LanguageMenu(onInk: true),
                         ),
                       ),
                       Expanded(

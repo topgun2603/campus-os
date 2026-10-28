@@ -599,13 +599,15 @@ class _BuyCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            // A Wrap, not a Row: at large text the total goes under its
+            // label instead of squeezing "மொத்தம்" into two halves.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    l.courseTotal,
-                    style: context.style(AisMobileType.label, t.colorTextMuted),
-                  ),
+                Text(
+                  l.courseTotal,
+                  style: context.style(AisMobileType.label, t.colorTextMuted),
                 ),
                 Text(
                   rupees(p.totalPaise),

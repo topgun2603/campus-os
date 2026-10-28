@@ -23,14 +23,33 @@ class LanguageMenu extends ConsumerWidget {
 
   final bool onInk;
 
+  static String _name(BuildContext context) {
+    final current = Localizations.localeOf(context).languageCode;
+    return learnLanguages
+        .firstWhere((e) => e.$1 == current, orElse: () => learnLanguages.first)
+        .$2;
+  }
+
+  /// How wide the menu draws at the phone's text size, for a row that has
+  /// to decide whether it still fits beside it (S4-MOB-01).
+  static double width(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: _name(context), style: AisMobileType.label),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final words = painter.width;
+    painter.dispose();
+    // Padding, the globe and its gap, the arrow, the border.
+    return 32 + 18 + 6 + words + 24 + 2;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
     final current = Localizations.localeOf(context).languageCode;
-    final name = learnLanguages
-        .firstWhere((e) => e.$1 == current, orElse: () => learnLanguages.first)
-        .$2;
+    final name = _name(context);
     final colour = onInk ? t.colorTextOnInk : t.colorTextPrimary;
     return PopupMenuButton<String>(
       key: const Key('language-menu'),

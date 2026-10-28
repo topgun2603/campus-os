@@ -138,35 +138,30 @@ class LearnMenuCard extends StatelessWidget {
         horizontal: AisMobileLayout.cardPadding,
         vertical: AisSpace.base,
       ),
-      child: Row(
-        children: [
-          LearnIconDisc(icon: icon, size: 44, warm: warm),
-          const SizedBox(width: AisSpace.base),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: context
-                      .scripted(AisMobileType.subtitle)
-                      .copyWith(
-                        color: t.colorTextPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: AisMobileType.caption.copyWith(
-                      color: t.colorTextMuted,
-                    ),
+      child: LearnFlexRow(
+        reserve: 44 + AisSpace.base + 24,
+        trailingGap: 0,
+        leading: LearnIconDisc(icon: icon, size: 44, warm: warm),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: context
+                  .scripted(AisMobileType.subtitle)
+                  .copyWith(
+                    color: t.colorTextPrimary,
+                    fontWeight: FontWeight.w700,
                   ),
-              ],
             ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
-        ],
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              ),
+          ],
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
       ),
     );
   }

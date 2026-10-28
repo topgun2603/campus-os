@@ -464,41 +464,39 @@ class _Continue extends ConsumerWidget {
         child: HeroRings(
           child: Padding(
             padding: const EdgeInsets.all(AisMobileLayout.gutter + 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.learnStartFirst,
-                        style: context
-                            .scripted(AisMobileType.title)
-                            .copyWith(
-                              color: look.onHero,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l.learnStartFirstBody,
-                        style: AisMobileType.body.copyWith(
-                          color: look.onHero.withValues(alpha: 0.88),
+            // The scene goes above the words once they would be squeezed
+            // beside it.
+            child: LearnFlexRow(
+              reserve: AisSpace.tight + 96,
+              trailing: const LearnScene(size: 96, float: false),
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.learnStartFirst,
+                    style: context
+                        .scripted(AisMobileType.title)
+                        .copyWith(
+                          color: look.onHero,
+                          fontWeight: FontWeight.w800,
                         ),
-                      ),
-                      const SizedBox(height: AisSpace.base + 4),
-                      AisButton(
-                        key: const Key('browse-courses'),
-                        label: l.learnBrowse,
-                        trailingIcon: Icons.arrow_forward_rounded,
-                        onPressed: onExplore,
-                      ),
-                    ],
                   ),
-                ),
-                const SizedBox(width: AisSpace.tight),
-                const LearnScene(size: 96, float: false),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    l.learnStartFirstBody,
+                    style: AisMobileType.body.copyWith(
+                      color: look.onHero.withValues(alpha: 0.88),
+                    ),
+                  ),
+                  const SizedBox(height: AisSpace.base + 4),
+                  AisButton(
+                    key: const Key('browse-courses'),
+                    label: l.learnBrowse,
+                    trailingIcon: Icons.arrow_forward_rounded,
+                    onPressed: onExplore,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -549,88 +547,81 @@ class _ContinueCard extends ConsumerWidget {
       child: HeroRings(
         child: Padding(
           padding: const EdgeInsets.all(AisMobileLayout.cardPadding + 4),
-          child: Row(
-            children: [
-              LearnCover(
-                seed: seed,
-                width: 76,
-                height: 76,
-                radius: 22,
-                iconSize: 30,
-              ),
-              const SizedBox(width: AisSpace.base + 2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: LearnFlexRow(
+            reserve: 76 + AisSpace.base + 2 + AisSpace.tight + 44,
+            gap: AisSpace.base + 2,
+            leading: LearnCover(
+              seed: seed,
+              width: 76,
+              height: 76,
+              radius: 22,
+              iconSize: 30,
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.learnContinue,
+                  style: AisMobileType.caption.copyWith(
+                    color: soft,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  entitlement.courseTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context
+                      .scripted(AisMobileType.subtitle)
+                      .copyWith(
+                        color: look.onHero,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: AisSpace.tight + 2),
+                Row(
                   children: [
-                    Text(
-                      l.learnContinue,
-                      style: AisMobileType.caption.copyWith(
-                        color: soft,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: LearnProgress(
+                        value: share,
+                        onHero: true,
+                        semanticLabel: l.courseProgressUnknown,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      entitlement.courseTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context
-                          .scripted(AisMobileType.subtitle)
-                          .copyWith(
-                            color: look.onHero,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const SizedBox(height: AisSpace.tight + 2),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LearnProgress(
-                            value: share,
-                            onHero: true,
-                            semanticLabel: l.courseProgressUnknown,
-                          ),
+                    const SizedBox(width: AisSpace.tight + 2),
+                    // The share, counting up as the bar fills.
+                    ExcludeSemantics(
+                      child: AnimatedCount(
+                        key: const Key('continue-percent'),
+                        value: (share * 100).round(),
+                        format: (v) => '$v%',
+                        style: AisMobileType.label.copyWith(
+                          color: look.onHero,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(width: AisSpace.tight + 2),
-                        // The share, counting up as the bar fills.
-                        ExcludeSemantics(
-                          child: AnimatedCount(
-                            key: const Key('continue-percent'),
-                            value: (share * 100).round(),
-                            format: (v) => '$v%',
-                            style: AisMobileType.label.copyWith(
-                              color: look.onHero,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (mine != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        l.courseProgress(
-                          mine.requiredComplete,
-                          mine.requiredTotal,
-                        ),
-                        style: AisMobileType.caption.copyWith(color: soft),
                       ),
-                    ],
+                    ),
                   ],
                 ),
+                if (mine != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l.courseProgress(mine.requiredComplete, mine.requiredTotal),
+                    style: AisMobileType.caption.copyWith(color: soft),
+                  ),
+                ],
+              ],
+            ),
+            trailing: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: look.cta,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: AisSpace.tight),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: look.cta,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.play_arrow_rounded, color: look.onCta),
-              ),
-            ],
+              child: Icon(Icons.play_arrow_rounded, color: look.onCta),
+            ),
           ),
         ),
       ),
@@ -1013,70 +1004,65 @@ class _RowCard extends StatelessWidget {
       key: Key('course-${course.id}'),
       padding: const EdgeInsets.all(10),
       onTap: () => context.push('/learn/course/${course.id}'),
-      child: Row(
-        children: [
-          // The cover flies into the course's own header (the same tag).
-          HeroMode(
-            enabled: !context.reduceMotion,
-            child: Hero(
-              tag: courseMarkTag(course.id),
-              child: LearnCover(
-                seed: subject ?? course.title,
-                width: 96,
-                height: 96,
-                radius: 22,
-                iconSize: 34,
-              ),
+      child: LearnFlexRow(
+        reserve: 96 + AisSpace.base + 2 + 4 + 24,
+        gap: AisSpace.base + 2,
+        trailingGap: 4,
+        // The cover flies into the course's own header (the same tag).
+        leading: HeroMode(
+          enabled: !context.reduceMotion,
+          child: Hero(
+            tag: courseMarkTag(course.id),
+            child: LearnCover(
+              seed: subject ?? course.title,
+              width: 96,
+              height: 96,
+              radius: 22,
+              iconSize: 34,
             ),
           ),
-          const SizedBox(width: AisSpace.base + 2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  course.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context
-                      .scripted(AisMobileType.subtitle)
-                      .copyWith(
-                        color: t.colorTextPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                if (subject != null || klass != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    [?subject, ?klass].join(' · '),
-                    style: AisMobileType.caption.copyWith(
-                      color: t.colorTextMuted,
-                    ),
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              course.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context
+                  .scripted(AisMobileType.subtitle)
+                  .copyWith(
+                    color: t.colorTextPrimary,
+                    fontWeight: FontWeight.w800,
                   ),
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    LearnTag(
-                      label: l.learnLessons(course.lessonCount),
-                      icon: Icons.play_circle_rounded,
-                    ),
-                    if (held)
-                      LearnTag(
-                        label: l.learnOwned,
-                        icon: Icons.check_rounded,
-                        tone: LearnTagTone.highlight,
-                      ),
-                  ],
+            ),
+            if (subject != null || klass != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                [?subject, ?klass].join(' · '),
+                style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                LearnTag(
+                  label: l.learnLessons(course.lessonCount),
+                  icon: Icons.play_circle_rounded,
                 ),
+                if (held)
+                  LearnTag(
+                    label: l.learnOwned,
+                    icon: Icons.check_rounded,
+                    tone: LearnTagTone.highlight,
+                  ),
               ],
             ),
-          ),
-          const SizedBox(width: 4),
-          Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
-        ],
+          ],
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
       ),
     );
   }

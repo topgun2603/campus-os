@@ -54,54 +54,52 @@ class LearnYouTab extends ConsumerWidget {
                   AisMobileLayout.gutter,
                   AisSpace.section + 4,
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        color: t.colorSurfaceCard,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: look.cta, width: 3),
-                      ),
-                      child: Icon(
-                        Icons.face_rounded,
-                        size: 38,
-                        color: t.colorAccentIndigo,
-                      ),
+                child: LearnFlexRow(
+                  reserve: 68 + AisSpace.base + 2 + 72,
+                  gap: AisSpace.base + 2,
+                  trailingGap: 0,
+                  leading: Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: t.colorSurfaceCard,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: look.cta, width: 3),
                     ),
-                    const SizedBox(width: AisSpace.base + 2),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              family.value?.displayName ?? l.youTitle,
-                              key: const Key('you-name'),
-                              style: context
-                                  .scripted(AisMobileType.headline)
-                                  .copyWith(
-                                    color: look.onHero,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                          ),
-                          if (phone != null)
-                            Text(
-                              phone,
-                              key: const Key('you-phone'),
-                              style: AisMobileType.body.copyWith(
+                    child: Icon(
+                      Icons.face_rounded,
+                      size: 38,
+                      color: t.colorAccentIndigo,
+                    ),
+                  ),
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          family.value?.displayName ?? l.youTitle,
+                          key: const Key('you-name'),
+                          style: context
+                              .scripted(AisMobileType.headline)
+                              .copyWith(
                                 color: look.onHero,
-                                fontFeatures: tabularFigures,
+                                fontWeight: FontWeight.w800,
                               ),
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
-                    const LearnScene(size: 72, float: false),
-                  ],
+                      if (phone != null)
+                        Text(
+                          phone,
+                          key: const Key('you-phone'),
+                          style: AisMobileType.body.copyWith(
+                            color: look.onHero,
+                            fontFeatures: tabularFigures,
+                          ),
+                        ),
+                    ],
+                  ),
+                  trailing: const LearnScene(size: 72, float: false),
                 ),
               ),
             ),
@@ -164,26 +162,24 @@ class LearnYouTab extends ConsumerWidget {
                       horizontal: AisMobileLayout.cardPadding,
                       vertical: AisSpace.base,
                     ),
-                    child: Row(
-                      children: [
-                        const LearnIconDisc(
-                          icon: Icons.translate_rounded,
-                          size: 44,
-                        ),
-                        const SizedBox(width: AisSpace.base),
-                        Expanded(
-                          child: Text(
-                            l.youLanguage,
-                            style: context
-                                .scripted(AisMobileType.subtitle)
-                                .copyWith(
-                                  color: t.colorTextPrimary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                          ),
-                        ),
-                        const LanguageMenu(),
-                      ],
+                    child: LearnFlexRow(
+                      reserve: 44 + AisSpace.base + LanguageMenu.width(context),
+                      trailingGap: 0,
+                      minEms: 6,
+                      leading: const LearnIconDisc(
+                        icon: Icons.translate_rounded,
+                        size: 44,
+                      ),
+                      body: Text(
+                        l.youLanguage,
+                        style: context
+                            .scripted(AisMobileType.subtitle)
+                            .copyWith(
+                              color: t.colorTextPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      trailing: const LanguageMenu(),
                     ),
                   ),
                 ),

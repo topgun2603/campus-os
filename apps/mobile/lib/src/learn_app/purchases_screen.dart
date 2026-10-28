@@ -100,58 +100,53 @@ class _PurchaseRow extends ConsumerWidget {
       onTap: () => context.push('/you/purchases/${purchase.id}'),
       semanticLabel: '${purchase.courseTitle}. $who. $pill',
       padding: const EdgeInsets.all(AisSpace.base),
-      child: Row(
-        children: [
-          LearnCover(
-            seed: purchase.courseTitle,
-            width: 64,
-            height: 64,
-            radius: 18,
-            iconSize: 24,
-          ),
-          const SizedBox(width: AisSpace.base),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  purchase.courseTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context
-                      .scripted(AisMobileType.subtitle)
-                      .copyWith(
-                        color: t.colorTextPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-                Text(
-                  l.learnBoughtFor(who),
-                  style: AisMobileType.caption.copyWith(
-                    color: t.colorTextMuted,
+      child: LearnFlexRow(
+        reserve: 64 + AisSpace.base + 24,
+        trailingGap: 0,
+        leading: LearnCover(
+          seed: purchase.courseTitle,
+          width: 64,
+          height: 64,
+          radius: 18,
+          iconSize: 24,
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              purchase.courseTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context
+                  .scripted(AisMobileType.subtitle)
+                  .copyWith(
+                    color: t.colorTextPrimary,
+                    fontWeight: FontWeight.w800,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: AisSpace.tight,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    StatusPill(label: pill, tone: tone),
-                    Text(
-                      rupees(purchase.totalPaise),
-                      style: AisMobileType.label.copyWith(
-                        color: t.colorTextPrimary,
-                        fontFeatures: tabularFigures,
-                      ),
-                    ),
-                  ],
+            ),
+            Text(
+              l.learnBoughtFor(who),
+              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: AisSpace.tight,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                StatusPill(label: pill, tone: tone),
+                Text(
+                  rupees(purchase.totalPaise),
+                  style: AisMobileType.label.copyWith(
+                    color: t.colorTextPrimary,
+                    fontFeatures: tabularFigures,
+                  ),
                 ),
               ],
             ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
-        ],
+          ],
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
       ),
     );
   }
@@ -227,18 +222,21 @@ class _Invoice extends ConsumerWidget {
       color: t.colorTextSecondary,
       fontFeatures: tabularFigures,
     );
+    // A Wrap, not a Row of two halves: at large text the value goes under
+    // its label whole, where a Row split "₹499.00" across two lines.
     Widget line(String label, String value, {Key? key}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        key: key,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Text(label, style: quiet())),
-          const SizedBox(width: AisSpace.tight),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: quiet()),
-          ),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          key: key,
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AisSpace.tight,
+          children: [
+            Text(label, style: quiet()),
+            Text(value, textAlign: TextAlign.end, style: quiet()),
+          ],
+        ),
       ),
     );
     return AisCard(
@@ -246,37 +244,33 @@ class _Invoice extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const LearnIconDisc(
-                icon: Icons.receipt_long_rounded,
-                size: 44,
-                warm: true,
-              ),
-              const SizedBox(width: AisSpace.base),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.courseTotal,
-                      style: AisMobileType.caption.copyWith(
-                        color: t.colorTextMuted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      rupees(purchase.totalPaise),
-                      style: AisMobileType.display.copyWith(
-                        color: t.colorTextPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: tabularFigures,
-                      ),
-                    ),
-                  ],
+          LearnFlexRow(
+            reserve: 44 + AisSpace.base,
+            leading: const LearnIconDisc(
+              icon: Icons.receipt_long_rounded,
+              size: 44,
+              warm: true,
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.courseTotal,
+                  style: AisMobileType.caption.copyWith(
+                    color: t.colorTextMuted,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
+                LearnAmount(
+                  rupees(purchase.totalPaise),
+                  style: AisMobileType.display.copyWith(
+                    color: t.colorTextPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: tabularFigures,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AisSpace.tight),
           Align(

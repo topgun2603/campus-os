@@ -37,6 +37,22 @@ void main() {
     },
   );
 
+  /// Taps [key], scrolling it into view first only when it is not already:
+  /// at 320 dp and 200% text a button sits below the fold, and at the size
+  /// the other goldens use nothing moves, so they are unchanged.
+  Future<void> tap(WidgetTester tester, String key) async {
+    final finder = find.byKey(Key(key));
+    if (finder.hitTestable().evaluate().isEmpty) {
+      await Scrollable.ensureVisible(
+        tester.element(finder),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
   void screen(
     String name,
     Future<void> Function(WidgetTester tester, Locale locale) open, {
@@ -68,6 +84,26 @@ void main() {
         );
       });
     }
+
+    // And every screen at its tightest (S4-MOB-01): the narrowest phone, the
+    // largest text, the longest words. learn_app_fit_test.dart fails on an
+    // overflow; this is where an overlap that throws nothing shows.
+    testWidgets('$name · ta at 320 dp and 200% text', (tester) async {
+      tester.view
+        ..physicalSize = const Size(640, 1560)
+        ..devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await withClock(
+        Clock.fixed(DateTime(2026, 10, 22, 9)),
+        () => open(tester, const Locale('ta')),
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/screens/learn-app-$name.ta-320-200.png'),
+      );
+    });
   }
 
   screen('welcome', (tester, locale) async {
@@ -76,16 +112,13 @@ void main() {
 
   screen('age', (tester, locale) async {
     await pumpApp(tester, Flavor.learn, locale: locale);
-    await tester.tap(find.byKey(const Key('welcome-start')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'welcome-start');
   });
 
   screen('phone', (tester, locale) async {
     await pumpApp(tester, Flavor.learn, locale: locale);
-    await tester.tap(find.byKey(const Key('welcome-start')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('age-adult')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'welcome-start');
+    await tap(tester, 'age-adult');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
 
   screen('home', (tester, locale) async {
@@ -116,8 +149,7 @@ void main() {
       store: signedIn,
       learn: courses(),
     );
-    await tester.tap(find.byKey(const Key('tab-explore')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-explore');
   });
 
   // A course from the store: its cover, its lessons as a path, and the price
@@ -130,10 +162,8 @@ void main() {
       store: signedIn,
       learn: FakeLearnGateway(catalogueValue: catalogue),
     );
-    await tester.tap(find.byKey(const Key('tab-explore')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(Key('course-${motion.id}')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-explore');
+    await tap(tester, 'course-${motion.id}');
   });
 
   // Held: the progress card, ticks on the path once finished, and the bar
@@ -146,8 +176,7 @@ void main() {
       store: signedIn,
       learn: courses(),
     );
-    await tester.tap(find.byKey(const Key('my-course-course-motion')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'my-course-course-motion');
   }, looks: const [(Brightness.light, 'en'), (Brightness.dark, 'en')]);
 
   screen('lesson', (tester, locale) async {
@@ -158,10 +187,8 @@ void main() {
       store: signedIn,
       learn: courses(),
     );
-    await tester.tap(find.byKey(const Key('my-course-course-motion')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('course-start')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'my-course-course-motion');
+    await tap(tester, 'course-start');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
 
   // A state in the learning app's own picture: nothing matches the search.
@@ -173,8 +200,7 @@ void main() {
       store: signedIn,
       learn: courses(),
     );
-    await tester.tap(find.byKey(const Key('tab-explore')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-explore');
     await tester.enterText(find.byKey(const Key('store-search')), 'zzzz');
     await tester.pumpAndSettle();
   }, looks: const [(Brightness.light, 'en')]);
@@ -187,8 +213,7 @@ void main() {
       store: signedIn,
       learn: courses(),
     );
-    await tester.tap(find.byKey(const Key('tab-you')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-you');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
 
   // S3-MOB-21: learning for a child, the family with consent, purchases.
@@ -212,10 +237,8 @@ void main() {
       learn: courses(),
       open: FakeOpenGateway(children: [aarav]),
     );
-    await tester.tap(find.byKey(const Key('tab-you')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('you-family')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-you');
+    await tap(tester, 'you-family');
   }, looks: const [(Brightness.light, 'en'), (Brightness.dark, 'en')]);
 
   screen('add-child', (tester, locale) async {
@@ -226,12 +249,9 @@ void main() {
       store: signedIn,
       learn: courses(),
     );
-    await tester.tap(find.byKey(const Key('tab-you')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('you-family')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('add-child')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-you');
+    await tap(tester, 'you-family');
+    await tap(tester, 'add-child');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
 
   screen('purchase', (tester, locale) async {
@@ -243,11 +263,8 @@ void main() {
       learn: courses(),
       open: FakeOpenGateway(purchasesValue: [openPurchase()]),
     );
-    await tester.tap(find.byKey(const Key('tab-you')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('you-purchases')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('purchase-purchase-1')));
-    await tester.pumpAndSettle();
+    await tap(tester, 'tab-you');
+    await tap(tester, 'you-purchases');
+    await tap(tester, 'purchase-purchase-1');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
 }

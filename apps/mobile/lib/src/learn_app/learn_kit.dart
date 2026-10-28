@@ -26,6 +26,117 @@ BoxDecoration learnHero(BuildContext context, {BorderRadius? radius}) {
   );
 }
 
+/// A picture, the words, and something at the end - side by side while the
+/// words have room, and the picture above them when they would not
+/// (S4-MOB-01).
+///
+/// A row of a fixed cover, a fixed button and the words between leaves the
+/// words what is over. On a 320 dp phone at 200% text that is a few letters
+/// a line, and a course title breaks inside its words ("Motio / n an…"). So
+/// when the words would get fewer than [minEms] of the scaled body size, the
+/// row stacks: [leading] and [trailing] share the top line, the words take
+/// the whole width below.
+///
+/// [reserve] is how wide [leading], [trailing] and the gaps between them are
+/// together, which the caller knows: they are fixed sizes.
+class LearnFlexRow extends StatelessWidget {
+  const LearnFlexRow({
+    super.key,
+    required this.body,
+    required this.reserve,
+    this.leading,
+    this.trailing,
+    this.gap = AisSpace.base,
+    this.trailingGap = AisSpace.tight,
+    this.minEms = 7,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+    this.width,
+  });
+
+  final Widget? leading;
+  final Widget body;
+  final Widget? trailing;
+  final double reserve;
+
+  /// After [leading], and under the top line once stacked.
+  final double gap;
+
+  /// Before [trailing], side by side.
+  final double trailingGap;
+  final double minEms;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  /// Whether, [width] wide, the words would be squeezed: what [reserve]
+  /// leaves is under [minEms] of 16 sp at the phone's text size.
+  static bool stacks(
+    BuildContext context,
+    double width, {
+    required double reserve,
+    double minEms = 7,
+  }) => width - reserve < minEms * MediaQuery.textScalerOf(context).scale(16);
+
+  /// How wide the row is, when the caller knows it - under a parent that
+  /// measures its child's intrinsic height (a SliverFillRemaining), where a
+  /// LayoutBuilder cannot answer. Otherwise it is measured.
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    if (width case final known?) return _laidOut(context, known);
+    return LayoutBuilder(
+      builder: (context, box) => _laidOut(context, box.maxWidth),
+    );
+  }
+
+  Widget _laidOut(BuildContext context, double width) {
+    if (!stacks(context, width, reserve: reserve, minEms: minEms)) {
+      return Row(
+        crossAxisAlignment: crossAxisAlignment,
+        children: [
+          if (leading != null) ...[leading!, SizedBox(width: gap)],
+          Expanded(child: body),
+          if (trailing != null) ...[SizedBox(width: trailingGap), trailing!],
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (leading != null || trailing != null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [?leading, const Spacer(), ?trailing],
+          ),
+        if (leading != null || trailing != null) SizedBox(height: gap),
+        body,
+      ],
+    );
+  }
+}
+
+/// A sum of money at a display size: one line, always. Where the line is too
+/// short (320 dp, 200% text) it shrinks to fit rather than break - "₹588." on
+/// one line and "82" on the next reads as two amounts (S4-MOB-01).
+class LearnAmount extends StatelessWidget {
+  const LearnAmount(this.text, {super.key, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(text, maxLines: 1, softWrap: false, style: style),
+  );
+}
+
+/// The corner of a pill that holds text, [half] its one-line height: round
+/// at the ends while it is one line, a rounded box once large text wraps it
+/// (a 999 radius on two lines draws a circle).
+BorderRadius learnPillRadius(BuildContext context, double half) =>
+    BorderRadius.circular(MediaQuery.textScalerOf(context).scale(half));
+
 /// Concentric rings and dots on a hero, like the references' soft circles.
 class HeroRings extends StatelessWidget {
   const HeroRings({super.key, this.child});
@@ -279,7 +390,7 @@ class LearnChip extends StatelessWidget {
     final t = context.tokens;
     final bg = selected ? t.colorAccentIndigo : t.colorSurfaceCard;
     final fg = selected ? t.colorTextOnAccent : t.colorTextSecondary;
-    final radius = BorderRadius.circular(999);
+    final radius = learnPillRadius(context, AisMobileLayout.touchTarget / 2);
     return Semantics(
       button: true,
       selected: selected,
@@ -292,10 +403,14 @@ class LearnChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: context.reduceMotion ? Duration.zero : AisMotion.base,
           curve: AisMotion.ease,
-          constraints: const BoxConstraints(
+          // Never wider than the screen's text column, even in a sideways
+          // scroller that would let it run on forever: the label wraps.
+          constraints: BoxConstraints(
             minHeight: AisMobileLayout.touchTarget,
+            maxWidth:
+                MediaQuery.sizeOf(context).width - 2 * AisMobileLayout.gutter,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: radius,
@@ -308,11 +423,15 @@ class LearnChip extends StatelessWidget {
                 Icon(icon, size: 18, color: fg),
                 const SizedBox(width: 6),
               ],
-              Text(
-                label,
-                style: AisMobileType.label.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w700,
+              // Flexible: a Tamil name at large text, in a chip as wide as
+              // the screen, wraps inside it rather than running off the edge.
+              Flexible(
+                child: Text(
+                  label,
+                  style: AisMobileType.label.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -363,7 +482,7 @@ class LearnTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: learnPillRadius(context, 16),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
