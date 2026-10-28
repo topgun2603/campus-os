@@ -34,6 +34,16 @@ export interface RequestContext {
   readonly ip?: string | undefined;
   /** The real person, when a platform operator is acting as this user. */
   readonly impersonatedBy?: { readonly userId: string; readonly label: string } | undefined;
+  /**
+   * Present when the operator is acting as one named user of the school
+   * (S4-PLT-03, ADR-0021) rather than holding a whole-school support
+   * session. `userId` above is then that user, with their own grants, and
+   * `impersonatedBy` the operator - both on every audit event. What the
+   * session may never do is PermissionGuard's, from `actingAsRefusal`.
+   */
+  readonly actingAs?:
+    | { readonly grantId: string; readonly readOnly: boolean; readonly expiresAt: string }
+    | undefined;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

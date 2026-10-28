@@ -41,6 +41,13 @@ export class MeController {
       tenant.tenantId,
       { id: claims.sub, name: claims.name, roles: claims.roles ?? [] },
       tenant.impersonatedBy?.label ?? null,
+      tenant.actingAs && tenant.impersonatedBy
+        ? {
+            operator: tenant.impersonatedBy.label,
+            readOnly: tenant.actingAs.readOnly,
+            expiresAt: tenant.actingAs.expiresAt,
+          }
+        : null,
     );
   }
 

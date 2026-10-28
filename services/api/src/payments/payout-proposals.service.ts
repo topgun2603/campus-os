@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
-import { isSupportSession } from '../authz/scope.service';
+import { isImpersonated } from '../authz/scope.service';
 import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
 import { currentContext } from '../database/tenant-context';
@@ -394,7 +394,7 @@ export class PayoutProposalsService {
 }
 
 function refuseSupportSession(): void {
-  if (isSupportSession()) {
+  if (isImpersonated()) {
     throw new ForbiddenException(
       'A support session records the linked account directly; proposals are the school’s own.',
     );
@@ -530,7 +530,7 @@ function toProposal(row: Row): PayoutAccountProposal {
     proposedBy: row.proposed_by_label,
     proposedAt: row.proposed_at.toISOString(),
     expiresAt: row.expires_at.toISOString(),
-    canApprove: state === 'pending' && me !== undefined && me !== row.proposed_by && !isSupportSession(),
+    canApprove: state === 'pending' && me !== undefined && me !== row.proposed_by && !isImpersonated(),
     decidedBy: row.decided_by_label,
     decidedAt: row.decided_at?.toISOString() ?? null,
   };

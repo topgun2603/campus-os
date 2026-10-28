@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-import { ScopeService, isSupportSession } from '../authz/scope.service';
+import { ScopeService, isImpersonated } from '../authz/scope.service';
 import { AiGatewayClient } from '../ai/ai-gateway.client';
 import { featuresFor } from './fee-risk.features';
 import { FEES_WRITE } from './fee-nudge.applier';
@@ -162,7 +162,7 @@ export class FeeRiskService {
 }
 
 function refuseSupport(): void {
-  if (isSupportSession()) {
+  if (isImpersonated()) {
     throw new ForbiddenException('A support session does not read or ask for a family’s fee-default score.');
   }
 }

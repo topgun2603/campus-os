@@ -1,4 +1,4 @@
-﻿import { Outlet, createRootRoute, createRoute, redirect, useParams } from '@tanstack/react-router';
+import { Outlet, createRootRoute, createRoute, redirect, useParams } from '@tanstack/react-router';
 import { AppShell } from '../shell/AppShell.js';
 import { NAV } from '../shell/nav.js';
 import { Gallery } from '../Gallery.js';
@@ -13,6 +13,7 @@ import { apiCommissionSource } from '../platform/commission.source.js';
 import { OpsScreen } from '../platform/OpsScreen.js';
 import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
 import { apiPlansSource } from '../platform/plans.source.js';
+import { apiImpersonationSource } from '../platform/impersonation.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
 import { DisputesScreen } from '../platform/DisputesScreen.js';
 import { apiDisputeSource } from '../platform/disputes.source.js';
@@ -732,11 +733,33 @@ const disputesRoute = createRoute({
  * the platform's platform_tenants cell, and the screen says so when it refuses.
  */
 const plansSource = apiPlansSource(api);
+// Acting as one user of a school, from the same screen (S4-PLT-03).
+const actingSource = apiImpersonationSource(api);
+
+function Tenants() {
+  const modules = useModules();
+  return (
+    <PlatformTenantsScreen
+      source={plansSource}
+      acting={actingSource}
+      onActing={(session) => {
+        // As a support session does: the token is held in memory and the
+        // context re-read, so the console becomes that person's, with the band.
+        enterSupport({
+          accessToken: session.accessToken,
+          expiresIn: session.expiresIn,
+          tenantSlug: session.schoolId,
+        });
+        modules?.reload?.();
+      }}
+    />
+  );
+}
 
 const tenantsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/tenants',
-  component: () => <PlatformTenantsScreen source={plansSource} />,
+  component: Tenants,
 });
 
 function Ops() {

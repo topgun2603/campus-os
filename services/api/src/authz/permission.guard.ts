@@ -15,6 +15,7 @@ import { CLAUDE_ADDON_MODULE, PermissionService } from './permission.service';
 import { ScopeService, isCampusRowKind, reachThrough } from './scope.service';
 import type { GrantAccess } from './scope.service';
 import { PERMISSION } from './permission.decorator';
+import { ACTING_AS_REFUSED, ALLOW_WHILE_ACTING_AS, actingAsRefusal } from './acting-as.policy';
 import type {
   PermissionRequirement,
   RefusalReason,
@@ -105,11 +106,42 @@ export class PermissionGuard implements CanActivate {
       context.getClass(),
     ]);
 
+    const request = context.switchToHttp().getRequest<Request>();
+
+    /*
+     * Acting as one of the school's users (S4-PLT-03): what such a session
+     * may never do, asked here - before the route's own requirement, and on
+     * routes that declare none - so it is one rule and not one per
+     * controller. See acting-as.policy.ts for the list and why it fails
+     * closed.
+     */
+    const acting = currentContext()?.actingAs;
+    if (acting) {
+      const refused = actingAsRefusal({
+        method: request.method,
+        requirement,
+        readOnly: acting.readOnly,
+        allowed:
+          this.reflector.getAllAndOverride<boolean>(ALLOW_WHILE_ACTING_AS, [
+            context.getHandler(),
+            context.getClass(),
+          ]) === true,
+      });
+      if (refused) {
+        this.logger.warn(`Acting-as session ${acting.grantId} refused (${refused}) on ${request.method} ${request.path}`);
+        throw new ForbiddenException({
+          statusCode: 403,
+          error: 'Forbidden',
+          code: 'not_while_acting_as',
+          reason: refused,
+          message: ACTING_AS_REFUSED[refused],
+        });
+      }
+    }
+
     // No declaration means no module requirement. AuthGuard has already decided
     // whether a token was needed at all.
     if (!requirement) return true;
-
-    const request = context.switchToHttp().getRequest<Request>();
     const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
     const tenant = currentContext();
 
@@ -150,7 +182,9 @@ export class PermissionGuard implements CanActivate {
      * satisfied by those three. If any of them is ever removed, this
      * becomes the worst line in the repository.
      */
-    if (tenant.impersonatedBy) {
+    // Not when acting as a named user (S4-PLT-03): that session is checked
+    // below exactly as the user is, with the user's own grants.
+    if (tenant.impersonatedBy && !tenant.actingAs) {
       // The one thing even a support session does not get past: a module the
       // school's plan has closed. Support sees the school as the school sees
       // it, so "it is not there" is reproducible rather than a surprise.

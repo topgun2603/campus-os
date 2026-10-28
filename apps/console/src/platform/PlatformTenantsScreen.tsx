@@ -24,6 +24,8 @@ import { useTenant } from '../shell/tenant-context.js';
 import { isOffline } from '../lms/LibraryPanel.js';
 import { PlansError } from './plans.source.js';
 import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantRow, UpdatePlan } from './plans.source.js';
+import { ImpersonationError } from './impersonation.source.js';
+import type { ActingAsSession, ImpersonationSource, StartActingAs } from './impersonation.source.js';
 
 /**
  * Schools, plans and MRR (S4-PLT-01, on S4-API-07).
@@ -39,6 +41,13 @@ import type { AssignPlan, CreatePlan, Plan, PlansSource, TenantOverview, TenantR
  */
 export interface PlatformTenantsScreenProps {
   source: PlansSource;
+  /**
+   * Acting as one user of a school (S4-PLT-03). Absent, the screen offers no
+   * start or stop control - a test of plans alone, or a build without it.
+   */
+  acting?: ImpersonationSource;
+  /** Hands the console the token as that user; the routes switch into the school. */
+  onActing?: (session: ActingAsSession) => void;
 }
 
 interface Loaded {
@@ -47,7 +56,7 @@ interface Loaded {
   modules: string[];
 }
 
-export function PlatformTenantsScreen({ source }: PlatformTenantsScreenProps) {
+export function PlatformTenantsScreen({ source, acting, onActing }: PlatformTenantsScreenProps) {
   const t = useStrings();
   const { user } = useTenant();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -55,6 +64,9 @@ export function PlatformTenantsScreen({ source }: PlatformTenantsScreenProps) {
   const [message, setMessage] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<TenantRow | null>(null);
   const [editing, setEditing] = useState<Plan | 'new' | null>(null);
+  const [actingFor, setActingFor] = useState<TenantRow | null>(null);
+  // Schools this console started a session in, so the row can offer to stop it.
+  const [started, setStarted] = useState<ReadonlySet<string>>(new Set());
   const token = useRef(0);
 
   const load = useCallback(() => {
@@ -121,7 +133,54 @@ export function PlatformTenantsScreen({ source }: PlatformTenantsScreenProps) {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
             <MrrCard mrr={loaded.overview.mrr} t={t} />
-            <Tenants rows={loaded.overview.items} t={t} onChange={(row) => setAssigning(row)} />
+            <Tenants
+              rows={loaded.overview.items}
+              t={t}
+              onChange={(row) => setAssigning(row)}
+              {...(acting
+                ? {
+                    onAct: (row: TenantRow) => setActingFor(row),
+                    onStop: (row: TenantRow) => {
+                      if (isOffline()) {
+                        setMessage(t.actingAs.refused.offline);
+                        return;
+                      }
+                      acting
+                        .end(row.id)
+                        .then((r) => {
+                          setStarted((s) => new Set([...s].filter((id) => id !== row.id)));
+                          setMessage(t.actingAs.stopped(r.ended));
+                        })
+                        .catch((error: unknown) => setMessage(actingRefusal(t, error)));
+                    },
+                    started,
+                  }
+                : {})}
+            />
+            <AnimatePresence initial={false}>
+              {actingFor && acting ? (
+                <motion.div
+                  key={`act-${actingFor.id}`}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <ActAsForm
+                    school={actingFor}
+                    source={acting}
+                    t={t}
+                    onCancel={() => setActingFor(null)}
+                    onStarted={(session) => {
+                      setStarted((s) => new Set([...s, session.schoolId]));
+                      setActingFor(null);
+                      onActing?.(session);
+                    }}
+                  />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
             <AnimatePresence initial={false}>
               {assigning ? (
                 <motion.div
@@ -205,7 +264,21 @@ function MrrCard({ mrr, t }: { mrr: TenantOverview['mrr']; t: Strings }) {
   );
 }
 
-function Tenants({ rows, t, onChange }: { rows: TenantRow[]; t: Strings; onChange: (row: TenantRow) => void }) {
+function Tenants({
+  rows,
+  t,
+  onChange,
+  onAct,
+  onStop,
+  started,
+}: {
+  rows: TenantRow[];
+  t: Strings;
+  onChange: (row: TenantRow) => void;
+  onAct?: (row: TenantRow) => void;
+  onStop?: (row: TenantRow) => void;
+  started?: ReadonlySet<string>;
+}) {
   return (
     <section className="flex flex-col gap-2" data-part="tenants">
       <h2 className="ais-type-section-label m-0">{t.platformTenants.tenantsTitle}</h2>
@@ -258,9 +331,21 @@ function Tenants({ rows, t, onChange }: { rows: TenantRow[]; t: Strings; onChang
                   ) : null}
                 </TableCell>
                 <TableCell>
-                  <Button variant="secondary" size="sm" data-part="change-plan" onClick={() => onChange(row)}>
-                    {t.platformTenants.changePlan}
-                  </Button>
+                  <span className="flex flex-wrap gap-2">
+                    <Button variant="secondary" size="sm" data-part="change-plan" onClick={() => onChange(row)}>
+                      {t.platformTenants.changePlan}
+                    </Button>
+                    {onAct ? (
+                      <Button variant="secondary" size="sm" data-part="act-as" onClick={() => onAct(row)}>
+                        {t.actingAs.act}
+                      </Button>
+                    ) : null}
+                    {onStop && started?.has(row.id) ? (
+                      <Button variant="secondary" size="sm" data-part="stop-acting" onClick={() => onStop(row)}>
+                        {t.actingAs.stop}
+                      </Button>
+                    ) : null}
+                  </span>
                 </TableCell>
               </TableRow>
             ))}
@@ -268,6 +353,136 @@ function Tenants({ rows, t, onChange }: { rows: TenantRow[]; t: Strings; onChang
         </Table>
       </TableWrapper>
     </section>
+  );
+}
+
+export interface ActAsDraft {
+  login: string;
+  reason: string;
+  /** Thirty by default; sixty is the API's hard box. */
+  minutes: number;
+}
+
+export const ACT_AS_MINUTES = [15, 30, 45, 60] as const;
+
+/** The draft as the API's body, or the first thing wrong with it. */
+export function actAsFromDraft(
+  draft: ActAsDraft,
+): { body: StartActingAs } | { problem: keyof Strings['actingAs']['problems'] } {
+  const login = draft.login.trim();
+  if (login.length < 3) return { problem: 'login' };
+  const reason = draft.reason.trim();
+  if (reason.length < 8) return { problem: 'reason' };
+  return { body: { login, reason, minutes: Math.min(Math.max(draft.minutes, 5), 60) } };
+}
+
+/** What a refused start or stop says, by the API's status and code. */
+export function actingRefusal(t: Strings, error: unknown): string {
+  const r = t.actingAs.refused;
+  if (!(error instanceof ImpersonationError)) return r.failed;
+  if (error.status === 0) return r.offline;
+  if (error.code === 'school_refuses') return r.schoolRefuses;
+  if (error.code === 'platform_user') return r.platformUser;
+  if (error.status === 403) return r.mayNot;
+  if (error.status === 404) return r.notFound;
+  if (error.status === 409) return r.conflict;
+  if (error.status === 422) return r.noRole;
+  if (error.status === 400) return t.actingAs.problems.reason;
+  return r.failed;
+}
+
+function ActAsForm({
+  school,
+  source,
+  t,
+  onCancel,
+  onStarted,
+}: {
+  school: TenantRow;
+  source: ImpersonationSource;
+  t: Strings;
+  onCancel: () => void;
+  onStarted: (session: ActingAsSession) => void;
+}) {
+  const [draft, setDraft] = useState<ActAsDraft>({ login: '', reason: '', minutes: 30 });
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  const submit = async () => {
+    const made = actAsFromDraft(draft);
+    if ('problem' in made) {
+      setRefused(t.actingAs.problems[made.problem]);
+      return;
+    }
+    if (isOffline()) {
+      setRefused(t.actingAs.refused.offline);
+      return;
+    }
+    setBusy(true);
+    setRefused(null);
+    try {
+      onStarted(await source.start(school.id, made.body));
+    } catch (error) {
+      setRefused(actingRefusal(t, error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card pad="default" className="flex flex-col gap-3" data-form="act-as" data-school={school.id}>
+      <CardTitle>{t.actingAs.formTitle(school.name)}</CardTitle>
+      <p className="m-0 text-meta text-muted-foreground">{t.actingAs.lead}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={t.actingAs.loginLabel} hint={t.actingAs.loginHint}>
+          <Input
+            value={draft.login}
+            maxLength={254}
+            autoComplete="off"
+            data-field="login"
+            onChange={(e) => setDraft((d) => ({ ...d, login: e.target.value }))}
+          />
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="act-as-minutes">{t.actingAs.minutesLabel}</Label>
+          <select
+            id="act-as-minutes"
+            className={selectClass}
+            value={draft.minutes}
+            data-field="minutes"
+            onChange={(e) => setDraft((d) => ({ ...d, minutes: Number(e.target.value) }))}
+          >
+            {ACT_AS_MINUTES.map((n) => (
+              <option key={n} value={n}>
+                {t.actingAs.minutes(n)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <Field label={t.actingAs.reasonLabel}>
+        <Textarea
+          rows={2}
+          maxLength={500}
+          value={draft.reason}
+          data-field="reason"
+          onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
+        />
+      </Field>
+      {refused ? (
+        <p className="m-0 text-meta text-destructive" role="alert" data-part="refused">
+          {refused}
+        </p>
+      ) : null}
+      <span className="flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" size="sm" disabled={busy} data-part="cancel" onClick={onCancel}>
+          {t.actingAs.cancel}
+        </Button>
+        <Button size="sm" disabled={busy} data-part="start-acting" onClick={() => void submit()}>
+          {busy ? t.actingAs.working : t.actingAs.start(school.name)}
+        </Button>
+      </span>
+    </Card>
   );
 }
 

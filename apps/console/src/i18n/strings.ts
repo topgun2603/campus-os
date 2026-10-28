@@ -951,6 +951,31 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** Acting as one user of a school, from the platform console, and its banner (S4-PLT-03). */
+  actingAs: {
+    act: string;
+    stop: string;
+    formTitle: (school: string) => string;
+    lead: string;
+    loginLabel: string;
+    loginHint: string;
+    reasonLabel: string;
+    minutesLabel: string;
+    minutes: (n: number) => string;
+    start: (school: string) => string;
+    working: string;
+    cancel: string;
+    problems: Record<'login' | 'reason', string>;
+    refused: Record<
+      'notFound' | 'noRole' | 'conflict' | 'schoolRefuses' | 'platformUser' | 'mayNot' | 'offline' | 'failed',
+      string
+    >;
+    stopped: (ended: number) => string;
+    banner: (user: string, school: string) => string;
+    bannerReadOnly: string;
+    bannerUntil: (time: string) => string;
+    bannerStop: string;
+  };
   /** A course's network state, on the school's side (S3-WEB-14). */
   network: {
     heading: string;
@@ -3966,6 +3991,39 @@ const en: Strings = {
     failed: 'Schools and plans could not be loaded.',
     offline: 'You are offline, so schools and plans could not be loaded.',
     module: 'schools and plans',
+  },
+  actingAs: {
+    act: 'Act as a user',
+    stop: 'Stop acting',
+    formTitle: (school) => `Act as a user of ${school}`,
+    lead: 'You will see the console exactly as that person does. The school reads your reason, and every action carries both your names in its audit trail. Money, consent, roles and AI confirmations are never allowed; a parent or pupil is read-only.',
+    loginLabel: 'Their email or phone',
+    loginHint: 'As they sign in with it, e.g. head@school.example or +919876543210.',
+    reasonLabel: 'Why (the school reads this)',
+    minutesLabel: 'For how long',
+    minutes: (n) => `${n} minutes`,
+    start: (school) => `Act as them at ${school}`,
+    working: 'Starting…',
+    cancel: 'Cancel',
+    problems: {
+      login: 'Give the email or phone the person signs in with.',
+      reason: 'Say why in a sentence: at least eight characters.',
+    },
+    refused: {
+      notFound: 'Nobody at that school signs in with that.',
+      noRole: 'That account is disabled or holds no role, so there is nothing to act as.',
+      conflict: 'You already have a session open in this school. Stop it first.',
+      schoolRefuses: 'This school has switched off acting as its users.',
+      platformUser: 'A platform user cannot be acted as.',
+      mayNot: 'You may not act as a school’s users.',
+      offline: 'You are offline. This needs a connection; nothing was sent.',
+      failed: 'That did not start. Please try again.',
+    },
+    stopped: (ended) => (ended > 0 ? 'Stopped. The session ended in the school’s audit.' : 'There was no live session to stop.'),
+    banner: (user, school) => `You are acting as ${user} at ${school}. Everything you do is in their audit trail under both your names.`,
+    bannerReadOnly: 'Read-only',
+    bannerUntil: (time) => `until ${time}`,
+    bannerStop: 'Stop acting',
   },
   network: {
     heading: 'Network catalogue',
@@ -7167,6 +7225,39 @@ const hi: Strings = {
     failed: 'स्कूल और योजनाएँ लोड नहीं हो सकीं।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए स्कूल और योजनाएँ लोड नहीं हो सकीं।',
     module: 'स्कूल और योजनाएँ',
+  },
+  actingAs: {
+    act: 'उपयोगकर्ता के रूप में काम करें',
+    stop: 'रूप में काम बंद करें',
+    formTitle: (school) => `${school} के किसी उपयोगकर्ता के रूप में काम करें`,
+    lead: 'आप कंसोल ठीक वैसा देखेंगे जैसा वह व्यक्ति देखता है। स्कूल आपका कारण पढ़ता है, और हर कार्य उसके ऑडिट रिकॉर्ड में आप दोनों के नाम से दर्ज होता है। पैसा, सहमति, भूमिकाएँ और AI पुष्टि कभी अनुमत नहीं; अभिभावक या विद्यार्थी केवल-पढ़ने योग्य है।',
+    loginLabel: 'उनका ईमेल या फ़ोन',
+    loginHint: 'जिससे वे साइन इन करते हैं, जैसे head@school.example या +919876543210।',
+    reasonLabel: 'क्यों (स्कूल इसे पढ़ता है)',
+    minutesLabel: 'कितनी देर के लिए',
+    minutes: (n) => `${n} मिनट`,
+    start: (school) => `${school} में उनके रूप में काम करें`,
+    working: 'शुरू हो रहा है…',
+    cancel: 'रद्द करें',
+    problems: {
+      login: 'वह ईमेल या फ़ोन दें जिससे व्यक्ति साइन इन करता है।',
+      reason: 'कारण एक वाक्य में बताएँ: कम से कम आठ अक्षर।',
+    },
+    refused: {
+      notFound: 'उस स्कूल में इससे कोई साइन इन नहीं करता।',
+      noRole: 'वह खाता बंद है या उसकी कोई भूमिका नहीं, इसलिए उसके रूप में काम करने को कुछ नहीं।',
+      conflict: 'इस स्कूल में आपका एक सत्र पहले से खुला है। पहले उसे बंद करें।',
+      schoolRefuses: 'इस स्कूल ने अपने उपयोगकर्ताओं के रूप में काम करना बंद कर रखा है।',
+      platformUser: 'प्लेटफ़ॉर्म उपयोगकर्ता के रूप में काम नहीं किया जा सकता।',
+      mayNot: 'आप किसी स्कूल के उपयोगकर्ताओं के रूप में काम नहीं कर सकते।',
+      offline: 'आप ऑफ़लाइन हैं। इसके लिए कनेक्शन चाहिए; कुछ नहीं भेजा गया।',
+      failed: 'यह शुरू नहीं हुआ। कृपया फिर कोशिश करें।',
+    },
+    stopped: (ended) => (ended > 0 ? 'बंद हुआ। सत्र स्कूल के ऑडिट में समाप्त दर्ज हुआ।' : 'बंद करने को कोई चालू सत्र नहीं था।'),
+    banner: (user, school) => `आप ${school} में ${user} के रूप में काम कर रहे हैं। आपका हर कार्य उनके ऑडिट रिकॉर्ड में आप दोनों के नाम से दर्ज है।`,
+    bannerReadOnly: 'केवल पढ़ने योग्य',
+    bannerUntil: (time) => `${time} तक`,
+    bannerStop: 'रूप में काम बंद करें',
   },
   network: {
     heading: 'नेटवर्क सूची',

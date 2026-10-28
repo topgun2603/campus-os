@@ -71,7 +71,7 @@ the decisions in `backlog/items.json`:
 | Who owns OCR liability when a teacher confirms a wrong score? | The confirming teacher is the record of decision; store the model's confidence and the image | `DEC-05`, decided: [ADR-0017](../adr/0017-claude-reads-answer-sheets.md) |
 | One parent login per family, or per child? | One login, multiple children, with a child switcher | open |
 | Is cross-school LMS content moderated centrally? | School admin approves for their tenant; we moderate only what is public to the network | Answered 2026-10-27 (C5): we review every course before it is sold to the network, and again after its lessons or price change. [ADR-0014](../adr/0014-network-catalogue.md) |
-| How long is impersonation valid, and is the school notified live? | Time-boxed to 60 minutes, logged, visible in the school's own audit trail | open |
+| How long is impersonation valid, and is the school notified live? | Time-boxed to 60 minutes, logged, visible in the school's own audit trail | Built (S4-PLT-03): 30 minutes by default, 60 the hard box, in the school's audit and its session list; no live notice. The school's switch defaults to allowed and is an owner question. [ADR-0021](../adr/0021-impersonation-extends-the-support-session.md) |
 | Which languages ship first? | English + Hindi, with the string layer ready for regional languages | open |
 
 ## Why they are committed rather than linked

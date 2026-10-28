@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { ImpersonationController, ImpersonationPolicyController } from './impersonation.controller';
+import { ImpersonationService } from './impersonation.service';
 import { PlatformController, SupportSessionsController } from './platform.controller';
 import { PlatformGuard } from './platform.guard';
 import { PlatformPermissionGuard } from './platform-permission';
@@ -17,8 +19,14 @@ import { PlatformService } from './platform.service';
  */
 @Module({
   imports: [AuthModule],
-  controllers: [PlatformController, SupportSessionsController, PlansController],
-  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService],
+  controllers: [
+    PlatformController,
+    SupportSessionsController,
+    PlansController,
+    ImpersonationController,
+    ImpersonationPolicyController,
+  ],
+  providers: [PlatformService, PlatformGuard, PlatformPermissionGuard, PlansService, ImpersonationService],
   exports: [PlatformService],
 })
 export class PlatformModule {}

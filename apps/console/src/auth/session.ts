@@ -138,6 +138,23 @@ export function leaveSupport(): void {
   heldAside = null;
 }
 
+/**
+ * Ends an operator's session inside a school (S4-PLT-03): signing out with
+ * the school token ends its grant at the API, in the school's audit, and
+ * the operator's own session comes back. Local first, as `signOut` is: the
+ * console leaves the school even if the request never arrives - the grant
+ * still runs out on its own.
+ */
+export async function endInsideSchool(): Promise<void> {
+  const inside = current;
+  leaveSupport();
+  if (!inside) return;
+  await fetch(`${baseUrl()}/v1/auth/logout`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${inside.accessToken}` },
+  }).catch(() => undefined);
+}
+
 export function inSupport(): boolean {
   return heldAside !== null;
 }

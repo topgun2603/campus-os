@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } 
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import type { AuditRecorder } from '../database/audit';
+import { currentContext } from '../database/tenant-context';
 import { hashPassword, needsRehash, verifyPassword } from './password';
 import { TokensService, REFRESH_TOKEN_DAYS, hashRefreshToken } from './tokens.service';
 import type { AccessTokenClaims } from './tokens.service';
@@ -428,6 +429,34 @@ export class AuthService {
     });
   }
 
+  /**
+   * Signing out inside an operator's session in a school ends the grant
+   * (S4-PLT-03). Under the request's own context, so the audit event names
+   * both the operator and - when acting as somebody - the user.
+   */
+  async endImpersonation(tenantId: string, grantId: string, operatorId: string): Promise<void> {
+    const context = currentContext();
+    await this.db.mutateAsTenant({ ...context, tenantId }, async (client, audit) => {
+      const { rows } = await client.query<{ id: string; target_label: string | null }>(
+        `UPDATE impersonation_grant
+            SET ended_at = now(), ended_reason = 'Signed out.'
+          WHERE id = $1 AND operator_user_id = $2 AND ended_at IS NULL
+          RETURNING id, target_label`,
+        [grantId, operatorId],
+      );
+      const ended = rows[0];
+      audit({
+        action: ended?.target_label ? 'support.acting_as_ended' : 'support.session_closed',
+        entityType: 'impersonation_grant',
+        entityId: grantId,
+        summary: ended?.target_label
+          ? `${context?.impersonatedBy?.label ?? 'Support'} stopped acting as ${ended.target_label} (signed out)`
+          : `${context?.impersonatedBy?.label ?? 'Support'} signed out of this school`,
+        after: { ended: rows.length, how: 'signed_out' },
+      });
+    });
+  }
+
   // ---------------------------------------------------------------- shared
 
   private async tenantName(tenantId: string): Promise<string> {
@@ -505,8 +534,11 @@ export class AuthService {
    * Expired and not-yet-valid grants are excluded here, which is the only place
    * that window is applied - a substitute teacher's access ends when their next
    * token is issued, not when someone remembers to remove the row.
+   *
+   * Public for acting as a user (S4-PLT-03), whose token carries exactly
+   * what that user's own sign-in would.
    */
-  private async grantsFor(
+  async grantsFor(
     client: PoolClient,
     userId: string,
   ): Promise<{ branches: '*' | string[]; roles: string[] }> {

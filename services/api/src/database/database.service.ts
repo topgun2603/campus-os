@@ -325,15 +325,35 @@ export class DatabaseService implements OnModuleDestroy {
    * session takes effect on the next call.
    */
   async impersonationIsLive(tenantId: string, grantId: string, operatorId: string): Promise<boolean> {
-    if (!UUID.test(tenantId) || !UUID.test(grantId) || !UUID.test(operatorId)) return false;
+    return (await this.liveImpersonation(tenantId, grantId, operatorId)) !== null;
+  }
+
+  /**
+   * The live grant itself: whom it acts as (null for a whole-school support
+   * session), whether that is read-only, and when it stops (S4-PLT-03).
+   * Null when it has ended, expired, or never existed.
+   */
+  async liveImpersonation(
+    tenantId: string,
+    grantId: string,
+    operatorId: string,
+  ): Promise<{ targetUserId: string | null; readOnly: boolean; expiresAt: Date } | null> {
+    if (!UUID.test(tenantId) || !UUID.test(grantId) || !UUID.test(operatorId)) return null;
     return this.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<{ live: boolean }>(
-        `SELECT true AS live FROM impersonation_grant
+      const { rows } = await client.query<{
+        target_user_id: string | null;
+        read_only: boolean;
+        expires_at: Date;
+      }>(
+        `SELECT target_user_id, read_only, expires_at FROM impersonation_grant
           WHERE id = $1 AND operator_user_id = $2
             AND ended_at IS NULL AND expires_at > now()`,
         [grantId, operatorId],
       );
-      return rows.length > 0;
+      const row = rows[0];
+      return row
+        ? { targetUserId: row.target_user_id, readOnly: row.read_only, expiresAt: row.expires_at }
+        : null;
     });
   }
 

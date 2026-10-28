@@ -187,8 +187,19 @@ const accessParams = (access?: GrantAccess): unknown[] =>
  * the grant - time-boxed, re-read on every request, endable, and
  * recorded in the school's own audit trail with the reason somebody
  * typed.
+ *
+ * Not when the operator is acting as one named user (S4-PLT-03): that
+ * session holds the user's own grants and reaches exactly what they do,
+ * so nothing is widened for it. `isImpersonated` is the question for
+ * refusals, which apply to both kinds.
  */
-export const isSupportSession = (): boolean => currentContext()?.impersonatedBy !== undefined;
+export const isSupportSession = (): boolean => {
+  const context = currentContext();
+  return context?.impersonatedBy !== undefined && context.actingAs === undefined;
+};
+
+/** Any platform operator inside a school: a support session, or acting as a user. */
+export const isImpersonated = (): boolean => currentContext()?.impersonatedBy !== undefined;
 
 /**
  * Whether a student placed here would be one this scope reaches.

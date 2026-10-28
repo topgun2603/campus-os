@@ -42,3 +42,4 @@ worse than none, because it is read as complete.
 | [0018](0018-consent-for-childrens-data.md) | The school collects consent for its pupils; the platform is the processor and records the evidence | Accepted |
 | [0019](0019-transport-geography-without-postgis.md) | Transport stops are lat/lng and a radius with a haversine function, not PostGIS; location history is kept 90 days | Accepted |
 | [0020](0020-learning-marketplace.md) | The learning marketplace: its own Next.js app and domain, one creator tenant per creator, a dynamic creator commission (30% default) on the existing terms table, parent consent and parent payment for under-18s | Accepted; tax points open with the CA |
+| [0021](0021-impersonation-extends-the-support-session.md) | Acting as a school's user extends the support session; it does not replace it | Accepted |

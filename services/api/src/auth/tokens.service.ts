@@ -51,7 +51,7 @@ export interface AccessTokenClaimsInput {
    * whole reason the grant is a row and not simply these claims. A
    * token that carried its own authority could not be withdrawn.
    */
-  imp?: { by: string; label: string; grant: string } | undefined;
+  imp?: { by: string; label: string; grant: string; mode?: 'user' | undefined } | undefined;
 }
 
 /** What comes back from verification: our claims plus iss, aud, exp and friends. */

@@ -211,9 +211,12 @@ export class PlatformService {
         ended_at: Date | null;
         ended_reason: string | null;
         live: boolean;
+        target_label: string | null;
+        read_only: boolean;
       }>(
         `SELECT id, operator_label, reason, started_at, expires_at, ended_at, ended_reason,
-                (ended_at IS NULL AND expires_at > now()) AS live
+                (ended_at IS NULL AND expires_at > now()) AS live,
+                target_label, read_only
            FROM impersonation_grant
           ORDER BY started_at DESC
           LIMIT 200`,
@@ -228,6 +231,8 @@ export class PlatformService {
         endedAt: row.ended_at?.toISOString() ?? null,
         endedReason: row.ended_reason,
         live: row.live,
+        actingAs: row.target_label,
+        readOnly: row.read_only,
       }));
     });
   }
@@ -242,6 +247,7 @@ export class PlatformService {
         `SELECT id, expires_at, reason
            FROM impersonation_grant
           WHERE operator_user_id = $1
+            AND target_user_id IS NULL
             AND ended_at IS NULL
             AND expires_at > now()
           ORDER BY started_at DESC

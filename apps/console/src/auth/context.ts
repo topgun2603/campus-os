@@ -35,6 +35,7 @@ export async function loadContext(): Promise<LoadedContext> {
       terms: data.terms,
       user: data.user,
       impersonatedBy: data.impersonatedBy ?? null,
+      actingAs: data.actingAs ?? null,
     },
     modules: data.modules,
     allBranches: data.allBranches,

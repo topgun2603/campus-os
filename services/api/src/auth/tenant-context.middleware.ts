@@ -54,8 +54,9 @@ export class TenantContextMiddleware implements NestMiddleware {
          * middleware's existing convention: the guard turns that into
          * a 401 and the console asks for another.
          */
+        let actingAs: { grantId: string; readOnly: boolean; expiresAt: string } | undefined;
         if (claims.imp) {
-          const live = await this.db.impersonationIsLive(
+          const live = await this.db.liveImpersonation(
             claims.tid,
             claims.imp.grant,
             claims.imp.by,
@@ -64,6 +65,26 @@ export class TenantContextMiddleware implements NestMiddleware {
             this.logger.warn(`Support session ${claims.imp.grant} is over; token refused.`);
             next();
             return;
+          }
+          /*
+           * The row and the token must agree on what kind of session this
+           * is (S4-PLT-03). An acting-as token names the user the grant
+           * names, and a whole-school token names a grant with nobody in
+           * it; anything else is a token for a session that is not this
+           * row, and is no token at all.
+           */
+          const asUser = claims.imp.mode === 'user';
+          if (asUser ? live.targetUserId !== claims.sub : live.targetUserId !== null) {
+            this.logger.warn(`Support session ${claims.imp.grant} does not match its token; refused.`);
+            next();
+            return;
+          }
+          if (asUser) {
+            actingAs = {
+              grantId: claims.imp.grant,
+              readOnly: live.readOnly,
+              expiresAt: live.expiresAt.toISOString(),
+            };
           }
         }
 
@@ -84,6 +105,7 @@ export class TenantContextMiddleware implements NestMiddleware {
             ...(claims.imp
               ? { impersonatedBy: { userId: claims.imp.by, label: claims.imp.label } }
               : {}),
+            ...(actingAs ? { actingAs } : {}),
             // From the token, so the trail records what was true when the
             // token was issued rather than what a later query would find.
             actorRole: claims.roles?.length ? claims.roles.join(',') : undefined,

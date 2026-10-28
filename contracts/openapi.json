@@ -218,6 +218,101 @@
         },
         "type": "object"
       },
+      "ActingAsBanner": {
+        "properties": {
+          "expiresAt": {
+            "description": "When the session stops, whatever anybody does.",
+            "type": "string"
+          },
+          "operator": {
+            "example": "Gowtham (platform)",
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "A parent’s or pupil’s account: nothing can be written.",
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operator",
+          "readOnly",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "ActingAsEnded": {
+        "properties": {
+          "ended": {
+            "description": "How many live sessions this ended: one, or none.",
+            "example": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "ended"
+        ],
+        "type": "object"
+      },
+      "ActingAsSession": {
+        "properties": {
+          "accessToken": {
+            "description": "An access token for that school as that user, naming the operator too. It expires before the session; asking again for the same user while it is live mints another on the same grant.",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the session itself stops working, whatever anybody does.",
+            "type": "string"
+          },
+          "expiresIn": {
+            "description": "Seconds until the token expires.",
+            "example": 900,
+            "type": "number"
+          },
+          "id": {
+            "description": "The grant; ending it ends the session.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "readOnly": {
+            "description": "A parent’s or a pupil’s account: everything can be read as them and nothing written.",
+            "example": false,
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "schoolId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "schoolName": {
+            "example": "Greenwood Public School",
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userName": {
+            "example": "Lakshmi Raghavan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "userId",
+          "userName",
+          "readOnly",
+          "accessToken",
+          "expiresIn",
+          "expiresAt",
+          "reason"
+        ],
+        "type": "object"
+      },
       "AddBeds": {
         "properties": {
           "beds": {
@@ -9965,6 +10060,16 @@
         ],
         "type": "object"
       },
+      "EndActingAs": {
+        "properties": {
+          "note": {
+            "example": "Found it: the section had no timetable.",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EnquiryAccepted": {
         "properties": {
           "reference": {
@@ -12874,6 +12979,19 @@
         ],
         "type": "object"
       },
+      "ImpersonationPolicy": {
+        "properties": {
+          "allowed": {
+            "description": "Whether a platform operator may act as one of this school’s users. Every session is in this school’s audit either way. It does not affect the whole-school support session.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowed"
+        ],
+        "type": "object"
+      },
       "ImportResult": {
         "properties": {
           "fetched": {
@@ -14643,6 +14761,16 @@
       },
       "MeContext": {
         "properties": {
+          "actingAs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActingAsBanner"
+              }
+            ],
+            "description": "Present when a platform operator is acting as this user (S4-PLT-03), for the banner \"you are acting as…\". `user` above is the person acted as; this says who is at the keyboard.",
+            "nullable": true,
+            "type": "object"
+          },
           "allBranches": {
             "description": "Whether they act across the whole school. Not the same as being offered every campus in a list — it is the absence of a branch on their grant, and it is what lets a header show \"All campuses\" honestly.",
             "example": true,
@@ -21796,6 +21924,12 @@
       },
       "SessionRecord": {
         "properties": {
+          "actingAs": {
+            "description": "The user the operator acted as (S4-PLT-03), or null for a whole-school support session. Every event in the audit trail during it names both.",
+            "example": "Lakshmi Raghavan",
+            "nullable": true,
+            "type": "string"
+          },
           "endedAt": {
             "nullable": true,
             "type": "string"
@@ -21820,6 +21954,11 @@
             "example": "Gowtham (platform support)",
             "type": "string"
           },
+          "readOnly": {
+            "description": "Acting as a parent or a pupil: read-only.",
+            "example": false,
+            "type": "boolean"
+          },
           "reason": {
             "example": "Fee structure showing the wrong total, ticket 412.",
             "type": "string"
@@ -21834,7 +21973,9 @@
           "reason",
           "startedAt",
           "expiresAt",
-          "live"
+          "live",
+          "actingAs",
+          "readOnly"
         ],
         "type": "object"
       },
@@ -22068,6 +22209,18 @@
           "accepts",
           "clientTs",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "SetImpersonationPolicy": {
+        "properties": {
+          "allowed": {
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowed"
         ],
         "type": "object"
       },
@@ -23002,6 +23155,40 @@
         },
         "required": [
           "stage"
+        ],
+        "type": "object"
+      },
+      "StartActingAs": {
+        "properties": {
+          "login": {
+            "description": "The user, by the email or phone they sign in with - what a support ticket carries.",
+            "example": "head@greenwood.example",
+            "maxLength": 254,
+            "minLength": 3,
+            "type": "string"
+          },
+          "minutes": {
+            "description": "Minutes. Omitted is thirty; sixty is the most there is, and the database refuses more.",
+            "example": 30,
+            "maximum": 60,
+            "minimum": 5,
+            "type": "number"
+          },
+          "reason": {
+            "description": "Why. Required, a sentence, and the school reads it in its own audit.",
+            "example": "Head teacher says the attendance screen is empty for 8B, ticket 431.",
+            "maxLength": 500,
+            "minLength": 8,
+            "type": "string"
+          },
+          "userId": {
+            "description": "The user, by id. Give this or `login`, not both.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -28614,6 +28801,7 @@
     },
     "/v1/auth/logout": {
       "post": {
+        "description": "Inside a platform operator’s session in a school - acting as a user, or a whole-school support session - this ends that session’s grant, in the school’s own audit trail.",
         "operationId": "signOut",
         "parameters": [],
         "responses": {
@@ -42490,6 +42678,112 @@
         ]
       }
     },
+    "/v1/platform/tenants/{id}/impersonate": {
+      "post": {
+        "description": "Thirty minutes by default and sixty at most. Writes the session and an audit event naming both people in that school’s own trail, then returns a token as that user. Everything done with it carries the operator too. Never while acting as somebody: money, consent, roles and permissions, AI confirm, or any platform action; a parent’s or pupil’s account is read-only.",
+        "operationId": "startActingAs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartActingAs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActingAsSession"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not an operator holding platform_impersonate, inside a session already, a platform user, or the school has switched it off."
+          },
+          "404": {
+            "description": "No such school, or no such user at it."
+          },
+          "409": {
+            "description": "This operator already has a different session open in that school."
+          },
+          "422": {
+            "description": "The account is disabled or holds no role."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Act as one user of a school: time-boxed, with a reason the school reads",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/tenants/{id}/impersonate/end": {
+      "post": {
+        "description": "The token stops working on its next request: the session is read on every one.",
+        "operationId": "endActingAs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndActingAs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActingAsEnded"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Stop acting as a user of that school now",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/v1/platform/tenants/{id}/plan": {
       "post": {
         "description": "Audited in the platform trail. A future date is a scheduled change: the gate starts to read it when the moment arrives. Insert-only; correcting one is a later change.",
@@ -45802,6 +46096,69 @@
           }
         ],
         "summary": "Every time the platform has been in this school’s data",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/support-sessions/policy": {
+      "get": {
+        "operationId": "getImpersonationPolicy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonationPolicy"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Whether the platform may act as this school’s users",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "description": "In the school’s own audit. It does not end a session already running.",
+        "operationId": "setImpersonationPolicy",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetImpersonationPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonationPolicy"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Allow or refuse the platform acting as this school’s users",
         "tags": [
           "platform"
         ]

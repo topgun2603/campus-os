@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
-import type { MeContext, MyChild, MyNotice, MyStudentRecord } from './me.dto';
+import type { ActingAsBanner, MeContext, MyChild, MyNotice, MyStudentRecord } from './me.dto';
 
 /**
  * Everything the console needs before it can draw anything.
@@ -27,6 +27,7 @@ export class MeService {
     tenantId: string,
     user: { id: string; name: string; roles: readonly string[] },
     impersonatedBy?: string | null,
+    actingAs?: ActingAsBanner | null,
   ): Promise<MeContext> {
     // Campuses, not students: see ScopeService.branchReach.
     const reach = await this.scope.branchReach(tenantId, user.id);
@@ -108,6 +109,7 @@ export class MeService {
         modules: modules.rows.map((row) => ({ key: row.module, level: row.level })),
         user: { id: user.id, name: user.name, roles: [...user.roles] },
         impersonatedBy: impersonatedBy ?? null,
+        actingAs: actingAs ?? null,
       };
     });
   }

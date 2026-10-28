@@ -116,4 +116,17 @@ export class SessionRecord {
 
   @ApiProperty({ example: false, description: 'Whether somebody is inside the school now.' })
   live!: boolean;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: 'Lakshmi Raghavan',
+    description:
+      'The user the operator acted as (S4-PLT-03), or null for a whole-school support session. ' +
+      'Every event in the audit trail during it names both.',
+  })
+  actingAs!: string | null;
+
+  @ApiProperty({ example: false, description: 'Acting as a parent or a pupil: read-only.' })
+  readOnly!: boolean;
 }

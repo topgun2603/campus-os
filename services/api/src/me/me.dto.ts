@@ -118,6 +118,26 @@ export class MeContext {
     description: 'Present when a platform operator is acting as this user.',
   })
   impersonatedBy?: string | null;
+
+  @ApiPropertyOptional({
+    type: () => ActingAsBanner,
+    nullable: true,
+    description:
+      'Present when a platform operator is acting as this user (S4-PLT-03), for the banner ' +
+      '"you are acting as…". `user` above is the person acted as; this says who is at the keyboard.',
+  })
+  actingAs?: ActingAsBanner | null;
+}
+
+export class ActingAsBanner {
+  @ApiProperty({ example: 'Gowtham (platform)' })
+  operator!: string;
+
+  @ApiProperty({ example: false, description: 'A parent’s or pupil’s account: nothing can be written.' })
+  readOnly!: boolean;
+
+  @ApiProperty({ description: 'When the session stops, whatever anybody does.' })
+  expiresAt!: string;
 }
 
 /**

@@ -12,7 +12,7 @@ import { THEMES, useTheme } from './theme.js';
 import type { Theme } from './theme.js';
 import { ProfileMenu } from './ProfileMenu.js';
 import { useTenant } from './tenant-context.js';
-import { leaveSupport } from '../auth/session.js';
+import { endInsideSchool, leaveSupport } from '../auth/session.js';
 import { useModules } from './modules-context.js';
 import { Select } from '../components/Select.js';
 import { useLanguage, useStrings } from '../i18n/context.js';
@@ -101,10 +101,45 @@ export function AppShell({
  * because the useful question at a glance is *whose* data this is.
  */
 export function SupportBand() {
-  const { impersonatedBy, school } = useTenant();
+  const { impersonatedBy, school, actingAs, user } = useTenant();
   const modules = useModules();
   const t = useStrings();
   if (!impersonatedBy) return null;
+
+  /*
+   * Acting as one person (S4-PLT-03): the band names that person as well as
+   * the school, says read-only when it is, and when it stops. Stop ends the
+   * session at the API - which leaving does not - because an operator who
+   * is done with somebody's account should not leave it open for the rest
+   * of the half hour.
+   */
+  if (actingAs) {
+    const until = new Date(actingAs.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return (
+      <div className="shell-support" role="status" data-band="acting-as">
+        <span className="shell-support-mark" aria-hidden="true" />
+        <p className="shell-support-text ais-type-body">{t.actingAs.banner(user.name, school.name)}</p>
+        {actingAs.readOnly ? (
+          <span className="shell-support-who ais-type-meta" data-part="read-only">
+            {t.actingAs.bannerReadOnly}
+          </span>
+        ) : null}
+        <span className="shell-support-who ais-type-meta">
+          {actingAs.operator} · {t.actingAs.bannerUntil(until)}
+        </span>
+        <button
+          type="button"
+          className="shell-support-leave ais-type-meta"
+          data-part="stop-acting"
+          onClick={() => {
+            void endInsideSchool().finally(() => modules?.reload?.());
+          }}
+        >
+          {t.actingAs.bannerStop}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="shell-support" role="status">

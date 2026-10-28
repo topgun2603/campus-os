@@ -7,6 +7,7 @@ import type { DeviceInfo } from './auth.service';
 import type { AccessTokenClaims } from './tokens.service';
 import { OTP_TTL_SECONDS } from './otp';
 import { Public } from './public.decorator';
+import { AllowWhileActingAs } from '../authz/acting-as.policy';
 import {
   MeDto,
   OtpRequestedDto,
@@ -97,10 +98,22 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('tenant-jwt')
-  @ApiOperation({ operationId: 'signOut', summary: 'Revoke the current session' })
+  // The way an acting-as session ends from the inside (S4-PLT-03).
+  @AllowWhileActingAs()
+  @ApiOperation({
+    operationId: 'signOut',
+    summary: 'Revoke the current session',
+    description:
+      'Inside a platform operator’s session in a school - acting as a user, or a whole-school ' +
+      'support session - this ends that session’s grant, in the school’s own audit trail.',
+  })
   async signOut(@Req() request: Request): Promise<void> {
     const claims = (request as Request & { claims?: AccessTokenClaims }).claims;
     if (!claims) throw new UnauthorizedException('Sign-in required.');
+    if (claims.imp) {
+      await this.auth.endImpersonation(claims.tid, claims.imp.grant, claims.imp.by);
+      return;
+    }
     await this.auth.logout(claims.tid, claims.sid, claims.sub);
   }
 

@@ -51,6 +51,19 @@ export interface TenantContextValue {
    * time they do is the time it matters.
    */
   readonly impersonatedBy: string | null;
+
+  /**
+   * Set when the operator is acting as `user` (S4-PLT-03) rather than
+   * holding a whole-school support session: the band then says whose
+   * account this is, whether it is read-only, and until when.
+   */
+  readonly actingAs?: ActingAs | null;
+}
+
+export interface ActingAs {
+  readonly operator: string;
+  readonly readOnly: boolean;
+  readonly expiresAt: string;
 }
 
 const TenantContext = createContext<TenantContextValue | null>(null);

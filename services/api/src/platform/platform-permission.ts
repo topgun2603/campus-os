@@ -36,6 +36,8 @@ export const PLATFORM_MODULES = {
     'Schools, plans and MRR: R reads, A creates and edits plans and puts a school on one from a date (S4-API-07, migration 0129)',
   platform_ai_addon:
     'The Claude add-on: R reads every school’s add-on, A switches it on or off for a school from a date (S4-API-03, migration 0136)',
+  platform_impersonate:
+    'Acting as one user of a school: A starts and ends a time-boxed, reasoned session the school’s own audit shows (S4-PLT-03, migration 0153)',
 } as const;
 
 export type PlatformModule = keyof typeof PLATFORM_MODULES;

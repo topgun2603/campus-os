@@ -226,6 +226,14 @@ export class ChatGateway implements OnApplicationBootstrap, BeforeApplicationShu
     }
 
     if (claims.imp) {
+      /*
+       * Acting as a user (S4-PLT-03) does not reach chat at all: a message
+       * is words sent to other people in somebody's name, and the HTTP
+       * guard that bounds the session does not stand on this socket.
+       */
+      if (claims.imp.mode === 'user') {
+        throw refusal('forbidden', 'Chat is not available while acting as somebody.');
+      }
       const live = await this.db.impersonationIsLive(claims.tid, claims.imp.grant, claims.imp.by);
       if (!live) throw refusal('unauthorized', 'That support session is over.');
     } else {

@@ -5,7 +5,8 @@
     "network_disputes": "Refund disputes on network purchases: R reads the queue, A decides (S3-API-51)",
     "network_commission": "The network commission rate: R reads, A proposes, approves (never one's own) and withdraws (S2-PAY-16)",
     "platform_tenants": "Schools, plans and MRR: R reads, A creates and edits plans and puts a school on one from a date (S4-API-07)",
-    "platform_ai_addon": "The Claude add-on: R reads every school's add-on, A switches it on or off for a school from a date (S4-API-03)"
+    "platform_ai_addon": "The Claude add-on: R reads every school's add-on, A switches it on or off for a school from a date (S4-API-03)",
+    "platform_impersonate": "Acting as one user of a school: A starts and ends a time-boxed, reasoned session that the school's own audit shows (S4-PLT-03)"
   },
   "roles": {
     "platform_operator": {
@@ -15,7 +16,8 @@
       "network_disputes": "A",
       "network_commission": "A",
       "platform_tenants": "A",
-      "platform_ai_addon": "A"
+      "platform_ai_addon": "A",
+      "platform_impersonate": "A"
     }
   }
 }
