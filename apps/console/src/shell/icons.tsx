@@ -152,6 +152,15 @@ const PATHS = {
     </>
   ),
 
+  /* A clipboard with a tick: a review that has been read and signed off. */
+  appraisal: (
+    <>
+      <path d="M8.2 4.4h7.6v2.6H8.2z" />
+      <path d="M6.4 5.8H5.2v14.6h13.6V5.8h-1.2" />
+      <path d="M8.8 13.2l2.2 2.2 4.2-4.6" />
+    </>
+  ),
+
   /* A building with a door and a bed-sized window row: a hostel block. Kept
      to the same stroke weights as the rest so it reads as one set. */
   facilities: (

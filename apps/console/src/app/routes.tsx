@@ -45,6 +45,8 @@ import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
 import { FacilitiesScreen } from '../facilities/FacilitiesScreen.js';
 import { apiFacilitiesSource } from '../facilities/facilities.source.js';
+import { AppraisalScreen } from '../appraisal/AppraisalScreen.js';
+import { apiAppraisalSource } from '../appraisal/appraisal.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
 import { apiTimetableSource } from '../timetable/timetable.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
@@ -465,6 +467,17 @@ const libraryRoute = createRoute({
   ),
 });
 
+/** Teacher appraisal (S4-WEB-07): evidence from the ERP, five competencies, self-review and acknowledgement. The API decides whose cycle a person may see. */
+const appraisalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/appraisal',
+  component: () => (
+    <Gated path="/appraisal">
+      <AppraisalScreen source={apiAppraisalSource(api)} />
+    </Gated>
+  ),
+});
+
 /** Facilities & hostel (S4-WEB-04): `hostel` for the bed grid, `facilities` for jobs and spaces; the screen draws the tabs a person's cells allow. */
 const facilitiesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -856,6 +869,7 @@ export const routeTree = rootRoute.addChildren([
   eventsRoute,
   libraryRoute,
   facilitiesRoute,
+  appraisalRoute,
   timetableRoute,
   examsRoute,
   examStudioRoute,

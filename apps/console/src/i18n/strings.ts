@@ -1676,6 +1676,103 @@ export interface Strings {
       audience: string;
     };
   };
+  /** Teacher appraisal: ERP evidence, five competencies, self-review and acknowledgement (S4-WEB-07). */
+  appraisal: {
+    title: string;
+    lead: string;
+    module: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    actionFailed: string;
+    cancel: string;
+    saving: string;
+    hrNotice: string;
+    noAi: string;
+    empty: string;
+    emptyLead: string;
+    list: {
+      heading: string;
+      mine: string;
+      status: { open: string; finalised: string };
+      scored: (n: number) => string;
+      overall: (score: number) => string;
+      selfReviewed: string;
+      acknowledged: string;
+      open: string;
+      period: (from: string, to: string) => string;
+      appraiser: (name: string) => string;
+    };
+    opening: {
+      heading: string;
+      teacher: string;
+      pickTeacher: string;
+      appraiser: string;
+      pickAppraiser: string;
+      titleLabel: string;
+      from: string;
+      to: string;
+      submit: string;
+      opened: (name: string) => string;
+      noLogin: string;
+    };
+    detail: {
+      back: string;
+      loading: string;
+      notYours: string;
+      evidenceHeading: string;
+      evidenceLead: string;
+      evidenceUnlinked: string;
+      frozen: string;
+      live: string;
+      computedAt: (when: string) => string;
+      source: string;
+      ratio: (count: number, of: number) => string;
+      nothingToMeasure: string;
+      competenciesHeading: string;
+      score: string;
+      scoreOf: (n: number) => string;
+      comment: string;
+      saveScore: string;
+      saved: (what: string) => string;
+      notScored: string;
+      scoredBy: (name: string) => string;
+      selfHeading: string;
+      selfLead: string;
+      selfPlaceholder: string;
+      selfSave: string;
+      selfSaved: string;
+      selfNone: string;
+      summaryHeading: string;
+      summaryLabel: string;
+      finalise: string;
+      finaliseNeeds: string;
+      finalised: (name: string) => string;
+      locked: string;
+      acknowledgeHeading: string;
+      acknowledgeLead: string;
+      acknowledgeNote: string;
+      acknowledge: string;
+      acknowledgedOn: (when: string) => string;
+      overall: string;
+      meanSoFar: (score: number) => string;
+    };
+    evidence: {
+      attendance_on_time: string;
+      homework_set: string;
+      homework_checked: string;
+      marks_on_time: string;
+    };
+    competency: {
+      subject_knowledge: { name: string; hint: string };
+      lesson_delivery: { name: string; hint: string };
+      assessment_feedback: { name: string; hint: string };
+      student_care: { name: string; hint: string };
+      professionalism: { name: string; hint: string };
+    };
+  };
   /** Facilities and hostel: the bed grid, maintenance jobs and bookable spaces (S4-WEB-04). */
   facilities: {
     title: string;
@@ -2495,6 +2592,7 @@ const en: Strings = {
       Timetable: 'Timetable',
       Library: 'Library',
       'Facilities & hostel': 'Facilities & hostel',
+      'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
       'Schools & plans': 'Schools & plans',
@@ -4075,6 +4173,102 @@ const en: Strings = {
     stockStanding: { allWorking: 'All working', someDown: 'Some down', noneHeld: 'None held' },
     actionFailed: 'That did not go through. Nothing was changed.',
   },
+  appraisal: {
+    title: 'Teacher appraisal',
+    lead: 'A review cycle for each teacher: evidence the ERP already holds, five competencies scored by the appraiser, the teacher’s own review, and an acknowledgement. Once finalised it is locked.',
+    module: 'appraisal',
+    refresh: 'Refresh',
+    offline: 'You are offline, so this could not be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Scoring, reviewing and finalising need a connection.',
+    failed: 'This could not be loaded. Nothing has been changed.',
+    readOnly: 'You can read this but not change it.',
+    actionFailed: 'That did not go through. Nothing was changed.',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    hrNotice: 'Appraisals are confidential. Only the teacher and the appraisers named on a cycle can read it.',
+    noAi: 'Scores are given by people. No model scores or suggests a score.',
+    empty: 'There are no appraisals to show.',
+    emptyLead: 'When a cycle is opened for you, or you are named its appraiser, it will appear here.',
+    list: {
+      heading: 'Appraisal cycles',
+      mine: 'Yours',
+      status: { open: 'In progress', finalised: 'Finalised' },
+      scored: (n) => `${n} of 5 scored`,
+      overall: (score) => `Overall ${score.toFixed(1)}`,
+      selfReviewed: 'Self-review written',
+      acknowledged: 'Acknowledged',
+      open: 'Open',
+      period: (from, to) => `${from} to ${to}`,
+      appraiser: (name) => `Appraiser: ${name}`,
+    },
+    opening: {
+      heading: 'Open a cycle',
+      teacher: 'Teacher',
+      pickTeacher: 'Choose a teacher',
+      appraiser: 'Appraiser',
+      pickAppraiser: 'Choose an appraiser',
+      titleLabel: 'Title',
+      from: 'Period starts',
+      to: 'Period ends',
+      submit: 'Open cycle',
+      opened: (name) => `A cycle was opened for ${name}.`,
+      noLogin: 'No login: ERP evidence cannot be attributed to this teacher.',
+    },
+    detail: {
+      back: 'All cycles',
+      loading: 'Loading the appraisal…',
+      notYours: 'This appraisal is not one you may read.',
+      evidenceHeading: 'Evidence from the ERP',
+      evidenceLead: 'Computed from the school’s own records for this period. It cannot be typed in or edited.',
+      evidenceUnlinked: 'This teacher has no login, so nothing in the ERP can be attributed to them.',
+      frozen: 'Frozen when the appraisal was finalised',
+      live: 'Live: recomputed each time you open this',
+      computedAt: (when) => `Computed ${when}`,
+      source: 'Source',
+      ratio: (count, of) => `${count} of ${of}`,
+      nothingToMeasure: 'Nothing to measure in this period',
+      competenciesHeading: 'Five competencies',
+      score: 'Score',
+      scoreOf: (n) => `${n} of 5`,
+      comment: 'Comment',
+      saveScore: 'Save score',
+      saved: (what) => `${what} was saved.`,
+      notScored: 'Not scored yet',
+      scoredBy: (name) => `Scored by ${name}`,
+      selfHeading: 'Self-review',
+      selfLead: 'In the teacher’s own words.',
+      selfPlaceholder: 'What went well, what you would change, what you need.',
+      selfSave: 'Save self-review',
+      selfSaved: 'Your self-review was saved.',
+      selfNone: 'The teacher has not written a self-review yet.',
+      summaryHeading: 'Finalise',
+      summaryLabel: 'Summary for the teacher',
+      finalise: 'Finalise and lock',
+      finaliseNeeds: 'Score all five competencies to finalise.',
+      finalised: (name) => `The appraisal of ${name} was finalised and is now locked.`,
+      locked: 'Finalised and locked. Nothing here can be changed.',
+      acknowledgeHeading: 'Acknowledgement',
+      acknowledgeLead: 'Acknowledging says you have read this appraisal. It does not mean you agree.',
+      acknowledgeNote: 'A note (optional)',
+      acknowledge: 'I have read this appraisal',
+      acknowledgedOn: (when) => `Acknowledged ${when}`,
+      overall: 'Overall score',
+      meanSoFar: (score) => `Mean so far ${score.toFixed(1)}`,
+    },
+    evidence: {
+      attendance_on_time: 'Attendance marked on time',
+      homework_set: 'Homework set',
+      homework_checked: 'Homework checked',
+      marks_on_time: 'Marks entered on time',
+    },
+    competency: {
+      subject_knowledge: { name: 'Subject knowledge', hint: 'Depth and accuracy in what they teach.' },
+      lesson_delivery: { name: 'Lesson delivery', hint: 'Planning, clarity and pace in the classroom.' },
+      assessment_feedback: { name: 'Assessment and feedback', hint: 'Fair marking, timely feedback to pupils.' },
+      student_care: { name: 'Student care', hint: 'Attention to each child’s needs and wellbeing.' },
+      professionalism: { name: 'Professionalism', hint: 'Punctuality, records and working with colleagues and parents.' },
+    },
+  },
   facilities: {
     title: 'Facilities & hostel',
     lead: 'The hostel’s bed grid, maintenance jobs on rooms and spaces, and bookable spaces. Hostel fees are billed through the school’s own fee flow; nothing here takes money.',
@@ -5029,6 +5223,7 @@ const hi: Strings = {
       Timetable: 'समय-सारणी',
       Library: 'पुस्तकालय',
       'Facilities & hostel': 'सुविधाएँ और छात्रावास',
+      'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
       'Schools & plans': 'विद्यालय और योजनाएँ',
@@ -6616,6 +6811,102 @@ const hi: Strings = {
     oneBack: 'एक ठीक हुआ',
     stockStanding: { allWorking: 'सब चालू', someDown: 'कुछ बिगड़े', noneHeld: 'कोई नहीं' },
     actionFailed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+  },
+  appraisal: {
+    title: 'शिक्षक मूल्यांकन',
+    lead: 'हर शिक्षक के लिए एक समीक्षा चक्र: ERP में पहले से मौजूद प्रमाण, मूल्यांकनकर्ता द्वारा दिए गए पाँच दक्षता-अंक, शिक्षक की अपनी समीक्षा और पावती। अंतिम होने के बाद यह बंद हो जाता है।',
+    module: 'मूल्यांकन',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए यह लोड नहीं हो सका। कुछ भी बदला नहीं गया।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। अंक देने, समीक्षा लिखने और अंतिम करने के लिए कनेक्शन चाहिए।',
+    failed: 'यह लोड नहीं हो सका। कुछ भी बदला नहीं गया।',
+    readOnly: 'आप इसे पढ़ सकते हैं, बदल नहीं सकते।',
+    actionFailed: 'यह पूरा नहीं हुआ। कुछ भी नहीं बदला।',
+    cancel: 'रद्द करें',
+    saving: 'सहेजा जा रहा है…',
+    hrNotice: 'मूल्यांकन गोपनीय हैं। इन्हें केवल संबंधित शिक्षक और चक्र में नामित मूल्यांकनकर्ता ही पढ़ सकते हैं।',
+    noAi: 'अंक लोग देते हैं। कोई मॉडल अंक नहीं देता और न सुझाता है।',
+    empty: 'दिखाने के लिए कोई मूल्यांकन नहीं है।',
+    emptyLead: 'जब आपके लिए कोई चक्र खुलेगा, या आप उसके मूल्यांकनकर्ता नामित होंगे, तो वह यहाँ दिखेगा।',
+    list: {
+      heading: 'मूल्यांकन चक्र',
+      mine: 'आपका',
+      status: { open: 'जारी', finalised: 'अंतिम' },
+      scored: (n) => `5 में से ${n} पर अंक दिए गए`,
+      overall: (score) => `कुल ${score.toFixed(1)}`,
+      selfReviewed: 'स्व-समीक्षा लिखी गई',
+      acknowledged: 'पावती दी गई',
+      open: 'खोलें',
+      period: (from, to) => `${from} से ${to}`,
+      appraiser: (name) => `मूल्यांकनकर्ता: ${name}`,
+    },
+    opening: {
+      heading: 'चक्र खोलें',
+      teacher: 'शिक्षक',
+      pickTeacher: 'शिक्षक चुनें',
+      appraiser: 'मूल्यांकनकर्ता',
+      pickAppraiser: 'मूल्यांकनकर्ता चुनें',
+      titleLabel: 'शीर्षक',
+      from: 'अवधि शुरू',
+      to: 'अवधि समाप्त',
+      submit: 'चक्र खोलें',
+      opened: (name) => `${name} के लिए चक्र खोला गया।`,
+      noLogin: 'लॉगिन नहीं है: ERP का प्रमाण इस शिक्षक के नाम नहीं जोड़ा जा सकता।',
+    },
+    detail: {
+      back: 'सभी चक्र',
+      loading: 'मूल्यांकन लोड हो रहा है…',
+      notYours: 'यह मूल्यांकन आपके पढ़ने के लिए नहीं है।',
+      evidenceHeading: 'ERP से प्रमाण',
+      evidenceLead: 'इस अवधि के लिए स्कूल के अपने रिकॉर्ड से निकाला गया। इसे हाथ से लिखा या बदला नहीं जा सकता।',
+      evidenceUnlinked: 'इस शिक्षक का लॉगिन नहीं है, इसलिए ERP में कुछ भी उनके नाम नहीं जोड़ा जा सकता।',
+      frozen: 'मूल्यांकन अंतिम होते समय स्थिर किया गया',
+      live: 'सीधा: हर बार खोलने पर दोबारा निकाला जाता है',
+      computedAt: (when) => `निकाला गया ${when}`,
+      source: 'स्रोत',
+      ratio: (count, of) => `${of} में से ${count}`,
+      nothingToMeasure: 'इस अवधि में मापने को कुछ नहीं',
+      competenciesHeading: 'पाँच दक्षताएँ',
+      score: 'अंक',
+      scoreOf: (n) => `5 में से ${n}`,
+      comment: 'टिप्पणी',
+      saveScore: 'अंक सहेजें',
+      saved: (what) => `${what} सहेजा गया।`,
+      notScored: 'अभी अंक नहीं दिए गए',
+      scoredBy: (name) => `अंक दिए: ${name}`,
+      selfHeading: 'स्व-समीक्षा',
+      selfLead: 'शिक्षक के अपने शब्दों में।',
+      selfPlaceholder: 'क्या अच्छा रहा, आप क्या बदलेंगे, आपको क्या चाहिए।',
+      selfSave: 'स्व-समीक्षा सहेजें',
+      selfSaved: 'आपकी स्व-समीक्षा सहेज ली गई।',
+      selfNone: 'शिक्षक ने अभी स्व-समीक्षा नहीं लिखी है।',
+      summaryHeading: 'अंतिम करें',
+      summaryLabel: 'शिक्षक के लिए सारांश',
+      finalise: 'अंतिम करें और बंद करें',
+      finaliseNeeds: 'अंतिम करने के लिए पाँचों दक्षताओं पर अंक दें।',
+      finalised: (name) => `${name} का मूल्यांकन अंतिम हुआ और अब बंद है।`,
+      locked: 'अंतिम और बंद। यहाँ कुछ भी बदला नहीं जा सकता।',
+      acknowledgeHeading: 'पावती',
+      acknowledgeLead: 'पावती का अर्थ है कि आपने यह मूल्यांकन पढ़ लिया है। इसका अर्थ सहमति नहीं है।',
+      acknowledgeNote: 'टिप्पणी (वैकल्पिक)',
+      acknowledge: 'मैंने यह मूल्यांकन पढ़ लिया है',
+      acknowledgedOn: (when) => `पावती दी गई ${when}`,
+      overall: 'कुल अंक',
+      meanSoFar: (score) => `अब तक का औसत ${score.toFixed(1)}`,
+    },
+    evidence: {
+      attendance_on_time: 'समय पर लगाई गई उपस्थिति',
+      homework_set: 'दिया गया गृहकार्य',
+      homework_checked: 'जाँचा गया गृहकार्य',
+      marks_on_time: 'समय पर भरे गए अंक',
+    },
+    competency: {
+      subject_knowledge: { name: 'विषय का ज्ञान', hint: 'जो पढ़ाते हैं उसमें गहराई और सटीकता।' },
+      lesson_delivery: { name: 'पाठ प्रस्तुति', hint: 'कक्षा में योजना, स्पष्टता और गति।' },
+      assessment_feedback: { name: 'मूल्यांकन और प्रतिक्रिया', hint: 'निष्पक्ष जाँच, विद्यार्थियों को समय पर प्रतिक्रिया।' },
+      student_care: { name: 'विद्यार्थी की देखभाल', hint: 'हर बच्चे की ज़रूरतों और भलाई पर ध्यान।' },
+      professionalism: { name: 'व्यावसायिकता', hint: 'समय की पाबंदी, रिकॉर्ड, और सहकर्मियों व अभिभावकों के साथ काम।' },
+    },
   },
   facilities: {
     title: 'सुविधाएँ और छात्रावास',

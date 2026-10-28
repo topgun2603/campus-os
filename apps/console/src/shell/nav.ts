@@ -119,6 +119,12 @@ export const NAV: readonly NavGroup[] = [
         canAwait: true,
       },
       /*
+       * Teacher appraisal (S4-WEB-07): the structure document's "Teacher Appraisal &
+       * Performance". Its own cell (README row 25), not staff_hr_payroll, because an
+       * appraisal is read by the teacher and their appraiser and not by accounts.
+       */
+      { label: 'Teacher appraisal', to: '/appraisal', module: 'appraisal', icon: 'appraisal' },
+      /*
        * student_records, like admissions: a certificate states facts about
        * a child from the child's record, so whoever may read the record is
        * who may say what it contains. That is the module the API gates it
