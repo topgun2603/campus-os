@@ -1,5 +1,6 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import { assertCreatorCanSell } from './creator-kyc-gate';
 import type { SchoolDestination } from './razorpay';
 
 /**
@@ -27,6 +28,8 @@ import type { SchoolDestination } from './razorpay';
  * and another school's account cannot be read here even by mistake.
  */
 export async function collectingDestination(client: PoolClient): Promise<SchoolDestination> {
+  // A creator collects nothing until their KYC is active (S4-PAY-01, ADR-0020).
+  await assertCreatorCanSell(client);
   const { rows } = await client.query<{ provider_account_ref: string; status: string }>(
     `SELECT provider_account_ref, status
        FROM payout_account

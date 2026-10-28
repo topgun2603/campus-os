@@ -597,11 +597,110 @@ export class Razorpay {
     return body.items ?? [];
   }
 
+  // ------------------------------------------------ a creator's linked account
+
+  /*
+   * Route's linked-account onboarding (S4-PAY-01, ADR-0020): four calls on
+   * Razorpay's v2 API - the account, its stakeholder, a request for the Route
+   * product, and the product's settlement bank account. The caller records
+   * each id as it comes back, so a retry resumes rather than repeating.
+   *
+   * What was not verified, because there is no live Route account (as
+   * ADR-0007 and ADR-0009 record for the order calls): the exact fields
+   * Route requires of an individual, whether it refuses a second account with
+   * the same `reference_id` (this sends the creator's KYC row id, so a retry
+   * after a lost answer at least names the same creator), the category and
+   * subcategory a course creator belongs under, and the activation_status
+   * words. Nothing here logs what it sends: the PAN, the account number and
+   * the address go to Route and nowhere else, and a refusal is logged as
+   * Route's description only (see `call`).
+   */
+
+  async createLinkedAccount(input: {
+    referenceId: string;
+    email: string;
+    phone: string;
+    legalName: string;
+    pan: string;
+    address: LinkedAccountAddress;
+  }): Promise<{ id: string; status?: string | undefined }> {
+    const config = this.must();
+    return this.call(config, 'POST', '/accounts', {
+      email: input.email,
+      // Route takes the national number; the + and country code are ours.
+      phone: input.phone.replace(/^\+91/, ''),
+      type: 'route',
+      reference_id: input.referenceId,
+      legal_business_name: input.legalName,
+      business_type: 'individual',
+      contact_name: input.legalName,
+      profile: {
+        category: 'education',
+        subcategory: 'elearning',
+        addresses: {
+          registered: {
+            street1: input.address.street,
+            street2: input.address.street,
+            city: input.address.city,
+            state: input.address.state,
+            postal_code: input.address.postalCode,
+            country: 'IN',
+          },
+        },
+      },
+      legal_info: { pan: input.pan },
+    }, 'v2');
+  }
+
+  async createStakeholder(
+    accountId: string,
+    input: { name: string; email: string; pan: string },
+  ): Promise<{ id: string }> {
+    const config = this.must();
+    return this.call(config, 'POST', `/accounts/${encodeURIComponent(accountId)}/stakeholders`, {
+      name: input.name,
+      email: input.email,
+      kyc: { pan: input.pan },
+    }, 'v2');
+  }
+
+  async requestRouteProduct(accountId: string): Promise<{ id: string; activation_status?: string }> {
+    const config = this.must();
+    return this.call(config, 'POST', `/accounts/${encodeURIComponent(accountId)}/products`, {
+      product_name: 'route',
+      tnc_accepted: true,
+    }, 'v2');
+  }
+
+  /** The bank account Route settles to. Sent on every submission: a bank change is this call again. */
+  async setSettlementAccount(
+    accountId: string,
+    productId: string,
+    input: { accountNumber: string; ifsc: string; beneficiaryName: string },
+  ): Promise<{ id: string; activation_status?: string }> {
+    const config = this.must();
+    return this.call(
+      config,
+      'PATCH',
+      `/accounts/${encodeURIComponent(accountId)}/products/${encodeURIComponent(productId)}`,
+      {
+        settlements: {
+          account_number: input.accountNumber,
+          ifsc_code: input.ifsc,
+          beneficiary_name: input.beneficiaryName,
+        },
+        tnc_accepted: true,
+      },
+      'v2',
+    );
+  }
+
   private async call<T>(
     config: RazorpayConfig,
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH',
     path: string,
     body?: unknown,
+    version: 'v1' | 'v2' = 'v1',
   ): Promise<T> {
     const auth = Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64');
 
@@ -616,7 +715,8 @@ export class Razorpay {
     let response: Response;
     let text: string;
     try {
-      response = await fetch(`${config.baseUrl}${path}`, {
+      const root = version === 'v2' ? v2Base(config.baseUrl) : config.baseUrl;
+      response = await fetch(`${root}${path}`, {
         method,
         headers: {
           authorization: `Basic ${auth}`,
@@ -700,6 +800,23 @@ function timeoutFrom(value: string | undefined): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_TIMEOUT_MS;
 }
 
+/** Where a creator's linked account lives, as Route's onboarding asks for it. Passed through, never stored. */
+export interface LinkedAccountAddress {
+  street: string;
+  city: string;
+  /** The state's name, as Route takes it. */
+  state: string;
+  postalCode: string;
+}
+
+/**
+ * Razorpay's v2 API (linked accounts) beside the v1 base: `.../v1` becomes
+ * `.../v2`, and a base with no version (a test's fake) gains `/v2`.
+ */
+export function v2Base(baseUrl: string): string {
+  return `${baseUrl.replace(/\/v1\/?$/, '').replace(/\/$/, '')}/v2`;
+}
+
 /** Route's documented page size ceiling for transfers, and how many pages a window may take. */
 const TRANSFER_PAGE = 100;
 const TRANSFER_PAGES = 200;
@@ -713,11 +830,24 @@ function transferNotes(input: { receipt: string }): Record<string, string> {
   return { receipt: input.receipt };
 }
 
+/**
+ * A refusal may quote back what it refused. Since a creator's onboarding
+ * sends a PAN and a bank account number (S4-PAY-01), anything shaped like
+ * either is taken out before the description reaches a log line, an
+ * exception or the database.
+ */
+export function scrub(text: string): string {
+  return text
+    .replace(/[A-Za-z]{5}[0-9]{4}[A-Za-z]/g, '[PAN]')
+    .replace(/[0-9]{8,}/g, '[number]')
+    .slice(0, 300);
+}
+
 /** Razorpay's `{ error: { description } }`, or the status on its own. */
 function describe(text: string): string {
   try {
     const body = JSON.parse(text) as { error?: { description?: string; code?: string } };
-    return body.error?.description ?? body.error?.code ?? 'no description';
+    return scrub(body.error?.description ?? body.error?.code ?? 'no description');
   } catch {
     return 'unreadable body';
   }

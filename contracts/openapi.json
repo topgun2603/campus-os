@@ -10245,6 +10245,254 @@
         ],
         "type": "object"
       },
+      "CreatorKyc": {
+        "properties": {
+          "activatedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "bankAccountLast4": {
+            "example": "6789",
+            "nullable": true,
+            "type": "string"
+          },
+          "bankIfsc": {
+            "example": "HDFC0001234",
+            "nullable": true,
+            "type": "string"
+          },
+          "canSell": {
+            "description": "Whether this creator may sell now: their KYC is active.",
+            "type": "boolean"
+          },
+          "legalName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "panMasked": {
+            "example": "XXXXXX234F",
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it needs information, was rejected or suspended.",
+            "nullable": true,
+            "type": "string"
+          },
+          "revision": {
+            "description": "Bumped by each submission. A platform decision names the one it read.",
+            "type": "number"
+          },
+          "routeAccountId": {
+            "example": "acc_Hn3lK8fZ2q1aBc",
+            "nullable": true,
+            "type": "string"
+          },
+          "routeError": {
+            "description": "What Route said the last time it refused or did not answer. Submitting again retries.",
+            "nullable": true,
+            "type": "string"
+          },
+          "routeSetUp": {
+            "description": "Whether every Route step is done: account, stakeholder, product, settlement account.",
+            "type": "boolean"
+          },
+          "routeStatus": {
+            "description": "Route’s own word for the account, e.g. activated.",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "submitted",
+              "active",
+              "needs_info",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "stateChangedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "canSell",
+          "revision",
+          "legalName",
+          "panMasked",
+          "bankIfsc",
+          "bankAccountLast4",
+          "routeAccountId",
+          "routeStatus",
+          "routeError",
+          "routeSetUp",
+          "reason",
+          "submittedAt",
+          "activatedAt",
+          "stateChangedAt"
+        ],
+        "type": "object"
+      },
+      "CreatorKycAddress": {
+        "properties": {
+          "city": {
+            "example": "Bengaluru",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "postalCode": {
+            "example": "560041",
+            "pattern": "^[1-9][0-9]{5}$",
+            "type": "string"
+          },
+          "street": {
+            "example": "12, 4th Cross, Jayanagar",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "street",
+          "city",
+          "postalCode"
+        ],
+        "type": "object"
+      },
+      "CreatorKycDecision": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "ask_for_info",
+              "reject",
+              "suspend"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Required to ask for information, reject or suspend. The creator reads it.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision the operator read. Required to approve, ask for information or reject, so a decision is about the submission that was looked at; a newer one is refused as stale.",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "CreatorKycReview": {
+        "properties": {
+          "bankAccountLast4": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bankIfsc": {
+            "nullable": true,
+            "type": "string"
+          },
+          "creatorTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The queue entry.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "legalName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "panMasked": {
+            "example": "XXXXXX234F",
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "routeAccountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "routeError": {
+            "nullable": true,
+            "type": "string"
+          },
+          "routeStatus": {
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "submitted",
+              "active",
+              "needs_info",
+              "rejected",
+              "suspended"
+            ],
+            "type": "string"
+          },
+          "stateChangedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateCode": {
+            "example": "29",
+            "nullable": true,
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "creatorTenantId",
+          "displayName",
+          "legalName",
+          "stateCode",
+          "state",
+          "revision",
+          "panMasked",
+          "bankIfsc",
+          "bankAccountLast4",
+          "routeAccountId",
+          "routeStatus",
+          "routeError",
+          "reason",
+          "submittedAt",
+          "stateChangedAt"
+        ],
+        "type": "object"
+      },
       "CreatorOtpRequestDto": {
         "properties": {
           "phone": {
@@ -26898,6 +27146,57 @@
         ],
         "type": "object"
       },
+      "SubmitCreatorKyc": {
+        "properties": {
+          "accountNumber": {
+            "description": "Sent to Route; only the last four digits are kept.",
+            "example": "50100123456789",
+            "pattern": "^[0-9]{9,18}$",
+            "type": "string"
+          },
+          "address": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatorKycAddress"
+              }
+            ],
+            "description": "Route’s registered address for the account. Not stored."
+          },
+          "email": {
+            "description": "Route writes to the creator here. Not stored.",
+            "example": "meera@example.com",
+            "format": "email",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "ifsc": {
+            "example": "HDFC0001234",
+            "pattern": "^[A-Za-z]{4}0[A-Za-z0-9]{6}$",
+            "type": "string"
+          },
+          "legalName": {
+            "description": "The name on the PAN and the bank account.",
+            "example": "Meera Krishnan",
+            "maxLength": 160,
+            "type": "string"
+          },
+          "pan": {
+            "description": "Sent to Route; only XXXXXX1234F is kept.",
+            "example": "ABCPK1234F",
+            "pattern": "^[A-Za-z]{5}[0-9]{4}[A-Za-z]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "legalName",
+          "pan",
+          "accountNumber",
+          "ifsc",
+          "email",
+          "address"
+        ],
+        "type": "object"
+      },
       "SubstituteCandidate": {
         "properties": {
           "alsoFreeFor": {
@@ -35274,6 +35573,90 @@
         "summary": "Record that a guardian withdrew consent",
         "tags": [
           "consent"
+        ]
+      }
+    },
+    "/v1/creator/kyc": {
+      "get": {
+        "operationId": "getCreatorKyc",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorKyc"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_kyc cell: not signed in to a creator tenant."
+          },
+          "404": {
+            "description": "No creator profile in this tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The signed-in creator’s KYC: state, masked facts, Route’s word, and whether they can sell",
+        "tags": [
+          "creator"
+        ]
+      },
+      "post": {
+        "description": "Recorded as submitted with the PAN masked and only the account’s last four digits and IFSC; the PAN, account number, email and address go to Route and are stored nowhere here. Route’s steps are recorded one by one, so submitting again after a failure resumes rather than opening a second account. From active this changes the bank account: the creator is off sale until Route verifies it and the platform approves again. Refused when rejected or suspended.",
+        "operationId": "submitCreatorKyc",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCreatorKyc"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorKyc"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_kyc cell."
+          },
+          "409": {
+            "description": "Rejected, suspended, or a different PAN once the linked account exists."
+          },
+          "422": {
+            "description": "Not a valid PAN."
+          },
+          "502": {
+            "description": "Route refused; the reason is recorded and shown. Correct and submit again."
+          },
+          "503": {
+            "description": "Route did not answer. Submitting again is safe."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Submit PAN, legal name and bank account; opens the creator’s Route linked account",
+        "tags": [
+          "creator"
         ]
       }
     },
@@ -46274,6 +46657,158 @@
           }
         ],
         "summary": "Retire every build of one app below this number",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/creators/kyc": {
+      "get": {
+        "operationId": "listCreatorKyc",
+        "parameters": [
+          {
+            "description": "Defaults to submitted: the work waiting.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "draft",
+                "submitted",
+                "active",
+                "needs_info",
+                "rejected",
+                "suspended"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CreatorKycReview"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding creator_kyc."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Creators in one KYC state; submitted by default",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/creators/kyc/{id}": {
+      "get": {
+        "operationId": "getCreatorKycReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorKycReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding creator_kyc."
+          },
+          "404": {
+            "description": "No such entry."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One creator’s masked KYC and Route state",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/creators/kyc/{id}/decision": {
+      "post": {
+        "description": "Approve puts the creator on sale, only once Route has activated their linked account; it also reinstates a suspended creator. Asking for information, rejecting and suspending need a reason the creator reads. Approve, ask and reject name the revision reviewed, and a newer submission refuses them as stale. A decision that already holds is answered as it stands and recorded as a replay.",
+        "operationId": "decideCreatorKyc",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorKycDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorKycReview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not a platform user holding A on creator_kyc."
+          },
+          "404": {
+            "description": "No such entry."
+          },
+          "409": {
+            "description": "A move the state machine does not allow, or a stale revision."
+          },
+          "422": {
+            "description": "A reason or revision missing, or Route has not activated the account."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Approve, ask for information, reject or suspend a creator’s KYC",
         "tags": [
           "platform"
         ]

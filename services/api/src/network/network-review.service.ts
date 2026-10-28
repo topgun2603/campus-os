@@ -12,6 +12,7 @@ import { currentContext } from '../database/tenant-context';
 import type { RequestContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
+import { assertCreatorCanSell, creatorKycBlock } from '../payments/creator-kyc-gate';
 import { campusGst } from '../tax/gstin';
 import type { NetworkListingStatus, NetworkReview, NetworkReviewQuery } from './network.dto';
 
@@ -34,8 +35,8 @@ export async function networkSellerGaps(
   // A creator has no campus GSTIN to hold (a bill of supply below the
   // threshold, ADR-0020) and gets no invoice series at sign-up. Their readiness
   // is the KYC state machine, which S4-PAY-01 gates the listing and every
-  // checkout with; it is not this check's to repeat.
-  if (sellerKind === 'creator') return [];
+  // checkout with, here and by 0160's trigger beneath it.
+  if (sellerKind === 'creator') return (await creatorKycBlock(client)) ? ['creator_kyc'] : [];
   const gaps: string[] = [];
   const campus = await campusGst(client, branchId);
   if (!campus.gstin) gaps.push('gstin');
@@ -53,6 +54,7 @@ export async function networkSellerGaps(
 }
 
 const GAP_WORDS: Record<string, string> = {
+  creator_kyc: 'your creator KYC to be active - PAN, bank and a verified Route linked account',
   gstin: 'a GSTIN for this campus',
   payout_account: 'an active payout account with the aggregator, which needs its KYC finished',
   invoice_series: 'an invoice series for this year',
@@ -354,6 +356,8 @@ export class NetworkReviewService {
         return row;
       }
       if (row.network_review_state !== 'pending') throw new StaleReview();
+      // A creator whose KYC lapsed since submitting is not put on the shelf.
+      await assertCreatorCanSell(client);
 
       await client.query(
         `UPDATE course_listing

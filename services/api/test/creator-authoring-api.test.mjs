@@ -152,6 +152,25 @@ async function signUp() {
 }
 
 const count = async (sql, params) => Number((await owner.query(sql, params)).rows[0].count);
+
+/**
+ * The creator's KYC made active, as S4-PAY-01's flow would leave it: nothing
+ * of a creator's reaches the network before that (migration 0160).
+ */
+async function kycActive(c) {
+  await owner.query(
+    `INSERT INTO creator_kyc (tenant_id, branch_id, state, legal_name, pan_masked, bank_ifsc,
+                              bank_account_last4, state_changed_by_label)
+     VALUES ($1, $2, 'submitted', 'Meera Krishnan', 'XXXXXX234F', 'HDFC0001234', '6789', 'test')`,
+    [c.tenantId, c.branch],
+  );
+  await owner.query(
+    `UPDATE creator_kyc SET route_account_id = $2, route_status = 'activated', state = 'active',
+                            state_changed_by_label = 'test'
+      WHERE tenant_id = $1`,
+    [c.tenantId, `acc_${c.tenantId.replaceAll('-', '').slice(0, 14)}`],
+  );
+}
 const events = async (tenantId, action) =>
   (await owner.query('SELECT summary, after FROM audit_event WHERE tenant_id = $1 AND action = $2', [tenantId, action]))
     .rows;
@@ -276,6 +295,11 @@ test('a creator cannot submit without a category; with one, it joins the platfor
     bearer: meera.bearer,
     body: { categorySlug: 'coding-technology' },
   });
+  // Not before the creator's KYC is active (S4-PAY-01).
+  const noKyc = await call('POST', `learning/courses/${courseId}/listing/network`, { bearer: meera.bearer });
+  assert.equal(noKyc.status, 422);
+  assert.match(noKyc.body.message, /KYC/);
+  await kycActive(meera);
   const offered = await call('POST', `learning/courses/${courseId}/listing/network`, { bearer: meera.bearer });
   assert.equal(offered.status, 200, JSON.stringify(offered.body));
   assert.equal(offered.body.reviewState, 'pending');
@@ -308,6 +332,7 @@ test('a creator cannot submit without a category; with one, it joins the platfor
 test("approval puts the creator's course on the shelf in its category; a later change sends it back", async () => {
   const meera = await signUp();
   const courseId = await readyCourse(meera, { categorySlug: 'arts-music', title: 'Watercolour basics' });
+  await kycActive(meera);
   await call('POST', `learning/courses/${courseId}/listing/network`, { bearer: meera.bearer });
   const queue = await call('GET', 'platform/network/reviews?sellerKind=creator', { bearer: token.operator });
   const review = queue.body.find((r) => r.courseId === courseId);

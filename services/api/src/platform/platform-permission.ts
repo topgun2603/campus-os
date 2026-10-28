@@ -46,6 +46,8 @@ export const PLATFORM_MODULES = {
     'The support desk: R reads the queue and a thread, W assigns and replies, A closes a ticket (S4-API-22, migration 0177)',
   platform_sandbox:
     'Sandbox schools: A resets a school flagged as a sandbox to its seed data, with a typed confirmation (S4-API-22, migration 0177)',
+  creator_kyc:
+    'Independent creators’ KYC: R reads the queue and a creator’s masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01, migration 0160)',
 } as const;
 
 export type PlatformModule = keyof typeof PLATFORM_MODULES;

@@ -3,6 +3,9 @@ import { SmsModule } from '../sms/sms.module';
 import { CommissionInvoicesController } from './commission-invoices.controller';
 import { CommissionInvoicesService } from './commission-invoices.service';
 import { CourseSalesService } from './course-sales.service';
+import { CreatorKycController, CreatorKycQueueController } from './creator-kyc.controller';
+import { CreatorKycService } from './creator-kyc.service';
+import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { InvoicePaymentsController } from './invoice-payments.controller';
 import { MandatesController } from './mandates.controller';
 import { MandatesService } from './mandates.service';
@@ -28,6 +31,8 @@ import { SettlementsService } from './settlements.service';
     MandatesController,
     SettlementsController,
     CommissionInvoicesController,
+    CreatorKycController,
+    CreatorKycQueueController,
   ],
   providers: [
     CommissionInvoicesService,
@@ -36,6 +41,8 @@ import { SettlementsService } from './settlements.service';
     SettlementsService,
     PayoutProposalsService,
     CourseSalesService,
+    CreatorKycService,
+    PlatformPermissionGuard,
     Razorpay,
   ],
   exports: [

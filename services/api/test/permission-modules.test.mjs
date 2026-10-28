@@ -49,7 +49,20 @@ for (const cells of Object.values(matrix.roles)) {
   }
 }
 
-const DECLARATION = /@RequirePermission\(\{[^}]*module:\s*'([a-z_]+)'[^}]*level:\s*'([RWA])'/g;
+/*
+ * A creator tenant's preset (ADR-0020, app_creator_preset() in migration
+ * 0157): modules no school holds, so not in the school matrix, but a preset
+ * all the same - a creator holds them the day they sign up. Read from the
+ * migration rather than copied, so the two cannot drift.
+ */
+const CREATOR_PRESET = readFileSync(join(HERE, '..', '..', '..', 'db', 'migrations', '0157_creator_preset.sql'), 'utf8');
+const creatorModules = new Set();
+for (const [, module, level] of CREATOR_PRESET.matchAll(/\('creator', 'Creator', '([a-z_]+)',\s*'([RWA])'\)/g)) {
+  creatorModules.add(module);
+  ceiling[module] = Math.max(ceiling[module] ?? 0, RANK[level]);
+}
+
+const DECLARATION =/@RequirePermission\(\{[^}]*module:\s*'([a-z_]+)'[^}]*level:\s*'([RWA])'/g;
 
 function sources(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -126,7 +139,7 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
 
 test('every module a route requires is one of them', () => {
   const wrong = declarations()
-    .filter((d) => !known.has(d.module))
+    .filter((d) => !known.has(d.module) && !creatorModules.has(d.module))
     .map((d) => `${d.where}: ${d.module}`);
 
   assert.deepEqual(

@@ -10,7 +10,8 @@
     "vendor_portal": "A vendor's own people: R reads the vendor's own orders (the buyer's delivery minimum only), SKUs, payouts and KYC; W enters its own KYC in draft and submits it, keeps its SKUs, accepts, dispatches and delivers its orders, and proposes a bank change for two operators to agree; reach is the vendor_user link (S4-MKT-01, S4-MKT-02)",
     "platform_impersonate": "Acting as one user of a school: A starts and ends a time-boxed, reasoned session that the school's own audit shows (S4-PLT-03)",
     "platform_support": "The support desk: R reads the queue and a thread, W assigns and replies, A closes a ticket (S4-API-22)",
-    "platform_sandbox": "Sandbox schools: A resets a flagged demo school to its seed data (S4-API-22)"
+    "platform_sandbox": "Sandbox schools: A resets a flagged demo school to its seed data (S4-API-22)",
+    "creator_kyc": "Independent creators' KYC: R reads the queue and a creator's masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01)"
   },
   "roles": {
     "platform_operator": {
@@ -24,7 +25,8 @@
       "marketplace_vendors": "A",
       "platform_impersonate": "A",
       "platform_support": "A",
-      "platform_sandbox": "A"
+      "platform_sandbox": "A",
+      "creator_kyc": "A"
     },
     "vendor": {
       "$name": "Vendor",

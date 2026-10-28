@@ -18,6 +18,7 @@ import { runInTenantContext } from '../database/tenant-context';
 import { rupees } from '../finance/finance.service';
 import { CommissionInvoicesService } from '../payments/commission-invoices.service';
 import { CourseSalesService } from '../payments/course-sales.service';
+import { assertCreatorCanSell } from '../payments/creator-kyc-gate';
 import { PaymentsService } from '../payments/payments.service';
 import { RazorpayError, RazorpayUnavailableError } from '../payments/razorpay';
 import type { PlatformLeg, SchoolDestination } from '../payments/razorpay';
@@ -474,6 +475,9 @@ export class PurchasesService {
         });
         return this.opening(client, existing.rows[0].id);
       }
+
+      // A creator sells nothing until their KYC is active (S4-PAY-01, ADR-0020).
+      await assertCreatorCanSell(client);
 
       const supply = listing.gst_rate_bp > 0 ? 'taxable' : 'exempt';
       const series = await client.query<{ year: string; present: boolean }>(
