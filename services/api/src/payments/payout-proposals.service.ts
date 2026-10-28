@@ -77,8 +77,10 @@ export class PayoutProposalsService {
     const id = await this.db.mutate(async (client, audit) => {
       await this.lapse(client, audit);
 
-      const current = await currentRef(client);
-      if (current === body.providerAccountRef) {
+      const { ref: current, status: currentStatus } = await currentAccount(client);
+      // The account in force may be proposed only to change its status: making
+      // it active is two people's act, as naming it is (S1-API-29).
+      if (current === body.providerAccountRef && currentStatus === (body.status ?? 'pending')) {
         throw new ConflictException('That is already the account this school is paid into.');
       }
 
@@ -407,11 +409,13 @@ function caller(): { userId: string; actorLabel: string | undefined } {
   return { userId: context.userId, actorLabel: context.actorLabel };
 }
 
-async function currentRef(client: PoolClient): Promise<string | null> {
-  const { rows } = await client.query<{ provider_account_ref: string }>(
-    'SELECT provider_account_ref FROM payout_account',
+async function currentAccount(
+  client: PoolClient,
+): Promise<{ ref: string | null; status: string | null }> {
+  const { rows } = await client.query<{ provider_account_ref: string; status: string }>(
+    'SELECT provider_account_ref, status FROM payout_account',
   );
-  return rows[0]?.provider_account_ref ?? null;
+  return { ref: rows[0]?.provider_account_ref ?? null, status: rows[0]?.status ?? null };
 }
 
 /**

@@ -545,3 +545,60 @@ test('proposing the account already in force is refused', async () => {
   const same = await propose('bursar', OLD);
   assert.equal(same.status, 409, same.text);
 });
+
+/*
+ * S1-API-29. An active account is what lets the school collect, what undoes a
+ * suspension somebody made on purpose, and the only KYC evidence the network's
+ * C4 check reads. One person could make it so by "correcting the status" of
+ * the account already on file.
+ */
+const statusOf = async (tenant) => {
+  const { rows } = await owner.query('SELECT status FROM payout_account WHERE tenant_id = $1', [
+    tenant,
+  ]);
+  return rows[0]?.status;
+};
+
+test('one person cannot make a suspended or pending account active', async () => {
+  for (const from of ['suspended', 'pending']) {
+    await reset();
+    await owner.query('UPDATE payout_account SET status = $2 WHERE tenant_id = $1', [
+      school.tenant,
+      from,
+    ]);
+    const alone = await call('PUT', 'settlements/account', 'bursar', {
+      providerAccountRef: OLD,
+      status: 'active',
+    });
+    assert.equal(alone.status, 403, `${from}: ${alone.text}`);
+    assert.match(alone.body.message, /second approver/);
+    assert.equal(await statusOf(school.tenant), from, `one person made a ${from} account active`);
+  }
+});
+
+test('lowering the status stays one person’s act', async () => {
+  await reset();
+  const lowered = await call('PUT', 'settlements/account', 'bursar', {
+    providerAccountRef: OLD,
+    status: 'suspended',
+  });
+  assert.equal(lowered.status, 200, lowered.text);
+  assert.equal(await statusOf(school.tenant), 'suspended');
+});
+
+test('two people make the account in force active: a proposal and a second approver', async () => {
+  await reset();
+  await owner.query("UPDATE payout_account SET status = 'pending' WHERE tenant_id = $1", [
+    school.tenant,
+  ]);
+  const proposed = await propose('bursar', OLD, { accountLabel: 'KYC done' });
+  assert.equal(proposed.status, 201, proposed.text);
+  assert.equal(await statusOf(school.tenant), 'pending', 'a proposal alone changed the status');
+
+  assert.equal((await approve('bursar', proposed.body.id)).status, 403);
+  const approved = await approve('treasurer', proposed.body.id);
+  assert.equal(approved.status, 200, approved.text);
+  assert.equal(approved.body.status, 'active');
+  assert.equal(await statusOf(school.tenant), 'active');
+  assert.equal(await accountOf(school.tenant), OLD);
+});

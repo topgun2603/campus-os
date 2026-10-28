@@ -68,6 +68,18 @@ const ALLOWED = new Map([
   // the caller's appraisal A grant must reach its whole campus (AppraisalService.open,
   // staffScope, which a narrowed grant never satisfies); one elsewhere is not found (S4-API-08).
   ['POST /v1/appraisals', 'staff campus reach checked in the service (appraisal A, whole campus)'],
+  // Not a gap. The register is a campus's: the guard checks the body's branchId
+  // (branchFrom), the service checks the caller reaches that whole campus
+  // (AlumniService.record, CampusReach.mayWriteAt), and a pupil record linked
+  // must be at that same campus or the write is refused (S4-API-10, S1-API-29).
+  ['POST /v1/alumni', 'campus reach checked on branchId; the pupil record must be at that campus'],
+  // Not gaps. Crew are added at the staff member's own campus, which the
+  // caller's transport W must reach whole (TransportService.createCrew,
+  // mayWriteAt); a boarding is recorded on a route the caller reaches
+  // (mayActOnRoute - its campus, or a crew's own route) and only for a pupil
+  // assigned to that route on that day (S4-TRA-01).
+  ['POST /v1/transport/crew', 'campus reach checked on the staff member’s campus'],
+  ['POST /v1/transport/boardings', 'route reach checked; the pupil must be assigned to that route'],
 ]);
 
 /**

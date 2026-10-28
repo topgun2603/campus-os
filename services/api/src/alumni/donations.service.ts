@@ -779,7 +779,12 @@ export class DonationsService {
   ): Promise<string> {
     const { body, donor } = input;
     if (body.alumnusId) {
-      const { rows } = await client.query('SELECT 1 FROM alumnus WHERE id = $1', [body.alumnusId]);
+      // At the donation's own campus, the one the caller's reach was checked
+      // against: an alumnus elsewhere is simply not found (S1-API-29).
+      const { rows } = await client.query('SELECT 1 FROM alumnus WHERE id = $1 AND branch_id = $2', [
+        body.alumnusId,
+        input.branchId,
+      ]);
       if (!rows[0]) throw new NotFoundException('No such alumnus.');
     }
     const { rows } = await client.query<{ id: string }>(

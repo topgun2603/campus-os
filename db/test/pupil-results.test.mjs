@@ -108,8 +108,11 @@ test('the preset pupil role at every school gains exams_grading R, and nothing e
          JOIN role r ON r.id = p.role_id
          JOIN tenant t ON t.id = p.tenant_id
         -- 0077 (S3-API-42) and 0081 (S3-API-44) later gave pupils student_records R and
-        -- attendance R; those are their own tests.
-        WHERE NOT (r.key = 'pupil' AND p.module IN ('student_records', 'attendance'))
+        -- attendance R; those are their own tests. Later permission migrations keep
+        -- adding preset cells (events for parents and pupils in 0124, a dozen modules
+        -- for the principal since), each proven by its own test, so this reads only
+        -- the modules this fixture wrote or 0066 grants.
+        WHERE p.module IN ('exams_grading', 'smart_lms', 'learning_progress')
         ORDER BY t.slug, r.key, p.module`,
     );
     assert.deepEqual(

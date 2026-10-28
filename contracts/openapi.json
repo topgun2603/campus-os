@@ -47378,7 +47378,7 @@
         ]
       },
       "put": {
-        "description": "The platform operators’ onboarding path: from a support session it records any account. A school’s own staff may only correct the label or status of the account already recorded; naming a different one needs a proposal and a second approver. The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
+        "description": "The platform operators’ onboarding path: from a support session it records any account. A school’s own staff may only correct the label of the account already recorded, or lower its status; naming a different one, or making it active, needs a proposal and a second approver. The account itself is created by onboarding the school with the aggregator - KYC and paperwork, the same shape as registering a DLT sender - and this records the resulting id. No bank details are stored here; the aggregator holds those, and the label is for a person to recognise which account is meant. The audit event names the account before and after, because \"somebody changed the payout account\" is not an audit trail.",
         "operationId": "setPayoutAccount",
         "parameters": [],
         "requestBody": {
@@ -47442,7 +47442,7 @@
         ]
       },
       "post": {
-        "description": "Nothing changes yet. The proposal waits in the approvals queue of everyone else who holds approval on payments, lapses after seven days, and replaces any proposal already pending. A platform operator in a support session records the account directly instead.",
+        "description": "Nothing changes yet. The proposal waits in the approvals queue of everyone else who holds approval on payments, lapses after seven days, and replaces any proposal already pending. The account already in force may be proposed to change its status - making it active takes two people. A platform operator in a support session records the account directly instead.",
         "operationId": "proposePayoutAccount",
         "parameters": [],
         "requestBody": {
@@ -47467,7 +47467,7 @@
             "description": ""
           },
           "409": {
-            "description": "That is already the school’s account."
+            "description": "That is already the school’s account, with that status."
           }
         },
         "security": [

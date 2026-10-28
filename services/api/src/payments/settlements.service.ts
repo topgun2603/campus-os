@@ -79,13 +79,14 @@ export class SettlementsService {
    * account as it always has. A school's own staff may correct the label or
    * the status of the account already recorded, but naming a different
    * account - the first one included - takes two people: a proposal, and a
-   * second approver (`PayoutProposalsService`).
+   * second approver (`PayoutProposalsService`). So does raising its status
+   * to active (S1-API-29); lowering it does not.
    */
   async setAccount(body: SetPayoutAccount): Promise<PayoutAccount> {
     await this.db
       .mutate(async (client, audit) => {
-      const { rows } = await client.query<{ provider_account_ref: string }>(
-        'SELECT provider_account_ref FROM payout_account FOR UPDATE',
+      const { rows } = await client.query<{ provider_account_ref: string; status: string }>(
+        'SELECT provider_account_ref, status FROM payout_account FOR UPDATE',
       );
       const before = rows[0]?.provider_account_ref ?? null;
 
@@ -94,6 +95,19 @@ export class SettlementsService {
           'Changing which linked account this school is paid into needs a second approver. ' +
             'Propose the account instead, and another member of staff who may approve ' +
             'payments approves it.',
+        );
+      }
+      /*
+       * Nor may one person make the account active (S1-API-29). Active is
+       * what lets the school collect, what undoes a suspension somebody made
+       * on purpose, and the only KYC evidence the network's C4 check reads -
+       * so it takes the same two people as changing the account. Lowering the
+       * status stays one person's act: it is the safe direction.
+       */
+      if (!isSupportSession() && (body.status ?? 'pending') === 'active' && rows[0]?.status !== 'active') {
+        throw new ForbiddenException(
+          'Making the payout account active needs a second approver. Propose it with the ' +
+            'status active, and another member of staff who may approve payments approves it.',
         );
       }
 

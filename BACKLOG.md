@@ -26,7 +26,7 @@ node scripts/backlog.mjs status
 
 ## Slice 1 - Tenant spine
 
-Weeks 0-4 - 98 items, 189.5 engineer-days
+Weeks 0-4 - 99 items, 190.5 engineer-days
 
 **Done when:** A school is created, staff invited, and a week of attendance marked with a complete audit trail.
 
@@ -122,6 +122,7 @@ Weeks 0-4 - 98 items, 189.5 engineer-days
 | `S1-API-26` | API | 0.5 | A student's section is on the student's campus | S1-API-25 |
 | `S1-API-27` | API | 1 | The dashboard reads what is built: fees collected and staff on leave | S1-API-04, S2-API-02, S2-DAT-04 |
 | `S1-API-28` | API | 0.5 | A stale refresh token is a 401, not a 500 | - |
+| `S1-API-29` | API | 1 | Security sweep of #116–#156: one person could make the payout account active, a donation reached another campus, receipts collided | S2-PAY-13, S3-API-16 |
 | `S1-INF-12` | INF | 0.5 | Every checkout has LF line endings: .gitattributes, and the files already committed with CRLF | - |
 | `S1-DAT-11` | DAT | 1 | The app role holds exactly what the migrations grant | S1-DAT-01 |
 | `S1-INF-13` | INF | 0.5 | Apply infra/dev for the new repository and see one green image run on main **(parked: GitHub Actions starts no job on the SRI-REAL-TIME account until its billing hold is cleared, and the owner asked (2026-10-19) to keep cloud work for later.)** | S1-INF-11 |
@@ -133,7 +134,7 @@ Weeks 0-4 - 98 items, 189.5 engineer-days
 
 ## Slice 2 - Money & records
 
-Weeks 4-9 - 75 items, 160 engineer-days
+Weeks 4-9 - 76 items, 161.5 engineer-days
 
 **Done when:** One term billed and collected end to end, with receipts issued and a numbered transfer certificate generated.
 
@@ -214,6 +215,7 @@ Weeks 4-9 - 75 items, 160 engineer-days
 | `S2-PAY-16` | PAY | 1 | A platform operator sets the network commission rate, with a second approver | S2-PAY-14 |
 | `S2-PAY-17` | PAY | 1 | A GST credit note for every refunded in-school course sale, not only network ones | S3-API-51 |
 | `S2-PAY-18` | PAY | 1 | Every money route added since S3-API-47 is probed for parent reach | S2-PAY-15 |
+| `S2-PAY-19` | PAY | 1.5 | A payout account is active because the aggregator says so, not because the school does | S1-API-29 |
 
 ## Slice 3 - Classroom & mobile
 

@@ -772,6 +772,44 @@ test('accounts at Main does not reach East’s donations', async () => {
   assert.equal(one.status, 404, one.text);
 });
 
+// S1-API-29: the alumnus was looked up in the school, not at the donation's campus.
+test('accounts at Main cannot tie a donation to an alumnus of East', async () => {
+  const eastAlumnus = (
+    await q(
+      `INSERT INTO alumnus (tenant_id, branch_id, full_name, batch_year, opt_in_source, recorded_by_label)
+       VALUES ($1, $2, 'East Alumna', 1999, 'form', 'seed') RETURNING id`,
+      [id.tenant, id.east],
+    )
+  ).id;
+  const before = await q('SELECT count(*)::int AS n FROM donation WHERE tenant_id = $1', [id.tenant]);
+  const made = await call('POST', 'donations', 'accounts', {
+    body: { branchId: id.main, alumnusId: eastAlumnus, donorName: 'East Alumna', amountPaise: 100000, mode: 'cash', idempotencyKey: key() },
+  });
+  assert.equal(made.status, 404, made.text);
+  assert.ok(!made.text.includes('1999'), 'the other campus’s alumnus leaked into the answer');
+  const after = await q('SELECT count(*)::int AS n FROM donation WHERE tenant_id = $1', [id.tenant]);
+  assert.equal(after.n, before.n);
+});
+
+// S1-API-29: the series prefix kept eight characters of the campus code, so two
+// campuses whose codes agree that far shared one receipt number and the second
+// campus's first receipt - an online capture included - failed.
+test('two campuses whose codes share a beginning number their receipts apart', async () => {
+  const campus = async (code) =>
+    (await q('INSERT INTO branch (tenant_id, code, name) VALUES ($1, $2, $2) RETURNING id', [id.tenant, code])).id;
+  const numbers = [];
+  for (const code of ['HYDERABAD-1', 'HYDERABAD-2']) {
+    const branchId = await campus(code);
+    const made = await call('POST', 'donations', 'principal', {
+      body: { branchId, donorName: `Donor at ${code}`, amountPaise: 100000, mode: 'cash', idempotencyKey: key() },
+    });
+    assert.equal(made.status, 201, `${code}: ${made.text}`);
+    numbers.push(made.body.receipt.number);
+  }
+  assert.notEqual(numbers[0], numbers[1]);
+  assert.ok(numbers.every((n) => n.endsWith('/00001')), numbers.join(' '));
+});
+
 test('another school reads nothing: zero rows over HTTP and under row level security', async () => {
   for (const path of ['alumni', 'donations', 'donations/campaigns']) {
     const r = await call('GET', path, 'rival');

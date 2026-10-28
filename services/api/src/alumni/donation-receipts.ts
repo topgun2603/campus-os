@@ -97,14 +97,7 @@ export async function receiptDonationWithin(
   });
 
   const financialYear = financialYearOf(receivedOn);
-  await client.query(
-    `INSERT INTO donation_receipt_series (tenant_id, branch_id, financial_year, prefix)
-     SELECT app_current_tenant_id(), b.id, $2,
-            'DON-' || coalesce(nullif(left(regexp_replace(upper(b.code), '[^A-Z0-9]', '', 'g'), 8), ''), 'X')
-       FROM branch b WHERE b.id = $1
-     ON CONFLICT (tenant_id, branch_id, financial_year) DO NOTHING`,
-    [donation.branch_id, financialYear],
-  );
+  await openSeries(client, donation.branch_id, financialYear);
   const { rows: taken } = await client.query<{ id: string; serial: number; prefix: string; width: number }>(
     `UPDATE donation_receipt_series
         SET next_number = next_number + 1
@@ -245,4 +238,45 @@ export async function refundDonationWithin(
     after: { status: 'refunded', receipt: receipt ? 'cancelled' : null, receiptNumber: receipt?.number ?? null },
   });
   return { changed: true, receiptNumber: receipt?.number ?? null };
+}
+
+/**
+ * A campus's receipt series for a financial year, opened on its first receipt.
+ *
+ * The prefix is the campus code, cut to eight letters and digits so a receipt
+ * number stays short. Two campuses whose codes agree that far (HYDERABAD-1,
+ * HYDERABAD-2) would share it, and with it every receipt number - and the
+ * second campus's first receipt, an online capture included, would fail on
+ * donation_receipt_number_unique (S1-API-29). So a prefix another campus of
+ * this school already uses gets the first free suffix, -2, -3, and so on.
+ * A series keeps its prefix once it has numbered anything (0141).
+ */
+async function openSeries(client: PoolClient, branchId: string, financialYear: string): Promise<void> {
+  const { rows: open } = await client.query(
+    'SELECT 1 FROM donation_receipt_series WHERE branch_id = $1 AND financial_year = $2',
+    [branchId, financialYear],
+  );
+  if (open[0]) return;
+
+  const { rows } = await client.query<{ base: string; mine: string | null; taken: string[] }>(
+    `SELECT 'DON-' || coalesce(nullif(left(regexp_replace(upper(b.code), '[^A-Z0-9]', '', 'g'), 8), ''), 'X') AS base,
+            (SELECT s.prefix FROM donation_receipt_series s
+              WHERE s.branch_id = b.id ORDER BY s.financial_year DESC LIMIT 1) AS mine,
+            ARRAY(SELECT DISTINCT s.prefix FROM donation_receipt_series s WHERE s.branch_id <> b.id) AS taken
+       FROM branch b WHERE b.id = $1`,
+    [branchId],
+  );
+  const row = rows[0];
+  if (!row) throw new Error(`No campus ${branchId} to open a receipt series for.`);
+  const taken = new Set(row.taken);
+  // The prefix this campus used before, if nobody else has taken it since.
+  let prefix = row.mine && !taken.has(row.mine) ? row.mine : row.base;
+  for (let n = 2; taken.has(prefix); n += 1) prefix = `${row.base}-${n}`;
+
+  await client.query(
+    `INSERT INTO donation_receipt_series (tenant_id, branch_id, financial_year, prefix)
+     VALUES (app_current_tenant_id(), $1, $2, $3)
+     ON CONFLICT (tenant_id, branch_id, financial_year) DO NOTHING`,
+    [branchId, financialYear, prefix],
+  );
 }

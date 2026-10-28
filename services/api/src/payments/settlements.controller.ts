@@ -79,8 +79,9 @@ export class SettlementsController {
     summary: 'Record the linked account a school settles to',
     description:
       'The platform operators’ onboarding path: from a support session it records any ' +
-      'account. A school’s own staff may only correct the label or status of the account ' +
-      'already recorded; naming a different one needs a proposal and a second approver. ' +
+      'account. A school’s own staff may only correct the label of the account already ' +
+      'recorded, or lower its status; naming a different one, or making it active, needs ' +
+      'a proposal and a second approver. ' +
       'The account itself is created by onboarding the school with the aggregator - ' +
       'KYC and paperwork, the same shape as registering a DLT sender - and this ' +
       'records the resulting id. No bank details are stored here; the aggregator ' +
@@ -125,11 +126,12 @@ export class SettlementsController {
     description:
       'Nothing changes yet. The proposal waits in the approvals queue of everyone else who ' +
       'holds approval on payments, lapses after seven days, and replaces any proposal ' +
-      'already pending. A platform operator in a support session records the account ' +
-      'directly instead.',
+      'already pending. The account already in force may be proposed to change its ' +
+      'status - making it active takes two people. A platform operator in a support ' +
+      'session records the account directly instead.',
   })
   @ApiCreatedResponse({ type: PayoutAccountProposal })
-  @ApiConflictResponse({ description: 'That is already the school’s account.' })
+  @ApiConflictResponse({ description: 'That is already the school’s account, with that status.' })
   propose(@Body() body: SetPayoutAccount): Promise<PayoutAccountProposal> {
     return this.proposals.propose(body);
   }
