@@ -11,7 +11,8 @@
  * <noscript> style forces 'rv' visible, so a browser without JavaScript still
  * sees every course. The markup itself is the final layout either way.
  */
-import { MotionConfig, motion, useReducedMotion, type Variants } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion, useAnimationControls, useReducedMotion, type Variants } from 'framer-motion';
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -118,6 +119,74 @@ export function Shimmer({ className, width }: { className?: string; width?: numb
       animate={reduce ? { opacity: 0.7 } : { opacity: [0.55, 1, 0.55] }}
       transition={reduce ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
     />
+  );
+}
+
+/** A busy button's spinner. Turns through Framer, so reduced motion stills it. */
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <motion.span
+      aria-hidden="true"
+      className={cx('inline-flex', className)}
+      animate={{ rotate: 360 }}
+      transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
+    >
+      <LoaderCircle />
+    </motion.span>
+  );
+}
+
+/**
+ * One step of a multi-step form at a time: the leaving step fades left, the
+ * next one arrives from the right. Keyed by the step's name.
+ */
+export function StepSwap({ step, children, className }: { step: string; children: ReactNode; className?: string }) {
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={step}
+        className={className}
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -24 }}
+        transition={{ duration: 0.28, ease: EASE }}
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+/** A message that appears and leaves in place (an error under a form, a "sent" note). */
+export function Appear({ show, children, id }: { show: boolean; children: ReactNode; id?: string }) {
+  return (
+    <AnimatePresence initial={false}>
+      {show ? (
+        <motion.div
+          key={id ?? 'appear'}
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.22, ease: EASE }}
+          className="overflow-hidden"
+        >
+          {children}
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+/** A nudge sideways when a code is wrong. Bump `nonce` to replay it; the children stay mounted (and focused). */
+export function Shake({ children, nonce, className }: { children: ReactNode; nonce: number; className?: string }) {
+  const controls = useAnimationControls();
+  useEffect(() => {
+    if (nonce > 0) void controls.start({ x: [0, -8, 8, -5, 5, 0], transition: { duration: 0.4 } });
+  }, [nonce, controls]);
+  return (
+    <motion.div className={className} animate={controls}>
+      {children}
+    </motion.div>
   );
 }
 

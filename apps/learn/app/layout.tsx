@@ -8,6 +8,9 @@ import { Button } from '../src/ui/button';
 import { Input } from '../src/ui/input';
 import { MotionProvider, OfflineBanner } from '../src/ui/motion';
 import { Logo } from '../src/ui/parts';
+import { Avatar } from '../src/auth/account';
+import { SignOutButton } from '../src/auth/flows';
+import { currentWho } from './session';
 import { requestStrings } from './strings';
 import './globals.css';
 
@@ -41,7 +44,7 @@ export const viewport: Viewport = {
 const footerLink = 'transition-colors hover:text-white';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { locale, t } = await requestStrings();
+  const [{ locale, t }, who] = await Promise.all([requestStrings(), currentWho()]);
   const name = siteName();
   return (
     // data-theme="light" pins the light tokens whatever the OS prefers; a
@@ -85,12 +88,32 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   className="bg-muted pl-11 focus-visible:bg-card"
                 />
               </form>
-              <nav className="ml-auto flex items-center gap-1" aria-label={t.footerExplore}>
-                <Button asChild variant="ghost">
+              <nav className="ml-auto flex items-center gap-1.5" aria-label={t.account}>
+                <Button asChild variant="ghost" className="max-lg:hidden">
                   <a href="/search">
                     <Compass aria-hidden="true" /> {t.browse}
                   </a>
                 </Button>
+                {who ? (
+                  <>
+                    <Button asChild variant="ghost" className="gap-2.5 pl-2">
+                      <a href="/welcome" aria-label={`${t.account}: ${who.name}`}>
+                        <Avatar name={who.name} size="sm" />
+                        <span className="max-w-[9rem] truncate max-[400px]:hidden">{who.name || t.account}</span>
+                      </a>
+                    </Button>
+                    <SignOutButton label={t.signOut} className="h-11 px-4 text-[15px]" />
+                  </>
+                ) : (
+                  <>
+                    <Button asChild variant="ghost">
+                      <a href="/sign-in">{t.signIn}</a>
+                    </Button>
+                    <Button asChild>
+                      <a href="/sign-up">{t.signUp}</a>
+                    </Button>
+                  </>
+                )}
               </nav>
             </div>
           </header>

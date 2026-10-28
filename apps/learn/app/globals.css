@@ -58,6 +58,7 @@
   --border: color-mix(in oklab, var(--ais-brand-learn-ink) 12%, var(--ais-brand-learn-card));
   --input: color-mix(in oklab, var(--ais-brand-learn-ink) 20%, var(--ais-brand-learn-card));
   --ring: var(--ais-brand-learn-base);
+  --destructive: var(--ais-color-semantic-danger);
   --shadow-tint: color-mix(in srgb, var(--ais-brand-learn-look-hero-from) calc(var(--ais-brand-learn-shape-shadow-alpha) * 100%), transparent);
 
   --cover0-from: var(--ais-brand-learn-look-cover0-from);
@@ -104,6 +105,7 @@
   --border: color-mix(in oklab, var(--ais-brand-learn-dark-base) 18%, var(--ais-brand-learn-dark-paper));
   --input: color-mix(in oklab, var(--ais-brand-learn-dark-base) 28%, var(--ais-brand-learn-dark-paper));
   --ring: var(--ais-brand-learn-dark-base);
+  --destructive: var(--ais-color-semantic-danger);
   --shadow-tint: rgb(0 0 0 / 0.4);
 
   --cover0-from: var(--ais-brand-learn-look-dark-cover0-from);
@@ -153,6 +155,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
 
   --radius-card: var(--ais-brand-learn-shape-card);
   --radius-sheet: var(--ais-brand-learn-shape-sheet);
