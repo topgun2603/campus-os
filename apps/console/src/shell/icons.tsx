@@ -180,6 +180,17 @@ const PATHS = {
     </>
   ),
 
+  /* A mortarboard over an open hand: alumni who give back. Same stroke
+     weights as the rest of the set. */
+  alumni: (
+    <>
+      <path d="M3 7.6 12 4l9 3.6-9 3.6-9-3.6Z" />
+      <path d="M6.6 9.2v3.4c1.4 1.1 3.3 1.6 5.4 1.6s4-.5 5.4-1.6V9.2" />
+      <path d="M3.6 19.4h4.2l3.4 1.2 6.6-2.4c.8-.3.8-1.4-.1-1.5l-4.5.6" />
+      <path d="M3.6 16.6h3.6l3.2 1.2" />
+    </>
+  ),
+
   /* A month page with a star pinned to one day. The calendar's glyph is the
      register's; an event is the day that is marked. */
   events: (

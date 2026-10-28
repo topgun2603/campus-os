@@ -51,6 +51,8 @@ import { ConsentScreen } from '../consent/ConsentScreen.js';
 import { apiConsentSource } from '../consent/consent.source.js';
 import { AppraisalScreen } from '../appraisal/AppraisalScreen.js';
 import { apiAppraisalSource } from '../appraisal/appraisal.source.js';
+import { AlumniScreen } from '../alumni/AlumniScreen.js';
+import { apiAlumniSource } from '../alumni/alumni.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
 import { apiTimetableSource } from '../timetable/timetable.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
@@ -518,6 +520,17 @@ const facilitiesRoute = createRoute({
   ),
 });
 
+/** Alumni & donations (S4-WEB-06): `alumni` for the register and give-back, `donations` (money) for campaigns, donations and 80G receipts; the screen draws the tabs a person's cells allow. */
+const alumniRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/alumni',
+  component: () => (
+    <Gated path="/alumni">
+      <AlumniScreen source={apiAlumniSource(api)} />
+    </Gated>
+  ),
+});
+
 /**
  * The timetable: student_records reads the grid; writing, re-solving and covers are roles_audit.
  * The screen reads both levels from the person's grants, and the API refuses the rest.
@@ -925,6 +938,7 @@ export const routeTree = rootRoute.addChildren([
   consentRoute,
   feeRiskRoute,
   appraisalRoute,
+  alumniRoute,
   timetableRoute,
   examsRoute,
   examStudioRoute,

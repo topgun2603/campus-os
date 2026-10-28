@@ -1940,6 +1940,160 @@ export interface Strings {
     notAllowed: string;
   };
   /** Facilities and hostel: the bed grid, maintenance jobs and bookable spaces (S4-WEB-04). */
+  alumni: {
+    title: string;
+    lead: string;
+    module: string;
+    alumniModule: string;
+    donationsModule: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    actionFailed: string;
+    cancel: string;
+    saving: string;
+    campus: string;
+    tabs: { giving: string; register: string };
+    giving: {
+      empty: string;
+      emptyLead: string;
+      stats: { raised: string; donors: string; campaigns: string; pending: string };
+      footnote: string;
+      campaigns: string;
+      noCampaigns: string;
+      of: (goal: string) => string;
+      donors: (n: number) => string;
+      daysLeft: (n: number) => string;
+      noEnd: string;
+      closed: string;
+      closeCampaign: string;
+      campaignClosed: (name: string) => string;
+      addCampaign: string;
+      campaignName: string;
+      purpose: string;
+      goal: string;
+      startsOn: string;
+      endsOn: string;
+      donationType: string;
+      types: { corpus: string; specific_grant: string; others: string };
+      saveCampaign: string;
+      campaignAdded: (name: string) => string;
+      recent: string;
+      noDonations: string;
+      status: { pending: string; received: string; failed: string; refunded: string };
+      modes: { online: string; cash: string; cheque: string; bank_transfer: string };
+      receipt80g: string;
+      receiptNo80g: string;
+      record: string;
+      recordOnline: string;
+      generalFund: string;
+      campaign: string;
+      donorName: string;
+      donorPan: string;
+      panHint: string;
+      panMasked: string;
+      panNeeded: string;
+      panInvalid: string;
+      cashNo80g: string;
+      amount: string;
+      amountInvalid: string;
+      mode: string;
+      instrument: string;
+      receivedOn: string;
+      wants80g: string;
+      address: string;
+      email: string;
+      phone: string;
+      saveDonation: string;
+      openCheckout: string;
+      recorded: (number: string) => string;
+      checkoutOpened: (order: string) => string;
+      viewReceipt: string;
+      hideReceipt: string;
+      refund: string;
+      refundNote: string;
+      confirmRefund: string;
+      refunded: (number: string) => string;
+      receipt: {
+        title: string;
+        number: string;
+        issuedOn: string;
+        donor: string;
+        pan: string;
+        amount: string;
+        words: string;
+        mode: string;
+        trust: string;
+        registration: string;
+        validity: (from: string, until: string) => string;
+        eligible: string;
+        notEligible: string;
+        cancelled: (note: string) => string;
+      };
+      registration: {
+        heading: string;
+        none: string;
+        valid: (from: string, until: string) => string;
+        expired: (from: string, until: string) => string;
+        edit: string;
+        trustName: string;
+        trustPan: string;
+        trustAddress: string;
+        number: string;
+        validFrom: string;
+        validUntil: string;
+        save: string;
+        saved: string;
+      };
+      form10bd: { heading: string; lead: string; year: string; download: string; downloaded: (fy: string) => string };
+    };
+    register: {
+      empty: string;
+      emptyLead: string;
+      stats: { onRecord: string; newThisYear: string; contactable: string; mentors: string };
+      optInOnly: string;
+      heading: string;
+      search: string;
+      noAlumni: string;
+      batch: (year: number) => string;
+      add: string;
+      fullName: string;
+      batchYear: string;
+      optInSource: string;
+      sources: { form: string; email: string; event: string; in_person: string; phone: string; other: string };
+      contactConsent: string;
+      contactHint: string;
+      email: string;
+      phone: string;
+      city: string;
+      occupation: string;
+      save: string;
+      added: (name: string) => string;
+      contactable: string;
+      notContactable: string;
+      giveConsent: string;
+      withdrawConsent: string;
+      consentChanged: (name: string) => string;
+      optOut: string;
+      optOutAsk: (name: string) => string;
+      confirmOptOut: string;
+      optedOut: (name: string) => string;
+      giveBack: {
+        heading: string;
+        kinds: { career_talk: string; mentorship: string; internship: string; content: string; other: string };
+        entries: (entries: number, alumni: number) => string;
+        none: string;
+        add: string;
+        kind: string;
+        note: string;
+        happenedOn: string;
+        save: string;
+        added: (name: string) => string;
+      };
+    };
+  };
   facilities: {
     title: string;
     lead: string;
@@ -2793,6 +2947,7 @@ const en: Strings = {
       Timetable: 'Timetable',
       Library: 'Library',
       'Facilities & hostel': 'Facilities & hostel',
+      'Alumni & donations': 'Alumni & donations',
       Consent: 'Consent',
       'Fee risk': 'Fee risk',
       'Teacher appraisal': 'Teacher appraisal',
@@ -4699,6 +4854,166 @@ const en: Strings = {
     conflict: 'A later record is already on file',
     notAllowed: 'You are not allowed to record consent for this pupil.',
   },
+  alumni: {
+    title: 'Alumni & donations',
+    lead: 'The opt-in alumni register, what alumni give back, and donations to the school with 80G receipts. Donations never appear on a pupil’s fee statement.',
+    module: 'Alumni & donations',
+    alumniModule: 'Alumni',
+    donationsModule: 'Donations',
+    refresh: 'Refresh',
+    offline: 'You are offline, so this could not be loaded.',
+    offlineWrite: 'You are offline. Nothing can be recorded until you are back.',
+    failed: 'This could not be loaded.',
+    readOnly: 'You can read this, but your role cannot record anything here.',
+    actionFailed: 'That did not go through. Nothing was changed; try again.',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    campus: 'Campus',
+    tabs: { giving: 'Campaigns & donations', register: 'Alumni register' },
+    giving: {
+      empty: 'No campaigns or donations yet',
+      emptyLead: 'Open a campaign, or record a donation to the general fund.',
+      stats: { raised: 'Raised this year', donors: 'Donors this year', campaigns: 'Open campaigns', pending: 'Waiting on the gateway' },
+      footnote: 'Receipts carry 80G details; donations never appear on a pupil’s fee statement. Online gifts go straight to the school’s own account; the platform takes nothing.',
+      campaigns: 'Campaigns',
+      noCampaigns: 'No campaigns yet.',
+      of: (goal) => `of ${goal}`,
+      donors: (n) => (n === 1 ? '1 donor' : `${n} donors`),
+      daysLeft: (n) => (n === 1 ? '1 day left' : `${n} days left`),
+      noEnd: 'No end date',
+      closed: 'Closed',
+      closeCampaign: 'Close campaign',
+      campaignClosed: (name) => `${name} is closed.`,
+      addCampaign: 'New campaign',
+      campaignName: 'Name',
+      purpose: 'What it is for',
+      goal: 'Goal (₹)',
+      startsOn: 'Starts',
+      endsOn: 'Ends',
+      donationType: 'Kind of donation (Form 10BD)',
+      types: { corpus: 'Corpus', specific_grant: 'Specific grant', others: 'Others' },
+      saveCampaign: 'Open campaign',
+      campaignAdded: (name) => `${name} is open.`,
+      recent: 'Recent donations',
+      noDonations: 'No donations yet.',
+      status: { pending: 'Gateway pending', received: 'Received', failed: 'Not paid', refunded: 'Refunded' },
+      modes: { online: 'Online', cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer' },
+      receipt80g: '80G receipt',
+      receiptNo80g: 'Receipt, no 80G',
+      record: 'Record a donation',
+      recordOnline: 'Online donation',
+      generalFund: 'General fund',
+      campaign: 'Campaign',
+      donorName: 'Donor’s name',
+      donorPan: 'Donor’s PAN',
+      panHint: 'Needed for an 80G receipt above ₹2,000. Shown masked to anyone without the finance permission.',
+      panMasked: 'masked',
+      panNeeded: 'An 80G receipt above ₹2,000 needs the donor’s PAN, or untick 80G.',
+      panInvalid: 'That is not a valid PAN: five letters, four digits and a letter.',
+      cashNo80g: 'Cash above ₹2,000 cannot carry 80G (section 80G(5D)). The receipt will say so.',
+      amount: 'Amount (₹)',
+      amountInvalid: 'Enter an amount in rupees.',
+      mode: 'Received by',
+      instrument: 'Cheque number or bank reference',
+      receivedOn: 'Received on',
+      wants80g: 'The donor wants an 80G receipt',
+      address: 'Donor’s address (for Form 10BD)',
+      email: 'Email',
+      phone: 'Phone',
+      saveDonation: 'Record and issue receipt',
+      openCheckout: 'Open checkout',
+      recorded: (number) => `Recorded. Receipt ${number} issued.`,
+      checkoutOpened: (order) => `Checkout ${order} is open. The receipt is issued when the gateway confirms the payment.`,
+      viewReceipt: 'Receipt',
+      hideReceipt: 'Hide receipt',
+      refund: 'Refund',
+      refundNote: 'Why it is being refunded (printed on the cancelled receipt)',
+      confirmRefund: 'Refund and cancel the receipt',
+      refunded: (number) => `Refunded. Receipt ${number} is cancelled and keeps its number.`,
+      receipt: {
+        title: 'Donation receipt',
+        number: 'Receipt no.',
+        issuedOn: 'Date',
+        donor: 'Received from',
+        pan: 'PAN',
+        amount: 'Amount',
+        words: 'In words',
+        mode: 'Mode',
+        trust: 'Issued by',
+        registration: '80G registration',
+        validity: (from, until) => `valid ${from} to ${until}`,
+        eligible: 'Eligible for deduction under section 80G of the Income-tax Act, 1961.',
+        notEligible: 'Not eligible for deduction under section 80G.',
+        cancelled: (note) => `Cancelled: ${note}`,
+      },
+      registration: {
+        heading: '80G registration',
+        none: 'No 80G registration recorded. Receipts will carry no 80G deduction until one is.',
+        valid: (from, until) => `Valid ${from} to ${until}`,
+        expired: (from, until) => `Not in force today (${from} to ${until}). New receipts carry no 80G.`,
+        edit: 'Record registration',
+        trustName: 'Trust or society',
+        trustPan: 'Trust’s PAN',
+        trustAddress: 'Trust’s address',
+        number: 'Registration number (URN)',
+        validFrom: 'Valid from',
+        validUntil: 'Valid until',
+        save: 'Save registration',
+        saved: '80G registration saved.',
+      },
+      form10bd: {
+        heading: 'Form 10BD',
+        lead: 'The annual statement of 80G donations, as data to file on the income tax portal. It carries whole PANs, so only the finance permission can download it.',
+        year: 'Financial year',
+        download: 'Download CSV',
+        downloaded: (fy) => `Form 10BD data for ${fy} downloaded.`,
+      },
+    },
+    register: {
+      empty: 'No alumni on the register yet',
+      emptyLead: 'Alumni are added only when they ask to be on it.',
+      stats: { onRecord: 'Alumni on record', newThisYear: 'Joined this year', contactable: 'Agreed to be contacted', mentors: 'Mentors this year' },
+      optInOnly: 'Only alumni who asked to be on the register are here. Email and phone are held only for those who agreed to be contacted.',
+      heading: 'Register',
+      search: 'Search by name',
+      noAlumni: 'Nobody matches.',
+      batch: (year) => `Batch of ${year}`,
+      add: 'Add an alumnus',
+      fullName: 'Full name',
+      batchYear: 'Year they left',
+      optInSource: 'How they asked to join',
+      sources: { form: 'Form', email: 'Email', event: 'At an event', in_person: 'In person', phone: 'Phone', other: 'Other' },
+      contactConsent: 'They agreed to be contacted',
+      contactHint: 'Without it, no email or phone is kept.',
+      email: 'Email',
+      phone: 'Phone',
+      city: 'City',
+      occupation: 'Occupation',
+      save: 'Add to register',
+      added: (name) => `${name} is on the register.`,
+      contactable: 'Contactable',
+      notContactable: 'Not to be contacted',
+      giveConsent: 'Record contact consent',
+      withdrawConsent: 'Withdraw contact consent',
+      consentChanged: (name) => `Contact consent for ${name} updated.`,
+      optOut: 'Opt out',
+      optOutAsk: (name) => `${name} leaves the register for good. Their contact details are cleared.`,
+      confirmOptOut: 'Confirm opt-out',
+      optedOut: (name) => `${name} has opted out.`,
+      giveBack: {
+        heading: 'Alumni give back',
+        kinds: { career_talk: 'Career talks', mentorship: 'Mentorship', internship: 'Internships', content: 'Content', other: 'Other' },
+        entries: (entries, alumni) => `${entries} this year, from ${alumni} alumni`,
+        none: 'Nothing recorded this year.',
+        add: 'Record give-back',
+        kind: 'What they did',
+        note: 'Details',
+        happenedOn: 'When',
+        save: 'Record',
+        added: (name) => `Recorded for ${name}.`,
+      },
+    },
+  },
   facilities: {
     title: 'Facilities & hostel',
     lead: 'The hostel’s bed grid, maintenance jobs on rooms and spaces, and bookable spaces. Hostel fees are billed through the school’s own fee flow; nothing here takes money.',
@@ -5697,6 +6012,7 @@ const hi: Strings = {
       Timetable: 'समय-सारणी',
       Library: 'पुस्तकालय',
       'Facilities & hostel': 'सुविधाएँ और छात्रावास',
+      'Alumni & donations': 'पूर्व छात्र और दान',
       Consent: 'सहमति',
       'Fee risk': 'फ़ीस जोखिम',
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
@@ -7610,6 +7926,166 @@ const hi: Strings = {
     refused: 'तारीख़ या अभिभावक स्वीकार नहीं हुए',
     conflict: 'इसके बाद का रिकॉर्ड पहले से दर्ज है',
     notAllowed: 'आपको इस विद्यार्थी की सहमति दर्ज करने की अनुमति नहीं है।',
+  },
+  alumni: {
+    title: 'पूर्व छात्र और दान',
+    lead: 'स्वेच्छा से जुड़े पूर्व छात्रों का रजिस्टर, उनका योगदान, और 80G रसीदों के साथ विद्यालय को दान। दान कभी किसी छात्र के शुल्क विवरण में नहीं आता।',
+    module: 'पूर्व छात्र और दान',
+    alumniModule: 'पूर्व छात्र',
+    donationsModule: 'दान',
+    refresh: 'फिर से लोड करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए यह लोड नहीं हो सका।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। वापस आने तक कुछ दर्ज नहीं हो सकता।',
+    failed: 'यह लोड नहीं हो सका।',
+    readOnly: 'आप इसे पढ़ सकते हैं, पर आपकी भूमिका यहाँ कुछ दर्ज नहीं कर सकती।',
+    actionFailed: 'यह नहीं हो पाया। कुछ नहीं बदला; फिर से कोशिश करें।',
+    cancel: 'रद्द करें',
+    saving: 'सहेजा जा रहा है…',
+    campus: 'परिसर',
+    tabs: { giving: 'अभियान और दान', register: 'पूर्व छात्र रजिस्टर' },
+    giving: {
+      empty: 'अभी कोई अभियान या दान नहीं',
+      emptyLead: 'कोई अभियान शुरू करें, या सामान्य कोष में दान दर्ज करें।',
+      stats: { raised: 'इस वर्ष जुटाया', donors: 'इस वर्ष दानदाता', campaigns: 'खुले अभियान', pending: 'गेटवे पर लंबित' },
+      footnote: 'रसीदों पर 80G विवरण होता है; दान कभी छात्र के शुल्क विवरण में नहीं आता। ऑनलाइन दान सीधे विद्यालय के अपने खाते में जाता है; प्लेटफ़ॉर्म कुछ नहीं लेता।',
+      campaigns: 'अभियान',
+      noCampaigns: 'अभी कोई अभियान नहीं।',
+      of: (goal) => `${goal} में से`,
+      donors: (n) => `${n} दानदाता`,
+      daysLeft: (n) => `${n} दिन शेष`,
+      noEnd: 'कोई अंतिम तिथि नहीं',
+      closed: 'बंद',
+      closeCampaign: 'अभियान बंद करें',
+      campaignClosed: (name) => `${name} बंद हो गया।`,
+      addCampaign: 'नया अभियान',
+      campaignName: 'नाम',
+      purpose: 'किस लिए',
+      goal: 'लक्ष्य (₹)',
+      startsOn: 'शुरुआत',
+      endsOn: 'समाप्ति',
+      donationType: 'दान का प्रकार (फ़ॉर्म 10BD)',
+      types: { corpus: 'कॉर्पस', specific_grant: 'विशिष्ट अनुदान', others: 'अन्य' },
+      saveCampaign: 'अभियान शुरू करें',
+      campaignAdded: (name) => `${name} शुरू हो गया।`,
+      recent: 'हाल के दान',
+      noDonations: 'अभी कोई दान नहीं।',
+      status: { pending: 'गेटवे पर लंबित', received: 'प्राप्त', failed: 'भुगतान नहीं हुआ', refunded: 'वापस किया' },
+      modes: { online: 'ऑनलाइन', cash: 'नकद', cheque: 'चेक', bank_transfer: 'बैंक ट्रांसफ़र' },
+      receipt80g: '80G रसीद',
+      receiptNo80g: 'रसीद, 80G नहीं',
+      record: 'दान दर्ज करें',
+      recordOnline: 'ऑनलाइन दान',
+      generalFund: 'सामान्य कोष',
+      campaign: 'अभियान',
+      donorName: 'दानदाता का नाम',
+      donorPan: 'दानदाता का PAN',
+      panHint: '₹2,000 से अधिक की 80G रसीद के लिए आवश्यक। वित्त अनुमति के बिना सबको छिपा हुआ दिखता है।',
+      panMasked: 'छिपा हुआ',
+      panNeeded: '₹2,000 से अधिक की 80G रसीद के लिए दानदाता का PAN चाहिए, या 80G का चयन हटाएँ।',
+      panInvalid: 'यह मान्य PAN नहीं है: पाँच अक्षर, चार अंक और एक अक्षर।',
+      cashNo80g: '₹2,000 से अधिक नकद पर 80G नहीं मिलता (धारा 80G(5D))। रसीद पर यह लिखा होगा।',
+      amount: 'राशि (₹)',
+      amountInvalid: 'रुपयों में राशि लिखें।',
+      mode: 'प्राप्ति का तरीका',
+      instrument: 'चेक संख्या या बैंक संदर्भ',
+      receivedOn: 'प्राप्ति तिथि',
+      wants80g: 'दानदाता 80G रसीद चाहते हैं',
+      address: 'दानदाता का पता (फ़ॉर्म 10BD के लिए)',
+      email: 'ईमेल',
+      phone: 'फ़ोन',
+      saveDonation: 'दर्ज करें और रसीद जारी करें',
+      openCheckout: 'चेकआउट खोलें',
+      recorded: (number) => `दर्ज हुआ। रसीद ${number} जारी हुई।`,
+      checkoutOpened: (order) => `चेकआउट ${order} खुला है। गेटवे भुगतान की पुष्टि करे तब रसीद जारी होगी।`,
+      viewReceipt: 'रसीद',
+      hideReceipt: 'रसीद छिपाएँ',
+      refund: 'वापसी',
+      refundNote: 'वापसी का कारण (रद्द रसीद पर छपेगा)',
+      confirmRefund: 'वापस करें और रसीद रद्द करें',
+      refunded: (number) => `वापस किया गया। रसीद ${number} रद्द हुई और उसकी संख्या बनी रहती है।`,
+      receipt: {
+        title: 'दान रसीद',
+        number: 'रसीद सं.',
+        issuedOn: 'तिथि',
+        donor: 'किससे प्राप्त',
+        pan: 'PAN',
+        amount: 'राशि',
+        words: 'शब्दों में',
+        mode: 'तरीका',
+        trust: 'जारीकर्ता',
+        registration: '80G पंजीकरण',
+        validity: (from, until) => `${from} से ${until} तक मान्य`,
+        eligible: 'आयकर अधिनियम, 1961 की धारा 80G के अंतर्गत कटौती योग्य।',
+        notEligible: 'धारा 80G के अंतर्गत कटौती योग्य नहीं।',
+        cancelled: (note) => `रद्द: ${note}`,
+      },
+      registration: {
+        heading: '80G पंजीकरण',
+        none: 'कोई 80G पंजीकरण दर्ज नहीं। दर्ज होने तक रसीदों पर 80G कटौती नहीं होगी।',
+        valid: (from, until) => `${from} से ${until} तक मान्य`,
+        expired: (from, until) => `आज लागू नहीं (${from} से ${until})। नई रसीदों पर 80G नहीं होगा।`,
+        edit: 'पंजीकरण दर्ज करें',
+        trustName: 'ट्रस्ट या सोसाइटी',
+        trustPan: 'ट्रस्ट का PAN',
+        trustAddress: 'ट्रस्ट का पता',
+        number: 'पंजीकरण संख्या (URN)',
+        validFrom: 'मान्य से',
+        validUntil: 'मान्य तक',
+        save: 'पंजीकरण सहेजें',
+        saved: '80G पंजीकरण सहेजा गया।',
+      },
+      form10bd: {
+        heading: 'फ़ॉर्म 10BD',
+        lead: '80G दानों का वार्षिक विवरण, आयकर पोर्टल पर दाखिल करने के लिए डेटा। इसमें पूरे PAN होते हैं, इसलिए केवल वित्त अनुमति वाले इसे डाउनलोड कर सकते हैं।',
+        year: 'वित्तीय वर्ष',
+        download: 'CSV डाउनलोड करें',
+        downloaded: (fy) => `${fy} का फ़ॉर्म 10BD डेटा डाउनलोड हुआ।`,
+      },
+    },
+    register: {
+      empty: 'रजिस्टर में अभी कोई पूर्व छात्र नहीं',
+      emptyLead: 'पूर्व छात्र तभी जोड़े जाते हैं जब वे स्वयं जुड़ना चाहें।',
+      stats: { onRecord: 'दर्ज पूर्व छात्र', newThisYear: 'इस वर्ष जुड़े', contactable: 'संपर्क के लिए सहमत', mentors: 'इस वर्ष मार्गदर्शक' },
+      optInOnly: 'यहाँ केवल वे पूर्व छात्र हैं जिन्होंने जुड़ने को कहा। ईमेल और फ़ोन केवल संपर्क के लिए सहमत लोगों के रखे जाते हैं।',
+      heading: 'रजिस्टर',
+      search: 'नाम से खोजें',
+      noAlumni: 'कोई मेल नहीं खाता।',
+      batch: (year) => `${year} बैच`,
+      add: 'पूर्व छात्र जोड़ें',
+      fullName: 'पूरा नाम',
+      batchYear: 'विद्यालय छोड़ने का वर्ष',
+      optInSource: 'जुड़ने का अनुरोध कैसे किया',
+      sources: { form: 'फ़ॉर्म', email: 'ईमेल', event: 'कार्यक्रम में', in_person: 'स्वयं आकर', phone: 'फ़ोन', other: 'अन्य' },
+      contactConsent: 'वे संपर्क के लिए सहमत हैं',
+      contactHint: 'सहमति के बिना कोई ईमेल या फ़ोन नहीं रखा जाता।',
+      email: 'ईमेल',
+      phone: 'फ़ोन',
+      city: 'शहर',
+      occupation: 'व्यवसाय',
+      save: 'रजिस्टर में जोड़ें',
+      added: (name) => `${name} रजिस्टर में जुड़ गए।`,
+      contactable: 'संपर्क योग्य',
+      notContactable: 'संपर्क न करें',
+      giveConsent: 'संपर्क सहमति दर्ज करें',
+      withdrawConsent: 'संपर्क सहमति वापस लें',
+      consentChanged: (name) => `${name} की संपर्क सहमति अपडेट हुई।`,
+      optOut: 'बाहर निकलें',
+      optOutAsk: (name) => `${name} हमेशा के लिए रजिस्टर छोड़ेंगे। उनके संपर्क विवरण हटा दिए जाएँगे।`,
+      confirmOptOut: 'बाहर निकलने की पुष्टि करें',
+      optedOut: (name) => `${name} रजिस्टर से बाहर हो गए।`,
+      giveBack: {
+        heading: 'पूर्व छात्रों का योगदान',
+        kinds: { career_talk: 'करियर वार्ता', mentorship: 'मार्गदर्शन', internship: 'इंटर्नशिप', content: 'सामग्री', other: 'अन्य' },
+        entries: (entries, alumni) => `इस वर्ष ${entries}, ${alumni} पूर्व छात्रों से`,
+        none: 'इस वर्ष कुछ दर्ज नहीं।',
+        add: 'योगदान दर्ज करें',
+        kind: 'क्या किया',
+        note: 'विवरण',
+        happenedOn: 'कब',
+        save: 'दर्ज करें',
+        added: (name) => `${name} के लिए दर्ज हुआ।`,
+      },
+    },
   },
   facilities: {
     title: 'सुविधाएँ और छात्रावास',

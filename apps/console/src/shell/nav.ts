@@ -286,6 +286,13 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'Facilities & hostel', to: '/facilities', module: 'facilities', alsoModule: 'hostel', icon: 'facilities' },
       { label: 'Transport', to: '/transport', module: 'transport', icon: 'transport' },
+      /*
+       * Alumni & donations (S4-WEB-06): the handoff's /alumni. Two cells
+       * (README row 27) because donations are money and the register is not:
+       * the rail shows the section to either, and the screen draws only the
+       * tabs the person's cells allow.
+       */
+      { label: 'Alumni & donations', to: '/alumni', module: 'alumni', alsoModule: 'donations', icon: 'alumni' },
     ],
   },
   {
