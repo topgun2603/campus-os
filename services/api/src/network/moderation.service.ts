@@ -309,6 +309,13 @@ export class ModerationService {
           WHERE seller_tenant_id = $1 AND status IN ('listed', 'under_review')`,
         [sellerTenantId],
       );
+      // Their shorts leave the feed with their courses (ADR-0024).
+      const shortsOff = await client.query(
+        `UPDATE market_short SET status = 'delisted', review_note = 'The creator was suspended.',
+                decided_at = now(), decided_by_label = $2
+          WHERE seller_tenant_id = $1 AND status IN ('pending', 'listed')`,
+        [sellerTenantId, label],
+      );
       await client.query(
         `UPDATE market_report r
             SET status = 'actioned', decided_at = now(), decided_by_label = $2,
@@ -325,10 +332,27 @@ export class ModerationService {
         branchId: open.branchId,
         reason,
         summary: `${known.name} suspended from selling`,
-        after: { delisted: off.rowCount },
+        after: { delisted: off.rowCount, shortsDelisted: shortsOff.rowCount },
       });
       return off.rowCount ?? 0;
     });
+    // The creator's studio shows their shorts as taken down, in their own trail.
+    await this.db.mutateAsTenant(
+      { tenantId: sellerTenantId, actorLabel: `AI School moderation: ${label}`, requestId: currentRequestId() },
+      async (client, audit) => {
+        const { rowCount } = await client.query(
+          `UPDATE creator_short SET status = 'delisted', review_note = 'Your account was suspended.', decided_at = now()
+            WHERE status IN ('in_review', 'listed')`,
+        );
+        audit({
+          action: 'short.delisted',
+          entityType: 'tenant',
+          entityId: sellerTenantId,
+          summary: `${rowCount ?? 0} short(s) taken off the feed with the suspension`,
+          after: { shortsDelisted: rowCount ?? 0 },
+        });
+      },
+    );
     return { sellerTenantId, delisted };
   }
 

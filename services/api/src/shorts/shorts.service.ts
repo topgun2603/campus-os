@@ -213,6 +213,12 @@ export class ShortsService {
    */
   async submit(id: string): Promise<CreatorShortDto> {
     const { tenantId } = caller();
+    const open = await this.open.ids();
+    const suspended = await this.db.withTenant(open.tenantId, async (client) => {
+      const { rows } = await client.query('SELECT 1 FROM market_creator_suspension WHERE seller_tenant_id = $1', [tenantId]);
+      return rows.length > 0;
+    });
+    if (suspended) throw new ConflictException('Your account is suspended from the marketplace; shorts cannot be sent.');
     const row = await this.db.mutate(async (client, audit) => {
       const r = await this.row(client, id, true);
       if (!EDITABLE.has(r.status)) {
@@ -246,7 +252,6 @@ export class ShortsService {
       const { rows } = await client.query<{ display_name: string }>('SELECT display_name FROM creator_profile');
       return rows[0]?.display_name ?? 'A teacher';
     });
-    const open = await this.open.ids();
     const by = currentContext()?.actorLabel ?? sellerName;
     await this.db.mutateAsTenant(
       { tenantId: open.tenantId, actorLabel: `${by}, ${sellerName}`, requestId: currentRequestId() },

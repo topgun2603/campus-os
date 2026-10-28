@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 
 /** The longest a short may be: two minutes (ADR-0024, raised from 60 s by S4-API-28). */
 export const SHORT_MAX_SECONDS = 120;
@@ -87,4 +87,100 @@ export class ShortUploadDto {
   @ApiProperty({ format: 'uuid' }) shortId!: string;
   @ApiProperty({ description: 'The one-time URL the browser PUTs the clip to.' }) uploadUrl!: string;
   @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+
+// ------------------------------------------------- review and the feed (S4-API-27)
+
+export const MARKET_SHORT_STATUSES = ['pending', 'listed', 'rejected', 'withdrawn', 'delisted'] as const;
+
+export class PlatformShortQuery {
+  @ApiPropertyOptional({ enum: MARKET_SHORT_STATUSES, default: 'pending' })
+  @IsOptional()
+  @IsIn(MARKET_SHORT_STATUSES)
+  status?: (typeof MARKET_SHORT_STATUSES)[number];
+}
+
+export class PlatformShortDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() caption!: string;
+  @ApiProperty() sellerName!: string;
+  @ApiProperty({ format: 'uuid' }) sellerTenantId!: string;
+  @ApiProperty({ nullable: true, type: String, description: 'The linked course, when it is on the shelf.' })
+  courseTitle!: string | null;
+  @ApiProperty() durationSeconds!: number;
+  @ApiProperty() width!: number;
+  @ApiProperty() height!: number;
+  @ApiProperty({ enum: MARKET_SHORT_STATUSES }) status!: (typeof MARKET_SHORT_STATUSES)[number];
+  @ApiProperty({ nullable: true, type: String }) reviewNote!: string | null;
+  @ApiProperty({ format: 'date-time' }) submittedAt!: string;
+  @ApiProperty() submittedByLabel!: string;
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' }) decidedAt!: string | null;
+  @ApiProperty({ nullable: true, type: String }) decidedByLabel!: string | null;
+  @ApiProperty({ description: 'Learners’ reports still open on it.' }) openReports!: number;
+  @ApiProperty() viewCount!: number;
+}
+
+export class ShortDecisionDto {
+  @ApiProperty({ minLength: 5, maxLength: 500, description: 'What the creator is told.' })
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class ShortPlaybackDto {
+  @ApiProperty({ description: 'An HLS URL with a short-lived token in it.' }) url!: string;
+  @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+
+export class FeedSellerDto {
+  @ApiProperty() name!: string;
+  @ApiProperty({ nullable: true, type: String, description: 'Their teacher page, when they have a course on the shelf.' })
+  slug!: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'For /v1/market/creators/{slug}/photo.' })
+  photoVersion!: string | null;
+}
+
+export class FeedCourseDto {
+  @ApiProperty() slug!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() totalPaise!: number;
+}
+
+export class FeedShortDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() caption!: string;
+  @ApiProperty() durationSeconds!: number;
+  @ApiProperty() width!: number;
+  @ApiProperty() height!: number;
+  @ApiProperty({ type: FeedSellerDto }) seller!: FeedSellerDto;
+  @ApiProperty({ type: FeedCourseDto, nullable: true }) course!: FeedCourseDto | null;
+  @ApiProperty({ format: 'date-time' }) listedAt!: string;
+}
+
+export class FeedPageDto {
+  @ApiProperty({ type: [FeedShortDto] }) items!: FeedShortDto[];
+  @ApiProperty({ nullable: true, type: String }) nextCursor!: string | null;
+}
+
+export class FeedQuery {
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(64) cursor?: string;
+}
+
+export const SHORT_REPORT_REASONS = ['misleading', 'inappropriate', 'copyright', 'unsafe_for_children', 'spam', 'other'] as const;
+
+export class ReportShortDto {
+  @ApiProperty({ enum: SHORT_REPORT_REASONS })
+  @IsIn(SHORT_REPORT_REASONS)
+  reason!: (typeof SHORT_REPORT_REASONS)[number];
+
+  @ApiPropertyOptional({ maxLength: 1000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  details?: string;
+}
+
+export class ShortReportReceivedDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
 }

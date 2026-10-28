@@ -13146,6 +13146,114 @@
         ],
         "type": "object"
       },
+      "FeedCourseDto": {
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalPaise": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "totalPaise"
+        ],
+        "type": "object"
+      },
+      "FeedPageDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeedShortDto"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "FeedSellerDto": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "photoVersion": {
+            "description": "For /v1/market/creators/{slug}/photo.",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "description": "Their teacher page, when they have a course on the shelf.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "photoVersion"
+        ],
+        "type": "object"
+      },
+      "FeedShortDto": {
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "course": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedCourseDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/FeedSellerDto"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "caption",
+          "durationSeconds",
+          "width",
+          "height",
+          "seller",
+          "course",
+          "listedAt"
+        ],
+        "type": "object"
+      },
       "FieldChange": {
         "properties": {
           "after": {
@@ -21131,6 +21239,94 @@
         ],
         "type": "object"
       },
+      "PlatformShortDto": {
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "courseTitle": {
+            "description": "The linked course, when it is on the shelf.",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "openReports": {
+            "description": "Learners’ reports still open on it.",
+            "type": "number"
+          },
+          "reviewNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "listed",
+              "rejected",
+              "withdrawn",
+              "delisted"
+            ],
+            "type": "string"
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "submittedByLabel": {
+            "type": "string"
+          },
+          "viewCount": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "caption",
+          "sellerName",
+          "sellerTenantId",
+          "courseTitle",
+          "durationSeconds",
+          "width",
+          "height",
+          "status",
+          "reviewNote",
+          "submittedAt",
+          "submittedByLabel",
+          "decidedAt",
+          "decidedByLabel",
+          "openReports",
+          "viewCount"
+        ],
+        "type": "object"
+      },
       "PlatformSupportTicket": {
         "properties": {
           "assignedTo": {
@@ -24016,6 +24212,29 @@
         ],
         "type": "object"
       },
+      "ReportShortDto": {
+        "properties": {
+          "details": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "misleading",
+              "inappropriate",
+              "copyright",
+              "unsafe_for_children",
+              "spam",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RequestChatChannel": {
         "properties": {
           "branchId": {
@@ -26298,6 +26517,49 @@
           "phone",
           "address",
           "pincode"
+        ],
+        "type": "object"
+      },
+      "ShortDecisionDto": {
+        "properties": {
+          "reason": {
+            "description": "What the creator is told.",
+            "maxLength": 500,
+            "minLength": 5,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ShortPlaybackDto": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "An HLS URL with a short-lived token in it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "ShortReportReceivedDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -46524,6 +46786,73 @@
         ]
       }
     },
+    "/v1/market/shorts": {
+      "get": {
+        "operationId": "listMarketShorts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPageDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Approved shorts, newest first",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/shorts/{id}/playback": {
+      "get": {
+        "description": "Only for a short on the feed. A short taken off the feed gets no new token.",
+        "operationId": "getMarketShortPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortPlaybackDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such short on the feed."
+          }
+        },
+        "summary": "A short-lived playback URL for one approved short",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/v1/me/children": {
       "get": {
         "description": "For the parent app’s child switcher: one login per family, several children. Current pupils only - a withdrawn or graduated child is not offered. Empty for somebody who is nobody’s guardian.",
@@ -47762,6 +48091,61 @@
         ]
       }
     },
+    "/v1/open/shorts/{id}/reports": {
+      "post": {
+        "operationId": "reportMarketShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportShortDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortReportReceivedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such short on the feed."
+          },
+          "409": {
+            "description": "This person has an open report on it already."
+          },
+          "429": {
+            "description": "Too many reports from this address."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Report a short to the platform",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
     "/v1/open/signup": {
       "post": {
         "description": "Adults only (ADR-0020 section 4, as amended): a parent, an adult learner or a teacher. adultConfirmed must be true - the form’s one required \"I am 18 or older. Parents add their children after signing up.\" - and is recorded, with its text version, in the sign-up’s audit event. Creates the account and family in the open learning tenant, with the open_adult preset, and signs them in. Anybody who already has an account is signed in to it and nothing new is created. A child never signs up: a parent adds them from their own account, and that needs a consent first.",
@@ -48467,6 +48851,229 @@
           }
         ],
         "summary": "The report was not borne out; the course stays",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/shorts": {
+      "get": {
+        "operationId": "listPlatformShorts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "listed",
+                "rejected",
+                "withdrawn",
+                "delisted"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformShortDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Shorts by status; pending oldest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/shorts/{id}/approve": {
+      "post": {
+        "operationId": "approvePlatformShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not pending, or the creator is suspended."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put a pending short on the feed",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/shorts/{id}/delist": {
+      "post": {
+        "operationId": "delistPlatformShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Neither pending nor listed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take a short off the feed, closing its reports",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/shorts/{id}/playback": {
+      "get": {
+        "operationId": "getPlatformShortPlayback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortPlaybackDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such short."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Watch a short under review",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/shorts/{id}/reject": {
+      "post": {
+        "operationId": "rejectPlatformShort",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Not pending."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Turn down a pending short, with the reason the creator sees",
         "tags": [
           "platform"
         ]

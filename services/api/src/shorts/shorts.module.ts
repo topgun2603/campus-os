@@ -2,13 +2,16 @@ import { Module } from '@nestjs/common';
 import { LearningModule } from '../learning/learning.module';
 import { OpenLearningModule } from '../open/open.module';
 import { ShortsController } from './shorts.controller';
+import { ShortReportController, ShortsFeedController, ShortsReviewController } from './shorts-market.controller';
+import { ShortsMarketService } from './shorts-market.service';
+import { VideoModule } from '../video/video.module';
 import { ShortsService } from './shorts.service';
 
 /** Shorts (ADR-0024): a creator's free vertical clips, on the lesson video pipeline. */
 @Module({
-  imports: [LearningModule, OpenLearningModule],
-  controllers: [ShortsController],
-  providers: [ShortsService],
+  imports: [LearningModule, OpenLearningModule, VideoModule],
+  controllers: [ShortsController, ShortsReviewController, ShortsFeedController, ShortReportController],
+  providers: [ShortsService, ShortsMarketService],
   exports: [ShortsService],
 })
 export class ShortsModule {}

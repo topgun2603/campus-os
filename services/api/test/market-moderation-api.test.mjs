@@ -302,9 +302,19 @@ test('suspending a creator delists everything, refuses checkout and approval, an
   // A school is not a creator.
   assert.equal((await post('mod', `platform/market/creators/${id.school.id}/suspend`, { reason: 'x1x' })).status, 404);
 
+  // A live short of theirs (ADR-0024), to see it leave the feed with the courses.
+  const short = await owner.query(
+    `INSERT INTO market_short (tenant_id, branch_id, seller_tenant_id, seller_short_id, seller_name, caption, playback_id,
+       duration_seconds, width, height, status, submitted_by_label, listed_at)
+     VALUES ($1, $2, $3, gen_random_uuid(), 'Asha Teaches', 'A live short', 'p', 30, 1080, 1920, 'listed', 'x', now())
+     RETURNING id`,
+    [id.open, id.branch, id.creator.id],
+  );
+
   const done = await post('mod', `platform/market/creators/${id.creator.id}/suspend`, { reason: 'Repeated copyright claims' });
   assert.equal(done.status, 200, JSON.stringify(done.body));
   assert.equal(done.body.delisted, 1, 'e2 was still listed; e1 was delisted already');
+  assert.equal((await owner.query('SELECT status FROM market_short WHERE id = $1', [short.rows[0].id])).rows[0].status, 'delisted');
 
   const rows = await owner.query('SELECT status FROM network_catalogue_entry WHERE seller_tenant_id = $1', [
     id.creator.id,

@@ -327,3 +327,158 @@ test('two minutes is the limit: a 100-second vertical clip goes to review (S4-AP
   assert.equal(sent.status, 201, JSON.stringify(sent.body));
   assert.equal((await owner.query('SELECT duration_seconds FROM market_short WHERE seller_short_id = $1', [s.id])).rows[0].duration_seconds, 100);
 });
+
+// ------------------------------------------------ review, feed, playback, reports (S4-API-27)
+
+const PASSWORD = 'a perfectly ordinary passphrase';
+let platform;
+
+/** The platform tenant once, with a moderator (A) and a reader (R) on market_moderation. */
+async function platformPeople() {
+  if (platform) return platform;
+  const authMod = await import('../dist/auth/index.js');
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const auth = new authMod.AuthService(new DatabaseService(), new authMod.TokensService(), { send: () => Promise.resolve() });
+  const tenant = (await owner.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id")).rows[0].id;
+  const tokens = {};
+  for (const [key, email, level] of [
+    ['mod', 'mod@aischool.example', 'A'],
+    ['read', 'read@aischool.example', 'R'],
+  ]) {
+    const u = await owner.query("INSERT INTO app_user (tenant_id, full_name, email, status) VALUES ($1, $2, $3, 'active') RETURNING id", [tenant, key, email]);
+    await auth.setPassword(tenant, u.rows[0].id, PASSWORD);
+    const r = await owner.query('INSERT INTO role (tenant_id, key, name) VALUES ($1, $2, $2) RETURNING id', [tenant, key]);
+    await owner.query(
+      "INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask) VALUES ($1, $2, 'market_moderation', $3, NULL)",
+      [tenant, r.rows[0].id, level],
+    );
+    await owner.query('INSERT INTO role_grant (tenant_id, user_id, role_id, branch_id, scope) VALUES ($1, $2, $3, NULL, NULL)', [
+      tenant,
+      u.rows[0].id,
+      r.rows[0].id,
+    ]);
+    const s = await call('POST', 'auth/password', { body: { tenantSlug: 'platform', email, password: PASSWORD } });
+    assert.equal(s.status, 200, JSON.stringify(s.body));
+    tokens[key] = s.body.accessToken;
+  }
+  platform = tokens;
+  return platform;
+}
+
+async function submitted(c, caption = 'A short for review') {
+  const s = await newShort(c, { caption });
+  await film(c, s.id);
+  assert.equal((await call('POST', `creator/shorts/${s.id}/submit`, { bearer: c.accessToken })).status, 201);
+  return { marketId: (await owner.query('SELECT id FROM market_short WHERE seller_short_id = $1', [s.id])).rows[0].id, shortId: s.id };
+}
+
+async function adult() {
+  phones += 1;
+  const phone = `+9198333${String(10000 + phones).slice(-5)}`;
+  await call('POST', 'open/signup/otp', { body: { phone } });
+  const r = await call('POST', 'open/signup', {
+    body: { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName: 'Priya', adultConfirmed: true },
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.body.accessToken;
+}
+
+test('pending shorts are not on the feed; approved ones are, newest first, and play with a token', async () => {
+  const p = await platformPeople();
+  const c = await creator('Feed Teacher');
+  const first = (await submitted(c, 'First short')).marketId;
+  const second = (await submitted(c, 'Second short')).marketId;
+
+  let feed = await call('GET', 'market/shorts');
+  assert.equal(feed.status, 200);
+  assert.ok(!feed.body.items.some((i) => [first, second].includes(i.id)));
+  assert.equal((await call('GET', `market/shorts/${first}/playback`)).status, 404);
+
+  const queue = await call('GET', 'platform/market/shorts', { bearer: p.read });
+  assert.ok(queue.body.some((q) => q.id === first && q.status === 'pending' && q.sellerName === 'Feed Teacher'));
+  const watch = await call('GET', `platform/market/shorts/${first}/playback`, { bearer: p.read });
+  assert.equal(watch.status, 200, JSON.stringify(watch.body));
+  assert.match(watch.body.url, /token=/);
+
+  for (const id of [first, second]) {
+    const ok = await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.equal(ok.body.status, 'listed');
+  }
+  feed = await call('GET', 'market/shorts');
+  const mine = feed.body.items.filter((i) => [first, second].includes(i.id)).map((i) => i.caption);
+  assert.deepEqual(mine, ['Second short', 'First short']);
+  const item = feed.body.items.find((i) => i.id === first);
+  assert.equal(item.seller.name, 'Feed Teacher');
+  assert.ok(item.height > item.width);
+  // Nothing private: no tenant id, no playback id.
+  assert.ok(!JSON.stringify(feed.body).includes(c.tenantId));
+  assert.ok(!('playbackId' in item));
+
+  const play = await call('GET', `market/shorts/${first}/playback`);
+  assert.equal(play.status, 200);
+  assert.match(play.body.url, /token=/);
+
+  const studio = await call('GET', 'creator/shorts', { bearer: c.accessToken });
+  assert.equal(studio.body.find((s) => s.caption === 'First short').state, 'live');
+});
+
+test('a rejected short tells its creator why; a reader cannot decide; a creator cannot reach the queue', async () => {
+  const p = await platformPeople();
+  const c = await creator('Rejected Teacher');
+  const { marketId: id } = await submitted(c, 'Too blurry');
+  assert.equal((await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.read })).status, 403);
+  assert.equal((await call('GET', 'platform/market/shorts', { bearer: c.accessToken })).status, 403);
+  assert.equal((await call('POST', `platform/market/shorts/${id}/reject`, { bearer: p.mod, body: { reason: 'no' } })).status, 400);
+
+  const no = await call('POST', `platform/market/shorts/${id}/reject`, { bearer: p.mod, body: { reason: 'The board is unreadable.' } });
+  assert.equal(no.body.status, 'rejected');
+  assert.equal((await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod })).status, 409);
+  const studio = (await call('GET', 'creator/shorts', { bearer: c.accessToken })).body.find((s) => s.caption === 'Too blurry');
+  assert.equal(studio.state, 'rejected');
+  assert.equal(studio.reviewNote, 'The board is unreadable.');
+  const audits = await owner.query("SELECT action FROM audit_event WHERE action IN ('market_short.rejected', 'short.rejected')");
+  assert.ok(audits.rows.length >= 2);
+});
+
+test('an adult reports a live short once; delisting takes it off the feed, stops playback and closes reports', async () => {
+  const p = await platformPeople();
+  const c = await creator('Reported Teacher');
+  const { marketId: id } = await submitted(c, 'Reported short');
+  await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod });
+
+  const priya = await adult();
+  assert.equal((await call('POST', `open/shorts/${id}/reports`, { bearer: priya, body: { reason: 'misleading' } })).status, 201);
+  assert.equal((await call('POST', `open/shorts/${id}/reports`, { bearer: priya, body: { reason: 'spam' } })).status, 409);
+  assert.equal((await call('POST', `open/shorts/${id}/reports`, { body: { reason: 'spam' } })).status, 401);
+  assert.equal((await call('POST', `open/shorts/${id}/reports`, { bearer: c.accessToken, body: { reason: 'spam' } })).status, 403);
+  const listed = (await call('GET', 'platform/market/shorts?status=listed', { bearer: p.read })).body.find((q) => q.id === id);
+  assert.equal(listed.openReports, 1);
+
+  const off = await call('POST', `platform/market/shorts/${id}/delist`, {
+    bearer: p.mod,
+    body: { reason: 'Misleading claims about results.' },
+  });
+  assert.equal(off.body.status, 'delisted');
+  assert.equal(off.body.openReports, 0);
+  assert.ok(!(await call('GET', 'market/shorts')).body.items.some((i) => i.id === id));
+  assert.equal((await call('GET', `market/shorts/${id}/playback`)).status, 404);
+  assert.equal((await call('POST', `open/shorts/${id}/reports`, { bearer: priya, body: { reason: 'spam' } })).status, 404);
+  const studio = (await call('GET', 'creator/shorts', { bearer: c.accessToken })).body.find((s) => s.caption === 'Reported short');
+  assert.equal(studio.state, 'delisted');
+});
+
+test('withdrawing a live short takes it off the feed at once', async () => {
+  const p = await platformPeople();
+  const c = await creator('Withdrawing Teacher');
+  const { marketId: id, shortId } = await submitted(c, 'Soon withdrawn');
+  await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod });
+  assert.ok((await call('GET', 'market/shorts')).body.items.some((i) => i.id === id));
+  await call('POST', `creator/shorts/${shortId}/withdraw`, { bearer: c.accessToken });
+  assert.ok(!(await call('GET', 'market/shorts')).body.items.some((i) => i.id === id));
+  assert.equal((await call('GET', `market/shorts/${id}/playback`)).status, 404);
+});
+
+test('the feed refuses a forged cursor', async () => {
+  assert.equal((await call('GET', 'market/shorts?cursor=not-a-cursor')).status, 400);
+});
