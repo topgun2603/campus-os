@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 88 items, 248 engineer-days
+Weeks 15-22 - 89 items, 249.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -442,3 +442,4 @@ Weeks 15-22 - 88 items, 248 engineer-days
 | `S4-API-21` | API | 0.5 | Transport crew list: drivers and attendants searchable for route assignment, behind the transport permission | S4-TRA-01 |
 | `S4-WEB-20` | WEB | 6 | The console takes the owner reference look: coloured shell, stat and chart cards, working empty states, selectable colour themes | S1-WEB-30 |
 | `S4-API-24` | API | 0.5 | Demo logins for local testing: a fixed OTP for listed phone numbers, refused at boot in production | - |
+| `S4-API-25` | API | 1.5 | The public teacher page shows the creator's bio, subjects and photo | S4-PUB-09, S4-API-17 |

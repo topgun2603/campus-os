@@ -4423,6 +4423,18 @@
       "title": "Demo logins for local testing: a fixed OTP for listed phone numbers, refused at boot in production",
       "deps": [],
       "notes": "Owner request 2026-10-28. Opt-in env DEV_FIXED_OTP_CODE (6 digits) and DEV_FIXED_OTP_PHONES (E.164 list); for listed phones only generateOtpCode returns the fixed code. Rate limits, attempts, expiry and audit unchanged. API exits at boot if set while NODE_ENV/APP_ENV/DEPLOY_ENV/DEPLOYMENT_ENV/ENVIRONMENT is production; loud WARN at boot (numbers, never the code); the logging sender omits the fixed code. Tests: fixed code for listed phone, random for unlisted, boot refused in production. Documented in .env.example."
+    },
+    {
+      "id": "S4-API-25",
+      "slice": 4,
+      "area": "API",
+      "days": 1.5,
+      "title": "The public teacher page shows the creator's bio, subjects and photo",
+      "deps": [
+        "S4-PUB-09",
+        "S4-API-17"
+      ],
+      "notes": "S4-PUB-09 lets a creator edit their bio, subjects and photo, but those live in the creator tenant, which a signed-out visitor cannot read. This item copies them into the open learning tenant as market_seller_profile whenever the creator saves (migration 0193), and renames the creator on their catalogue entries when the display name changes. GET /v1/market/creators/{slug} gains bio, subjects and a photo version; GET /v1/market/creators/{slug}/photo serves the photograph publicly, cached, and only when its key belongs to that seller. The marketplace teacher page and the course page's teacher card show them."
     }
   ]
 }

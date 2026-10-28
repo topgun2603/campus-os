@@ -269,3 +269,104 @@ test('creator vs creator: one cannot read or change the other; a learner and a s
   assert.equal((await call('PATCH', 'creator/me', { body: { bio: 'x' } })).status, 401);
   assert.equal((await call('GET', 'creator/me/photo')).status, 401);
 });
+
+// ------------------------------------------------- the public teacher page (S4-API-25)
+
+/** Puts one course of this creator on the shelf, as an approved review would. */
+async function listed(c, title = 'Quadratics made easy') {
+  const open = (await owner.query("SELECT t.id, b.id AS branch FROM tenant t JOIN branch b ON b.tenant_id = t.id WHERE t.kind = 'open'")).rows[0];
+  const review = await owner.query(
+    `INSERT INTO network_review (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id,
+       seller_course_id, revision, course_title, lesson_count, submitted_by_label, decision, decided_at,
+       decided_by_label)
+     VALUES ($1, $2, $3, 'Maths with Meera', $4, $5, 1, $6, 3, 'x', 'approved', now(), 'Ravi') RETURNING id`,
+    [open.id, open.branch, c.tenantId, randomUUID(), randomUUID(), title],
+  );
+  const e = await owner.query(
+    `INSERT INTO network_catalogue_entry
+       (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id, seller_course_id, revision,
+        review_id, title, lesson_count, price_paise, gst_rate_bp, status)
+     VALUES ($1, $2, $3, 'Maths with Meera', $4, $5, 1, $6, $7, 3, 49900, 0, 'listed') RETURNING seller_slug`,
+    [open.id, open.branch, c.tenantId, randomUUID(), randomUUID(), review.rows[0].id, title],
+  );
+  return e.rows[0].seller_slug;
+}
+
+test('a saved profile shows on the public teacher page, and a renamed creator is renamed on the shelf', async () => {
+  const c = await creator();
+  const slug = await listed(c);
+
+  const before = await call('GET', `market/creators/${slug}`);
+  assert.equal(before.status, 200);
+  assert.equal(before.body.bio, null);
+  assert.deepEqual(before.body.subjects, []);
+  assert.equal(before.body.photoVersion, null);
+  assert.equal((await call('GET', `market/creators/${slug}/photo`)).status, 404);
+
+  await call('PATCH', 'creator/me', {
+    bearer: c.accessToken,
+    body: { displayName: 'Meera Teaches Maths', bio: 'Board exam specialist.', subjects: ['Algebra'] },
+  });
+  await call('PUT', 'creator/me/photo', { bearer: c.accessToken, form: photoForm() });
+
+  const after = await call('GET', `market/creators/${slug}`);
+  assert.equal(after.status, 200, JSON.stringify(after.body));
+  assert.equal(after.body.name, 'Meera Teaches Maths');
+  assert.equal(after.body.bio, 'Board exam specialist.');
+  assert.deepEqual(after.body.subjects, ['Algebra']);
+  assert.ok(after.body.photoVersion);
+  // Nothing private comes along.
+  const text = JSON.stringify(after.body);
+  for (const secret of ['Meera Krishnan', c.tenantId, 'creator-photo', '+9198']) {
+    assert.ok(!text.includes(secret), `public page leaks ${secret}`);
+  }
+
+  const photo = await call('GET', `market/creators/${slug}/photo`);
+  assert.equal(photo.status, 200);
+  assert.deepEqual(photo.bytes, PNG);
+
+  const course = await call('GET', `market/courses?q=Quadratics`);
+  assert.ok(course.body.items.some((i) => i.seller.name === 'Meera Teaches Maths'));
+
+  const audit = await owner.query(
+    "SELECT count(*)::int AS n FROM audit_event WHERE action = 'market_seller_profile.published' AND after->>'sellerTenantId' = $1",
+    [c.tenantId],
+  );
+  assert.ok(audit.rows[0].n >= 2);
+});
+
+test('a creator with nothing on the shelf has no public page and no public photo', async () => {
+  const c = await creator();
+  await call('PUT', 'creator/me/photo', { bearer: c.accessToken, form: photoForm() });
+  // Copied, but with no course on sale there is no slug and so no public page or photograph.
+  assert.equal((await call('GET', 'market/creators/no-such-teacher-abc123')).status, 404);
+  assert.equal((await call('GET', 'market/creators/no-such-teacher-abc123/photo')).status, 404);
+  assert.equal(
+    (await owner.query('SELECT count(*)::int AS n FROM market_seller_profile WHERE seller_tenant_id = $1', [c.tenantId])).rows[0].n,
+    1,
+  );
+});
+
+test('the public copy cannot name another tenant\'s object, and the app cannot read it from a creator tenant', async () => {
+  const a = await creator('Teacher A');
+  const b = await creator('Teacher B');
+  await call('PATCH', 'creator/me', { bearer: a.accessToken, body: { bio: 'A' } });
+  await assert.rejects(
+    owner.query(
+      `UPDATE market_seller_profile SET photo_key = $2 || '/creator-photo/x/y', photo_content_type = 'image/png'
+        WHERE seller_tenant_id = $1`,
+      [a.tenantId, b.tenantId],
+    ),
+    /market_seller_profile_photo_owned/,
+  );
+  const { DatabaseService } = await import('../dist/database/index.js');
+  const db = new DatabaseService();
+  try {
+    const seen = await db.withTenant(a.tenantId, async (client) =>
+      (await client.query('SELECT 1 FROM market_seller_profile')).rows.length,
+    );
+    assert.equal(seen, 0);
+  } finally {
+    await db.onModuleDestroy();
+  }
+});

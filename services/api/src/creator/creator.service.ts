@@ -12,6 +12,7 @@ import { writeAuditEvents } from '../database/audit';
 import type { AuditEvent } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import type { RequestContext } from '../database/tenant-context';
+import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
@@ -607,7 +608,86 @@ export class CreatorService {
         after: changes,
       });
     });
+    await this.publish();
     return this.me();
+  }
+
+  /**
+   * Copies what learners may see of this creator into the open tenant, where
+   * the marketplace reads it (S4-API-25): display name, bio, subjects and the
+   * photograph's key - never the legal name, state, phone or KYC. A changed
+   * display name also renames the creator on their catalogue entries, so the
+   * shelf and the teacher page agree.
+   *
+   * A second transaction, in the open tenant, after the creator's own has
+   * committed. Idempotent: it writes the profile as it now stands, so a
+   * failure here is mended by the creator's next save.
+   */
+  private async publish(): Promise<void> {
+    const profile = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        tenant_id: string;
+        display_name: string;
+        bio: string | null;
+        subjects: string[];
+        photo_key: string | null;
+        photo_content_type: string | null;
+        photo_updated_at: Date | null;
+      }>(
+        `SELECT tenant_id, display_name, bio, subjects, photo_key, photo_content_type, photo_updated_at
+           FROM creator_profile`,
+      );
+      return rows[0];
+    });
+    if (!profile) return;
+
+    const open = await this.open.ids();
+    const by = currentContext()?.actorLabel ?? profile.display_name;
+    await this.db.mutateAsTenant(
+      { tenantId: open.tenantId, actorLabel: by, requestId: currentRequestId() },
+      async (client, audit) => {
+        const { rows } = await client.query<{ id: string; inserted: boolean }>(
+          `INSERT INTO market_seller_profile
+             (tenant_id, branch_id, seller_tenant_id, display_name, bio, subjects,
+              photo_key, photo_content_type, photo_updated_at)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (tenant_id, seller_tenant_id) DO UPDATE
+              SET display_name = EXCLUDED.display_name, bio = EXCLUDED.bio, subjects = EXCLUDED.subjects,
+                  photo_key = EXCLUDED.photo_key, photo_content_type = EXCLUDED.photo_content_type,
+                  photo_updated_at = EXCLUDED.photo_updated_at
+           RETURNING id, (xmax = 0) AS inserted`,
+          [
+            open.branchId,
+            profile.tenant_id,
+            profile.display_name,
+            profile.bio,
+            profile.subjects,
+            profile.photo_key,
+            profile.photo_content_type,
+            profile.photo_updated_at,
+          ],
+        );
+        const renamed = await client.query(
+          `UPDATE network_catalogue_entry SET seller_name = $2
+            WHERE seller_tenant_id = $1 AND seller_name IS DISTINCT FROM $2`,
+          [profile.tenant_id, profile.display_name],
+        );
+        audit({
+          action: 'market_seller_profile.published',
+          entityType: 'market_seller_profile',
+          entityId: rows[0]?.id,
+          branchId: open.branchId,
+          summary: `Public profile of ${profile.display_name} ${rows[0]?.inserted ? 'published' : 'updated'}`,
+          after: {
+            sellerTenantId: profile.tenant_id,
+            hasBio: profile.bio !== null,
+            subjects: profile.subjects.length,
+            hasPhoto: profile.photo_key !== null,
+            entriesRenamed: renamed.rowCount ?? 0,
+          },
+        });
+      },
+    );
   }
 
   /**
@@ -658,6 +738,8 @@ export class CreatorService {
         throw error;
       });
 
+    // Published before the old object goes, so the teacher page never names a removed file.
+    await this.publish();
     if (previous) await this.files.remove(previous).catch(() => undefined);
     return this.me();
   }

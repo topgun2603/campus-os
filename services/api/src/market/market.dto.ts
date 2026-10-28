@@ -109,4 +109,18 @@ export class MarketCreator {
   @ApiProperty({ description: 'Courses on sale.' }) courseCount!: number;
   @ApiProperty({ type: [MarketCourse], description: 'Their courses on sale, newest first (at most 50).' })
   courses!: MarketCourse[];
+
+  @ApiProperty({ type: String, nullable: true, description: 'Their introduction for learners, when they wrote one.' })
+  bio!: string | null;
+
+  @ApiProperty({ type: [String], description: 'What they teach, as they put it. Empty when they named nothing.' })
+  subjects!: string[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Null: no photograph. Otherwise a version to add to /v1/market/creators/{slug}/photo, so a new photograph is a new address.',
+  })
+  photoVersion!: string | null;
 }

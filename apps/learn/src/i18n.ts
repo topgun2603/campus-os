@@ -68,6 +68,8 @@ const en = {
   clearFilters: 'Clear search and filters',
   home: 'Home',
   creatorCourses: (n: number) => (n === 1 ? '1 course on sale' : `${n} courses on sale`),
+  creatorTeaches: 'Subjects taught',
+  creatorAbout: (name: string) => `About ${name}`,
   emptyTitle: 'No courses yet',
   emptyBody: 'Teachers are getting their first courses ready. New ones appear here as soon as they are approved.',
   noMatchTitle: 'Nothing matches',

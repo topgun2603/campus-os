@@ -845,18 +845,45 @@ export function CreatorView({ data, t }: { data: Loaded<MarketCreator>; t: Strin
     <>
       <JsonLd data={[creatorJsonLd(cr), courseListJsonLd(cr.courses)]} />
       <CreatorBand>
-        <span className="flex size-24 flex-none items-center justify-center rounded-card bg-cta text-3xl font-extrabold text-cta-foreground shadow-card" aria-hidden="true">
-          {monogram(cr.name)}
-        </span>
+        {cr.photoVersion ? (
+          <img
+            src={`/creators/${encodeURIComponent(cr.slug)}/photo?v=${encodeURIComponent(cr.photoVersion)}`}
+            alt={cr.name}
+            width={96}
+            height={96}
+            className="size-24 flex-none rounded-card bg-cta object-cover shadow-card ring-4 ring-white/20"
+          />
+        ) : (
+          <span className="flex size-24 flex-none items-center justify-center rounded-card bg-cta text-3xl font-extrabold text-cta-foreground shadow-card" aria-hidden="true">
+            {monogram(cr.name)}
+          </span>
+        )}
         <Reveal className="min-w-0">
           <Badge variant="onHero" className="mb-3">
             <GraduationCap aria-hidden="true" /> {t.teacher}
           </Badge>
           <h1 className="text-balance text-3xl font-extrabold tracking-tight sm:text-[44px]">{cr.name}</h1>
           <p className="mt-2 text-white/80">{t.creatorCourses(cr.courseCount)}</p>
+          {cr.subjects && cr.subjects.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label={t.creatorTeaches}>
+              {cr.subjects.map((x) => (
+                <li key={x}>
+                  <Badge variant="onHero">{x}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </Reveal>
       </CreatorBand>
       <PageWrap className="pt-12 sm:pt-14">
+        {cr.bio ? (
+          <section aria-labelledby="about-h" className="mb-12 max-w-3xl rounded-card border bg-card p-6 shadow-soft sm:p-8">
+            <h2 id="about-h" className="text-xl font-extrabold tracking-tight">
+              {t.creatorAbout(cr.name)}
+            </h2>
+            <p className="mt-3 whitespace-pre-line text-pretty leading-relaxed text-foreground/85">{cr.bio}</p>
+          </section>
+        ) : null}
         <SectionHead title={t.coursesTitle} />
         {cr.courses.length === 0 ? <StateView kind="empty" t={t} /> : <CourseGrid courses={cr.courses} t={t} />}
       </PageWrap>

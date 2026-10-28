@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { DatabaseService } from '../database/database.service';
 import { OpenTenant } from '../open/open-tenant';
 import { saleAmounts } from '../payments/sale-split';
+import { FileStore, tenantOf } from '../storage/storage.service';
+import type { ObjectStream } from '../storage/storage.service';
 import type {
   MarketCategoryList,
   MarketCourse,
@@ -92,6 +94,7 @@ export class MarketService {
   constructor(
     private readonly db: DatabaseService,
     private readonly open: OpenTenant,
+    private readonly files: FileStore,
   ) {}
 
   async courses(query: MarketCoursesQuery): Promise<MarketCoursePage> {
@@ -202,11 +205,58 @@ export class MarketService {
     });
     const first = rows[0];
     if (!first) throw new NotFoundException('No such creator.');
+    const profile = await this.sellerProfile(tenantId, slug);
     return {
       name: first.seller_name,
       slug: first.seller_slug,
       courseCount: rows.length,
       courses: rows.map(toCourse),
+      bio: profile?.bio ?? null,
+      subjects: profile?.subjects ?? [],
+      photoVersion: profile?.photo_key ? (profile.photo_updated_at?.toISOString() ?? 'current') : null,
     };
   }
+
+  /**
+   * A seller's photograph, for anybody (S4-API-25). Only for a seller with a
+   * course on the shelf, and only an object under that seller's own tenant -
+   * the row's key is checked against the seller before the store is opened.
+   */
+  async creatorPhoto(slug: string): Promise<ObjectStream> {
+    const { tenantId } = await this.open.ids();
+    const profile = await this.sellerProfile(tenantId, slug);
+    if (!profile?.photo_key || tenantOf(profile.photo_key) !== profile.seller_tenant_id) {
+      throw new NotFoundException('No photograph.');
+    }
+    const object = await this.files.open(profile.photo_key);
+    if (!object) throw new NotFoundException('No photograph.');
+    return object;
+  }
+
+  /** The public copy of a listed seller's profile, found by their slug. */
+  private sellerProfile(
+    openTenantId: string,
+    slug: string,
+  ): Promise<SellerProfileRow | undefined> {
+    return this.db.withTenant(openTenantId, async (client) => {
+      const { rows } = await client.query<SellerProfileRow>(
+        `SELECT p.seller_tenant_id, p.bio, p.subjects, p.photo_key, p.photo_updated_at
+           FROM market_seller_profile p
+          WHERE p.seller_tenant_id = (
+                  SELECT e.seller_tenant_id FROM network_catalogue_entry e
+                   WHERE e.status = 'listed' AND e.seller_slug = $1
+                   LIMIT 1)`,
+        [slug],
+      );
+      return rows[0];
+    });
+  }
+}
+
+interface SellerProfileRow {
+  seller_tenant_id: string;
+  bio: string | null;
+  subjects: string[];
+  photo_key: string | null;
+  photo_updated_at: Date | null;
 }

@@ -54,6 +54,11 @@ export interface MarketCreator {
   slug: string;
   courseCount: number;
   courses: MarketCourse[];
+  /** S4-API-25: what the teacher chose to show. Absent from an older API, so optional. */
+  bio?: string | null;
+  subjects?: string[];
+  /** Null: no photograph. Otherwise the version for /creators/{slug}/photo. */
+  photoVersion?: string | null;
 }
 
 /**

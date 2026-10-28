@@ -17084,6 +17084,11 @@
       },
       "MarketCreator": {
         "properties": {
+          "bio": {
+            "description": "Their introduction for learners, when they wrote one.",
+            "nullable": true,
+            "type": "string"
+          },
           "courseCount": {
             "description": "Courses on sale.",
             "type": "number"
@@ -17098,15 +17103,30 @@
           "name": {
             "type": "string"
           },
+          "photoVersion": {
+            "description": "Null: no photograph. Otherwise a version to add to /v1/market/creators/{slug}/photo, so a new photograph is a new address.",
+            "nullable": true,
+            "type": "string"
+          },
           "slug": {
             "type": "string"
+          },
+          "subjects": {
+            "description": "What they teach, as they put it. Empty when they named nothing.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
           "name",
           "slug",
           "courseCount",
-          "courses"
+          "courses",
+          "bio",
+          "subjects",
+          "photoVersion"
         ],
         "type": "object"
       },
@@ -46041,6 +46061,34 @@
           }
         },
         "summary": "A seller and the courses they have on sale",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/creators/{slug}/photo": {
+      "get": {
+        "description": "Public, like the rest of the teacher page: a photograph the creator chose to show learners (S4-API-25). Only for a seller with a course on sale. Cached for an hour; the page asks with the photo version, so a new photograph is a new address.",
+        "operationId": "getMarketCreatorPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "No such seller, nothing on sale, or no photograph."
+          }
+        },
+        "summary": "A seller’s photograph, as shown on their teacher page",
         "tags": [
           "marketplace"
         ]
