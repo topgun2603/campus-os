@@ -219,7 +219,7 @@ Weeks 4-9 - 76 items, 161.5 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 114 items, 266.5 engineer-days
+Weeks 9-15 - 120 items, 281.5 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -339,6 +339,12 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 | `S3-API-56` | API | 1 | Platform operators hold the network permissions from setup: disputes, review and commission granted by preset, not by hand | S3-API-51, S3-API-53, S2-PAY-16 |
 | `S3-API-57` | API | 1 | Any platform operator decides a refund dispute (owner decision G2) | S3-API-51, S3-API-56 |
 | `S3-API-58` | API | 0.5 | The chat push test fails by chance: it takes a random recipient row and searches random ids for "38" | S3-MOB-10 |
+| `S3-DAT-07` | DAT | 5 | The sandbox school lives a real year: every module seeded and every role able to sign in | S1-DAT-06 |
+| `S3-API-59` | API | 3 | Issue invoices from an active fee structure, per class and instalment | S3-DAT-07 |
+| `S3-API-60` | API | 2 | Record a payment taken at the school counter: cash, cheque, a receipt number from a gapless series | S3-API-59 |
+| `S3-API-61` | API | 2 | Staff register: edit a record, mark someone left or on leave, and delete a mistaken entry | S3-DAT-07 |
+| `S3-API-62` | API | 1.5 | Salary components and leave types: install the defaults and let a school edit them | S3-DAT-07 |
+| `S3-DAT-08` | DAT | 1.5 | The sandbox reset replays the whole year, not only the people | S3-DAT-07 |
 
 ## Slice 4 - AI, transport, marketplace
 
