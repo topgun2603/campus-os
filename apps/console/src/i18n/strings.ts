@@ -1435,6 +1435,12 @@ export interface Strings {
     pupilPlaceholder: string;
     noPupils: string;
     searchingPupils: string;
+    staffLabel: string;
+    staffPlaceholder: string;
+    noStaff: string;
+    staffWithheld: string;
+    staffDenied: string;
+    borrowerKind: string;
     confirmIssue: string;
     issuing: string;
     issued: (name: string, due: string) => string;
@@ -3584,6 +3590,12 @@ const en: Strings = {
     pupilPlaceholder: 'Name or admission number',
     noPupils: 'No pupil found.',
     searchingPupils: 'Searching…',
+    staffLabel: 'Staff',
+    staffPlaceholder: 'Name or employee number',
+    noStaff: 'No member of staff found.',
+    staffWithheld: 'Issuing to staff needs access to the staff register.',
+    staffDenied: 'You may not search the staff register.',
+    borrowerKind: 'Issue to',
     confirmIssue: 'Issue book',
     issuing: 'Issuing…',
     issued: (name, due) => `Issued to ${name}, due ${due}.`,
@@ -5776,6 +5788,12 @@ const hi: Strings = {
     pupilPlaceholder: 'नाम या प्रवेश संख्या',
     noPupils: 'कोई विद्यार्थी नहीं मिला।',
     searchingPupils: 'खोज रहे हैं…',
+    staffLabel: 'स्टाफ',
+    staffPlaceholder: 'नाम या कर्मचारी संख्या',
+    noStaff: 'कोई स्टाफ सदस्य नहीं मिला।',
+    staffWithheld: 'स्टाफ को पुस्तक जारी करने के लिए स्टाफ रजिस्टर की अनुमति चाहिए।',
+    staffDenied: 'आप स्टाफ रजिस्टर में खोज नहीं सकते।',
+    borrowerKind: 'किसे जारी करें',
     confirmIssue: 'किताब जारी करें',
     issuing: 'जारी हो रही है…',
     issued: (name, due) => `${name} को जारी की गई, देय ${due}।`,

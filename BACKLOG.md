@@ -334,7 +334,7 @@ Weeks 9-15 - 110 items, 257 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 31 items, 120 engineer-days
+Weeks 15-22 - 33 items, 121.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -371,3 +371,5 @@ Weeks 15-22 - 31 items, 120 engineer-days
 | `S4-WEB-05` | WEB | 3 | Events and calendar with publish to parent and student apps | S1-WEB-03, S3-MOB-10 |
 | `S4-WEB-06` | WEB | 3 | Alumni and donations: campaigns, 80G receipts, give-back | S1-WEB-03, S2-DAT-02 |
 | `S4-WEB-07` | WEB | 3 | Teacher appraisal: ERP evidence and five competencies | S1-WEB-03, S2-API-03 |
+| `S4-API-02` | API | 0.5 | A library borrower search for staff, behind the library permission alone | S4-API-01 |
+| `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |

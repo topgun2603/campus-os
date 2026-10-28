@@ -15,6 +15,7 @@ import type {
   LoanFilter,
   LoanView,
   Pupil,
+  StaffPerson,
   TitleView,
 } from './library.source.js';
 
@@ -31,6 +32,8 @@ import type {
  * school's own counter. Nothing on this screen takes a payment.
  */
 const MODULE = 'library';
+/** The staff register's module: staff are only searched by someone who may read it. */
+const STAFF_MODULE = 'staff_hr_payroll';
 const SEARCH_DELAY_MS = 250;
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -92,6 +95,13 @@ export function useLibraryLevel(): string | null | undefined {
   const modules = useModules();
   if (!modules) return undefined;
   return modules.modules.find((m) => m.key === MODULE)?.level ?? null;
+}
+
+/** Whether the staff register may be searched. No modules context offers it and lets the API decide. */
+export function useStaffRead(): boolean {
+  const modules = useModules();
+  if (!modules) return true;
+  return modules.modules.some((m) => m.key === STAFF_MODULE);
 }
 
 export function LibraryScreen({ source }: { source: LibrarySource }) {
@@ -478,7 +488,23 @@ function TitleRow({
   );
 }
 
-/** Pick a copy and a pupil, and issue. The API says if the copy is already out. */
+type BorrowerKind = 'student' | 'staff';
+
+/** A pupil or a member of staff, in the one shape the picker shows. */
+interface Candidate {
+  id: string;
+  name: string;
+  ref: string;
+  label: string;
+}
+
+const fromPupil = (p: Pupil): Candidate => ({ id: p.id, name: p.name, ref: p.admissionNo, label: p.label });
+const fromStaff = (m: StaffPerson): Candidate => ({ id: m.id, name: m.name, ref: m.employeeNo, label: m.label });
+
+/**
+ * Pick a copy and a borrower - a pupil, or a member of staff when the person may
+ * read the staff register - and issue. The API says if the copy is already out.
+ */
 function IssuePanel({
   title,
   t,
@@ -493,11 +519,13 @@ function IssuePanel({
   onIssued: (loan: LoanView) => void;
 }) {
   const shelf = title.copies.filter((c) => c.status === 'available');
+  const mayStaff = useStaffRead();
   const [copyId, setCopyId] = useState(shelf[0]?.id ?? '');
+  const [kind, setKind] = useState<BorrowerKind>('student');
   const [q, setQ] = useState('');
-  const [found, setFound] = useState<Pupil[] | null>(null);
+  const [found, setFound] = useState<Candidate[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [pupil, setPupil] = useState<Pupil | null>(null);
+  const [chosen, setChosen] = useState<Candidate | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
@@ -508,22 +536,36 @@ function IssuePanel({
     };
   }, []);
 
+  const pick = (next: BorrowerKind) => {
+    if (next === kind || busy) return;
+    setKind(next);
+    setQ('');
+    setFound(null);
+    setChosen(null);
+    setError(null);
+  };
+
   useEffect(() => {
-    if (pupil || q.trim().length < 2) {
+    if (chosen || q.trim().length < 2) {
       setFound(null);
       return undefined;
     }
     setSearching(true);
     const timer = setTimeout(() => {
-      source
-        .pupils(q.trim())
+      const search =
+        kind === 'staff'
+          ? source.staff(q.trim()).then((rows) => rows.map(fromStaff))
+          : source.pupils(q.trim()).then((rows) => rows.map(fromPupil));
+      search
         .then((rows) => {
           if (mounted.current) setFound(rows);
         })
         .catch((e: unknown) => {
           if (mounted.current) {
             setFound([]);
-            setError(writeFailure(t, e));
+            setError(
+              kind === 'staff' && e instanceof LibraryError && e.status === 403 ? t.library.staffDenied : writeFailure(t, e),
+            );
           }
         })
         .finally(() => {
@@ -531,14 +573,14 @@ function IssuePanel({
         });
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [q, pupil, source, t]);
+  }, [q, chosen, kind, source, t]);
 
   const submit = () => {
-    if (!copyId || !pupil || busy) return;
+    if (!copyId || !chosen || busy) return;
     setBusy(true);
     setError(null);
     source
-      .issue(copyId, pupil.id)
+      .issue(copyId, { kind, id: chosen.id })
       .then((loan) => onIssued(loan))
       .catch((e: unknown) => {
         if (mounted.current) setError(writeFailure(t, e));
@@ -548,10 +590,13 @@ function IssuePanel({
       });
   };
 
+  const prefix = kind === 'staff' ? 'staff' : 'pupil';
+
   return (
     <form
       className="flex flex-col gap-3 rounded-inner border border-border bg-[var(--ais-state-loading-bg)] p-3"
       data-form="issue"
+      data-borrower-kind={kind}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -559,6 +604,34 @@ function IssuePanel({
       }}
     >
       <p className="m-0 text-body font-semibold">{t.library.issueTitle(title.title)}</p>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.library.borrowerKind} data-part="borrower-kind">
+        <Button
+          type="button"
+          size="sm"
+          variant={kind === 'student' ? 'default' : 'secondary'}
+          aria-pressed={kind === 'student'}
+          data-action="kind-student"
+          onClick={() => pick('student')}
+        >
+          {t.library.pupilLabel}
+        </Button>
+        {mayStaff ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={kind === 'staff' ? 'default' : 'secondary'}
+            aria-pressed={kind === 'staff'}
+            data-action="kind-staff"
+            onClick={() => pick('staff')}
+          >
+            {t.library.staffLabel}
+          </Button>
+        ) : (
+          <span className="text-meta text-muted-foreground" data-part="staff-withheld">
+            {t.library.staffWithheld}
+          </span>
+        )}
+      </div>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`copy-${title.id}`}>{t.library.copyLabel}</Label>
@@ -576,21 +649,22 @@ function IssuePanel({
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`pupil-${title.id}`}>{t.library.pupilLabel}</Label>
+          <Label htmlFor={`${prefix}-${title.id}`}>{kind === 'staff' ? t.library.staffLabel : t.library.pupilLabel}</Label>
           <Input
-            id={`pupil-${title.id}`}
-            value={pupil ? pupil.name : q}
-            placeholder={t.library.pupilPlaceholder}
+            id={`${prefix}-${title.id}`}
+            value={chosen ? chosen.name : q}
+            placeholder={kind === 'staff' ? t.library.staffPlaceholder : t.library.pupilPlaceholder}
             autoComplete="off"
-            readOnly={pupil !== null}
+            readOnly={chosen !== null}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
       </div>
-      {pupil ? (
+      {chosen ? (
         <p className="m-0 text-meta text-muted-foreground" data-part="chosen">
-          {pupil.admissionNo} · {pupil.label}{' '}
-          <button type="button" className="underline" onClick={() => setPupil(null)} data-action="change-pupil">
+          {chosen.ref}
+          {chosen.label ? ` · ${chosen.label}` : ''}{' '}
+          <button type="button" className="underline" onClick={() => setChosen(null)} data-action="change-pupil">
             ×
           </button>
         </p>
@@ -598,20 +672,24 @@ function IssuePanel({
         <p className="m-0 text-meta text-muted-foreground">{t.library.searchingPupils}</p>
       ) : found ? (
         found.length === 0 ? (
-          <p className="m-0 text-meta text-muted-foreground" data-part="no-pupils">
-            {t.library.noPupils}
+          <p className="m-0 text-meta text-muted-foreground" data-part={kind === 'staff' ? 'no-staff' : 'no-pupils'}>
+            {kind === 'staff' ? t.library.noStaff : t.library.noPupils}
           </p>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0" data-part="pupils">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0" data-part={kind === 'staff' ? 'staff' : 'pupils'}>
             {found.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
                   className="w-full rounded-inner border border-border bg-card px-3 py-2 text-left text-body"
-                  data-pupil={p.id}
-                  onClick={() => setPupil(p)}
+                  {...(kind === 'staff' ? { 'data-staff': p.id } : { 'data-pupil': p.id })}
+                  onClick={() => setChosen(p)}
                 >
-                  {p.name} <span className="text-meta text-muted-foreground">{p.admissionNo} · {p.label}</span>
+                  {p.name}{' '}
+                  <span className="text-meta text-muted-foreground">
+                    {p.ref}
+                    {p.label ? ` · ${p.label}` : ''}
+                  </span>
                 </button>
               </li>
             ))}
@@ -624,7 +702,7 @@ function IssuePanel({
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={!copyId || !pupil || busy} data-action="issue-confirm">
+        <Button type="submit" size="sm" disabled={!copyId || !chosen || busy} data-action="issue-confirm">
           {busy ? t.library.issuing : t.library.confirmIssue}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onClose} data-action="issue-cancel">
@@ -708,6 +786,11 @@ function LoanRow({
         <div className="min-w-0 flex-1">
           <p className="m-0 text-body font-semibold" data-part="borrower">
             {loan.borrower.name}
+            {loan.borrower.kind === 'staff' ? (
+              <Badge tone="read" className="ml-2" data-part="borrower-staff">
+                {t.library.staffLabel}
+              </Badge>
+            ) : null}
             {loan.borrower.label ? <span className="text-meta text-muted-foreground"> · {loan.borrower.label}</span> : null}
           </p>
           <p className="m-0 text-meta text-muted-foreground" data-part="book">

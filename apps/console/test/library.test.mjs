@@ -134,7 +134,7 @@ const EMPTY = {
 
 /** A source that remembers what it was asked, and answers from a script. */
 function fakeSource(over = {}) {
-  const calls = { read: [], titles: [], loans: [], pupils: [], issue: [], returnLoan: [], settle: [], waive: [], asset: [] };
+  const calls = { read: [], titles: [], loans: [], pupils: [], staff: [], issue: [], returnLoan: [], settle: [], waive: [], asset: [] };
   const fail = (key) => {
     if (over[key] instanceof Error) throw over[key];
   };
@@ -157,11 +157,16 @@ function fakeSource(over = {}) {
       calls.pupils.push(q);
       return over.pupils ?? [{ id: 's1', name: 'Ishita Sharma', admissionNo: 'ADM-1', label: 'Grade 11 A' }];
     },
+    async staff(q) {
+      calls.staff.push(q);
+      fail('staff');
+      return over.staff ?? [{ id: 'f1', name: 'Meera Iyer', employeeNo: 'EMP-0041', label: 'Senior Teacher' }];
+    },
     async addTitle() {
       throw new Error('not used by the screen');
     },
-    async issue(copyId, studentId) {
-      calls.issue.push([copyId, studentId]);
+    async issue(copyId, borrower) {
+      calls.issue.push([copyId, borrower]);
       fail('issue');
       return loan({ id: 'new', copyId, dueOn: '2026-11-11' });
     },
@@ -240,6 +245,10 @@ const submit = (form) =>
   });
 
 const WRITER = [{ key: 'library', level: 'W' }];
+const STAFF_READER = [
+  { key: 'library', level: 'W' },
+  { key: 'staff_hr_payroll', level: 'R' },
+];
 const READER = [{ key: 'library', level: 'R' }];
 const ADMIN = [{ key: 'library', level: 'A' }];
 
@@ -480,7 +489,7 @@ test('issuing: pick a pupil, send that copy and pupil, then read the library aga
   assert.equal($('[data-part="chosen"]').textContent.includes('ADM-1'), true);
   await submit($('[data-form="issue"]'));
   await settle();
-  assert.deepEqual(source.calls.issue, [['c1', 's1']]);
+  assert.deepEqual(source.calls.issue, [['c1', { kind: 'student', id: 's1' }]]);
   assert.equal(source.calls.read.length, 2, 'the numbers are the server’s, not a guess');
   assert.equal($('[data-part="notice"]').textContent, t.library.issued('Ishita Sharma', '2026-11-11'));
   await settleMotion();
@@ -643,7 +652,7 @@ test('the API source asks for the right routes, and maps failures to the status 
   await source.titles(' wings ');
   await source.loans('overdue');
   next = reply(200, loan());
-  await source.issue('c1', 's1');
+  await source.issue('c1', { kind: 'student', id: 's1' });
   await source.returnLoan('l1', true);
   await source.settleFine('l2');
   await source.waiveFine('l2', 'Kind');
@@ -668,7 +677,7 @@ test('the API source asks for the right routes, and maps failures to the status 
   assert.deepEqual(seen[5][2].body, { reason: 'Kind' });
 
   next = reply(409, { message: ['Copy ACC-001 is already out on loan.'] });
-  await assert.rejects(source.issue('c1', 's1'), (e) => e instanceof LibraryError && e.status === 409 && /already out/.test(e.said));
+  await assert.rejects(source.issue('c1', { kind: 'student', id: 's1' }), (e) => e instanceof LibraryError && e.status === 409 && /already out/.test(e.said));
   next = reply(403, { message: 'Nope' });
   await assert.rejects(source.titles(''), (e) => e.status === 403);
   const down = apiLibrarySource({
@@ -740,4 +749,130 @@ test('animation goes through Framer Motion: no hand-rolled transitions in the sc
   const src = readFileSync(join(HERE, '..', 'src', 'library', 'LibraryScreen.tsx'), 'utf8');
   assert.match(src, /from 'framer-motion'/);
   assert.ok(!/transition-|animate-|@keyframes|requestAnimationFrame/.test(src));
+});
+
+// ------------------------------------------------------------- issue to staff
+
+const openIssue = async ($) => {
+  await click($('[data-title="t1"] [data-action="issue-open"]'));
+  await settleMotion();
+};
+
+test('issuing to staff: toggle to staff, search the register, and send a staffId', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: STAFF_READER });
+  await openIssue($);
+  await click($('[data-action="kind-staff"]'));
+  assert.equal($('[data-form="issue"]').getAttribute('data-borrower-kind'), 'staff');
+  await type($('#staff-t1'), 'meer');
+  await settleSearch();
+  assert.deepEqual(source.calls.staff, ['meer']);
+  assert.deepEqual(source.calls.pupils, [], 'the pupil search is not asked');
+  await click($('[data-staff="f1"]'));
+  assert.match($('[data-part="chosen"]').textContent, /EMP-0041/);
+  await submit($('[data-form="issue"]'));
+  await settle();
+  assert.deepEqual(source.calls.issue, [['c1', { kind: 'staff', id: 'f1' }]]);
+  await unmount();
+});
+
+test('without staff-read the staff toggle is withheld and the register is never searched', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  await openIssue($);
+  assert.equal($('[data-action="kind-staff"]'), null);
+  assert.equal($('[data-part="staff-withheld"]').textContent, t.library.staffWithheld);
+  await type($('#pupil-t1'), 'ish');
+  await settleSearch();
+  assert.deepEqual(source.calls.staff, []);
+  assert.ok($('[data-pupil="s1"]'), 'pupils still work');
+  await unmount();
+});
+
+test('a staff search with no match says so, and switching back to pupils clears it', async () => {
+  const source = fakeSource({ staff: [] });
+  const { $, unmount } = await mount(source, { modules: STAFF_READER });
+  await openIssue($);
+  await click($('[data-action="kind-staff"]'));
+  await type($('#staff-t1'), 'zz');
+  await settleSearch();
+  assert.equal($('[data-part="no-staff"]').textContent, t.library.noStaff);
+  await click($('[data-action="kind-student"]'));
+  assert.equal($('[data-part="no-staff"]'), null);
+  assert.ok($('#pupil-t1'));
+  await unmount();
+});
+
+test('a refused or failed staff search shows an error, and a refused issue shows the API sentence', async () => {
+  const denied = fakeSource({ staff: new LibraryError(403) });
+  const a = await mount(denied, { modules: STAFF_READER });
+  await openIssue(a.$);
+  await click(a.$('[data-action="kind-staff"]'));
+  await type(a.$('#staff-t1'), 'meer');
+  await settleSearch();
+  assert.equal(a.$('[data-part="issue-error"]').textContent, t.library.staffDenied);
+  await a.unmount();
+
+  const down = fakeSource({ staff: new LibraryError(0) });
+  const b = await mount(down, { modules: STAFF_READER });
+  await openIssue(b.$);
+  await click(b.$('[data-action="kind-staff"]'));
+  await type(b.$('#staff-t1'), 'meer');
+  await settleSearch();
+  assert.equal(b.$('[data-part="issue-error"]').textContent, t.library.offlineWrite);
+  await b.unmount();
+
+  const refused = fakeSource({ issue: new LibraryError(409, 'Meera Iyer already holds 3 books.') });
+  const c = await mount(refused, { modules: STAFF_READER });
+  await openIssue(c.$);
+  await click(c.$('[data-action="kind-staff"]'));
+  await type(c.$('#staff-t1'), 'meer');
+  await settleSearch();
+  await click(c.$('[data-staff="f1"]'));
+  await submit(c.$('[data-form="issue"]'));
+  await settle();
+  assert.equal(c.$('[data-part="issue-error"]').textContent, 'Meera Iyer already holds 3 books.');
+  await c.unmount();
+});
+
+test('a staff loan reads like a pupil loan, marked as staff, with its fine', async () => {
+  const staffLoan = loan({
+    id: 'l9',
+    borrower: { kind: 'staff', id: 'f1', name: 'Meera Iyer', label: 'EMP-0041' },
+    finePaise: 300,
+    fineState: 'due',
+    returnedOn: '2026-10-20',
+    outcome: 'returned',
+    daysOverdue: 3,
+  });
+  const source = fakeSource({ read: { ...SNAP, loans: { ...SNAP.loans, items: [loan(), staffLoan] } } });
+  const { $, unmount } = await mount(source, { modules: WRITER });
+  assert.equal($('[data-loan="l9"] [data-part="borrower-staff"]').textContent, t.library.staffLabel);
+  assert.equal($('[data-loan="l1"] [data-part="borrower-staff"]'), null, 'a pupil carries no badge');
+  assert.match($('[data-loan="l9"] [data-part="fine"]').textContent, /₹3/);
+  await unmount();
+});
+
+test('apiLibrarySource: staff searches the register and issue sends staffId or studentId', async () => {
+  const seen = [];
+  const client = {
+    async GET(path, init) {
+      seen.push(['GET', path, init.params.query]);
+      return {
+        response: { ok: true, status: 200 },
+        data: { items: [{ id: 'f1', fullName: 'Meera Iyer', employeeNo: 'EMP-0041', designation: null }] },
+      };
+    },
+    async POST(path, init) {
+      seen.push(['POST', path, init.body]);
+      return { response: { ok: true, status: 201 }, data: loan() };
+    },
+  };
+  const src = apiLibrarySource(client);
+  assert.deepEqual(await src.staff('meer'), [{ id: 'f1', name: 'Meera Iyer', employeeNo: 'EMP-0041', label: '' }]);
+  await src.issue('c1', { kind: 'staff', id: 'f1' });
+  await src.issue('c1', { kind: 'student', id: 's1' });
+  assert.deepEqual(seen[0], ['GET', '/v1/staff', { q: 'meer', status: 'active', pageSize: 6 }]);
+  assert.deepEqual(seen[1][2], { copyId: 'c1', staffId: 'f1' });
+  assert.deepEqual(seen[2][2], { copyId: 'c1', studentId: 's1' });
 });

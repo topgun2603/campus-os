@@ -26,6 +26,21 @@ export interface Pupil {
   label: string;
 }
 
+/** A member of staff to issue to, found by name or employee number in the staff register. */
+export interface StaffPerson {
+  id: string;
+  name: string;
+  employeeNo: string;
+  /** Designation, when the register has one. */
+  label: string;
+}
+
+/** Who a copy goes to: the API takes a studentId or a staffId, never both. */
+export interface BorrowerRef {
+  kind: 'student' | 'staff';
+  id: string;
+}
+
 export interface TitleDraft {
   branchId: string;
   title: string;
@@ -47,8 +62,10 @@ export interface LibrarySource {
   titles(q: string): Promise<TitlePage>;
   loans(filter: LoanFilter): Promise<LoanPage>;
   pupils(q: string): Promise<Pupil[]>;
+  /** The staff register (`GET /v1/staff`, which needs staff_hr_payroll R). */
+  staff(q: string): Promise<StaffPerson[]>;
   addTitle(draft: TitleDraft): Promise<TitleView>;
-  issue(copyId: string, studentId: string): Promise<LoanView>;
+  issue(copyId: string, borrower: BorrowerRef): Promise<LoanView>;
   returnLoan(loanId: string, lost: boolean): Promise<LoanView>;
   settleFine(loanId: string): Promise<LoanView>;
   waiveFine(loanId: string, reason: string): Promise<LoanView>;
@@ -122,14 +139,28 @@ export function apiLibrarySource(client: ApiClient): LibrarySource {
         label: [s.className, s.sectionName].filter(Boolean).join(' '),
       }));
     },
+    async staff(q) {
+      const { data, response } = await reach(() =>
+        client.GET('/v1/staff', { params: { query: { q, status: 'active', pageSize: 6 } } }),
+      );
+      if (!response.ok || !data) throw new LibraryError(response.status);
+      return data.items.map((m) => ({
+        id: m.id,
+        name: m.fullName,
+        employeeNo: m.employeeNo,
+        label: m.designation ?? '',
+      }));
+    },
     async addTitle(draft) {
       const { data, error, response } = await reach(() => client.POST('/v1/library/titles', { body: draft }));
       if (!response.ok || !data) throw new LibraryError(response.status, said(error));
       return data;
     },
-    async issue(copyId, studentId) {
+    async issue(copyId, borrower) {
       const { data, error, response } = await reach(() =>
-        client.POST('/v1/library/loans', { body: { copyId, studentId } }),
+        client.POST('/v1/library/loans', {
+          body: { copyId, ...(borrower.kind === 'staff' ? { staffId: borrower.id } : { studentId: borrower.id }) },
+        }),
       );
       if (!response.ok || !data) throw new LibraryError(response.status, said(error));
       return data;

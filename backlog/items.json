@@ -2613,6 +2613,28 @@
       ]
     },
     {
+      "id": "S4-API-02",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "A library borrower search for staff, behind the library permission alone",
+      "deps": [
+        "S4-API-01"
+      ],
+      "notes": "Registered by S4-WEB-08. GET /v1/staff needs staff_hr_payroll R, so a librarian without HR access cannot find a member of staff to lend to. Add a narrow search (name or employee number, branch reach, id and label only, no HR fields) under library W."
+    },
+    {
+      "id": "S4-WEB-08",
+      "slice": 4,
+      "area": "WEB",
+      "days": 1,
+      "title": "The library issues to staff too: a borrower picker for pupils and staff",
+      "deps": [
+        "S4-WEB-03"
+      ],
+      "notes": "The S4-API-01 API lends to a studentId or a staffId; the S4-WEB-03 screen only offered pupils. Staff are searched through the existing GET /v1/staff register, which needs staff_hr_payroll R: without it the staff toggle is withheld. A dedicated library borrower search (library permission only) would let librarians without HR access issue to staff - registered as S4-API-02."
+    },
+    {
       "id": "S1-API-28",
       "slice": 1,
       "area": "API",
