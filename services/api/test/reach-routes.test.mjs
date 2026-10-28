@@ -64,6 +64,10 @@ const ALLOWED = new Map([
   // Likewise a job is assigned only to staff at its own campus (S4-API-05).
   ['POST /v1/hostel/allotments', 'campus reach checked on the bed; the pupil must be enrolled at that campus'],
   ['POST /v1/facilities/tickets/{ticketId}/assign', 'campus reach checked on the job; the person must work at that campus'],
+  // Not a gap. A cycle is opened for a teacher: the staff row is found first and
+  // the caller's appraisal A grant must reach its whole campus (AppraisalService.open,
+  // staffScope, which a narrowed grant never satisfies); one elsewhere is not found (S4-API-08).
+  ['POST /v1/appraisals', 'staff campus reach checked in the service (appraisal A, whole campus)'],
 ]);
 
 /**

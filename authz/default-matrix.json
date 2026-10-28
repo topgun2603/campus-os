@@ -22,7 +22,18 @@
     "So is a sixth, events: see $events_note.",
     "",
     "A seventh and eighth, hostel and facilities, are the handoff's \"Facilities &",
-    "hostel\" screen split in two: see $hostel_note."
+    "hostel\" screen split in two: see $hostel_note.",
+    "",
+    "A ninth, appraisal, is the structure document's \"Teacher Appraisal &",
+    "\"Performance\" module, which the matrix has no row for: see $appraisal_note."
+  ],
+  "$appraisal_note": [
+    "appraisal (S4-API-08) is teacher appraisal, which is sensitive HR data and so its own",
+    "cell rather than a borrowed staff_hr_payroll one. R reads your own appraisal, writes",
+    "your self-review and acknowledges a finalised one. W is an appraiser: reads the",
+    "appraisals they are named on and scores the five competencies, never their own. A",
+    "opens cycles, names the appraiser, reads every appraisal at the campuses the grant",
+    "reaches whole, and finalises. Presets: principal A, hod W, class_teacher R."
   ],
   "$learning_progress_note": [
     "learning_progress is split out of smart_lms (S3-API-15). The handoff has ten",
@@ -155,6 +166,7 @@
     "fee_payments": "Paying a fee: opening a payment for what is owed on an invoice of a child in reach",
     "homework_submissions": "Handing in homework: a learner's answer, typed, photographed or a PDF, for a learner in reach",
     "library": "Library and inventory: search the catalogue, issue and return books, overdue fines, non-book stock",
+    "appraisal": "Teacher appraisal: your own review, the appraisals you are named on, and the cycle (sensitive HR data)",
     "hostel": "Hostel: blocks, rooms and beds, and who is allotted which bed (child-safety data)",
     "facilities": "Facilities: maintenance jobs on rooms and spaces, and bookable spaces",
     "events": "Events: write them, publish them to a campus, class or section, cancel them; read the ones that concern you",
@@ -174,6 +186,7 @@
       "course_purchases": "W",
       "library": "R",
       "facilities": "W",
+      "appraisal": "R",
       "events": "W",
       "transport": "R"
     },
@@ -189,6 +202,7 @@
       "course_purchases": "W",
       "library": "R",
       "facilities": "W",
+      "appraisal": "W",
       "events": "W",
       "staff_hr_payroll": "R"
     },
@@ -224,6 +238,7 @@
       "library": "A",
       "hostel": "A",
       "facilities": "A",
+      "appraisal": "A",
       "events": "A",
       "transport": "W",
       "roles_audit": "W",

@@ -22,6 +22,7 @@ export const SCHOOL_MODULES = [
   'library',
   'hostel',
   'facilities',
+  'appraisal',
   'events',
   'transport',
   'roles_audit',

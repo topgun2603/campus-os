@@ -2700,8 +2700,10 @@
       "title": "Teacher appraisal: ERP evidence and five competencies",
       "deps": [
         "S1-WEB-03",
-        "S2-API-03"
-      ]
+        "S2-API-03",
+        "S4-API-08"
+      ],
+      "notes": "Found while starting it (2026-10-28): nothing held an appraisal cycle. The API is S4-API-08, built first; this item is the console screen on top of it."
     },
     {
       "id": "S4-WEB-09",
@@ -2736,6 +2738,17 @@
         "S1-DAT-01"
       ],
       "notes": "Registered by S4-PLT-01 (2026-10-28). Plans and dated assignments live in the platform tenant (0128); the platform_tenants permission module (0129); one gate, app_tenant_has_module, now also asks the plan, so a module off for a plan is refused with a reason and absent from /me. MRR is the sum of plan list prices in force, not billing. A downgrade closing a module the school holds data in is refused unless acknowledged; the data is kept, never deleted."
+    },
+    {
+      "id": "S4-API-08",
+      "slice": 4,
+      "area": "API",
+      "days": 4,
+      "title": "Teacher appraisal API: cycles, computed ERP evidence, five competencies, self-review, lock on finalise",
+      "deps": [
+        "S2-API-03"
+      ],
+      "notes": "Registered by S4-WEB-07 (2026-10-28): the handoff's structure lists Teacher Appraisal & Performance but nothing in the schema or API held a cycle, a score or a self-review. Schema + RLS (0137), the appraisal permission module (0138). Evidence is computed read-only from attendance, homework and mark sheets, never typed. Appraisals are sensitive HR data: the teacher and the appraiser chain only, by permission rows. A teacher cannot score themself; a finalised appraisal is locked. No AI scores anything."
     },
     {
       "id": "S4-WEB-08",

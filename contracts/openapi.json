@@ -208,6 +208,16 @@
         },
         "type": "object"
       },
+      "AcknowledgeBody": {
+        "properties": {
+          "note": {
+            "example": "Read and understood.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AddBeds": {
         "properties": {
           "beds": {
@@ -955,6 +965,51 @@
           "branchId",
           "timeline",
           "allowedNext"
+        ],
+        "type": "object"
+      },
+      "AppraisalOptions": {
+        "properties": {
+          "appraisers": {
+            "items": {
+              "$ref": "#/components/schemas/AppraiserOption"
+            },
+            "type": "array"
+          },
+          "teachers": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherOption"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "teachers",
+          "appraisers"
+        ],
+        "type": "object"
+      },
+      "AppraiserOption": {
+        "properties": {
+          "branchId": {
+            "description": "Their campus; null for the whole school.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Sunita Rao",
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "branchId"
         ],
         "type": "object"
       },
@@ -8164,6 +8219,258 @@
         ],
         "type": "object"
       },
+      "CycleDetail": {
+        "properties": {
+          "acknowledged": {
+            "type": "boolean"
+          },
+          "acknowledgedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "acknowledgement": {
+            "nullable": true,
+            "type": "string"
+          },
+          "appraiserName": {
+            "example": "Sunita Rao",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "canAcknowledge": {
+            "description": "The caller may acknowledge now (the teacher, once finalised, once).",
+            "type": "boolean"
+          },
+          "canFinalise": {
+            "description": "The caller may finalise now.",
+            "type": "boolean"
+          },
+          "canScore": {
+            "description": "The caller may score the competencies now (the named appraiser, while open).",
+            "type": "boolean"
+          },
+          "canSelfReview": {
+            "description": "The caller may write the self-review now (the teacher, while open).",
+            "type": "boolean"
+          },
+          "employeeNo": {
+            "example": "EMP-9",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceView"
+          },
+          "finalisedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "finalisedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isMine": {
+            "description": "The caller is the teacher this appraisal is about.",
+            "type": "boolean"
+          },
+          "overallScore": {
+            "description": "Set when finalised.",
+            "example": 3.8,
+            "nullable": true,
+            "type": "number"
+          },
+          "periodEnd": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "periodStart": {
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "scored": {
+            "description": "How many of the five competencies are scored.",
+            "example": 3,
+            "type": "number"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreView"
+            },
+            "type": "array"
+          },
+          "selfReview": {
+            "nullable": true,
+            "type": "string"
+          },
+          "selfReviewed": {
+            "type": "boolean"
+          },
+          "selfReviewedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "finalised"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "teacherName": {
+            "example": "R. Iyer",
+            "type": "string"
+          },
+          "title": {
+            "example": "Annual appraisal 2026-27",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "staffId",
+          "teacherName",
+          "employeeNo",
+          "title",
+          "periodStart",
+          "periodEnd",
+          "status",
+          "appraiserName",
+          "scored",
+          "overallScore",
+          "selfReviewed",
+          "acknowledged",
+          "isMine",
+          "selfReview",
+          "selfReviewedAt",
+          "summary",
+          "finalisedAt",
+          "finalisedBy",
+          "acknowledgedAt",
+          "acknowledgement",
+          "scores",
+          "evidence",
+          "canSelfReview",
+          "canScore",
+          "canFinalise",
+          "canAcknowledge"
+        ],
+        "type": "object"
+      },
+      "CycleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CycleSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CycleSummary": {
+        "properties": {
+          "acknowledged": {
+            "type": "boolean"
+          },
+          "appraiserName": {
+            "example": "Sunita Rao",
+            "type": "string"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "employeeNo": {
+            "example": "EMP-9",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isMine": {
+            "description": "The caller is the teacher this appraisal is about.",
+            "type": "boolean"
+          },
+          "overallScore": {
+            "description": "Set when finalised.",
+            "example": 3.8,
+            "nullable": true,
+            "type": "number"
+          },
+          "periodEnd": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "periodStart": {
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "scored": {
+            "description": "How many of the five competencies are scored.",
+            "example": 3,
+            "type": "number"
+          },
+          "selfReviewed": {
+            "type": "boolean"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "finalised"
+            ],
+            "type": "string"
+          },
+          "teacherName": {
+            "example": "R. Iyer",
+            "type": "string"
+          },
+          "title": {
+            "example": "Annual appraisal 2026-27",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "staffId",
+          "teacherName",
+          "employeeNo",
+          "title",
+          "periodStart",
+          "periodEnd",
+          "status",
+          "appraiserName",
+          "scored",
+          "overallScore",
+          "selfReviewed",
+          "acknowledged",
+          "isMine"
+        ],
+        "type": "object"
+      },
       "DashSummary": {
         "properties": {
           "asOf": {
@@ -8568,6 +8875,70 @@
           "push",
           "whatsapp",
           "sms"
+        ],
+        "type": "object"
+      },
+      "EvidenceItem": {
+        "properties": {
+          "count": {
+            "description": "How many met the standard.",
+            "example": 41,
+            "type": "number"
+          },
+          "key": {
+            "enum": [
+              "attendance_on_time",
+              "homework_set",
+              "homework_checked",
+              "marks_on_time"
+            ],
+            "type": "string"
+          },
+          "of": {
+            "description": "Out of how many. 0 means there was nothing to measure.",
+            "example": 46,
+            "type": "number"
+          },
+          "source": {
+            "description": "The table and rule the figure is computed from. Evidence is never typed in.",
+            "example": "attendance_mark: register sessions this teacher marked, synced by the end of the next day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "of",
+          "source"
+        ],
+        "type": "object"
+      },
+      "EvidenceView": {
+        "properties": {
+          "computedAt": {
+            "example": "2026-10-28T09:30:00.000Z",
+            "type": "string"
+          },
+          "frozen": {
+            "description": "True once finalised: the figures as they stood then, no longer recomputed.",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "type": "array"
+          },
+          "linked": {
+            "description": "False when the teacher has no login, so nothing in the ERP can be attributed to them.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "linked",
+          "computedAt",
+          "frozen"
         ],
         "type": "object"
       },
@@ -9643,6 +10014,20 @@
         },
         "required": [
           "field"
+        ],
+        "type": "object"
+      },
+      "FinaliseBody": {
+        "properties": {
+          "summary": {
+            "example": "A steady year. Marks entry is the one habit to tighten.",
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary"
         ],
         "type": "object"
       },
@@ -14220,6 +14605,42 @@
         ],
         "type": "object"
       },
+      "OpenCycle": {
+        "properties": {
+          "appraiserUserId": {
+            "description": "The appraiser: a login that holds appraisal W or A at the teacher’s campus.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodEnd": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "periodStart": {
+            "example": "2026-04-01",
+            "type": "string"
+          },
+          "staffId": {
+            "description": "The teacher (a staff row).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "example": "Annual appraisal 2026-27",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "staffId",
+          "appraiserUserId",
+          "title",
+          "periodStart",
+          "periodEnd"
+        ],
+        "type": "object"
+      },
       "OpenOtpRequestDto": {
         "properties": {
           "phone": {
@@ -18356,6 +18777,64 @@
         ],
         "type": "object"
       },
+      "ScoreBody": {
+        "properties": {
+          "comment": {
+            "example": "Explains difficult ideas with worked examples.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "score": {
+            "example": 4,
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "score"
+        ],
+        "type": "object"
+      },
+      "ScoreView": {
+        "properties": {
+          "comment": {
+            "nullable": true,
+            "type": "string"
+          },
+          "competency": {
+            "enum": [
+              "subject_knowledge",
+              "lesson_delivery",
+              "assessment_feedback",
+              "student_care",
+              "professionalism"
+            ],
+            "type": "string"
+          },
+          "score": {
+            "example": 4,
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "scoredAt": {
+            "type": "string"
+          },
+          "scoredBy": {
+            "example": "Sunita Rao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "competency",
+          "score",
+          "comment",
+          "scoredBy",
+          "scoredAt"
+        ],
+        "type": "object"
+      },
       "SectionSummary": {
         "properties": {
           "id": {
@@ -18482,6 +18961,20 @@
           "classTeacherId",
           "active",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "SelfReview": {
+        "properties": {
+          "text": {
+            "example": "I moved unit tests to a rubric and ran two remedial weeks.",
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
         ],
         "type": "object"
       },
@@ -20800,6 +21293,38 @@
         "required": [
           "teacherStaffId",
           "dayOfWeek"
+        ],
+        "type": "object"
+      },
+      "TeacherOption": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "employeeNo": {
+            "example": "EMP-9",
+            "type": "string"
+          },
+          "hasLogin": {
+            "description": "Has a login, so evidence can be attributed to them.",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "R. Iyer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "employeeNo",
+          "hasLogin"
         ],
         "type": "object"
       },
@@ -23436,6 +23961,439 @@
         "summary": "Set a stricter floor for one app in this school",
         "tags": [
           "app-builds"
+        ]
+      }
+    },
+    "/v1/appraisals": {
+      "get": {
+        "description": "Their own, those they are named appraiser on, and every one at the campuses an A grant reaches whole.",
+        "operationId": "listAppraisals",
+        "parameters": [
+          {
+            "description": "One campus.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "open",
+                "finalised"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to appraisal."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The appraisals the caller may see",
+        "tags": [
+          "appraisal"
+        ]
+      },
+      "post": {
+        "description": "Names the appraiser, who may not be the teacher. One cycle per teacher and period. Audited.",
+        "operationId": "openAppraisalCycle",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCycle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The appraiser holds no appraisal cell at the teacher’s campus, or the period is wrong."
+          },
+          "403": {
+            "description": "Not appraisal A, or the teacher is named as their own appraiser."
+          },
+          "404": {
+            "description": "No such teacher at a campus the caller reaches."
+          },
+          "409": {
+            "description": "The teacher already has a cycle for that period."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open an appraisal cycle for a teacher",
+        "tags": [
+          "appraisal"
+        ]
+      }
+    },
+    "/v1/appraisals/options": {
+      "get": {
+        "description": "Names only. Nothing from the HR or payroll register.",
+        "operationId": "getAppraisalOptions",
+        "parameters": [
+          {
+            "description": "One campus.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppraisalOptions"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not appraisal A."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Teachers and appraisers to open a cycle with",
+        "tags": [
+          "appraisal"
+        ]
+      }
+    },
+    "/v1/appraisals/{cycleId}": {
+      "get": {
+        "description": "Evidence is computed from the ERP while the cycle is open and frozen once it is finalised.",
+        "operationId": "getAppraisal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to appraisal."
+          },
+          "404": {
+            "description": "No such appraisal, or not one the caller may see."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One appraisal: evidence, scores, self-review",
+        "tags": [
+          "appraisal"
+        ]
+      }
+    },
+    "/v1/appraisals/{cycleId}/acknowledge": {
+      "post": {
+        "description": "Once. It records that they have read it, not that they agree. Audited.",
+        "operationId": "acknowledgeAppraisal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not the teacher this appraisal is about."
+          },
+          "404": {
+            "description": "No such appraisal, or not one the caller may see."
+          },
+          "409": {
+            "description": "Not yet finalised, or already acknowledged."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The teacher acknowledges a finalised appraisal",
+        "tags": [
+          "appraisal"
+        ]
+      }
+    },
+    "/v1/appraisals/{cycleId}/finalise": {
+      "post": {
+        "description": "Needs all five competencies scored. Freezes the computed evidence and the overall score, then locks everything but the teacher’s acknowledgement. Not repeatable. Audited.",
+        "operationId": "finaliseAppraisal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinaliseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is the teacher, or not in the appraiser chain."
+          },
+          "404": {
+            "description": "No such appraisal, or not one the caller may see."
+          },
+          "409": {
+            "description": "Already finalised, or a competency is unscored."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Finalise and lock the appraisal",
+        "tags": [
+          "appraisal"
+        ]
+      }
+    },
+    "/v1/appraisals/{cycleId}/scores/{competency}": {
+      "put": {
+        "description": "Only the named appraiser; never the teacher. Re-scoring is allowed until the cycle is finalised. Audited.",
+        "operationId": "scoreAppraisalCompetency",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "competency",
+            "required": true,
+            "schema": {
+              "enum": [
+                "subject_knowledge",
+                "lesson_delivery",
+                "assessment_feedback",
+                "student_care",
+                "professionalism"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The caller is the teacher, or not the named appraiser."
+          },
+          "404": {
+            "description": "No such appraisal, or not one the caller may see."
+          },
+          "409": {
+            "description": "The appraisal is finalised and locked."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The appraiser scores one competency, 1 to 5, with a comment",
+        "tags": [
+          "appraisal"
+        ]
+      }
+    },
+    "/v1/appraisals/{cycleId}/self-review": {
+      "put": {
+        "description": "Audited.",
+        "operationId": "saveAppraisalSelfReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not the teacher this appraisal is about."
+          },
+          "404": {
+            "description": "No such appraisal, or not one the caller may see."
+          },
+          "409": {
+            "description": "The appraisal is finalised and locked."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The teacher writes their self-review",
+        "tags": [
+          "appraisal"
         ]
       }
     },

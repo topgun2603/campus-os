@@ -69,10 +69,11 @@ function declarations() {
   );
 }
 
-test('the matrix has the ten modules the handoff names, and the eight it does not', () => {
+test('the matrix has the ten modules the handoff names, and the nine it does not', () => {
   // So that the two tests below cannot pass by reading an empty set.
   //
-  // Eighteen, not ten: learning_progress is split out of smart_lms
+  // Nineteen, not ten (appraisal, S4-API-08, is the structure document's "Teacher Appraisal &
+  // Performance", sensitive HR data kept out of staff_hr_payroll): learning_progress is split out of smart_lms
   // (S3-API-15) so that recording a learner's progress is a cell a parent and
   // a pupil can hold without holding the library; course_purchases is split
   // out of it (S3-API-20) so that starting a purchase is a cell a guardian and
@@ -90,7 +91,7 @@ test('the matrix has the ten modules the handoff names, and the eight it does no
   // the handoff in docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 18);
+  assert.equal(known.size, 19);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
@@ -100,6 +101,7 @@ test('the matrix has the ten modules the handoff names, and the eight it does no
   assert.ok(known.has('events'));
   assert.ok(known.has('hostel'));
   assert.ok(known.has('facilities'));
+  assert.ok(known.has('appraisal'));
 });
 
 test('every module a route requires is one of them', () => {
