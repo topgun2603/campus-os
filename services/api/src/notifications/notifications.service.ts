@@ -955,6 +955,55 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /**
+   * A school event was published (S4-API-04): the guardians and the pupils of
+   * its audience, as a `notice` - so each person's choices about notices (push,
+   * WhatsApp, SMS, quiet hours) decide how they hear. Once per event however
+   * often it is called.
+   */
+  eventPublished(tenantId: string, eventId: string): Promise<void> {
+    return this.fire(tenantId, 'an event', () => this.eventAudience(tenantId, eventId, 'published'));
+  }
+
+  /** A published school event was called off: the same people, once. */
+  eventCancelled(tenantId: string, eventId: string): Promise<void> {
+    return this.fire(tenantId, 'a cancelled event', () => this.eventAudience(tenantId, eventId, 'cancelled'));
+  }
+
+  private async eventAudience(tenantId: string, eventId: string, what: 'published' | 'cancelled'): Promise<void> {
+    const found = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ branch_id: string; user_id: string }>(
+        `SELECT e.branch_id, u.user_id
+           FROM school_event e
+           JOIN student st ON st.tenant_id = e.tenant_id AND st.branch_id = e.branch_id
+                          AND st.status = 'enrolled'
+           LEFT JOIN section sec ON sec.id = st.section_id
+           CROSS JOIN LATERAL (
+             SELECT st.user_id WHERE st.user_id IS NOT NULL
+             UNION
+             SELECT g.user_id FROM student_guardian g
+              WHERE g.tenant_id = st.tenant_id AND g.student_id = st.id
+           ) u
+          WHERE e.id = $1
+            AND (e.section_id IS NULL AND e.class_id IS NULL
+                 OR e.section_id = st.section_id
+                 OR (e.section_id IS NULL AND e.class_id = sec.class_id))`,
+        [eventId],
+      );
+      return rows;
+    });
+    const first = found[0];
+    if (!first) return;
+    await this.enqueue({
+      tenantId,
+      kind: 'notice',
+      branchId: first.branch_id,
+      ref: { eventId },
+      dedupe: `event:${eventId}:${what}`,
+      recipients: [...new Set(found.map((r) => r.user_id))].map((userId) => ({ userId })),
+    });
+  }
+
   /** Children marked absent on a date: their guardians, once per child per day. */
   absences(tenantId: string, studentIds: readonly string[], date: string): Promise<void> {
     return this.fire(tenantId, 'an absence', async () => {

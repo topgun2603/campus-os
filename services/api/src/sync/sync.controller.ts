@@ -20,6 +20,7 @@ import {
   ContentItemSyncPage,
   ContentProgressSyncPage,
   ExamResultSyncPage,
+  SchoolEventSyncPage,
   SectionSyncPage,
   StudentSyncPage,
   SyncQuery,
@@ -216,6 +217,26 @@ export class SyncController {
   contentItems(@Query() query: SyncQuery, @Req() request: Request): Promise<ContentItemSyncPage> {
     const { tenantId, userId } = this.caller(request);
     return this.sync.contentItems(tenantId, userId, query);
+  }
+
+  @Get('events')
+  // The events read's module. A parent's and a pupil's grants hold it at R.
+  @RequirePermission({ module: 'events', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'syncSchoolEvents',
+    summary: 'Published school events changed since a cursor',
+    description:
+      `${FEED} Published events for the campuses, classes and sections this person’s children, ` +
+      'own record or grants reach (S4-API-04). A cancelled event, or one moved to an audience ' +
+      'they do not reach, is a removal. Holidays and closures stay on GET /v1/calendar.',
+  })
+  @ApiOkResponse({ type: SchoolEventSyncPage })
+  @ApiBadRequestResponse({ description: '`since` is not a cursor this feed issued.' })
+  @ApiForbiddenResponse({ description: 'No read access to events. Drop the table.' })
+  schoolEvents(@Query() query: SyncQuery, @Req() request: Request): Promise<SchoolEventSyncPage> {
+    const { tenantId, userId } = this.caller(request);
+    return this.sync.schoolEvents(tenantId, userId, query);
   }
 
   @Get('content-progress')

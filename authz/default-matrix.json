@@ -18,7 +18,8 @@
     "$fee_payments_note and $homework_submissions_note below, and",
     "docs/design/README.md.",
     "",
-    "A fifth module, library, is also not the handoff's: see $library_note."
+    "A fifth module, library, is also not the handoff's: see $library_note.",
+    "So is a sixth, events: see $events_note."
   ],
   "$learning_progress_note": [
     "learning_progress is split out of smart_lms (S3-API-15). The handoff has ten",
@@ -92,6 +93,17 @@
     "class_teacher R. A school clones the preset into a librarian and gives it W.",
     "Parents and pupils hold nothing: borrowing from the app is not built."
   ],
+  "$events_note": [
+    "events is the handoff's screen \"Events & calendar - month grid, publish to apps\"",
+    "(S4-API-04), which the matrix has no row for. R reads events, and is what a",
+    "parent's and a pupil's phone syncs them under; W writes events and publishes",
+    "them to the audience the grant reaches, and cancels them; A is held by the",
+    "principal and means the same as W - what limits either is the reach of the",
+    "grant. Presets: principal A, hod W, class_teacher W (narrowed to their",
+    "sections by the grant, so they publish to a section and not to the campus),",
+    "parent R and pupil R (their own children and own record).",
+    "Holidays and closures stay on the calendar under attendance W (S3-API-34)."
+  ],
   "$homework_submissions_note": [
     "homework_submissions is split out of smart_lms (S3-API-35), for the same kind",
     "of reason as the two before it. Setting homework, marking it and sending it",
@@ -129,6 +141,7 @@
     "fee_payments": "Paying a fee: opening a payment for what is owed on an invoice of a child in reach",
     "homework_submissions": "Handing in homework: a learner's answer, typed, photographed or a PDF, for a learner in reach",
     "library": "Library and inventory: search the catalogue, issue and return books, overdue fines, non-book stock",
+    "events": "Events: write them, publish them to a campus, class or section, cancel them; read the ones that concern you",
     "transport": "Routes, stops, vehicles and tracking",
     "roles_audit": "Roles, permissions and the audit trail"
   },
@@ -144,6 +157,7 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "R",
+      "events": "W",
       "transport": "R"
     },
     "hod": {
@@ -157,6 +171,7 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "R",
+      "events": "W",
       "staff_hr_payroll": "R"
     },
     "accounts": {
@@ -189,6 +204,7 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "library": "A",
+      "events": "A",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"
@@ -204,6 +220,7 @@
       "learning_progress": "W",
       "course_purchases": "W",
       "fee_payments": "W",
+      "events": "R",
       "transport": "R"
     },
     "pupil": {
@@ -214,7 +231,8 @@
       "smart_lms": "R",
       "learning_progress": "W",
       "exams_grading": "R",
-      "homework_submissions": "W"
+      "homework_submissions": "W",
+      "events": "R"
     }
   },
   "field_masks": {

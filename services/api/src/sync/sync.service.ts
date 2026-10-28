@@ -7,6 +7,7 @@ import { ScopeService } from '../authz/scope.service';
 import type { StudentScope } from '../authz/scope.service';
 import { ChatService, CHANNEL_NAME_FOR } from '../chat/chat.service';
 import { decodeCursor as decodeChatCursor, encodeCursor as encodeChatCursor, LAST_ID } from '../chat/change-cursor';
+import { audienceSql, EventsService } from '../events/events.service';
 import { gradeOf, percentageOf } from '../exams/grading';
 import type { Band } from '../exams/grading';
 import {
@@ -34,6 +35,8 @@ import type {
   TimetableEntrySyncPage,
   ClassSyncChange,
   ClassSyncPage,
+  SchoolEventSyncChange,
+  SchoolEventSyncPage,
   SectionSyncChange,
   SectionSyncPage,
   StudentSyncChange,
@@ -293,6 +296,7 @@ export class SyncService {
     private readonly scope: ScopeService,
     private readonly permissions: PermissionService,
     private readonly chat: ChatService,
+    private readonly events: EventsService,
   ) {}
 
   // ---------------------------------------------------------------- students
@@ -843,6 +847,81 @@ export class SyncService {
               op: 'upsert',
               id: row.id!,
               row: present(row.row!) as unknown as ContentItemSyncChange['row'],
+            }
+          : { op: 'delete', id: row.id! },
+    );
+  }
+
+  // ------------------------------------------------------------ events (S4-API-04)
+
+  /**
+   * Published school events for the audiences this person reaches: the campus
+   * a child is enrolled at, their class and their section, or - for staff -
+   * whatever their grants cover (EventsService.reach, the rule GET /v1/events
+   * reads by). Drafts and cancelled events are never in the feed.
+   *
+   * An event leaves by being cancelled, or by being moved to an audience this
+   * person does not reach: the tombstone records its old campus, class and
+   * section (0123), and the removal goes to whoever reached that and cannot
+   * read the event now. A change in what the person reaches starts the table
+   * over, as for sections.
+   */
+  async schoolEvents(tenantId: string, userId: string, query: SyncQuery): Promise<SchoolEventSyncPage> {
+    const reach = await this.events.reach(tenantId, userId);
+    return this.pull<SchoolEventSyncChange>(
+      tenantId,
+      query,
+      () =>
+        Promise.resolve({
+          fingerprint: fingerprint('school-events', reach),
+          tombstones: true,
+          build: (at) => {
+            const params = new Params([]);
+            const add = (value: unknown, cast: string) => params.add(value, cast);
+            const p = eventParams(params, at);
+            const limit = params.add(at.limit);
+            const live = `${audienceSql(reach, 'e', add)} AND e.status = 'published'`;
+            const was = audienceSql(reach, 'ts', add);
+            return {
+              params: params.values,
+              sql: `SELECT op, id, student_id, xid::text AS xid, seq::text AS seq, k, row FROM (
+                      SELECT 'upsert' AS op, e.id, NULL::uuid AS student_id, e.sync_xid AS xid,
+                             e.sync_seq AS seq, e.id AS k,
+                             jsonb_build_object(
+                               'id', e.id, 'branchId', e.branch_id, 'title', e.title,
+                               'description', e.description, 'location', e.location,
+                               'startsOn', e.starts_on, 'endsOn', e.ends_on,
+                               'startsAt', to_char(e.starts_at, 'HH24:MI'),
+                               'endsAt', to_char(e.ends_at, 'HH24:MI'),
+                               'classId', e.class_id, 'sectionId', e.section_id,
+                               'publishedAt', e.published_at, 'updatedAt', e.updated_at) AS row
+                        FROM school_event e
+                       WHERE ${after(p, 'e.sync_xid', 'e.sync_seq', 'e.id')}
+                         AND ${live}
+                      UNION ALL
+                      SELECT 'delete', ts.row_id, NULL::uuid, ts.sync_xid, ts.sync_seq, ts.row_id,
+                             NULL::jsonb
+                        FROM sync_tombstone ts
+                       WHERE ts.table_name = 'school_event'
+                         AND ${after(p, 'ts.sync_xid', 'ts.sync_seq', 'ts.row_id')}
+                         AND ts.sync_xid >= ${p.b}
+                         AND ${was}
+                         AND NOT EXISTS (
+                           SELECT 1 FROM school_event e
+                            WHERE e.id = ts.row_id AND ${live}
+                         )
+                    ) feed
+                    ORDER BY feed.xid, feed.seq, feed.k
+                    LIMIT ${limit}`,
+            };
+          },
+        }),
+      (row) =>
+        row.op === 'upsert'
+          ? {
+              op: 'upsert',
+              id: row.id!,
+              row: present(row.row!) as unknown as SchoolEventSyncChange['row'],
             }
           : { op: 'delete', id: row.id! },
     );

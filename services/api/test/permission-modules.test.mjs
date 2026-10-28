@@ -69,10 +69,10 @@ function declarations() {
   );
 }
 
-test('the matrix has the ten modules the handoff names, and the five it does not', () => {
+test('the matrix has the ten modules the handoff names, and the six it does not', () => {
   // So that the two tests below cannot pass by reading an empty set.
   //
-  // Fourteen, not ten: learning_progress is split out of smart_lms
+  // Sixteen, not ten: learning_progress is split out of smart_lms
   // (S3-API-15) so that recording a learner's progress is a cell a parent and
   // a pupil can hold without holding the library; course_purchases is split
   // out of it (S3-API-20) so that starting a purchase is a cell a guardian and
@@ -82,17 +82,19 @@ test('the matrix has the ten modules the handoff names, and the five it does not
   // out of smart_lms (S3-API-35) so that handing homework in is a cell a pupil
   // holds - and a school may give a guardian - without authoring anything. The
   // fifth, library (S4-API-01), is the handoff's "Library & inventory" screen,
-  // which its matrix has no row for. All five are recorded as deviations from
+  // which its matrix has no row for. The sixth, events (S4-API-04), is its
+  // "Events & calendar" screen, likewise. All six are recorded as deviations from
   // the handoff in docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 15);
+  assert.equal(known.size, 16);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
   assert.ok(known.has('fee_payments'));
   assert.ok(known.has('homework_submissions'));
   assert.ok(known.has('library'));
+  assert.ok(known.has('events'));
 });
 
 test('every module a route requires is one of them', () => {

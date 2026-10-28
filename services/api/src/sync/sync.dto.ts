@@ -321,3 +321,38 @@ export class ContentItemSyncPage extends SyncPageBase {
 export class ContentProgressSyncPage extends SyncPageBase {
   @ApiProperty({ type: [ContentProgressSyncChange] }) changes!: ContentProgressSyncChange[];
 }
+
+// ------------------------------------------------------------ events (S4-API-04)
+
+export class SchoolEventSyncRow {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ nullable: true, type: String }) description!: string | null;
+  @ApiProperty({ nullable: true, type: String }) location!: string | null;
+  @ApiProperty({ example: '2026-12-12' }) startsOn!: string;
+  @ApiProperty({ example: '2026-12-12' }) endsOn!: string;
+  @ApiProperty({ nullable: true, type: String, example: '09:00', description: 'School time; null with endsAt for an all-day event.' })
+  startsAt!: string | null;
+  @ApiProperty({ nullable: true, type: String, example: '13:30' }) endsAt!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Set: for one class. Both null: the whole campus.' })
+  classId!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'Set: for one section.' })
+  sectionId!: string | null;
+  @ApiProperty({ format: 'date-time' }) publishedAt!: string;
+  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+export class SchoolEventSyncChange {
+  @ApiProperty({
+    enum: ['upsert', 'delete'],
+    description: OP_DESCRIPTION + ' A cancelled event is a `delete`: the feed holds published events only.',
+  })
+  op!: 'upsert' | 'delete';
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiPropertyOptional({ type: SchoolEventSyncRow }) row?: SchoolEventSyncRow;
+}
+
+export class SchoolEventSyncPage extends SyncPageBase {
+  @ApiProperty({ type: [SchoolEventSyncChange] }) changes!: SchoolEventSyncChange[];
+}

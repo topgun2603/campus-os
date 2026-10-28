@@ -2591,6 +2591,18 @@
       ]
     },
     {
+      "id": "S4-API-04",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "School events API: draft, publish to an audience, cancel, sync feed, notify",
+      "notes": "Registered by S4-WEB-05 (2026-10-28). The handoff screen (Events & calendar, /events) had no schema or API for events: school_calendar_entry (S3-API-34) is the days the campus is open or shut and has no audience, draft or cancellation. Schema + RLS + sync tombstone (0123), the events permission module (0124), /v1/events, GET /v1/sync/events and a notice through the notification outbox and preferences. Holidays and closures stay on the calendar (attendance W), which the attendance views already read for closed days (D39); they are not duplicated.",
+      "deps": [
+        "S1-API-17",
+        "S3-MOB-10"
+      ]
+    },
+    {
       "id": "S4-WEB-04",
       "slice": 4,
       "area": "WEB",
@@ -2609,8 +2621,10 @@
       "title": "Events and calendar with publish to parent and student apps",
       "deps": [
         "S1-WEB-03",
-        "S3-MOB-10"
-      ]
+        "S3-MOB-10",
+        "S4-API-04"
+      ],
+      "notes": "Found while starting it (2026-10-28): nothing held an event with an audience or a publish state. The API is S4-API-04, built first; this item is the console screen on top of it. Mobile screens for the events feed are not in scope: the feed is ready for them."
     },
     {
       "id": "S4-WEB-06",

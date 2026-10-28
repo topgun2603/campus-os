@@ -429,6 +429,7 @@ test('every change-feed route reads under the module its console screen does', (
     'GET /v1/sync/classes student_records:R',
     'GET /v1/sync/content-items smart_lms:R',
     'GET /v1/sync/content-progress learning_progress:R',
+    'GET /v1/sync/events events:R',
     'GET /v1/sync/exam-results exams_grading:R',
     'GET /v1/sync/sections student_records:R',
     'GET /v1/sync/students student_records:R',

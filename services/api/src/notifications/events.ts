@@ -54,7 +54,9 @@ interface EventSpec {
 
 export const EVENTS: Readonly<Record<EventKind, EventSpec>> = {
   chat_message: { quiet: true, ids: ['channelId', 'messageId'] },
-  notice: { quiet: true, ids: ['channelId', 'messageId'] },
+  // An announcement post carries its channel and message; a published or cancelled
+  // school event (S4-API-04) carries its event. Either way the phone fetches the rest.
+  notice: { quiet: true, ids: ['channelId', 'messageId', 'eventId'] },
   homework: { quiet: true, ids: ['homeworkId'] },
   fee_due: { quiet: true, ids: ['invoiceId', 'studentId'] },
   payment_receipt: { quiet: false, ids: ['invoiceId', 'studentId'] },
