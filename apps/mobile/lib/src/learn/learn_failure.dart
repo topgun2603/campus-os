@@ -27,6 +27,21 @@ enum LearnFailureKind {
   /// The session is gone. The router is already on its way to sign-in.
   signedOut,
 
+  /// 409 on a consent: the text changed since it was shown. Show the new
+  /// one and ask again (S3-MOB-21).
+  consentChanged,
+
+  /// 400 on a school link code: unknown, used, expired or another school's -
+  /// the server answers them all the same way, on purpose.
+  invalidCode,
+
+  /// 429: too many tries. Wait, then try again.
+  tooMany,
+
+  /// 502 or 503: the payment aggregator refused or did not answer. Nothing
+  /// was charged and nothing was opened; safe to try again.
+  unavailable,
+
   /// Anything else: a 5xx, or a body we could not read.
   server,
 }
@@ -47,6 +62,8 @@ class LearnFailure implements Exception {
         404 => LearnFailureKind.notFound,
         409 => LearnFailureKind.alreadyHeld,
         422 => LearnFailureKind.notForSale,
+        429 => LearnFailureKind.tooMany,
+        502 || 503 => LearnFailureKind.unavailable,
         _ => LearnFailureKind.server,
       }, error);
     }

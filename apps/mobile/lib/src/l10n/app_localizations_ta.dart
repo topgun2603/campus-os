@@ -4837,4 +4837,404 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get pushBannerPupilLogin => 'Your child signed in';
+
+  @override
+  String get buyUnavailable =>
+      'கட்டணச் சேவை பதில் தரவில்லை. எந்தப் பணமும் எடுக்கப்படவில்லை - மீண்டும் முயலவும்.';
+
+  @override
+  String get learnAddChild => 'குழந்தையைச் சேர்';
+
+  @override
+  String get learnAddChildTitle => 'குழந்தையைச் சேர்';
+
+  @override
+  String get learnAddChildBody =>
+      'உங்கள் குழந்தை உங்கள் கணக்கில் தன் சொந்த சுயவிவரத்தில் கற்கும். அவர்கள் தாமாக உள்நுழைய மாட்டார்கள்.';
+
+  @override
+  String learnBoughtFor(String who) {
+    return '$who க்காக';
+  }
+
+  @override
+  String get learnBoughtForLabel => 'யாருக்காக வாங்கியது';
+
+  @override
+  String get learnCancel => 'ரத்துசெய்';
+
+  @override
+  String learnChildAdded(String name) {
+    return '$name சேர்க்கப்பட்டார். முகப்பின் மேலிருந்து அவருக்கு மாறலாம்.';
+  }
+
+  @override
+  String get learnChildBorn => 'பிறந்த தேதி';
+
+  @override
+  String get learnChildGrade => 'வகுப்பு';
+
+  @override
+  String get learnChildName => 'குழந்தையின் முழுப் பெயர்';
+
+  @override
+  String learnChildren(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count குழந்தைகள்',
+      one: '1 குழந்தை',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnConsentAgree =>
+      'நான் இந்தக் குழந்தையின் பெற்றோர் அல்லது பாதுகாவலர், இதைப் படித்தேன், ஒப்புக்கொள்கிறேன்.';
+
+  @override
+  String get learnConsentChanged =>
+      'ஒப்புதல் உரை மாற்றப்பட்டுள்ளது. புதியதைப் படித்து மீண்டும் ஒப்புக்கொள்ளவும்.';
+
+  @override
+  String get learnConsentChildText => 'குழந்தையின் சுயவிவரத்துக்கான ஒப்புதல்';
+
+  @override
+  String get learnConsentErrorTitle => 'ஒப்புதல் உரையை ஏற்ற முடியவில்லை';
+
+  @override
+  String learnConsentGiven(String date, String version) {
+    return '$date அன்று ஒப்புதல் தரப்பட்டது (பதிப்பு $version)';
+  }
+
+  @override
+  String get learnConsentLinkText => 'பள்ளியை இணைப்பதற்கான ஒப்புதல்';
+
+  @override
+  String get learnConsentTexts => 'ஒப்புதல் உரைகளைப் படிக்க';
+
+  @override
+  String get learnConsentTitle => 'ஒப்புக்கொள்ளும் முன் படிக்கவும்';
+
+  @override
+  String learnConsentVersion(String version) {
+    return 'பதிப்பு $version';
+  }
+
+  @override
+  String get learnConsentsGiven => 'நீங்கள் தந்த ஒப்புதல்கள்';
+
+  @override
+  String get learnConsentsNone =>
+      'குழந்தை சுயவிவரம் இல்லை, அதனால் இன்னும் ஒப்புதல் இல்லை';
+
+  @override
+  String get learnCreditNote => 'கிரெடிட் நோட்';
+
+  @override
+  String get learnFamilyTitle => 'குடும்பம்';
+
+  @override
+  String get learnFamilyBody =>
+      'உங்கள் குழந்தைகளைச் சேர்த்து, முகப்பின் மேலிருந்து அவர்களாகக் கற்கலாம்.';
+
+  @override
+  String get learnFamilyEmptyTitle => 'இன்னும் குழந்தைகள் சேர்க்கப்படவில்லை';
+
+  @override
+  String get learnFamilyEmptyBody =>
+      'குழந்தைக்காகப் பாடநெறிகள் வாங்கவும் முன்னேற்றத்தைப் பார்க்கவும் அவரைச் சேர்க்கவும்.';
+
+  @override
+  String get learnFamilyErrorTitle => 'உங்கள் குடும்பத்தை ஏற்ற முடியவில்லை';
+
+  @override
+  String get learnFormerChild => 'நீக்கப்பட்ட சுயவிவரம்';
+
+  @override
+  String get learnGstLine => 'ஜிஎஸ்டி';
+
+  @override
+  String get learnInvoiceNumber => 'விலைப்பட்டியல் எண்';
+
+  @override
+  String get learnLearnerMe => 'நான்';
+
+  @override
+  String get learnLearnerSwitch => 'யார் கற்கிறார்கள்';
+
+  @override
+  String get learnLessonsAfterBuying =>
+      'பாடநெறியை வாங்கிய பின் பாடங்கள் திறக்கும்.';
+
+  @override
+  String get learnLinkCode => 'ஒருமுறை இணைப்புக் குறியீடு';
+
+  @override
+  String get learnLinkCodeInvalid =>
+      'அந்தக் குறியீடு செல்லாது. பள்ளியிடம் சரிபார்க்கவும் - குறியீடு ஒருமுறைதான் வேலை செய்யும், காலாவதியாகும்.';
+
+  @override
+  String get learnLinkNoProfile => 'இங்கு சுயவிவரம் இல்லை';
+
+  @override
+  String get learnLinkRelationship => 'நீங்கள் குழந்தையின்';
+
+  @override
+  String get learnLinkRelationshipHint => 'அம்மா, அப்பா, பாதுகாவலர்';
+
+  @override
+  String get learnLinkSchool => 'பள்ளியை இணை';
+
+  @override
+  String get learnLinkSchoolTitle => 'உங்கள் குழந்தையின் பள்ளியை இணைக்கவும்';
+
+  @override
+  String get learnLinkSchoolBody =>
+      'பள்ளிக் குறியீட்டையும், பள்ளி தந்த சீட்டில் உள்ள ஒருமுறைக் குறியீட்டையும் உள்ளிடுக.';
+
+  @override
+  String get learnLinkTooMany =>
+      'பல தவறான குறியீடுகள். 15 நிமிடம் காத்திருந்து மீண்டும் முயலவும்.';
+
+  @override
+  String get learnLinkWhichChild => 'இது உங்களின் எந்தக் குழந்தை?';
+
+  @override
+  String learnLinked(String school) {
+    return '$school உடன் இணைக்கப்பட்டது.';
+  }
+
+  @override
+  String learnLinkedOn(String date) {
+    return '$date அன்று இணைக்கப்பட்டது';
+  }
+
+  @override
+  String get learnNotSentOffline =>
+      'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். எதுவும் அனுப்பப்படவில்லை - இணைந்ததும் மீண்டும் முயலவும்.';
+
+  @override
+  String get learnOptional => 'விருப்பத்தேர்வு';
+
+  @override
+  String get learnPaid => 'செலுத்தப்பட்டது';
+
+  @override
+  String get learnPaidOn => 'செலுத்திய தேதி';
+
+  @override
+  String get learnPayFailed => 'கட்டணம் தோல்வி';
+
+  @override
+  String get learnPayPending => 'வங்கிக்காகக் காத்திருக்கிறது';
+
+  @override
+  String get learnPrivacyTitle => 'தனியுரிமையும் ஒப்புதலும்';
+
+  @override
+  String get learnPrivacyMenu =>
+      'நாங்கள் வைத்திருப்பவை, நீங்கள் தந்த ஒப்புதல்கள்';
+
+  @override
+  String get learnPrivacySeller =>
+      'பாடநெறியை விற்பவருக்குத் தொகையும் உங்கள் பில்லிங் மாநிலமும் மட்டுமே சொல்லப்படும்; யார் வாங்கினார், ஏன் பணம் திரும்பக் கேட்டார் என்பது ஒருபோதும் சொல்லப்படாது.';
+
+  @override
+  String get learnPrivacyChildren =>
+      'குழந்தையின் சுயவிவரம் உங்கள் ஒப்புதலுடன் மட்டுமே இருக்கும். ஒப்புதலைத் திரும்பப் பெற்றால் சுயவிவரம் நீக்கப்படும்.';
+
+  @override
+  String get learnPrivacySchools =>
+      'பள்ளியை இணைத்தால், இதே தொலைபேசியில் பள்ளியில் உள்நுழைந்து உங்கள் குழந்தையைப் பார்க்கலாம். எப்போது வேண்டுமானாலும் இணைப்பை நீக்கலாம்.';
+
+  @override
+  String get learnPrivacyNoPush => 'இந்தச் செயலி அறிவிப்புகளை அனுப்பாது.';
+
+  @override
+  String get learnPurchaseTitle => 'வாங்குதல்';
+
+  @override
+  String get learnPurchaseMissingTitle => 'வாங்குதல் கிடைக்கவில்லை';
+
+  @override
+  String get learnPurchaseMissingBody =>
+      'இந்த வாங்குதல் உங்கள் கணக்கில் இல்லை.';
+
+  @override
+  String get learnPurchasesTitle => 'வாங்கியவை';
+
+  @override
+  String get learnPurchasesBody =>
+      'நீங்கள் வாங்கிய ஒவ்வொரு பாடநெறியும், அதன் விலைப்பட்டியலும், பணத் திருப்பமும்.';
+
+  @override
+  String get learnPurchasesMenu => 'விலைப்பட்டியல்களும் பணத் திருப்பங்களும்';
+
+  @override
+  String get learnPurchasesEmptyTitle => 'இன்னும் எதுவும் வாங்கவில்லை';
+
+  @override
+  String get learnPurchasesEmptyBody =>
+      'உங்களுக்காகவோ குழந்தைகளுக்காகவோ வாங்கும் பாடநெறிகள் விலைப்பட்டியலுடன் இங்கே தெரியும்.';
+
+  @override
+  String get learnPurchasesErrorTitle =>
+      'நீங்கள் வாங்கியவற்றை ஏற்ற முடியவில்லை';
+
+  @override
+  String get learnRefundTitle => 'பணம் திரும்ப';
+
+  @override
+  String get learnRefundAsk => 'பணத்தைத் திரும்பக் கேள்';
+
+  @override
+  String get learnRefundConfirmTitle => 'உங்கள் பணத்தைத் திரும்பக் கேட்கவா?';
+
+  @override
+  String learnRefundConfirmBody(String amount, String course) {
+    return '$course க்கான $amount நீங்கள் செலுத்திய வழியிலேயே திருப்பித் தரப்படும், பாடநெறி இயங்குவது நின்றுவிடும்.';
+  }
+
+  @override
+  String learnRefundOpenNow(int percent) {
+    return 'இப்போது பணத்தைத் திரும்பக் கேட்கலாம். பாடநெறியில் $percent% பார்க்கப்பட்டுள்ளது.';
+  }
+
+  @override
+  String learnRefundUntil(String date, int percent) {
+    return '$date வரை பணத்தைத் திரும்பக் கேட்கலாம். பாடநெறியில் $percent% பார்க்கப்பட்டுள்ளது.';
+  }
+
+  @override
+  String learnRefundPromise(String policy) {
+    return 'பணத் திருப்பம்: $policy';
+  }
+
+  @override
+  String get learnRefundReason => 'ஏன் பணம் திரும்ப வேண்டும்?';
+
+  @override
+  String get learnRefundReasonHelp =>
+      'இதை AI School மட்டுமே படிக்கும். விற்பவருக்கு ஒருபோதும் சொல்லப்படாது.';
+
+  @override
+  String get learnRefundUnavailable =>
+      'கட்டணச் சேவை பதில் தரவில்லை. எதுவும் மாறவில்லை - மீண்டும் முயலவும்.';
+
+  @override
+  String get learnRefundNotPaid =>
+      'இந்த வாங்குதலுக்குப் பணம் செலுத்தப்படவில்லை, அதனால் திருப்பித் தர எதுவும் இல்லை.';
+
+  @override
+  String get learnRefundWindowClosed =>
+      'இந்தப் பாடநெறிக்கான பணத் திருப்பக் காலம் முடிந்துவிட்டது.';
+
+  @override
+  String get learnRefundWatchedTooMuch =>
+      'பணம் திரும்பப் பெற முடியாத அளவுக்கு இந்தப் பாடநெறி பார்க்கப்பட்டுவிட்டது.';
+
+  @override
+  String get learnRefunding => 'பணம் திரும்புகிறது';
+
+  @override
+  String get learnRefundingBody =>
+      'நீங்கள் செலுத்திய வழிக்கு உங்கள் பணம் திரும்ப அனுப்பப்படுகிறது.';
+
+  @override
+  String get learnRefundOpen => 'பணத் திருப்பம் பரிசீலனையில்';
+
+  @override
+  String get learnRefundOpenBody =>
+      'AI School உங்கள் கோரிக்கையைப் பார்த்து விரைவில் முடிவு செய்யும்.';
+
+  @override
+  String get learnRefunded => 'பணம் திருப்பப்பட்டது';
+
+  @override
+  String get learnRefundedBody => 'உங்கள் பணம் திருப்பித் தரப்பட்டது.';
+
+  @override
+  String get learnRefundDeclined => 'பணத் திருப்பம் மறுக்கப்பட்டது';
+
+  @override
+  String get learnRefundDeclinedBody =>
+      'இந்த வாங்குதலுக்குப் பணம் திருப்பித் தரப்படாது என AI School முடிவு செய்தது.';
+
+  @override
+  String get learnRefundFailed => 'பணத் திருப்பம் தோல்வி';
+
+  @override
+  String get learnRefundFailedBody =>
+      'பணத்தைத் திருப்பி அனுப்ப முடியவில்லை. AI School உங்களைத் தொடர்புகொள்ளும்.';
+
+  @override
+  String learnSchoolSignIn(String slug) {
+    return 'பள்ளியில் உங்கள் குழந்தையைப் பார்க்க, இதே தொலைபேசியிலும் பள்ளிக் குறியீடு $slug உடனும் உள்நுழையவும்.';
+  }
+
+  @override
+  String get learnSchoolsTitle => 'இணைக்கப்பட்ட பள்ளிகள்';
+
+  @override
+  String get learnSchoolsBody =>
+      'பள்ளி தந்த குறியீட்டைக் கொண்டு உங்கள் குழந்தையின் பள்ளியை இணைக்கவும்.';
+
+  @override
+  String get learnSchoolsMenu => 'உங்கள் குழந்தையின் பள்ளியை இணைக்கவும்';
+
+  @override
+  String get learnSchoolsEmptyTitle => 'எந்தப் பள்ளியும் இணைக்கப்படவில்லை';
+
+  @override
+  String get learnSchoolsEmptyBody =>
+      'உங்கள் குழந்தையின் பள்ளி AI School பயன்படுத்தினால், இணைப்புக் குறியீட்டைக் கேளுங்கள்.';
+
+  @override
+  String get learnSchoolsErrorTitle => 'இணைக்கப்பட்ட பள்ளிகளை ஏற்ற முடியவில்லை';
+
+  @override
+  String get learnSeller => 'விற்பவர்';
+
+  @override
+  String get learnUnlinkAction => 'இணைப்பை நீக்கு';
+
+  @override
+  String learnUnlinkTitle(String school) {
+    return '$school இணைப்பை நீக்கவா?';
+  }
+
+  @override
+  String learnUnlinkBody(String child) {
+    return 'இனி இந்தப் பள்ளியில் $child ஐப் பார்க்க முடியாது. மீண்டும் இணைக்கப் பள்ளியிடம் புதிய குறியீடு தேவை.';
+  }
+
+  @override
+  String get learnUnlinkConfirm => 'இணைப்பை நீக்கு';
+
+  @override
+  String learnUnlinkedOn(String date) {
+    return '$date அன்று இணைப்பு நீக்கப்பட்டது';
+  }
+
+  @override
+  String get learnWithdrawAction => 'ஒப்புதலைத் திரும்பப் பெறு';
+
+  @override
+  String learnWithdrawTitle(String name) {
+    return '$name இன் சுயவிவரத்தை நீக்கவா?';
+  }
+
+  @override
+  String learnWithdrawBody(String name) {
+    return 'ஒப்புதலைத் திரும்பப் பெற்றால் $name இன் சுயவிவரமும் முன்னேற்றமும் இந்தச் செயலியிலிருந்து நீக்கப்படும். அவருக்காக வாங்கிய பாடநெறிகள் உங்கள் வாங்கியவற்றில் இருக்கும்.';
+  }
+
+  @override
+  String get learnWithdrawConfirm => 'திரும்பப் பெற்று நீக்கு';
+
+  @override
+  String learnWithdrawn(String name) {
+    return '$name இன் சுயவிவரம் நீக்கப்பட்டது.';
+  }
 }

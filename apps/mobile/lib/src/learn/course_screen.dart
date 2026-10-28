@@ -16,6 +16,7 @@ import 'learn_failure.dart';
 import 'learn_models.dart';
 import 'learn_providers.dart';
 import 'learn_widgets.dart';
+import 'progress_queue.dart';
 
 /// One course: what it is, what it costs, buying it, and its lessons.
 ///
@@ -138,13 +139,17 @@ class CourseScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: switch (detail) {
         AsyncData(:final value) => _BuyCard(
+          flavor: flavor,
           part: _BuyPart.bar,
           courseId: value.course.id,
           title: value.course.title,
           learner: learner,
           held: held(value),
           ready: ready,
-          firstLesson: value.lessons.firstOrNull,
+          // Where the learner left off: the first lesson not yet finished.
+          firstLesson:
+              value.lessons.where((x) => !x.done).firstOrNull ??
+              value.lessons.firstOrNull,
         ),
         _ => null,
       },
@@ -196,6 +201,7 @@ class CourseScreen extends ConsumerWidget {
               Appear(
                 index: 1,
                 child: _BuyCard(
+                  flavor: flavor,
                   part: _BuyPart.summary,
                   courseId: detail.course.id,
                   title: detail.course.title,
@@ -209,7 +215,10 @@ class CourseScreen extends ConsumerWidget {
                 children: [
                   LearnSectionTitle(title: l.courseLessonsTitle),
                   const SizedBox(height: AisSpace.tight),
-                  if (detail.lessons.isEmpty)
+                  if (detail.lessonsLocked)
+                    // The open catalogue shows a buyer's lessons only.
+                    LearnLockedLessons(count: detail.course.lessonCount)
+                  else if (detail.lessons.isEmpty)
                     StatePanel(
                       state: ScreenState.empty,
                       title: l.courseNoLessons,
@@ -218,31 +227,48 @@ class CourseScreen extends ConsumerWidget {
                     LearnLessonPath(
                       lessons: detail.lessons,
                       finished: finished,
+                      done: _doneHere(ref, detail),
                       onOpen: (lesson) => context.push(
                         '/learn/course/${detail.course.id}/lesson/${lesson.contentItemId}',
                       ),
                     ),
                 ],
               ),
-              // Present and disabled, naming the item that builds it.
-              AisCard(
-                key: const Key('course-discussion'),
-                padding: EdgeInsets.zero,
-                child: AisListRow(
-                  enabled: false,
-                  leading: const LearnIconDisc(
-                    icon: Icons.forum_rounded,
-                    size: 40,
+              // Present and disabled, naming the item that builds it - except
+              // for an open learner, who does not join course discussions at
+              // launch (owner answer C9).
+              if (flavor != Flavor.learn)
+                AisCard(
+                  key: const Key('course-discussion'),
+                  padding: EdgeInsets.zero,
+                  child: AisListRow(
+                    enabled: false,
+                    leading: const LearnIconDisc(
+                      icon: Icons.forum_rounded,
+                      size: 40,
+                    ),
+                    title: l.courseDiscussion,
+                    subtitle: l.courseDiscussionArrives('S3-API-17'),
                   ),
-                  title: l.courseDiscussion,
-                  subtitle: l.courseDiscussionArrives('S3-API-17'),
                 ),
-              ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// The lessons this learner has finished: the server's ticks, and any the
+  /// phone has finished but not sent yet - so a lesson watched offline is
+  /// ticked at once, and stays ticked when the server agrees.
+  Set<String> _doneHere(WidgetRef ref, CourseDetail detail) {
+    final seat = detail.seatId;
+    final queue = seat == null ? null : ref.watch(progressQueueProvider).value;
+    return {
+      for (final x in detail.lessons)
+        if (x.done || (queue?.of(seat!, x.contentItemId)?.completed ?? false))
+          x.contentItemId,
+    };
   }
 
   List<Widget> _course(
@@ -320,6 +346,7 @@ class CourseScreen extends ConsumerWidget {
         ),
       ),
       _BuyCard(
+        flavor: flavor,
         courseId: detail.course.id,
         title: detail.course.title,
         learner: learner,
@@ -427,6 +454,7 @@ enum _BuyPart { full, summary, bar }
 /// What the course costs, and the way to buy it - or the fact of holding it.
 class _BuyCard extends ConsumerWidget {
   const _BuyCard({
+    required this.flavor,
     required this.courseId,
     required this.title,
     required this.learner,
@@ -436,6 +464,7 @@ class _BuyCard extends ConsumerWidget {
     this.firstLesson,
   });
 
+  final Flavor flavor;
   final String courseId;
   final String title;
   final Learner? learner;
@@ -642,7 +671,14 @@ class _BuyCard extends ConsumerWidget {
     // person may is the server's rows (GET /v1/me/context), never a guess
     // from the app or a role: until it answers there is no button, and a
     // pupil never sees one - they are told who can.
-    final access = ref.watch(myAccessProvider);
+    //
+    // The learning app is the exception: the open tenant has no school
+    // matrix, and the family's own purchases are decided by ownership on
+    // the server (OpenLearningGuard). The one signed in is the parent.
+    final open = flavor == Flavor.learn;
+    final access = open
+        ? const AsyncData(MyAccess({'course_purchases': 'W'}))
+        : ref.watch(myAccessProvider);
     if (access.value case final a? when !a.canStartPurchase) {
       return [const _AskAParent()];
     }
@@ -746,6 +782,7 @@ class _BuyCard extends ConsumerWidget {
               LearnFailureKind.notForSale => l.buyNotForSale,
               LearnFailureKind.alreadyHeld => l.buyAlreadyHeld,
               LearnFailureKind.forbidden => l.buyForbidden,
+              LearnFailureKind.unavailable when open => l.buyUnavailable,
               _ => l.errUnknown,
             },
           ),

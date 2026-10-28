@@ -7401,6 +7401,660 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your child signed in'**
   String get pushBannerPupilLogin;
+
+  /// No description provided for @buyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment service did not answer. Nothing was charged - try again.'**
+  String get buyUnavailable;
+
+  /// No description provided for @learnAddChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a child'**
+  String get learnAddChild;
+
+  /// No description provided for @learnAddChildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a child'**
+  String get learnAddChildTitle;
+
+  /// No description provided for @learnAddChildBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your child learns under their own profile on your account. They do not sign in themselves.'**
+  String get learnAddChildBody;
+
+  /// No description provided for @learnBoughtFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For {who}'**
+  String learnBoughtFor(String who);
+
+  /// No description provided for @learnBoughtForLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought for'**
+  String get learnBoughtForLabel;
+
+  /// No description provided for @learnCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get learnCancel;
+
+  /// No description provided for @learnChildAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is added. Switch to them at the top of Home.'**
+  String learnChildAdded(String name);
+
+  /// No description provided for @learnChildBorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get learnChildBorn;
+
+  /// No description provided for @learnChildGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Class or grade'**
+  String get learnChildGrade;
+
+  /// No description provided for @learnChildName.
+  ///
+  /// In en, this message translates to:
+  /// **'Child\'s full name'**
+  String get learnChildName;
+
+  /// No description provided for @learnChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 child} other{{count} children}}'**
+  String learnChildren(int count);
+
+  /// No description provided for @learnConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I am this child\'s parent or guardian, I have read this, and I agree.'**
+  String get learnConsentAgree;
+
+  /// No description provided for @learnConsentChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The consent text was updated. Read the new one and agree again.'**
+  String get learnConsentChanged;
+
+  /// No description provided for @learnConsentChildText.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent for a child\'s profile'**
+  String get learnConsentChildText;
+
+  /// No description provided for @learnConsentErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The consent text could not be loaded'**
+  String get learnConsentErrorTitle;
+
+  /// No description provided for @learnConsentGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent given on {date} (version {version})'**
+  String learnConsentGiven(String date, String version);
+
+  /// No description provided for @learnConsentLinkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent for linking a school'**
+  String get learnConsentLinkText;
+
+  /// No description provided for @learnConsentTexts.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the consent texts'**
+  String get learnConsentTexts;
+
+  /// No description provided for @learnConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please read before you agree'**
+  String get learnConsentTitle;
+
+  /// No description provided for @learnConsentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String learnConsentVersion(String version);
+
+  /// No description provided for @learnConsentsGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Consents you gave'**
+  String get learnConsentsGiven;
+
+  /// No description provided for @learnConsentsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No child profiles, so no consents yet'**
+  String get learnConsentsNone;
+
+  /// No description provided for @learnCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get learnCreditNote;
+
+  /// No description provided for @learnFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get learnFamilyTitle;
+
+  /// No description provided for @learnFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your children, and learn as them from the top of Home.'**
+  String get learnFamilyBody;
+
+  /// No description provided for @learnFamilyEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No children added yet'**
+  String get learnFamilyEmptyTitle;
+
+  /// No description provided for @learnFamilyEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a child to buy courses for them and follow their progress.'**
+  String get learnFamilyEmptyBody;
+
+  /// No description provided for @learnFamilyErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your family could not be loaded'**
+  String get learnFamilyErrorTitle;
+
+  /// No description provided for @learnFormerChild.
+  ///
+  /// In en, this message translates to:
+  /// **'A removed profile'**
+  String get learnFormerChild;
+
+  /// No description provided for @learnGstLine.
+  ///
+  /// In en, this message translates to:
+  /// **'GST'**
+  String get learnGstLine;
+
+  /// No description provided for @learnInvoiceNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice number'**
+  String get learnInvoiceNumber;
+
+  /// No description provided for @learnLearnerMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get learnLearnerMe;
+
+  /// No description provided for @learnLearnerSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is learning'**
+  String get learnLearnerSwitch;
+
+  /// No description provided for @learnLessonsAfterBuying.
+  ///
+  /// In en, this message translates to:
+  /// **'The lessons open once the course is bought.'**
+  String get learnLessonsAfterBuying;
+
+  /// No description provided for @learnLinkCode.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time link code'**
+  String get learnLinkCode;
+
+  /// No description provided for @learnLinkCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not valid. Check it with the school - codes work once and expire.'**
+  String get learnLinkCodeInvalid;
+
+  /// No description provided for @learnLinkNoProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile here'**
+  String get learnLinkNoProfile;
+
+  /// No description provided for @learnLinkRelationship.
+  ///
+  /// In en, this message translates to:
+  /// **'You are the child\'s'**
+  String get learnLinkRelationship;
+
+  /// No description provided for @learnLinkRelationshipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother, Father, Guardian'**
+  String get learnLinkRelationshipHint;
+
+  /// No description provided for @learnLinkSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a school'**
+  String get learnLinkSchool;
+
+  /// No description provided for @learnLinkSchoolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your child\'s school'**
+  String get learnLinkSchoolTitle;
+
+  /// No description provided for @learnLinkSchoolBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the school code and the one-time code from the slip the school gave you.'**
+  String get learnLinkSchoolBody;
+
+  /// No description provided for @learnLinkTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Wait 15 minutes and try again.'**
+  String get learnLinkTooMany;
+
+  /// No description provided for @learnLinkWhichChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Which of your children is this?'**
+  String get learnLinkWhichChild;
+
+  /// No description provided for @learnLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to {school}.'**
+  String learnLinked(String school);
+
+  /// No description provided for @learnLinkedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked on {date}'**
+  String learnLinkedOn(String date);
+
+  /// No description provided for @learnNotSentOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Nothing was sent - try again when you are connected.'**
+  String get learnNotSentOffline;
+
+  /// No description provided for @learnOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get learnOptional;
+
+  /// No description provided for @learnPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get learnPaid;
+
+  /// No description provided for @learnPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get learnPaidOn;
+
+  /// No description provided for @learnPayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment failed'**
+  String get learnPayFailed;
+
+  /// No description provided for @learnPayPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the bank'**
+  String get learnPayPending;
+
+  /// No description provided for @learnPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and consent'**
+  String get learnPrivacyTitle;
+
+  /// No description provided for @learnPrivacyMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'What we keep, and the consents you gave'**
+  String get learnPrivacyMenu;
+
+  /// No description provided for @learnPrivacySeller.
+  ///
+  /// In en, this message translates to:
+  /// **'A course\'s seller is told the amount and your billing state, never who bought it or why a refund was asked for.'**
+  String get learnPrivacySeller;
+
+  /// No description provided for @learnPrivacyChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'A child\'s profile exists only with your consent. Withdraw it and the profile is removed.'**
+  String get learnPrivacyChildren;
+
+  /// No description provided for @learnPrivacySchools.
+  ///
+  /// In en, this message translates to:
+  /// **'Linking a school lets you see your child there by signing in to the school with this phone. You can unlink at any time.'**
+  String get learnPrivacySchools;
+
+  /// No description provided for @learnPrivacyNoPush.
+  ///
+  /// In en, this message translates to:
+  /// **'This app does not send notifications.'**
+  String get learnPrivacyNoPush;
+
+  /// No description provided for @learnPurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get learnPurchaseTitle;
+
+  /// No description provided for @learnPurchaseMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase not found'**
+  String get learnPurchaseMissingTitle;
+
+  /// No description provided for @learnPurchaseMissingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase is not on your account.'**
+  String get learnPurchaseMissingBody;
+
+  /// No description provided for @learnPurchasesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get learnPurchasesTitle;
+
+  /// No description provided for @learnPurchasesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every course you bought, its invoice and any refund.'**
+  String get learnPurchasesBody;
+
+  /// No description provided for @learnPurchasesMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices and refunds'**
+  String get learnPurchasesMenu;
+
+  /// No description provided for @learnPurchasesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing bought yet'**
+  String get learnPurchasesEmptyTitle;
+
+  /// No description provided for @learnPurchasesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses you buy, for you or your children, appear here with their invoices.'**
+  String get learnPurchasesEmptyBody;
+
+  /// No description provided for @learnPurchasesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchases could not be loaded'**
+  String get learnPurchasesErrorTitle;
+
+  /// No description provided for @learnRefundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money back'**
+  String get learnRefundTitle;
+
+  /// No description provided for @learnRefundAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a refund'**
+  String get learnRefundAsk;
+
+  /// No description provided for @learnRefundConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your money back?'**
+  String get learnRefundConfirmTitle;
+
+  /// No description provided for @learnRefundConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} for {course} is refunded to the way you paid, and the course stops playing.'**
+  String learnRefundConfirmBody(String amount, String course);
+
+  /// No description provided for @learnRefundOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask for your money back now. {percent}% of the course is watched.'**
+  String learnRefundOpenNow(int percent);
+
+  /// No description provided for @learnRefundUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask for your money back until {date}. {percent}% of the course is watched.'**
+  String learnRefundUntil(String date, int percent);
+
+  /// No description provided for @learnRefundPromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds: {policy}'**
+  String learnRefundPromise(String policy);
+
+  /// No description provided for @learnRefundReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why do you want a refund?'**
+  String get learnRefundReason;
+
+  /// No description provided for @learnRefundReasonHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only AI School reads this. The seller is never told.'**
+  String get learnRefundReasonHelp;
+
+  /// No description provided for @learnRefundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment service did not answer. Nothing changed - try again.'**
+  String get learnRefundUnavailable;
+
+  /// No description provided for @learnRefundNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase was never paid for, so there is nothing to refund.'**
+  String get learnRefundNotPaid;
+
+  /// No description provided for @learnRefundWindowClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The refund window for this course has closed.'**
+  String get learnRefundWindowClosed;
+
+  /// No description provided for @learnRefundWatchedTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much of this course has been watched for a refund.'**
+  String get learnRefundWatchedTooMuch;
+
+  /// No description provided for @learnRefunding.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunding'**
+  String get learnRefunding;
+
+  /// No description provided for @learnRefundingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your refund is on its way to the way you paid.'**
+  String get learnRefundingBody;
+
+  /// No description provided for @learnRefundOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund being reviewed'**
+  String get learnRefundOpen;
+
+  /// No description provided for @learnRefundOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AI School is looking at your request and will decide soon.'**
+  String get learnRefundOpenBody;
+
+  /// No description provided for @learnRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get learnRefunded;
+
+  /// No description provided for @learnRefundedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money was refunded.'**
+  String get learnRefundedBody;
+
+  /// No description provided for @learnRefundDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund declined'**
+  String get learnRefundDeclined;
+
+  /// No description provided for @learnRefundDeclinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AI School decided this purchase is not refunded.'**
+  String get learnRefundDeclinedBody;
+
+  /// No description provided for @learnRefundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund failed'**
+  String get learnRefundFailed;
+
+  /// No description provided for @learnRefundFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The refund could not be paid out. AI School will contact you.'**
+  String get learnRefundFailedBody;
+
+  /// No description provided for @learnSchoolSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to the school with this phone and the school code {slug} to see your child there.'**
+  String learnSchoolSignIn(String slug);
+
+  /// No description provided for @learnSchoolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked schools'**
+  String get learnSchoolsTitle;
+
+  /// No description provided for @learnSchoolsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your child\'s school with the code it gave you.'**
+  String get learnSchoolsBody;
+
+  /// No description provided for @learnSchoolsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your child\'s school'**
+  String get learnSchoolsMenu;
+
+  /// No description provided for @learnSchoolsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No schools linked'**
+  String get learnSchoolsEmptyTitle;
+
+  /// No description provided for @learnSchoolsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If your child\'s school uses AI School, ask it for a link code.'**
+  String get learnSchoolsEmptyBody;
+
+  /// No description provided for @learnSchoolsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your linked schools could not be loaded'**
+  String get learnSchoolsErrorTitle;
+
+  /// No description provided for @learnSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by'**
+  String get learnSeller;
+
+  /// No description provided for @learnUnlinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get learnUnlinkAction;
+
+  /// No description provided for @learnUnlinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink {school}?'**
+  String learnUnlinkTitle(String school);
+
+  /// No description provided for @learnUnlinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will no longer see {child} at this school. Linking again needs a new code from the school.'**
+  String learnUnlinkBody(String child);
+
+  /// No description provided for @learnUnlinkConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get learnUnlinkConfirm;
+
+  /// No description provided for @learnUnlinkedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked on {date}'**
+  String learnUnlinkedOn(String date);
+
+  /// No description provided for @learnWithdrawAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw consent'**
+  String get learnWithdrawAction;
+
+  /// No description provided for @learnWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}\'s profile?'**
+  String learnWithdrawTitle(String name);
+
+  /// No description provided for @learnWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawing consent removes {name}\'s profile and their progress from this app. Courses bought for them stay on your purchases.'**
+  String learnWithdrawBody(String name);
+
+  /// No description provided for @learnWithdrawConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw and remove'**
+  String get learnWithdrawConfirm;
+
+  /// No description provided for @learnWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s profile was removed.'**
+  String learnWithdrawn(String name);
 }
 
 class _AppLocalizationsDelegate

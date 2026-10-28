@@ -368,7 +368,11 @@ class LearnProgressHandler extends OutboxHandler {
       LearnFailureKind.offline => SyncFailureKind.offline,
       LearnFailureKind.forbidden => SyncFailureKind.forbidden,
       LearnFailureKind.signedOut => SyncFailureKind.unauthorized,
-      LearnFailureKind.server => SyncFailureKind.server,
+      LearnFailureKind.server ||
+      LearnFailureKind.tooMany ||
+      LearnFailureKind.unavailable => SyncFailureKind.server,
+      LearnFailureKind.consentChanged ||
+      LearnFailureKind.invalidCode ||
       LearnFailureKind.notFound ||
       LearnFailureKind.notEntitled ||
       LearnFailureKind.alreadyHeld ||

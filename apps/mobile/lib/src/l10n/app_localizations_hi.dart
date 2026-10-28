@@ -4835,4 +4835,400 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pushBannerPupilLogin => 'आपके बच्चे ने साइन इन किया';
+
+  @override
+  String get buyUnavailable =>
+      'भुगतान सेवा ने जवाब नहीं दिया। कोई पैसा नहीं कटा - फिर से कोशिश करें।';
+
+  @override
+  String get learnAddChild => 'बच्चा जोड़ें';
+
+  @override
+  String get learnAddChildTitle => 'बच्चा जोड़ें';
+
+  @override
+  String get learnAddChildBody =>
+      'आपका बच्चा आपके खाते में अपनी प्रोफ़ाइल से सीखता है। वह खुद साइन इन नहीं करता।';
+
+  @override
+  String learnBoughtFor(String who) {
+    return '$who के लिए';
+  }
+
+  @override
+  String get learnBoughtForLabel => 'किसके लिए खरीदा';
+
+  @override
+  String get learnCancel => 'रद्द करें';
+
+  @override
+  String learnChildAdded(String name) {
+    return '$name जुड़ गया। होम के ऊपर से उन पर जाएँ।';
+  }
+
+  @override
+  String get learnChildBorn => 'जन्म तिथि';
+
+  @override
+  String get learnChildGrade => 'कक्षा';
+
+  @override
+  String get learnChildName => 'बच्चे का पूरा नाम';
+
+  @override
+  String learnChildren(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बच्चे',
+      one: '1 बच्चा',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnConsentAgree =>
+      'मैं इस बच्चे का माता-पिता या अभिभावक हूँ, मैंने यह पढ़ लिया है, और मैं सहमत हूँ।';
+
+  @override
+  String get learnConsentChanged =>
+      'सहमति का पाठ बदल गया है। नया पाठ पढ़ें और फिर से सहमति दें।';
+
+  @override
+  String get learnConsentChildText => 'बच्चे की प्रोफ़ाइल के लिए सहमति';
+
+  @override
+  String get learnConsentErrorTitle => 'सहमति का पाठ लोड नहीं हो सका';
+
+  @override
+  String learnConsentGiven(String date, String version) {
+    return '$date को सहमति दी (संस्करण $version)';
+  }
+
+  @override
+  String get learnConsentLinkText => 'स्कूल जोड़ने के लिए सहमति';
+
+  @override
+  String get learnConsentTexts => 'सहमति के पाठ पढ़ें';
+
+  @override
+  String get learnConsentTitle => 'सहमति देने से पहले पढ़ें';
+
+  @override
+  String learnConsentVersion(String version) {
+    return 'संस्करण $version';
+  }
+
+  @override
+  String get learnConsentsGiven => 'आपकी दी हुई सहमतियाँ';
+
+  @override
+  String get learnConsentsNone =>
+      'कोई बच्चे की प्रोफ़ाइल नहीं, इसलिए अभी कोई सहमति नहीं';
+
+  @override
+  String get learnCreditNote => 'क्रेडिट नोट';
+
+  @override
+  String get learnFamilyTitle => 'परिवार';
+
+  @override
+  String get learnFamilyBody =>
+      'अपने बच्चे जोड़ें, और होम के ऊपर से उनके रूप में सीखें।';
+
+  @override
+  String get learnFamilyEmptyTitle => 'अभी कोई बच्चा नहीं जोड़ा';
+
+  @override
+  String get learnFamilyEmptyBody =>
+      'बच्चे के लिए कोर्स खरीदने और उसकी प्रगति देखने के लिए उसे जोड़ें।';
+
+  @override
+  String get learnFamilyErrorTitle => 'आपका परिवार लोड नहीं हो सका';
+
+  @override
+  String get learnFormerChild => 'हटाई गई प्रोफ़ाइल';
+
+  @override
+  String get learnGstLine => 'जीएसटी';
+
+  @override
+  String get learnInvoiceNumber => 'इनवॉइस नंबर';
+
+  @override
+  String get learnLearnerMe => 'मैं';
+
+  @override
+  String get learnLearnerSwitch => 'कौन सीख रहा है';
+
+  @override
+  String get learnLessonsAfterBuying => 'कोर्स खरीदने के बाद पाठ खुलते हैं।';
+
+  @override
+  String get learnLinkCode => 'एक बार का लिंक कोड';
+
+  @override
+  String get learnLinkCodeInvalid =>
+      'यह कोड मान्य नहीं है। स्कूल से जाँच लें - कोड एक बार चलता है और समाप्त हो जाता है।';
+
+  @override
+  String get learnLinkNoProfile => 'यहाँ कोई प्रोफ़ाइल नहीं';
+
+  @override
+  String get learnLinkRelationship => 'आप बच्चे के हैं';
+
+  @override
+  String get learnLinkRelationshipHint => 'माँ, पिता, अभिभावक';
+
+  @override
+  String get learnLinkSchool => 'स्कूल जोड़ें';
+
+  @override
+  String get learnLinkSchoolTitle => 'अपने बच्चे का स्कूल जोड़ें';
+
+  @override
+  String get learnLinkSchoolBody =>
+      'स्कूल कोड और स्कूल की दी हुई पर्ची का एक बार का कोड डालें।';
+
+  @override
+  String get learnLinkTooMany =>
+      'बहुत सारे गलत कोड। 15 मिनट रुककर फिर कोशिश करें।';
+
+  @override
+  String get learnLinkWhichChild => 'यह आपका कौन-सा बच्चा है?';
+
+  @override
+  String learnLinked(String school) {
+    return '$school से जुड़ गया।';
+  }
+
+  @override
+  String learnLinkedOn(String date) {
+    return '$date को जोड़ा';
+  }
+
+  @override
+  String get learnNotSentOffline =>
+      'आप ऑफ़लाइन हैं। कुछ नहीं भेजा गया - कनेक्ट होने पर फिर कोशिश करें।';
+
+  @override
+  String get learnOptional => 'वैकल्पिक';
+
+  @override
+  String get learnPaid => 'भुगतान हुआ';
+
+  @override
+  String get learnPaidOn => 'भुगतान की तारीख';
+
+  @override
+  String get learnPayFailed => 'भुगतान विफल';
+
+  @override
+  String get learnPayPending => 'बैंक का इंतज़ार';
+
+  @override
+  String get learnPrivacyTitle => 'निजता और सहमति';
+
+  @override
+  String get learnPrivacyMenu => 'हम क्या रखते हैं, और आपकी दी हुई सहमतियाँ';
+
+  @override
+  String get learnPrivacySeller =>
+      'कोर्स बेचने वाले को केवल राशि और आपका बिलिंग राज्य बताया जाता है, कभी नहीं कि किसने खरीदा या रिफ़ंड क्यों माँगा।';
+
+  @override
+  String get learnPrivacyChildren =>
+      'बच्चे की प्रोफ़ाइल केवल आपकी सहमति से रहती है। सहमति वापस लें तो प्रोफ़ाइल हट जाती है।';
+
+  @override
+  String get learnPrivacySchools =>
+      'स्कूल जोड़ने पर आप इसी फ़ोन से स्कूल में साइन इन करके अपने बच्चे को देख सकते हैं। आप कभी भी अलग कर सकते हैं।';
+
+  @override
+  String get learnPrivacyNoPush => 'यह ऐप सूचनाएँ नहीं भेजता।';
+
+  @override
+  String get learnPurchaseTitle => 'खरीद';
+
+  @override
+  String get learnPurchaseMissingTitle => 'खरीद नहीं मिली';
+
+  @override
+  String get learnPurchaseMissingBody => 'यह खरीद आपके खाते में नहीं है।';
+
+  @override
+  String get learnPurchasesTitle => 'खरीदारी';
+
+  @override
+  String get learnPurchasesBody =>
+      'आपके खरीदे हर कोर्स, उसका इनवॉइस और कोई भी रिफ़ंड।';
+
+  @override
+  String get learnPurchasesMenu => 'इनवॉइस और रिफ़ंड';
+
+  @override
+  String get learnPurchasesEmptyTitle => 'अभी कुछ नहीं खरीदा';
+
+  @override
+  String get learnPurchasesEmptyBody =>
+      'आपके या आपके बच्चों के लिए खरीदे कोर्स यहाँ इनवॉइस के साथ दिखेंगे।';
+
+  @override
+  String get learnPurchasesErrorTitle => 'आपकी खरीदारी लोड नहीं हो सकी';
+
+  @override
+  String get learnRefundTitle => 'पैसा वापसी';
+
+  @override
+  String get learnRefundAsk => 'रिफ़ंड माँगें';
+
+  @override
+  String get learnRefundConfirmTitle => 'अपना पैसा वापस माँगें?';
+
+  @override
+  String learnRefundConfirmBody(String amount, String course) {
+    return '$course के $amount उसी तरीके में वापस होंगे जिससे आपने भुगतान किया, और कोर्स चलना बंद हो जाएगा।';
+  }
+
+  @override
+  String learnRefundOpenNow(int percent) {
+    return 'आप अभी पैसा वापस माँग सकते हैं। कोर्स का $percent% देखा गया है।';
+  }
+
+  @override
+  String learnRefundUntil(String date, int percent) {
+    return 'आप $date तक पैसा वापस माँग सकते हैं। कोर्स का $percent% देखा गया है।';
+  }
+
+  @override
+  String learnRefundPromise(String policy) {
+    return 'रिफ़ंड: $policy';
+  }
+
+  @override
+  String get learnRefundReason => 'आप रिफ़ंड क्यों चाहते हैं?';
+
+  @override
+  String get learnRefundReasonHelp =>
+      'इसे केवल AI School पढ़ता है। बेचने वाले को कभी नहीं बताया जाता।';
+
+  @override
+  String get learnRefundUnavailable =>
+      'भुगतान सेवा ने जवाब नहीं दिया। कुछ नहीं बदला - फिर से कोशिश करें।';
+
+  @override
+  String get learnRefundNotPaid =>
+      'इस खरीद का भुगतान कभी नहीं हुआ, इसलिए रिफ़ंड के लिए कुछ नहीं है।';
+
+  @override
+  String get learnRefundWindowClosed =>
+      'इस कोर्स के रिफ़ंड की अवधि खत्म हो गई है।';
+
+  @override
+  String get learnRefundWatchedTooMuch =>
+      'रिफ़ंड के लिए यह कोर्स बहुत ज़्यादा देखा जा चुका है।';
+
+  @override
+  String get learnRefunding => 'रिफ़ंड हो रहा है';
+
+  @override
+  String get learnRefundingBody =>
+      'आपका रिफ़ंड भुगतान के तरीके पर भेजा जा रहा है।';
+
+  @override
+  String get learnRefundOpen => 'रिफ़ंड की समीक्षा हो रही है';
+
+  @override
+  String get learnRefundOpenBody =>
+      'AI School आपका अनुरोध देख रहा है और जल्द फ़ैसला करेगा।';
+
+  @override
+  String get learnRefunded => 'रिफ़ंड हो गया';
+
+  @override
+  String get learnRefundedBody => 'आपका पैसा वापस कर दिया गया।';
+
+  @override
+  String get learnRefundDeclined => 'रिफ़ंड अस्वीकार';
+
+  @override
+  String get learnRefundDeclinedBody =>
+      'AI School ने तय किया कि इस खरीद का रिफ़ंड नहीं होगा।';
+
+  @override
+  String get learnRefundFailed => 'रिफ़ंड विफल';
+
+  @override
+  String get learnRefundFailedBody =>
+      'रिफ़ंड का भुगतान नहीं हो सका। AI School आपसे संपर्क करेगा।';
+
+  @override
+  String learnSchoolSignIn(String slug) {
+    return 'स्कूल में अपने बच्चे को देखने के लिए इसी फ़ोन और स्कूल कोड $slug से साइन इन करें।';
+  }
+
+  @override
+  String get learnSchoolsTitle => 'जुड़े हुए स्कूल';
+
+  @override
+  String get learnSchoolsBody =>
+      'स्कूल के दिए कोड से अपने बच्चे का स्कूल जोड़ें।';
+
+  @override
+  String get learnSchoolsMenu => 'अपने बच्चे का स्कूल जोड़ें';
+
+  @override
+  String get learnSchoolsEmptyTitle => 'कोई स्कूल नहीं जुड़ा';
+
+  @override
+  String get learnSchoolsEmptyBody =>
+      'अगर आपके बच्चे का स्कूल AI School इस्तेमाल करता है, तो उससे लिंक कोड माँगें।';
+
+  @override
+  String get learnSchoolsErrorTitle => 'आपके जुड़े स्कूल लोड नहीं हो सके';
+
+  @override
+  String get learnSeller => 'बेचने वाला';
+
+  @override
+  String get learnUnlinkAction => 'अलग करें';
+
+  @override
+  String learnUnlinkTitle(String school) {
+    return '$school से अलग करें?';
+  }
+
+  @override
+  String learnUnlinkBody(String child) {
+    return 'आप इस स्कूल में $child को नहीं देख पाएँगे। फिर से जोड़ने के लिए स्कूल से नया कोड चाहिए।';
+  }
+
+  @override
+  String get learnUnlinkConfirm => 'अलग करें';
+
+  @override
+  String learnUnlinkedOn(String date) {
+    return '$date को अलग किया';
+  }
+
+  @override
+  String get learnWithdrawAction => 'सहमति वापस लें';
+
+  @override
+  String learnWithdrawTitle(String name) {
+    return '$name की प्रोफ़ाइल हटाएँ?';
+  }
+
+  @override
+  String learnWithdrawBody(String name) {
+    return 'सहमति वापस लेने से $name की प्रोफ़ाइल और प्रगति इस ऐप से हट जाएगी। उनके लिए खरीदे कोर्स आपकी खरीदारी में रहेंगे।';
+  }
+
+  @override
+  String get learnWithdrawConfirm => 'वापस लें और हटाएँ';
+
+  @override
+  String learnWithdrawn(String name) {
+    return '$name की प्रोफ़ाइल हटा दी गई।';
+  }
 }

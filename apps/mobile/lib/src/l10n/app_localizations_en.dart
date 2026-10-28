@@ -4837,4 +4837,402 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushBannerPupilLogin => 'Your child signed in';
+
+  @override
+  String get buyUnavailable =>
+      'The payment service did not answer. Nothing was charged - try again.';
+
+  @override
+  String get learnAddChild => 'Add a child';
+
+  @override
+  String get learnAddChildTitle => 'Add a child';
+
+  @override
+  String get learnAddChildBody =>
+      'Your child learns under their own profile on your account. They do not sign in themselves.';
+
+  @override
+  String learnBoughtFor(String who) {
+    return 'For $who';
+  }
+
+  @override
+  String get learnBoughtForLabel => 'Bought for';
+
+  @override
+  String get learnCancel => 'Cancel';
+
+  @override
+  String learnChildAdded(String name) {
+    return '$name is added. Switch to them at the top of Home.';
+  }
+
+  @override
+  String get learnChildBorn => 'Date of birth';
+
+  @override
+  String get learnChildGrade => 'Class or grade';
+
+  @override
+  String get learnChildName => 'Child\'s full name';
+
+  @override
+  String learnChildren(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count children',
+      one: '1 child',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnConsentAgree =>
+      'I am this child\'s parent or guardian, I have read this, and I agree.';
+
+  @override
+  String get learnConsentChanged =>
+      'The consent text was updated. Read the new one and agree again.';
+
+  @override
+  String get learnConsentChildText => 'Consent for a child\'s profile';
+
+  @override
+  String get learnConsentErrorTitle => 'The consent text could not be loaded';
+
+  @override
+  String learnConsentGiven(String date, String version) {
+    return 'Consent given on $date (version $version)';
+  }
+
+  @override
+  String get learnConsentLinkText => 'Consent for linking a school';
+
+  @override
+  String get learnConsentTexts => 'Read the consent texts';
+
+  @override
+  String get learnConsentTitle => 'Please read before you agree';
+
+  @override
+  String learnConsentVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get learnConsentsGiven => 'Consents you gave';
+
+  @override
+  String get learnConsentsNone => 'No child profiles, so no consents yet';
+
+  @override
+  String get learnCreditNote => 'Credit note';
+
+  @override
+  String get learnFamilyTitle => 'Family';
+
+  @override
+  String get learnFamilyBody =>
+      'Add your children, and learn as them from the top of Home.';
+
+  @override
+  String get learnFamilyEmptyTitle => 'No children added yet';
+
+  @override
+  String get learnFamilyEmptyBody =>
+      'Add a child to buy courses for them and follow their progress.';
+
+  @override
+  String get learnFamilyErrorTitle => 'Your family could not be loaded';
+
+  @override
+  String get learnFormerChild => 'A removed profile';
+
+  @override
+  String get learnGstLine => 'GST';
+
+  @override
+  String get learnInvoiceNumber => 'Invoice number';
+
+  @override
+  String get learnLearnerMe => 'Me';
+
+  @override
+  String get learnLearnerSwitch => 'Who is learning';
+
+  @override
+  String get learnLessonsAfterBuying =>
+      'The lessons open once the course is bought.';
+
+  @override
+  String get learnLinkCode => 'One-time link code';
+
+  @override
+  String get learnLinkCodeInvalid =>
+      'That code is not valid. Check it with the school - codes work once and expire.';
+
+  @override
+  String get learnLinkNoProfile => 'No profile here';
+
+  @override
+  String get learnLinkRelationship => 'You are the child\'s';
+
+  @override
+  String get learnLinkRelationshipHint => 'Mother, Father, Guardian';
+
+  @override
+  String get learnLinkSchool => 'Link a school';
+
+  @override
+  String get learnLinkSchoolTitle => 'Link your child\'s school';
+
+  @override
+  String get learnLinkSchoolBody =>
+      'Enter the school code and the one-time code from the slip the school gave you.';
+
+  @override
+  String get learnLinkTooMany =>
+      'Too many wrong codes. Wait 15 minutes and try again.';
+
+  @override
+  String get learnLinkWhichChild => 'Which of your children is this?';
+
+  @override
+  String learnLinked(String school) {
+    return 'Linked to $school.';
+  }
+
+  @override
+  String learnLinkedOn(String date) {
+    return 'Linked on $date';
+  }
+
+  @override
+  String get learnNotSentOffline =>
+      'You are offline. Nothing was sent - try again when you are connected.';
+
+  @override
+  String get learnOptional => 'Optional';
+
+  @override
+  String get learnPaid => 'Paid';
+
+  @override
+  String get learnPaidOn => 'Paid on';
+
+  @override
+  String get learnPayFailed => 'Payment failed';
+
+  @override
+  String get learnPayPending => 'Waiting for the bank';
+
+  @override
+  String get learnPrivacyTitle => 'Privacy and consent';
+
+  @override
+  String get learnPrivacyMenu => 'What we keep, and the consents you gave';
+
+  @override
+  String get learnPrivacySeller =>
+      'A course\'s seller is told the amount and your billing state, never who bought it or why a refund was asked for.';
+
+  @override
+  String get learnPrivacyChildren =>
+      'A child\'s profile exists only with your consent. Withdraw it and the profile is removed.';
+
+  @override
+  String get learnPrivacySchools =>
+      'Linking a school lets you see your child there by signing in to the school with this phone. You can unlink at any time.';
+
+  @override
+  String get learnPrivacyNoPush => 'This app does not send notifications.';
+
+  @override
+  String get learnPurchaseTitle => 'Purchase';
+
+  @override
+  String get learnPurchaseMissingTitle => 'Purchase not found';
+
+  @override
+  String get learnPurchaseMissingBody =>
+      'This purchase is not on your account.';
+
+  @override
+  String get learnPurchasesTitle => 'Purchases';
+
+  @override
+  String get learnPurchasesBody =>
+      'Every course you bought, its invoice and any refund.';
+
+  @override
+  String get learnPurchasesMenu => 'Invoices and refunds';
+
+  @override
+  String get learnPurchasesEmptyTitle => 'Nothing bought yet';
+
+  @override
+  String get learnPurchasesEmptyBody =>
+      'Courses you buy, for you or your children, appear here with their invoices.';
+
+  @override
+  String get learnPurchasesErrorTitle => 'Your purchases could not be loaded';
+
+  @override
+  String get learnRefundTitle => 'Money back';
+
+  @override
+  String get learnRefundAsk => 'Ask for a refund';
+
+  @override
+  String get learnRefundConfirmTitle => 'Ask for your money back?';
+
+  @override
+  String learnRefundConfirmBody(String amount, String course) {
+    return '$amount for $course is refunded to the way you paid, and the course stops playing.';
+  }
+
+  @override
+  String learnRefundOpenNow(int percent) {
+    return 'You can ask for your money back now. $percent% of the course is watched.';
+  }
+
+  @override
+  String learnRefundUntil(String date, int percent) {
+    return 'You can ask for your money back until $date. $percent% of the course is watched.';
+  }
+
+  @override
+  String learnRefundPromise(String policy) {
+    return 'Refunds: $policy';
+  }
+
+  @override
+  String get learnRefundReason => 'Why do you want a refund?';
+
+  @override
+  String get learnRefundReasonHelp =>
+      'Only AI School reads this. The seller is never told.';
+
+  @override
+  String get learnRefundUnavailable =>
+      'The payment service did not answer. Nothing changed - try again.';
+
+  @override
+  String get learnRefundNotPaid =>
+      'This purchase was never paid for, so there is nothing to refund.';
+
+  @override
+  String get learnRefundWindowClosed =>
+      'The refund window for this course has closed.';
+
+  @override
+  String get learnRefundWatchedTooMuch =>
+      'Too much of this course has been watched for a refund.';
+
+  @override
+  String get learnRefunding => 'Refunding';
+
+  @override
+  String get learnRefundingBody =>
+      'Your refund is on its way to the way you paid.';
+
+  @override
+  String get learnRefundOpen => 'Refund being reviewed';
+
+  @override
+  String get learnRefundOpenBody =>
+      'AI School is looking at your request and will decide soon.';
+
+  @override
+  String get learnRefunded => 'Refunded';
+
+  @override
+  String get learnRefundedBody => 'Your money was refunded.';
+
+  @override
+  String get learnRefundDeclined => 'Refund declined';
+
+  @override
+  String get learnRefundDeclinedBody =>
+      'AI School decided this purchase is not refunded.';
+
+  @override
+  String get learnRefundFailed => 'Refund failed';
+
+  @override
+  String get learnRefundFailedBody =>
+      'The refund could not be paid out. AI School will contact you.';
+
+  @override
+  String learnSchoolSignIn(String slug) {
+    return 'Sign in to the school with this phone and the school code $slug to see your child there.';
+  }
+
+  @override
+  String get learnSchoolsTitle => 'Linked schools';
+
+  @override
+  String get learnSchoolsBody =>
+      'Link your child\'s school with the code it gave you.';
+
+  @override
+  String get learnSchoolsMenu => 'Link your child\'s school';
+
+  @override
+  String get learnSchoolsEmptyTitle => 'No schools linked';
+
+  @override
+  String get learnSchoolsEmptyBody =>
+      'If your child\'s school uses AI School, ask it for a link code.';
+
+  @override
+  String get learnSchoolsErrorTitle =>
+      'Your linked schools could not be loaded';
+
+  @override
+  String get learnSeller => 'Sold by';
+
+  @override
+  String get learnUnlinkAction => 'Unlink';
+
+  @override
+  String learnUnlinkTitle(String school) {
+    return 'Unlink $school?';
+  }
+
+  @override
+  String learnUnlinkBody(String child) {
+    return 'You will no longer see $child at this school. Linking again needs a new code from the school.';
+  }
+
+  @override
+  String get learnUnlinkConfirm => 'Unlink';
+
+  @override
+  String learnUnlinkedOn(String date) {
+    return 'Unlinked on $date';
+  }
+
+  @override
+  String get learnWithdrawAction => 'Withdraw consent';
+
+  @override
+  String learnWithdrawTitle(String name) {
+    return 'Remove $name\'s profile?';
+  }
+
+  @override
+  String learnWithdrawBody(String name) {
+    return 'Withdrawing consent removes $name\'s profile and their progress from this app. Courses bought for them stay on your purchases.';
+  }
+
+  @override
+  String get learnWithdrawConfirm => 'Withdraw and remove';
+
+  @override
+  String learnWithdrawn(String name) {
+    return '$name\'s profile was removed.';
+  }
 }

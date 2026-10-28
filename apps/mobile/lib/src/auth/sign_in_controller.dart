@@ -267,6 +267,13 @@ class SignInController extends Notifier<SignInState> {
       await ref
           .read(authControllerProvider.notifier)
           .signedIn(state.tenantSlug, pair);
+      // The learning app shows the number on the You tab; the API does not
+      // say it back (S3-MOB-21). The person's, so sign-out removes it.
+      if (ref.mounted && state.open) {
+        await ref
+            .read(keyValueStoreProvider)
+            .write(StoreKeys.learnPhone, state.phone);
+      }
       if (ref.mounted) state = state.copyWith(busy: false);
       return true;
     } on AuthFailure catch (failure) {

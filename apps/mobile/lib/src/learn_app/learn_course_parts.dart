@@ -293,6 +293,77 @@ class LearnPriceSummary extends StatelessWidget {
               style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
             ),
           ],
+          // The refund promise, before paying (the open catalogue's).
+          if (price.refundPolicy case final policy?) ...[
+            const SizedBox(height: AisSpace.base),
+            Row(
+              key: const Key('refund-policy'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.verified_user_rounded,
+                  size: 20,
+                  color: t.colorAccentIndigo,
+                ),
+                const SizedBox(width: AisSpace.tight),
+                Expanded(
+                  child: Text(
+                    l.learnRefundPromise(policy),
+                    style: AisMobileType.caption.copyWith(
+                      color: t.colorTextSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// In place of the lessons, before buying: how many there are, and that
+/// they open once the course is bought. The open catalogue shows a buyer's
+/// playlist only.
+class LearnLockedLessons extends StatelessWidget {
+  const LearnLockedLessons({super.key, required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    return AisCard(
+      key: const Key('lessons-locked'),
+      child: Row(
+        children: [
+          const LearnIconDisc(icon: Icons.lock_rounded, size: 44, warm: true),
+          const SizedBox(width: AisSpace.base),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.learnLessons(count),
+                  style: context
+                      .scripted(AisMobileType.subtitle)
+                      .copyWith(
+                        color: t.colorTextPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l.learnLessonsAfterBuying,
+                  style: AisMobileType.caption.copyWith(
+                    color: t.colorTextMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -300,10 +371,9 @@ class LearnPriceSummary extends StatelessWidget {
 }
 
 /// A course's lessons as a path: a numbered stop for each, joined by a line,
-/// the kind and length beside it. Every stop is ticked once the course is
-/// [finished] - the only per-lesson fact an open learner's progress gives
-/// today (an open learner has no student record to read lesson by lesson,
-/// S3-MOB-21). [current] marks the lesson on screen, in the player's list.
+/// the kind and length beside it. A stop is ticked when its lesson is [done]
+/// (the open catalogue says so lesson by lesson, S3-MOB-21), or all of them
+/// once the course is [finished]. [current] marks the lesson on screen, in the player's list.
 class LearnLessonPath extends StatelessWidget {
   const LearnLessonPath({
     super.key,
@@ -311,12 +381,17 @@ class LearnLessonPath extends StatelessWidget {
     required this.onOpen,
     this.finished = false,
     this.current,
+    this.done = const {},
   });
 
   final List<Lesson> lessons;
   final ValueChanged<Lesson> onOpen;
   final bool finished;
   final String? current;
+
+  /// The lessons finished one by one, by content item id: the open
+  /// catalogue's per-lesson ticks (S3-MOB-21).
+  final Set<String> done;
 
   @override
   Widget build(BuildContext context) {
@@ -332,7 +407,7 @@ class LearnLessonPath extends StatelessWidget {
                 number: i + 1,
                 first: i == 0,
                 last: i == lessons.length - 1,
-                done: finished,
+                done: finished || done.contains(lessons[i].contentItemId),
                 current: lessons[i].contentItemId == current,
                 onTap: () => onOpen(lessons[i]),
               ),

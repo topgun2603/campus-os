@@ -246,6 +246,8 @@ class BuyController extends Notifier<BuyState> {
         case PurchaseStatus.paid:
           ref.invalidate(entitlementsProvider);
           ref.invalidate(courseProgressProvider(courseId));
+          // The open catalogue gives a buyer's lessons only: read them now.
+          ref.invalidate(courseProvider(courseId));
           state = BuyPaid(purchase!);
           return;
         case PurchaseStatus.failed || PurchaseStatus.refunded:

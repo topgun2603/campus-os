@@ -18,7 +18,11 @@ a parent signs up first and adds the child with consent), in English, Tamil and
 Hindi. It wears a brand of its own (`tokens.json`, `brand.learn`: leaf green
 on a mint canvas, a sunflower-yellow call to action carrying dark ink) rather
 than an accent, and its route table lists no school screen - a deep link to a
-register, a fee or a bus cannot open in it. What it still lacks is S3-MOB-21.
+register, a fee or a bus cannot open in it. Since S3-MOB-21 it reads the open
+catalogue (`/v1/open/...`) through the same store screens (`OpenLearnGateway`,
+chosen by flavor), buys for the parent or a child chosen in the header, and
+has its own pages behind You: purchases and refunds, the family with consent,
+linked schools, privacy (`lib/src/learn_app/`).
 
 Its screens are its own (`lib/src/learn_app/`), and where it shares one with
 the school apps - a course, a lesson - the shared screen keeps its data and

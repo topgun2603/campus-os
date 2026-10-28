@@ -205,7 +205,10 @@ class FakeLearnGateway implements LearnGateway {
   }
 
   @override
-  Future<PlaybackGrant> playback(String contentItemId) async {
+  Future<PlaybackGrant> playback(
+    String contentItemId, {
+    String? courseId,
+  }) async {
     playbackCalls++;
     if (playbackFailure != null) throw playbackFailure!;
     return grant;

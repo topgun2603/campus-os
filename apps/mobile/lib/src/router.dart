@@ -11,6 +11,7 @@ import 'learn/course_screen.dart';
 import 'learn/learn_routes.dart';
 import 'learn/lesson_screen.dart';
 import 'learn/store_screen.dart';
+import 'learn_app/learn_app_routes.dart';
 import 'learn_app/learn_home.dart';
 import 'learn_app/learn_sign_in.dart';
 import 'learn_app/welcome_screen.dart';
@@ -88,11 +89,14 @@ GoRouter buildRouter(
             ? const LearnSignInScreen()
             : SignInScreen(flavor: flavor),
       ),
-      if (flavor == Flavor.learn)
+      if (flavor == Flavor.learn) ...[
         GoRoute(
           path: '/welcome',
           builder: (context, state) => const WelcomeScreen(),
         ),
+        // Purchases, family, linked schools, privacy (S3-MOB-21).
+        ...openLearnerAppRoutes(),
+      ],
       GoRoute(
         path: '/starting',
         builder: (context, state) => _Starting(flavor: flavor),

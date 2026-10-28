@@ -135,6 +135,7 @@ class Lesson {
     this.durationSeconds,
     this.isRequired = true,
     this.lockedUntilPreviousComplete = false,
+    this.done = false,
   });
 
   final String contentItemId;
@@ -144,6 +145,10 @@ class Lesson {
   final int? durationSeconds;
   final bool isRequired;
   final bool lockedUntilPreviousComplete;
+
+  /// The server has it finished for this learner. Only the open catalogue
+  /// says so lesson by lesson (S3-MOB-21); false where it is not known.
+  final bool done;
 }
 
 /// A course and its playlist, in the order the player walks it.
@@ -152,11 +157,23 @@ class CourseDetail {
     required this.course,
     required this.lessons,
     this.ownerName,
+    this.lessonsLocked = false,
+    this.seatId,
   });
 
   final Course course;
   final List<Lesson> lessons;
   final String? ownerName;
+
+  /// The playlist is not shown until the course is bought: the open
+  /// catalogue gives a buyer's lessons only (S3-MOB-21). [lessons] is empty
+  /// and [Course.lessonCount] says how many there are.
+  final bool lessonsLocked;
+
+  /// The open learner's purchase of this course, which is what their watch
+  /// progress is recorded against - one learner, one course. Null in the
+  /// school apps and for a course not bought.
+  final String? seatId;
 }
 
 /// What one seat costs. Every number is the server's: the app shows the total
@@ -169,6 +186,7 @@ class Price {
     required this.gstRateBp,
     required this.onSale,
     this.creatorName,
+    this.refundPolicy,
   });
 
   final int pricePaise;
@@ -177,6 +195,9 @@ class Price {
   final int gstRateBp;
   final bool onSale;
   final String? creatorName;
+
+  /// The refund promise, shown before paying (the open catalogue's).
+  final String? refundPolicy;
 }
 
 /// A paid course somebody holds: the signed-in person (studentId null) or one

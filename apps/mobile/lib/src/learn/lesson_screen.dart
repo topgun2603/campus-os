@@ -134,7 +134,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     try {
       final grant = await ref
           .read(learnGatewayProvider)
-          .playback(widget.contentItemId);
+          .playback(widget.contentItemId, courseId: widget.courseId);
       if (!mounted) return;
       _grant = grant;
       if (!grant.contentType.startsWith('video/')) {
@@ -230,13 +230,16 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final learner = watchLearner(ref, widget.flavor).value;
     // A pupil's own record now comes from /v1/me/student (S3-MOB-17), so
     // the student app records progress too.
-    _studentId =
-        learner?.studentId ??
-        ref.watch(learnerProvider(widget.flavor)).value?.studentId;
     final courseId = widget.courseId;
     final course = courseId == null
         ? null
         : ref.watch(courseProvider(courseId)).value;
+    // The learning app records an open learner's progress against their
+    // purchase of the course - one learner, one course (S3-MOB-21).
+    _studentId = widget.flavor == Flavor.learn
+        ? course?.seatId
+        : learner?.studentId ??
+              ref.watch(learnerProvider(widget.flavor)).value?.studentId;
     final lessons = course?.lessons ?? const <Lesson>[];
     final index = lessons.indexWhere(
       (x) => x.contentItemId == widget.contentItemId,
@@ -472,7 +475,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                   ],
                 ),
               ),
-              _ProgressNotice(learner: learner),
+              _ProgressNotice(
+                learner: learner,
+                open: widget.flavor == Flavor.learn,
+              ),
               if (next != null) ...[
                 const SizedBox(height: AisSpace.loose),
                 LearnNextCard(
@@ -489,6 +495,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 LearnLessonPath(
                   lessons: lessons,
                   current: widget.contentItemId,
+                  done: _doneHere(lessons, course?.seatId),
                   onOpen: open,
                 ),
               ],
@@ -498,6 +505,16 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         ],
       ),
     );
+  }
+
+  /// The lessons finished, by the server's ticks or this phone's unsent ones.
+  Set<String> _doneHere(List<Lesson> lessons, String? seat) {
+    final queue = seat == null ? null : ref.watch(progressQueueProvider).value;
+    return {
+      for (final x in lessons)
+        if (x.done || (queue?.of(seat!, x.contentItemId)?.completed ?? false))
+          x.contentItemId,
+    };
   }
 
   Widget _player(BuildContext context) {
@@ -668,18 +685,22 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
 
 /// What became of the learner's progress, when it is anything but "sent".
 class _ProgressNotice extends ConsumerWidget {
-  const _ProgressNotice({required this.learner});
+  const _ProgressNotice({required this.learner, this.open = false});
 
   final Learner? learner;
+
+  /// The learning app, where the parent learning for themselves is told too
+  /// that their progress waits on the phone.
+  final bool open;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = learner?.name;
-    if (name == null) return const SizedBox.shrink();
+    if (name == null && !open) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
     final queue = ref.watch(progressQueueProvider).value;
     final message = switch (queue?.last) {
-      SyncOutcome.refused => l.lessonProgressRefused(name),
+      SyncOutcome.refused when name != null => l.lessonProgressRefused(name),
       SyncOutcome.kept when queue!.unsent > 0 => l.lessonProgressKept,
       _ => null,
     };

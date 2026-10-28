@@ -11,6 +11,7 @@ import 'package:ai_school_mobile/src/learn/learn_models.dart';
 
 import '../learn/fakes.dart';
 import '../learn_fakes.dart';
+import '../learn_open_fakes.dart';
 import '../support.dart';
 
 /// The standalone learning app (S3-MOB-20) as a phone shows it, 360 x 780: its
@@ -187,6 +188,66 @@ void main() {
       learn: courses(),
     );
     await tester.tap(find.byKey(const Key('tab-you')));
+    await tester.pumpAndSettle();
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
+
+  // S3-MOB-21: learning for a child, the family with consent, purchases.
+  screen('home-family', (tester, locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: signedIn,
+      learn: courses(),
+      open: FakeOpenGateway(children: [aarav]),
+    );
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
+
+  screen('family', (tester, locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: signedIn,
+      learn: courses(),
+      open: FakeOpenGateway(children: [aarav]),
+    );
+    await tester.tap(find.byKey(const Key('tab-you')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('you-family')));
+    await tester.pumpAndSettle();
+  }, looks: const [(Brightness.light, 'en'), (Brightness.dark, 'en')]);
+
+  screen('add-child', (tester, locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: signedIn,
+      learn: courses(),
+    );
+    await tester.tap(find.byKey(const Key('tab-you')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('you-family')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-child')));
+    await tester.pumpAndSettle();
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
+
+  screen('purchase', (tester, locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: signedIn,
+      learn: courses(),
+      open: FakeOpenGateway(purchasesValue: [openPurchase()]),
+    );
+    await tester.tap(find.byKey(const Key('tab-you')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('you-purchases')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('purchase-purchase-1')));
     await tester.pumpAndSettle();
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
 }

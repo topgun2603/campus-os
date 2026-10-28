@@ -3,6 +3,10 @@ import 'package:built_collection/built_collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../flavor.dart';
+import '../learn_app/learner_switch.dart';
+import '../learn_app/open_gateway.dart';
+import '../upgrade/upgrade_gate.dart';
 import 'learn_failure.dart';
 import 'learn_models.dart';
 
@@ -26,7 +30,10 @@ abstract interface class LearnGateway {
 
   Future<Purchase> purchase(String id);
 
-  Future<PlaybackGrant> playback(String contentItemId);
+  /// A short-lived link for one lesson. [courseId] is the course it is
+  /// played in, when there is one: the open catalogue grants playback through
+  /// the purchase of that course (S3-MOB-21).
+  Future<PlaybackGrant> playback(String contentItemId, {String? courseId});
 
   /// The children this person reaches, and how far each got.
   Future<List<ChildProgress>> progress(String courseId);
@@ -233,15 +240,18 @@ class ApiLearnGateway implements LearnGateway {
   });
 
   @override
-  Future<PlaybackGrant> playback(String contentItemId) => _guard(() async {
-    final g = _body((await _learning.getPlaybackGrant(id: contentItemId)).data);
-    return PlaybackGrant(
-      url: g.url,
-      contentType: g.contentType,
-      expiresAt: DateTime.parse(g.expiresAt),
-      durationSeconds: g.durationSeconds?.toInt(),
-    );
-  });
+  Future<PlaybackGrant> playback(String contentItemId, {String? courseId}) =>
+      _guard(() async {
+        final g = _body(
+          (await _learning.getPlaybackGrant(id: contentItemId)).data,
+        );
+        return PlaybackGrant(
+          url: g.url,
+          contentType: g.contentType,
+          expiresAt: DateTime.parse(g.expiresAt),
+          durationSeconds: g.durationSeconds?.toInt(),
+        );
+      });
 
   @override
   Future<List<ChildProgress>> progress(String courseId) => _guard(() async {
@@ -304,6 +314,15 @@ class _Names {
   final List<NamedFilter> subjects;
 }
 
+/// The store's gateway for this build. The learning app on its own reads the
+/// open catalogue (`/v1/open/...`, S3-API-16) for whichever member of the
+/// family is learning; the school apps read their school's. The screens are
+/// the same either way (S3-MOB-21).
 final learnGatewayProvider = Provider<LearnGateway>(
-  (ref) => ApiLearnGateway(ref.watch(apiProvider)),
+  (ref) => ref.watch(appFlavorProvider) == Flavor.learn
+      ? OpenLearnGateway(
+          ref.watch(apiProvider),
+          learnerId: ref.watch(activeLearnerIdProvider),
+        )
+      : ApiLearnGateway(ref.watch(apiProvider)),
 );

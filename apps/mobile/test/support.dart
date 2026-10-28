@@ -18,6 +18,7 @@ import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
 import 'package:ai_school_mobile/src/learn/lesson_video.dart';
 import 'package:ai_school_mobile/src/learn/library/library_gateway.dart';
 import 'package:ai_school_mobile/src/learn/library/library_mirror.dart';
+import 'package:ai_school_mobile/src/learn_app/open_gateway.dart';
 import 'package:ai_school_mobile/src/parent/children.dart';
 import 'package:ai_school_mobile/src/parent/homework_due.dart';
 import 'package:ai_school_mobile/src/parent/parent_gateway.dart';
@@ -42,6 +43,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'learn/fakes.dart';
 import 'chat_fakes.dart';
 import 'learn_fakes.dart';
+import 'learn_open_fakes.dart';
 import 'parent_fakes.dart';
 import 'mirror_fakes.dart';
 import 'student_fakes.dart';
@@ -185,6 +187,8 @@ Future<ProviderContainer> pumpApp(
   HttpClientAdapter? http,
   Locale? locale,
   FakeLearnGateway? learn,
+  // The learning app's family, purchases and school links (S3-MOB-21).
+  FakeOpenGateway? open,
   FakeCheckoutLauncher? checkout,
   FakeVideos? videos,
   int build = 0,
@@ -245,6 +249,7 @@ Future<ProviderContainer> pumpApp(
       // The course store is faked unless a test asks otherwise, so the homes
       // that show it never reach for the network.
       learnGatewayProvider.overrideWithValue(learn ?? FakeLearnGateway()),
+      openGatewayProvider.overrideWithValue(open ?? FakeOpenGateway()),
       checkoutLauncherProvider.overrideWithValue(
         checkout ?? FakeCheckoutLauncher(),
       ),

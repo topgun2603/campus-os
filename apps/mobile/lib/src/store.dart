@@ -54,6 +54,14 @@ abstract final class StoreKeys {
   /// still show them offline. Belongs to the person.
   static const pushChoices = 'push.choices';
 
+  /// The learning app's chosen learner: one of the family's children, or
+  /// absent for the parent themselves (S3-MOB-21). Belongs to the person.
+  static const learnLearner = 'learn.learner';
+
+  /// The number the learning app's parent signed up or in with, for the You
+  /// tab: the API does not say it back. Belongs to the person.
+  static const learnPhone = 'learn.phone';
+
   /// Removed on sign-out.
   static const personal = [
     session,
@@ -62,6 +70,8 @@ abstract final class StoreKeys {
     schoolWeeks,
     pushAsked,
     pushChoices,
+    learnLearner,
+    learnPhone,
   ];
 }
 

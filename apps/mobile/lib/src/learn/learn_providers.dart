@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../flavor.dart';
+import '../learn_app/learner_switch.dart';
 import '../parent/children.dart';
 import 'learn_gateway.dart';
 import 'learn_models.dart';
@@ -37,6 +38,8 @@ class Learner {
 /// The learner for [flavor]: loading while the parent's children load, null
 /// for a parent with no child linked.
 AsyncValue<Learner?> watchLearner(WidgetRef ref, Flavor flavor) {
+  // The learning app: the parent, or the child chosen in the switcher.
+  if (flavor == Flavor.learn) return AsyncData(openLearner(ref));
   if (flavor != Flavor.parent) return const AsyncData(Learner.self());
   return ref
       .watch(selectedChildProvider)

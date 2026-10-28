@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../auth/auth_controller.dart';
 import '../flavor.dart';
 import '../home/home_parts.dart';
 import '../l10n/app_localizations.dart';
@@ -12,11 +11,12 @@ import '../learn/learn_widgets.dart';
 import '../theme/ais_tokens.dart';
 import '../theme/learn_style.dart';
 import '../ui/kit.dart';
-import 'language_menu.dart';
 import 'learn_arrival.dart';
 import 'learn_course_parts.dart';
 import 'learn_kit.dart';
 import 'learn_motion.dart';
+import 'learner_switch.dart';
+import 'you_tab.dart';
 
 /// The learning app's shell (S3-MOB-20): three tabs under a floating, rounded
 /// bar, with no header band and no five-tab strip. The same learning screens
@@ -64,7 +64,7 @@ class _LearnHomeState extends ConsumerState<LearnHome> {
                   child: _built.contains(i)
                       ? switch (destinations[i].id) {
                           'explore' => const LearnExploreTab(),
-                          'you' => const _YouTab(),
+                          'you' => const LearnYouTab(),
                           _ => _HomeTab(onExplore: () => _select(1)),
                         }
                       : const SizedBox.shrink(),
@@ -281,6 +281,8 @@ class _HomeTab extends ConsumerWidget {
         ),
         children: [
           const Appear(child: _Greeting()),
+          // Learning for the parent or one of their children (S3-MOB-21).
+          const Appear(index: 1, child: LearnerSwitcher(top: AisSpace.base)),
           const SizedBox(height: AisSpace.loose + 4),
           Appear(
             index: 1,
@@ -799,6 +801,7 @@ class _LearnExploreTabState extends ConsumerState<LearnExploreTab> {
               ),
             ),
           ),
+          const LearnerSwitcher(top: AisSpace.base),
           const SizedBox(height: AisSpace.base + 4),
           Appear(
             index: 1,
@@ -1075,134 +1078,6 @@ class _RowCard extends StatelessWidget {
           Icon(Icons.chevron_right_rounded, color: t.colorTextFaint),
         ],
       ),
-    );
-  }
-}
-
-// ----------------------------------------------------------------------------
-// You
-
-class _YouTab extends ConsumerWidget {
-  const _YouTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final t = context.tokens;
-    final look = LearnStyle.of(context).look;
-    final top = MediaQuery.paddingOf(context).top;
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: learnHero(
-            context,
-            radius: BorderRadius.vertical(
-              bottom: Radius.circular(LearnStyle.of(context).shape.sheet),
-            ),
-          ),
-          child: HeroRings(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AisMobileLayout.gutter,
-                top + AisSpace.section,
-                AisMobileLayout.gutter,
-                AisSpace.section + 4,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: t.colorSurfaceCard,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: look.cta, width: 3),
-                    ),
-                    child: Icon(
-                      Icons.face_rounded,
-                      size: 38,
-                      color: t.colorAccentIndigo,
-                    ),
-                  ),
-                  const SizedBox(width: AisSpace.base + 2),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l.youTitle,
-                        style: context
-                            .scripted(AisMobileType.display)
-                            .copyWith(
-                              color: look.onHero,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                  ),
-                  const LearnScene(size: 88, float: false),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AisMobileLayout.gutter,
-            AisSpace.loose + 4,
-            AisMobileLayout.gutter,
-            learnNavClearance,
-          ),
-          child: AisStack(
-            gap: AisSpace.base + 4,
-            children: [
-              Appear(
-                child: AisCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AisMobileLayout.cardPadding,
-                    vertical: AisSpace.base,
-                  ),
-                  child: Row(
-                    children: [
-                      const LearnIconDisc(
-                        icon: Icons.translate_rounded,
-                        size: 44,
-                      ),
-                      const SizedBox(width: AisSpace.base),
-                      Expanded(
-                        child: Text(
-                          l.youLanguage,
-                          style: context
-                              .scripted(AisMobileType.subtitle)
-                              .copyWith(
-                                color: t.colorTextPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                      const LanguageMenu(),
-                    ],
-                  ),
-                ),
-              ),
-              Appear(
-                index: 1,
-                child: AisButton(
-                  key: const Key('sign-out'),
-                  label: l.signOut,
-                  icon: Icons.logout_rounded,
-                  variant: AisButtonVariant.tonal,
-                  size: AisButtonSize.large,
-                  expand: true,
-                  onPressed: () =>
-                      ref.read(authControllerProvider.notifier).signOut(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
