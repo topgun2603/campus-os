@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { AuthService } from '../auth/auth.service';
@@ -13,13 +14,17 @@ import { DatabaseService } from '../database/database.service';
 import type { RequestContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
+import { gstStateName, gstinProblem, normaliseGstin } from '../tax/gstin';
+import { TURNOVER_DECLARATION_TEXT, TURNOVER_DECLARATION_VERSION } from './creator.dto';
 import type {
+  CreatorGstDto,
   CreatorProfileDto,
   CreatorSignInDto,
   CreatorSignInResultDto,
   CreatorSignupDto,
   CreatorSignupResultDto,
   MarketAccount,
+  SetCreatorGstDto,
 } from './creator.dto';
 
 /** The creator's one campus. The schema wants a branch on every row. */
@@ -379,6 +384,116 @@ export class CreatorService {
     const found = rows[0];
     if (!found || found.status === 'disabled') return null;
     return { id: found.id, full_name: found.full_name };
+  }
+
+  /**
+   * The creator's GST standing (S4-PAY-04, ADR-0020): what ADR-0014's C4 seller
+   * check asks of them besides KYC, and what a learner who buys now is given.
+   */
+  async gst(): Promise<CreatorGstDto> {
+    const { profileId: _profile, branchId: _branch, ...gst } = await this.db.withCurrentTenant((client) =>
+      this.gstRow(client),
+    );
+    return gst;
+  }
+
+  /**
+   * Records a GSTIN, or the below-threshold declaration - one of the two.
+   *
+   * The GSTIN is the creator tenant's own `tenant.gstin`, which 0054's
+   * app_campus_gst reads for their campus exactly as it does a school's, so a
+   * registered creator's sale is a tax invoice by the path every school's
+   * takes. It must be registered in the state the creator supplies from: a
+   * registration does not cross a border, and the check (0054) refuses one
+   * that disagrees. A declaration clears any GSTIN; a GSTIN leaves the
+   * declaration on record but takes precedence over it.
+   *
+   * Neither touches an order already opened: each is fixed with what it was
+   * opened under (0161).
+   */
+  async setGst(body: SetCreatorGstDto): Promise<CreatorGstDto> {
+    const declaring = body.belowThreshold === true;
+    const typed = body.gstin?.trim() ? normaliseGstin(body.gstin) : null;
+    if (declaring === Boolean(typed)) {
+      throw new BadRequestException('Give either a GSTIN or belowThreshold: true - one of the two.');
+    }
+    if (body.belowThreshold === false) {
+      throw new BadRequestException('belowThreshold can only be declared, as true.');
+    }
+    if (typed) {
+      const problem = gstinProblem(typed);
+      if (problem) throw new UnprocessableEntityException(problem);
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const before = await this.gstRow(client);
+      if (typed && typed.slice(0, 2) !== before.stateCode) {
+        throw new UnprocessableEntityException(
+          `That GSTIN is registered in ${gstStateName(typed.slice(0, 2))}, but you supply from ` +
+            `${gstStateName(before.stateCode) ?? before.stateCode}. A registration covers one state.`,
+        );
+      }
+      if (typed) {
+        await client.query('UPDATE tenant SET gstin = $1 WHERE id = app_current_tenant_id()', [typed]);
+      } else {
+        await client.query('UPDATE tenant SET gstin = NULL WHERE id = app_current_tenant_id()');
+        await client.query(
+          `UPDATE creator_profile
+              SET turnover_below_threshold_at = now(), turnover_declaration_version = $1`,
+          [TURNOVER_DECLARATION_VERSION],
+        );
+      }
+      const after = await this.gstRow(client);
+      audit({
+        action: typed ? 'creator.gstin_recorded' : 'creator.turnover_declared_below_threshold',
+        entityType: 'creator_profile',
+        entityId: before.profileId,
+        branchId: before.branchId,
+        summary: typed
+          ? `GSTIN ${typed} recorded: sales from now on are tax invoices`
+          : 'Turnover declared below the GST registration threshold: sales from now on are bills of supply',
+        before: { status: before.status, gstin: before.gstin, declarationVersion: before.declarationVersion },
+        after: {
+          status: after.status,
+          gstin: after.gstin,
+          declarationVersion: after.declarationVersion,
+          ...(typed ? {} : { declarationText: TURNOVER_DECLARATION_TEXT }),
+        },
+      });
+    });
+    return this.gst();
+  }
+
+  private async gstRow(
+    client: PoolClient,
+  ): Promise<CreatorGstDto & { profileId: string; branchId: string }> {
+    const { rows } = await client.query<{
+      id: string;
+      branch_id: string;
+      state_code: string;
+      gstin: string | null;
+      declared_at: Date | null;
+      version: string | null;
+    }>(
+      `SELECT p.id, p.branch_id, p.state_code, g.gstin,
+              p.turnover_below_threshold_at AS declared_at, p.turnover_declaration_version AS version
+         FROM creator_profile p
+         CROSS JOIN LATERAL app_campus_gst(p.branch_id) g`,
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('No creator profile here.');
+    const status = row.gstin ? 'registered' : row.declared_at ? 'below_threshold' : 'undeclared';
+    return {
+      profileId: row.id,
+      branchId: row.branch_id,
+      status,
+      gstin: row.gstin,
+      stateCode: row.state_code,
+      declaredAt: row.declared_at?.toISOString() ?? null,
+      declarationVersion: row.version,
+      declarationText: TURNOVER_DECLARATION_TEXT,
+      documentKind: status === 'registered' ? 'tax_invoice' : status === 'below_threshold' ? 'bill_of_supply' : null,
+    };
   }
 
   /** The creator's own profile, in the caller's tenant. Another tenant has none to read. */

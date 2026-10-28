@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put, Req, UseGuards } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
@@ -10,6 +10,7 @@ import {
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -20,12 +21,14 @@ import { Public } from '../auth/public.decorator';
 import { RequirePermission } from '../authz/permission.decorator';
 import { CreatorService } from './creator.service';
 import {
+  CreatorGstDto,
   CreatorOtpRequestDto,
   CreatorProfileDto,
   CreatorSignInDto,
   CreatorSignInResultDto,
   CreatorSignupDto,
   CreatorSignupResultDto,
+  SetCreatorGstDto,
 } from './creator.dto';
 
 /**
@@ -120,5 +123,39 @@ export class CreatorProfileController {
   @ApiNotFoundResponse({ description: 'No creator profile in this tenant.' })
   me(): Promise<CreatorProfileDto> {
     return this.creators.me();
+  }
+
+  @Get('gst')
+  @RequirePermission({ module: 'creator_profile', level: 'R' })
+  @ApiOperation({
+    operationId: 'getCreatorGst',
+    summary: 'The creator’s GST standing: a GSTIN, the below-threshold declaration, or neither',
+    description:
+      'What the seller check asks of a creator besides KYC (ADR-0020), and whether a learner who buys now ' +
+      'gets a tax invoice or a bill of supply.',
+  })
+  @ApiOkResponse({ type: CreatorGstDto })
+  @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
+  @ApiNotFoundResponse({ description: 'No creator profile in this tenant.' })
+  gst(): Promise<CreatorGstDto> {
+    return this.creators.gst();
+  }
+
+  @Put('gst')
+  @RequirePermission({ module: 'creator_profile', level: 'A' })
+  @ApiOperation({
+    operationId: 'setCreatorGst',
+    summary: 'Record the creator’s GSTIN, or declare their turnover below the GST threshold',
+    description:
+      'One of the two. A GSTIN must be registered in the state the creator supplies from; sales are then ' +
+      'tax invoices. The declaration clears any GSTIN; sales are then bills of supply with no GST, and a ' +
+      'course priced with GST cannot be sold. Audited. Orders already opened keep what they were opened under.',
+  })
+  @ApiOkResponse({ type: CreatorGstDto })
+  @ApiBadRequestResponse({ description: 'Neither or both of gstin and belowThreshold.' })
+  @ApiUnprocessableEntityResponse({ description: 'Not a valid GSTIN, or one registered in another state.' })
+  @ApiForbiddenResponse({ description: 'No A on creator_profile.' })
+  setGst(@Body() body: SetCreatorGstDto): Promise<CreatorGstDto> {
+    return this.creators.setGst(body);
   }
 }

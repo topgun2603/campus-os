@@ -8056,6 +8056,16 @@
             "nullable": true,
             "type": "string"
           },
+          "documentKind": {
+            "description": "What the invoice number is: a tax invoice, or a bill of supply (Rule 49) for an exempt sale or an unregistered creator’s sale, which charges no GST. Null until paid.",
+            "enum": [
+              "tax_invoice",
+              "bill_of_supply"
+            ],
+            "example": "tax_invoice",
+            "nullable": true,
+            "type": "string"
+          },
           "gstRateBp": {
             "example": 1800,
             "type": "number"
@@ -8151,6 +8161,10 @@
             "nullable": true,
             "type": "string"
           },
+          "supplierUnregistered": {
+            "description": "The seller was a creator not registered for GST when the order was opened (ADR-0020): a bill of supply from their own series, no GST, no supplier GSTIN.",
+            "type": "boolean"
+          },
           "taxPaise": {
             "example": 8982,
             "type": "number"
@@ -8182,6 +8196,7 @@
           "totalPaise",
           "total",
           "hsnSac",
+          "supplierUnregistered",
           "createdAt"
         ],
         "type": "object"
@@ -8251,6 +8266,16 @@
           "creditNoteNumber": {
             "description": "The GST credit note reversing the tax invoice, from the campus’s credit note series (CGST s.34), issued in the same commit as the refund of a taxable sale. Null until refunded, and always null on an exempt sale: its bill of supply charged no tax to reverse.",
             "example": "CN/2627/00003",
+            "nullable": true,
+            "type": "string"
+          },
+          "documentKind": {
+            "description": "What the invoice number is: a tax invoice, or a bill of supply (Rule 49) for an exempt sale or an unregistered creator’s sale, which charges no GST. Null until paid.",
+            "enum": [
+              "tax_invoice",
+              "bill_of_supply"
+            ],
+            "example": "tax_invoice",
             "nullable": true,
             "type": "string"
           },
@@ -8364,6 +8389,10 @@
             "nullable": true,
             "type": "string"
           },
+          "supplierUnregistered": {
+            "description": "The seller was a creator not registered for GST when the order was opened (ADR-0020): a bill of supply from their own series, no GST, no supplier GSTIN.",
+            "type": "boolean"
+          },
           "taxPaise": {
             "example": 8982,
             "type": "number"
@@ -8395,6 +8424,7 @@
           "totalPaise",
           "total",
           "hsnSac",
+          "supplierUnregistered",
           "createdAt",
           "creatorShareBp",
           "creatorPaise",
@@ -10263,6 +10293,57 @@
         },
         "required": [
           "displayName"
+        ],
+        "type": "object"
+      },
+      "CreatorGstDto": {
+        "properties": {
+          "declarationText": {
+            "description": "The words a below-threshold declaration agrees to, in this version.",
+            "type": "string"
+          },
+          "declarationVersion": {
+            "example": "turnover-below-threshold-v1",
+            "nullable": true,
+            "type": "string"
+          },
+          "declaredAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "documentKind": {
+            "description": "What a learner who buys now is given. Null while undeclared.",
+            "enum": [
+              "tax_invoice",
+              "bill_of_supply"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "gstin": {
+            "example": "29ABCDE1234F1Z5",
+            "nullable": true,
+            "type": "string"
+          },
+          "stateCode": {
+            "example": "29",
+            "type": "string"
+          },
+          "status": {
+            "description": "undeclared: neither, and nothing can be sold until one of the two is recorded.",
+            "enum": [
+              "registered",
+              "below_threshold",
+              "undeclared"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "stateCode",
+          "declarationText"
         ],
         "type": "object"
       },
@@ -25297,6 +25378,21 @@
         ],
         "type": "object"
       },
+      "SetCreatorGstDto": {
+        "properties": {
+          "belowThreshold": {
+            "description": "True: the creator declares their turnover below the registration threshold, in the words of `declarationText`. Sales are then bills of supply with no GST. Clears any GSTIN recorded.",
+            "type": "boolean"
+          },
+          "gstin": {
+            "description": "The creator’s GSTIN, registered in the state they supply from. Sales are then tax invoices.",
+            "example": "29ABCDE1234F1Z5",
+            "maxLength": 20,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SetGstRegistration": {
         "properties": {
           "gstin": {
@@ -35949,6 +36045,85 @@
         "summary": "Record that a guardian withdrew consent",
         "tags": [
           "consent"
+        ]
+      }
+    },
+    "/v1/creator/gst": {
+      "get": {
+        "description": "What the seller check asks of a creator besides KYC (ADR-0020), and whether a learner who buys now gets a tax invoice or a bill of supply.",
+        "operationId": "getCreatorGst",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorGstDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          },
+          "404": {
+            "description": "No creator profile in this tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The creator’s GST standing: a GSTIN, the below-threshold declaration, or neither",
+        "tags": [
+          "creator"
+        ]
+      },
+      "put": {
+        "description": "One of the two. A GSTIN must be registered in the state the creator supplies from; sales are then tax invoices. The declaration clears any GSTIN; sales are then bills of supply with no GST, and a course priced with GST cannot be sold. Audited. Orders already opened keep what they were opened under.",
+        "operationId": "setCreatorGst",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCreatorGstDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorGstDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Neither or both of gstin and belowThreshold."
+          },
+          "403": {
+            "description": "No A on creator_profile."
+          },
+          "422": {
+            "description": "Not a valid GSTIN, or one registered in another state."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the creator’s GSTIN, or declare their turnover below the GST threshold",
+        "tags": [
+          "creator"
         ]
       }
     },

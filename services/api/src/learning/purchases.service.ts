@@ -18,12 +18,13 @@ import { runInTenantContext } from '../database/tenant-context';
 import { rupees } from '../finance/finance.service';
 import { CommissionInvoicesService } from '../payments/commission-invoices.service';
 import { CourseSalesService } from '../payments/course-sales.service';
-import { assertCreatorCanSell } from '../payments/creator-kyc-gate';
+import { assertCreatorSeller, creatorSeries } from '../payments/creator-seller';
 import { PaymentsService } from '../payments/payments.service';
 import { RazorpayError, RazorpayUnavailableError } from '../payments/razorpay';
 import type { PlatformLeg, SchoolDestination } from '../payments/razorpay';
 import { CommissionExceedsSellerShare, commissionAmounts, saleAmounts } from '../payments/sale-split';
 import { campusGst, gstStateName, isInterState } from '../tax/gstin';
+import { documentKind } from '../tax/invoice-paper';
 import type {
   BuyCourse,
   BuyCourseForRoom,
@@ -476,10 +477,18 @@ export class PurchasesService {
         return this.opening(client, existing.rows[0].id);
       }
 
-      // A creator sells nothing until their KYC is active (S4-PAY-01, ADR-0020).
-      await assertCreatorCanSell(client);
+      /*
+       * A creator's seller check (S4-PAY-04, ADR-0020): KYC active, and a
+       * GSTIN or the below-threshold declaration. Unregistered, the sale is a
+       * bill of supply with no GST, on the creator's own series - opened for
+       * them here on the first sale of a year, since a creator has no finance
+       * office to set one up. 0160 and 0161 are the floor beneath this.
+       */
+      const creator = await assertCreatorSeller(client, listing.branch_id, listing.gst_rate_bp);
+      const unregistered = creator?.unregistered ?? false;
+      const supply = unregistered ? 'bill_of_supply' : listing.gst_rate_bp > 0 ? 'taxable' : 'exempt';
+      if (creator) await creatorSeries(client, listing.branch_id, supply, audit);
 
-      const supply = listing.gst_rate_bp > 0 ? 'taxable' : 'exempt';
       const series = await client.query<{ year: string; present: boolean }>(
         `SELECT app_financial_year(now()) AS year,
                 EXISTS (SELECT 1 FROM invoice_series
@@ -503,8 +512,9 @@ export class PurchasesService {
        * - section 12(2) of the IGST Act for a buyer who is not registered.
        */
       const campus = await campusGst(client, listing.branch_id);
-      // A network seller is GST-registered whatever the course's rate (C4).
-      if (network && !campus.gstin) {
+      // A network seller is GST-registered whatever the course's rate (C4) -
+      // except a creator under the threshold, who declared it (ADR-0020).
+      if (network && !campus.gstin && !unregistered) {
         throw new UnprocessableEntityException(
           'The seller has no GSTIN recorded for this campus, so it cannot sell to the network.',
         );
@@ -563,10 +573,10 @@ export class PurchasesService {
             gst_rate_bp, tax_paise, total_paise, hsn_sac, creator_user_id, creator_share_bp,
             creator_paise, school_paise, idempotency_key, supplier_gstin, place_of_supply,
             network_buyer_ref, commission_rate_bp, commission_gst_rate_bp, commission_paise,
-            commission_tax_paise, commission_account_ref)
+            commission_tax_paise, commission_account_ref, supplier_unregistered)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
                  $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27,
-                 $28, $29)
+                 $28, $29, $30)
          RETURNING id`,
         [
           listing.branch_id,
@@ -599,6 +609,7 @@ export class PurchasesService {
           commission.commissionPaise,
           commission.commissionTaxPaise,
           platformLeg?.linkedAccount ?? null,
+          unregistered,
         ],
       );
       const orderId = rows[0]?.id;
@@ -619,6 +630,8 @@ export class PurchasesService {
           courseId,
           supplierGstin: campus.gstin,
           placeOfSupply,
+          // An unregistered creator's bill of supply, or a tax invoice (ADR-0020).
+          ...(creator ? { seller: 'creator', supplierUnregistered: unregistered, series: supply } : {}),
           // Whether the place of supply is the buyer's word or the campus's
           // default, which the order itself does not say.
           placeOfSupplyFrom: target.buyerStateCode ? 'buyer' : placeOfSupply ? 'campus' : null,
@@ -1087,12 +1100,13 @@ export class PurchasesService {
               o.invoice_number, o.invoiced_on::text, o.paid_at, o.refunded_at,
               o.refund_reason, o.created_at, o.creator_user_id, u.full_name AS creator_name,
               o.creator_share_bp, o.creator_paise, o.school_paise, o.split_state,
-              o.supplier_gstin, o.place_of_supply,
+              o.supplier_gstin, o.place_of_supply, o.supplier_unregistered, s.supply AS series_supply,
               n.number AS credit_note_number, n.issued_on::text AS credit_note_issued_on
          FROM course_order o
          JOIN course c ON c.id = o.course_id
          LEFT JOIN app_user u ON u.id = o.creator_user_id
          LEFT JOIN course_credit_note n ON n.order_id = o.id
+         LEFT JOIN invoice_series s ON s.id = o.series_id
         WHERE ${where}
         ORDER BY o.created_at DESC, o.id DESC
         LIMIT 500`,
@@ -1170,6 +1184,8 @@ interface OrderRow {
   split_state: CourseSale['splitState'];
   supplier_gstin: string | null;
   place_of_supply: string | null;
+  supplier_unregistered: boolean;
+  series_supply: string | null;
   credit_note_number: string | null;
   credit_note_issued_on: string | null;
 }
@@ -1194,6 +1210,8 @@ function toPurchase(row: OrderRow): CoursePurchase {
     hsnSac: row.hsn_sac,
     invoiceNumber: row.invoice_number,
     invoicedOn: row.invoiced_on,
+    documentKind: row.invoice_number ? documentKind(row.series_supply, Number(row.tax_paise)) : null,
+    supplierUnregistered: row.supplier_unregistered,
     supplierGstin: row.supplier_gstin,
     placeOfSupply: row.place_of_supply,
     placeOfSupplyState: gstStateName(row.place_of_supply),

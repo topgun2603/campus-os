@@ -170,6 +170,10 @@ async function kycActive(c) {
       WHERE tenant_id = $1`,
     [c.tenantId, `acc_${c.tenantId.replaceAll('-', '').slice(0, 14)}`],
   );
+  // And a GST standing: these courses carry no GST, so the below-threshold
+  // declaration (S4-PAY-04) is enough to sell them.
+  const gst = await call('PUT', 'creator/gst', { bearer: c.bearer, body: { belowThreshold: true } });
+  assert.equal(gst.status, 200, JSON.stringify(gst.body));
 }
 const events = async (tenantId, action) =>
   (await owner.query('SELECT summary, after FROM audit_event WHERE tenant_id = $1 AND action = $2', [tenantId, action]))

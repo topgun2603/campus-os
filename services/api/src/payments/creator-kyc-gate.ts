@@ -13,14 +13,21 @@ import type { PoolClient } from 'pg';
  *
  * Null when selling is allowed; otherwise the KYC state that stops it.
  */
-export async function creatorKycBlock(client: PoolClient): Promise<string | null> {
+export async function creatorKycBlock(client: PoolClient, lock = false): Promise<string | null> {
   const { rows } = await client.query<{ kind: string; state: string | null }>(
     `SELECT t.kind, (SELECT k.state FROM creator_kyc k WHERE k.tenant_id = t.id) AS state
        FROM tenant t WHERE t.id = app_current_tenant_id()`,
   );
   const row = rows[0];
   if (!row || row.kind !== 'creator') return null;
-  return row.state === 'active' ? null : (row.state ?? 'not_started');
+  let state = row.state;
+  if (lock) {
+    // FOR SHARE: a suspension waits for the caller's transaction to commit,
+    // rather than landing between this read and what the caller does with it.
+    const locked = await client.query<{ state: string }>('SELECT state FROM creator_kyc FOR SHARE');
+    state = locked.rows[0]?.state ?? null;
+  }
+  return state === 'active' ? null : (state ?? 'not_started');
 }
 
 const WORDS: Record<string, string> = {

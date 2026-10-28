@@ -280,6 +280,23 @@ export class CoursePurchase {
 
   @ApiPropertyOptional({
     nullable: true,
+    enum: ['tax_invoice', 'bill_of_supply'],
+    example: 'tax_invoice',
+    description:
+      'What the invoice number is: a tax invoice, or a bill of supply (Rule 49) for an exempt sale or an ' +
+      'unregistered creator’s sale, which charges no GST. Null until paid.',
+  })
+  documentKind!: 'tax_invoice' | 'bill_of_supply' | null;
+
+  @ApiProperty({
+    description:
+      'The seller was a creator not registered for GST when the order was opened (ADR-0020): a bill of ' +
+      'supply from their own series, no GST, no supplier GSTIN.',
+  })
+  supplierUnregistered!: boolean;
+
+  @ApiPropertyOptional({
+    nullable: true,
     example: '33AAATG0001A1ZZ',
     description:
       'The selling campus’s GSTIN, which the tax invoice is issued under. Always present on ' +

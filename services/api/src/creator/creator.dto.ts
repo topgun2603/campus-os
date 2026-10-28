@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { OpenOtpRequestDto } from '../open/open.dto';
 
 /** A code to a phone, for a creator's sign-up. The same shape as open learning's. */
@@ -133,4 +133,65 @@ export class CreatorProfileDto {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+}
+
+/** The version of the below-threshold words a creator agrees to (ADR-0020). */
+export const TURNOVER_DECLARATION_VERSION = 'turnover-below-threshold-v1';
+
+export const TURNOVER_DECLARATION_TEXT =
+  'My aggregate turnover this financial year is below the GST registration threshold, and I am not ' +
+  'registered for GST. I will record my GSTIN here before I register or cross the threshold.';
+
+/**
+ * A creator's GST standing: a GSTIN, or the below-threshold declaration.
+ * Exactly one of the two.
+ */
+export class SetCreatorGstDto {
+  @ApiPropertyOptional({
+    example: '29ABCDE1234F1Z5',
+    description: 'The creator’s GSTIN, registered in the state they supply from. Sales are then tax invoices.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  gstin?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'True: the creator declares their turnover below the registration threshold, in the words of ' +
+      '`declarationText`. Sales are then bills of supply with no GST. Clears any GSTIN recorded.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  belowThreshold?: boolean;
+}
+
+export class CreatorGstDto {
+  @ApiProperty({
+    enum: ['registered', 'below_threshold', 'undeclared'],
+    description: 'undeclared: neither, and nothing can be sold until one of the two is recorded.',
+  })
+  status!: 'registered' | 'below_threshold' | 'undeclared';
+
+  @ApiPropertyOptional({ nullable: true, example: '29ABCDE1234F1Z5' })
+  gstin!: string | null;
+
+  @ApiProperty({ example: '29' })
+  stateCode!: string;
+
+  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  declaredAt!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'turnover-below-threshold-v1' })
+  declarationVersion!: string | null;
+
+  @ApiProperty({ description: 'The words a below-threshold declaration agrees to, in this version.' })
+  declarationText!: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    enum: ['tax_invoice', 'bill_of_supply'],
+    description: 'What a learner who buys now is given. Null while undeclared.',
+  })
+  documentKind!: 'tax_invoice' | 'bill_of_supply' | null;
 }

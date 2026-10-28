@@ -349,6 +349,9 @@ async function refusedForKyc(tenantId, sql, params = []) {
     // Only a constraint the bare test row trips after the gate let it past
     // (23502, not null) counts as "not refused"; anything else is a bug.
     if (error.code === '23502' || error.code === '23503') return false;
+    // Past the KYC gate an order meets the GST one (0161, S4-PAY-04): a creator
+    // with neither a GSTIN nor the declaration opens nothing. Also "not KYC".
+    if (/names their GSTIN/.test(error.message)) return false;
     throw error;
   }
 }

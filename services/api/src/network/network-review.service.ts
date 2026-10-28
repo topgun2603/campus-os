@@ -12,7 +12,7 @@ import { currentContext } from '../database/tenant-context';
 import type { RequestContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
-import { assertCreatorCanSell, creatorKycBlock } from '../payments/creator-kyc-gate';
+import { assertCreatorSeller, creatorSeller, creatorSellerGaps } from '../payments/creator-seller';
 import { campusGst } from '../tax/gstin';
 import type { NetworkListingStatus, NetworkReview, NetworkReviewQuery } from './network.dto';
 
@@ -32,11 +32,13 @@ export async function networkSellerGaps(
   supply: 'taxable' | 'exempt',
   sellerKind: SellerKind = 'school',
 ): Promise<string[]> {
-  // A creator has no campus GSTIN to hold (a bill of supply below the
-  // threshold, ADR-0020) and gets no invoice series at sign-up. Their readiness
-  // is the KYC state machine, which S4-PAY-01 gates the listing and every
-  // checkout with, here and by 0160's trigger beneath it.
-  if (sellerKind === 'creator') return (await creatorKycBlock(client)) ? ['creator_kyc'] : [];
+  // A creator's branch of C4 (S4-PAY-04, ADR-0020): KYC active, and a GSTIN or
+  // the below-threshold declaration - and no GST charged without a GSTIN. No
+  // series gap: the checkout opens the creator's own on their first sale.
+  if (sellerKind === 'creator') {
+    const seller = await creatorSeller(client, branchId);
+    return seller ? creatorSellerGaps(seller, supply === 'taxable' ? 1 : 0) : [];
+  }
   const gaps: string[] = [];
   const campus = await campusGst(client, branchId);
   if (!campus.gstin) gaps.push('gstin');
@@ -55,6 +57,8 @@ export async function networkSellerGaps(
 
 const GAP_WORDS: Record<string, string> = {
   creator_kyc: 'your creator KYC to be active - PAN, bank and a verified Route linked account',
+  creator_gst: 'your GSTIN, or a declaration that your turnover is below the GST registration threshold',
+  creator_gstin_to_charge_gst: 'a GSTIN to charge GST under - without one, price the course with no GST',
   gstin: 'a GSTIN for this campus',
   payout_account: 'an active payout account with the aggregator, which needs its KYC finished',
   invoice_series: 'an invoice series for this year',
@@ -367,8 +371,9 @@ export class NetworkReviewService {
         return row;
       }
       if (row.network_review_state !== 'pending') throw new StaleReview();
-      // A creator whose KYC lapsed since submitting is not put on the shelf.
-      await assertCreatorCanSell(client);
+      // A creator whose KYC lapsed, or whose GST standing changed, since
+      // submitting is not put on the shelf (S4-PAY-01, S4-PAY-04).
+      await assertCreatorSeller(client, row.branch_id, row.gst_rate_bp);
 
       await client.query(
         `UPDATE course_listing
