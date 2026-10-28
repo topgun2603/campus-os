@@ -48,7 +48,8 @@ test('every link in the nav rail resolves to a route', async () => {
   // Nineteen since the Timetable joined them (S3-WEB-01).
   // Twenty since Author courses joined Courses, for building one (S3-WEB-06).
   // Twenty-one since the Library joined Operations (S4-WEB-03).
-  assert.equal(NAV_PATHS.length, 21, 'every destination in the rail');
+  // Twenty-two since Events joined Academics (S4-WEB-05).
+  assert.equal(NAV_PATHS.length, 22, 'every destination in the rail');
   for (const path of NAV_PATHS) {
     const html = await at(path);
     assert.ok(!html.includes('No such page'), `${path} has no route`);

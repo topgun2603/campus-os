@@ -143,6 +143,14 @@ export const NAV: readonly NavGroup[] = [
        */
       { label: 'School calendar', to: '/calendar', module: 'attendance', icon: 'attendance' },
       /*
+       * Events (S4-WEB-05): the handoff's /events, with its own `events` cell
+       * (README row 23) because the matrix has no row for it. R reads, W writes
+       * and publishes to the parent and student apps. Holidays stay on the
+       * school calendar above. No badge: a draft is not a decision waiting on
+       * anyone else.
+       */
+      { label: 'Events', to: '/events', module: 'events', icon: 'events' },
+      /*
        * The timetable (S3-WEB-01): grid, gaps, covers and re-solve.
        *
        * student_records, because that is the cell that reads the grid, the bell

@@ -35,6 +35,8 @@ import { SettingsScreen } from '../settings/SettingsScreen.js';
 import { apiSettingsSource } from '../settings/settings.source.js';
 import { CalendarScreen } from '../calendar/CalendarScreen.js';
 import { apiCalendarSource } from '../calendar/calendar.source.js';
+import { EventsScreen } from '../events/EventsScreen.js';
+import { apiEventsSource } from '../events/events.source.js';
 import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
@@ -426,6 +428,20 @@ const calendarRoute = createRoute({
   ),
 });
 
+/**
+ * Events and the calendar (S4-WEB-05): `events` R reads, W writes and publishes to the apps.
+ * Holidays and closures on the same grid are the school calendar's, under attendance.
+ */
+const eventsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/events',
+  component: () => (
+    <Gated path="/events">
+      <EventsScreen source={apiEventsSource(api)} />
+    </Gated>
+  ),
+});
+
 /** Library and inventory (S4-WEB-03): `library` R searches and reads, W issues and returns. */
 const libraryRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -787,6 +803,7 @@ export const routeTree = rootRoute.addChildren([
   playerRoute,
   gstRoute,
   calendarRoute,
+  eventsRoute,
   libraryRoute,
   timetableRoute,
   examsRoute,

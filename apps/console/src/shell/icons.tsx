@@ -152,6 +152,17 @@ const PATHS = {
     </>
   ),
 
+  /* A month page with a star pinned to one day. The calendar's glyph is the
+     register's; an event is the day that is marked. */
+  events: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.4" />
+      <path d="M3.5 10h17" />
+      <path d="M8 3.2v3.6M16 3.2v3.6" />
+      <path d="m12 12.2.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3Z" />
+    </>
+  ),
+
   /* Books standing on a shelf, one leaning. Learning is an open book; a
      library is several, and the lean is what stops it reading as a bar chart. */
   library: (

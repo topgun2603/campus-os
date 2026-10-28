@@ -1479,6 +1479,105 @@ export interface Strings {
     stockStanding: { allWorking: string; someDown: string; noneHeld: string };
     actionFailed: string;
   };
+  /** Events and the calendar: publish to the parent and student apps (S4-WEB-05). */
+  events: {
+    title: string;
+    lead: string;
+    module: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    empty: string;
+    emptyLead: string;
+    campus: string;
+    allCampuses: string;
+    previousMonth: string;
+    nextMonth: string;
+    thisMonth: string;
+    weekdays: string[];
+    gridLabel: string;
+    moreOnDay: (n: number) => string;
+    newEvent: string;
+    addHoliday: string;
+    manageCalendar: string;
+    tally: { published: string; draft: string; cancelled: string; holidays: string };
+    status: { draft: string; published: string; cancelled: string };
+    agenda: string;
+    noneThisMonth: string;
+    closedDay: string;
+    holidayKinds: { holiday: string; non_working: string; exam: string; event: string };
+    allDay: string;
+    wholeCampus: string;
+    audience: { campus: string; class: string; section: string };
+    audienceFor: (who: string) => string;
+    locationAt: (where: string) => string;
+    dateRange: (from: string, to: string) => string;
+    form: {
+      newTitle: string;
+      editTitle: string;
+      eventTitle: string;
+      description: string;
+      location: string;
+      campus: string;
+      startsOn: string;
+      endsOn: string;
+      endsHint: string;
+      startsAt: string;
+      endsAt: string;
+      timesHint: string;
+      audience: string;
+      classLabel: string;
+      sectionLabel: string;
+      pickClass: string;
+      pickSection: string;
+      noClasses: string;
+      createDraft: string;
+      save: string;
+      saving: string;
+      cancel: string;
+      saveFailed: string;
+    };
+    holidayForm: {
+      title: string;
+      lead: string;
+      kind: string;
+      name: string;
+      add: string;
+      adding: string;
+      added: (title: string) => string;
+      failed: string;
+    };
+    edit: string;
+    publish: string;
+    publishing: string;
+    publishAsk: (title: string, who: string) => string;
+    publishNote: string;
+    publishConfirm: string;
+    keep: string;
+    published: (title: string) => string;
+    cancelEvent: string;
+    cancelAsk: (title: string, published: boolean) => string;
+    cancelReason: string;
+    cancelConfirm: string;
+    cancelling: string;
+    cancelledDone: (title: string) => string;
+    calledOff: (reason: string) => string;
+    saved: (title: string) => string;
+    actionFailed: string;
+    problems: {
+      title: string;
+      campus: string;
+      start: string;
+      end: string;
+      order: string;
+      span: string;
+      times: string;
+      timeOrder: string;
+      audience: string;
+    };
+  };
   /** The school calendar: holidays, closures, exam days and events (S3-WEB-11). */
   calendar: {
     title: string;
@@ -2163,6 +2262,7 @@ const en: Strings = {
       Invoices: 'Invoices',
       'GST registration': 'GST registration',
       'School calendar': 'School calendar',
+      Events: 'Events',
       Timetable: 'Timetable',
       Library: 'Library',
       Transport: 'Transport',
@@ -3633,6 +3733,107 @@ const en: Strings = {
     stockStanding: { allWorking: 'All working', someDown: 'Some down', noneHeld: 'None held' },
     actionFailed: 'That did not go through. Nothing was changed.',
   },
+  events: {
+    title: 'Events',
+    lead: 'What the school puts on, for a campus, a class or a section. A draft is seen by staff only; publishing sends it to the parent and student apps and tells those it concerns. Holidays and closures are on the same grid, from the school calendar.',
+    module: 'events',
+    refresh: 'Refresh',
+    offline: 'You are offline, so events could not be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Events can be changed once you are back online.',
+    failed: 'Events could not be loaded. Nothing has been changed.',
+    readOnly: 'You can read events but not change them. Writing needs write access to events for the audience.',
+    empty: 'No events yet',
+    emptyLead: 'Sports days, parent meetings and trips for your campuses appear here once they are drafted.',
+    campus: 'Campus',
+    allCampuses: 'All campuses',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    thisMonth: 'This month',
+    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    gridLabel: 'Month grid',
+    moreOnDay: (n) => `+${n} more`,
+    newEvent: 'New event',
+    addHoliday: 'Add a holiday',
+    manageCalendar: 'Edit or remove holidays on the school calendar',
+    tally: { published: 'Published', draft: 'Drafts', cancelled: 'Cancelled', holidays: 'Days off' },
+    status: { draft: 'Draft', published: 'Published', cancelled: 'Cancelled' },
+    agenda: 'In this month',
+    noneThisMonth: 'Nothing on the calendar this month.',
+    closedDay: 'School closed',
+    holidayKinds: { holiday: 'Holiday', non_working: 'Closure', exam: 'Exam day', event: 'Event' },
+    allDay: 'All day',
+    wholeCampus: 'Whole campus',
+    audience: { campus: 'Whole campus', class: 'One class', section: 'One section' },
+    audienceFor: (who) => `For ${who}`,
+    locationAt: (where) => `at ${where}`,
+    dateRange: (from, to) => `${from} to ${to}`,
+    form: {
+      newTitle: 'New event',
+      editTitle: 'Change event',
+      eventTitle: 'Title',
+      description: 'Details',
+      location: 'Where',
+      campus: 'Campus',
+      startsOn: 'First day',
+      endsOn: 'Last day',
+      endsHint: 'Leave empty for a single day.',
+      startsAt: 'Starts at',
+      endsAt: 'Ends at',
+      timesHint: 'Leave both empty for an all-day event.',
+      audience: 'Who is it for',
+      classLabel: 'Class',
+      sectionLabel: 'Section',
+      pickClass: 'Choose a class',
+      pickSection: 'Choose a section',
+      noClasses: 'No classes could be listed, so only the whole campus can be chosen.',
+      createDraft: 'Save as draft',
+      save: 'Save changes',
+      saving: 'Saving…',
+      cancel: 'Close',
+      saveFailed: 'The event was not saved. Nothing changed.',
+    },
+    holidayForm: {
+      title: 'Add a holiday',
+      lead: 'Goes on the school calendar, where attendance already reads it. One campus per entry.',
+      kind: 'Kind',
+      name: 'Title',
+      add: 'Add to the calendar',
+      adding: 'Adding…',
+      added: (title) => `“${title}” is on the school calendar.`,
+      failed: 'The holiday was not added. Nothing changed.',
+    },
+    edit: 'Change',
+    publish: 'Publish',
+    publishing: 'Publishing…',
+    publishAsk: (title, who) => `Publish “${title}” to ${who}?`,
+    publishNote: 'It appears in their parent and student apps, and they are notified through their own notification settings.',
+    publishConfirm: 'Publish now',
+    keep: 'Keep it',
+    published: (title) => `“${title}” is published.`,
+    cancelEvent: 'Cancel event',
+    cancelAsk: (title, published) =>
+      published
+        ? `Call off “${title}”? It leaves everyone’s app and they are told.`
+        : `Drop the draft “${title}”?`,
+    cancelReason: 'Reason, shown to those who were told',
+    cancelConfirm: 'Cancel the event',
+    cancelling: 'Cancelling…',
+    cancelledDone: (title) => `“${title}” is cancelled.`,
+    calledOff: (reason) => `Called off: ${reason}`,
+    saved: (title) => `“${title}” is saved.`,
+    actionFailed: 'That did not go through. Nothing changed.',
+    problems: {
+      title: 'Give the event a title.',
+      campus: 'Choose a campus.',
+      start: 'Choose the first day.',
+      end: 'The last day is not a day on the calendar.',
+      order: 'The last day is before the first.',
+      span: 'An event covers less than a year.',
+      times: 'Give both a start time and an end time, or neither.',
+      timeOrder: 'The event ends before it starts.',
+      audience: 'Choose which class or section it is for.',
+    },
+  },
   calendar: {
     title: 'School calendar',
     lead: 'Holidays, closures, exam days and events for each campus. Apps show them as soon as they are saved; a holiday or closure turns the day into a day off rather than a register nobody took.',
@@ -4352,6 +4553,7 @@ const hi: Strings = {
       Invoices: 'बिल',
       'GST registration': 'जीएसटी पंजीकरण',
       'School calendar': 'विद्यालय कैलेंडर',
+      Events: 'कार्यक्रम',
       Timetable: 'समय-सारणी',
       Library: 'पुस्तकालय',
       Transport: 'परिवहन',
@@ -5829,6 +6031,107 @@ const hi: Strings = {
     oneBack: 'एक ठीक हुआ',
     stockStanding: { allWorking: 'सब चालू', someDown: 'कुछ बिगड़े', noneHeld: 'कोई नहीं' },
     actionFailed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+  },
+  events: {
+    title: 'कार्यक्रम',
+    lead: 'विद्यालय जो आयोजित करता है, परिसर, कक्षा या अनुभाग के लिए। मसौदा केवल स्टाफ़ को दिखता है; प्रकाशित करने पर वह अभिभावक और विद्यार्थी ऐप में पहुँचता है और संबंधित लोगों को सूचना जाती है। छुट्टियाँ और बंदी उसी ग्रिड में हैं, विद्यालय कैलेंडर से।',
+    module: 'कार्यक्रम',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए कार्यक्रम लोड नहीं हो सके। कुछ भी नहीं बदला।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। ऑनलाइन होने पर ही कार्यक्रम बदले जा सकेंगे।',
+    failed: 'कार्यक्रम लोड नहीं हो सके। कुछ भी नहीं बदला।',
+    readOnly: 'आप कार्यक्रम पढ़ सकते हैं, बदल नहीं सकते। बदलने के लिए उस श्रोता-समूह पर कार्यक्रम में लिखने का अधिकार चाहिए।',
+    empty: 'अभी कोई कार्यक्रम नहीं',
+    emptyLead: 'खेल दिवस, अभिभावक बैठकें और भ्रमण, मसौदा बनते ही आपके परिसरों के यहाँ दिखेंगे।',
+    campus: 'परिसर',
+    allCampuses: 'सभी परिसर',
+    previousMonth: 'पिछला महीना',
+    nextMonth: 'अगला महीना',
+    thisMonth: 'यह महीना',
+    weekdays: ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'],
+    gridLabel: 'महीने का ग्रिड',
+    moreOnDay: (n) => `+${n} और`,
+    newEvent: 'नया कार्यक्रम',
+    addHoliday: 'छुट्टी जोड़ें',
+    manageCalendar: 'छुट्टियाँ बदलने या हटाने के लिए विद्यालय कैलेंडर देखें',
+    tally: { published: 'प्रकाशित', draft: 'मसौदे', cancelled: 'रद्द', holidays: 'अवकाश के दिन' },
+    status: { draft: 'मसौदा', published: 'प्रकाशित', cancelled: 'रद्द' },
+    agenda: 'इस महीने',
+    noneThisMonth: 'इस महीने कैलेंडर में कुछ नहीं है।',
+    closedDay: 'विद्यालय बंद',
+    holidayKinds: { holiday: 'छुट्टी', non_working: 'बंदी', exam: 'परीक्षा का दिन', event: 'कार्यक्रम' },
+    allDay: 'पूरा दिन',
+    wholeCampus: 'पूरा परिसर',
+    audience: { campus: 'पूरा परिसर', class: 'एक कक्षा', section: 'एक अनुभाग' },
+    audienceFor: (who) => `${who} के लिए`,
+    locationAt: (where) => `स्थान: ${where}`,
+    dateRange: (from, to) => `${from} से ${to}`,
+    form: {
+      newTitle: 'नया कार्यक्रम',
+      editTitle: 'कार्यक्रम बदलें',
+      eventTitle: 'शीर्षक',
+      description: 'विवरण',
+      location: 'कहाँ',
+      campus: 'परिसर',
+      startsOn: 'पहला दिन',
+      endsOn: 'आख़िरी दिन',
+      endsHint: 'एक ही दिन हो तो खाली छोड़ें।',
+      startsAt: 'शुरू',
+      endsAt: 'समाप्त',
+      timesHint: 'पूरे दिन के कार्यक्रम के लिए दोनों खाली छोड़ें।',
+      audience: 'किसके लिए है',
+      classLabel: 'कक्षा',
+      sectionLabel: 'अनुभाग',
+      pickClass: 'कक्षा चुनें',
+      pickSection: 'अनुभाग चुनें',
+      noClasses: 'कक्षाओं की सूची नहीं मिल सकी, इसलिए केवल पूरा परिसर चुना जा सकता है।',
+      createDraft: 'मसौदे के रूप में सहेजें',
+      save: 'बदलाव सहेजें',
+      saving: 'सहेजा जा रहा है…',
+      cancel: 'बंद करें',
+      saveFailed: 'कार्यक्रम सहेजा नहीं गया। कुछ भी नहीं बदला।',
+    },
+    holidayForm: {
+      title: 'छुट्टी जोड़ें',
+      lead: 'यह विद्यालय कैलेंडर में जाती है, जहाँ से उपस्थिति पहले से इसे पढ़ती है। हर प्रविष्टि एक परिसर के लिए।',
+      kind: 'प्रकार',
+      name: 'शीर्षक',
+      add: 'कैलेंडर में जोड़ें',
+      adding: 'जोड़ा जा रहा है…',
+      added: (title) => `“${title}” विद्यालय कैलेंडर में है।`,
+      failed: 'छुट्टी जोड़ी नहीं गई। कुछ भी नहीं बदला।',
+    },
+    edit: 'बदलें',
+    publish: 'प्रकाशित करें',
+    publishing: 'प्रकाशित हो रहा है…',
+    publishAsk: (title, who) => `“${title}” को ${who} के लिए प्रकाशित करें?`,
+    publishNote: 'यह उनके अभिभावक और विद्यार्थी ऐप में दिखेगा, और उन्हें अपनी सूचना-सेटिंग के अनुसार सूचित किया जाएगा।',
+    publishConfirm: 'अभी प्रकाशित करें',
+    keep: 'रहने दें',
+    published: (title) => `“${title}” प्रकाशित हो गया।`,
+    cancelEvent: 'कार्यक्रम रद्द करें',
+    cancelAsk: (title, published) =>
+      published
+        ? `“${title}” रद्द करें? यह सबके ऐप से हट जाएगा और उन्हें बताया जाएगा।`
+        : `मसौदा “${title}” हटाएँ?`,
+    cancelReason: 'कारण, जिन्हें बताया गया उन्हें दिखेगा',
+    cancelConfirm: 'कार्यक्रम रद्द करें',
+    cancelling: 'रद्द किया जा रहा है…',
+    cancelledDone: (title) => `“${title}” रद्द हो गया।`,
+    calledOff: (reason) => `रद्द: ${reason}`,
+    saved: (title) => `“${title}” सहेज लिया।`,
+    actionFailed: 'यह नहीं हो सका। कुछ भी नहीं बदला।',
+    problems: {
+      title: 'कार्यक्रम को शीर्षक दें।',
+      campus: 'परिसर चुनें।',
+      start: 'पहला दिन चुनें।',
+      end: 'आख़िरी दिन कैलेंडर का कोई दिन नहीं है।',
+      order: 'आख़िरी दिन पहले दिन से पहले है।',
+      span: 'एक कार्यक्रम एक साल से कम का होता है।',
+      times: 'शुरू और समाप्त का समय दोनों दें, या कोई नहीं।',
+      timeOrder: 'कार्यक्रम शुरू होने से पहले समाप्त हो रहा है।',
+      audience: 'चुनें कि कौन-सी कक्षा या अनुभाग के लिए है।',
+    },
   },
   calendar: {
     title: 'विद्यालय कैलेंडर',
