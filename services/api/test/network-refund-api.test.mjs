@@ -159,6 +159,7 @@ test.before(async () => {
   token.third = await openSignUp('+919822200003', 'Tara Learner');
   token.fourth = await openSignUp('+919822200004', 'Farah Learner');
   token.fifth = await openSignUp('+919822200005', 'Fatima Learner');
+  token.sixth = await openSignUp('+919822200006', 'Sana Learner');
   id.priyaUser = (
     await owner.query('SELECT id FROM app_user WHERE tenant_id = $1 AND phone = $2', [id.open, '+919822200001'])
   ).rows[0].id;
@@ -715,6 +716,51 @@ test('the seller’s own refund issues the credit note too, and the learner sees
   assert.equal(mine.creditNoteNumber, seller.notes[0].number);
   // And asking now finds it refunded.
   assert.equal((await post('fifth', `open/purchases/${id.fifthPurchase}/refund`, { reason: 'Me too' })).status, 409);
+});
+
+// ============================================ any operator decides (G2, S3-API-57)
+
+test('a platform operator granted by the preset decides a dispute, audited with who decided', async () => {
+  // The platform's operator role as a platform bootstrap leaves it: the preset applied, additively.
+  process.env.PLATFORM_PRESET = join(HERE, '..', '..', '..', 'authz', 'platform-preset.json');
+  const { applyPlatformPreset, readPlatformPreset } = await import('../dist/authz/platform-preset.js');
+  await owner.query('BEGIN');
+  try {
+    await applyPlatformPreset(owner, id.platform, readPlatformPreset());
+    await owner.query('COMMIT');
+  } catch (error) {
+    await owner.query('ROLLBACK');
+    throw error;
+  }
+
+  const purchase = await bought('sixth');
+  await owner.query("UPDATE network_purchase SET paid_at = now() - interval '8 days' WHERE id = $1", [purchase]);
+  const asked = await post('sixth', `open/purchases/${purchase}/refund`, { reason: 'Past the window' });
+  assert.equal(asked.status, 201, JSON.stringify(asked.body));
+  assert.equal(asked.body.route, 'dispute');
+
+  // A reader (R) still cannot decide; the operator can read the queue and decide.
+  assert.equal((await post('reader', `platform/network/refunds/${asked.body.id}/decline`, { note: 'No' })).status, 403);
+  assert.equal((await get('operator', 'platform/network/refunds')).status, 200);
+  const r = await post('operator', `platform/network/refunds/${asked.body.id}/decline`, {
+    note: 'Outside the seven days.',
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.status, 'declined');
+  assert.equal(r.body.decidedBy, 'Reviewer Ravi');
+
+  assert.equal((await openAudit('network_refund.dispute_declined', asked.body.id)).length, 1);
+  const ours = await owner.query(
+    "SELECT actor_user_id FROM audit_event WHERE tenant_id = $1 AND action = 'network_refund.dispute_declined' AND entity_id = $2",
+    [id.platform, asked.body.id],
+  );
+  assert.equal(ours.rows.length, 1, 'our own trail, in the platform tenant');
+  const ravi = (
+    await owner.query("SELECT id FROM app_user WHERE tenant_id = $1 AND email = 'ops@aischool.example'", [id.platform])
+  ).rows[0].id;
+  assert.equal(ours.rows[0].actor_user_id, ravi, 'the decider is on the audit row');
+  const row = await owner.query('SELECT decided_by_user_id FROM network_refund_request WHERE id = $1', [asked.body.id]);
+  assert.equal(row.rows[0].decided_by_user_id, ravi);
 });
 
 test('an already noted network refund is not noted again when the aggregator’s notice arrives (S2-PAY-17)', async () => {

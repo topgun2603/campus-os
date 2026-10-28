@@ -3600,6 +3600,18 @@
         "S2-PAY-16"
       ],
       "notes": "Found by S3-API-51: nothing granted the platform's roles network_disputes, so it had to be granted by hand, while network_review (0111) and network_commission (0114) were each granted by their own migration. Fix: authz/platform-preset.json holds the platform operator's cells as rows (review R, disputes R, commission A), applied additively (never overwrites a platform's own tightening) by migration 0121 for the existing platform tenant and by applyPlatformPreset in the platform bootstrap script for a new one. Deciding a dispute (A) is deliberately not in the preset: a platform names a desk role for it. Commission keeps its two-person rule in the service."
+    },
+    {
+      "id": "S3-API-57",
+      "slice": 3,
+      "area": "API",
+      "days": 1,
+      "title": "Any platform operator decides a refund dispute (owner decision G2)",
+      "deps": [
+        "S3-API-51",
+        "S3-API-56"
+      ],
+      "notes": "S3-API-56 gave the platform operator network_disputes at R only, so nobody could decide a dispute. Owner decision G2 (2026-10-28): any platform operator decides disputes. Fix: authz/platform-preset.json raises network_disputes to A for the operator; migration 0122 raises only the existing R cell on platform tenants to A (never a school tenant, re-run is a no-op, a cell set to anything else is left alone)."
     }
   ]
 }

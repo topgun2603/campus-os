@@ -215,7 +215,7 @@ Weeks 4-9 - 74 items, 159 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 110 items, 257 engineer-days
+Weeks 9-15 - 111 items, 258 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -331,6 +331,7 @@ Weeks 9-15 - 110 items, 257 engineer-days
 | `S3-API-54` | API | 0.5 | The pupil-login SMS goes through the parent's notification preferences | S3-API-48, S3-MOB-10 |
 | `S3-API-55` | API | 0.5 | A pupil-login alert reaches a parent with no app: SMS unless they turned it off | S3-API-54 |
 | `S3-API-56` | API | 1 | Platform operators hold the network permissions from setup: disputes, review and commission granted by preset, not by hand | S3-API-51, S3-API-53, S2-PAY-16 |
+| `S3-API-57` | API | 1 | Any platform operator decides a refund dispute (owner decision G2) | S3-API-51, S3-API-56 |
 
 ## Slice 4 - AI, transport, marketplace
 

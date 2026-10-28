@@ -215,7 +215,7 @@ const cells = async (client, tenantId) =>
 
 const EXPECTED = [
   { key: 'platform_operator', module: 'network_commission', level: 'A' },
-  { key: 'platform_operator', module: 'network_disputes', level: 'R' },
+  { key: 'platform_operator', module: 'network_disputes', level: 'A' },
   { key: 'platform_operator', module: 'network_review', level: 'R' },
 ];
 
@@ -235,14 +235,19 @@ test('its operator reaches disputes, review and commission', async () => {
   assert.notEqual(preview.status, 401, preview.text);
 });
 
-test('deciding a dispute is not in the preset: the operator reads the queue and cannot decide', async () => {
-  const decide = await call('operator', 'POST', `platform/network/refunds/${randomUUID()}/approve`, { note: 'x' });
-  assert.equal(decide.status, 403, decide.text);
+test('deciding a dispute is in the preset (G2): a fresh operator is past the guard on approve and decline', async () => {
+  // A dispute that does not exist is a 404 from the service, not a 403 from the guard.
+  for (const verb of ['approve', 'decline']) {
+    const decide = await call('operator', 'POST', `platform/network/refunds/${randomUUID()}/${verb}`, { note: 'Fair enough' });
+    assert.equal(decide.status, 404, `${verb}: ${decide.text}`);
+  }
 });
 
 test('a school admin reaches none of them, even holding the same cells in its own tenant', async () => {
   for (const [method, path] of [
     ['GET', 'platform/network/refunds'],
+    ['POST', `platform/network/refunds/${randomUUID()}/approve`],
+    ['POST', `platform/network/refunds/${randomUUID()}/decline`],
     ['GET', 'platform/network/commission'],
     ['POST', `platform/network/reviews/${randomUUID()}/preview`],
   ]) {
@@ -283,10 +288,34 @@ test('it is refused for a school, and the refusal rolls back', async () => {
   assert.equal(roles.rowCount, 0);
 });
 
-test('migration 0121 granted the existing platform operator all three, and only the platform', async () => {
+test('migrations 0121 and 0122 granted the existing platform operator all three, and only the platform', async () => {
   assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
   // A school role that happens to share the key holds nothing.
   assert.deepEqual(await cells(old, id.oldSchool), []);
+});
+
+test('migration 0122 raised the existing operator disputes cell to A, and left every school alone', async () => {
+  // 0121 left R here; 0122 ran after it in before(). Rebuild that state, then run 0122 on its own.
+  const sql = await readFile(join(MIGRATIONS, '0122_platform_operator_decides_disputes.sql'), 'utf8');
+  const schoolRole = (await old.query("SELECT id FROM role WHERE tenant_id = $1 AND key = 'platform_operator'", [id.oldSchool])).rows[0].id;
+  await old.query(
+    "INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'network_disputes', 'R') ON CONFLICT (role_id, module) DO UPDATE SET level = 'R'",
+    [id.oldSchool, schoolRole],
+  );
+  await old.query("UPDATE role_permission SET level = 'R' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
+  await old.query(sql);
+  assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
+  assert.deepEqual(await cells(old, id.oldSchool), [{ key: 'platform_operator', module: 'network_disputes', level: 'R' }]);
+
+  // Idempotent, and a cell the platform set to something else is not raised.
+  await old.query(sql);
+  assert.deepEqual(await cells(old, id.oldPlatform), EXPECTED);
+  await old.query("UPDATE role_permission SET level = 'W' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
+  await old.query(sql);
+  const kept = await old.query("SELECT level FROM role_permission WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
+  assert.equal(kept.rows[0].level, 'W');
+  await old.query("UPDATE role_permission SET level = 'A' WHERE tenant_id = $1 AND module = 'network_disputes'", [id.oldPlatform]);
+  await old.query("DELETE FROM role_permission WHERE tenant_id = $1", [id.oldSchool]);
 });
 
 test('migration 0121 is idempotent', async () => {

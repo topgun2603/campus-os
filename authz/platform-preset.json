@@ -8,9 +8,9 @@
   "roles": {
     "platform_operator": {
       "$name": "Operator",
-      "$comment": "Disputes at R only: reading the queue is support work, deciding a refund is money and is granted to a desk role the platform names. Commission at A because the two-person rule lives in the service, not in the level.",
+      "$comment": "Disputes at A: any platform operator decides a refund dispute (owner decision G2, S3-API-57); the decider is recorded on the decision and in the platform's audit trail. Commission at A because the two-person rule lives in the service, not in the level.",
       "network_review": "R",
-      "network_disputes": "R",
+      "network_disputes": "A",
       "network_commission": "A"
     }
   }
