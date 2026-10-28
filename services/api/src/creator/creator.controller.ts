@@ -42,6 +42,7 @@ import { OTP_TTL_SECONDS } from '../auth/otp';
 import { Public } from '../auth/public.decorator';
 import { RequirePermission } from '../authz/permission.decorator';
 import { CreatorService } from './creator.service';
+import { CreatorCommission } from '../network/commission-rates.dto';
 import {
   CreatorGstDto,
   CreatorOtpRequestDto,
@@ -219,6 +220,22 @@ export class CreatorProfileController {
     } catch {
       // The client went away mid-photograph; there is nobody left to answer.
     }
+  }
+
+  @Get('commission')
+  @RequirePermission({ module: 'creator_profile', level: 'R' })
+  @ApiOperation({
+    operationId: 'getCreatorCommission',
+    summary: 'What the platform takes from a sale of each of the creator’s courses now, and why',
+    description:
+      'Per catalogue course: the rate, its GST, and the rule that set it - the course, the creator, its ' +
+      'category or the creators’ default - with a promotion’s name and end. The checkout picks by the ' +
+      'same rule, and snapshots it on each order, so a later change never reaches a sale already made.',
+  })
+  @ApiOkResponse({ type: CreatorCommission })
+  @ApiForbiddenResponse({ description: 'No creator_profile cell: not signed in to a creator tenant.' })
+  commission(): Promise<CreatorCommission> {
+    return this.creators.commission();
   }
 
   @Get('gst')

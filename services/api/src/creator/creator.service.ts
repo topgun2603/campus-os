@@ -13,7 +13,10 @@ import type { AuditEvent } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import type { RequestContext } from '../database/tenant-context';
 import { currentContext } from '../database/tenant-context';
+import { commissionRulesFor } from '../network/commission-rules';
+import type { CreatorCommission } from '../network/commission-rates.dto';
 import { currentRequestId } from '../observability/request-context';
+import { resolveCommission } from '../payments/commission-rule';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
 import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
 import type { ObjectStream } from '../storage/storage.service';
@@ -395,6 +398,66 @@ export class CreatorService {
    * The creator's GST standing (S4-PAY-04, ADR-0020): what ADR-0014's C4 seller
    * check asks of them besides KYC, and what a learner who buys now is given.
    */
+  /**
+   * What the platform takes from a sale of each of the creator's courses now,
+   * and which rule says so (S4-PAY-02): the resolver the checkout uses, over
+   * the open tenant's rules. A rule changed later reaches later sales only.
+   */
+  async commission(): Promise<CreatorCommission> {
+    const me = currentContext()?.tenantId;
+    if (!me) throw new UnauthorizedException('Sign-in required.');
+    const open = await this.open.ids();
+    const at = new Date();
+    const { entries, rules } = await this.db.withTenant(open.tenantId, async (client) => {
+      const { rows: entries } = await client.query<{
+        id: string;
+        seller_course_id: string;
+        title: string;
+        category_slug: string | null;
+      }>(
+        `SELECT id, seller_course_id, title, category_slug
+           FROM network_catalogue_entry
+          WHERE seller_tenant_id = $1 AND seller_kind = 'creator'
+          ORDER BY created_at DESC, id
+          LIMIT 500`,
+        [me],
+      );
+      const refs = [me, ...entries.flatMap((e) => [e.id, e.category_slug])];
+      return { entries, rules: await commissionRulesFor(client, 'creator', refs) };
+    });
+
+    const fallback = resolveCommission(rules, {
+      sellerKind: 'creator',
+      courseRef: '',
+      creatorRef: '',
+      categoryRef: null,
+      at,
+    });
+    const courses = entries.flatMap((e) => {
+      const rule = resolveCommission(rules, {
+        sellerKind: 'creator',
+        courseRef: e.id,
+        creatorRef: me,
+        categoryRef: e.category_slug,
+        at,
+      });
+      if (!rule) return [];
+      return [
+        {
+          entryId: e.id,
+          courseId: e.seller_course_id,
+          title: e.title,
+          rateBp: rule.rateBp,
+          gstRateBp: rule.gstRateBp,
+          scope: rule.scope,
+          promoLabel: rule.promoLabel,
+          until: rule.effectiveTo?.toISOString() ?? null,
+        },
+      ];
+    });
+    return { defaultRateBp: fallback?.scope === 'default' ? fallback.rateBp : null, courses };
+  }
+
   async gst(): Promise<CreatorGstDto> {
     const { profileId: _profile, branchId: _branch, ...gst } = await this.db.withCurrentTenant((client) =>
       this.gstRow(client),

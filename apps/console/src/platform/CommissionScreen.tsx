@@ -360,6 +360,7 @@ function ProposeForm({
 const TONE: Record<CommissionRate['status'], 'paid' | 'pending' | 'skipped'> = {
   in_force: 'paid',
   scheduled: 'pending',
+  ended: 'skipped',
   past: 'skipped',
 };
 

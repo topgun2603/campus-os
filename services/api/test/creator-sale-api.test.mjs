@@ -151,12 +151,14 @@ test.before(async () => {
     role.rows[0].id,
   ]);
 
-  // The platform's terms for every network sale until S4-PAY-02 adds scopes:
-  // 30%, its own GST at 18%, to the platform's own linked account.
+  // The creators' default (S4-PAY-02): the owner's 30%, its own GST at 18%,
+  // to the platform's own linked account. Seeded here, not in a migration, so
+  // the account constraint holds; on a deployment it is the first proposal.
   await owner.query(
     `INSERT INTO network_commission
-       (tenant_id, branch_id, rate_bp, gst_rate_bp, platform_account_ref, effective_from, decided_by_label)
-     VALUES ($1, $2, 3000, 1800, $3, now() - interval '1 second', 'Test')`,
+       (tenant_id, branch_id, rate_bp, gst_rate_bp, platform_account_ref, effective_from, decided_by_label,
+        seller_kind)
+     VALUES ($1, $2, 3000, 1800, $3, now() - interval '1 second', 'Test', 'creator')`,
     [id.open, id.openBranch, PLATFORM_ACCOUNT],
   );
 
@@ -674,4 +676,119 @@ test('the database refuses a bill of supply outside a creator, and a sale that c
   const refused = await call('POST', `open/courses/${id.meeraEntry}/purchases`, { bearer: token.chitra, body: {} });
   assert.equal(refused.status, 422);
   assert.equal(refused.body.code, 'creator_gst_undeclared');
+});
+
+// ======================================================= a dynamic commission
+
+/** A rule written as an approved proposal leaves it, in force from a moment ago (S4-PAY-02). */
+const rule = async ({ scope, scopeRef = null, rateBp, effectiveTo = null, promoLabel = null, ago = '1 second' }) =>
+  (
+    await owner.query(
+      `INSERT INTO network_commission
+         (tenant_id, branch_id, rate_bp, gst_rate_bp, platform_account_ref, effective_from, decided_by_label,
+          seller_kind, scope, scope_ref, effective_to, promo_label)
+       VALUES ($1, $2, $3, 1800, $4, now() - $5::interval, 'Test', 'creator', $6, $7, $8, $9)
+       RETURNING id`,
+      [id.open, id.openBranch, rateBp, PLATFORM_ACCOUNT, ago, scope, scopeRef, effectiveTo, promoLabel],
+    )
+  ).rows[0].id;
+
+const orderOf = async (purchaseId) =>
+  (await owner.query('SELECT * FROM course_order WHERE id = $1', [await sellerOrder(purchaseId)])).rows[0];
+
+test('every sale snapshots the rule that priced it: the creators’ default here', async () => {
+  const order = (await owner.query('SELECT * FROM course_order WHERE id = $1', [id.meeraOrder])).rows[0];
+  const creatorDefault = (
+    await owner.query(
+      `SELECT id FROM network_commission
+        WHERE tenant_id = $1 AND seller_kind = 'creator' AND scope = 'default' AND rate_bp = 3000`,
+      [id.open],
+    )
+  ).rows[0].id;
+  assert.equal(order.commission_scope, 'default');
+  assert.equal(order.commission_rule_id, creatorDefault);
+  const opened = (await events(id.meera.tenantId, 'course_order.opened')).at(0);
+  assert.equal(opened.after.commissionRuleId, creatorDefault, 'and the audit row names it');
+});
+
+test('a course override prices its sales; a later change reaches later sales only, never the order or its refund', async () => {
+  const nila = await signUp('Nila Raman');
+  await kycActive(nila);
+  assert.equal((await setGst(nila, { belowThreshold: true })).status, 200);
+  const entry = await onTheShelf(nila, 0, 'Scratch for kids');
+
+  const tenPercent = await rule({ scope: 'course', scopeRef: entry, rateBp: 1000 });
+  // A creator rule for Nila, older and broader: the course rule still wins.
+  await rule({ scope: 'creator', scopeRef: nila.tenantId, rateBp: 2000, ago: '1 minute' });
+
+  const first = await call('POST', `open/courses/${entry}/purchases`, { bearer: token.dev, body: {} });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  const order = await orderOf(first.body.purchaseId);
+  assert.equal(order.commission_rate_bp, 1000);
+  assert.equal(Number(order.commission_paise), 4990, 'floor(49900 × 10%)');
+  assert.equal(Number(order.commission_tax_paise), 898, '18% of 4990, half up');
+  assert.equal(order.commission_scope, 'course');
+  assert.equal(order.commission_rule_id, tenPercent);
+  const asked = orders.find((o) => o.id === first.body.orderId);
+  assert.deepEqual(
+    asked.transfers.map((t) => [t.account, t.amount]),
+    [
+      [nila.account, PRICE - 4990 - 898],
+      [PLATFORM_ACCOUNT, 4990 + 898],
+    ],
+  );
+
+  // The operators raise the course to 20% after the sale.
+  const twenty = await rule({ scope: 'course', scopeRef: entry, rateBp: 2000, ago: '0 seconds' });
+  const after = await orderOf(first.body.purchaseId);
+  assert.equal(after.commission_rate_bp, 1000, 'the order keeps the terms it was opened under');
+  assert.equal(after.commission_rule_id, tenPercent);
+
+  // Its refund reverses what was taken, not what would be taken now.
+  assert.equal((await capture(first.body.orderId, PRICE)).status, 'applied');
+  const refunded = await call('POST', `open/purchases/${first.body.purchaseId}/refund`, {
+    bearer: token.dev,
+    body: { reason: 'Bought by mistake' },
+  });
+  assert.equal(refunded.status, 201, JSON.stringify(refunded.body));
+  assert.equal(refunds.at(-1).body.amount, PRICE, 'everything the learner paid');
+  const reversed = (await events(nila.tenantId, 'course_order.refunded')).at(-1);
+  assert.equal(reversed.after.commissionPaiseReversed, 4990, 'the 10% taken, not the 20% in force now');
+  assert.equal(reversed.after.commissionTaxPaiseReversed, 898);
+
+  // And the creator is told what a sale takes now, and why.
+  const mine = await call('GET', 'creator/commission', { bearer: nila.bearer });
+  assert.equal(mine.status, 200, JSON.stringify(mine.body));
+  assert.equal(mine.body.defaultRateBp, 3000);
+  assert.deepEqual(
+    mine.body.courses.map((c) => [c.entryId, c.rateBp, c.scope]),
+    [[entry, 2000, 'course']],
+  );
+  assert.ok(twenty);
+  id.nila = nila;
+  id.nilaEntry = entry;
+});
+
+test('a category promotion prices a creator’s course while it runs, and names itself; another creator sees none of it', async () => {
+  // Meera's course is in coding-technology, with no course or creator rule.
+  const end = new Date(Date.now() + 86_400_000).toISOString();
+  await rule({ scope: 'category', scopeRef: 'coding-technology', rateBp: 1500, effectiveTo: end, promoLabel: 'Code week' });
+  const meera = await call('GET', 'creator/commission', { bearer: id.meera.bearer });
+  assert.equal(meera.status, 200, JSON.stringify(meera.body));
+  assert.deepEqual(
+    meera.body.courses.map((c) => [c.entryId, c.rateBp, c.scope, c.promoLabel, c.until]),
+    [[id.meeraEntry, 1500, 'category', 'Code week', end]],
+    'only her own course, priced by the promotion',
+  );
+  // Nila's course rule still beats the category promotion.
+  const nila = await call('GET', 'creator/commission', { bearer: id.nila.bearer });
+  assert.deepEqual(nila.body.courses.map((c) => [c.rateBp, c.scope]), [[2000, 'course']]);
+  assert.ok(!nila.body.courses.some((c) => c.entryId === id.meeraEntry), 'cross-tenant: none of Meera’s courses');
+});
+
+test('a learner and a school cannot read a creator’s commission', async () => {
+  const learner = await call('GET', 'creator/commission', { bearer: token.asha });
+  assert.equal(learner.status, 403);
+  const nobody = await call('GET', 'creator/commission');
+  assert.equal(nobody.status, 401);
 });

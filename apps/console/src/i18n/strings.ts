@@ -870,7 +870,7 @@ export interface Strings {
     colFrom: string;
     colStatus: string;
     colDecided: string;
-    rateStatus: Record<'scheduled' | 'in_force' | 'past', string>;
+    rateStatus: Record<'scheduled' | 'in_force' | 'ended' | 'past', string>;
     emptyWhat: string;
     emptyAction: string;
     failed: string;
@@ -4180,7 +4180,7 @@ const en: Strings = {
     colFrom: 'From',
     colStatus: 'Status',
     colDecided: 'Decided by',
-    rateStatus: { scheduled: 'Scheduled', in_force: 'In force', past: 'Past' },
+    rateStatus: { scheduled: 'Scheduled', in_force: 'In force', ended: 'Ended', past: 'Past' },
     emptyWhat: 'No commission terms are recorded',
     emptyAction: 'The terms are seeded by a migration; ask engineering',
     failed: 'The commission could not be loaded.',
@@ -7741,7 +7741,7 @@ const hi: Strings = {
     colFrom: 'से',
     colStatus: 'स्थिति',
     colDecided: 'निर्णयकर्ता',
-    rateStatus: { scheduled: 'निर्धारित', in_force: 'लागू', past: 'पिछली' },
+    rateStatus: { scheduled: 'निर्धारित', in_force: 'लागू', ended: 'समाप्त', past: 'पिछली' },
     emptyWhat: 'कोई कमीशन शर्तें दर्ज नहीं हैं',
     emptyAction: 'शर्तें माइग्रेशन से आती हैं; इंजीनियरिंग से पूछें',
     failed: 'कमीशन लोड नहीं हो सका।',

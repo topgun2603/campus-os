@@ -22,6 +22,7 @@ import { assertCreatorSeller, creatorSeries } from '../payments/creator-seller';
 import { PaymentsService } from '../payments/payments.service';
 import { RazorpayError, RazorpayUnavailableError } from '../payments/razorpay';
 import type { PlatformLeg, SchoolDestination } from '../payments/razorpay';
+import type { CommissionScope } from '../payments/commission-rule';
 import { CommissionExceedsSellerShare, commissionAmounts, saleAmounts } from '../payments/sale-split';
 import { campusGst, gstStateName, isInterState } from '../tax/gstin';
 import { documentKind } from '../tax/invoice-paper';
@@ -65,6 +66,9 @@ export interface NetworkCommissionTerms {
   gstRateBp: number;
   /** The platform's Route linked account. Null only when the rate is zero. */
   platformAccountRef: string | null;
+  /** The network_commission row these came from, and its scope (S4-PAY-02). */
+  ruleId: string;
+  scope: CommissionScope;
 }
 
 /** What a network checkout needs from the seller's side, and gets back. */
@@ -573,10 +577,11 @@ export class PurchasesService {
             gst_rate_bp, tax_paise, total_paise, hsn_sac, creator_user_id, creator_share_bp,
             creator_paise, school_paise, idempotency_key, supplier_gstin, place_of_supply,
             network_buyer_ref, commission_rate_bp, commission_gst_rate_bp, commission_paise,
-            commission_tax_paise, commission_account_ref, supplier_unregistered)
+            commission_tax_paise, commission_account_ref, supplier_unregistered,
+            commission_rule_id, commission_scope)
          VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
                  $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27,
-                 $28, $29, $30)
+                 $28, $29, $30, $31, $32)
          RETURNING id`,
         [
           listing.branch_id,
@@ -610,6 +615,8 @@ export class PurchasesService {
           commission.commissionTaxPaise,
           platformLeg?.linkedAccount ?? null,
           unregistered,
+          terms?.ruleId ?? null,
+          terms?.scope ?? null,
         ],
       );
       const orderId = rows[0]?.id;
@@ -638,6 +645,8 @@ export class PurchasesService {
           ...(terms
             ? {
                 commissionRateBp: terms.rateBp,
+                commissionRuleId: terms.ruleId,
+                commissionScope: terms.scope,
                 commissionPaise: commission.commissionPaise,
                 commissionTaxPaise: commission.commissionTaxPaise,
                 commissionTo: platformLeg?.linkedAccount ?? null,

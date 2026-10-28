@@ -251,8 +251,13 @@ test('the history lists every rate, latest start first, and the proposals', asyn
   const overview = (await call('reader', 'GET', PATH)).body;
   const starts = overview.rates.map((r) => r.effectiveFrom);
   assert.deepEqual(starts, [...starts].sort().reverse());
-  assert.equal(overview.rates.filter((r) => r.status === 'in_force').length, 1);
+  // One in force per rule: here the schools' default and the creators'.
+  const inForce = overview.rates.filter((r) => r.status === 'in_force');
+  assert.deepEqual(inForce.map((r) => `${r.sellerKind}:${r.scope}`).sort(), ['creator:default', 'school:default']);
+  assert.equal(overview.inForce.sellerKind, 'school');
+  assert.equal(overview.creatorDefault.sellerKind, 'creator');
   assert.ok(overview.rates.some((r) => r.decidedBy === 'Migration 0100'));
+  assert.ok(overview.rates.some((r) => r.decidedBy === 'Migration 0162'));
   assert.ok(overview.proposals.length >= 1);
 });
 
@@ -479,4 +484,86 @@ test('a decided proposal cannot be rewritten, nor what was proposed', async () =
 test('an unknown proposal is a 404, and a malformed id a 400', async () => {
   assert.equal((await approve('bala', randomUUID())).status, 404);
   assert.equal((await approve('bala', 'nope')).status, 400);
+});
+
+// ============================================== scoped rules (S4-PAY-02)
+
+test('a category promotion is proposed and approved as its own rule, beside the defaults', async () => {
+  const from = nextStart();
+  const to = later(20);
+  const proposed = await propose('asha', {
+    sellerKind: 'creator',
+    scope: 'category',
+    scopeRef: 'coding-technology',
+    rateBp: 1500,
+    effectiveFrom: from,
+    effectiveTo: to,
+    promoLabel: 'Code week',
+    note: 'A week of cheaper commission for coding courses',
+  });
+  assert.equal(proposed.status, 201, proposed.text);
+  assert.equal(proposed.body.scope, 'category');
+  assert.equal(proposed.body.promoLabel, 'Code week');
+
+  // A pending default for schools does not replace it: one pending per rule.
+  const other = await propose('asha');
+  assert.equal(other.status, 201, other.text);
+  const still = (await call('reader', 'GET', PATH)).body.proposals.find((p) => p.id === proposed.body.id);
+  assert.equal(still.state, 'pending');
+  await withdraw('asha', other.body.id);
+
+  const approved = await approve('bala', proposed.body.id);
+  assert.equal(approved.status, 200, approved.text);
+  const row = (await rates()).find((r) => r.scope === 'category' && r.scope_ref === 'coding-technology');
+  assert.equal(row.seller_kind, 'creator');
+  assert.equal(row.rate_bp, 1500);
+  assert.equal(row.effective_to.toISOString(), to);
+  assert.equal(row.promo_label, 'Code week');
+  const set = (await audits(id.open, 'network_commission.set')).find((e) => e.entity_id === row.id);
+  assert.match(set.summary, /coding-technology category, for creators, promotion "Code week"/);
+  assert.equal(set.after.scope, 'category');
+
+  const overview = (await call('reader', 'GET', PATH)).body;
+  const listed = overview.rates.find((r) => r.id === row.id);
+  assert.equal(listed.status, 'scheduled');
+  assert.equal(listed.effectiveTo, to);
+});
+
+test('a scoped rule is refused when it names nothing real, or is shaped wrong', async () => {
+  const cases = [
+    [{ scope: 'category' }, 422, /names its category/],
+    [{ scopeRef: 'maths' }, 422, /default names nothing/],
+    [{ scope: 'category', scopeRef: 'no-such-category' }, 422, /No such category/],
+    [{ sellerKind: 'creator', scope: 'course', scopeRef: randomUUID() }, 422, /No such course/],
+    [{ sellerKind: 'creator', scope: 'creator', scopeRef: 'not-a-uuid' }, 422, /No such creator/],
+    [{ scope: 'creator', scopeRef: randomUUID() }, 422, /for creators’ sales/],
+    [{ effectiveTo: later(30) }, 422, /default never ends/],
+    [{ scope: 'category', scopeRef: 'coding-technology', effectiveFrom: later(5), effectiveTo: later(4) }, 422, /ends after it starts/],
+    [{ scope: 'galaxy', scopeRef: 'x' }, 400, /scope/],
+    [{ sellerKind: 'vendor' }, 400, /sellerKind/],
+    [{ rateBp: 5001, sellerKind: 'creator' }, 400, /rateBp/],
+  ];
+  const before = (await rates()).length;
+  for (const [body, status, message] of cases) {
+    const r = await propose('asha', body);
+    assert.equal(r.status, status, `${JSON.stringify(body)}: ${r.text}`);
+    assert.match(r.text, message);
+  }
+  assert.equal((await rates()).length, before, 'nothing written');
+});
+
+test('the database refuses a malformed rule beneath the API', async () => {
+  const branch = (await owner.query("SELECT id FROM branch WHERE tenant_id = $1 AND code = 'OPEN'", [id.open])).rows[0].id;
+  const insert = (cols) =>
+    owner.query(
+      `INSERT INTO network_commission
+         (tenant_id, branch_id, rate_bp, decided_by_label, effective_from, seller_kind, scope, scope_ref, effective_to)
+       VALUES ($1, $2, 0, 'test', now() + interval '400 days', $3, $4, $5, $6)`,
+      [id.open, branch, ...cols],
+    );
+  await assert.rejects(insert(['school', 'default', 'x', null]), /network_commission_scope_has_a_ref/);
+  await assert.rejects(insert(['school', 'creator', 'x', null]), /network_commission_creator_scope_is_a_creator/);
+  await assert.rejects(insert(['school', 'default', null, new Date(Date.now() + 500 * 86_400_000)]), /network_commission_default_open_ended/);
+  await assert.rejects(insert(['school', 'category', 'maths', new Date()]), /network_commission_ends_after_it_starts/);
+  await assert.rejects(insert(['vendor', 'default', null, null]), /network_commission_seller_kind_known/);
 });

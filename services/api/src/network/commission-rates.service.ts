@@ -13,12 +13,40 @@ import { currentContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
 import type { PlatformModule } from '../platform/platform-permission';
+import type { CommissionScope, SellerKind } from '../payments/commission-rule';
 import type {
   CommissionOverview,
   CommissionProposal,
   CommissionRate,
   ProposeCommissionRate,
 } from './commission-rates.dto';
+
+/**
+ * Which rule a proposal or a rate is: its seller kind, scope and what the
+ * scope names. Two rows with one key are one rule over time (S4-PAY-02).
+ */
+interface RuleKey {
+  sellerKind: SellerKind;
+  scope: CommissionScope;
+  scopeRef: string | null;
+}
+
+const keyOf = (row: { seller_kind: SellerKind; scope: CommissionScope; scope_ref: string | null }): string =>
+  `${row.seller_kind}|${row.scope}|${row.scope_ref ?? ''}`;
+
+/** The rule in words, for a notice or an audit summary. */
+function described(key: RuleKey, label?: string | null): string {
+  const whose = key.sellerKind === 'creator' ? 'creators' : 'schools';
+  const what =
+    key.scope === 'default'
+      ? `the ${whose}’ default`
+      : key.scope === 'course'
+        ? `one course (${key.scopeRef})`
+        : key.scope === 'creator'
+          ? `one creator (${key.scopeRef})`
+          : `the ${key.scopeRef} category, for ${whose}`;
+  return label ? `${what}, promotion "${label}"` : what;
+}
 
 /** The platform's permission cell for the rate (0114). */
 export const COMMISSION_MODULE = 'network_commission' satisfies PlatformModule;
@@ -61,10 +89,12 @@ export class CommissionRatesService {
     const { rates, proposals } = await this.db.withTenant(open.tenantId, async (client) => {
       const { rows: rates } = await client.query<RateRow>(
         `SELECT id, rate_bp, gst_rate_bp, platform_account_ref, effective_from, decided_by_label,
-                note, (effective_from <= now()) AS started
+                note, seller_kind, scope, scope_ref, effective_to, promo_label,
+                (effective_from <= now()) AS started,
+                (effective_to IS NOT NULL AND effective_to <= now()) AS ended
            FROM network_commission
           ORDER BY effective_from DESC
-          LIMIT 200`,
+          LIMIT 500`,
       );
       const { rows: proposals } = await client.query<ProposalRow>(
         `SELECT ${COLUMNS} FROM network_commission_proposal p
@@ -74,11 +104,17 @@ export class CommissionRatesService {
       return { rates, proposals };
     });
 
-    const inForceId = rates.find((r) => r.started)?.id;
-    const all = rates.map((r) => toRate(r, inForceId));
+    // The latest started rule of each key is the one that counts; it is in
+    // force unless it has ended.
+    const latest = new Map<string, string>();
+    for (const r of rates) if (r.started && !latest.has(keyOf(r))) latest.set(keyOf(r), r.id);
+    const all = rates.map((r) => toRate(r, latest.get(keyOf(r))));
     const mapped = proposals.map(toProposal);
+    const defaultOf = (kind: SellerKind) =>
+      all.find((r) => r.sellerKind === kind && r.scope === 'default' && r.status === 'in_force') ?? null;
     return {
-      inForce: all.find((r) => r.status === 'in_force') ?? null,
+      inForce: defaultOf('school'),
+      creatorDefault: defaultOf('creator'),
       rates: all,
       pending: mapped.find((p) => p.state === 'pending') ?? null,
       proposals: mapped,
@@ -87,6 +123,22 @@ export class CommissionRatesService {
 
   async propose(body: ProposeCommissionRate): Promise<CommissionProposal> {
     const me = caller();
+    const key: RuleKey = {
+      sellerKind: body.sellerKind ?? 'school',
+      scope: body.scope ?? 'default',
+      scopeRef: body.scopeRef?.trim() || null,
+    };
+    const promo = body.promoLabel?.trim() || null;
+    if ((key.scope === 'default') !== (key.scopeRef === null)) {
+      throw new UnprocessableEntityException(
+        key.scope === 'default'
+          ? 'A default names nothing: leave scopeRef out.'
+          : `A ${key.scope} rule names its ${key.scope}: scopeRef.`,
+      );
+    }
+    if (key.scope === 'creator' && key.sellerKind !== 'creator') {
+      throw new UnprocessableEntityException('A creator rule is for creators’ sales: sellerKind creator.');
+    }
     const gstRateBp = body.gstRateBp ?? 1800;
     const account = body.platformAccountRef ?? null;
     if (body.rateBp > 0 && !account) {
@@ -104,18 +156,29 @@ export class CommissionRatesService {
     if (from.getTime() > Date.now() + HORIZON_DAYS * 86_400_000) {
       throw new UnprocessableEntityException('A new rate starts within a year.');
     }
+    const to = body.effectiveTo ? new Date(body.effectiveTo) : null;
+    if (to && key.scope === 'default') {
+      throw new UnprocessableEntityException('A default never ends; every sale falls through to it.');
+    }
+    if (to && !(to.getTime() > from.getTime())) {
+      throw new UnprocessableEntityException('A rule ends after it starts.');
+    }
 
     const open = await this.open.ids();
     const id = await this.inOpen(me, async (client, audit) => {
       await this.lapse(client, audit);
-      await refuseTakenMoment(client, from);
+      await refuseUnknownTarget(client, key);
+      await refuseTakenMoment(client, key, from);
 
+      // A newer proposal for the same rule replaces the pending one; a
+      // proposal for any other rule waits on its own.
       const { rows: replaced } = await client.query<{ id: string; rate_bp: number }>(
         `UPDATE network_commission_proposal
             SET state = 'replaced', decided_by = $1, decided_by_label = $2, decided_at = now()
-          WHERE state = 'pending'
+          WHERE state = 'pending' AND seller_kind = $3 AND scope = $4
+            AND scope_ref IS NOT DISTINCT FROM $5
           RETURNING id, rate_bp`,
-        [me.userId, me.label],
+        [me.userId, me.label, key.sellerKind, key.scope, key.scopeRef],
       );
       for (const old of replaced) {
         audit({
@@ -132,10 +195,24 @@ export class CommissionRatesService {
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO network_commission_proposal
            (tenant_id, branch_id, rate_bp, gst_rate_bp, platform_account_ref, effective_from, note,
-            proposed_by, proposed_by_label)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8)
+            proposed_by, proposed_by_label, seller_kind, scope, scope_ref, effective_to, promo_label)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING id`,
-        [open.branchId, body.rateBp, gstRateBp, account, from, body.note.trim(), me.userId, me.label],
+        [
+          open.branchId,
+          body.rateBp,
+          gstRateBp,
+          account,
+          from,
+          body.note.trim(),
+          me.userId,
+          me.label,
+          key.sellerKind,
+          key.scope,
+          key.scopeRef,
+          to,
+          promo,
+        ],
       );
       const created = rows[0];
       if (!created) throw new ConflictException('The proposal could not be recorded.');
@@ -145,13 +222,16 @@ export class CommissionRatesService {
         entityType: PROPOSAL_ENTITY,
         entityId: created.id,
         branchId: open.branchId,
-        summary: `Proposed: a network commission of ${percent(body.rateBp)} from ${from.toISOString()}`,
+        summary: `Proposed: a network commission of ${percent(body.rateBp)} for ${described(key, promo)} from ${from.toISOString()}`,
         reason: body.note.trim(),
         after: {
           rateBp: body.rateBp,
           gstRateBp,
           platformAccountRef: account,
           effectiveFrom: from.toISOString(),
+          effectiveTo: to?.toISOString() ?? null,
+          ...key,
+          promoLabel: promo,
           state: 'pending',
         },
       });
@@ -166,14 +246,15 @@ export class CommissionRatesService {
         proposerLabel: me.label,
         rateBp: body.rateBp,
         from,
+        what: described(key, promo),
       });
       audit({
         action: 'network_commission.proposed',
         entityType: PROPOSAL_ENTITY,
         entityId: id,
-        summary: `Proposed a network commission of ${percent(body.rateBp)} from ${from.toISOString()}`,
+        summary: `Proposed a network commission of ${percent(body.rateBp)} for ${described(key, promo)} from ${from.toISOString()}`,
         reason: body.note.trim(),
-        after: { rateBp: body.rateBp, gstRateBp, effectiveFrom: from.toISOString() },
+        after: { rateBp: body.rateBp, gstRateBp, effectiveFrom: from.toISOString(), ...key },
       });
     });
 
@@ -205,14 +286,15 @@ export class CommissionRatesService {
           'You proposed this rate, so a different operator who may set it must approve it.',
         );
       }
-      await refuseTakenMoment(client, proposal.effective_from);
+      const key = ruleKey(proposal);
+      await refuseTakenMoment(client, key, proposal.effective_from);
 
-      const before = await inForce(client);
+      const before = await inForce(client, key);
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO network_commission
            (tenant_id, branch_id, rate_bp, gst_rate_bp, platform_account_ref, effective_from,
-            decided_by_label, note)
-         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7)
+            decided_by_label, note, seller_kind, scope, scope_ref, effective_to, promo_label)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING id`,
         [
           open.branchId,
@@ -222,6 +304,11 @@ export class CommissionRatesService {
           proposal.effective_from,
           `Proposed by ${proposal.proposed_by_label}, approved by ${me.label}`,
           proposal.note,
+          proposal.seller_kind,
+          proposal.scope,
+          proposal.scope_ref,
+          proposal.effective_to,
+          proposal.promo_label,
         ],
       );
       const commissionId = rows[0]?.id;
@@ -249,13 +336,16 @@ export class CommissionRatesService {
         entityType: 'network_commission',
         entityId: commissionId,
         branchId: open.branchId,
-        summary: `A network commission of ${percent(proposal.rate_bp)} from ${proposal.effective_from.toISOString()}`,
+        summary: `A network commission of ${percent(proposal.rate_bp)} for ${described(key, proposal.promo_label)} from ${proposal.effective_from.toISOString()}`,
         before: before ?? undefined,
         after: {
           rateBp: proposal.rate_bp,
           gstRateBp: proposal.gst_rate_bp,
           platformAccountRef: proposal.platform_account_ref,
           effectiveFrom: proposal.effective_from.toISOString(),
+          effectiveTo: proposal.effective_to?.toISOString() ?? null,
+          ...key,
+          promoLabel: proposal.promo_label,
           proposal: id,
         },
       });
@@ -417,18 +507,59 @@ async function expire(
   });
 }
 
+const ruleKey = (row: { seller_kind: SellerKind; scope: CommissionScope; scope_ref: string | null }): RuleKey => ({
+  sellerKind: row.seller_kind,
+  scope: row.scope,
+  scopeRef: row.scope_ref,
+});
+
 /** network_commission_one_per_moment, said in words before the insert trips it. */
-async function refuseTakenMoment(client: PoolClient, from: Date): Promise<void> {
-  const { rows } = await client.query('SELECT 1 FROM network_commission WHERE effective_from = $1', [from]);
+async function refuseTakenMoment(client: PoolClient, key: RuleKey, from: Date): Promise<void> {
+  const { rows } = await client.query(
+    `SELECT 1 FROM network_commission
+      WHERE seller_kind = $1 AND scope = $2 AND scope_ref IS NOT DISTINCT FROM $3 AND effective_from = $4`,
+    [key.sellerKind, key.scope, key.scopeRef, from],
+  );
   if (rows.length) throw new ConflictException('Another rate already starts at that moment.');
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What a rule names must exist: a course in the catalogue from that kind of
+ * seller, a creator with a course there, a category. A mistyped id would be a
+ * rule nothing ever matches, and nobody would notice.
+ */
+async function refuseUnknownTarget(client: PoolClient, key: RuleKey): Promise<void> {
+  if (key.scope === 'default') return;
+  if ((key.scope === 'course' || key.scope === 'creator') && !UUID.test(key.scopeRef ?? '')) {
+    throw new UnprocessableEntityException(`No such ${key.scope}.`);
+  }
+  const { rows } =
+    key.scope === 'course'
+      ? await client.query('SELECT 1 FROM network_catalogue_entry WHERE id = $1 AND seller_kind = $2', [
+          key.scopeRef,
+          key.sellerKind,
+        ])
+      : key.scope === 'creator'
+        ? await client.query(
+            `SELECT 1 FROM network_catalogue_entry WHERE seller_tenant_id = $1 AND seller_kind = 'creator' LIMIT 1`,
+            [key.scopeRef],
+          )
+        : await client.query('SELECT 1 FROM market_category WHERE slug = $1', [key.scopeRef]);
+  if (!rows.length) throw new UnprocessableEntityException(`No such ${key.scope}.`);
 }
 
 async function inForce(
   client: PoolClient,
+  key: RuleKey,
 ): Promise<{ rateBp: number; gstRateBp: number; platformAccountRef: string | null } | null> {
   const { rows } = await client.query<{ rate_bp: number; gst_rate_bp: number; platform_account_ref: string | null }>(
     `SELECT rate_bp, gst_rate_bp, platform_account_ref FROM network_commission
-      WHERE effective_from <= now() ORDER BY effective_from DESC LIMIT 1`,
+      WHERE seller_kind = $1 AND scope = $2 AND scope_ref IS NOT DISTINCT FROM $3
+        AND effective_from <= now() AND (effective_to IS NULL OR effective_to > now())
+      ORDER BY effective_from DESC LIMIT 1`,
+    [key.sellerKind, key.scope, key.scopeRef],
   );
   const row = rows[0];
   return row
@@ -447,7 +578,7 @@ async function inForce(
 async function notifyHolders(
   client: PoolClient,
   audit: AuditRecorder,
-  input: { proposalId: string; proposer: string; proposerLabel: string; rateBp: number; from: Date },
+  input: { proposalId: string; proposer: string; proposerLabel: string; rateBp: number; from: Date; what: string },
 ): Promise<void> {
   const { rows } = await client.query<{ user_id: string; full_name: string; branch_id: string | null }>(
     `SELECT DISTINCT ON (u.id) u.id AS user_id, u.full_name,
@@ -478,7 +609,7 @@ async function notifyHolders(
         holder.branch_id,
         holder.user_id,
         'A network commission rate needs your approval',
-        `${input.proposerLabel} proposed a network commission of ${percent(input.rateBp)} from ` +
+        `${input.proposerLabel} proposed a network commission of ${percent(input.rateBp)} for ${input.what} from ` +
           `${input.from.toISOString()}. Nothing changes until a different operator approves it, ` +
           'within seven days and before it starts. If you did not expect this, withdraw it.',
         PROPOSAL_ENTITY,
@@ -497,6 +628,7 @@ async function notifyHolders(
 }
 
 const COLUMNS = `p.id, p.rate_bp, p.gst_rate_bp, p.platform_account_ref, p.effective_from, p.note,
+                 p.seller_kind, p.scope, p.scope_ref, p.effective_to, p.promo_label,
                  p.proposed_by, p.proposed_by_label, p.proposed_at, p.expires_at, p.state,
                  p.decided_by_label, p.decided_at,
                  (p.expires_at <= now() OR p.effective_from <= now()) AS lapsed`;
@@ -509,7 +641,13 @@ interface RateRow {
   effective_from: Date;
   decided_by_label: string;
   note: string | null;
+  seller_kind: SellerKind;
+  scope: CommissionScope;
+  scope_ref: string | null;
+  effective_to: Date | null;
+  promo_label: string | null;
   started: boolean;
+  ended: boolean;
 }
 
 interface ProposalRow {
@@ -519,6 +657,11 @@ interface ProposalRow {
   platform_account_ref: string | null;
   effective_from: Date;
   note: string;
+  seller_kind: SellerKind;
+  scope: CommissionScope;
+  scope_ref: string | null;
+  effective_to: Date | null;
+  promo_label: string | null;
   proposed_by: string;
   proposed_by_label: string;
   proposed_at: Date;
@@ -529,16 +672,17 @@ interface ProposalRow {
   lapsed: boolean;
 }
 
-function toRate(row: RateRow, inForceId: string | undefined): CommissionRate {
+function toRate(row: RateRow, latestId: string | undefined): CommissionRate {
   return {
     id: row.id,
+    ...target(row),
     rateBp: row.rate_bp,
     gstRateBp: row.gst_rate_bp,
     platformAccountRef: row.platform_account_ref,
     effectiveFrom: row.effective_from.toISOString(),
     decidedBy: row.decided_by_label,
     note: row.note,
-    status: !row.started ? 'scheduled' : row.id === inForceId ? 'in_force' : 'past',
+    status: !row.started ? 'scheduled' : row.ended ? 'ended' : row.id === latestId ? 'in_force' : 'past',
   };
 }
 
@@ -547,6 +691,7 @@ function toProposal(row: ProposalRow): CommissionProposal {
   const me = currentContext()?.userId;
   return {
     id: row.id,
+    ...target(row),
     rateBp: row.rate_bp,
     gstRateBp: row.gst_rate_bp,
     platformAccountRef: row.platform_account_ref,
@@ -559,5 +704,21 @@ function toProposal(row: ProposalRow): CommissionProposal {
     decidedBy: row.decided_by_label,
     decidedAt: row.decided_at?.toISOString() ?? null,
     canApprove: state === 'pending' && me !== undefined && me !== row.proposed_by,
+  };
+}
+
+function target(row: {
+  seller_kind: SellerKind;
+  scope: CommissionScope;
+  scope_ref: string | null;
+  effective_to: Date | null;
+  promo_label: string | null;
+}) {
+  return {
+    sellerKind: row.seller_kind,
+    scope: row.scope,
+    scopeRef: row.scope_ref,
+    effectiveTo: row.effective_to?.toISOString() ?? null,
+    promoLabel: row.promo_label,
   };
 }

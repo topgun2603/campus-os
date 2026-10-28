@@ -6309,13 +6309,23 @@
       },
       "CommissionOverview": {
         "properties": {
+          "creatorDefault": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionRate"
+              }
+            ],
+            "description": "The creators’ default in force: what a creator’s sale takes with no override.",
+            "nullable": true,
+            "type": "object"
+          },
           "inForce": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/CommissionRate"
               }
             ],
-            "description": "The terms new orders take now.",
+            "description": "The schools’ default in force: what a school’s sale takes with no override.",
             "nullable": true,
             "type": "object"
           },
@@ -6325,6 +6335,7 @@
                 "$ref": "#/components/schemas/CommissionProposal"
               }
             ],
+            "description": "The newest pending proposal.",
             "nullable": true,
             "type": "object"
           },
@@ -6336,7 +6347,7 @@
             "type": "array"
           },
           "rates": {
-            "description": "Every set of terms, latest start first.",
+            "description": "Every rule, latest start first.",
             "items": {
               "$ref": "#/components/schemas/CommissionRate"
             },
@@ -6368,6 +6379,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "effectiveTo": {
+            "description": "When the rule stops applying, exclusive. Null runs on. A default never ends.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "expiresAt": {
             "format": "date-time",
             "type": "string"
@@ -6386,6 +6403,11 @@
             "nullable": true,
             "type": "string"
           },
+          "promoLabel": {
+            "description": "A promotion’s name.",
+            "nullable": true,
+            "type": "string"
+          },
           "proposedAt": {
             "format": "date-time",
             "type": "string"
@@ -6395,6 +6417,29 @@
           },
           "rateBp": {
             "type": "number"
+          },
+          "scope": {
+            "description": "How narrowly: a single course, a creator, a category, or the default for the kind. The most specific rule in force prices a sale.",
+            "enum": [
+              "course",
+              "creator",
+              "category",
+              "default"
+            ],
+            "type": "string"
+          },
+          "scopeRef": {
+            "description": "What the scope names: a catalogue entry id (course), a seller tenant id (creator), a category slug (category). Null for the default.",
+            "nullable": true,
+            "type": "string"
+          },
+          "sellerKind": {
+            "description": "Whose sales the rule prices.",
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
           },
           "state": {
             "description": "Pending until a different operator approves it, somebody withdraws it, a newer proposal replaces it, or it lapses - after seven days, or once the moment it was to start passes.",
@@ -6409,6 +6454,8 @@
           }
         },
         "required": [
+          "sellerKind",
+          "scope",
           "id",
           "rateBp",
           "gstRateBp",
@@ -6432,6 +6479,12 @@
             "format": "date-time",
             "type": "string"
           },
+          "effectiveTo": {
+            "description": "When the rule stops applying, exclusive. Null runs on. A default never ends.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "gstRateBp": {
             "type": "number"
           },
@@ -6447,20 +6500,51 @@
             "nullable": true,
             "type": "string"
           },
+          "promoLabel": {
+            "description": "A promotion’s name.",
+            "nullable": true,
+            "type": "string"
+          },
           "rateBp": {
             "type": "number"
           },
+          "scope": {
+            "description": "How narrowly: a single course, a creator, a category, or the default for the kind. The most specific rule in force prices a sale.",
+            "enum": [
+              "course",
+              "creator",
+              "category",
+              "default"
+            ],
+            "type": "string"
+          },
+          "scopeRef": {
+            "description": "What the scope names: a catalogue entry id (course), a seller tenant id (creator), a category slug (category). Null for the default.",
+            "nullable": true,
+            "type": "string"
+          },
+          "sellerKind": {
+            "description": "Whose sales the rule prices.",
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
+          },
           "status": {
-            "description": "Scheduled until it starts; in force while it is the latest that has started.",
+            "description": "Scheduled until it starts; in force while it is the latest started rule of its scope and has not ended; ended once its end passes; past when a later rule of its scope replaced it.",
             "enum": [
               "scheduled",
               "in_force",
+              "ended",
               "past"
             ],
             "type": "string"
           }
         },
         "required": [
+          "sellerKind",
+          "scope",
           "id",
           "rateBp",
           "gstRateBp",
@@ -10337,6 +10421,81 @@
         },
         "required": [
           "displayName"
+        ],
+        "type": "object"
+      },
+      "CreatorCommission": {
+        "properties": {
+          "courses": {
+            "description": "Each course in the catalogue, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/CreatorCourseCommission"
+            },
+            "type": "array"
+          },
+          "defaultRateBp": {
+            "description": "The creators’ default rate now, in basis points. Null if none is in force.",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "courses"
+        ],
+        "type": "object"
+      },
+      "CreatorCourseCommission": {
+        "properties": {
+          "courseId": {
+            "description": "The creator’s own course.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "entryId": {
+            "description": "The catalogue entry.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gstRateBp": {
+            "description": "GST on the commission, in basis points.",
+            "type": "number"
+          },
+          "promoLabel": {
+            "description": "A promotion’s name, when one sets it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "rateBp": {
+            "description": "The commission, in basis points of the price before GST.",
+            "type": "number"
+          },
+          "scope": {
+            "description": "Which rule set it: this course, you, its category or the default.",
+            "enum": [
+              "course",
+              "creator",
+              "category",
+              "default"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "until": {
+            "description": "When that rule ends, if it does.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "entryId",
+          "courseId",
+          "title",
+          "rateBp",
+          "gstRateBp",
+          "scope"
         ],
         "type": "object"
       },
@@ -22598,6 +22757,11 @@
             "format": "date-time",
             "type": "string"
           },
+          "effectiveTo": {
+            "description": "When the rule stops applying, exclusive - a promotion. A default never ends.",
+            "format": "date-time",
+            "type": "string"
+          },
           "gstRateBp": {
             "default": 1800,
             "description": "GST on the commission, the platform’s own supply to the seller.",
@@ -22618,12 +22782,42 @@
             "pattern": "^acc_[A-Za-z0-9_]+$",
             "type": "string"
           },
+          "promoLabel": {
+            "description": "A promotion’s name, e.g. \"Diwali 2026\".",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
           "rateBp": {
             "description": "The commission, in basis points of a course’s taxable value. 1000 is 10%.",
             "example": 1000,
             "maximum": 5000,
             "minimum": 0,
             "type": "number"
+          },
+          "scope": {
+            "description": "A single course, a creator, a category, or - when left out - the default for the kind.",
+            "enum": [
+              "course",
+              "creator",
+              "category",
+              "default"
+            ],
+            "type": "string"
+          },
+          "scopeRef": {
+            "description": "What the scope names: a catalogue entry id (course), a seller tenant id (creator), a category slug (category). Left out for the default.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sellerKind": {
+            "description": "Whose sales the rule prices. Schools’ when left out.",
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -36652,6 +36846,37 @@
         "summary": "Record that a guardian withdrew consent",
         "tags": [
           "consent"
+        ]
+      }
+    },
+    "/v1/creator/commission": {
+      "get": {
+        "description": "Per catalogue course: the rate, its GST, and the rule that set it - the course, the creator, its category or the creators’ default - with a promotion’s name and end. The checkout picks by the same rule, and snapshots it on each order, so a later change never reaches a sale already made.",
+        "operationId": "getCreatorCommission",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorCommission"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "What the platform takes from a sale of each of the creator’s courses now, and why",
+        "tags": [
+          "creator"
         ]
       }
     },

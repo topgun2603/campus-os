@@ -459,10 +459,17 @@ test('a refund is reversed only when every leg is', () => {
 // ================================================================ the terms
 
 test('the terms are history: seeded at 0%, never changed, and a rate needs an account', async () => {
-  const seeded = (await owner.query('SELECT * FROM network_commission WHERE tenant_id = $1', [id.open])).rows;
-  assert.equal(seeded.length, 1);
-  assert.equal(seeded[0].rate_bp, 0);
-  assert.equal(seeded[0].platform_account_ref, null);
+  const seeded = (
+    await owner.query('SELECT * FROM network_commission WHERE tenant_id = $1 ORDER BY seller_kind', [id.open])
+  ).rows;
+  // A default for each kind of seller (0100, 0162), both taking nothing.
+  assert.deepEqual(
+    seeded.map((r) => [r.seller_kind, r.scope, r.rate_bp, r.platform_account_ref]),
+    [
+      ['creator', 'default', 0, null],
+      ['school', 'default', 0, null],
+    ],
+  );
 
   await assert.rejects(owner.query('UPDATE network_commission SET rate_bp = 500'), /not changed or removed/);
   await assert.rejects(owner.query('DELETE FROM network_commission'), /not changed or removed/);
@@ -493,7 +500,7 @@ test('a school reads none of the platform’s terms and cannot write any (cross-
   try {
     assert.equal((await appDb.query('SELECT count(*)::int AS n FROM network_commission')).rows[0].n, 0);
     await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [id.open]);
-    assert.equal((await appDb.query('SELECT count(*)::int AS n FROM network_commission')).rows[0].n, 1);
+    assert.equal((await appDb.query('SELECT count(*)::int AS n FROM network_commission')).rows[0].n, 2);
     await assert.rejects(appDb.query('UPDATE network_commission SET rate_bp = 900'), /permission denied/);
   } finally {
     await appDb.query('ROLLBACK');
