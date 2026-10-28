@@ -11,7 +11,7 @@ import { migrate } from '@ai-school/migrate';
 
 /**
  * Shorts (S4-API-26, ADR-0024): a creator uploads a vertical clip of at most
- * 60 seconds and sends it for review. The clip qualifies by what the video
+ * two minutes (raised from 60 s by S4-API-28) and sends it for review. The clip qualifies by what the video
  * provider measured - a landscape or long clip is never submitted - and the
  * public copy waits in the open tenant as pending. One creator never sees or
  * touches another's shorts, and a learner has no door here at all.
@@ -219,7 +219,7 @@ test('a landscape, square or long clip needs fixing and cannot be submitted', as
   for (const [size, problem] of [
     [{ width: 1920, height: 1080 }, 'not_vertical'],
     [{ width: 1080, height: 1080 }, 'not_vertical'],
-    [{ duration: 74 }, 'too_long'],
+    [{ duration: 125.4 }, 'too_long'],
   ]) {
     const s = await newShort(c);
     await film(c, s.id, size);
@@ -232,11 +232,11 @@ test('a landscape, square or long clip needs fixing and cannot be submitted', as
   }
 });
 
-test('a short with no processed video cannot be submitted; a clip claimed over 60 s is refused up front', async () => {
+test('a short with no processed video cannot be submitted; a clip claimed over two minutes is refused up front', async () => {
   const c = await creator();
   const s = await newShort(c);
   assert.equal((await call('POST', `creator/shorts/${s.id}/submit`, { bearer: c.accessToken })).status, 422);
-  const long = await call('POST', 'creator/shorts', { bearer: c.accessToken, body: { caption: 'x', durationSeconds: 61 } });
+  const long = await call('POST', 'creator/shorts', { bearer: c.accessToken, body: { caption: 'x', durationSeconds: 121 } });
   assert.equal(long.status, 400);
   const blank = await call('POST', 'creator/shorts', { bearer: c.accessToken, body: { caption: '  ', durationSeconds: 10 } });
   assert.equal(blank.status, 400);
@@ -317,4 +317,13 @@ test('a learner and a stranger have no door to shorts; the database keeps shorts
     ),
     /market_short_vertical/,
   );
+});
+
+test('two minutes is the limit: a 100-second vertical clip goes to review (S4-API-28)', async () => {
+  const c = await creator();
+  const s = await newShort(c, { durationSeconds: 100 });
+  await film(c, s.id, { duration: 99.6 });
+  const sent = await call('POST', `creator/shorts/${s.id}/submit`, { bearer: c.accessToken });
+  assert.equal(sent.status, 201, JSON.stringify(sent.body));
+  assert.equal((await owner.query('SELECT duration_seconds FROM market_short WHERE seller_short_id = $1', [s.id])).rows[0].duration_seconds, 100);
 });

@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 
-/** The longest a short may be (ADR-0024). */
-export const SHORT_MAX_SECONDS = 60;
+/** The longest a short may be: two minutes (ADR-0024, raised from 60 s by S4-API-28). */
+export const SHORT_MAX_SECONDS = 120;
 
 export const SHORT_STATES = [
   'awaiting_upload',

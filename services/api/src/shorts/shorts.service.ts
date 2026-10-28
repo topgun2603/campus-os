@@ -99,7 +99,7 @@ const PROBLEM_WORDS: Record<ShortProblem, string> = {
 
 /**
  * A creator's shorts (S4-API-26, ADR-0024): free vertical clips of at most
- * 60 seconds, each a library video so the bytes travel the lesson pipeline
+ * two minutes, each a library video so the bytes travel the lesson pipeline
  * unchanged. Submitting checks the clip against what the provider measured
  * and writes the public copy into the open tenant for review (S4-API-27).
  */
@@ -207,7 +207,7 @@ export class ShortsService {
 
   /**
    * Sends a short for review. It must be ready and qualify by the provider's
-   * own measurement: vertical, at most 60 seconds. The public copy is written
+   * own measurement: vertical, at most two minutes. The public copy is written
    * into the open tenant as pending; nothing is on the feed until a platform
    * operator approves it.
    */

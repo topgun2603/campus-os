@@ -47,7 +47,7 @@ export class ShortsController {
   @ApiOperation({
     operationId: 'createCreatorShort',
     summary: 'Start a short: a caption, an optional course of the creator’s own, and the clip’s length',
-    description: 'A clip over 60 seconds is refused here, before it is uploaded. Audited.',
+    description: 'A clip over two minutes is refused here, before it is uploaded. Audited.',
   })
   @ApiCreatedResponse({ type: CreatorShortDto })
   @ApiNotFoundResponse({ description: 'The course is not this creator’s.' })
@@ -88,7 +88,7 @@ export class ShortsController {
     operationId: 'submitCreatorShort',
     summary: 'Send a short for review',
     description:
-      'It must be processed, vertical and at most 60 seconds by the provider’s measurement. Nothing is on the ' +
+      'It must be processed, vertical and at most two minutes by the provider’s measurement. Nothing is on the ' +
       'feed until the platform approves it.',
   })
   @ApiOkResponse({ type: CreatorShortDto })

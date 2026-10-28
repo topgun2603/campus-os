@@ -9914,7 +9914,7 @@
           "durationSeconds": {
             "description": "The clip’s length as the browser read it, so a long clip is refused before it is uploaded. What decides is the provider’s measurement on submit.",
             "example": 42,
-            "maximum": 60,
+            "maximum": 120,
             "minimum": 1,
             "type": "number"
           }
@@ -36688,7 +36688,7 @@
         ]
       },
       "post": {
-        "description": "A clip over 60 seconds is refused here, before it is uploaded. Audited.",
+        "description": "A clip over two minutes is refused here, before it is uploaded. Audited.",
         "operationId": "createCreatorShort",
         "parameters": [],
         "requestBody": {
@@ -36818,7 +36818,7 @@
     },
     "/v1/creator/shorts/{id}/submit": {
       "post": {
-        "description": "It must be processed, vertical and at most 60 seconds by the provider’s measurement. Nothing is on the feed until the platform approves it.",
+        "description": "It must be processed, vertical and at most two minutes by the provider’s measurement. Nothing is on the feed until the platform approves it.",
         "operationId": "submitCreatorShort",
         "parameters": [
           {

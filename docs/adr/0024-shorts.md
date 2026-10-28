@@ -23,8 +23,8 @@ The owner settled three questions on 2026-10-28:
 
 ### A short
 
-- A short is a **vertical** video of **at most 60 seconds**. A creator uploads it from the studio, with a caption and optionally one of their own courses to point to.
-- Videos go through the same provider as lessons (Mux, direct upload from the browser). The provider's ready event reports duration and aspect ratio. A clip that is landscape or square, or longer than 60 seconds, is refused at that point with a reason the creator can act on. It is never shown.
+- A short is a **vertical** video of **at most two minutes** (raised from 60 seconds; see the amendment below). A creator uploads it from the studio, with a caption and optionally one of their own courses to point to.
+- Videos go through the same provider as lessons (Mux, direct upload from the browser). The provider's ready event reports duration and aspect ratio. A clip that is landscape or square, or longer than two minutes, is refused at that point with a reason the creator can act on. It is never shown.
 - A short lives in the creator's tenant. When the creator submits it, the API writes a public copy into the open learning tenant (`market_short`), exactly as a course is copied into `network_catalogue_entry`. The feed reads only the copy.
 
 ### Review and safety
@@ -55,3 +55,9 @@ The owner settled three questions on 2026-10-28:
 
 - There are two review queues for operators (courses and shorts). They share the console's review screen pattern.
 - The feed is newest-first for now. Ranking (views, completion, follow) is later work, and needs view counts that the feed will start recording.
+
+## Amendment, 2026-10-28: two minutes, not 60 seconds
+
+The owner raised the limit to **two minutes**: a worked example done properly takes longer than a minute, and the point of a short is to show how a teacher teaches. S4-API-28 changes the API's limit and the database check (migration 0195). Everything else in this record stands.
+
+Rejected: keeping 60 seconds to match other platforms' shorts. Our shorts sell courses, not attention, and a minute was cutting explanations short.

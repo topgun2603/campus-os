@@ -4446,7 +4446,18 @@
         "S4-API-14",
         "S3-API-03"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Schema in the creator tenant (short: caption, optional linked course of their own, the video through the lesson pipeline: Mux direct upload). The ready webhook records duration and aspect ratio; landscape, square or over 60 s is refused with a reason. Submit writes the public copy into the open tenant (market_short, pending). Endpoints for the studio: create, upload URL, edit caption and linked course, submit, withdraw, list with status. Audit on every change; cross-tenant test."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Schema in the creator tenant (short: caption, optional linked course of their own, the video through the lesson pipeline: Mux direct upload). The ready webhook records duration and aspect ratio; landscape, square or over 60 s is refused with a reason. Submit writes the public copy into the open tenant (market_short, pending). Endpoints for the studio: create, upload URL, edit caption and linked course, submit, withdraw, list with status. Audit on every change; cross-tenant test."
+    },
+    {
+      "id": "S4-API-28",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Shorts may be up to two minutes, not 60 seconds",
+      "deps": [
+        "S4-API-26"
+      ],
+      "notes": "Owner, 2026-10-28: shorts up to two minutes. SHORT_MAX_SECONDS 120; migration 0195 widens market_short_short to 1-120; ADR-0024 amended with the reason and the rejected option (keep 60 s); the shorts items' notes say two minutes."
     },
     {
       "id": "S4-API-27",
@@ -4458,7 +4469,7 @@
         "S4-API-26",
         "S4-API-19"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Platform review endpoints on the short queue (approve; reject with a reason the creator sees), audited in both tenants. Public GET /v1/market/shorts (newest first, cursor) with teacher name, photo version and the linked course card; GET /v1/market/shorts/{id}/playback issues a short-lived signed token for a listed short only. Learners report a short into the flagged-content queue; delist and creator suspension take shorts off the feed. A view count starts here for later ranking."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. Platform review endpoints on the short queue (approve; reject with a reason the creator sees), audited in both tenants. Public GET /v1/market/shorts (newest first, cursor) with teacher name, photo version and the linked course card; GET /v1/market/shorts/{id}/playback issues a short-lived signed token for a listed short only. Learners report a short into the flagged-content queue; delist and creator suspension take shorts off the feed. A view count starts here for later ranking."
     },
     {
       "id": "S4-PUB-10",
@@ -4470,7 +4481,7 @@
         "S4-API-26",
         "S4-PUB-06"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the studio: grid of the creator's shorts with status chips (processing, needs fixing with the reason, in review, live, rejected with the reason), an upload with progress and a vertical preview, caption and a Select of their own courses, submit and withdraw. All five states; Tailwind + shadcn, light."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the studio: grid of the creator's shorts with status chips (processing, needs fixing with the reason, in review, live, rejected with the reason), an upload with progress and a vertical preview, caption and a Select of their own courses, submit and withdraw. All five states; Tailwind + shadcn, light."
     },
     {
       "id": "S4-PUB-11",
@@ -4482,7 +4493,7 @@
         "S4-API-27",
         "S4-PUB-08"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. /shorts: full-height vertical player, one short per screen with scroll snap, autoplay muted with tap to unmute, the teacher (photo, name, link to their page), caption, and a View course button. Keyboard and swipe; reduced motion respected. A Shorts rail on the home page. Report a short. All five states; screenshots at 1440 and 375."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. /shorts: full-height vertical player, one short per screen with scroll snap, autoplay muted with tap to unmute, the teacher (photo, name, link to their page), caption, and a View course button. Keyboard and swipe; reduced motion respected. A Shorts rail on the home page. Report a short. All five states; screenshots at 1440 and 375."
     },
     {
       "id": "S4-WEB-21",
@@ -4494,7 +4505,7 @@
         "S4-API-27",
         "S4-WEB-14"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts queue next to the course review queue: a vertical preview, the caption, the creator and the linked course; approve, or reject with a reason; history. Audited. Follows the console design rules (cards, stat row, shadcn)."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts queue next to the course review queue: a vertical preview, the caption, the creator and the linked course; approve, or reject with a reason; history. Audited. Follows the console design rules (cards, stat row, shadcn)."
     },
     {
       "id": "S4-MOB-05",
@@ -4506,7 +4517,7 @@
         "S4-API-27",
         "S4-MOB-02"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the learn flavour's bottom navigation: vertical PageView, autoplay the visible clip, pause off screen, tap to pause, the teacher and View course; report. Holds at 320 dp and 200% text; en, hi, ta."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. A Shorts tab in the learn flavour's bottom navigation: vertical PageView, autoplay the visible clip, pause off screen, tap to pause, the teacher and View course; report. Holds at 320 dp and 200% text; en, hi, ta."
     },
     {
       "id": "S4-PUB-12",
@@ -4519,7 +4530,7 @@
         "S4-PUB-04",
         "S4-PUB-06"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The lesson ready event already records aspect ratio (S4-API-26). The web player shows a vertical lesson in a phone-shaped frame with the curriculum beside it; the course builder shows a Vertical badge; the course page says how many lessons are vertical."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The lesson ready event already records aspect ratio (S4-API-26). The web player shows a vertical lesson in a phone-shaped frame with the curriculum beside it; the course builder shows a Vertical badge; the course page says how many lessons are vertical."
     },
     {
       "id": "S4-MOB-06",
@@ -4531,7 +4542,7 @@
         "S4-PUB-12",
         "S4-MOB-05"
       ],
-      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 60 s) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The learn app's lesson player fills the screen for a vertical lesson instead of letterboxing it."
+      "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The learn app's lesson player fills the screen for a vertical lesson instead of letterboxing it."
     }
   ]
 }
