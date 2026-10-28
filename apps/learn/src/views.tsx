@@ -694,8 +694,10 @@ export function CourseView({ data, t }: { data: CourseData; t: Strings }) {
                     </div>
                   </dl>
                 ) : null}
-                <Button type="button" variant="cta" size="lg" className="mt-5 w-full" disabled aria-describedby="buy-note">
-                  {t.buy}
+                <Button asChild variant="cta" size="lg" className="mt-5 w-full">
+                  <a href={`/courses/${c.slug}/checkout`} aria-describedby="buy-note" data-action="buy">
+                    {t.buy}
+                  </a>
                 </Button>
                 <p className="mt-2.5 text-center text-xs text-muted-foreground" id="buy-note">
                   {t.buySoon}

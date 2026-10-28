@@ -33,7 +33,7 @@ const en = {
   gst: (rate: string) => `GST (${rate})`,
   total: 'You pay',
   buy: 'Buy this course',
-  buySoon: 'Checkout opens with sign-in, coming soon.',
+  buySoon: 'Secure payment through Razorpay. For you, or for a child in your family.',
   classLabel: 'Class',
   subjectLabel: 'Subject',
   language: 'Language',
