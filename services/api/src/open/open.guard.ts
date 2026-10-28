@@ -1,28 +1,93 @@
-import { CanActivate, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  SetMetadata,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PermissionService } from '../authz/permission.service';
+import type { Level } from '../authz/permission.service';
 import { currentContext } from '../database/tenant-context';
 import { OpenTenant } from './open-tenant';
 
 /**
- * A family's own endpoints, for a family signed into the open tenant.
+ * What a person in the open learning tenant may do, as cells (migration 0165).
  *
- * Not RequirePermission: the permission matrix is a school's, the open tenant
- * has no ERP module at all (migration 0042 sets modules_enabled to '[]'), and
- * what these routes touch is the caller's own household. Who may act is
- * decided by ownership, which the service checks on every row it reads.
+ * Not the school matrix: no school holds these, the open tenant holds nothing
+ * else, and the presets that reach them - open_adult, open_minor and
+ * open_minor_pending - are rows on role_grant in the open tenant. That is how
+ * "a learner under 18 waiting for a parent may only browse" is data the
+ * consent flow swaps (ADR-0020 section 4), not an age compared in a handler.
+ */
+export const OPEN_MODULES = {
+  open_catalogue: 'Browse the network catalogue (R)',
+  open_purchases: 'This account’s purchases and refunds: R reads, W buys and asks for a refund',
+  open_progress: 'Lessons of a course held, and the progress kept on them (W)',
+  open_discussion: 'Course discussions (W)',
+  open_family: 'The family, its children and its school links: R reads, W changes',
+} as const;
+
+export type OpenModule = keyof typeof OPEN_MODULES;
+
+export const OPEN_CELL = 'open:cell';
+
+export interface OpenCellRequirement {
+  module: OpenModule;
+  level: Level;
+}
+
+/** The cell a route behind OpenLearningGuard needs. A route without one is refused. */
+export const RequireOpenCell = (requirement: OpenCellRequirement) =>
+  SetMetadata(OPEN_CELL, requirement);
+
+/**
+ * A person's own endpoints, for somebody signed into the open tenant.
+ *
+ * Not RequirePermission: the permission matrix is a school's. Two questions,
+ * both required. What may this person do at all - the route's open cell, held
+ * through a live grant in the open tenant. And whose rows - ownership, which
+ * the services check on every row they read.
  *
  * A school user is refused, whatever their roles at the school - a token for
  * Greenwood is not a token for anybody's family. So is a support session: an
  * operator opens a school with a stated reason, and a family is not a school.
+ * And so is a route that forgot to name its cell: refused, not waved through.
  */
 @Injectable()
 export class OpenLearningGuard implements CanActivate {
-  constructor(private readonly open: OpenTenant) {}
+  private readonly logger = new Logger(OpenLearningGuard.name);
 
-  async canActivate(): Promise<boolean> {
-    const context = currentContext();
-    if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
-    if (context.impersonatedBy) throw new ForbiddenException('Not permitted.');
-    if (!(await this.open.is(context.tenantId))) throw new ForbiddenException('Not permitted.');
+  constructor(
+    private readonly open: OpenTenant,
+    private readonly reflector: Reflector,
+    private readonly permissions: PermissionService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const who = currentContext();
+    if (!who?.userId) throw new UnauthorizedException('Sign-in required.');
+    if (who.impersonatedBy) throw new ForbiddenException('Not permitted.');
+    if (!(await this.open.is(who.tenantId))) throw new ForbiddenException('Not permitted.');
+
+    const requirement = this.reflector.getAllAndOverride<OpenCellRequirement | undefined>(
+      OPEN_CELL,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!requirement) {
+      this.logger.error(`An open learning route names no cell: ${context.getHandler().name}.`);
+      throw new ForbiddenException('Not permitted.');
+    }
+
+    const allowed = await this.permissions.isAllowed({
+      tenantId: who.tenantId,
+      userId: who.userId,
+      module: requirement.module,
+      level: requirement.level,
+    });
+    if (!allowed) throw new ForbiddenException('Not permitted.');
     return true;
   }
 }

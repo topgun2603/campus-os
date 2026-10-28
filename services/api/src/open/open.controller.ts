@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -22,11 +23,13 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
 import { OtpRequestedDto } from '../auth/auth.dto';
@@ -34,18 +37,28 @@ import type { DeviceInfo } from '../auth/auth.service';
 import { OTP_TTL_SECONDS } from '../auth/otp';
 import { Public } from '../auth/public.decorator';
 import { currentContext } from '../database/tenant-context';
-import { OpenLearningGuard } from './open.guard';
+import { MinorConsentService } from './minor-consent.service';
+import { OpenLearningGuard, RequireOpenCell } from './open.guard';
 import { OpenLearningService } from './open.service';
 import {
   AddChildDto,
+  ApproveMinorConsentDto,
   ChildDto,
+  ConsentCodeSentDto,
+  ConsentRequestParams,
   ConsentTextDto,
   ConsentTextParams,
+  DeclineMinorConsentDto,
   FamilyDto,
+  MinorConsentDecisionDto,
+  MinorConsentRequestDto,
+  MyParentalConsentDto,
   OpenOtpRequestDto,
   OpenSignupDto,
   OpenSignupResultDto,
   WithdrawConsentDto,
+  WithdrawMinorConsentDto,
+  WithdrawalCodeRequestDto,
 } from './open.dto';
 
 const device = (request: Request): DeviceInfo => ({
@@ -74,7 +87,8 @@ export class OpenSignupController {
     operationId: 'getOpenConsentText',
     summary: 'The consent wording a parent is shown now',
     description:
-      'child_account before adding a child; school_link before linking to a school. ' +
+      'child_account before adding a child; school_link before linking to a school; ' +
+      'minor_self_signup on the consent page for a learner under 18 who signed up themselves. ' +
       'The version must be echoed back with the consent.',
   })
   @ApiOkResponse({ type: ConsentTextDto })
@@ -108,15 +122,207 @@ export class OpenSignupController {
     operationId: 'signUpWithoutSchool',
     summary: 'Sign up with a phone code, with no school',
     description:
-      'Creates the parent’s account and family in the open learning tenant and signs ' +
-      'them in. A parent who already has an account is signed in to it and nothing new ' +
-      'is created. No child is created here: a child needs a consent first.',
+      'An adult: creates the account and family in the open learning tenant, with the ' +
+      'open_adult preset, and signs them in. A learner whose year of birth says they may be ' +
+      'under 18 (ADR-0020): creates a browse-only account (open_minor_pending, no family) and ' +
+      'texts parentPhone a code and a link to MARKETPLACE_ORIGIN/consent/<token>; the account ' +
+      'may do more only once the parent approves, and is deleted if they decline or do not ' +
+      'answer in time. Under 13 is refused before anything is written. Anybody who already ' +
+      'has an account is signed in to it and nothing new is created or sent. No child is ' +
+      'created here: a child needs a consent first.',
   })
   @ApiOkResponse({ type: OpenSignupResultDto })
+  @ApiBadRequestResponse({ description: 'Under 18 with no parent’s phone, or the learner’s own.' })
   @ApiUnauthorizedResponse({ description: 'Wrong, expired or already used code.' })
-  @ApiTooManyRequestsResponse({ description: 'Too many sign-up attempts from this address.' })
+  @ApiUnprocessableEntityResponse({ description: 'Under 13: a parent adds them from their own account.' })
+  @ApiTooManyRequestsResponse({
+    description: 'Too many sign-up attempts from this address, or requests to this parent’s phone.',
+  })
+  @ApiServiceUnavailableResponse({ description: 'Consent links cannot be built: no MARKETPLACE_ORIGIN.' })
   signUp(@Body() body: OpenSignupDto, @Req() request: Request): Promise<OpenSignupResultDto> {
     return this.open.signUp(body, device(request));
+  }
+}
+
+/**
+ * A parent answering a learner's consent request, and withdrawing one
+ * (S4-API-15, ADR-0020 section 4).
+ *
+ * Public: the parent has no account and needs none. The link's token finds
+ * the request; the code texted to the parent's phone is what proves it is the
+ * parent, so every route that decides anything takes one. Limited by address
+ * here, and by request and by parent's phone in the service.
+ *
+ * Every unknown, decided and lapsed link is the same 404, and every wrong
+ * code the same 401.
+ */
+@ApiTags('open learning')
+@Controller({ path: 'open', version: '1' })
+@UseGuards(ThrottlerGuard)
+export class MinorConsentController {
+  constructor(private readonly consents: MinorConsentService) {}
+
+  @Get('consent-requests/:token')
+  @Public()
+  @Throttle({ default: { limit: ENQUIRY_LIMIT * 4, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'getMinorConsentRequest',
+    summary: 'What a parent is asked to consent to, from the link in their SMS',
+    description:
+      'The learner’s first name and year of birth, both phones masked, when it lapses, and ' +
+      'the minor_self_signup text to show in full. Nothing is decided by opening the link.',
+  })
+  @ApiOkResponse({ type: MinorConsentRequestDto })
+  @ApiNotFoundResponse({ description: 'Unknown, already answered, or lapsed.' })
+  view(@Param() params: ConsentRequestParams): Promise<MinorConsentRequestDto> {
+    return this.consents.view(params.token);
+  }
+
+  @Post('consent-requests/:token/otp')
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'sendMinorConsentCode',
+    summary: 'Text the parent a new code for this request',
+    description:
+      'Always to the parent’s phone on the request, never to a number the caller names. ' +
+      'The new code retires the old. Limited per request and per parent’s phone.',
+  })
+  @ApiAcceptedResponse({ type: ConsentCodeSentDto })
+  @ApiNotFoundResponse({ description: 'Unknown, already answered, or lapsed.' })
+  @ApiTooManyRequestsResponse({ description: 'Too many codes for this request or this phone.' })
+  resend(@Param() params: ConsentRequestParams, @Req() request: Request): Promise<ConsentCodeSentDto> {
+    return this.consents.resendCode(params.token, device(request));
+  }
+
+  @Post('consent-requests/:token/approve')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'approveMinorConsent',
+    summary: 'The parent approves, with the code texted to them',
+    description:
+      'Records who (the phone the code proves, and the name given), when, the text version ' +
+      'and the method, and moves the learner from browse only to open_minor. A code is good ' +
+      'once; the fifth wrong guess burns it.',
+  })
+  @ApiOkResponse({ type: MinorConsentDecisionDto })
+  @ApiUnauthorizedResponse({ description: 'Wrong, expired, burnt or already used code.' })
+  @ApiNotFoundResponse({ description: 'Unknown, already answered, or lapsed.' })
+  @ApiConflictResponse({ description: 'Consent was to a text version that is not current.' })
+  approve(
+    @Param() params: ConsentRequestParams,
+    @Body() body: ApproveMinorConsentDto,
+    @Req() request: Request,
+  ): Promise<MinorConsentDecisionDto> {
+    return this.consents.approve(params.token, body, device(request));
+  }
+
+  @Post('consent-requests/:token/decline')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'declineMinorConsent',
+    summary: 'The parent declines, with the code texted to them',
+    description:
+      'The learner’s account and the request are deleted at once; an audit record that it ' +
+      'happened, naming no phone and no name, is all that stays.',
+  })
+  @ApiOkResponse({ type: MinorConsentDecisionDto })
+  @ApiUnauthorizedResponse({ description: 'Wrong, expired, burnt or already used code.' })
+  @ApiNotFoundResponse({ description: 'Unknown, already answered, or lapsed.' })
+  decline(
+    @Param() params: ConsentRequestParams,
+    @Body() body: DeclineMinorConsentDto,
+    @Req() request: Request,
+  ): Promise<MinorConsentDecisionDto> {
+    return this.consents.decline(params.token, body.code, device(request));
+  }
+
+  @Post('consent/withdraw/otp')
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'requestMinorConsentWithdrawalCode',
+    summary: 'Text a parent a code to withdraw a consent they gave',
+    description:
+      'Sent only when this pair of phones has an approved consent, but accepted either way, ' +
+      'so this is no way to learn who consented for whom.',
+  })
+  @ApiAcceptedResponse({ type: ConsentCodeSentDto })
+  @ApiTooManyRequestsResponse({ description: 'Too many codes to this phone.' })
+  withdrawalCode(
+    @Body() body: WithdrawalCodeRequestDto,
+    @Req() request: Request,
+  ): Promise<ConsentCodeSentDto> {
+    return this.consents.withdrawalCode(body, device(request));
+  }
+
+  @Post('consent/withdraw')
+  @Public()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @ApiOperation({
+    operationId: 'withdrawMinorConsent',
+    summary: 'A parent withdraws their consent, with the code texted to them',
+    description:
+      'The consent is stamped withdrawn (never deleted) and the learner returns to browse ' +
+      'only, pending again: approved again, or deleted when it lapses.',
+  })
+  @ApiNoContentResponse()
+  @ApiUnauthorizedResponse({ description: 'No such consent, or a wrong, expired or used code.' })
+  withdraw(@Body() body: WithdrawMinorConsentDto, @Req() request: Request): Promise<void> {
+    return this.consents.withdraw(body, device(request));
+  }
+}
+
+/** A learner's own view of their parent's consent. */
+@ApiTags('open learning')
+@Controller({ path: 'open/consent', version: '1' })
+@UseGuards(OpenLearningGuard, ThrottlerGuard)
+export class MyParentalConsentController {
+  constructor(private readonly consents: MinorConsentService) {}
+
+  @Get()
+  @SkipThrottle()
+  @RequireOpenCell({ module: 'open_catalogue', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'getMyParentalConsent',
+    summary: 'Whether this learner’s parent has approved',
+    description: 'not_needed for an adult; pending or approved for a learner under 18.',
+  })
+  @ApiOkResponse({ type: MyParentalConsentDto })
+  mine(): Promise<MyParentalConsentDto> {
+    return this.consents.mine(userId());
+  }
+
+  /*
+   * Behind the browse cell, which a pending learner holds, because asking a
+   * parent again is the one thing a browse-only account must be able to do:
+   * it is the way out of browse only, and it writes nothing about the learner.
+   */
+  @Post('remind')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
+  @RequireOpenCell({ module: 'open_catalogue', level: 'R' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'remindParentToConsent',
+    summary: 'Text the parent the consent link and a code again',
+    description:
+      'For a lost SMS, or a withdrawn consent the learner wants reconsidered. A new link: the ' +
+      'old one stops working. Limited per request and per parent’s phone.',
+  })
+  @ApiAcceptedResponse({ type: ConsentCodeSentDto })
+  @ApiForbiddenResponse({ description: 'Nothing waiting on a parent.' })
+  @ApiTooManyRequestsResponse({ description: 'Too many codes for this request or this phone.' })
+  remind(): Promise<ConsentCodeSentDto> {
+    return this.consents.remind(userId());
   }
 }
 
@@ -127,6 +333,7 @@ export class OpenSignupController {
 export class OpenFamilyController {
   constructor(private readonly open: OpenLearningService) {}
 
+  @RequireOpenCell({ module: 'open_family', level: 'R' })
   @Get('family')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({ operationId: 'getOpenFamily', summary: 'This parent’s family and children' })
@@ -136,6 +343,7 @@ export class OpenFamilyController {
     return this.open.family(userId());
   }
 
+  @RequireOpenCell({ module: 'open_family', level: 'W' })
   @Post('children')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -160,6 +368,7 @@ export class OpenFamilyController {
     return child;
   }
 
+  @RequireOpenCell({ module: 'open_family', level: 'W' })
   @Post('children/:id/withdraw-consent')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('tenant-jwt')

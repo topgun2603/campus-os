@@ -31,7 +31,7 @@ import type { Request } from 'express';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
-import { OpenLearningGuard } from '../open/open.guard';
+import { OpenLearningGuard, RequireOpenCell } from '../open/open.guard';
 import { ApiAggregatorResponses } from '../payments/aggregator-responses';
 import { PlatformGuard } from '../platform/platform.guard';
 import { PlatformPermissionGuard, RequirePlatformPermission } from '../platform/platform-permission';
@@ -322,6 +322,7 @@ export class NetworkStoreController {
     private readonly refunds: NetworkRefundService,
   ) {}
 
+  @RequireOpenCell({ module: 'open_purchases', level: 'W' })
   @Post('purchases/:id/refund')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -346,6 +347,7 @@ export class NetworkStoreController {
     return this.refunds.ask(userId(), id, body.reason);
   }
 
+  @RequireOpenCell({ module: 'open_purchases', level: 'R' })
   @Get('purchases/:id/refund')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -358,6 +360,7 @@ export class NetworkStoreController {
     return this.refunds.mine(userId(), id);
   }
 
+  @RequireOpenCell({ module: 'open_catalogue', level: 'R' })
   @Get('courses')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -370,6 +373,7 @@ export class NetworkStoreController {
     return this.store.catalogue(userId(), query);
   }
 
+  @RequireOpenCell({ module: 'open_catalogue', level: 'R' })
   @Get('courses/:id')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({ operationId: 'getNetworkCourse', summary: 'One course in the network catalogue' })
@@ -379,6 +383,7 @@ export class NetworkStoreController {
     return this.store.course(userId(), id);
   }
 
+  @RequireOpenCell({ module: 'open_purchases', level: 'W' })
   @Post('courses/:id/purchases')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -400,6 +405,7 @@ export class NetworkStoreController {
     return this.store.buy(userId(), id, body);
   }
 
+  @RequireOpenCell({ module: 'open_purchases', level: 'R' })
   @Get('purchases')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -414,6 +420,7 @@ export class NetworkStoreController {
     return this.store.mine(userId());
   }
 
+  @RequireOpenCell({ module: 'open_progress', level: 'R' })
   @Get('purchases/:id/lessons')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -430,6 +437,7 @@ export class NetworkStoreController {
     return this.playback.lessons(userId(), id);
   }
 
+  @RequireOpenCell({ module: 'open_progress', level: 'R' })
   @Get('purchases/:id/lessons/:lessonId/playback')
   @ApiBearerAuth('tenant-jwt')
   @ApiOperation({
@@ -450,6 +458,7 @@ export class NetworkStoreController {
     return this.playback.play(userId(), id, lessonId);
   }
 
+  @RequireOpenCell({ module: 'open_progress', level: 'W' })
   @Post('purchases/:id/progress')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('tenant-jwt')

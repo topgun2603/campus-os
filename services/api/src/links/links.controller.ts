@@ -30,7 +30,7 @@ import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
 import type { DeviceInfo } from '../auth/auth.service';
 import { RequirePermission } from '../authz/permission.decorator';
 import { currentContext } from '../database/tenant-context';
-import { OpenLearningGuard } from '../open/open.guard';
+import { OpenLearningGuard, RequireOpenCell } from '../open/open.guard';
 import { LinksService } from './links.service';
 import {
   FamilyLinkDto,
@@ -138,6 +138,7 @@ export class SchoolLinksController {
 export class FamilyLinksController {
   constructor(private readonly links: LinksService) {}
 
+  @RequireOpenCell({ module: 'open_family', level: 'R' })
   @Get()
   @SkipThrottle()
   @ApiBearerAuth('tenant-jwt')
@@ -147,6 +148,7 @@ export class FamilyLinksController {
     return this.links.familyLinks(userId());
   }
 
+  @RequireOpenCell({ module: 'open_family', level: 'W' })
   @Post()
   @Throttle({ default: { limit: ENQUIRY_LIMIT, ttl: ENQUIRY_WINDOW_MS } })
   @ApiBearerAuth('tenant-jwt')
@@ -167,6 +169,7 @@ export class FamilyLinksController {
     return this.links.link(userId(), body, device(request));
   }
 
+  @RequireOpenCell({ module: 'open_family', level: 'W' })
   @Post(':id/unlink')
   @SkipThrottle()
   @HttpCode(HttpStatus.NO_CONTENT)
