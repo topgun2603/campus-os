@@ -11,8 +11,8 @@
     "DAT": "Database schema, migrations, RLS",
     "API": "NestJS API endpoints and services",
     "WEB": "React console (admin, teacher, group, platform, vendor)",
-    "PUB": "Next.js public school sites",
-    "MOB": "Flutter apps (parent, student, teacher)",
+    "PUB": "Next.js public sites: the school sites (apps/sites) and the learning marketplace (apps/learn)",
+    "MOB": "Flutter apps (parent, student, teacher, learn)",
     "AI": "FastAPI model gateway and models",
     "PAY": "Payments, ledger, settlement",
     "TRA": "Transport telemetry and routing",
@@ -3878,6 +3878,321 @@
         "S3-MOB-10"
       ],
       "notes": "Found re-running the API tests on main: notifications-api \"a chat message pushes that something happened, and never what it said\" fails most runs, two ways. (1) One message gives a notification row per seat that reads it (seats with no phone are skipped), all created in one transaction, so ORDER BY created_at, id is ordered by random uuid and the test took the first row, usually another recipient, not the parent whose phone was registered; it also read the row the moment the provider was called, before dispatchDue recorded sent. (2) It asserted the serialised push does not contain \"38\", but the push carries the channel and message uuids, which contain \"38\" by chance about one run in four. Product behaviour is correct. Fix is in the test: select the parent row by user_id and wait for sent; remove the two asserted ids before searching for leaked words. sync-feeds-api did not fail on main in three runs."
+    },
+    {
+      "id": "S4-API-13",
+      "slice": 4,
+      "area": "API",
+      "days": 2.5,
+      "title": "Any teacher signs up as a creator: phone OTP opens a creator tenant with the creator preset",
+      "deps": [
+        "S3-API-09",
+        "S3-DAT-06"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Independent creators sell with no school. Each creator gets a tenant of kind creator (not rows in the open tenant: RLS must separate creator A from creator B). POST /v1/creator/signup (phone OTP, display name, legal name, state; rate limited like S3-API-09), GET /v1/creator/me. A creator preset on role_grant (course authoring, listing, own sales and payouts, own KYC) - permissions are rows, never a kind check in a controller. A phone that is already a school member gets a second membership, switched like any other; nothing of the school is visible from the creator tenant. Audited in the new tenant. Tests: cross-tenant zero rows (creator vs creator, creator vs school, creator vs open), replayed signup is a no-op, OTP failure path. OpenAPI and clients regenerated. Migrations 0156-0157 (tenant kind creator + creator_profile; creator preset). Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group A (start now)."
+    },
+    {
+      "id": "S4-API-14",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Creators author and submit courses outside a school: authoring, lesson video and network review from a creator tenant",
+      "deps": [
+        "S4-API-13",
+        "S3-API-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). The course, section, lesson video (Mux), playlist, publish and network-submission endpoints work from a creator tenant exactly as from a school: prove it, and fix what assumes a campus, class or branch roster (a creator has one synthetic branch and no classes; class and subject on a creator course are catalogue words). Submission goes into the existing platform review queue (S3-API-16, network_review) with seller_kind shown so S4-WEB-14 can filter. Submission is refused until the creator's KYC is active is S4-PAY-01's gate, not this item's. Tests: a creator cannot touch another creator's course (zero rows), submission audited, failure paths. Migration 0158 (seller_kind on network_review and the catalogue copy). Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group B."
+    },
+    {
+      "id": "S4-PAY-01",
+      "slice": 4,
+      "area": "PAY",
+      "days": 3,
+      "title": "Creator KYC: PAN and bank, a Razorpay Route linked account per creator, and no sale until it is active",
+      "deps": [
+        "S4-API-13",
+        "S2-PAY-13"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Money through escrow: a creator is paid only through their own Route linked account, so nothing can go on sale before it is active. KYC state machine draft -> submitted -> active | needs_info | rejected, plus suspended. The creator submits PAN, legal name and bank (account, IFSC); we create the linked account at Route and keep only masked PAN, last four, IFSC, the account id and its state - bank details live at Route. Route webhooks move the state; a platform KYC queue API (list, approve, ask for info with a reason, reject with a reason, suspend) on its own platform permission cell (creator_kyc), every decision audited. The network listing and every checkout refuse a creator whose state is not active, enforced in the API and by a trigger. Changing the bank account needs re-verification. Tests: refusal on every non-active state, webhook replay safe, cross-tenant zero rows, failure from Route. Migrations 0159-0160 (creator_kyc + linked account; permission cell and trigger). Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group B."
+    },
+    {
+      "id": "S4-PAY-04",
+      "slice": 4,
+      "area": "PAY",
+      "days": 2,
+      "title": "A creator's course sells: the seller check for creators, a bill of supply when unregistered, and the creator's leg",
+      "deps": [
+        "S4-PAY-01",
+        "S4-API-14"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). ADR-0014's checkout (order and payment in the seller's tenant, buyer's record in the open tenant) for a creator seller. C4's seller check gains a creator branch: KYC active, and either a GSTIN or a declaration that turnover is below the threshold (owner question J, default allowed). An unregistered creator's learner gets a bill of supply with no GST, on the creator's own series; a registered creator's gets a tax invoice as a school's does. The Route transfer goes to the creator's linked account; refunds reverse_all as ADR-0015. Commission for creators uses the existing 0100 terms until S4-PAY-02 adds scopes. Tests: an end-to-end sale and refund in paise, unregistered vs registered invoice, refused when KYC lapses mid-checkout, cross-tenant zero rows. Migration 0161 (creator invoice series and bill-of-supply kind). Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group C."
+    },
+    {
+      "id": "S4-PAY-02",
+      "slice": 4,
+      "area": "PAY",
+      "days": 3,
+      "title": "A dynamic commission: default, category, creator, course and promo rules on the existing terms table, snapshotted per sale",
+      "deps": [
+        "S4-PAY-04",
+        "S4-API-17",
+        "S2-PAY-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Owner decision 2026-10-28: the commission is not a constant. Extend network_commission (0100, S2-PAY-14) and network_commission_proposal (0113, S2-PAY-16) - do not add a second terms table: add seller_kind (school | creator), scope (default | category | creator | course), scope_ref, effective_to (optional, > effective_from), and a promo label; uniqueness per (seller_kind, scope, scope_ref, effective_from). Rows stay insert-only; ending an override early is a new row. A pure resolver beside sale-split.ts: course > creator > category > default, latest effective_from in force wins. The checkout snapshots the rate, GST rate, account, commission_rule_id and scope on course_order, so later changes never alter past sales, refunds or S2-PAY-15 invoices. Every rule and override goes through the two-operator proposal flow, audited; the creator default of 30% is the first approved proposal (seed it in the test fixture, not the migration, so the account constraint holds). GET /v1/creator/commission returns the creator's current rate per course with the scope that produced it. School terms unchanged. Tests: precedence table, promo window boundaries (from inclusive, to exclusive), a change after purchase leaves the order and its refund untouched, cap 0-50%, failure paths. Migrations 0162-0163. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group D."
+    },
+    {
+      "id": "S4-PAY-03",
+      "slice": 4,
+      "area": "PAY",
+      "days": 2,
+      "title": "Creator payouts: settlements matched per creator, the creator's statement and the platform's payout view",
+      "deps": [
+        "S4-PAY-02"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Route settles each creator's leg to their bank on the aggregator's cycle (payout schedule is owner question J; default Route's standard T+N with no extra hold). Match creator settlements as schools' are (S2-PAY reconciliation), expose GET /v1/creator/payouts (sale, commission, GST on commission, refunds, net, settlement id and date), and copy each settlement's totals into the open tenant so the platform's payout view reads no other tenant. Platform endpoints on a creator_payouts cell: list, filter by state (pending, settled, failed, reversed), flag a failed settlement. Audited. Tests: a refund after settlement, a failed transfer, cross-tenant zero rows. Migrations 0172-0173. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group E."
+    },
+    {
+      "id": "S4-API-15",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Under-18 learners sign up themselves: a parent's phone, consent by OTP, browse only until approved",
+      "deps": [
+        "S3-API-09"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Replaces \"ask a parent to sign up first\". Signup takes year of birth; 13-17 must give a parent's phone; under 13 is refused with a pointer to the parent-adds-child flow (D42). The account gets the open_minor_pending preset (browse only: no purchase, discussion or progress) and a consent request: SMS to the parent with a one-time code and a link to MARKETPLACE_ORIGIN/consent/<token> (config, never a literal host). Approval needs the OTP (link alone is not proof; DPDP s.9 verifiable consent), records who, when, the consent text version and the method, and swaps the preset to open_minor; decline or expiry (default 7 days) deletes everything but an audit stub. Withdrawal by the parent returns the account to pending. Data held before approval: first name, year of birth, learner phone, parent phone - nothing else. Endpoints: POST /v1/open/signup (extended), GET/POST /v1/open/consent-requests/{token}, .../otp, .../approve, .../decline, POST /v1/open/consent/withdraw. Rate limited per parent phone. Tests: pending account refused on every write, OTP replay and brute force refused, expiry purge, cross-tenant zero rows. Migrations 0164-0165. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group A (start now)."
+    },
+    {
+      "id": "S4-API-16",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Ask a parent to buy: an under-18 learner's purchase request, paid by the parent through a link or their app",
+      "deps": [
+        "S4-API-15",
+        "S3-API-20",
+        "S3-API-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Owner decision 2026-10-28: a learner under 18 never pays (S3-API-20; Indian Contract Act s.11). The open_minor preset has no purchase cell; POST /v1/open/courses/{id}/purchase-requests creates a request in the open tenant and notifies the consenting parent: SMS with a link to MARKETPLACE_ORIGIN/pay/<token> (WhatsApp when a provider is contracted, owner question J), or a push to the parent's learning-app account if the parent phone has one. The link opens the course with the child pre-selected; the parent signs in by OTP and pays through the ordinary checkout; the entitlement lands on the child's profile. Request states: open, paid, declined, expired (default 7 days), cancelled by the child; max 5 open per child. GET for the child (my requests) and the parent (requests for my children). Audited. Tests: a minor's direct purchase is 403 via the matrix (remove the cell from the adult preset in a test and adults stop too), a token for another family is refused, a paid request is idempotent, expiry. Migration 0166. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group B."
+    },
+    {
+      "id": "S4-API-17",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "The marketplace catalogue without signing in: browse, search, categories and the course page",
+      "deps": [
+        "S3-API-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). The marketplace site renders home, search and course pages server-side for search engines, so it reads the catalogue signed out. GET /v1/market/courses (query, category, price range, language, sort, cursor), /v1/market/courses/{slug}, /v1/market/categories, /v1/market/creators/{slug}: only approved, on-sale catalogue entries in the open tenant, only public fields (no seller ids, no buyer data). A category taxonomy on catalogue entries (S4-PAY-02's category scope reads it) with a slug per course. Postgres full-text plus trigram search; rate limited per IP (behind S1-API's trusted proxy count). Tests: unpublished, withdrawn and rejected courses never appear, no private field leaks, a school's rows unreachable, search ranking and empty results. Migration 0167. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group A (start now)."
+    },
+    {
+      "id": "S4-API-18",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Marketplace analytics for the platform: GMV, commission, revenue, signups, top courses, completion, refunds and payouts",
+      "deps": [
+        "S4-PAY-02",
+        "S4-API-15",
+        "S4-API-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Reads copies in the open tenant only - no cross-tenant policy, no new SECURITY DEFINER. The checkout and refund already write the buyer's record there; add the sale's taxable value, commission, GST on commission, seller kind and refund state to it at the same moments (and backfill). Endpoints on a marketplace_analytics platform cell: GET /v1/platform/market/summary (GMV, net revenue, commission, refunds, by day/week/month), /signups (adults, minors pending vs approved, creators, by day), /courses/top (by sales and by completion), /completion, /refunds, /creators (sales and KYC state). Small cells under 5 are suppressed as S4-API-12 does. Tests: totals reconcile to the orders in paise, refunds subtract, a school's own in-school sales are excluded, permission cell removed gives 403. Migrations 0168-0169. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group E."
+    },
+    {
+      "id": "S4-API-19",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Flagged content: learners report a course or creator, a platform queue, delist and suspend",
+      "deps": [
+        "S4-API-14",
+        "S4-API-17"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). POST /v1/open/courses/{id}/reports (reason list + text, one open report per learner per course, rate limited). Platform queue on a market_moderation cell: list, open with the course and its review history, dismiss with a reason, delist the course (removes the catalogue copy; existing buyers keep access), suspend a creator (no new sales; settled money is theirs, held legs follow ADR-0015 refunds). Chat message reports stay where they are (chat.controller); this is courses and creators. Every decision audited in the open tenant and the creator's. Tests: a delisted course disappears from S4-API-17 and checkout, a buyer keeps playback, suspension refuses checkout, cross-tenant zero rows. Migrations 0170-0171. Migration numbers 0156-0175 are reserved for the marketplace items (ADR-0020); use only the ones named here, gaps are fine (the runner applies in filename order). Parallel group C."
+    },
+    {
+      "id": "S4-PUB-01",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "The marketplace site: apps/learn on its own host with the learn brand, home, search and course pages",
+      "deps": [
+        "S4-API-17"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). A new Next.js app, apps/learn (not a host in apps/sites - the ADR says why). Host from MARKETPLACE_ORIGIN, never a literal. brand.learn tokens from packages/tokens (green #0F7A47, sunflower CTA #FFC83D, mint paper, cover palettes), Framer Motion for all motion with prefers-reduced-motion. Server-rendered home (categories, featured, new), search with facets, course page (curriculum, creator, price, preview), creator page; sitemap, robots, structured data. Skeletons mirror the final layout. All five screen states. English first, Tamil and Hindi strings as the learn app. CI job and Dockerfile beside apps/sites. Tests: pages render signed out, empty search, API down shows the error state. Parallel group B."
+    },
+    {
+      "id": "S4-PUB-02",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "Marketplace sign-in and sign-up: adults, creators and under-18s, and the parent's consent page",
+      "deps": [
+        "S4-PUB-01",
+        "S4-API-13",
+        "S4-API-15"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Next route handlers as a backend-for-frontend (the API has no CORS; ADR-0004): the refresh token in an HttpOnly, Secure, SameSite=Lax cookie on the marketplace host, the access token never in browser JS, CSRF token on every POST. Phone OTP sign-in; sign-up asks year of birth: 18+ learner, \"I want to teach\" (creator signup, S4-API-13), 13-17 with a parent's phone and a waiting screen that says what is and is not possible until a parent approves; under 13 told how a parent adds them. /consent/<token>: the parent reads the consent text, enters the OTP, approves or declines. Five screen states. Tests: cookie flags, an expired token, a wrong OTP, a declined request. Parallel group C."
+    },
+    {
+      "id": "S4-PUB-03",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Marketplace checkout and 'Ask a parent to buy', with the parent's pay link page",
+      "deps": [
+        "S4-PUB-02",
+        "S4-API-16",
+        "S4-PAY-04"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Adults: Buy -> price with GST or bill of supply -> Razorpay checkout -> my learning. Under-18: the button is \"Ask a parent to buy\" (from the API's permission answer, not an age check in the page); after sending, the course shows \"waiting for your parent\" and the child's request list. /pay/<token>: course with the child pre-selected, parent OTP, checkout, success says it is on the child's account. Refund request entry per the network refund policy. Five screen states. Tests: a minor never sees a checkout, a stale token, payment failure and retry. Parallel group D."
+    },
+    {
+      "id": "S4-PUB-04",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2.5,
+      "title": "Marketplace player and My learning: lessons, progress and continue where you left off",
+      "deps": [
+        "S4-PUB-02"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). My learning (owned courses, progress, continue card), the lesson player on the existing playback grants (Mux HLS, S3-API-16 open purchase endpoints), progress posted from the player, course discussion read-only for open_minor_pending. Keyboard and caption support. Five screen states. Tests: a not-owned course refuses playback, an expired grant renews, offline shows the offline state. Parallel group D."
+    },
+    {
+      "id": "S4-PUB-05",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "Creator studio, part one: onboarding and KYC on the marketplace",
+      "deps": [
+        "S4-PUB-02",
+        "S4-PAY-01"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). /studio for a signed-in creator: profile (display name, bio, photo), KYC form (PAN, legal name, bank, IFSC) posted to S4-PAY-01, state shown with the platform's reason on needs_info or rejected, and a clear \"you can author now, you can sell once KYC is active\". Never shows full PAN or account number back. Five screen states. Tests: each KYC state renders, validation errors, server refusal. Parallel group D."
+    },
+    {
+      "id": "S4-PUB-06",
+      "slice": 4,
+      "area": "PUB",
+      "days": 3,
+      "title": "Creator studio, part two: author a course, upload lessons, price it and submit it for review",
+      "deps": [
+        "S4-PUB-05",
+        "S4-API-14"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Course list, authoring (sections, lessons, Mux direct upload, playlist), category from S4-API-17, price (minimum price is owner question J, default Rs 99), submit to review, the reviewer's note and resubmit, withdraw. Reuse logic from apps/console/src/lms (authoring.ts) by moving shared pieces to a package rather than copying. Five screen states. Tests: submit blocked without lessons, upload failure, rejected-with-note round trip. Parallel group E."
+    },
+    {
+      "id": "S4-PUB-07",
+      "slice": 4,
+      "area": "PUB",
+      "days": 2,
+      "title": "Creator studio, part three: sales, the current commission rate and payouts",
+      "deps": [
+        "S4-PUB-05",
+        "S4-PAY-02",
+        "S4-PAY-03"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Sales per course and period (gross, refunds, commission, GST on commission, net), the creator's current commission rate per course with what produced it (default, category, promo, creator or course override, and until when) from GET /v1/creator/commission, and payouts with settlement dates. No buyer identity (C6). Five screen states. Tests: a promo rate shows its end date, empty sales, an API error. Parallel group F."
+    },
+    {
+      "id": "S4-WEB-14",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Creators and KYC in the platform console: the KYC queue, creator profiles and creator courses in the review queue",
+      "deps": [
+        "S4-PAY-01",
+        "S4-API-14",
+        "S3-WEB-14",
+        "S4-PLT-05"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Platform rail entry \"Creators\" on the creator_kyc cell: queue by state, a creator's profile, masked KYC facts and Route state, approve, ask for info and reject (reason required), suspend; the existing course review screen (S3-WEB-14) gains a seller-kind filter and the creator's KYC state beside a creator course. Five screen states. Tests: reason required, permission cell absent hides the entry. Parallel group C."
+    },
+    {
+      "id": "S4-WEB-15",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Commission rules in the platform console: the creator default, category, creator, course and promo overrides",
+      "deps": [
+        "S4-PAY-02",
+        "S4-PLT-05"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Extends the existing Network commission screen (apps/console/src/platform/CommissionScreen.tsx): the creator default (30% to start), overrides per course, per creator, per category and promo windows, each with effective from and optional to; propose, second operator approves (S2-PAY-16 flow); the rule history; a \"which rate would apply\" preview for a course showing precedence course > creator > category > default. Five screen states. Tests: overlapping promo shown, proposer cannot approve own proposal, past sales unaffected message. Parallel group E."
+    },
+    {
+      "id": "S4-WEB-16",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2.5,
+      "title": "Marketplace analytics in the platform console: sales, GMV, commission, signups, top courses, completion and refunds",
+      "deps": [
+        "S4-API-18",
+        "S4-PLT-05"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Rail entry \"Marketplace\" on the marketplace_analytics cell. KPI row, trend charts by period, top courses by sales and completion, signups split adults / minors pending / minors approved / creators, refunds, creator sales. Follow the dataviz rules in the console. Suppressed small cells shown as such. Five screen states. Tests: empty period, suppressed cell, API error. Parallel group F."
+    },
+    {
+      "id": "S4-WEB-17",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Flagged content and creator payouts in the platform console",
+      "deps": [
+        "S4-API-19",
+        "S4-PAY-03",
+        "S4-PLT-05"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Two rail entries: \"Reported courses\" (market_moderation: queue, the report beside the course and its review history, dismiss / delist / suspend with a reason) and \"Creator payouts\" (creator_payouts: by state, failed settlements flagged, a creator's statement). Every action audited. Five screen states. Tests: reason required, delist confirmation, permission absent. Parallel group F."
+    },
+    {
+      "id": "S4-MOB-01",
+      "slice": 4,
+      "area": "MOB",
+      "days": 2,
+      "title": "The learning app holds at small widths and large text: no overlapping text or buttons on any learn screen",
+      "deps": [
+        "S3-MOB-21"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Every learn-flavor screen (lib/src/learn_app, lib/src/learn) laid out at 320 dp wide and text scale 1.0, 1.3 and 2.0 without overflow or overlap: wrap or ellipsize text, buttons grow rather than clip, no fixed heights on text rows. A golden test per screen at 320 dp x 2.0 and a widget test that fails on any RenderFlex overflow. Tamil and Hindi included (longer strings). Lands before S4-MOB-02 and S4-MOB-03 because they touch the same files. Parallel group A (start now, after S3-MOB-21 lands)."
+    },
+    {
+      "id": "S4-MOB-02",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "The learning app gets its own bottom navigation, replacing the floating pill bar",
+      "deps": [
+        "S4-MOB-01"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Owner request: a new bottom navigation distinct from today's floating pill tab bar (S3-MOB-21). Docked, full-width, brand.learn, with labelled icons, a clear selected state, safe-area aware, holds at 320 dp and text scale 2.0, honours reduced motion. Kit component with a gallery entry and goldens (light, dark, Tamil). Tests: tab state survives rotation, deep link selects the right tab. Parallel group B."
+    },
+    {
+      "id": "S4-MOB-03",
+      "slice": 4,
+      "area": "MOB",
+      "days": 3,
+      "title": "The learning app lets under-18s sign up with a parent's phone and ask a parent to buy",
+      "deps": [
+        "S4-MOB-01",
+        "S4-API-15",
+        "S4-API-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). Drops the hard 18+ gate (learn_sign_in.dart chooseAge). Year of birth; 13-17 enter a parent's phone and land in browse-only with a \"waiting for your parent\" banner and resend; under 13 told how a parent adds them. Once approved, the Buy button becomes \"Ask a parent to buy\" for a minor (driven by the API's permission answer), with a my-requests list. Withdrawal returns the app to browse-only. Five screen states, English, Tamil, Hindi. Tests: every write affordance hidden while pending, request sent and expired states, offline queues nothing that needs consent. Parallel group C."
+    },
+    {
+      "id": "S4-MOB-04",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1.5,
+      "title": "A parent sees and pays a child's 'Ask a parent to buy' request in the learning app",
+      "deps": [
+        "S4-MOB-03",
+        "S4-API-16"
+      ],
+      "notes": "ADR-0020 (owner decisions 2026-10-28). A parent with a learning-app account gets a push and an inbox entry for each request; it opens the course with the child pre-selected, pays through the existing checkout, or declines. Whether the school parent app also shows it is owner question J (default: no, the SMS link reaches that parent). Five screen states. Tests: paid elsewhere shows paid, expired, payment failure. Parallel group D."
     }
   ]
 }

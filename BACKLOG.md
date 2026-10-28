@@ -340,7 +340,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 50 items, 162.5 engineer-days
+Weeks 15-22 - 76 items, 223.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -396,3 +396,29 @@ Weeks 15-22 - 50 items, 162.5 engineer-days
 | `S4-API-12` | API | 2 | Group benchmarking API: attendance, fee collection and marks average per branch, small cells suppressed | S1-API-03 |
 | `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |
 | `S4-WEB-10` | WEB | 2 | Finance: review fee-default risk and confirm or reject each recommended reminder | S4-AI-06 |
+| `S4-API-13` | API | 2.5 | Any teacher signs up as a creator: phone OTP opens a creator tenant with the creator preset | S3-API-09, S3-DAT-06 |
+| `S4-API-14` | API | 2 | Creators author and submit courses outside a school: authoring, lesson video and network review from a creator tenant | S4-API-13, S3-API-16 |
+| `S4-PAY-01` | PAY | 3 | Creator KYC: PAN and bank, a Razorpay Route linked account per creator, and no sale until it is active | S4-API-13, S2-PAY-13 |
+| `S4-PAY-04` | PAY | 2 | A creator's course sells: the seller check for creators, a bill of supply when unregistered, and the creator's leg | S4-PAY-01, S4-API-14 |
+| `S4-PAY-02` | PAY | 3 | A dynamic commission: default, category, creator, course and promo rules on the existing terms table, snapshotted per sale | S4-PAY-04, S4-API-17, S2-PAY-16 |
+| `S4-PAY-03` | PAY | 2 | Creator payouts: settlements matched per creator, the creator's statement and the platform's payout view | S4-PAY-02 |
+| `S4-API-15` | API | 3 | Under-18 learners sign up themselves: a parent's phone, consent by OTP, browse only until approved | S3-API-09 |
+| `S4-API-16` | API | 2 | Ask a parent to buy: an under-18 learner's purchase request, paid by the parent through a link or their app | S4-API-15, S3-API-20, S3-API-16 |
+| `S4-API-17` | API | 2 | The marketplace catalogue without signing in: browse, search, categories and the course page | S3-API-16 |
+| `S4-API-18` | API | 3 | Marketplace analytics for the platform: GMV, commission, revenue, signups, top courses, completion, refunds and payouts | S4-PAY-02, S4-API-15, S4-API-16 |
+| `S4-API-19` | API | 2 | Flagged content: learners report a course or creator, a platform queue, delist and suspend | S4-API-14, S4-API-17 |
+| `S4-PUB-01` | PUB | 3 | The marketplace site: apps/learn on its own host with the learn brand, home, search and course pages | S4-API-17 |
+| `S4-PUB-02` | PUB | 3 | Marketplace sign-in and sign-up: adults, creators and under-18s, and the parent's consent page | S4-PUB-01, S4-API-13, S4-API-15 |
+| `S4-PUB-03` | PUB | 2.5 | Marketplace checkout and 'Ask a parent to buy', with the parent's pay link page | S4-PUB-02, S4-API-16, S4-PAY-04 |
+| `S4-PUB-04` | PUB | 2.5 | Marketplace player and My learning: lessons, progress and continue where you left off | S4-PUB-02 |
+| `S4-PUB-05` | PUB | 2 | Creator studio, part one: onboarding and KYC on the marketplace | S4-PUB-02, S4-PAY-01 |
+| `S4-PUB-06` | PUB | 3 | Creator studio, part two: author a course, upload lessons, price it and submit it for review | S4-PUB-05, S4-API-14 |
+| `S4-PUB-07` | PUB | 2 | Creator studio, part three: sales, the current commission rate and payouts | S4-PUB-05, S4-PAY-02, S4-PAY-03 |
+| `S4-WEB-14` | WEB | 2 | Creators and KYC in the platform console: the KYC queue, creator profiles and creator courses in the review queue | S4-PAY-01, S4-API-14, S3-WEB-14, S4-PLT-05 |
+| `S4-WEB-15` | WEB | 2 | Commission rules in the platform console: the creator default, category, creator, course and promo overrides | S4-PAY-02, S4-PLT-05 |
+| `S4-WEB-16` | WEB | 2.5 | Marketplace analytics in the platform console: sales, GMV, commission, signups, top courses, completion and refunds | S4-API-18, S4-PLT-05 |
+| `S4-WEB-17` | WEB | 2 | Flagged content and creator payouts in the platform console | S4-API-19, S4-PAY-03, S4-PLT-05 |
+| `S4-MOB-01` | MOB | 2 | The learning app holds at small widths and large text: no overlapping text or buttons on any learn screen | S3-MOB-21 |
+| `S4-MOB-02` | MOB | 1.5 | The learning app gets its own bottom navigation, replacing the floating pill bar | S4-MOB-01 |
+| `S4-MOB-03` | MOB | 3 | The learning app lets under-18s sign up with a parent's phone and ask a parent to buy | S4-MOB-01, S4-API-15, S4-API-16 |
+| `S4-MOB-04` | MOB | 1.5 | A parent sees and pays a child's 'Ask a parent to buy' request in the learning app | S4-MOB-03, S4-API-16 |
