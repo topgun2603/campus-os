@@ -14,6 +14,8 @@ import { OpsScreen } from '../platform/OpsScreen.js';
 import { PlatformTenantsScreen } from '../platform/PlatformTenantsScreen.js';
 import { apiPlansSource } from '../platform/plans.source.js';
 import { apiPlatformSource } from '../platform/platform.source.js';
+import { DisputesScreen } from '../platform/DisputesScreen.js';
+import { apiDisputeSource } from '../platform/disputes.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
@@ -611,6 +613,18 @@ const commissionRoute = createRoute({
 });
 
 /**
+ * Network refund disputes (S3-WEB-16). The API answers who may decide, from the
+ * platform's network_disputes cell, and the screen says so when it refuses.
+ */
+const disputeSource = apiDisputeSource(api);
+
+const disputesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/disputes',
+  component: () => <DisputesScreen source={disputeSource} />,
+});
+
+/**
  * Schools, plans and MRR (S4-PLT-01): the handoff's /platform/tenants. Like
  * the commission rate it is not in the rail; the API answers who may, from
  * the platform's platform_tenants cell, and the screen says so when it refuses.
@@ -821,6 +835,7 @@ export const routeTree = rootRoute.addChildren([
   feesRoute,
   opsRoute,
   reviewsRoute,
+  disputesRoute,
   reviewPreviewRoute,
   commissionRoute,
   tenantsRoute,

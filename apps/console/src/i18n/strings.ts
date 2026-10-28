@@ -725,6 +725,41 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The platform's refund dispute queue (S3-WEB-16). */
+  disputes: {
+    title: string;
+    lead: string;
+    refusal: Record<'not_paid' | 'window_closed' | 'watched_too_much', string>;
+    paidOn: string;
+    refundUntil: string;
+    watched: string;
+    askedOn: string;
+    reasonIs: string;
+    approve: string;
+    refuse: string;
+    approveTitle: (course: string) => string;
+    approveNoteLabel: string;
+    approveNoteHint: (amount: string) => string;
+    confirmApprove: string;
+    approving: string;
+    refuseTitle: (course: string) => string;
+    refuseNoteLabel: string;
+    refuseNoteHint: string;
+    noteRequired: string;
+    confirmRefuse: string;
+    refusing: string;
+    cancel: string;
+    stale: string;
+    decideFailed: string;
+    aggregator: string;
+    offlineAction: string;
+    decided: Record<'approved' | 'refused', string>;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+    module: string;
+  };
   /** The network commission rate, set by two platform operators (S2-PAY-16). */
   commission: {
     title: string;
@@ -2465,6 +2500,7 @@ const en: Strings = {
       'Schools & plans': 'Schools & plans',
       'Course reviews': 'Course reviews',
       'Network commission': 'Network commission',
+      'Refund disputes': 'Refund disputes',
     },
   },
   states: {
@@ -3096,6 +3132,44 @@ const en: Strings = {
     failed: 'The review queue could not be loaded.',
     offline: 'You are offline, so the review queue could not be loaded.',
     module: 'platform operations',
+  },
+  disputes: {
+    title: 'Refund disputes',
+    lead: 'Refund requests outside the network refund policy. Approving refunds the learner in full from the seller’s account; a refusal’s note is read by the learner.',
+    refusal: {
+      not_paid: 'No payment found',
+      window_closed: 'Refund window closed',
+      watched_too_much: 'Watched too much',
+    },
+    paidOn: 'Paid on',
+    refundUntil: 'Refundable until',
+    watched: 'Watched',
+    askedOn: 'Asked on',
+    reasonIs: 'Learner’s reason',
+    approve: 'Approve',
+    refuse: 'Refuse',
+    approveTitle: (course) => `Refund ${course}`,
+    approveNoteLabel: 'Note (optional)',
+    approveNoteHint: (amount) => `Refunds ${amount} in full, with a GST credit note against the seller’s invoice.`,
+    confirmApprove: 'Approve and refund',
+    approving: 'Refunding…',
+    refuseTitle: (course) => `Refuse the refund for ${course}`,
+    refuseNoteLabel: 'Why it is refused',
+    refuseNoteHint: 'Required. The learner reads this exactly as written.',
+    noteRequired: 'A refusal needs a note: tell the learner why.',
+    confirmRefuse: 'Refuse with this note',
+    refusing: 'Refusing…',
+    cancel: 'Cancel',
+    stale: 'This dispute was already decided by someone else. The queue has been refreshed. Nothing was recorded.',
+    decideFailed: 'That decision was not recorded. Please try again.',
+    aggregator: 'The payment aggregator did not complete the refund. Nothing was charged; you can try again.',
+    offlineAction: 'You are offline. Deciding needs a connection; nothing was sent.',
+    decided: { approved: 'Approved. The refund has been opened.', refused: 'Refused, with your note.' },
+    emptyWhat: 'No refund disputes are waiting',
+    emptyAction: 'They appear here when a learner asks outside the policy',
+    failed: 'The dispute queue could not be loaded.',
+    offline: 'You are offline, so the dispute queue could not be loaded.',
+    module: 'network refund disputes',
   },
   commission: {
     title: 'Network commission',
@@ -4960,6 +5034,7 @@ const hi: Strings = {
       'Schools & plans': 'विद्यालय और योजनाएँ',
       'Course reviews': 'पाठ्यक्रम समीक्षा',
       'Network commission': 'नेटवर्क कमीशन',
+      'Refund disputes': 'धनवापसी विवाद',
     },
   },
   states: {
@@ -5585,6 +5660,44 @@ const hi: Strings = {
     failed: 'समीक्षा सूची लोड नहीं हो सकी।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए समीक्षा सूची लोड नहीं हो सकी।',
     module: 'प्लेटफ़ॉर्म संचालन',
+  },
+  disputes: {
+    title: 'धनवापसी विवाद',
+    lead: 'नेटवर्क धनवापसी नीति से बाहर के अनुरोध। स्वीकृति से शिक्षार्थी को विक्रेता के खाते से पूरी राशि लौटती है; अस्वीकृति का नोट शिक्षार्थी पढ़ता है।',
+    refusal: {
+      not_paid: 'भुगतान नहीं मिला',
+      window_closed: 'धनवापसी की अवधि समाप्त',
+      watched_too_much: 'बहुत अधिक देखा गया',
+    },
+    paidOn: 'भुगतान की तिथि',
+    refundUntil: 'धनवापसी योग्य तिथि तक',
+    watched: 'देखा गया',
+    askedOn: 'अनुरोध की तिथि',
+    reasonIs: 'शिक्षार्थी का कारण',
+    approve: 'स्वीकृत करें',
+    refuse: 'अस्वीकार करें',
+    approveTitle: (course) => `${course} की धनवापसी`,
+    approveNoteLabel: 'नोट (वैकल्पिक)',
+    approveNoteHint: (amount) => `${amount} पूरी लौटाई जाएगी, विक्रेता के चालान के विरुद्ध जीएसटी क्रेडिट नोट के साथ।`,
+    confirmApprove: 'स्वीकृत करें और लौटाएँ',
+    approving: 'लौटा रहे हैं…',
+    refuseTitle: (course) => `${course} की धनवापसी अस्वीकार करें`,
+    refuseNoteLabel: 'अस्वीकार करने का कारण',
+    refuseNoteHint: 'आवश्यक। शिक्षार्थी इसे जैसा लिखा है वैसा ही पढ़ता है।',
+    noteRequired: 'अस्वीकृति के लिए नोट चाहिए: शिक्षार्थी को कारण बताएँ।',
+    confirmRefuse: 'इस नोट के साथ अस्वीकार करें',
+    refusing: 'अस्वीकार कर रहे हैं…',
+    cancel: 'रद्द करें',
+    stale: 'इस विवाद पर किसी और ने पहले ही निर्णय ले लिया है। सूची ताज़ा की गई। कुछ दर्ज नहीं हुआ।',
+    decideFailed: 'यह निर्णय दर्ज नहीं हुआ। कृपया फिर कोशिश करें।',
+    aggregator: 'भुगतान एग्रीगेटर ने धनवापसी पूरी नहीं की। कुछ नहीं काटा गया; आप फिर कोशिश कर सकते हैं।',
+    offlineAction: 'आप ऑफ़लाइन हैं। निर्णय के लिए कनेक्शन चाहिए; कुछ नहीं भेजा गया।',
+    decided: { approved: 'स्वीकृत। धनवापसी शुरू हो गई।', refused: 'आपके नोट के साथ अस्वीकृत।' },
+    emptyWhat: 'कोई धनवापसी विवाद प्रतीक्षा में नहीं',
+    emptyAction: 'जब कोई शिक्षार्थी नीति से बाहर माँगेगा, वह यहाँ दिखेगा',
+    failed: 'विवाद सूची लोड नहीं हो सकी।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए विवाद सूची लोड नहीं हो सकी।',
+    module: 'नेटवर्क धनवापसी विवाद',
   },
   commission: {
     title: 'नेटवर्क कमीशन',

@@ -117,8 +117,8 @@ test('reaching nothing leaves a rail with the school still on it', async () => {
 
 // ------------------------------------------------------- the platform pillar
 
-const PLATFORM = ['platform_tenants', 'network_review', 'network_commission'];
-const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission'];
+const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes'];
+const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes'];
 
 test('an operator sees a platform entry for each cell they hold', async () => {
   const html = await render(modulesFor(PLATFORM));
@@ -146,9 +146,12 @@ test('partial platform cells show partial entries', async () => {
   assert.ok(!two.includes('href="/platform/reviews"'));
 });
 
-test('network_disputes alone opens no entry, since the dispute screen is not built', async () => {
+test('network_disputes alone opens only the disputes entry', async () => {
   const html = await render(modulesFor(['network_disputes']));
-  assert.ok(!html.includes('href="/platform'));
+  assert.match(html, /href="\/platform\/disputes"/);
+  assert.ok(!html.includes('href="/platform/reviews"'));
+  assert.ok(!html.includes('href="/platform/tenants"'));
+  assert.ok(!html.includes('href="/platform/commission"'));
 });
 
 test('the platform pillar and its entries are translated into Hindi', async () => {
@@ -156,7 +159,7 @@ test('the platform pillar and its entries are translated into Hindi', async () =
   const hi = stringsFor('hi').nav;
   const en = stringsFor('en').nav;
   assert.notEqual(hi.pillars.Platform, en.pillars.Platform);
-  for (const label of ['Schools & plans', 'Course reviews', 'Network commission']) {
+  for (const label of ['Schools & plans', 'Course reviews', 'Network commission', 'Refund disputes']) {
     assert.ok(hi.items[label] && hi.items[label] !== label, `${label} has no Hindi`);
   }
 });

@@ -299,13 +299,11 @@ export const NAV: readonly NavGroup[] = [
        * /me cell, so partial cells show partial entries and a school user,
        * who holds none of them, never sees the pillar at all. The API stays
        * the boundary; this only stops the rail lying.
-       *
-       * Disputes has no entry: S3-API-51 built the API only, and the screen
-       * is S3-WEB-16. Add it here when it lands.
        */
       { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'facilities' },
       { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'courses' },
       { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'fees' },
+      { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'invoices' },
     ],
   },
 ];
