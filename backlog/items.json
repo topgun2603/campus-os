@@ -2700,8 +2700,10 @@
       "title": "Alumni and donations: campaigns, 80G receipts, give-back",
       "deps": [
         "S1-WEB-03",
-        "S2-DAT-02"
-      ]
+        "S2-DAT-02",
+        "S4-API-10"
+      ],
+      "notes": "Found while starting it (2026-10-28): nothing held an alumnus, a campaign, a donation or an 80G receipt. The API is S4-API-10, built first; this item is the console screen on top of it."
     },
     {
       "id": "S4-WEB-07",
@@ -2783,6 +2785,18 @@
         "S4-API-08"
       ],
       "notes": "Found after S4-API-08/S4-WEB-07 (2026-10-28): exam_mark_sheet stores only submitted_by_label, so marks_on_time evidence matched a teacher by name; two teachers with one name, or a rename, would put the wrong evidence on an HR record. Adds submitted_by_user_id (0143), set on submit; backfills only a unique name match and leaves ambiguous rows null; appraisal evidence counts by id and shows an unattributed count instead of guessing."
+    },
+    {
+      "id": "S4-API-10",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Alumni and donations API: opt-in alumni register, campaigns, donations through the school's linked account, gap-free 80G receipts, Form 10BD data",
+      "deps": [
+        "S2-PAY-05",
+        "S2-PAY-07"
+      ],
+      "notes": "Registered by S4-WEB-06 (2026-10-28): the handoff's screen Alumni & donations (/alumni) had no schema and no API behind it. Schema + RLS (0141), the alumni and donations permission modules (0142; donations is a money module). Alumni are opt-in with separate contact consent. Online donations ride the existing payment row and webhook and go to the school's own Route linked account with no platform leg (no ADR gives the platform a commission on donations). Receipts are numbered from a gap-free series per campus and financial year, and carry the school's 80G registration and validity, the donor's PAN masked, the amount in words and the mode. Cash above Rs 2,000 is never 80G-eligible; a PAN is required for 80G above the threshold; a refund cancels the receipt with a note and keeps its number. The PAN is shown unmasked only to an unscoped invoicing_payments holder. Form 10BD is exported as data and CSV."
     },
     {
       "id": "S4-WEB-08",

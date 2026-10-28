@@ -26,6 +26,8 @@ export const MONEY_MODULES: ReadonlySet<string> = new Set([
   'fee_payments',
   'course_purchases',
   'staff_hr_payroll',
+  // Donations to the school (S4-API-10): campaigns, donors' money and PANs, 80G receipts.
+  'donations',
 ]);
 
 export interface PermissionQuery {

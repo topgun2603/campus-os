@@ -804,6 +804,8 @@ test('the walk reads the real route table and the shipped parent preset', async 
   assert.equal(held.course_purchases, 'W');
   assert.equal(held.fee_structure, undefined);
   assert.equal(held.staff_hr_payroll, undefined);
+  // Donations (S4-API-10) are the school's money: the parent preset holds nothing on them.
+  assert.equal(held.donations, undefined);
 });
 
 async function parentHolds() {
@@ -948,6 +950,42 @@ test('the cell is a row: a school that narrows its own role loses the school’s
   }
 });
 
+test('donations are the school’s money: a parent role a school hands donations R still reaches none of it', async () => {
+  /*
+   * S4-API-10. Every donations route needs a grant with no scope, and a
+   * guardian's grant is narrowed to their own children - so a school that
+   * gives its parent role the cell, by mistake or on purpose, shows no donor,
+   * no PAN and no amount to any parent, and lets none of them record one.
+   */
+  await owner.query(
+    `INSERT INTO role_permission (tenant_id, role_id, module, level) VALUES ($1, $2, 'donations', 'W')`,
+    [school.tenantId, school.roles.parent],
+  );
+  const before = await written();
+  try {
+    for (const [verb, path, body] of [
+      ['GET', '/v1/donations'],
+      ['GET', '/v1/donations/overview'],
+      ['GET', '/v1/donations/campaigns'],
+      ['GET', '/v1/donations/registration'],
+      ['GET', `/v1/donations/${randomUUID()}`],
+      ['GET', `/v1/donations/${randomUUID()}/receipt`],
+      ['GET', '/v1/donations/form-10bd?financialYear=2026-27'],
+      ['GET', '/v1/donations/form-10bd/csv?financialYear=2026-27'],
+      ['POST', '/v1/donations', { branchId: school.branchId, donorName: 'X', amountPaise: 100000, mode: 'cash', idempotencyKey: 'parent-try-1' }],
+      ['POST', '/v1/donations/checkout', { branchId: school.branchId, donorName: 'X', amountPaise: 100000, idempotencyKey: 'parent-try-2' }],
+      ['POST', '/v1/donations/campaigns', { branchId: school.branchId, name: 'X', startsOn: '2026-10-01' }],
+    ]) {
+      const r = await call('ashaMum', verb, path, body);
+      assert.equal(r.status, 403, `${verb} ${path}: ${r.text}`);
+      assertNothingForeign(`${verb} ${path}`, r);
+    }
+    assert.deepEqual(await written(), before);
+  } finally {
+    await owner.query(`DELETE FROM role_permission WHERE role_id = $1 AND module = 'donations'`, [school.roles.parent]);
+  }
+});
+
 // ===================================================== the office still works
 
 test('the office still reads the school’s money: accounts at its campus, the principal across it', async () => {
@@ -973,6 +1011,13 @@ test('the office still reads the school’s money: accounts at its campus, the p
     const commission = await call(who, 'GET', '/v1/finance/commission-invoices');
     assert.equal(commission.status, 200, `${who}: ${commission.text}`);
     assert.deepEqual(commission.body, []);
+
+    // Donations to the school (S4-API-10): accounts holds W and the principal
+    // A as presets, through grants with no scope. None recorded yet.
+    for (const path of ['/v1/donations', '/v1/donations/overview', '/v1/donations/campaigns']) {
+      const r = await call(who, 'GET', path);
+      assert.equal(r.status, 200, `${who} ${path}: ${r.text}`);
+    }
 
     // Every kind of payment, by id: a bill's, a mandate's and a course's.
     for (const id of [
@@ -1213,6 +1258,9 @@ test('a teacher who is also a parent reads only their own child’s payments thr
     '/v1/settlements',
     '/v1/settlements/account',
     '/v1/finance/settlements',
+    '/v1/donations',
+    '/v1/donations/overview',
+    '/v1/donations/form-10bd?financialYear=2026-27',
   ]) {
     const r = await call('kavya', 'GET', path);
     assert.equal(r.status, 403, `${path}: ${r.text}`);

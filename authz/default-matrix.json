@@ -30,7 +30,23 @@
     "A tenth, consent, is the consent evidence ADR-0018 asks the platform to hold:",
     "see $consent_note.",
     "",
-    "An eleventh, claude_addon, is the paid Claude add-on: see $claude_addon_note."
+    "An eleventh, claude_addon, is the paid Claude add-on: see $claude_addon_note.",
+    "",
+    "A twelfth and thirteenth, alumni and donations, are the handoff's \"Alumni &",
+    "donations\" screen split in two: see $alumni_note."
+  ],
+  "$alumni_note": [
+    "\"Alumni & donations - campaigns, donations, give-back\" (S4-API-10) has no row in the",
+    "handoff's matrix. It is two cells because one half is money. alumni is the opt-in",
+    "register and what alumni give back: R reads, W records an alumnus who opted in, their",
+    "contact consent, an opt-out and a give-back. Presets: principal W, hod R. donations is",
+    "campaigns, donations, 80G receipts and the Form 10BD export, and is a money module, so",
+    "every route on it needs a grant with no scope: R reads, W records a donation received",
+    "by hand, opens an online one and adds a campaign, A refunds (cancelling the receipt",
+    "with a note), closes a campaign and records the 80G registration. Presets: principal",
+    "A, accounts W. A donor's PAN is shown whole only to a caller who also holds",
+    "invoicing_payments R with no scope; everyone else, and every receipt, sees it masked.",
+    "Parents and pupils hold nothing."
   ],
   "$appraisal_note": [
     "appraisal (S4-API-08) is teacher appraisal, which is sensitive HR data and so its own",
@@ -199,6 +215,8 @@
     "claude_addon": "The Claude add-on: read whether it is on and this month's spend; choose the model and the monthly cap (switching it on is the platform's)",
     "transport": "Routes, stops, vehicles and tracking",
     "consent": "Consent evidence: what each pupil's guardian agreed to, per purpose, and its withdrawal",
+    "alumni": "Alumni: the opt-in register, contact consent, and what alumni give back",
+    "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
     "roles_audit": "Roles, permissions and the audit trail"
   },
   "roles": {
@@ -234,6 +252,7 @@
       "appraisal": "W",
       "events": "W",
       "consent": "R",
+      "alumni": "R",
       "staff_hr_payroll": "R"
     },
     "accounts": {
@@ -243,6 +262,7 @@
       "fee_structure": "W",
       "invoicing_payments": "W",
       "course_purchases": "R",
+      "donations": "W",
       "transport": "R",
       "staff_hr_payroll": "W"
     },
@@ -271,6 +291,8 @@
       "appraisal": "A",
       "events": "A",
       "consent": "W",
+      "alumni": "W",
+      "donations": "A",
       "claude_addon": "A",
       "transport": "W",
       "roles_audit": "W",

@@ -619,6 +619,141 @@
         ],
         "type": "object"
       },
+      "AlumniOverview": {
+        "properties": {
+          "contactable": {
+            "description": "Who may be contacted.",
+            "type": "number"
+          },
+          "earliestBatch": {
+            "description": "The earliest batch on record.",
+            "nullable": true,
+            "type": "number"
+          },
+          "mentors": {
+            "description": "Alumni with a mentorship recorded this financial year.",
+            "type": "number"
+          },
+          "newThisYear": {
+            "description": "Of them, registered this financial year.",
+            "type": "number"
+          },
+          "onRecord": {
+            "description": "Alumni on the register who have not opted out.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "onRecord",
+          "newThisYear",
+          "earliestBatch",
+          "contactable",
+          "mentors"
+        ],
+        "type": "object"
+      },
+      "AlumniPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlumnusView"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "AlumnusView": {
+        "properties": {
+          "batchYear": {
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "city": {
+            "nullable": true,
+            "type": "string"
+          },
+          "contactConsent": {
+            "type": "boolean"
+          },
+          "email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "giveBackCount": {
+            "description": "Give-back recorded against them.",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "occupation": {
+            "nullable": true,
+            "type": "string"
+          },
+          "optInSource": {
+            "enum": [
+              "form",
+              "email",
+              "event",
+              "in_person",
+              "phone",
+              "other"
+            ],
+            "type": "string"
+          },
+          "optedInAt": {
+            "type": "string"
+          },
+          "phone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "opted_out"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "studentId",
+          "fullName",
+          "batchYear",
+          "status",
+          "optInSource",
+          "optedInAt",
+          "contactConsent",
+          "email",
+          "phone",
+          "city",
+          "occupation",
+          "giveBackCount"
+        ],
+        "type": "object"
+      },
       "AmendClass": {
         "properties": {
           "active": {
@@ -2421,6 +2556,87 @@
           "endsOn",
           "schoolClosed",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "CampaignList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CampaignView": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "donationType": {
+            "enum": [
+              "corpus",
+              "specific_grant",
+              "others"
+            ],
+            "type": "string"
+          },
+          "donors": {
+            "description": "Different donors behind it.",
+            "type": "number"
+          },
+          "endsOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "goalPaise": {
+            "nullable": true,
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "nullable": true,
+            "type": "string"
+          },
+          "raisedPaise": {
+            "description": "Received and not refunded.",
+            "type": "number"
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "name",
+          "purpose",
+          "goalPaise",
+          "raisedPaise",
+          "donors",
+          "startsOn",
+          "endsOn",
+          "donationType",
+          "status"
         ],
         "type": "object"
       },
@@ -4743,6 +4959,15 @@
           "switches",
           "tiers"
         ],
+        "type": "object"
+      },
+      "CloseCampaign": {
+        "properties": {
+          "note": {
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CloseSession": {
@@ -7636,6 +7861,54 @@
         ],
         "type": "object"
       },
+      "CreateCampaign": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "donationType": {
+            "default": "others",
+            "description": "How Form 10BD classifies what it collects.",
+            "enum": [
+              "corpus",
+              "specific_grant",
+              "others"
+            ],
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2027-03-31",
+            "type": "string"
+          },
+          "goalPaise": {
+            "description": "Paise.",
+            "example": 400000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "name": {
+            "example": "Science block renovation",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "purpose": {
+            "maxLength": 600,
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-11-01",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "name",
+          "startsOn"
+        ],
+        "type": "object"
+      },
       "CreateChatChannel": {
         "properties": {
           "branchId": {
@@ -8991,6 +9264,203 @@
           "amount",
           "dueOn",
           "status"
+        ],
+        "type": "object"
+      },
+      "DonationCheckout": {
+        "properties": {
+          "amountPaise": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "donation": {
+            "$ref": "#/components/schemas/DonationView"
+          },
+          "keyId": {
+            "description": "The publishable key. Never the secret.",
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "paymentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "donation",
+          "paymentId",
+          "orderId",
+          "amountPaise",
+          "currency",
+          "keyId"
+        ],
+        "type": "object"
+      },
+      "DonationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DonationView"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "DonationView": {
+        "properties": {
+          "alumnusId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "amountPaise": {
+            "type": "number"
+          },
+          "batchYear": {
+            "nullable": true,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "campaignId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "campaignName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "donorName": {
+            "type": "string"
+          },
+          "donorPan": {
+            "description": "Masked (XXXXXX234F) unless the caller holds invoicing_payments R with no scope.",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "online",
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ],
+            "type": "string"
+          },
+          "panMasked": {
+            "description": "Whether donorPan is the masked form.",
+            "type": "boolean"
+          },
+          "receipt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptView"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "receivedOn": {
+            "nullable": true,
+            "type": "string"
+          },
+          "refundNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "received",
+              "failed",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "wants80g": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "branchId",
+          "campaignId",
+          "campaignName",
+          "alumnusId",
+          "batchYear",
+          "donorName",
+          "donorPan",
+          "panMasked",
+          "amountPaise",
+          "mode",
+          "wants80g",
+          "status",
+          "receivedOn",
+          "refundNote",
+          "createdAt",
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "DonationsOverview": {
+        "properties": {
+          "donorsThisYear": {
+            "description": "Different donors this financial year.",
+            "type": "number"
+          },
+          "financialYear": {
+            "type": "string"
+          },
+          "openCampaigns": {
+            "type": "number"
+          },
+          "pending": {
+            "description": "Online donations waiting on the aggregator.",
+            "type": "number"
+          },
+          "raisedThisYearPaise": {
+            "description": "Received this financial year, net of refunds.",
+            "type": "number"
+          },
+          "receipts80g": {
+            "description": "Receipts issued this financial year that carry 80G.",
+            "type": "number"
+          },
+          "registrationValid": {
+            "description": "Whether the school has an 80G registration in force today.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "financialYear",
+          "raisedThisYearPaise",
+          "donorsThisYear",
+          "openCampaigns",
+          "pending",
+          "receipts80g",
+          "registrationValid"
         ],
         "type": "object"
       },
@@ -10432,6 +10902,104 @@
         ],
         "type": "object"
       },
+      "Form10bdExport": {
+        "properties": {
+          "excluded": {
+            "description": "Receipts left out because they carry no 80G or were cancelled.",
+            "type": "number"
+          },
+          "financialYear": {
+            "type": "string"
+          },
+          "receiptCount": {
+            "description": "80G receipts in force, aggregated per donor, type and mode.",
+            "type": "number"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Form10bdRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "financialYear",
+          "rows",
+          "receiptCount",
+          "excluded"
+        ],
+        "type": "object"
+      },
+      "Form10bdRow": {
+        "properties": {
+          "amountPaise": {
+            "type": "number"
+          },
+          "amountRupees": {
+            "description": "Rupees, as the form takes them.",
+            "type": "string"
+          },
+          "donationType": {
+            "example": "Others",
+            "type": "string"
+          },
+          "donorAddress": {
+            "nullable": true,
+            "type": "string"
+          },
+          "donorName": {
+            "type": "string"
+          },
+          "idCode": {
+            "example": "Permanent Account Number",
+            "type": "string"
+          },
+          "modeOfReceipt": {
+            "example": "Electronic modes including account payee cheque/draft",
+            "type": "string"
+          },
+          "receiptNumbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "registrationNo": {
+            "type": "string"
+          },
+          "registrationValidFrom": {
+            "type": "string"
+          },
+          "sectionCode": {
+            "example": "Section 80G",
+            "type": "string"
+          },
+          "serial": {
+            "type": "number"
+          },
+          "uniqueIdentificationNumber": {
+            "description": "The whole PAN: this export is finance-only.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "serial",
+          "idCode",
+          "uniqueIdentificationNumber",
+          "sectionCode",
+          "registrationNo",
+          "registrationValidFrom",
+          "donorName",
+          "donorAddress",
+          "donationType",
+          "modeOfReceipt",
+          "amountPaise",
+          "amountRupees",
+          "receiptNumbers"
+        ],
+        "type": "object"
+      },
       "GeneratePaper": {
         "properties": {
           "idempotencyKey": {
@@ -10442,6 +11010,99 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "GiveBackKindCount": {
+        "properties": {
+          "alumni": {
+            "description": "Different alumni behind them.",
+            "type": "number"
+          },
+          "entries": {
+            "description": "Entries recorded this financial year.",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "career_talk",
+              "mentorship",
+              "internship",
+              "content",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "entries",
+          "alumni"
+        ],
+        "type": "object"
+      },
+      "GiveBackSummary": {
+        "properties": {
+          "byKind": {
+            "items": {
+              "$ref": "#/components/schemas/GiveBackKindCount"
+            },
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/GiveBackView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "byKind",
+          "recent"
+        ],
+        "type": "object"
+      },
+      "GiveBackView": {
+        "properties": {
+          "alumnusId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "alumnusName": {
+            "type": "string"
+          },
+          "batchYear": {
+            "type": "number"
+          },
+          "happenedOn": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "career_talk",
+              "mentorship",
+              "internship",
+              "content",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "alumnusId",
+          "alumnusName",
+          "batchYear",
+          "kind",
+          "note",
+          "happenedOn"
+        ],
         "type": "object"
       },
       "GradeBand": {
@@ -15139,6 +15800,16 @@
         ],
         "type": "object"
       },
+      "OptOut": {
+        "properties": {
+          "note": {
+            "example": "Asked by email on 3 Nov",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OtpRequestedDto": {
         "properties": {
           "accepted": {
@@ -18057,6 +18728,138 @@
         ],
         "type": "object"
       },
+      "ReceiptView": {
+        "properties": {
+          "amountInWords": {
+            "example": "Rupees Two Lakh Fifty Thousand Only",
+            "type": "string"
+          },
+          "amountPaise": {
+            "type": "number"
+          },
+          "campaignName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cancelNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cancelledAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "donationType": {
+            "enum": [
+              "corpus",
+              "specific_grant",
+              "others"
+            ],
+            "type": "string"
+          },
+          "donorAddress": {
+            "nullable": true,
+            "type": "string"
+          },
+          "donorName": {
+            "type": "string"
+          },
+          "donorPan": {
+            "description": "Always masked on a receipt.",
+            "example": "XXXXXX234F",
+            "nullable": true,
+            "type": "string"
+          },
+          "eligible80g": {
+            "type": "boolean"
+          },
+          "financialYear": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "instrumentRef": {
+            "nullable": true,
+            "type": "string"
+          },
+          "issuedOn": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "online",
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ],
+            "type": "string"
+          },
+          "notEligibleReason": {
+            "description": "Why it is not an 80G receipt, as printed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "number": {
+            "example": "DON-MAIN/2627/00001",
+            "type": "string"
+          },
+          "registrationNo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "registrationValidFrom": {
+            "nullable": true,
+            "type": "string"
+          },
+          "registrationValidUntil": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "issued",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "trustName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "trustPan": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "financialYear",
+          "issuedOn",
+          "donorName",
+          "donorAddress",
+          "donorPan",
+          "amountPaise",
+          "amountInWords",
+          "mode",
+          "instrumentRef",
+          "campaignName",
+          "donationType",
+          "eligible80g",
+          "notEligibleReason",
+          "trustName",
+          "trustPan",
+          "registrationNo",
+          "registrationValidFrom",
+          "registrationValidUntil",
+          "status",
+          "cancelNote",
+          "cancelledAt"
+        ],
+        "type": "object"
+      },
       "ReconcileResult": {
         "properties": {
           "checked": {
@@ -18099,6 +18902,75 @@
           "mismatched",
           "stillPending",
           "needsAttention"
+        ],
+        "type": "object"
+      },
+      "RecordAlumnus": {
+        "properties": {
+          "batchYear": {
+            "description": "The year they left.",
+            "example": 2004,
+            "maximum": 2200,
+            "minimum": 1900,
+            "type": "number"
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "city": {
+            "example": "Pune",
+            "maxLength": 80,
+            "type": "string"
+          },
+          "contactConsent": {
+            "description": "They agreed to be contacted. Without it, no email or phone is held.",
+            "type": "boolean"
+          },
+          "email": {
+            "example": "rakesh@example.com",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "fullName": {
+            "example": "Rakesh Malhotra",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "occupation": {
+            "example": "Structural engineer",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "optInSource": {
+            "description": "How they asked to be on the register. There is no row without one.",
+            "enum": [
+              "form",
+              "email",
+              "event",
+              "in_person",
+              "phone",
+              "other"
+            ],
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919812345678",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The pupil record they were, when the school still has it.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "fullName",
+          "batchYear",
+          "optInSource"
         ],
         "type": "object"
       },
@@ -18259,6 +19131,125 @@
         ],
         "type": "object"
       },
+      "RecordDonation": {
+        "properties": {
+          "alumnusId": {
+            "description": "The alumnus who gave it, when they are one.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "amountPaise": {
+            "description": "Paise.",
+            "example": 2500000,
+            "maximum": 100000000000,
+            "minimum": 100,
+            "type": "number"
+          },
+          "branchId": {
+            "description": "Required with no campaign: the campus that receives it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "campaignId": {
+            "description": "Leave out for the general fund.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "donorAddress": {
+            "description": "Form 10BD reports it.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "donorEmail": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "donorName": {
+            "example": "Rakesh Malhotra",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "donorPan": {
+            "description": "Required for an 80G receipt above Rs 2,000. Validated, stored once, and shown masked.",
+            "example": "ABCPM1234F",
+            "maxLength": 12,
+            "type": "string"
+          },
+          "donorPhone": {
+            "maxLength": 20,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A key of the caller’s: the same key twice is one donation.",
+            "maxLength": 80,
+            "minLength": 8,
+            "type": "string"
+          },
+          "instrumentRef": {
+            "description": "Cheque number or bank reference (UTR). Never an account number.",
+            "maxLength": 60,
+            "type": "string"
+          },
+          "mode": {
+            "description": "Money the school received by hand. Online goes through /checkout.",
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ],
+            "type": "string"
+          },
+          "receivedOn": {
+            "description": "Default today. Never in the future.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "wants80g": {
+            "default": true,
+            "description": "The donor asks for an 80G receipt.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "donorName",
+          "amountPaise",
+          "mode",
+          "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "RecordGiveBack": {
+        "properties": {
+          "happenedOn": {
+            "example": "2026-10-20",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "career_talk",
+              "mentorship",
+              "internship",
+              "content",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "example": "Career talk to grades 11 and 12 on civil engineering",
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "note",
+          "happenedOn"
+        ],
+        "type": "object"
+      },
       "RecordPracticeAttempt": {
         "properties": {
           "clientTs": {
@@ -18317,6 +19308,21 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "RefundDonation": {
+        "properties": {
+          "note": {
+            "description": "Printed on the cancelled receipt.",
+            "example": "Donor asked for it back: gave twice by mistake",
+            "maxLength": 300,
+            "minLength": 5,
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
         ],
         "type": "object"
       },
@@ -18420,6 +19426,62 @@
           "payerName",
           "payerPhone",
           "maxAmountPaise"
+        ],
+        "type": "object"
+      },
+      "RegistrationAnswer": {
+        "properties": {
+          "registration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationView"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "registration"
+        ],
+        "type": "object"
+      },
+      "RegistrationView": {
+        "properties": {
+          "currentlyValid": {
+            "description": "Whether today is inside the validity.",
+            "type": "boolean"
+          },
+          "registrationNo": {
+            "type": "string"
+          },
+          "trustAddress": {
+            "nullable": true,
+            "type": "string"
+          },
+          "trustName": {
+            "type": "string"
+          },
+          "trustPan": {
+            "description": "The trust’s own PAN, printed on every receipt.",
+            "example": "AAATS1234K",
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "trustName",
+          "trustPan",
+          "trustAddress",
+          "registrationNo",
+          "validFrom",
+          "validUntil",
+          "currentlyValid"
         ],
         "type": "object"
       },
@@ -19749,6 +20811,26 @@
         ],
         "type": "object"
       },
+      "SetContactConsent": {
+        "properties": {
+          "email": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "given": {
+            "description": "false withdraws it, and clears the email and phone held.",
+            "type": "boolean"
+          },
+          "phone": {
+            "maxLength": 20,
+            "type": "string"
+          }
+        },
+        "required": [
+          "given"
+        ],
+        "type": "object"
+      },
       "SetCourseListing": {
         "properties": {
           "creatorShareBp": {
@@ -20111,6 +21193,48 @@
         },
         "required": [
           "phone"
+        ],
+        "type": "object"
+      },
+      "SetRegistration": {
+        "properties": {
+          "registrationNo": {
+            "description": "The unique registration number under section 80G(5).",
+            "example": "AAATS1234KF20214",
+            "maxLength": 50,
+            "minLength": 6,
+            "type": "string"
+          },
+          "trustAddress": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "trustName": {
+            "example": "Sri Vidya Educational Trust",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "trustPan": {
+            "example": "AAATS1234K",
+            "maxLength": 12,
+            "type": "string"
+          },
+          "validFrom": {
+            "example": "2022-04-01",
+            "type": "string"
+          },
+          "validUntil": {
+            "example": "2027-03-31",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trustName",
+          "trustPan",
+          "registrationNo",
+          "validFrom",
+          "validUntil"
         ],
         "type": "object"
       },
@@ -20836,6 +21960,74 @@
         },
         "required": [
           "stage"
+        ],
+        "type": "object"
+      },
+      "StartDonationCheckout": {
+        "properties": {
+          "alumnusId": {
+            "description": "The alumnus who gave it, when they are one.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "amountPaise": {
+            "description": "Paise.",
+            "example": 2500000,
+            "maximum": 100000000000,
+            "minimum": 100,
+            "type": "number"
+          },
+          "branchId": {
+            "description": "Required with no campaign: the campus that receives it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "campaignId": {
+            "description": "Leave out for the general fund.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "donorAddress": {
+            "description": "Form 10BD reports it.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "donorEmail": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "donorName": {
+            "example": "Rakesh Malhotra",
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "donorPan": {
+            "description": "Required for an 80G receipt above Rs 2,000. Validated, stored once, and shown masked.",
+            "example": "ABCPM1234F",
+            "maxLength": 12,
+            "type": "string"
+          },
+          "donorPhone": {
+            "maxLength": 20,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A key of the caller’s: the same key twice is one checkout.",
+            "maxLength": 80,
+            "minLength": 8,
+            "type": "string"
+          },
+          "wants80g": {
+            "default": true,
+            "description": "The donor asks for an 80G receipt.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "donorName",
+          "amountPaise",
+          "idempotencyKey"
         ],
         "type": "object"
       },
@@ -24614,6 +25806,399 @@
         "summary": "Reject a model’s proposal, saying why",
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/v1/alumni": {
+      "get": {
+        "description": "Newest batch first. Email and phone appear only for an alumnus who agreed to be contacted.",
+        "operationId": "listAlumni",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach; one they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A name, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "malhotra",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "batchYear",
+            "required": false,
+            "schema": {
+              "example": 2004,
+              "maximum": 2200,
+              "minimum": 1900,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "active",
+              "enum": [
+                "active",
+                "opted_out",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlumniPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to alumni."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The opt-in alumni register",
+        "tags": [
+          "alumni"
+        ]
+      },
+      "post": {
+        "description": "Needs how they opted in. Email and phone only with contact consent: sending either without it is refused, not dropped. Audited, without the contact details themselves.",
+        "operationId": "recordAlumnus",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAlumnus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlumnusView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No name, or an email or phone that does not look right."
+          },
+          "403": {
+            "description": "No write access to alumni, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "That pupil record is already on the register."
+          },
+          "422": {
+            "description": "Contact details without contact consent, or a pupil record at another campus."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Put an alumnus who asked to be on the register",
+        "tags": [
+          "alumni"
+        ]
+      }
+    },
+    "/v1/alumni/give-back": {
+      "get": {
+        "operationId": "getAlumniGiveBack",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach; one they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiveBackSummary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to alumni."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give-back this financial year by kind, and the latest entries",
+        "tags": [
+          "alumni"
+        ]
+      }
+    },
+    "/v1/alumni/overview": {
+      "get": {
+        "operationId": "getAlumniOverview",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach; one they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlumniOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to alumni."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Alumni on record, new this year, contactable, mentors",
+        "tags": [
+          "alumni"
+        ]
+      }
+    },
+    "/v1/alumni/{alumnusId}/contact-consent": {
+      "post": {
+        "description": "Withdrawing clears the email and phone held. Audited.",
+        "operationId": "setAlumnusContactConsent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alumnusId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetContactConsent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlumnusView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such alumnus at this school."
+          },
+          "409": {
+            "description": "The alumnus opted out."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record that an alumnus agreed to be contacted, or withdrew it",
+        "tags": [
+          "alumni"
+        ]
+      }
+    },
+    "/v1/alumni/{alumnusId}/give-back": {
+      "post": {
+        "description": "Once it has happened. Audited.",
+        "operationId": "recordAlumniGiveBack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alumnusId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordGiveBack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GiveBackView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No note, or a day still to come."
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such alumnus at this school."
+          },
+          "409": {
+            "description": "The alumnus opted out."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record a career talk, mentoring, an internship or content an alumnus gave",
+        "tags": [
+          "alumni"
+        ]
+      }
+    },
+    "/v1/alumni/{alumnusId}/opt-out": {
+      "post": {
+        "description": "One-way. Everything but their name and batch is cleared. Audited. Not repeatable.",
+        "operationId": "optOutAlumnus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alumnusId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlumnusView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such alumnus at this school."
+          },
+          "409": {
+            "description": "Already opted out."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "An alumnus leaves the register",
+        "tags": [
+          "alumni"
         ]
       }
     },
@@ -28467,6 +30052,688 @@
         "summary": "What this person may see on the dashboard, and what they may not",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/v1/donations": {
+      "get": {
+        "description": "The donor’s PAN is masked unless the caller holds invoicing_payments R through a grant with no scope.",
+        "operationId": "listDonations",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach; one they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "campaignId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "received",
+                "failed",
+                "refunded"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationPage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to donations."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Donations, newest first, each with its receipt",
+        "tags": [
+          "donations"
+        ]
+      },
+      "post": {
+        "description": "Receipted at once from the campus’s gap-free series. Cash above Rs 2,000 is receipted without 80G and the receipt says why. An 80G donation above Rs 2,000 needs the donor’s PAN. The same idempotency key twice is one donation and one receipt. Audited.",
+        "operationId": "recordDonation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDonation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "An invalid PAN, a cheque with no number, or a day still to come."
+          },
+          "403": {
+            "description": "Not donations W, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such campaign or alumnus."
+          },
+          "409": {
+            "description": "The campaign is closed, or the key was used for a different donation."
+          },
+          "422": {
+            "description": "An 80G donation above the threshold with no PAN."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record a donation received by cash, cheque or bank transfer, and issue its receipt",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/campaigns": {
+      "get": {
+        "operationId": "listDonationCampaigns",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach; one they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to donations."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Campaigns with what each has raised and from how many donors",
+        "tags": [
+          "donations"
+        ]
+      },
+      "post": {
+        "description": "Audited.",
+        "operationId": "createDonationCampaign",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampaign"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not donations W, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "The campus already has a campaign with that name."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open a campaign",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/campaigns/{campaignId}/close": {
+      "post": {
+        "description": "One-way. Audited.",
+        "operationId": "closeDonationCampaign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCampaign"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not donations A, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such campaign at this school."
+          },
+          "409": {
+            "description": "Already closed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Close a campaign",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/checkout": {
+      "post": {
+        "description": "The money goes to the school’s Route linked account with no platform leg. The receipt is issued when the signed webhook says the money arrived, never because a browser said so. Audited.",
+        "operationId": "startDonationCheckout",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartDonationCheckout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationCheckout"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Not donations W, or a campus the caller does not reach."
+          },
+          "409": {
+            "description": "The campaign is closed, or this key already opened a checkout."
+          },
+          "422": {
+            "description": "No active linked account, or an 80G donation above the threshold with no PAN."
+          },
+          "503": {
+            "description": "The aggregator gave no order. Nothing was charged."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Open an online donation: an order to the school’s own linked account",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/form-10bd": {
+      "get": {
+        "description": "One row per donor, donation type and mode, of the 80G receipts in force. Carries whole PANs, so it also needs invoicing_payments R through a grant with no scope. Data only: the school files it on the portal.",
+        "operationId": "getForm10bdData",
+        "parameters": [
+          {
+            "description": "The financial year, April to March.",
+            "in": "query",
+            "name": "financialYear",
+            "required": true,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Form10bdExport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No donations R, or no finance permission."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Form 10BD data for a financial year",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/form-10bd/csv": {
+      "get": {
+        "description": "Finance permission only, as the JSON. Every download is audited.",
+        "operationId": "downloadForm10bdCsv",
+        "parameters": [
+          {
+            "description": "The financial year, April to March.",
+            "in": "query",
+            "name": "financialYear",
+            "required": true,
+            "schema": {
+              "example": "2026-27",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv"
+          },
+          "403": {
+            "description": "No donations R, or no finance permission."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Form 10BD data as CSV, in the form’s column order",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/overview": {
+      "get": {
+        "operationId": "getDonationsOverview",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach; one they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationsOverview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to donations through a grant with no scope."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Raised this financial year, donors, open campaigns, pending",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/registration": {
+      "get": {
+        "operationId": "getDonationRegistration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationAnswer"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to donations."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The school’s 80G registration and its validity",
+        "tags": [
+          "donations"
+        ]
+      },
+      "put": {
+        "description": "Receipts already issued keep the registration they were issued under. Audited.",
+        "operationId": "setDonationRegistration",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationAnswer"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A PAN or registration number that is not one, or a window that ends before it starts."
+          },
+          "403": {
+            "description": "Not donations A."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Record the school’s 80G registration number and validity",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/{donationId}": {
+      "get": {
+        "operationId": "getDonation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "donationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to donations."
+          },
+          "404": {
+            "description": "No such donation at a campus the caller reaches."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One donation and its receipt",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/{donationId}/receipt": {
+      "get": {
+        "description": "The 80G registration and validity it was issued under, the PAN masked, the amount in words and the mode.",
+        "operationId": "getDonationReceipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "donationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No read access to donations."
+          },
+          "404": {
+            "description": "No such donation, or it has not been received."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "A donation’s receipt, as the donor’s copy prints it",
+        "tags": [
+          "donations"
+        ]
+      }
+    },
+    "/v1/donations/{donationId}/refund": {
+      "post": {
+        "description": "Online: refunded from the school’s linked account at the aggregator first. The receipt keeps its number, marked cancelled with the note. Audited. Not repeatable.",
+        "operationId": "refundDonation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "donationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDonation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DonationView"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No note."
+          },
+          "403": {
+            "description": "Not donations A, or a campus the caller does not reach."
+          },
+          "404": {
+            "description": "No such donation at this school."
+          },
+          "409": {
+            "description": "Already refunded, or never received."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Give a donation back and cancel its receipt with a note",
+        "tags": [
+          "donations"
         ]
       }
     },

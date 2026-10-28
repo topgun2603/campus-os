@@ -91,11 +91,13 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   // evidence ADR-0018 asks the platform to keep, which the handoff's matrix
   // has no row for. The eleventh, claude_addon (S4-API-03), is the paid
   // Claude add-on the handoff predates: choosing the model and the cap, which
-  // the gate opens only once the platform has switched it on. All eleven are
-  // recorded as deviations from the handoff in docs/design/README.md.
+  // the gate opens only once the platform has switched it on. The twelfth and
+  // thirteenth, alumni and donations (S4-API-10), are the "Alumni & donations" screen
+  // split in two because one half is money. All thirteen are recorded as deviations
+  // from the handoff in docs/design/README.md.
   // Another module is a decision of the same weight, and should have to change
   // this number to land.
-  assert.equal(known.size, 21);
+  assert.equal(known.size, 23);
   assert.ok(known.has('roles_audit'));
   assert.ok(known.has('learning_progress'));
   assert.ok(known.has('course_purchases'));
@@ -108,6 +110,8 @@ test('the matrix has the ten modules the handoff names, and the eleven it does n
   assert.ok(known.has('appraisal'));
   assert.ok(known.has('consent'));
   assert.ok(known.has('claude_addon'));
+  assert.ok(known.has('alumni'));
+  assert.ok(known.has('donations'));
 });
 
 test('every module a route requires is one of them', () => {

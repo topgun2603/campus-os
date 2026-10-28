@@ -18,6 +18,7 @@ import { CertificatesModule } from './certificates/certificates.module';
 import { ChatModule } from './chat/chat.module';
 import { ClassesModule } from './classes/classes.module';
 import { ConsentModule } from './consent/consent.module';
+import { AlumniModule } from './alumni/alumni.module';
 import { DashModule } from './dash/dash.module';
 import { DatabaseModule } from './database/database.module';
 import { ExamsModule } from './exams/exams.module';
@@ -86,6 +87,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     ClassesModule,
     // Consent evidence the school supplies, and the check processing asks of it (S4-API-06).
     ConsentModule,
+    // The opt-in alumni register, campaigns, donations and 80G receipts (S4-API-10).
+    AlumniModule,
     DashModule,
     ExamsModule,
     ExportModule,

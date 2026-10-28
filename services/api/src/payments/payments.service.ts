@@ -18,6 +18,7 @@ import { collectingDestination } from './linked-account';
 import { ORDERLESS_LIVE_SECONDS, owedOn } from './owed';
 import type { Owed } from './owed';
 import { NotificationsService } from '../notifications/notifications.service';
+import { failDonationWithin, receiptDonationWithin, refundDonationWithin } from '../alumni/donation-receipts';
 import { Razorpay, RazorpayError, RazorpayUnavailableError, aggregatorError } from './razorpay';
 import type {
   PlatformLeg,
@@ -262,6 +263,33 @@ export class PaymentsService {
   }
 
   /**
+   * Writes the pending row for an online donation, inside the caller's
+   * transaction - the one that wrote the donation (S4-API-10).
+   *
+   * The same path a course order takes: no order is asked for here, the
+   * caller commits and then calls placeOrder. The money goes to the school's
+   * own linked account and nowhere else: a donation carries no platform leg,
+   * and the table refuses one (0141). One payment per donation, by index.
+   */
+  async openForDonation(
+    client: PoolClient,
+    input: { donationId: string; branchId: string; amountPaise: number },
+  ): Promise<{ paymentId: string; destination: SchoolDestination }> {
+    const destination = await collectingDestination(client);
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO payment
+         (tenant_id, branch_id, donation_id, amount_paise, method, status, escrow_state,
+          provider, idempotency_key, transfer_account_ref)
+       VALUES (app_current_tenant_id(), $1, $2, $3, 'upi', 'pending', 'held', $4, $5, $6)
+       RETURNING id`,
+      [input.branchId, input.donationId, input.amountPaise, PROVIDER, `donation:${input.donationId}`, destination.linkedAccount],
+    );
+    const paymentId = rows[0]?.id;
+    if (!paymentId) throw new ConflictException('That payment could not be opened.');
+    return { paymentId, destination };
+  }
+
+  /**
    * Asks the aggregator for the order a pending row is waiting for, with no
    * transaction open, and writes it onto the row (S2-PAY-06).
    *
@@ -406,12 +434,12 @@ export class PaymentsService {
         : (error as Error).message;
     try {
       await this.db.mutate(async (client, audit) => {
-        const { rows } = await client.query<{ course_order_id: string | null }>(
+        const { rows } = await client.query<{ course_order_id: string | null; donation_id: string | null }>(
           `UPDATE payment
               SET status = 'failed',
                   provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
             WHERE id = $1 AND status = 'pending' AND provider_ref IS NULL
-            RETURNING course_order_id`,
+            RETURNING course_order_id, donation_id`,
           [paymentId, JSON.stringify({ orderFailed: { reason, timedOut } })],
         );
         audit({
@@ -426,6 +454,8 @@ export class PaymentsService {
         });
         const courseOrderId = rows[0]?.course_order_id;
         if (courseOrderId) await this.courseSales.failWithin(client, audit, courseOrderId);
+        const donationId = rows[0]?.donation_id;
+        if (donationId) await failDonationWithin(client, audit, donationId);
       });
     } catch (recordError) {
       this.logger.error(
@@ -981,9 +1011,10 @@ export class PaymentsService {
           branch_id: string;
           mandate_id: string | null;
           course_order_id: string | null;
+          donation_id: string | null;
           transfer_account_ref: string | null;
         }>(
-          `SELECT status, amount_paise, branch_id, mandate_id, course_order_id, transfer_account_ref
+          `SELECT status, amount_paise, branch_id, mandate_id, course_order_id, donation_id, transfer_account_ref
              FROM payment WHERE id = $1 FOR UPDATE`,
           [paymentId],
         );
@@ -1127,6 +1158,16 @@ export class PaymentsService {
           await this.courseSales.fulfilWithin(client, audit, row.course_order_id);
         }
 
+        /*
+         * A captured donation is also its receipt (S4-API-10): numbered from
+         * the gap-free series in this transaction, so a capture that rolls
+         * back gives the number to the next receipt. A replayed capture
+         * stopped above, before anything here, so it cannot make a second.
+         */
+        if (row.donation_id) {
+          await receiptDonationWithin(client, audit, row.donation_id, 'Razorpay webhook');
+        }
+
         return 'applied';
       },
     );
@@ -1235,8 +1276,12 @@ export class PaymentsService {
     return this.db.mutateAsTenant(
       { tenantId, actorLabel: 'Razorpay webhook' },
       async (client, audit) => {
-        const { rows } = await client.query<{ status: string; course_order_id: string | null }>(
-          'SELECT status, course_order_id FROM payment WHERE id = $1 FOR UPDATE',
+        const { rows } = await client.query<{
+          status: string;
+          course_order_id: string | null;
+          donation_id: string | null;
+        }>(
+          'SELECT status, course_order_id, donation_id FROM payment WHERE id = $1 FOR UPDATE',
           [paymentId],
         );
         const row = rows[0];
@@ -1284,6 +1329,7 @@ export class PaymentsService {
         if (row.course_order_id) {
           await this.courseSales.failWithin(client, audit, row.course_order_id);
         }
+        if (row.donation_id) await failDonationWithin(client, audit, row.donation_id);
 
         return 'applied';
       },
@@ -1315,13 +1361,15 @@ export class PaymentsService {
     paymentId: string,
     entity: RazorpayPaymentEntity,
   ): Promise<'applied' | 'ignored'> {
-    const courseOrderId = await this.db.withTenant(tenantId, async (client) => {
-      const { rows } = await client.query<{ course_order_id: string | null }>(
-        'SELECT course_order_id FROM payment WHERE id = $1',
+    const owner = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ course_order_id: string | null; donation_id: string | null }>(
+        'SELECT course_order_id, donation_id FROM payment WHERE id = $1',
         [paymentId],
       );
-      return rows[0]?.course_order_id ?? null;
+      return rows[0] ?? null;
     });
+    if (owner?.donation_id) return this.refundedDonation(tenantId, paymentId, owner.donation_id, entity);
+    const courseOrderId = owner?.course_order_id ?? null;
     if (!courseOrderId) return this.refundedElsewhere(tenantId, paymentId, entity);
 
     return this.db.mutateAsTenant(
@@ -1369,6 +1417,67 @@ export class PaymentsService {
           reason: 'Refunded at the payment aggregator',
           byUserId: null,
           providerRefundRef: null,
+        });
+        return 'applied';
+      },
+    );
+  }
+
+  /**
+   * A donation refunded at the aggregator (S4-API-10). Returned in full, the
+   * donor no longer gave it, so its receipt is cancelled with a note saying
+   * where the refund was made - and keeps its number in the register. A
+   * partial refund is recorded and moves nothing: a receipt for part of a
+   * gift is the school's to reissue, not a webhook's.
+   */
+  private async refundedDonation(
+    tenantId: string,
+    paymentId: string,
+    donationId: string,
+    entity: RazorpayPaymentEntity,
+  ): Promise<'applied' | 'ignored'> {
+    return this.db.mutateAsTenant(
+      { tenantId, actorLabel: 'Razorpay webhook' },
+      async (client, audit) => {
+        const { rows } = await client.query<{ status: string; amount_paise: string; branch_id: string }>(
+          'SELECT status, amount_paise, branch_id FROM payment WHERE id = $1 FOR UPDATE',
+          [paymentId],
+        );
+        const row = rows[0];
+        const full = row !== undefined && Number(entity.amount_refunded ?? 0) >= Number(row.amount_paise);
+        if (!row || row.status !== 'succeeded' || !full) {
+          audit({
+            action: 'payment.refund_not_applied',
+            entityType: 'payment',
+            entityId: paymentId,
+            branchId: row?.branch_id,
+            summary:
+              row && row.status === 'succeeded'
+                ? 'A partial refund of a donation arrived; its receipt is left as it is for the school to decide.'
+                : `A refund arrived for a donation payment already ${row?.status ?? 'gone'}.`,
+            after: { razorpayId: entity.id, amountRefunded: entity.amount_refunded ?? null },
+          });
+          return 'ignored';
+        }
+        await client.query(
+          `UPDATE payment
+              SET status = 'refunded',
+                  escrow_state = 'refunded',
+                  provider_payload = coalesce(provider_payload, '{}'::jsonb) || $2::jsonb
+            WHERE id = $1`,
+          [paymentId, JSON.stringify({ refunded: entity })],
+        );
+        audit({
+          action: 'payment.refunded',
+          entityType: 'payment',
+          entityId: paymentId,
+          branchId: row.branch_id,
+          summary: `${rupees(Number(row.amount_paise))} returned at the aggregator`,
+          after: { razorpayId: entity.id },
+        });
+        await refundDonationWithin(client, audit, donationId, {
+          note: 'Refunded in full at the payment aggregator.',
+          by: 'Razorpay webhook',
         });
         return 'applied';
       },

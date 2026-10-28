@@ -340,7 +340,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 46 items, 153.5 engineer-days
+Weeks 15-22 - 47 items, 156.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -382,7 +382,7 @@ Weeks 15-22 - 46 items, 153.5 engineer-days
 | `S4-API-05` | API | 4 | Facilities and hostel API: hostel blocks, rooms, beds, allotment, maintenance tickets, bookable spaces | S1-API-17 |
 | `S4-WEB-04` | WEB | 3 | Facilities and hostel: bed grid allotment, maintenance, spaces | S1-WEB-03, S2-DAT-02, S4-API-05 |
 | `S4-WEB-05` | WEB | 3 | Events and calendar with publish to parent and student apps | S1-WEB-03, S3-MOB-10, S4-API-04 |
-| `S4-WEB-06` | WEB | 3 | Alumni and donations: campaigns, 80G receipts, give-back | S1-WEB-03, S2-DAT-02 |
+| `S4-WEB-06` | WEB | 3 | Alumni and donations: campaigns, 80G receipts, give-back | S1-WEB-03, S2-DAT-02, S4-API-10 |
 | `S4-WEB-07` | WEB | 3 | Teacher appraisal: ERP evidence and five competencies | S1-WEB-03, S2-API-03, S4-API-08 |
 | `S4-WEB-09` | WEB | 3 | Exam Studio: draft the paper with Claude, review the draft, confirm it | S4-AI-04, S3-WEB-02 |
 | `S4-WEB-12` | WEB | 1.5 | Claude add-on cards: the platform switches it per school, the school picks the model and cap | S4-API-03, S4-PLT-01 |
@@ -390,5 +390,6 @@ Weeks 15-22 - 46 items, 153.5 engineer-days
 | `S4-API-07` | API | 2.5 | Platform plans API: plans, plan assignment from a date, module gating by plan, MRR | S1-DAT-01 |
 | `S4-API-08` | API | 4 | Teacher appraisal API: cycles, computed ERP evidence, five competencies, self-review, lock on finalise | S2-API-03 |
 | `S4-API-09` | API | 1 | Mark sheets record who submitted them by id, and appraisal evidence uses it | S4-API-08 |
+| `S4-API-10` | API | 3 | Alumni and donations API: opt-in alumni register, campaigns, donations through the school's linked account, gap-free 80G receipts, Form 10BD data | S2-PAY-05, S2-PAY-07 |
 | `S4-WEB-08` | WEB | 1 | The library issues to staff too: a borrower picker for pupils and staff | S4-WEB-03 |
 | `S4-WEB-10` | WEB | 2 | Finance: review fee-default risk and confirm or reject each recommended reminder | S4-AI-06 |
