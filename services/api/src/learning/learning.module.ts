@@ -13,6 +13,8 @@ import { VideoWebhookController } from './video-webhook.controller';
 import { PracticeController } from './practice.controller';
 import { PracticeService } from './practice.service';
 import { PracticeSuggestionApplier } from './practice-suggestion.applier';
+import { LessonNotesApplier } from './lesson-notes.applier';
+import { LessonNotesService } from './lesson-notes.service';
 import { AiModule } from '../ai/ai.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { ChatModule } from '../chat/chat.module';
@@ -77,6 +79,8 @@ import { HomeworkFilesService } from './homework-files.service';
     HomeworkFilesService,
     PracticeService,
     PracticeSuggestionApplier,
+    LessonNotesService,
+    LessonNotesApplier,
   ],
   exports: [
     LibraryService,

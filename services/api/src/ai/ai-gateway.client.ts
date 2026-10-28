@@ -85,6 +85,30 @@ export interface PaperDraftRequest {
   supersedes?: string;
 }
 
+/** POST /v1/lessons/notes-quiz's body (LessonRequest in contract.py). S4-AI-07. */
+export interface LessonNotesRequest {
+  tenantId: string;
+  branchId: string | null;
+  lessonId: string;
+  subjectId: string;
+  subjectName: string;
+  lessonTitle: string;
+  language: string;
+  source: 'text' | 'document' | 'transcript';
+  documentName?: string;
+  content: string;
+  chapters: string[];
+  questionCount: number;
+  questionTypes: ('mcq' | 'short')[];
+  requestedBy: string;
+  idempotencyKey?: string;
+  supersedesNotes?: string;
+  supersedesQuiz?: string;
+}
+
+/** A lesson's notes and quiz take two model calls, each with the SDK's one retry. */
+const LESSON_TIMEOUT_MS = 300_000;
+
 /** POST /v1/sheets/read's body (SheetReadRequest in contract.py). S4-AI-05. */
 export interface SheetReadRequest {
   tenantId: string;
@@ -309,6 +333,47 @@ export class AiGatewayClient {
     throw new SheetReadRefused(response.status, code || 'refused', message || 'The AI service refused this sheet.');
   }
 
+  /**
+   * POST /v1/lessons/notes-quiz (S4-AI-07): notes and a quiz from a lesson's
+   * content, filed by the gateway as two proposals - or neither. `replayed`
+   * is true when an idempotent retry was answered with what is on file.
+   */
+  async lessonNotes(
+    body: LessonNotesRequest,
+  ): Promise<{ notes: GatewayProposal; quiz: GatewayProposal; replayed: boolean }> {
+    const token = process.env['AI_SERVICE_TOKEN'];
+    if (!token) {
+      this.logger.error('AI_SERVICE_TOKEN is not set; the AI gateway cannot be called.');
+      throw lessonRefusal(503, '');
+    }
+    const requestId = currentRequestId();
+    let response: Response;
+    try {
+      response = await fetch(`${this.base()}/v1/lessons/notes-quiz`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${token}`,
+          ...(requestId ? { 'x-request-id': requestId } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(LESSON_TIMEOUT_MS),
+      });
+    } catch (error) {
+      this.logger.error(`AI gateway unreachable at ${this.base()}: ${(error as Error).message}`);
+      throw lessonRefusal(503, '');
+    }
+    const text = await response.text().catch(() => '');
+    if (response.status === 200 || response.status === 201) {
+      const parsed = JSON.parse(text) as { notes: GatewayProposal; quiz: GatewayProposal };
+      return { notes: parsed.notes, quiz: parsed.quiz, replayed: response.status === 200 };
+    }
+    if (![403, 409, 422, 502, 504].includes(response.status)) {
+      this.logger.error(`AI gateway answered ${response.status}: ${text.slice(0, 300)}`);
+    }
+    throw lessonRefusal(response.status, text);
+  }
+
   async draftPaper(body: PaperDraftRequest): Promise<{ proposal: GatewayProposal; replayed: boolean }> {
     const token = process.env['AI_SERVICE_TOKEN'];
     if (!token) {
@@ -371,6 +436,43 @@ export class AiGatewayClient {
         this.logger.error(`AI gateway answered ${response.status}: ${text.slice(0, 300)}`);
         throw unavailable();
     }
+  }
+}
+
+/**
+ * The gateway's refusal of a lesson's notes, in its words, under the status
+ * that means the same here. Nothing was filed in any of these cases.
+ */
+function lessonRefusal(status: number, text: string): Error {
+  let message = '';
+  let code = '';
+  try {
+    const said = JSON.parse(text) as { message?: unknown; error?: unknown };
+    message = typeof said.message === 'string' ? said.message.slice(0, 500) : '';
+    code = typeof said.error === 'string' ? said.error : '';
+  } catch {
+    message = '';
+  }
+  switch (status) {
+    case 403:
+      return new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: code || 'addon_disabled',
+        message: message || 'The Claude add-on is not switched on for this school.',
+      });
+    case 409:
+      return new ConflictException(message || 'That request conflicts with notes already on file.');
+    case 422:
+      return new UnprocessableEntityException(message || 'Notes cannot be made from this content.');
+    case 502:
+      return new BadGatewayException(message || 'The model did not give a usable answer. Nothing was filed.');
+    case 504:
+      return new GatewayTimeoutException(message || 'The model did not answer in time. Nothing was filed.');
+    default:
+      return new ServiceUnavailableException(
+        'The AI service is not answering. Nothing was filed; try again shortly.',
+      );
   }
 }
 

@@ -102,7 +102,7 @@ export class AiProposalDecision {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ enum: ['risk', 'paper', 'ocr', 'route', 'nudge', 'practice'] })
+  @ApiProperty({ enum: ['risk', 'paper', 'ocr', 'route', 'nudge', 'practice', 'notes', 'quiz'] })
   kind!: string;
 
   @ApiProperty({ enum: ['proposed', 'accepted', 'rejected', 'superseded'] })

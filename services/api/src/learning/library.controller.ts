@@ -35,6 +35,8 @@ import { currentContext } from '../database/tenant-context';
 import { RequirePermission } from '../authz/permission.decorator';
 import type { AccessTokenClaims } from '../auth/tokens.service';
 import { ALLOWED_MEDIA_TYPES, LibraryService, MAX_MEDIA_BYTES } from './library.service';
+import { LessonNotesService } from './lesson-notes.service';
+import { GenerateLessonNotes, LessonNotesAndQuiz } from './lesson-notes.dto';
 import {
   ContentDetail,
   ContentPage,
@@ -60,7 +62,10 @@ import {
 @ApiTags('learning')
 @Controller({ path: 'learning/content', version: '1' })
 export class LibraryController {
-  constructor(private readonly library: LibraryService) {}
+  constructor(
+    private readonly library: LibraryService,
+    private readonly lessonNotes: LessonNotesService,
+  ) {}
 
   @Get()
   @RequirePermission({ module: 'smart_lms', level: 'R' })
@@ -312,6 +317,38 @@ export class LibraryController {
   ): Promise<LessonTranscript> {
     const { tenantId, userId } = this.caller(request);
     return this.library.replaceTranscript(tenantId, userId, id, body);
+  }
+
+  @Post(':id/notes-quiz')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'generateLessonNotes',
+    summary: 'Notes and a quiz from a lesson’s content, unconfirmed',
+    description:
+      'S4-AI-07. Claude writes structured notes and a quiz from text the teacher gives, a ' +
+      'document’s text, or the lesson’s own transcript (nothing here transcribes audio). Each ' +
+      'is an ai_proposal; nothing is committed. Confirm each through PATCH ' +
+      '/v1/ai/proposals/{id}/confirm: the notes join the library pending review, the quiz’s ' +
+      'questions join the bank as drafts that still need approving one by one. Needs the ' +
+      'school’s Claude add-on (403 addon_disabled) under its monthly cap (403 ' +
+      'addon_cap_reached). Asking again replaces the undecided pair before it.',
+  })
+  @ApiCreatedResponse({ type: LessonNotesAndQuiz })
+  @ApiNotFoundResponse({ description: 'No such lesson at this school, or one the caller may not see.' })
+  @ApiForbiddenResponse({ description: 'No smart_lms W, the add-on is off, or its cap is reached.' })
+  @ApiUnprocessableEntityResponse({
+    description: 'No content, no transcript, or a lesson with no subject.',
+  })
+  @ApiResponse({ status: 502, description: 'The model did not give a usable answer. Nothing was filed.' })
+  @ApiResponse({ status: 504, description: 'The model did not answer in time. Nothing was filed.' })
+  notesQuiz(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: GenerateLessonNotes,
+    @Req() request: Request,
+  ): Promise<LessonNotesAndQuiz> {
+    const { tenantId, userId } = this.caller(request);
+    return this.lessonNotes.generate(tenantId, userId, id, body);
   }
 
   /** The two things every handler here needs, refused together rather than twice. */

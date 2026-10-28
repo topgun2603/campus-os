@@ -303,6 +303,21 @@ export class ContentDetail extends ContentSummary {
       'refuses to delete content a course depends on.',
   })
   usedInCourses!: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'The text of notes written in the app - a model’s notes, once a person confirmed them ' +
+      '(S4-AI-07). Markdown. Null for anything uploaded as a file.',
+  })
+  body?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    format: 'uuid',
+    description: 'The lesson these notes were made from, when they were made from one.',
+  })
+  derivedFromId?: string | null;
 }
 
 export class ContentPage {

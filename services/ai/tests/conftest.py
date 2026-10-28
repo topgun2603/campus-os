@@ -103,6 +103,25 @@ class MemoryStore:
         self.rows[proposal.id] = proposal
         return Written(proposal=proposal, created=True)
 
+    async def write_all(
+        self, items: list[tuple[ProposalRequest, ModelOutput]], request_id: str
+    ) -> list[Written]:
+        """All or nothing, as the Postgres store's one transaction is."""
+        if self.refuse is not None:
+            raise self.refuse
+        before = dict(self.rows)
+        try:
+            return [await self.write(request, output, request_id) for request, output in items]
+        except StoreError:
+            self.rows = before
+            raise
+
+    async def by_idempotency_key(self, tenant_id: uuid.UUID, key: str) -> Written | None:
+        for row in self.rows.values():
+            if row.tenant_id == tenant_id and row.idempotency_key == key:
+                return Written(proposal=row, created=False)
+        return None
+
 
 @pytest.fixture
 def anyio_backend() -> tuple[str, dict[str, Any]]:

@@ -52,6 +52,16 @@ class Kind(StrEnum):
     #: A practice set suggested for one pupil, chosen from approved bank items
     #: (S3-API-36). Payload: title, subjectId, topic?, reason, itemIds[].
     PRACTICE = "practice"
+    #: Notes written from a lesson's content (S4-AI-07, 0178). entity_type
+    #: 'content_item', entity_id the lesson; payload: lessonId, source, title,
+    #: summary, sections[{chapter, heading, points}], keyTerms. Confirmed into
+    #: the library as notes pending review, through the API's LibraryService.
+    NOTES = "notes"
+    #: A quiz written from the same content (S4-AI-07, 0179). entity_type
+    #: 'content_item', entity_id the lesson; payload: lessonId, subjectId,
+    #: questions[{chapter, questionType, difficulty, marks, prompt, options,
+    #: answer, explanation}]. Confirmed into the question bank as drafts.
+    QUIZ = "quiz"
 
 
 class Status(StrEnum):
@@ -260,6 +270,61 @@ class SheetReadRequest(Wire):
     )
     #: The undecided earlier read of this child's sheet that this one replaces.
     supersedes: UUID | None = None
+
+
+# ------------------------------------------------- lesson notes and a quiz
+
+#: A lesson's content, at most this many characters (about 50,000 tokens).
+LESSON_CONTENT_MAX = 200_000
+QUIZ_QUESTIONS_MAX = 30
+
+LessonSource = Literal["text", "document", "transcript"]
+QuizQuestionType = Literal["mcq", "short"]
+
+
+class LessonRequest(Wire):
+    """Notes and a quiz from one lesson's content (S4-AI-07). Asked by the API for a person.
+
+    The API has read the lesson in the person's school and reach, and either
+    the text they gave it or the lesson's own transcript. This service does
+    not read the lesson; it reads the add-on, spends, and files two proposals.
+    """
+
+    tenant_id: UUID
+    branch_id: UUID | None = None
+    lesson_id: UUID
+    #: The lesson's subject: the bank files questions by subject.
+    subject_id: UUID
+    #: For the prompt; never logged.
+    subject_name: str = Field(min_length=1, max_length=200)
+    lesson_title: str = Field(min_length=1, max_length=300)
+    #: BCP 47, as content_item.language.
+    language: str = Field(default="en", min_length=2, max_length=20)
+    source: LessonSource
+    #: The document the text came from, when source is 'document'.
+    document_name: str | None = Field(default=None, max_length=300)
+    #: What the model reads. Never logged. Blank is refused (422 empty_content).
+    content: str = Field(min_length=1, max_length=LESSON_CONTENT_MAX)
+    #: The chapters the notes and questions may be filed under. Empty means
+    #: the model names them, and the quiz uses the notes' chapters.
+    chapters: list[str] = Field(default_factory=list, max_length=30)
+    question_count: int = Field(default=10, ge=1, le=QUIZ_QUESTIONS_MAX)
+    question_types: list[QuizQuestionType] = Field(default=["mcq"], min_length=1, max_length=2)
+    requested_by: UUID | None = None
+    #: The notes are filed under '<key>:notes', the quiz under '<key>:quiz'.
+    idempotency_key: str | None = Field(
+        default=None, min_length=1, max_length=190, pattern=KEY_SHAPE
+    )
+    #: Undecided earlier notes and quiz about this lesson that these replace.
+    supersedes_notes: UUID | None = None
+    supersedes_quiz: UUID | None = None
+
+
+class LessonResponse(Wire):
+    notes: Proposal
+    quiz: Proposal
+    #: Always true, as on ProposalResponse.
+    confirm_required: Literal[True] = True
 
 
 class Problem(Wire):

@@ -292,6 +292,8 @@ const KIND_MODULE: Record<string, string> = {
   route: 'transport',
   nudge: 'invoicing_payments',
   practice: 'smart_lms',
+  notes: 'smart_lms',
+  quiz: 'exams_grading',
 };
 
 function refuseSupport(): void {

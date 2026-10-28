@@ -36,6 +36,18 @@ import type {
 const NOT_PERMITTED_QUESTION = 'Not permitted for this question.';
 
 /** One question of a confirmed draft, as PaperDraftApplier read it from the proposal. */
+/** A question from a confirmed model quiz, already checked by its applier (S4-AI-07). */
+export interface ModelQuestion {
+  readonly chapter: string;
+  readonly questionType: 'mcq' | 'short';
+  readonly difficulty: 'easy' | 'medium' | 'hard';
+  readonly marks: number;
+  readonly prompt: string;
+  readonly options: readonly string[];
+  readonly answer: string;
+  readonly explanation: string;
+}
+
 export interface DraftQuestion {
   readonly bankItemId: string | null;
   readonly prompt: string | null;
@@ -759,6 +771,71 @@ export class ExamsService {
         return item;
       }),
     );
+  }
+
+  /**
+   * A confirmed quiz's questions, filed in the bank as drafts (S4-AI-07).
+   *
+   * Called by LessonQuizApplier inside the confirm route's transaction, on
+   * its client, after the proposal is marked accepted - which is what 0179's
+   * trigger requires. Each question is 'ai_drafted', names the proposal, and
+   * is a draft: confirming the quiz files the questions, it does not approve
+   * them. Each one still goes through approveBankItem - a person who signs
+   * off for the subject, by name - before any paper can draw it, and is
+   * embedded for retrieval only then (S4-AI-09). One audit event per question,
+   * as createBankItem writes.
+   */
+  async fileModelQuestions(
+    client: PoolClient,
+    audit: AuditRecorder,
+    proposalId: string,
+    subjectId: string,
+    medium: string,
+    questions: readonly ModelQuestion[],
+  ): Promise<{ itemIds: string[]; branchId: string }> {
+    const { rows: subject } = await client.query<{ branch_id: string }>(
+      'SELECT branch_id FROM subject WHERE id = $1',
+      [subjectId],
+    );
+    const branchId = subject[0]?.branch_id;
+    if (!branchId) throw new ForbiddenException(NOT_PERMITTED_QUESTION);
+
+    const itemIds: string[] = [];
+    for (const q of questions) {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO question_bank_item
+           (tenant_id, branch_id, subject_id, chapter, question_type, difficulty, marks, medium,
+            prompt, options, answer_key, solution, origin, ai_proposal_id)
+         VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11,
+                 'ai_drafted', $12)
+         RETURNING id`,
+        [
+          branchId,
+          subjectId,
+          q.chapter,
+          q.questionType,
+          q.difficulty,
+          q.marks,
+          medium,
+          q.prompt,
+          q.options.length ? JSON.stringify(q.options) : null,
+          q.answer,
+          q.explanation,
+          proposalId,
+        ],
+      );
+      const item = await this.bankRow(client, rows[0]!.id);
+      audit({
+        action: 'question_bank_item.created',
+        entityType: 'question_bank_item',
+        entityId: item.id,
+        branchId,
+        summary: `${item.questionType} on ${item.chapter} (${item.marks} marks), in draft, from a confirmed model quiz`,
+        after: { ...item, aiProposalId: proposalId },
+      });
+      itemIds.push(item.id);
+    }
+    return { itemIds, branchId };
   }
 
   /** draft -> approved, with a person's name: the bank's half of the rule. */

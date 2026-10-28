@@ -11,6 +11,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import type { AuditRecorder } from '../database/audit';
 import { DatabaseService } from '../database/database.service';
 import { PermissionService } from '../authz/permission.service';
 import { ScopeService } from '../authz/scope.service';
@@ -62,6 +63,8 @@ interface ContentRow {
   video_failure_reason: string | null;
   video_caption_language: string | null;
   video_has_transcript: boolean | null;
+  body: string | null;
+  derived_from_id: string | null;
   total: string;
 }
 
@@ -281,6 +284,7 @@ export class LibraryService {
                 v.status AS video_status, v.failure_reason AS video_failure_reason,
                 v.caption_language AS video_caption_language,
                 (v.transcript_text IS NOT NULL) AS video_has_transcript,
+                ci.body, ci.derived_from_id,
                 count(*) OVER () AS total
            FROM content_item ci
            LEFT JOIN content_video v ON v.content_item_id = ci.id
@@ -366,6 +370,60 @@ export class LibraryService {
       });
 
     return this.get(tenantId, userId, id);
+  }
+
+  /**
+   * A model's notes, confirmed by a person, filed as a library item (S4-AI-07).
+   *
+   * Called by LessonNotesApplier inside the confirm route's transaction, on its
+   * client: the proposal is already accepted when this runs, which is what
+   * 0178's trigger requires. The row is an ordinary page of notes - origin
+   * 'ai', pending the school's own review like any upload, so a family sees it
+   * only once somebody with A on smart_lms approved it - with its text in
+   * `body`, the lesson it came from, and the proposal that filed it. The
+   * byline is the confirmer, for create()'s reason: somebody pressed the button.
+   */
+  async fileModelNotes(
+    client: PoolClient,
+    audit: AuditRecorder,
+    userId: string,
+    notes: { lessonId: string; proposalId: string; title: string; body: string },
+  ): Promise<{ id: string; branchId: string | null; title: string }> {
+    const { rows } = await client.query<{ id: string; branch_id: string | null; title: string }>(
+      `INSERT INTO content_item
+         (tenant_id, branch_id, kind, title, description, class_id, subject_id, origin,
+          author_user_id, language, body, derived_from_id, ai_proposal_id)
+       SELECT l.tenant_id, l.branch_id, 'notes', $2, $3, l.class_id, l.subject_id, 'ai',
+              $4, l.language, $5, l.id, $6
+         FROM content_item l
+        WHERE l.id = $1
+       RETURNING id, branch_id, title`,
+      [
+        notes.lessonId,
+        notes.title.slice(0, 300),
+        `Notes written by a model from “${notes.title.slice(0, 200)}”, confirmed by a teacher.`,
+        userId,
+        notes.body,
+        notes.proposalId,
+      ],
+    );
+    const filed = rows[0];
+    if (!filed) throw new NotFoundException('No such library item.');
+    audit({
+      action: 'content.created',
+      entityType: 'content_item',
+      entityId: filed.id,
+      branchId: filed.branch_id ?? undefined,
+      summary: `notes "${filed.title}" added to the library from a confirmed model draft, pending review`,
+      after: {
+        kind: 'notes',
+        title: filed.title,
+        origin: 'ai',
+        derivedFromId: notes.lessonId,
+        aiProposalId: notes.proposalId,
+      },
+    });
+    return { id: filed.id, branchId: filed.branch_id, title: filed.title };
   }
 
   async update(
@@ -1050,6 +1108,8 @@ export class LibraryService {
       reviewNote: row.review_note,
       cueCount: Number(row.cue_count),
       usedInCourses: Number(row.used_in_courses),
+      body: row.body,
+      derivedFromId: row.derived_from_id,
     };
   }
 }

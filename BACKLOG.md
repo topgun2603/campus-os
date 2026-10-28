@@ -342,7 +342,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 81 items, 231.5 engineer-days
+Weeks 15-22 - 82 items, 233.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -424,6 +424,7 @@ Weeks 15-22 - 81 items, 231.5 engineer-days
 | `S4-WEB-15` | WEB | 2 | Commission rules in the platform console: the creator default, category, creator, course and promo overrides | S4-PAY-02, S4-PLT-05 |
 | `S4-WEB-16` | WEB | 2.5 | Marketplace analytics in the platform console: sales, GMV, commission, signups, top courses, completion and refunds | S4-API-18, S4-PLT-05 |
 | `S4-WEB-17` | WEB | 2 | Flagged content and creator payouts in the platform console | S4-API-19, S4-PAY-03, S4-PLT-05 |
+| `S4-WEB-19` | WEB | 2 | Lesson notes and quiz from content in the console: ask, review, confirm | S1-WEB-03, S4-AI-07 |
 | `S4-MOB-01` | MOB | 2 | The learning app holds at small widths and large text: no overlapping text or buttons on any learn screen | S3-MOB-21 |
 | `S4-MOB-02` | MOB | 1.5 | The learning app gets its own bottom navigation, replacing the floating pill bar | S4-MOB-01 |
 | `S4-MOB-03` | MOB | 3 | The learning app lets under-18s sign up with a parent's phone and ask a parent to buy | S4-MOB-01, S4-API-15, S4-API-16 |

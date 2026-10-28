@@ -20,6 +20,12 @@ Work               Floor    Why
                             the saving. (ADR 0016: "for a paper, Sonnet".)
 ``answer_sheet``   Haiku    Reading handwriting is mostly transcription; most
                             pages are clear. (ADR 0017.)
+``notes``          Haiku    Notes restate the lesson's own content, organised:
+                            summarising given text, not inventing. (S4-AI-07.)
+``quiz``           Sonnet   Writing questions, a correct answer and plausible
+                            wrong options is generation, for paper's reason.
+                            Every question is still a bank draft a teacher
+                            approves. (S4-AI-07.)
 =================  =======  ====================================================
 
 A task starts at its floor. It goes up one rung per *escalation*, and never
@@ -66,6 +72,8 @@ LADDER: Final[tuple[str, ...]] = ("haiku", "sonnet", "opus")
 AUTO_FLOOR: Final[dict[str, str]] = {
     "paper": "sonnet",
     "answer_sheet": "haiku",
+    "notes": "haiku",
+    "quiz": "sonnet",
 }
 
 #: List price, US dollars per million tokens (input, output), from the

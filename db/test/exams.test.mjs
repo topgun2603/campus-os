@@ -245,6 +245,33 @@ async function acceptedDraft(s) {
   return filed.rows[0].id;
 }
 
+/**
+ * An accepted 'quiz' proposal for this school's subject (S4-AI-07, 0179): what
+ * a model's question in the bank has to name.
+ */
+async function acceptedQuiz(s, { subject = s.subject, status = 'accepted' } = {}) {
+  const user = await db.query(
+    "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'S. Rao', $2) RETURNING id",
+    [s.tenant, `rao-${randomUUID()}@example.test`],
+  );
+  const filed = await db.query(
+    `INSERT INTO ai_proposal (tenant_id, kind, entity_type, entity_id, payload, evidence, model)
+     VALUES ($1, 'quiz', 'content_item', $2, jsonb_build_object('subjectId', $3::text),
+             '[{"signal":"lesson_content","detail":"Written from the lesson."}]', 'fake/lesson-1')
+     RETURNING id`,
+    [s.tenant, randomUUID(), subject],
+  );
+  if (status === 'accepted') {
+    await db.query(
+      `UPDATE ai_proposal SET status = 'accepted', confirmed_by = $2, confirmed_by_label = 'S. Rao',
+              confirmed_at = now()
+        WHERE id = $1`,
+      [filed.rows[0].id, user.rows[0].id],
+    );
+  }
+  return filed.rows[0].id;
+}
+
 /** Fills the paper to exactly its 80 marks with teacher-written questions. */
 async function fillToBlueprint(s, { from = 1, marks = 80 } = {}) {
   const each = 10;
@@ -482,7 +509,7 @@ test('a bank item cannot be approved without a person, and a draft cannot carry 
   const s = await school();
   const item = await bankItem(s, {
     origin: 'ai_drafted',
-    ai_proposal_id: randomUUID(),
+    ai_proposal_id: await acceptedQuiz(s),
     review_state: 'draft',
     approved_by_label: null,
     approved_at: null,
@@ -515,6 +542,109 @@ test('a bank item cannot be approved without a person, and a draft cannot carry 
   assert.equal(rows[0].review_state, 'approved');
 });
 
+test('a model’s question enters the bank as a draft naming an accepted quiz for its subject (0179)', async () => {
+  const s = await school();
+  const drafted = (overrides) =>
+    bankItem(s, {
+      origin: 'ai_drafted',
+      review_state: 'draft',
+      approved_by_label: null,
+      approved_at: null,
+      ...overrides,
+    });
+
+  // No such proposal: the foreign key.
+  await assert.rejects(drafted({ ai_proposal_id: randomUUID() }), (e) =>
+    e.constraint === 'question_bank_item_proposal_same_tenant' || /not an accepted quiz/.test(e.message),
+  );
+  // Filed but nobody confirmed it.
+  await assert.rejects(
+    drafted({ ai_proposal_id: await acceptedQuiz(s, { status: 'proposed' }) }),
+    /not an accepted quiz for this subject/,
+  );
+  // Accepted, but for another subject.
+  await assert.rejects(
+    drafted({ ai_proposal_id: await acceptedQuiz(s, { subject: randomUUID() }) }),
+    /not an accepted quiz for this subject/,
+  );
+  // Accepted and for this subject, but arriving approved: even the owner cannot.
+  await assert.rejects(
+    drafted({
+      ai_proposal_id: await acceptedQuiz(s),
+      review_state: 'approved',
+      approved_by_label: 'S. Rao',
+      approved_at: new Date().toISOString(),
+    }),
+    /enters the bank as a draft/,
+  );
+  // Another school's accepted quiz: the composite key.
+  const other = await school();
+  await assert.rejects(drafted({ ai_proposal_id: await acceptedQuiz(other, { subject: s.subject }) }), (e) =>
+    e.constraint === 'question_bank_item_proposal_same_tenant' || /not an accepted quiz/.test(e.message),
+  );
+
+  const id = await drafted({ ai_proposal_id: await acceptedQuiz(s) });
+  const { rows } = await db.query('SELECT review_state FROM question_bank_item WHERE id = $1', [id]);
+  assert.equal(rows[0].review_state, 'draft');
+});
+
+test('a model’s notes enter the library pending, naming accepted notes about their lesson (0178)', async () => {
+  const s = await school();
+  const lesson = await db.query(
+    "INSERT INTO content_item (tenant_id, kind, title) VALUES ($1, 'notes', 'Quadratics') RETURNING id",
+    [s.tenant],
+  );
+  const lessonId = lesson.rows[0].id;
+  const notesProposal = async (entityId, accept = true) => {
+    const user = await db.query(
+      "INSERT INTO app_user (tenant_id, full_name, email) VALUES ($1, 'S. Rao', $2) RETURNING id",
+      [s.tenant, `rao-${randomUUID()}@example.test`],
+    );
+    const { rows } = await db.query(
+      `INSERT INTO ai_proposal (tenant_id, kind, entity_type, entity_id, payload, evidence, model)
+       VALUES ($1, 'notes', 'content_item', $2, '{}',
+               '[{"signal":"lesson_content","detail":"Written from the lesson."}]', 'fake/lesson-1')
+       RETURNING id`,
+      [s.tenant, entityId],
+    );
+    if (accept) {
+      await db.query(
+        `UPDATE ai_proposal SET status = 'accepted', confirmed_by = $2, confirmed_by_label = 'S. Rao',
+                confirmed_at = now() WHERE id = $1`,
+        [rows[0].id, user.rows[0].id],
+      );
+    }
+    return rows[0].id;
+  };
+  const notes = (proposalId, { origin = 'ai' } = {}) =>
+    db.query(
+      `INSERT INTO content_item (tenant_id, kind, title, origin, body, derived_from_id, ai_proposal_id)
+       VALUES ($1, 'notes', 'Notes: Quadratics', $2, '# Quadratics', $3, $4)
+       RETURNING id`,
+      [s.tenant, origin, lessonId, proposalId],
+    );
+
+  await assert.rejects(notes(await notesProposal(lessonId, false)), /not accepted notes for this lesson/);
+  await assert.rejects(notes(await notesProposal(randomUUID())), /not accepted notes for this lesson/);
+  await assert.rejects(notes(await notesProposal(lessonId), { origin: 'staff' }), /Only notes a model wrote/);
+
+  const filed = await notes(await notesProposal(lessonId));
+  const { rows } = await db.query(
+    'SELECT school_review_state, derived_from_id FROM content_item WHERE id = $1',
+    [filed.rows[0].id],
+  );
+  assert.deepEqual(rows[0], { school_review_state: 'pending', derived_from_id: lessonId });
+
+  // A body is for notes, and only notes.
+  await assert.rejects(
+    db.query(
+      "INSERT INTO content_item (tenant_id, kind, title, body, duration_seconds) VALUES ($1, 'video', 'V', 'x', 60)",
+      [s.tenant],
+    ),
+    (e) => e.constraint === 'content_item_body_is_for_notes',
+  );
+});
+
 test('a bank question that is still a draft cannot be signed off either', async () => {
   // The same rule one level down, and the hole an "it came from the bank, so
   // it must be fine" assumption leaves open.
@@ -522,7 +652,7 @@ test('a bank question that is still a draft cannot be signed off either', async 
   const item = await bankItem(s, {
     marks: 80,
     origin: 'ai_drafted',
-    ai_proposal_id: randomUUID(),
+    ai_proposal_id: await acceptedQuiz(s),
     review_state: 'draft',
     approved_by_label: null,
     approved_at: null,

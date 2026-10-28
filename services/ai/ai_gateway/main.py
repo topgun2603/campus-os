@@ -7,6 +7,9 @@
                             the draft is filed as a proposal of kind paper
   POST /v1/sheets/read      read one marked answer sheet with Claude (S4-AI-05);
                             the read is filed as a proposal of kind ocr
+  POST /v1/lessons/notes-quiz
+                            notes and a quiz from a lesson's content (S4-AI-07);
+                            filed as two proposals, kinds notes and quiz
 
 Run it with:
 
@@ -35,6 +38,8 @@ from .contract import (
     EMBED_TEXT_MAX,
     EmbedPassagesRequest,
     EmbedPassagesResponse,
+    LessonRequest,
+    LessonResponse,
     PaperRequest,
     Problem,
     ProposalRequest,
@@ -43,6 +48,7 @@ from .contract import (
 )
 from .embeddings import DIMENSIONS, Embedder, EmbedderUnavailable, embedder_for
 from .fee_default import ModelInputError
+from .lessons import LessonError, LessonService, lesson_model_for
 from .models import ModelProvider, provider_for
 from .observability import (
     REQUEST_ID_HEADER,
@@ -72,6 +78,7 @@ def create_app(
     papers: PaperService | None = None,
     embedder: Embedder | None = None,
     sheets: SheetService | None = None,
+    lessons: LessonService | None = None,
 ) -> FastAPI:
     """Everything injected, so a test can hand it a store that is not Postgres."""
     log = get_logger()
@@ -287,6 +294,42 @@ def create_app(
         return ProposalResponse(proposal=written.proposal)
 
     @app.post(
+        "/v1/lessons/notes-quiz",
+        status_code=201,
+        dependencies=[Depends(authorised)],
+        response_model=LessonResponse,
+        response_model_by_alias=True,
+    )
+    async def lesson_notes_quiz(
+        body: LessonRequest, response: Response
+    ) -> LessonResponse | JSONResponse:
+        """Notes and a quiz from a lesson's content (S4-AI-07): two proposals, or none."""
+        tenant_id_var.set(str(body.tenant_id))
+        rid = request_id_var.get() or accept_request_id(None)
+        if lessons is None:
+            return problem(503, "not_configured", "Lesson notes are not configured here.")
+        try:
+            notes, quiz = await lessons.generate(body, rid)
+        except LessonError as e:
+            log.info("Lesson notes refused", extra={"error": e.code})
+            return problem(e.status, e.code, e.message)
+        except StoreError as e:
+            log.info("Proposal refused", extra={"error": e.code, "kind": "notes"})
+            return problem(e.status, e.code, e.message)
+
+        if not (notes.created or quiz.created):
+            response.status_code = 200
+        log.info(
+            "Lesson notes and quiz filed" if notes.created else "Lesson notes and quiz replayed",
+            extra={
+                "notesProposalId": str(notes.proposal.id),
+                "quizProposalId": str(quiz.proposal.id),
+                "model": quiz.proposal.model,
+            },
+        )
+        return LessonResponse(notes=notes.proposal, quiz=quiz.proposal)
+
+    @app.post(
         "/v1/embeddings/passages",
         dependencies=[Depends(authorised)],
         response_model=EmbedPassagesResponse,
@@ -340,5 +383,10 @@ def build() -> FastAPI:
         embedder,
         SheetService(
             store, store, sheet_model_for(settings.sheet_model, settings.model_timeout_seconds)
+        ),
+        LessonService(
+            store,
+            store,
+            lesson_model_for(settings.lesson_model, settings.model_timeout_seconds),
         ),
     )

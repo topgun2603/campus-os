@@ -12,6 +12,7 @@ import { MarksService } from './marks.service';
 import { GradingScalesService } from './grading-scales.service';
 import { OcrMarksApplier } from './ocr-marks.applier';
 import { PaperDraftApplier } from './paper-draft.applier';
+import { LessonQuizApplier } from './lesson-quiz.applier';
 import { PaperGenerationService } from './paper-generation.service';
 import { QuestionEmbeddingService } from './question-embedding.service';
 
@@ -37,6 +38,7 @@ import { QuestionEmbeddingService } from './question-embedding.service';
     GradingScalesService,
     OcrMarksApplier,
     PaperDraftApplier,
+    LessonQuizApplier,
     PaperGenerationService,
     QuestionEmbeddingService,
   ],

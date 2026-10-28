@@ -59,6 +59,9 @@ class Settings:
     #: AI_SHEET_MODEL: who reads answer sheets (S4-AI-05, ADR 0017). "fake" or
     #: "anthropic", as AI_PAPER_MODEL.
     sheet_model: str = FAKE_PROVIDER
+    #: AI_LESSON_MODEL: who writes a lesson's notes and quiz (S4-AI-07).
+    #: "fake" (refused in production) or "anthropic" (needs ANTHROPIC_API_KEY).
+    lesson_model: str = FAKE_PROVIDER
     #: AI_MODEL_TIMEOUT_SECONDS: one model call, before the SDK's one retry.
     model_timeout_seconds: float = 60.0
 
@@ -146,6 +149,24 @@ class Settings:
                 "AI_SHEET_MODEL cannot be fake in production: a teacher would be shown marks no "
                 "real model read."
             )
+        lesson_model = read("AI_LESSON_MODEL", FAKE_PROVIDER) or FAKE_PROVIDER
+        if lesson_model not in PAPER_MODELS:
+            raise ConfigError(
+                f"AI_LESSON_MODEL={lesson_model!r} is not one this service has. "
+                f"Known: {', '.join(sorted(PAPER_MODELS))}."
+            )
+        if lesson_model == ANTHROPIC and not (
+            read("ANTHROPIC_API_KEY") or read("ANTHROPIC_AUTH_TOKEN")
+        ):
+            raise ConfigError(
+                "AI_LESSON_MODEL=anthropic needs ANTHROPIC_API_KEY. It is a secret: inject it "
+                "the way AI_DATABASE_URL is, never commit it."
+            )
+        if is_production and lesson_model == FAKE_PROVIDER:
+            raise ConfigError(
+                "AI_LESSON_MODEL cannot be fake in production: a school would be shown notes "
+                "and questions no real model wrote."
+            )
         embedder = read("AI_EMBEDDER", "fake") or "fake"
         if embedder not in EMBEDDERS:
             raise ConfigError(f"AI_EMBEDDER must be one of {', '.join(sorted(EMBEDDERS))}.")
@@ -173,4 +194,5 @@ class Settings:
             embedder=embedder,
             model_timeout_seconds=timeout,
             sheet_model=sheet_model,
+            lesson_model=lesson_model,
         )

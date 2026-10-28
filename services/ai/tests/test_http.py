@@ -247,6 +247,8 @@ def test_no_route_decides_a_proposal(client: TestClient) -> None:
         # Drafts a paper and files it as a proposal - another way to propose,
         # not to decide (S4-AI-04).
         ("POST", "/v1/papers/generate"),
+        # Writes a lesson's notes and quiz as two proposals (S4-AI-07).
+        ("POST", "/v1/lessons/notes-quiz"),
         # Reads a marked answer sheet and files the read as a proposal; the
         # teacher confirms it through the API (S4-AI-05).
         ("POST", "/v1/sheets/read"),

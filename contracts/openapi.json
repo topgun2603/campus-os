@@ -653,7 +653,9 @@
               "ocr",
               "route",
               "nudge",
-              "practice"
+              "practice",
+              "notes",
+              "quiz"
             ],
             "type": "string"
           },
@@ -6709,6 +6711,11 @@
             "nullable": true,
             "type": "string"
           },
+          "body": {
+            "description": "The text of notes written in the app - a model’s notes, once a person confirmed them (S4-AI-07). Markdown. Null for anything uploaded as a file.",
+            "nullable": true,
+            "type": "string"
+          },
           "branchId": {
             "description": "Null means school-wide.",
             "format": "uuid",
@@ -6728,6 +6735,12 @@
             "description": "Transcript cues on file. Zero on a lesson nobody has captioned.",
             "example": 0,
             "type": "number"
+          },
+          "derivedFromId": {
+            "description": "The lesson these notes were made from, when they were made from one.",
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
           },
           "description": {
             "nullable": true,
@@ -12455,6 +12468,74 @@
         ],
         "type": "object"
       },
+      "GenerateLessonNotes": {
+        "properties": {
+          "chapters": {
+            "description": "The chapters notes and questions may be filed under. Empty: the model names them, and the quiz uses the notes’ chapters.",
+            "example": [
+              "Quadratic Equations"
+            ],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+          },
+          "documentName": {
+            "description": "The document the text came from.",
+            "example": "Chapter 4 handout.pdf",
+            "maxLength": 300,
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "Makes a retried request answer with what was filed instead of paying again.",
+            "example": "lesson-notes-01J9Z6",
+            "maxLength": 120,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "questionCount": {
+            "default": 10,
+            "maximum": 30,
+            "minimum": 1,
+            "type": "number"
+          },
+          "questionTypes": {
+            "default": [
+              "mcq"
+            ],
+            "items": {
+              "enum": [
+                "mcq",
+                "short"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array"
+          },
+          "source": {
+            "description": "Where the content comes from. transcript reads the lesson’s own captions or generated transcript.",
+            "enum": [
+              "text",
+              "document",
+              "transcript"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "The content, for text and document. Ignored for transcript. Blank is refused.",
+            "maxLength": 200000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
       "GeneratePaper": {
         "properties": {
           "idempotencyKey": {
@@ -14555,6 +14636,160 @@
         ],
         "type": "object"
       },
+      "LessonDraftEvidence": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "signal": {
+            "example": "lesson_content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "signal",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "LessonNotesAndQuiz": {
+        "properties": {
+          "confirmRequired": {
+            "description": "Always true: nothing is committed until a person confirms.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "lessonId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/LessonNotesDraft"
+          },
+          "quiz": {
+            "$ref": "#/components/schemas/LessonQuizDraft"
+          },
+          "replayed": {
+            "description": "True when an idempotency key matched what is already on file.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lessonId",
+          "replayed",
+          "notes",
+          "quiz",
+          "confirmRequired"
+        ],
+        "type": "object"
+      },
+      "LessonNotesDraft": {
+        "properties": {
+          "costUsd": {
+            "description": "List price of the model call, US dollars.",
+            "nullable": true,
+            "type": "number"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/LessonDraftEvidence"
+            },
+            "type": "array"
+          },
+          "inputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "keyTerms": {
+            "items": {
+              "$ref": "#/components/schemas/LessonNotesKeyTerm"
+            },
+            "type": "array"
+          },
+          "model": {
+            "example": "anthropic/claude-haiku-5-5",
+            "type": "string"
+          },
+          "outputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "proposalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/LessonNotesSection"
+            },
+            "type": "array"
+          },
+          "status": {
+            "example": "proposed",
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposalId",
+          "status",
+          "model",
+          "inputTokens",
+          "outputTokens",
+          "costUsd",
+          "evidence",
+          "title",
+          "summary",
+          "sections",
+          "keyTerms"
+        ],
+        "type": "object"
+      },
+      "LessonNotesKeyTerm": {
+        "properties": {
+          "meaning": {
+            "type": "string"
+          },
+          "term": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "meaning"
+        ],
+        "type": "object"
+      },
+      "LessonNotesSection": {
+        "properties": {
+          "chapter": {
+            "example": "Quadratic Equations",
+            "type": "string"
+          },
+          "heading": {
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "chapter",
+          "heading",
+          "points"
+        ],
+        "type": "object"
+      },
       "LessonPlan": {
         "properties": {
           "periodsPerWeek": {
@@ -14661,6 +14896,118 @@
           "lockedUntilPreviousComplete",
           "open",
           "progress"
+        ],
+        "type": "object"
+      },
+      "LessonQuizDraft": {
+        "properties": {
+          "costUsd": {
+            "description": "List price of the model call, US dollars.",
+            "nullable": true,
+            "type": "number"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/LessonDraftEvidence"
+            },
+            "type": "array"
+          },
+          "inputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "model": {
+            "example": "anthropic/claude-haiku-5-5",
+            "type": "string"
+          },
+          "outputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "proposalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/LessonQuizQuestion"
+            },
+            "type": "array"
+          },
+          "status": {
+            "example": "proposed",
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposalId",
+          "status",
+          "model",
+          "inputTokens",
+          "outputTokens",
+          "costUsd",
+          "evidence",
+          "subjectId",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "LessonQuizQuestion": {
+        "properties": {
+          "answer": {
+            "description": "The correct option’s text, or a model answer.",
+            "type": "string"
+          },
+          "chapter": {
+            "example": "Quadratic Equations",
+            "type": "string"
+          },
+          "difficulty": {
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "marks": {
+            "example": 1,
+            "type": "number"
+          },
+          "options": {
+            "description": "Empty for a short answer.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "questionType": {
+            "enum": [
+              "mcq",
+              "short"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "chapter",
+          "questionType",
+          "difficulty",
+          "marks",
+          "prompt",
+          "options",
+          "answer",
+          "explanation"
         ],
         "type": "object"
       },
@@ -39657,6 +40004,68 @@
           }
         ],
         "summary": "Upload or replace the media behind a library item",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/v1/learning/content/{id}/notes-quiz": {
+      "post": {
+        "description": "S4-AI-07. Claude writes structured notes and a quiz from text the teacher gives, a document’s text, or the lesson’s own transcript (nothing here transcribes audio). Each is an ai_proposal; nothing is committed. Confirm each through PATCH /v1/ai/proposals/{id}/confirm: the notes join the library pending review, the quiz’s questions join the bank as drafts that still need approving one by one. Needs the school’s Claude add-on (403 addon_disabled) under its monthly cap (403 addon_cap_reached). Asking again replaces the undecided pair before it.",
+        "operationId": "generateLessonNotes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateLessonNotes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonNotesAndQuiz"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No smart_lms W, the add-on is off, or its cap is reached."
+          },
+          "404": {
+            "description": "No such lesson at this school, or one the caller may not see."
+          },
+          "422": {
+            "description": "No content, no transcript, or a lesson with no subject."
+          },
+          "502": {
+            "description": "The model did not give a usable answer. Nothing was filed."
+          },
+          "504": {
+            "description": "The model did not answer in time. Nothing was filed."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Notes and a quiz from a lesson’s content, unconfirmed",
         "tags": [
           "learning"
         ]

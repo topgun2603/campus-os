@@ -177,6 +177,57 @@ class PostgresProposalStore:
     async def write(
         self, request: ProposalRequest, output: ModelOutput, request_id: str
     ) -> Written:
+        return (await self.write_all([(request, output)], request_id))[0]
+
+    async def write_all(
+        self, items: list[tuple[ProposalRequest, ModelOutput]], request_id: str
+    ) -> list[Written]:
+        """Several proposals of one school, in one transaction: all filed, or none.
+
+        S4-AI-07 files a lesson's notes and its quiz together, so a quiz the
+        database refused never leaves the notes behind to be confirmed alone.
+        """
+        tenants = {request.tenant_id for request, _ in items}
+        if len(tenants) != 1:
+            raise ValueError("One transaction names one school.")
+        try:
+            async with self._pool.connection() as conn, conn.transaction():
+                cursor = conn.cursor(row_factory=dict_row)
+                await cursor.execute(
+                    "SELECT set_config('app.tenant_id', %s, true)", [str(tenants.pop())]
+                )
+                return [
+                    await self._insert(cursor, request, output, request_id)
+                    for request, output in items
+                ]
+        except errors.ForeignKeyViolation as e:
+            raise StoreError(
+                "unknown_reference",
+                _foreign_key_message(e.diag.constraint_name),
+                422,
+            ) from e
+        except errors.CheckViolation as e:
+            # Raised by 0055's constraints and its supersede trigger; the
+            # trigger's message is written for the caller.
+            raise StoreError("refused", e.diag.message_primary or "Refused.", 422) from e
+
+    async def by_idempotency_key(self, tenant_id: UUID, key: str) -> Written | None:
+        """A proposal already filed under this key, or None. Read before spending."""
+        async with self._pool.connection() as conn, conn.transaction():
+            cursor = conn.cursor(row_factory=dict_row)
+            await _name_tenant(cursor, tenant_id)
+            await cursor.execute(
+                _BY_IDEMPOTENCY_KEY, {"tenant_id": tenant_id, "idempotency_key": key}
+            )
+            row = await cursor.fetchone()
+        return (
+            None if row is None else Written(proposal=Proposal.model_validate(row), created=False)
+        )
+
+    @staticmethod
+    async def _insert(
+        cursor: Any, request: ProposalRequest, output: ModelOutput, request_id: str
+    ) -> Written:
         params = {
             "tenant_id": request.tenant_id,
             "branch_id": request.branch_id,
@@ -195,31 +246,15 @@ class PostgresProposalStore:
             "output_tokens": output.usage.output_tokens if output.usage else None,
             "cost_usd": output.usage.cost_usd if output.usage else None,
         }
-        try:
-            async with self._pool.connection() as conn, conn.transaction():
-                cursor = conn.cursor(row_factory=dict_row)
-                await cursor.execute(
-                    "SELECT set_config('app.tenant_id', %s, true)", [str(request.tenant_id)]
-                )
-                await cursor.execute(_INSERT, params)
-                row = await cursor.fetchone()
-                created = row is not None
-                if row is None:
-                    # The key is on file: answer with what was written then.
-                    await cursor.execute(_BY_IDEMPOTENCY_KEY, params)
-                    row = await cursor.fetchone()
-                if row is None:  # pragma: no cover - a conflict implies the row
-                    raise StoreError("conflict", "The proposal could not be written.", 409)
-        except errors.ForeignKeyViolation as e:
-            raise StoreError(
-                "unknown_reference",
-                _foreign_key_message(e.diag.constraint_name),
-                422,
-            ) from e
-        except errors.CheckViolation as e:
-            # Raised by 0055's constraints and its supersede trigger; the
-            # trigger's message is written for the caller.
-            raise StoreError("refused", e.diag.message_primary or "Refused.", 422) from e
+        await cursor.execute(_INSERT, params)
+        row = await cursor.fetchone()
+        created = row is not None
+        if row is None:
+            # The key is on file: answer with what was written then.
+            await cursor.execute(_BY_IDEMPOTENCY_KEY, params)
+            row = await cursor.fetchone()
+        if row is None:  # pragma: no cover - a conflict implies the row
+            raise StoreError("conflict", "The proposal could not be written.", 409)
 
         proposal = Proposal.model_validate(row)
         if not created and (

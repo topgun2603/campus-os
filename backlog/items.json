@@ -4216,6 +4216,18 @@
       "notes": "ADR-0020 (owner decisions 2026-10-28). Two rail entries: \"Reported courses\" (market_moderation: queue, the report beside the course and its review history, dismiss / delist / suspend with a reason) and \"Creator payouts\" (creator_payouts: by state, failed settlements flagged, a creator's statement). Every action audited. Five screen states. Tests: reason required, delist confirmation, permission absent. Parallel group F."
     },
     {
+      "id": "S4-WEB-19",
+      "slice": 4,
+      "area": "WEB",
+      "days": 2,
+      "title": "Lesson notes and quiz from content in the console: ask, review, confirm",
+      "deps": [
+        "S1-WEB-03",
+        "S4-AI-07"
+      ],
+      "notes": "Registered by S4-AI-07 (2026-10-28), which shipped POST /v1/learning/content/{id}/notes-quiz and the 'notes' and 'quiz' proposals and left the console untouched. On a lesson's page (smart_lms W), behind /me's Claude add-on flag (S4-API-11): choose the content - paste text, a document's text (read in the browser; no upload of the file is needed), or the lesson's transcript when it has one - optional chapters, question count and types, then review the notes and the quiz side by side with each item's chapter, answer and explanation, the model and its cost. Confirm each through PATCH /v1/ai/proposals/{id}/confirm: the notes appear in the library pending review, the questions in the bank as drafts with a link to approve them. Show the gateway's refusals in its words (addon_disabled, addon_cap_reached, no transcript, no subject, invalid_model_output). Five screen states. Not here: speech-to-text, editing a proposal before confirming (reject and ask again)."
+    },
+    {
       "id": "S4-MOB-01",
       "slice": 4,
       "area": "MOB",
