@@ -4460,6 +4460,17 @@
       "notes": "Owner, 2026-10-28: shorts up to two minutes. SHORT_MAX_SECONDS 120; migration 0195 widens market_short_short to 1-120; ADR-0024 amended with the reason and the rejected option (keep 60 s); the shorts items' notes say two minutes."
     },
     {
+      "id": "S4-API-29",
+      "slice": 4,
+      "area": "API",
+      "days": 1,
+      "title": "Short thumbnails: a frame of the clip or an uploaded cover, served signed on the feed",
+      "deps": [
+        "S4-API-27"
+      ],
+      "notes": "Owner, 2026-10-28: a short needs a thumbnail. The creator picks a frame (a time in the clip, default 1 s) or uploads a cover image (JPEG, PNG or WebP, 2 MB); both editable only while the short is a draft, rejected or withdrawn, as the clip is. Migration 0197 adds the time and the cover to creator_short and market_short (cover key tenant-prefixed, checked). The video provider signs a thumbnail token (Mux type t) like a playback one. GET thumbnail for the creator, the reviewer and the public feed (listed only): a cover is streamed, a frame is a redirect to a short-lived signed image URL. The feed item carries a thumbnail version so a change is a new address."
+    },
+    {
       "id": "S4-API-27",
       "slice": 4,
       "area": "API",

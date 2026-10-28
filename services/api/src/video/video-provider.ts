@@ -47,6 +47,13 @@ export abstract class VideoProvider {
   /** A short-lived signed token for one playback id. */
   abstract signPlayback(playbackId: string, ttlSeconds: number): Promise<SignedPlayback>;
 
+  /**
+   * A short-lived signed URL for one still frame of a signed playback id, at
+   * `timeSeconds` into the video. The parameters are inside the token, so the
+   * URL cannot be edited to take a different frame.
+   */
+  abstract signThumbnail(playbackId: string, timeSeconds: number, ttlSeconds: number): Promise<SignedImage>;
+
   /** The plain text of one generated caption track. */
   abstract fetchTranscript(playbackId: string, trackId: string): Promise<string>;
 
@@ -79,6 +86,12 @@ export interface SignedPlayback {
   /** An HLS URL with the token in it, for a player that takes one string. */
   readonly url: string;
   readonly contentType: string;
+  readonly expiresAt: Date;
+}
+
+/** A signed still image: one frame of a video, its URL carrying the token. */
+export interface SignedImage {
+  readonly url: string;
   readonly expiresAt: Date;
 }
 

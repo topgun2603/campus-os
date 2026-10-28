@@ -91,6 +91,7 @@ test.before(async () => {
     MUX_SIGNING_KEY_PRIVATE: Buffer.from(PRIVATE_PEM, 'utf8').toString('base64'),
     MUX_BASE_URL: fakeUrl,
     MUX_STREAM_BASE_URL: fakeUrl,
+    MUX_IMAGE_BASE_URL: fakeUrl,
   });
 
   ({ LoggingOtpSender } = await import('../dist/auth/index.js'));
@@ -481,4 +482,123 @@ test('withdrawing a live short takes it off the feed at once', async () => {
 
 test('the feed refuses a forged cursor', async () => {
   assert.equal((await call('GET', 'market/shorts?cursor=not-a-cursor')).status, 400);
+});
+
+// ----------------------------------------------------------- thumbnails (S4-API-29)
+
+// The smallest valid PNG: one transparent pixel.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** A raw request: the redirect is not followed, and an image comes back as bytes. */
+async function raw(method, path, { bearer, form } = {}) {
+  const response = await fetch(`${base}/v1/${path}`, {
+    method,
+    redirect: 'manual',
+    headers: { origin: ORIGIN, ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
+    ...(form ? { body: form } : {}),
+  });
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return { status: response.status, location: response.headers.get('location'), type: response.headers.get('content-type'), bytes };
+}
+
+const coverForm = (bytes = PNG, type = 'image/png') => {
+  const form = new FormData();
+  form.append('cover', new Blob([bytes], { type }), 'cover.png');
+  return form;
+};
+
+/** The claims of the signed token in a redirect to the provider's image host. */
+function tokenClaims(location) {
+  const token = new URL(location).searchParams.get('token');
+  return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+}
+
+test('a thumbnail is a signed frame at 1 s until another time is picked; the time is inside the token', async () => {
+  const c = await creator('Thumb Teacher');
+  const s = await newShort(c);
+  assert.equal((await raw('GET', `creator/shorts/${s.id}/thumbnail`, { bearer: c.accessToken })).status, 404, 'no frame before the clip is processed');
+  await film(c, s.id, { duration: 30 });
+
+  let t = await raw('GET', `creator/shorts/${s.id}/thumbnail`, { bearer: c.accessToken });
+  assert.equal(t.status, 302);
+  assert.match(t.location, /\/play-[^/]+\/thumbnail\.jpg\?token=/);
+  assert.equal(tokenClaims(t.location).aud, 't');
+  assert.equal(tokenClaims(t.location).time, '1');
+
+  const picked = await call('PATCH', `creator/shorts/${s.id}`, { bearer: c.accessToken, body: { thumbnailSeconds: 12.5 } });
+  assert.equal(picked.status, 200, JSON.stringify(picked.body));
+  assert.equal(picked.body.thumbnailSeconds, 12.5);
+  t = await raw('GET', `creator/shorts/${s.id}/thumbnail`, { bearer: c.accessToken });
+  assert.equal(tokenClaims(t.location).time, '12.5');
+  assert.equal((await call('PATCH', `creator/shorts/${s.id}`, { bearer: c.accessToken, body: { thumbnailSeconds: 45 } })).status, 422);
+});
+
+test('an uploaded cover replaces the frame, changes the version, and only an image is taken', async () => {
+  const c = await creator('Cover Teacher');
+  const s = await newShort(c);
+  await film(c, s.id);
+  const before = (await call('GET', `creator/shorts/${s.id}`, { bearer: c.accessToken })).body.thumbnailVersion;
+
+  assert.equal((await raw('PUT', `creator/shorts/${s.id}/cover`, { bearer: c.accessToken, form: coverForm(Buffer.from('%PDF'), 'application/pdf') })).status, 415);
+  const set = await raw('PUT', `creator/shorts/${s.id}/cover`, { bearer: c.accessToken, form: coverForm() });
+  assert.equal(set.status, 200);
+  const after = await call('GET', `creator/shorts/${s.id}`, { bearer: c.accessToken });
+  assert.equal(after.body.hasCover, true);
+  assert.notEqual(after.body.thumbnailVersion, before);
+
+  const t = await raw('GET', `creator/shorts/${s.id}/thumbnail`, { bearer: c.accessToken });
+  assert.equal(t.status, 200);
+  assert.equal(t.type, 'image/png');
+  assert.deepEqual(t.bytes, PNG);
+
+  const gone = await call('DELETE', `creator/shorts/${s.id}/cover`, { bearer: c.accessToken });
+  assert.equal(gone.body.hasCover, false);
+  assert.equal((await raw('GET', `creator/shorts/${s.id}/thumbnail`, { bearer: c.accessToken })).status, 302);
+  assert.equal((await call('DELETE', `creator/shorts/${s.id}/cover`, { bearer: c.accessToken })).status, 404);
+});
+
+test('the thumbnail is locked in review, travels to the feed, and is public only while listed', async () => {
+  const p = await platformPeople();
+  const c = await creator('Feed Thumb Teacher');
+  const s = await newShort(c, { caption: 'With a cover' });
+  await film(c, s.id);
+  await raw('PUT', `creator/shorts/${s.id}/cover`, { bearer: c.accessToken, form: coverForm() });
+  await call('POST', `creator/shorts/${s.id}/submit`, { bearer: c.accessToken });
+  const id = (await owner.query('SELECT id FROM market_short WHERE seller_short_id = $1', [s.id])).rows[0].id;
+
+  assert.equal((await raw('PUT', `creator/shorts/${s.id}/cover`, { bearer: c.accessToken, form: coverForm() })).status, 409);
+  assert.equal((await call('PATCH', `creator/shorts/${s.id}`, { bearer: c.accessToken, body: { thumbnailSeconds: 2 } })).status, 409);
+
+  assert.equal((await raw('GET', `market/shorts/${id}/thumbnail`)).status, 404, 'not public while pending');
+  const review = await raw('GET', `platform/market/shorts/${id}/thumbnail`, { bearer: p.read });
+  assert.equal(review.status, 200);
+  assert.deepEqual(review.bytes, PNG);
+
+  await call('POST', `platform/market/shorts/${id}/approve`, { bearer: p.mod });
+  const item = (await call('GET', 'market/shorts')).body.items.find((i) => i.id === id);
+  assert.ok(item.thumbnailVersion.startsWith('c'));
+  const pub = await raw('GET', `market/shorts/${id}/thumbnail?v=${item.thumbnailVersion}`);
+  assert.equal(pub.status, 200);
+  assert.deepEqual(pub.bytes, PNG);
+
+  await call('POST', `creator/shorts/${s.id}/withdraw`, { bearer: c.accessToken });
+  assert.equal((await raw('GET', `market/shorts/${id}/thumbnail`)).status, 404);
+});
+
+test('a public copy cannot point its cover at another tenant’s object', async () => {
+  const a = await creator('Owner A');
+  const b = await creator('Owner B');
+  const s = await newShort(a);
+  await film(a, s.id);
+  await call('POST', `creator/shorts/${s.id}/submit`, { bearer: a.accessToken });
+  await assert.rejects(
+    owner.query(
+      `UPDATE market_short SET cover_key = $2 || '/short-cover/x/y', cover_content_type = 'image/png' WHERE seller_short_id = $1`,
+      [s.id, b.tenantId],
+    ),
+    /market_short_cover_owned/,
+  );
 });

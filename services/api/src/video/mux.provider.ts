@@ -4,6 +4,7 @@ import Mux from '@mux/mux-node';
 import {
   type DirectUpload,
   type DirectUploadRequest,
+  type SignedImage,
   type SignedPlayback,
   type VideoEvent,
   VideoNotConfiguredError,
@@ -34,6 +35,7 @@ export interface MuxConfig {
   /** Only for pointing the tests at a fake. */
   baseUrl: string | undefined;
   streamBaseUrl: string;
+  imageBaseUrl: string;
 }
 
 export const MUX_ENV = [
@@ -62,6 +64,7 @@ export function readMuxConfig(env: NodeJS.ProcessEnv = process.env): MuxConfig |
       /\/+$/,
       '',
     ),
+    imageBaseUrl: (env['MUX_IMAGE_BASE_URL']?.trim() || 'https://image.mux.com').replace(/\/+$/, ''),
   };
 }
 
@@ -209,6 +212,22 @@ export class MuxVideoProvider extends VideoProvider {
       token,
       url: `${config.streamBaseUrl}/${encodeURIComponent(playbackId)}.m3u8?token=${token}`,
       contentType: 'application/x-mpegURL',
+      expiresAt: new Date(Date.now() + ttlSeconds * 1000),
+    };
+  }
+
+  async signThumbnail(playbackId: string, timeSeconds: number, ttlSeconds: number): Promise<SignedImage> {
+    const config = this.config();
+    // Mux renders the frame; the time is a claim in the token, not a query a viewer can change.
+    const token = await this.client(config).jwt.signPlaybackId(playbackId, {
+      type: 'thumbnail',
+      expiration: `${Math.max(1, Math.trunc(ttlSeconds))}s`,
+      keyId: config.signingKeyId,
+      keySecret: config.signingKeyPrivate,
+      params: { time: String(Math.max(0, timeSeconds)), width: '720' },
+    });
+    return {
+      url: `${config.imageBaseUrl}/${encodeURIComponent(playbackId)}/thumbnail.jpg?token=${token}`,
       expiresAt: new Date(Date.now() + ttlSeconds * 1000),
     };
   }

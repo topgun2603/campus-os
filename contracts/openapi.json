@@ -10749,6 +10749,10 @@
             "nullable": true,
             "type": "number"
           },
+          "hasCover": {
+            "description": "Whether an uploaded cover image is the thumbnail.",
+            "type": "boolean"
+          },
           "height": {
             "nullable": true,
             "type": "number"
@@ -10792,6 +10796,14 @@
             "nullable": true,
             "type": "string"
           },
+          "thumbnailSeconds": {
+            "description": "Where in the clip the thumbnail frame is taken from, unless there is a cover.",
+            "type": "number"
+          },
+          "thumbnailVersion": {
+            "description": "Changes when the thumbnail does: add it to the thumbnail URL.",
+            "type": "string"
+          },
           "width": {
             "nullable": true,
             "type": "number"
@@ -10809,7 +10821,10 @@
           "width",
           "height",
           "submittedAt",
-          "createdAt"
+          "createdAt",
+          "thumbnailSeconds",
+          "hasCover",
+          "thumbnailVersion"
         ],
         "type": "object"
       },
@@ -13238,6 +13253,10 @@
           "seller": {
             "$ref": "#/components/schemas/FeedSellerDto"
           },
+          "thumbnailVersion": {
+            "description": "For /v1/market/shorts/{id}/thumbnail?v=…, so a new thumbnail is a new address.",
+            "type": "string"
+          },
           "width": {
             "type": "number"
           }
@@ -13250,7 +13269,8 @@
           "height",
           "seller",
           "course",
-          "listedAt"
+          "listedAt",
+          "thumbnailVersion"
         ],
         "type": "object"
       },
@@ -29987,6 +30007,12 @@
             "format": "uuid",
             "nullable": true,
             "type": "string"
+          },
+          "thumbnailSeconds": {
+            "description": "Where in the clip to take the thumbnail frame from. Ignored while a cover is uploaded.",
+            "maximum": 120,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "type": "object"
@@ -37078,6 +37104,108 @@
         ]
       }
     },
+    "/v1/creator/shorts/{id}/cover": {
+      "delete": {
+        "operationId": "removeCreatorShortCover",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No thumbnail image to remove."
+          },
+          "409": {
+            "description": "In review or on the feed: withdraw it first."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Go back to a frame of the clip as the thumbnail",
+        "tags": [
+          "creator"
+        ]
+      },
+      "put": {
+        "description": "JPEG, PNG or WebP, up to 2 MB. Only while the short is a draft, rejected or withdrawn. Audited.",
+        "operationId": "setCreatorShortCover",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "cover": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cover"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorShortDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "In review or on the feed: withdraw it first."
+          },
+          "415": {
+            "description": "Not a JPEG, PNG or WebP."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload a thumbnail image for a short, used instead of a frame",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
     "/v1/creator/shorts/{id}/submit": {
       "post": {
         "description": "It must be processed, vertical and at most two minutes by the provider’s measurement. Nothing is on the feed until the platform approves it.",
@@ -37116,6 +37244,38 @@
           }
         ],
         "summary": "Send a short for review",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/shorts/{id}/thumbnail": {
+      "get": {
+        "operationId": "getCreatorShortThumbnail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image bytes, or a 302 to a short-lived signed frame."
+          },
+          "404": {
+            "description": "No such short, or the clip is not processed yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The short’s thumbnail: the image, or a redirect to a signed frame",
         "tags": [
           "creator"
         ]
@@ -46853,6 +47013,34 @@
         ]
       }
     },
+    "/v1/market/shorts/{id}/thumbnail": {
+      "get": {
+        "description": "Ask with the item’s thumbnailVersion as ?v=, so a new thumbnail is a new address.",
+        "operationId": "getMarketShortThumbnail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image bytes, or a 302 to a short-lived signed frame."
+          },
+          "404": {
+            "description": "No such short on the feed."
+          }
+        },
+        "summary": "The thumbnail of a short on the feed",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/v1/me/children": {
       "get": {
         "description": "For the parent app’s child switcher: one login per family, several children. Current pupils only - a withdrawn or graduated child is not offered. Empty for somebody who is nobody’s guardian.",
@@ -49074,6 +49262,35 @@
           }
         ],
         "summary": "Turn down a pending short, with the reason the creator sees",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/shorts/{id}/thumbnail": {
+      "get": {
+        "operationId": "getPlatformShortThumbnail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image bytes, or a 302 to a short-lived signed frame."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The thumbnail of a short under review",
         "tags": [
           "platform"
         ]

@@ -348,7 +348,7 @@ Weeks 9-15 - 120 items, 281.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 98 items, 266 engineer-days
+Weeks 15-22 - 99 items, 267 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -445,6 +445,7 @@ Weeks 15-22 - 98 items, 266 engineer-days
 | `S4-API-25` | API | 1.5 | The public teacher page shows the creator's bio, subjects and photo | S4-PUB-09, S4-API-17 |
 | `S4-API-26` | API | 3 | Shorts: a creator uploads a vertical clip, submits it, and it waits for review | S4-API-14, S3-API-03 |
 | `S4-API-28` | API | 0.5 | Shorts may be up to two minutes, not 60 seconds | S4-API-26 |
+| `S4-API-29` | API | 1 | Short thumbnails: a frame of the clip or an uploaded cover, served signed on the feed | S4-API-27 |
 | `S4-API-27` | API | 2 | Shorts: the platform reviews them, and the public feed plays the approved ones | S4-API-26, S4-API-19 |
 | `S4-PUB-10` | PUB | 2 | Studio Shorts: upload a vertical clip, caption it, link a course and send it for review | S4-API-26, S4-PUB-06 |
 | `S4-PUB-11` | PUB | 2.5 | Shorts on the marketplace site: a vertical swipe feed and a Shorts rail on the home page | S4-API-27, S4-PUB-08 |

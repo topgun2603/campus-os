@@ -13,6 +13,9 @@ import { LessonVideoService } from '../learning/lesson-video.service';
 import { LibraryService } from '../learning/library.service';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
+import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+import type { ObjectStream } from '../storage/storage.service';
+import { VideoProvider } from '../video/video-provider';
 import type { CreateShortDto, CreatorShortDto, ShortProblem, ShortState, ShortUploadDto, UpdateShortDto } from './shorts.dto';
 import { SHORT_MAX_SECONDS } from './shorts.dto';
 
@@ -32,12 +35,18 @@ interface ShortRow {
   playback_id: string | null;
   width: number | null;
   height: number | null;
+  thumbnail_seconds: string;
+  cover_key: string | null;
+  cover_content_type: string | null;
+  cover_updated_at: Date | null;
+  tenant_id: string;
 }
 
 const SELECT_SHORT = `
   SELECT s.id, s.branch_id, s.content_item_id, s.caption, s.course_id, c.title AS course_title,
          s.status, s.review_note, s.submitted_at, s.created_at, ci.duration_seconds,
-         v.status AS video_status, v.playback_id, v.width, v.height
+         v.status AS video_status, v.playback_id, v.width, v.height,
+         s.thumbnail_seconds, s.cover_key, s.cover_content_type, s.cover_updated_at, s.tenant_id
     FROM creator_short s
     JOIN content_item ci ON ci.id = s.content_item_id
     LEFT JOIN content_video v ON v.content_item_id = s.content_item_id
@@ -85,7 +94,15 @@ function toDto(row: ShortRow): CreatorShortDto {
     height: row.height,
     submittedAt: row.submitted_at?.toISOString() ?? null,
     createdAt: row.created_at.toISOString(),
+    thumbnailSeconds: Number(row.thumbnail_seconds),
+    hasCover: row.cover_key !== null,
+    thumbnailVersion: thumbnailVersion(row),
   };
+}
+
+/** Changes whenever the thumbnail does, so an image address can be cached until then. */
+export function thumbnailVersion(row: { cover_updated_at: Date | null; thumbnail_seconds: string | number; playback_id: string | null }): string {
+  return row.cover_updated_at ? `c${row.cover_updated_at.getTime()}` : `f${Number(row.thumbnail_seconds)}-${(row.playback_id ?? '').slice(-6)}`;
 }
 
 /** What may change while a short is not in front of a reviewer or on the feed. */
@@ -110,6 +127,8 @@ export class ShortsService {
     private readonly library: LibraryService,
     private readonly videos: LessonVideoService,
     private readonly open: OpenTenant,
+    private readonly files: FileStore,
+    private readonly video: VideoProvider,
   ) {}
 
   async list(): Promise<CreatorShortDto[]> {
@@ -174,8 +193,8 @@ export class ShortsService {
   }
 
   async update(id: string, body: UpdateShortDto): Promise<CreatorShortDto> {
-    if (body.caption === undefined && body.courseId === undefined) {
-      throw new UnprocessableEntityException('Nothing to change: send caption or courseId.');
+    if (body.caption === undefined && body.courseId === undefined && body.thumbnailSeconds === undefined) {
+      throw new UnprocessableEntityException('Nothing to change: send caption, courseId or thumbnailSeconds.');
     }
     if (body.caption !== undefined && !body.caption.trim()) throw new BadRequestException('A short needs a caption.');
     if (body.courseId) await this.ownCourse(body.courseId);
@@ -185,12 +204,17 @@ export class ShortsService {
         throw new ConflictException('Withdraw the short before changing it.');
       }
       const caption = body.caption?.trim();
+      // A frame from inside the clip, once its length is known.
+      if (body.thumbnailSeconds !== undefined && row.duration_seconds !== null && body.thumbnailSeconds > row.duration_seconds) {
+        throw new UnprocessableEntityException(`The clip is ${row.duration_seconds} seconds long; pick a frame within it.`);
+      }
       await client.query(
         `UPDATE creator_short
             SET caption = COALESCE($2, caption),
-                course_id = CASE WHEN $3::boolean THEN $4::uuid ELSE course_id END
+                course_id = CASE WHEN $3::boolean THEN $4::uuid ELSE course_id END,
+                thumbnail_seconds = COALESCE($5, thumbnail_seconds)
           WHERE id = $1`,
-        [id, caption ?? null, body.courseId !== undefined, body.courseId ?? null],
+        [id, caption ?? null, body.courseId !== undefined, body.courseId ?? null, body.thumbnailSeconds ?? null],
       );
       audit({
         action: 'short.updated',
@@ -198,8 +222,12 @@ export class ShortsService {
         entityId: id,
         branchId: row.branch_id,
         summary: `Short "${(caption ?? row.caption).slice(0, 80)}" changed`,
-        before: { caption: row.caption, courseId: row.course_id },
-        after: { caption: caption ?? row.caption, courseId: body.courseId === undefined ? row.course_id : body.courseId },
+        before: { caption: row.caption, courseId: row.course_id, thumbnailSeconds: Number(row.thumbnail_seconds) },
+        after: {
+          caption: caption ?? row.caption,
+          courseId: body.courseId === undefined ? row.course_id : body.courseId,
+          thumbnailSeconds: body.thumbnailSeconds ?? Number(row.thumbnail_seconds),
+        },
       });
     });
     return this.get(id);
@@ -259,15 +287,17 @@ export class ShortsService {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO market_short
              (tenant_id, branch_id, seller_tenant_id, seller_short_id, seller_name, seller_course_id, caption,
-              playback_id, duration_seconds, width, height, status, submitted_by_label)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11)
+              playback_id, duration_seconds, width, height, status, submitted_by_label,
+              thumbnail_seconds, cover_key, cover_content_type, cover_updated_at)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14, $15)
            ON CONFLICT (tenant_id, seller_tenant_id, seller_short_id) DO UPDATE
               SET seller_name = EXCLUDED.seller_name, seller_course_id = EXCLUDED.seller_course_id,
                   caption = EXCLUDED.caption, playback_id = EXCLUDED.playback_id,
                   duration_seconds = EXCLUDED.duration_seconds, width = EXCLUDED.width, height = EXCLUDED.height,
                   status = 'pending', review_note = NULL, submitted_at = now(),
                   submitted_by_label = EXCLUDED.submitted_by_label, decided_at = NULL, decided_by_label = NULL,
-                  listed_at = NULL
+                  listed_at = NULL, thumbnail_seconds = EXCLUDED.thumbnail_seconds, cover_key = EXCLUDED.cover_key,
+                  cover_content_type = EXCLUDED.cover_content_type, cover_updated_at = EXCLUDED.cover_updated_at
            RETURNING id`,
           [
             open.branchId,
@@ -281,6 +311,10 @@ export class ShortsService {
             row.width,
             row.height,
             by,
+            row.thumbnail_seconds,
+            row.cover_key,
+            row.cover_content_type,
+            row.cover_updated_at,
           ],
         );
         audit({
@@ -341,6 +375,95 @@ export class ShortsService {
     return this.get(id);
   }
 
+  /**
+   * Uploads a cover image, which then is the thumbnail instead of a frame.
+   * Stored as a profile photograph is: the new object first, the row second,
+   * the old object removed only once the row names the new one.
+   */
+  async setCover(id: string, body: Buffer, contentType: string): Promise<CreatorShortDto> {
+    const { tenantId } = caller();
+    const current = await this.db.withCurrentTenant((client) => this.row(client, id));
+    if (!EDITABLE.has(current.status)) throw new ConflictException('Withdraw the short before changing its thumbnail.');
+
+    const key = objectKey(tenantId, 'short-cover', id);
+    await this.files.put(key, body, contentType);
+    const previous = await this.db
+      .mutate(async (client, audit) => {
+        const row = await this.row(client, id, true);
+        if (!EDITABLE.has(row.status)) throw new ConflictException('Withdraw the short before changing its thumbnail.');
+        await client.query(
+          `UPDATE creator_short SET cover_key = $2, cover_content_type = $3, cover_updated_at = now() WHERE id = $1`,
+          [id, key, contentType],
+        );
+        audit({
+          action: row.cover_key ? 'short.cover_replaced' : 'short.cover_added',
+          entityType: 'creator_short',
+          entityId: id,
+          branchId: row.branch_id,
+          summary: `Thumbnail image ${row.cover_key ? 'replaced' : 'added'} for "${row.caption.slice(0, 80)}"`,
+          after: { contentType, bytes: body.byteLength },
+        });
+        return row.cover_key;
+      })
+      .catch(async (error: unknown) => {
+        await this.files.remove(key).catch(() => undefined);
+        throw error;
+      });
+    // A cover on the public copy of an earlier submission stays until the next one names its own.
+    if (previous && !(await this.publicCopyNames(tenantId, previous))) {
+      await this.files.remove(previous).catch(() => undefined);
+    }
+    return this.get(id);
+  }
+
+  /** Back to a frame of the clip. */
+  async removeCover(id: string): Promise<CreatorShortDto> {
+    const { tenantId } = caller();
+    const previous = await this.db.mutate(async (client, audit) => {
+      const row = await this.row(client, id, true);
+      if (!EDITABLE.has(row.status)) throw new ConflictException('Withdraw the short before changing its thumbnail.');
+      if (!row.cover_key) throw new NotFoundException('This short has no thumbnail image.');
+      await client.query(
+        'UPDATE creator_short SET cover_key = NULL, cover_content_type = NULL, cover_updated_at = NULL WHERE id = $1',
+        [id],
+      );
+      audit({
+        action: 'short.cover_removed',
+        entityType: 'creator_short',
+        entityId: id,
+        branchId: row.branch_id,
+        summary: `Thumbnail image removed from "${row.caption.slice(0, 80)}"; a frame of the clip is used`,
+        after: { thumbnailSeconds: Number(row.thumbnail_seconds) },
+      });
+      return row.cover_key;
+    });
+    if (!(await this.publicCopyNames(tenantId, previous))) await this.files.remove(previous).catch(() => undefined);
+    return this.get(id);
+  }
+
+  /** The creator's own thumbnail: the cover's bytes, or a signed frame URL to redirect to. */
+  async thumbnail(id: string): Promise<Thumbnail> {
+    const row = await this.db.withCurrentTenant((client) => this.row(client, id));
+    return thumbnailOf(this.files, this.video, {
+      ownerTenantId: row.tenant_id,
+      coverKey: row.cover_key,
+      playbackId: row.video_status === 'ready' ? row.playback_id : null,
+      seconds: Number(row.thumbnail_seconds),
+    });
+  }
+
+  /** Whether the public copy of any short still shows this object. */
+  private async publicCopyNames(sellerTenantId: string, key: string): Promise<boolean> {
+    const open = await this.open.ids();
+    return this.db.withTenant(open.tenantId, async (client) => {
+      const { rows } = await client.query('SELECT 1 FROM market_short WHERE seller_tenant_id = $1 AND cover_key = $2', [
+        sellerTenantId,
+        key,
+      ]);
+      return rows.length > 0;
+    });
+  }
+
   private async row(client: PoolClient, id: string, lock = false): Promise<ShortRow> {
     const { rows } = await client.query<ShortRow>(`${SELECT_SHORT} WHERE s.id = $1${lock ? ' FOR UPDATE OF s' : ''}`, [id]);
     const row = rows[0];
@@ -362,4 +485,29 @@ function caller(): { tenantId: string; userId: string } {
   const context = currentContext();
   if (!context?.userId) throw new UnauthorizedException('Sign-in required.');
   return { tenantId: context.tenantId, userId: context.userId };
+}
+
+export type Thumbnail = { kind: 'cover'; object: ObjectStream } | { kind: 'frame'; url: string };
+
+/** Five minutes: a thumbnail URL is used once, by the image tag that asked for it. */
+const THUMBNAIL_TTL_SECONDS = 300;
+
+/**
+ * A short's thumbnail, wherever it is asked for. A cover is read from the
+ * store, and only when its key belongs to the tenant it should; a frame is a
+ * signed image URL. Neither exists before the clip is processed.
+ */
+export async function thumbnailOf(
+  files: FileStore,
+  video: VideoProvider,
+  t: { ownerTenantId: string; coverKey: string | null; playbackId: string | null; seconds: number },
+): Promise<Thumbnail> {
+  if (t.coverKey) {
+    if (tenantOf(t.coverKey) !== t.ownerTenantId) throw new NotFoundException('No thumbnail.');
+    const object = await files.open(t.coverKey);
+    if (object) return { kind: 'cover', object };
+  }
+  if (!t.playbackId) throw new NotFoundException('No thumbnail yet: the clip is not processed.');
+  const signed = await video.signThumbnail(t.playbackId, t.seconds, THUMBNAIL_TTL_SECONDS);
+  return { kind: 'frame', url: signed.url };
 }

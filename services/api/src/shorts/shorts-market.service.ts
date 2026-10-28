@@ -8,7 +8,10 @@ import { videoUnavailable } from '../learning/library.service';
 import { currentRequestId } from '../observability/request-context';
 import { OpenTenant } from '../open/open-tenant';
 import { saleAmounts } from '../payments/sale-split';
+import { FileStore } from '../storage/storage.service';
 import { VideoProvider } from '../video/video-provider';
+import { thumbnailOf, thumbnailVersion } from './shorts.service';
+import type { Thumbnail } from './shorts.service';
 import type {
   FeedPageDto,
   FeedShortDto,
@@ -99,6 +102,7 @@ export class ShortsMarketService {
     private readonly db: DatabaseService,
     private readonly open: OpenTenant,
     private readonly video: VideoProvider,
+    private readonly files: FileStore,
   ) {}
 
   // ------------------------------------------------------------ the platform
@@ -226,8 +230,12 @@ export class ShortsMarketService {
         course_title: string | null;
         price_paise: string | null;
         gst_rate_bp: number | null;
+        thumbnail_seconds: string;
+        cover_updated_at: Date | null;
+        playback_id: string;
       }>(
         `SELECT s.id, s.caption, s.duration_seconds, s.width, s.height, s.listed_at, s.seller_name,
+                s.thumbnail_seconds, s.cover_updated_at, s.playback_id,
                 (SELECT e.seller_slug FROM network_catalogue_entry e
                   WHERE e.seller_tenant_id = s.seller_tenant_id AND e.status = 'listed' LIMIT 1) AS seller_slug,
                 p.photo_key, p.photo_updated_at,
@@ -275,6 +283,7 @@ export class ShortsMarketService {
                 }
               : null,
           listedAt: r.listed_at.toISOString(),
+          thumbnailVersion: thumbnailVersion(r),
         }),
       ),
       nextCursor: rows.length > FEED_PAGE && last ? encodeCursor(last.listed_at, last.id) : null,
@@ -293,6 +302,40 @@ export class ShortsMarketService {
     });
     if (!row) throw new NotFoundException('No such short.');
     return this.sign(row.playback_id);
+  }
+
+  /** The thumbnail of a listed short, for anybody. */
+  async publicThumbnail(id: string): Promise<Thumbnail> {
+    return this.thumbnailWhere(id, true);
+  }
+
+  /** The thumbnail of any short, for a reviewer. */
+  async reviewThumbnail(id: string): Promise<Thumbnail> {
+    return this.thumbnailWhere(id, false);
+  }
+
+  private async thumbnailWhere(id: string, listedOnly: boolean): Promise<Thumbnail> {
+    const { tenantId } = await this.open.ids();
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        seller_tenant_id: string;
+        cover_key: string | null;
+        playback_id: string;
+        thumbnail_seconds: string;
+      }>(
+        `SELECT seller_tenant_id, cover_key, playback_id, thumbnail_seconds FROM market_short
+          WHERE id = $1 ${listedOnly ? "AND status = 'listed'" : ''}`,
+        [id],
+      );
+      return rows[0];
+    });
+    if (!row) throw new NotFoundException('No such short.');
+    return thumbnailOf(this.files, this.video, {
+      ownerTenantId: row.seller_tenant_id,
+      coverKey: row.cover_key,
+      playbackId: row.playback_id,
+      seconds: Number(row.thumbnail_seconds),
+    });
   }
 
   /** An adult reports a listed short. One open report per person per short. */

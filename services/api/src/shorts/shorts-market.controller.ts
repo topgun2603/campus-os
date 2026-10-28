@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -27,6 +28,7 @@ import {
   ShortReportReceivedDto,
 } from './shorts.dto';
 import { ShortsMarketService } from './shorts-market.service';
+import { sendThumbnail } from './thumbnail-response';
 
 /**
  * The platform's shorts queue (S4-API-27), on the market_moderation cell: the
@@ -54,6 +56,14 @@ export class ShortsReviewController {
   @ApiNotFoundResponse({ description: 'No such short.' })
   playback(@Param('id', ParseUUIDPipe) id: string): Promise<ShortPlaybackDto> {
     return this.shorts.reviewPlayback(id);
+  }
+
+  @Get(':id/thumbnail')
+  @RequirePlatformPermission({ module: 'market_moderation', level: 'R' })
+  @ApiOperation({ operationId: 'getPlatformShortThumbnail', summary: 'The thumbnail of a short under review' })
+  @ApiOkResponse({ description: 'The image bytes, or a 302 to a short-lived signed frame.' })
+  async thumbnail(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request, @Res() response: Response): Promise<void> {
+    await sendThumbnail(request, response, await this.shorts.reviewThumbnail(id), 'private');
   }
 
   @Post(':id/approve')
@@ -101,6 +111,18 @@ export class ShortsFeedController {
   @ApiOkResponse({ type: FeedPageDto })
   feed(@Query() query: FeedQuery): Promise<FeedPageDto> {
     return this.shorts.feed(query.cursor);
+  }
+
+  @Get(':id/thumbnail')
+  @ApiOperation({
+    operationId: 'getMarketShortThumbnail',
+    summary: 'The thumbnail of a short on the feed',
+    description: 'Ask with the item’s thumbnailVersion as ?v=, so a new thumbnail is a new address.',
+  })
+  @ApiOkResponse({ description: 'The image bytes, or a 302 to a short-lived signed frame.' })
+  @ApiNotFoundResponse({ description: 'No such short on the feed.' })
+  async thumbnail(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request, @Res() response: Response): Promise<void> {
+    await sendThumbnail(request, response, await this.shorts.publicThumbnail(id), 'public');
   }
 
   @Get(':id/playback')

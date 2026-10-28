@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 
 /** The longest a short may be: two minutes (ADR-0024, raised from 60 s by S4-API-28). */
 export const SHORT_MAX_SECONDS = 120;
@@ -58,6 +58,17 @@ export class UpdateShortDto {
   @ValidateIf((_, v) => v !== null)
   @IsUUID()
   courseId?: string | null;
+
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: SHORT_MAX_SECONDS,
+    description: 'Where in the clip to take the thumbnail frame from. Ignored while a cover is uploaded.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(SHORT_MAX_SECONDS)
+  thumbnailSeconds?: number;
 }
 
 export class CreatorShortDto {
@@ -81,6 +92,10 @@ export class CreatorShortDto {
   @ApiProperty({ nullable: true, type: Number }) height!: number | null;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) submittedAt!: string | null;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ description: 'Where in the clip the thumbnail frame is taken from, unless there is a cover.' })
+  thumbnailSeconds!: number;
+  @ApiProperty({ description: 'Whether an uploaded cover image is the thumbnail.' }) hasCover!: boolean;
+  @ApiProperty({ description: 'Changes when the thumbnail does: add it to the thumbnail URL.' }) thumbnailVersion!: string;
 }
 
 export class ShortUploadDto {
@@ -156,6 +171,8 @@ export class FeedShortDto {
   @ApiProperty({ type: FeedSellerDto }) seller!: FeedSellerDto;
   @ApiProperty({ type: FeedCourseDto, nullable: true }) course!: FeedCourseDto | null;
   @ApiProperty({ format: 'date-time' }) listedAt!: string;
+  @ApiProperty({ description: 'For /v1/market/shorts/{id}/thumbnail?v=…, so a new thumbnail is a new address.' })
+  thumbnailVersion!: string;
 }
 
 export class FeedPageDto {
