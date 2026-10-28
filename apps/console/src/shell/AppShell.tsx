@@ -152,7 +152,9 @@ function NavRail({ awaiting }: { awaiting: Readonly<Record<string, number>> }) {
   const reachable = modules ? new Set(modules.modules.map((m) => m.key)) : null;
   const groups = NAV.map((group) => ({
     ...group,
-    items: group.items.filter((item) => !reachable || reachable.has(item.module)),
+    items: group.items.filter(
+      (item) => !reachable || reachable.has(item.module) || (item.alsoModule !== undefined && reachable.has(item.alsoModule)),
+    ),
   })).filter((group) => group.items.length > 0);
 
   return (

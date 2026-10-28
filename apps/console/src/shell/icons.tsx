@@ -152,6 +152,17 @@ const PATHS = {
     </>
   ),
 
+  /* A building with a door and a bed-sized window row: a hostel block. Kept
+     to the same stroke weights as the rest so it reads as one set. */
+  facilities: (
+    <>
+      <path d="M4 20.4V8.2L12 3.6l8 4.6v12.2" />
+      <path d="M2.8 20.4h18.4" />
+      <path d="M9.6 20.4v-4.8h4.8v4.8" />
+      <path d="M7.4 10.6h2.2M14.4 10.6h2.2M7.4 13.4h2.2M14.4 13.4h2.2" />
+    </>
+  ),
+
   /* A month page with a star pinned to one day. The calendar's glyph is the
      register's; an event is the day that is marked. */
   events: (

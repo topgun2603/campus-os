@@ -1578,6 +1578,136 @@ export interface Strings {
       audience: string;
     };
   };
+  /** Facilities and hostel: the bed grid, maintenance jobs and bookable spaces (S4-WEB-04). */
+  facilities: {
+    title: string;
+    lead: string;
+    module: string;
+    hostelModule: string;
+    facilitiesModule: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    actionFailed: string;
+    cancel: string;
+    close: string;
+    saving: string;
+    campus: string;
+    tabs: { hostel: string; maintenance: string; spaces: string };
+    hostel: {
+      empty: string;
+      emptyLead: string;
+      childSafety: string;
+      stats: { beds: string; occupied: string; free: string; maintenance: string };
+      legend: { occupied: string; free: string; maintenance: string; retired: string };
+      blockKind: { boys: string; girls: string; mixed: string };
+      room: (label: string) => string;
+      floor: (floor: number) => string;
+      inMaintenance: string;
+      noRooms: string;
+      bedAria: (bed: string, state: string, who: string | null) => string;
+      pickHint: string;
+      pickHintRead: string;
+      roomClosed: string;
+      addBlock: string;
+      blockName: string;
+      blockKindLabel: string;
+      saveBlock: string;
+      blockAdded: (name: string) => string;
+      addRoom: string;
+      roomLabel: string;
+      floorLabel: string;
+      bedsLabel: string;
+      saveRoom: string;
+      roomAdded: (label: string) => string;
+      allotLead: (kind: string) => string;
+      pupilLabel: string;
+      pupilPlaceholder: string;
+      searching: string;
+      noPupils: string;
+      wrongBlock: string;
+      confirmAllot: string;
+      allotting: string;
+      allotted: (name: string, bed: string) => string;
+      since: (day: string) => string;
+      vacate: string;
+      vacateAsk: (name: string) => string;
+      vacateNote: string;
+      confirmVacate: string;
+      vacating: string;
+      keep: string;
+      vacated: (name: string) => string;
+    };
+    maintenance: {
+      empty: string;
+      emptyLead: string;
+      heading: string;
+      stats: { open: string; urgent: string; closedRooms: string };
+      filters: { active: string; closed: string; all: string };
+      noTickets: string;
+      priority: { low: string; normal: string; urgent: string };
+      status: { open: string; assigned: string; closed: string };
+      closesRoom: string;
+      assignedTo: (name: string) => string;
+      resolution: (text: string) => string;
+      raise: string;
+      target: string;
+      pickTarget: string;
+      roomsGroup: string;
+      spacesGroup: string;
+      priorityLabel: string;
+      titleLabel: string;
+      detailLabel: string;
+      closesRoomLabel: string;
+      saveTicket: string;
+      raising: string;
+      raised: (title: string) => string;
+      assign: string;
+      staffLabel: string;
+      staffPlaceholder: string;
+      noStaff: string;
+      confirmAssign: string;
+      assigning: string;
+      assigned: (name: string) => string;
+      closeJob: string;
+      resolutionLabel: string;
+      confirmClose: string;
+      closing: string;
+      closed: (title: string) => string;
+    };
+    spaces: {
+      empty: string;
+      emptyLead: string;
+      heading: string;
+      upcoming: (count: number) => string;
+      capacity: (count: number) => string;
+      notBookable: string;
+      bookingsHeading: string;
+      noBookings: string;
+      addSpace: string;
+      spaceName: string;
+      kindLabel: string;
+      capacityLabel: string;
+      bookableLabel: string;
+      saveSpace: string;
+      spaceAdded: (name: string) => string;
+      book: string;
+      spaceLabel: string;
+      dateLabel: string;
+      startLabel: string;
+      endLabel: string;
+      purposeLabel: string;
+      badTimes: string;
+      confirmBook: string;
+      booking: string;
+      booked: (space: string) => string;
+      cancelBooking: string;
+      cancelling: string;
+      cancelled: (space: string) => string;
+    };
+  };
   /** The school calendar: holidays, closures, exam days and events (S3-WEB-11). */
   calendar: {
     title: string;
@@ -2265,6 +2395,7 @@ const en: Strings = {
       Events: 'Events',
       Timetable: 'Timetable',
       Library: 'Library',
+      'Facilities & hostel': 'Facilities & hostel',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
     },
@@ -3733,6 +3864,135 @@ const en: Strings = {
     stockStanding: { allWorking: 'All working', someDown: 'Some down', noneHeld: 'None held' },
     actionFailed: 'That did not go through. Nothing was changed.',
   },
+  facilities: {
+    title: 'Facilities & hostel',
+    lead: 'The hostel’s bed grid, maintenance jobs on rooms and spaces, and bookable spaces. Hostel fees are billed through the school’s own fee flow; nothing here takes money.',
+    module: 'facilities',
+    hostelModule: 'hostel',
+    facilitiesModule: 'facilities',
+    refresh: 'Refresh',
+    offline: 'You are offline, so this could not be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Allotting, raising jobs and booking need a connection.',
+    failed: 'This could not be loaded. Nothing has been changed.',
+    readOnly: 'You can read this but not change it. Changes need write access.',
+    actionFailed: 'That did not go through. Nothing was changed.',
+    cancel: 'Cancel',
+    close: 'Close',
+    saving: 'Saving…',
+    campus: 'Campus',
+    tabs: { hostel: 'Hostel', maintenance: 'Maintenance', spaces: 'Spaces' },
+    hostel: {
+      empty: 'The hostel has no blocks yet.',
+      emptyLead: 'Blocks, rooms and beds are added here by hostel staff; they will appear as a grid.',
+      childSafety: 'Who is in which bed is shown only to hostel staff at their own campus.',
+      stats: { beds: 'Beds', occupied: 'Occupied', free: 'Free', maintenance: 'In maintenance' },
+      legend: { occupied: 'Occupied', free: 'Free', maintenance: 'In maintenance', retired: 'Retired' },
+      blockKind: { boys: 'Boys’ block', girls: 'Girls’ block', mixed: 'Mixed block' },
+      room: (label) => `Room ${label}`,
+      floor: (floor) => (floor === 0 ? 'Ground floor' : `Floor ${floor}`),
+      inMaintenance: 'Closed for repair',
+      noRooms: 'No rooms in this block yet.',
+      bedAria: (bed, state, who) => (who ? `Bed ${bed}, ${state}, ${who}` : `Bed ${bed}, ${state}`),
+      pickHint: 'Tap a bed to allot it, or to see who is in it.',
+      pickHintRead: 'Tap a bed to see who is in it.',
+      roomClosed: 'An open maintenance job has closed this room. Close the job to allot its beds again.',
+      addBlock: 'Add a block',
+      blockName: 'Block name',
+      blockKindLabel: 'Who it is for',
+      saveBlock: 'Add block',
+      blockAdded: (name) => `${name} was added.`,
+      addRoom: 'Add a room',
+      roomLabel: 'Room',
+      floorLabel: 'Floor',
+      bedsLabel: 'Beds',
+      saveRoom: 'Add room',
+      roomAdded: (label) => `Room ${label} was added.`,
+      allotLead: (kind) => `${kind}. Only enrolled pupils who hold no bed are offered.`,
+      pupilLabel: 'Pupil',
+      pupilPlaceholder: 'Name or admission number',
+      searching: 'Searching…',
+      noPupils: 'No pupil without a bed matches.',
+      wrongBlock: 'does not fit this block',
+      confirmAllot: 'Allot this bed',
+      allotting: 'Allotting…',
+      allotted: (name, bed) => `${name} was allotted ${bed}.`,
+      since: (day) => `In this bed since ${day}.`,
+      vacate: 'Vacate this bed',
+      vacateAsk: (name) => `Take ${name} out of this bed from today?`,
+      vacateNote: 'Why (optional)',
+      confirmVacate: 'Vacate',
+      vacating: 'Vacating…',
+      keep: 'Keep',
+      vacated: (name) => `${name} left the bed.`,
+    },
+    maintenance: {
+      empty: 'There are no jobs, rooms or spaces to report on yet.',
+      emptyLead: 'Add hostel rooms and spaces first; jobs raised on them will be listed here.',
+      heading: 'Maintenance jobs',
+      stats: { open: 'Open jobs', urgent: 'Urgent', closedRooms: 'Rooms closed for repair' },
+      filters: { active: 'Open', closed: 'Closed', all: 'All' },
+      noTickets: 'No jobs match this filter.',
+      priority: { low: 'Low', normal: 'Normal', urgent: 'Urgent' },
+      status: { open: 'Open', assigned: 'Assigned', closed: 'Closed' },
+      closesRoom: 'Room closed',
+      assignedTo: (name) => `with ${name}`,
+      resolution: (text) => `Done: ${text}`,
+      raise: 'Raise a job',
+      target: 'Room or space',
+      pickTarget: 'Choose where…',
+      roomsGroup: 'Hostel rooms',
+      spacesGroup: 'Spaces',
+      priorityLabel: 'Priority',
+      titleLabel: 'What is wrong',
+      detailLabel: 'More detail (optional)',
+      closesRoomLabel: 'Close this room until the job is done',
+      saveTicket: 'Raise job',
+      raising: 'Raising…',
+      raised: (title) => `Job raised: ${title}.`,
+      assign: 'Assign',
+      staffLabel: 'Give it to',
+      staffPlaceholder: 'Name or employee number',
+      noStaff: 'No member of staff matches at this campus.',
+      confirmAssign: 'Assign job',
+      assigning: 'Assigning…',
+      assigned: (name) => `The job was given to ${name}.`,
+      closeJob: 'Close job',
+      resolutionLabel: 'What was done',
+      confirmClose: 'Close job',
+      closing: 'Closing…',
+      closed: (title) => `Closed: ${title}.`,
+    },
+    spaces: {
+      empty: 'No spaces have been added yet.',
+      emptyLead: 'Halls, labs and grounds that can be booked will be listed here.',
+      heading: 'Spaces',
+      upcoming: (count) => (count === 1 ? '1 booking ahead' : `${count} bookings ahead`),
+      capacity: (count) => `Holds ${count}`,
+      notBookable: 'Not bookable',
+      bookingsHeading: 'Upcoming bookings',
+      noBookings: 'Nothing is booked.',
+      addSpace: 'Add a space',
+      spaceName: 'Name',
+      kindLabel: 'Kind (hall, lab…)',
+      capacityLabel: 'Capacity',
+      bookableLabel: 'Open for booking',
+      saveSpace: 'Add space',
+      spaceAdded: (name) => `${name} was added.`,
+      book: 'Book a space',
+      spaceLabel: 'Space',
+      dateLabel: 'Date',
+      startLabel: 'From',
+      endLabel: 'Until',
+      purposeLabel: 'What for',
+      badTimes: 'A booking must end after it starts.',
+      confirmBook: 'Book',
+      booking: 'Booking…',
+      booked: (space) => `${space} was booked.`,
+      cancelBooking: 'Cancel',
+      cancelling: 'Cancelling…',
+      cancelled: (space) => `The booking of ${space} was cancelled.`,
+    },
+  },
   events: {
     title: 'Events',
     lead: 'What the school puts on, for a campus, a class or a section. A draft is seen by staff only; publishing sends it to the parent and student apps and tells those it concerns. Holidays and closures are on the same grid, from the school calendar.',
@@ -4556,6 +4816,7 @@ const hi: Strings = {
       Events: 'कार्यक्रम',
       Timetable: 'समय-सारणी',
       Library: 'पुस्तकालय',
+      'Facilities & hostel': 'सुविधाएँ और छात्रावास',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
     },
@@ -6031,6 +6292,135 @@ const hi: Strings = {
     oneBack: 'एक ठीक हुआ',
     stockStanding: { allWorking: 'सब चालू', someDown: 'कुछ बिगड़े', noneHeld: 'कोई नहीं' },
     actionFailed: 'यह नहीं हो सका। कुछ नहीं बदला।',
+  },
+  facilities: {
+    title: 'सुविधाएँ और छात्रावास',
+    lead: 'छात्रावास का बिस्तर-ग्रिड, कमरों और स्थानों पर रखरखाव के काम, और बुक किए जा सकने वाले स्थान। छात्रावास शुल्क स्कूल के अपने शुल्क प्रवाह से लिया जाता है; यहाँ कोई पैसा नहीं लिया जाता।',
+    module: 'सुविधाएँ',
+    hostelModule: 'छात्रावास',
+    facilitiesModule: 'सुविधाएँ',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए यह लोड नहीं हो सका। कुछ नहीं बदला गया।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। बिस्तर देने, काम दर्ज करने और बुकिंग के लिए कनेक्शन चाहिए।',
+    failed: 'यह लोड नहीं हो सका। कुछ नहीं बदला गया।',
+    readOnly: 'आप इसे पढ़ सकते हैं, बदल नहीं सकते। बदलाव के लिए लिखने की अनुमति चाहिए।',
+    actionFailed: 'यह नहीं हो पाया। कुछ नहीं बदला गया।',
+    cancel: 'रद्द करें',
+    close: 'बंद करें',
+    saving: 'सहेज रहे हैं…',
+    campus: 'परिसर',
+    tabs: { hostel: 'छात्रावास', maintenance: 'रखरखाव', spaces: 'स्थान' },
+    hostel: {
+      empty: 'छात्रावास में अभी कोई ब्लॉक नहीं है।',
+      emptyLead: 'ब्लॉक, कमरे और बिस्तर छात्रावास स्टाफ़ यहीं जोड़ते हैं; वे ग्रिड के रूप में दिखेंगे।',
+      childSafety: 'कौन किस बिस्तर पर है, यह केवल अपने परिसर के छात्रावास स्टाफ़ को दिखता है।',
+      stats: { beds: 'बिस्तर', occupied: 'भरे', free: 'खाली', maintenance: 'मरम्मत में' },
+      legend: { occupied: 'भरा', free: 'खाली', maintenance: 'मरम्मत में', retired: 'हटाया गया' },
+      blockKind: { boys: 'लड़कों का ब्लॉक', girls: 'लड़कियों का ब्लॉक', mixed: 'मिश्रित ब्लॉक' },
+      room: (label) => `कमरा ${label}`,
+      floor: (floor) => (floor === 0 ? 'भूतल' : `मंज़िल ${floor}`),
+      inMaintenance: 'मरम्मत के लिए बंद',
+      noRooms: 'इस ब्लॉक में अभी कोई कमरा नहीं है।',
+      bedAria: (bed, state, who) => (who ? `बिस्तर ${bed}, ${state}, ${who}` : `बिस्तर ${bed}, ${state}`),
+      pickHint: 'बिस्तर देने या उसमें कौन है यह देखने के लिए बिस्तर पर टैप करें।',
+      pickHintRead: 'बिस्तर में कौन है यह देखने के लिए बिस्तर पर टैप करें।',
+      roomClosed: 'एक खुले रखरखाव कार्य ने यह कमरा बंद कर रखा है। इसके बिस्तर फिर से देने के लिए कार्य बंद करें।',
+      addBlock: 'ब्लॉक जोड़ें',
+      blockName: 'ब्लॉक का नाम',
+      blockKindLabel: 'किनके लिए',
+      saveBlock: 'ब्लॉक जोड़ें',
+      blockAdded: (name) => `${name} जोड़ा गया।`,
+      addRoom: 'कमरा जोड़ें',
+      roomLabel: 'कमरा',
+      floorLabel: 'मंज़िल',
+      bedsLabel: 'बिस्तर',
+      saveRoom: 'कमरा जोड़ें',
+      roomAdded: (label) => `कमरा ${label} जोड़ा गया।`,
+      allotLead: (kind) => `${kind}। केवल वही नामांकित विद्यार्थी दिखते हैं जिनके पास कोई बिस्तर नहीं है।`,
+      pupilLabel: 'विद्यार्थी',
+      pupilPlaceholder: 'नाम या प्रवेश संख्या',
+      searching: 'खोज रहे हैं…',
+      noPupils: 'बिना बिस्तर वाला कोई विद्यार्थी नहीं मिला।',
+      wrongBlock: 'इस ब्लॉक के लिए उपयुक्त नहीं',
+      confirmAllot: 'यह बिस्तर दें',
+      allotting: 'दे रहे हैं…',
+      allotted: (name, bed) => `${name} को ${bed} दिया गया।`,
+      since: (day) => `${day} से इस बिस्तर में।`,
+      vacate: 'यह बिस्तर खाली करें',
+      vacateAsk: (name) => `${name} को आज से इस बिस्तर से हटाएँ?`,
+      vacateNote: 'कारण (वैकल्पिक)',
+      confirmVacate: 'खाली करें',
+      vacating: 'खाली कर रहे हैं…',
+      keep: 'रहने दें',
+      vacated: (name) => `${name} ने बिस्तर खाली किया।`,
+    },
+    maintenance: {
+      empty: 'अभी रिपोर्ट करने लायक कोई कार्य, कमरा या स्थान नहीं है।',
+      emptyLead: 'पहले छात्रावास के कमरे और स्थान जोड़ें; उन पर दर्ज कार्य यहाँ सूचीबद्ध होंगे।',
+      heading: 'रखरखाव के कार्य',
+      stats: { open: 'खुले कार्य', urgent: 'अत्यावश्यक', closedRooms: 'मरम्मत के लिए बंद कमरे' },
+      filters: { active: 'खुले', closed: 'बंद', all: 'सभी' },
+      noTickets: 'इस फ़िल्टर से कोई कार्य नहीं मिला।',
+      priority: { low: 'कम', normal: 'सामान्य', urgent: 'अत्यावश्यक' },
+      status: { open: 'खुला', assigned: 'सौंपा गया', closed: 'बंद' },
+      closesRoom: 'कमरा बंद',
+      assignedTo: (name) => `${name} के पास`,
+      resolution: (text) => `किया गया: ${text}`,
+      raise: 'कार्य दर्ज करें',
+      target: 'कमरा या स्थान',
+      pickTarget: 'जगह चुनें…',
+      roomsGroup: 'छात्रावास के कमरे',
+      spacesGroup: 'स्थान',
+      priorityLabel: 'प्राथमिकता',
+      titleLabel: 'क्या ख़राब है',
+      detailLabel: 'और ब्योरा (वैकल्पिक)',
+      closesRoomLabel: 'कार्य पूरा होने तक यह कमरा बंद रखें',
+      saveTicket: 'कार्य दर्ज करें',
+      raising: 'दर्ज कर रहे हैं…',
+      raised: (title) => `कार्य दर्ज हुआ: ${title}।`,
+      assign: 'सौंपें',
+      staffLabel: 'किसे सौंपें',
+      staffPlaceholder: 'नाम या कर्मचारी संख्या',
+      noStaff: 'इस परिसर में कोई कर्मचारी नहीं मिला।',
+      confirmAssign: 'कार्य सौंपें',
+      assigning: 'सौंप रहे हैं…',
+      assigned: (name) => `कार्य ${name} को सौंपा गया।`,
+      closeJob: 'कार्य बंद करें',
+      resolutionLabel: 'क्या किया गया',
+      confirmClose: 'कार्य बंद करें',
+      closing: 'बंद कर रहे हैं…',
+      closed: (title) => `बंद हुआ: ${title}।`,
+    },
+    spaces: {
+      empty: 'अभी कोई स्थान नहीं जोड़ा गया है।',
+      emptyLead: 'बुक किए जा सकने वाले हॉल, प्रयोगशालाएँ और मैदान यहाँ दिखेंगे।',
+      heading: 'स्थान',
+      upcoming: (count) => (count === 1 ? '1 बुकिंग आगे' : `${count} बुकिंग आगे`),
+      capacity: (count) => `क्षमता ${count}`,
+      notBookable: 'बुक नहीं हो सकता',
+      bookingsHeading: 'आगामी बुकिंग',
+      noBookings: 'कुछ भी बुक नहीं है।',
+      addSpace: 'स्थान जोड़ें',
+      spaceName: 'नाम',
+      kindLabel: 'प्रकार (हॉल, प्रयोगशाला…)',
+      capacityLabel: 'क्षमता',
+      bookableLabel: 'बुकिंग के लिए खुला',
+      saveSpace: 'स्थान जोड़ें',
+      spaceAdded: (name) => `${name} जोड़ा गया।`,
+      book: 'स्थान बुक करें',
+      spaceLabel: 'स्थान',
+      dateLabel: 'तारीख़',
+      startLabel: 'से',
+      endLabel: 'तक',
+      purposeLabel: 'किसलिए',
+      badTimes: 'बुकिंग शुरू होने के बाद ख़त्म होनी चाहिए।',
+      confirmBook: 'बुक करें',
+      booking: 'बुक कर रहे हैं…',
+      booked: (space) => `${space} बुक हो गया।`,
+      cancelBooking: 'रद्द करें',
+      cancelling: 'रद्द कर रहे हैं…',
+      cancelled: (space) => `${space} की बुकिंग रद्द हुई।`,
+    },
   },
   events: {
     title: 'कार्यक्रम',

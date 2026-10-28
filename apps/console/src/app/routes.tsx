@@ -39,6 +39,8 @@ import { EventsScreen } from '../events/EventsScreen.js';
 import { apiEventsSource } from '../events/events.source.js';
 import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
+import { FacilitiesScreen } from '../facilities/FacilitiesScreen.js';
+import { apiFacilitiesSource } from '../facilities/facilities.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
 import { apiTimetableSource } from '../timetable/timetable.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
@@ -107,6 +109,11 @@ const MODULE_OF: Record<string, string> = Object.fromEntries(
   NAV.flatMap((g) => g.items.map((i) => [i.to, i.module] as const)),
 );
 
+/** The second module that also opens a path, where there is one (Facilities & hostel). */
+const ALSO_MODULE_OF: Record<string, string> = Object.fromEntries(
+  NAV.flatMap((g) => g.items.flatMap((i) => (i.alsoModule ? [[i.to, i.alsoModule] as const] : []))),
+);
+
 /**
  * Hiding a section from the rail is not the same as closing it.
  *
@@ -127,7 +134,8 @@ function Gated({ path, children }: { path: string; children: React.ReactNode }) 
   // Nobody has said which modules this person reaches - a test, or a context
   // that failed to load. Everything shows, as it did before this existed.
   if (!modules || !module) return <>{children}</>;
-  if (modules.modules.some((m) => m.key === module)) return <>{children}</>;
+  const also = ALSO_MODULE_OF[path];
+  if (modules.modules.some((m) => m.key === module || (also !== undefined && m.key === also))) return <>{children}</>;
 
   return (
     <NoPermissionState
@@ -449,6 +457,17 @@ const libraryRoute = createRoute({
   component: () => (
     <Gated path="/library">
       <LibraryScreen source={apiLibrarySource(api)} />
+    </Gated>
+  ),
+});
+
+/** Facilities & hostel (S4-WEB-04): `hostel` for the bed grid, `facilities` for jobs and spaces; the screen draws the tabs a person's cells allow. */
+const facilitiesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/facilities',
+  component: () => (
+    <Gated path="/facilities">
+      <FacilitiesScreen source={apiFacilitiesSource(api)} />
     </Gated>
   ),
 });
@@ -805,6 +824,7 @@ export const routeTree = rootRoute.addChildren([
   calendarRoute,
   eventsRoute,
   libraryRoute,
+  facilitiesRoute,
   timetableRoute,
   examsRoute,
   examStudioRoute,

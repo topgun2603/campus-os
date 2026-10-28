@@ -30,6 +30,12 @@ export interface NavItem {
   readonly icon: IconName;
   /** Whether this section can carry a badge of things awaiting a human. */
   readonly canAwait?: boolean;
+  /**
+   * A second module that also opens this section. Facilities & hostel is two
+   * cells (README row 24): a warden holds only `hostel`, an estates manager only
+   * `facilities`, and both must see the section in the rail.
+   */
+  readonly alsoModule?: string;
 }
 
 export interface NavGroup {
@@ -260,6 +266,13 @@ export const NAV: readonly NavGroup[] = [
        * is a number on the screen, not a decision waiting in a queue.
        */
       { label: 'Library', to: '/library', module: 'library', icon: 'library' },
+      /*
+       * Facilities & hostel (S4-WEB-04): the handoff's /facilities. Two cells
+       * (README row 24) because who sleeps in which bed is child-safety data
+       * and jobs and spaces are not: the rail shows the section to either, and
+       * the screen draws only the tabs the person's cells allow.
+       */
+      { label: 'Facilities & hostel', to: '/facilities', module: 'facilities', alsoModule: 'hostel', icon: 'facilities' },
       { label: 'Transport', to: '/transport', module: 'transport', icon: 'transport' },
     ],
   },
