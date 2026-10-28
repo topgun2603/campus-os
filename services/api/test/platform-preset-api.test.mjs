@@ -219,10 +219,10 @@ const EXPECTED = [
   { key: 'platform_operator', module: 'network_review', level: 'R' },
 ];
 
-test('a fresh platform tenant gets the operator and vendor roles and their eleven cells from the preset', async () => {
+test('a fresh platform tenant gets the operator and vendor roles and their twelve cells from the preset', async () => {
   // Operator: six (platform_impersonate, S4-PLT-03), marketplace_vendors (S4-MKT-01), support and sandbox
-  // (S4-API-22) and creator_kyc (S4-PAY-01). Vendor: vendor_portal.
-  assert.deepEqual(id.first, { rolesCreated: 2, cellsWritten: 11 });
+  // (S4-API-22) and creator_kyc (S4-PAY-01) and market_moderation (S4-API-19). Vendor: vendor_portal.
+  assert.deepEqual(id.first, { rolesCreated: 2, cellsWritten: 12 });
   const marketplace = await fresh.query(
     `SELECT r.key, p.module, p.level FROM role_permission p JOIN role r ON r.id = p.role_id
       WHERE p.tenant_id = $1 AND p.module IN ('marketplace_vendors', 'vendor_portal') ORDER BY p.module`,

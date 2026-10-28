@@ -7,6 +7,8 @@ import { PaymentsModule } from '../payments/payments.module';
 import { CommissionInvoicesPlatformController, CommissionInvoiceSweepService } from './commission-invoices.controller';
 import { CommissionRatesController } from './commission-rates.controller';
 import { CommissionRatesService } from './commission-rates.service';
+import { CourseReportController, MarketModerationController } from './moderation.controller';
+import { ModerationService } from './moderation.service';
 import { NetworkPlaybackService } from './network-playback.service';
 import { NetworkPreviewService } from './network-preview.service';
 import { NetworkRefundService } from './network-refund.service';
@@ -40,12 +42,15 @@ import {
     NetworkPreviewController,
     NetworkRefundDisputeController,
     NetworkStoreController,
+    CourseReportController,
+    MarketModerationController,
     CommissionRatesController,
     CommissionInvoicesPlatformController,
   ],
   providers: [
     CommissionInvoiceSweepService,
     NetworkReviewService,
+    ModerationService,
     NetworkStoreService,
     NetworkPlaybackService,
     NetworkPreviewService,

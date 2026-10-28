@@ -8186,6 +8186,27 @@
         ],
         "type": "object"
       },
+      "CourseReportReceived": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
       "CourseSale": {
         "properties": {
           "classId": {
@@ -10631,6 +10652,23 @@
           "tenantId",
           "tenantSlug",
           "created"
+        ],
+        "type": "object"
+      },
+      "CreatorSuspension": {
+        "properties": {
+          "delisted": {
+            "description": "Catalogue entries taken off the shelf by this decision.",
+            "type": "number"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sellerTenantId",
+          "delisted"
         ],
         "type": "object"
       },
@@ -16865,6 +16903,237 @@
         ],
         "type": "object"
       },
+      "MarketReport": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "details": {
+            "nullable": true,
+            "type": "string"
+          },
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entryStatus": {
+            "enum": [
+              "listed",
+              "under_review",
+              "withdrawn",
+              "delisted"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "misleading",
+              "inappropriate",
+              "copyright",
+              "unsafe_for_children",
+              "spam",
+              "other"
+            ],
+            "type": "string"
+          },
+          "sellerKind": {
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entryId",
+          "courseTitle",
+          "sellerTenantId",
+          "sellerName",
+          "sellerKind",
+          "entryStatus",
+          "reason",
+          "status",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "MarketReportDetail": {
+        "properties": {
+          "courseTitle": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "details": {
+            "nullable": true,
+            "type": "string"
+          },
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entryStatus": {
+            "enum": [
+              "listed",
+              "under_review",
+              "withdrawn",
+              "delisted"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "misleading",
+              "inappropriate",
+              "copyright",
+              "unsafe_for_children",
+              "spam",
+              "other"
+            ],
+            "type": "string"
+          },
+          "reportsOnCourse": {
+            "description": "Reports on the same course, this one included.",
+            "type": "number"
+          },
+          "reviewHistory": {
+            "items": {
+              "$ref": "#/components/schemas/MarketReviewHistoryItem"
+            },
+            "type": "array"
+          },
+          "sellerKind": {
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerSuspended": {
+            "description": "Whether the seller is suspended from selling.",
+            "type": "boolean"
+          },
+          "sellerTenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entryId",
+          "courseTitle",
+          "sellerTenantId",
+          "sellerName",
+          "sellerKind",
+          "entryStatus",
+          "reason",
+          "status",
+          "createdAt",
+          "reportsOnCourse",
+          "sellerSuspended",
+          "reviewHistory"
+        ],
+        "type": "object"
+      },
+      "MarketReviewHistoryItem": {
+        "properties": {
+          "decidedAt": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "submittedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "decision",
+          "submittedAt"
+        ],
+        "type": "object"
+      },
       "MarketSeller": {
         "properties": {
           "name": {
@@ -17060,6 +17329,20 @@
           "to",
           "body",
           "status"
+        ],
+        "type": "object"
+      },
+      "ModerationDecision": {
+        "properties": {
+          "reason": {
+            "description": "Why. Recorded in every audit trail the decision touches.",
+            "maxLength": 1000,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -17655,7 +17938,8 @@
             "enum": [
               "listed",
               "under_review",
-              "withdrawn"
+              "withdrawn",
+              "delisted"
             ],
             "type": "string"
           },
@@ -23344,6 +23628,30 @@
             "example": "He asked me to message him on WhatsApp instead",
             "maxLength": 500,
             "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ReportCourseDto": {
+        "properties": {
+          "details": {
+            "description": "What the reporter saw, in their words.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "misleading",
+              "inappropriate",
+              "copyright",
+              "unsafe_for_children",
+              "spam",
+              "other"
+            ],
             "type": "string"
           }
         },
@@ -45912,6 +46220,62 @@
         ]
       }
     },
+    "/v1/open/courses/{id}/reports": {
+      "post": {
+        "description": "One open report per person per course. The course stays on sale until the platform decides.",
+        "operationId": "reportMarketCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCourseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseReportReceived"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course."
+          },
+          "409": {
+            "description": "This person has an open report on that course already."
+          },
+          "429": {
+            "description": "Too many reports from this address."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Report a course to the platform",
+        "tags": [
+          "open learning"
+        ]
+      }
+    },
     "/v1/open/family": {
       "get": {
         "operationId": "getOpenFamily",
@@ -46809,6 +47173,245 @@
           }
         ],
         "summary": "Approve, ask for information, reject or suspend a creator’s KYC",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/creators/{sellerTenantId}/suspend": {
+      "post": {
+        "description": "Every course of theirs leaves the shelf and checkout refuses them. Settled money is theirs; a leg still held follows ADR-0015 refunds.",
+        "operationId": "suspendMarketCreator",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sellerTenantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorSuspension"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such creator."
+          },
+          "409": {
+            "description": "Suspended already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Suspend a creator: no new sales",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reports": {
+      "get": {
+        "operationId": "listMarketReports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "dismissed",
+                "actioned"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketReport"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No R on market_moderation in the platform tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Reported courses, oldest first",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reports/{id}": {
+      "get": {
+        "operationId": "getMarketReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketReportDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such report."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "One report, with the course and its review history",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reports/{id}/delist": {
+      "post": {
+        "description": "The catalogue copy goes. Anyone who already bought it keeps access.",
+        "operationId": "delistMarketCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketReport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Decided already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Take the course off sale",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/reports/{id}/dismiss": {
+      "post": {
+        "operationId": "dismissMarketReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketReport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "Decided already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The report was not borne out; the course stays",
         "tags": [
           "platform"
         ]

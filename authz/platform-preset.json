@@ -11,6 +11,7 @@
     "platform_impersonate": "Acting as one user of a school: A starts and ends a time-boxed, reasoned session that the school's own audit shows (S4-PLT-03)",
     "platform_support": "The support desk: R reads the queue and a thread, W assigns and replies, A closes a ticket (S4-API-22)",
     "platform_sandbox": "Sandbox schools: A resets a flagged demo school to its seed data (S4-API-22)",
+    "market_moderation": "Flagged marketplace content: R reads reports and opens one with the course's review history, A dismisses, delists a course and suspends a creator (S4-API-19)",
     "creator_kyc": "Independent creators' KYC: R reads the queue and a creator's masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01)"
   },
   "roles": {
@@ -26,6 +27,7 @@
       "platform_impersonate": "A",
       "platform_support": "A",
       "platform_sandbox": "A",
+      "market_moderation": "A",
       "creator_kyc": "A"
     },
     "vendor": {

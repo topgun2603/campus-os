@@ -341,6 +341,17 @@ export class NetworkReviewService {
       throw new ConflictException(`That submission is ${review.decision}.`);
     }
 
+    // A suspended creator's courses are not listed again by an approval (S4-API-19).
+    const openIds = await this.open.ids();
+    const suspended = await this.db.withTenant(openIds.tenantId, async (client) => {
+      const { rows } = await client.query(
+        'SELECT 1 FROM market_creator_suspension WHERE seller_tenant_id = $1',
+        [review.seller_tenant_id],
+      );
+      return rows.length > 0;
+    });
+    if (suspended) throw new ConflictException('That creator is suspended from selling.');
+
     const listing = await this.inSeller(review, label, async (client, audit) => {
       const row = await listingRow(client, 'l.id = $1', review.seller_listing_id, true);
       if (!row) throw new NotFoundException('The seller no longer has that listing.');

@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -120,7 +121,7 @@ export class NetworkStoreService {
   /** One course. A withdrawn one is still shown to somebody who bought it. */
   async course(userId: string, entryId: string): Promise<NetworkCourse> {
     const row = await this.entry(userId, entryId);
-    if (!row || (row.status === 'withdrawn' && !row.held)) throw new NotFoundException('No such course.');
+    if (!row || ((row.status === 'withdrawn' || row.status === 'delisted') && !row.held)) throw new NotFoundException('No such course.');
     return toCourse(row);
   }
 
@@ -134,8 +135,14 @@ export class NetworkStoreService {
   async buy(userId: string, entryId: string, body: NetworkBuy): Promise<NetworkCheckout> {
     const { tenantId, branchId } = await this.open.ids();
     const entry = await this.entry(userId, entryId);
-    if (!entry || entry.status === 'withdrawn') throw new NotFoundException('No such course.');
+    if (!entry || entry.status === 'withdrawn' || entry.status === 'delisted') {
+      throw new NotFoundException('No such course.');
+    }
     if (entry.held) throw new ConflictException('You already have that course.');
+    // A suspended creator makes no new sales (S4-API-19). Purchases already made are untouched.
+    if (await this.sellerSuspended(tenantId, entry.seller_tenant_id)) {
+      throw new ForbiddenException('That seller is not taking new orders.');
+    }
     if (entry.status === 'under_review') throw new NetworkListingNotApproved();
 
     const ownChild = !body.learnerId || (await this.ownsLearner(tenantId, userId, body.learnerId));
@@ -297,6 +304,16 @@ export class NetworkStoreService {
       throw new ServiceUnavailableException('The network cannot take payments just now.');
     }
     return { rateBp: row.rate_bp, gstRateBp: row.gst_rate_bp, platformAccountRef: row.platform_account_ref };
+  }
+
+  private async sellerSuspended(tenantId: string, sellerTenantId: string): Promise<boolean> {
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query(
+        'SELECT 1 FROM market_creator_suspension WHERE seller_tenant_id = $1',
+        [sellerTenantId],
+      );
+      return rows.length > 0;
+    });
   }
 
   private async ownsLearner(tenantId: string, userId: string, learnerId: string): Promise<boolean> {

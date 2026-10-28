@@ -34,7 +34,7 @@ export const NETWORK_REVIEW_STATES = [
   'withdrawn',
 ] as const;
 export const NETWORK_REVIEW_DECISIONS = ['pending', 'approved', 'rejected', 'superseded'] as const;
-export const NETWORK_ENTRY_STATUSES = ['listed', 'under_review', 'withdrawn'] as const;
+export const NETWORK_ENTRY_STATUSES = ['listed', 'under_review', 'withdrawn', 'delisted'] as const;
 export const NETWORK_PURCHASE_STATUSES = ['pending', 'paid', 'failed', 'refunded'] as const;
 export const NETWORK_REFUND_REFUSALS = ['not_paid', 'window_closed', 'watched_too_much'] as const;
 export const NETWORK_REFUND_ROUTES = ['policy', 'dispute'] as const;

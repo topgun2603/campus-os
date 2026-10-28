@@ -48,6 +48,8 @@ export const PLATFORM_MODULES = {
     'Sandbox schools: A resets a school flagged as a sandbox to its seed data, with a typed confirmation (S4-API-22, migration 0177)',
   creator_kyc:
     'Independent creators’ KYC: R reads the queue and a creator’s masked KYC and Route state, A approves, asks for information and rejects (reason required) and suspends (S4-PAY-01, migration 0160)',
+  market_moderation:
+    'Flagged marketplace content: R reads reports and opens one with the course’s review history, A dismisses, delists a course and suspends a creator (S4-API-19, migration 0171)',
 } as const;
 
 export type PlatformModule = keyof typeof PLATFORM_MODULES;
