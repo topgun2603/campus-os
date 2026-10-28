@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
+import { OpenLearningModule } from '../open/open.module';
 import { SmsModule } from '../sms/sms.module';
 import { CommissionInvoicesController } from './commission-invoices.controller';
 import { CommissionInvoicesService } from './commission-invoices.service';
 import { CourseSalesService } from './course-sales.service';
 import { CreatorKycController, CreatorKycQueueController } from './creator-kyc.controller';
 import { CreatorKycService } from './creator-kyc.service';
+import { CreatorPayoutsController, PlatformCreatorPayoutsController } from './creator-payouts.controller';
+import { CreatorPayoutsService } from './creator-payouts.service';
 import { PlatformPermissionGuard } from '../platform/platform-permission';
 import { InvoicePaymentsController } from './invoice-payments.controller';
 import { MandatesController } from './mandates.controller';
@@ -23,7 +26,7 @@ import { SettlementsService } from './settlements.service';
  * than proceed quietly.
  */
 @Module({
-  imports: [SmsModule],
+  imports: [SmsModule, OpenLearningModule],
   controllers: [
     PaymentsController,
     PaymentWebhookController,
@@ -33,6 +36,8 @@ import { SettlementsService } from './settlements.service';
     CommissionInvoicesController,
     CreatorKycController,
     CreatorKycQueueController,
+    CreatorPayoutsController,
+    PlatformCreatorPayoutsController,
   ],
   providers: [
     CommissionInvoicesService,
@@ -42,6 +47,7 @@ import { SettlementsService } from './settlements.service';
     PayoutProposalsService,
     CourseSalesService,
     CreatorKycService,
+    CreatorPayoutsService,
     PlatformPermissionGuard,
     Razorpay,
   ],
@@ -51,6 +57,7 @@ import { SettlementsService } from './settlements.service';
     SettlementsService,
     CourseSalesService,
     CommissionInvoicesService,
+    CreatorPayoutsService,
   ],
 })
 export class PaymentsModule {}

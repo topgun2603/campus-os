@@ -10811,6 +10811,116 @@
         ],
         "type": "object"
       },
+      "CreatorPayoutLine": {
+        "properties": {
+          "commissionPaise": {
+            "description": "The platform’s commission kept on sales not refunded.",
+            "type": "number"
+          },
+          "commissionTaxPaise": {
+            "description": "GST on that commission.",
+            "type": "number"
+          },
+          "netPaise": {
+            "description": "The creator’s: sales less commission, its GST and refunds.",
+            "type": "number"
+          },
+          "orderCount": {
+            "description": "Sales in the line, refunded ones included.",
+            "type": "number"
+          },
+          "refundsPaise": {
+            "description": "Paid back to learners: the whole of each refunded sale.",
+            "type": "number"
+          },
+          "salesPaise": {
+            "description": "What learners paid, GST included.",
+            "type": "number"
+          },
+          "settledOn": {
+            "description": "When it reached the bank.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "settledPaise": {
+            "description": "What the aggregator says reached the bank. A difference from net is reported, never adjusted.",
+            "nullable": true,
+            "type": "number"
+          },
+          "settlementRef": {
+            "description": "The aggregator’s settlement reference, once settled.",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "description": "Paid and on its way, settled to the bank, failed, or reversed.",
+            "enum": [
+              "pending",
+              "settled",
+              "failed",
+              "reversed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "orderCount",
+          "salesPaise",
+          "commissionPaise",
+          "commissionTaxPaise",
+          "refundsPaise",
+          "netPaise"
+        ],
+        "type": "object"
+      },
+      "CreatorPayoutRefresh": {
+        "properties": {
+          "payouts": {
+            "$ref": "#/components/schemas/CreatorPayouts"
+          },
+          "recorded": {
+            "description": "Settlements newly recorded from the aggregator.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "recorded",
+          "payouts"
+        ],
+        "type": "object"
+      },
+      "CreatorPayouts": {
+        "properties": {
+          "hasPayoutAccount": {
+            "description": "Whether a payout account is on file. Without one nothing settles.",
+            "type": "boolean"
+          },
+          "lines": {
+            "description": "Pending and failed first, then settlements, latest first.",
+            "items": {
+              "$ref": "#/components/schemas/CreatorPayoutLine"
+            },
+            "type": "array"
+          },
+          "pendingNetPaise": {
+            "description": "Net still on its way.",
+            "type": "number"
+          },
+          "settledNetPaise": {
+            "description": "Net of every line that has settled.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "hasPayoutAccount",
+          "lines",
+          "settledNetPaise",
+          "pendingNetPaise"
+        ],
+        "type": "object"
+      },
       "CreatorProfileDto": {
         "properties": {
           "bio": {
@@ -13577,6 +13687,20 @@
           "incomePaise",
           "expensesPaise",
           "netPaise"
+        ],
+        "type": "object"
+      },
+      "FlagCreatorPayout": {
+        "properties": {
+          "note": {
+            "description": "What is wrong, for whoever picks it up.",
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
         ],
         "type": "object"
       },
@@ -21433,6 +21557,104 @@
           "key",
           "name",
           "monthlyPaise"
+        ],
+        "type": "object"
+      },
+      "PlatformCreatorPayout": {
+        "properties": {
+          "commissionPaise": {
+            "description": "The platform’s commission kept on sales not refunded.",
+            "type": "number"
+          },
+          "commissionTaxPaise": {
+            "description": "GST on that commission.",
+            "type": "number"
+          },
+          "flagNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "flaggedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "flaggedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "netPaise": {
+            "description": "The creator’s: sales less commission, its GST and refunds.",
+            "type": "number"
+          },
+          "orderCount": {
+            "description": "Sales in the line, refunded ones included.",
+            "type": "number"
+          },
+          "refundsPaise": {
+            "description": "Paid back to learners: the whole of each refunded sale.",
+            "type": "number"
+          },
+          "salesPaise": {
+            "description": "What learners paid, GST included.",
+            "type": "number"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerTenantId": {
+            "description": "The creator’s tenant.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "settledOn": {
+            "description": "When it reached the bank.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "settledPaise": {
+            "description": "What the aggregator says reached the bank. A difference from net is reported, never adjusted.",
+            "nullable": true,
+            "type": "number"
+          },
+          "settlementRef": {
+            "description": "The aggregator’s settlement reference, once settled.",
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "description": "Paid and on its way, settled to the bank, failed, or reversed.",
+            "enum": [
+              "pending",
+              "settled",
+              "failed",
+              "reversed"
+            ],
+            "type": "string"
+          },
+          "syncedAt": {
+            "description": "When this line was last copied from the creator’s tenant.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "orderCount",
+          "salesPaise",
+          "commissionPaise",
+          "commissionTaxPaise",
+          "refundsPaise",
+          "netPaise",
+          "id",
+          "sellerTenantId",
+          "sellerName",
+          "syncedAt"
         ],
         "type": "object"
       },
@@ -37198,6 +37420,68 @@
         ]
       }
     },
+    "/v1/creator/payouts": {
+      "get": {
+        "description": "Pending and failed lines first, then each settlement latest first, with what the aggregator says reached the bank beside the net. A difference is shown, never adjusted.",
+        "operationId": "getCreatorPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorPayouts"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The creator’s payouts: per settlement, sales, commission, its GST, refunds and net",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/payouts/refresh": {
+      "post": {
+        "description": "The same import every school’s settlements go through, then the lines copied to the platform’s view. Safe to repeat. The daily settlement cycle does the same.",
+        "operationId": "refreshCreatorPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorPayoutRefresh"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No A on creator_profile."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Ask the aggregator what it has settled in the last 30 days, and record it",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
     "/v1/creator/shorts": {
       "get": {
         "operationId": "listCreatorShorts",
@@ -49105,6 +49389,121 @@
           }
         ],
         "summary": "Suspend a creator: no new sales",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/payouts": {
+      "get": {
+        "description": "Copied from each creator’s tenant after every import; this reads the open tenant alone.",
+        "operationId": "listCreatorPayouts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "settled",
+                "failed",
+                "reversed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One creator’s lines.",
+            "in": "query",
+            "name": "sellerTenantId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformCreatorPayout"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No R on creator_payouts in the platform tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Creators’ payout lines: failed and reversed first, then by date",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/platform/market/payouts/{id}/flag": {
+      "post": {
+        "description": "Nothing is moved. The flag stays on the line when it is next copied. Audited.",
+        "operationId": "flagCreatorPayout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagCreatorPayout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformCreatorPayout"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No A on creator_payouts in the platform tenant."
+          },
+          "404": {
+            "description": "No such payout line."
+          },
+          "409": {
+            "description": "Flagged already."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Flag a payout line for follow-up: a failed transfer, a short settlement",
         "tags": [
           "platform"
         ]

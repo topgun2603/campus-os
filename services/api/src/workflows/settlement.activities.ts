@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { runInTenantContext } from '../database/tenant-context';
+import type { CreatorPayoutsService } from '../payments/creator-payouts.service';
 import { SettlementsService } from '../payments/settlements.service';
 import { DEFAULT_WINDOW_DAYS } from './settlement.shared';
 import type {
@@ -24,6 +25,7 @@ const ACTOR = 'Settlement cycle';
 export function settlementActivities(
   db: DatabaseService,
   settlements: SettlementsService,
+  payouts?: CreatorPayoutsService,
 ): SettlementActivities {
   const logger = new Logger('SettlementActivities');
 
@@ -45,6 +47,9 @@ export function settlementActivities(
         const result = await asWorkflow(input.tenantId, () =>
           settlements.importSettlements(input.days ?? DEFAULT_WINDOW_DAYS),
         );
+        // A creator's lines, copied for the platform's payout view (S4-PAY-03).
+        // Nothing for a school: it has no creator profile to copy.
+        await payouts?.syncQuietly(input.tenantId);
         return {
           recorded: result.recorded,
           matched: result.matched,

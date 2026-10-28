@@ -5,6 +5,7 @@ import { NativeConnection, Worker } from '@temporalio/worker';
 import { AppModule } from '../app.module';
 import { DatabaseService } from '../database/database.service';
 import { StaffService } from '../staff/staff.service';
+import { CreatorPayoutsService } from '../payments/creator-payouts.service';
 import { SettlementsService } from '../payments/settlements.service';
 import { payrollActivities } from './payroll.activities';
 import { PAYROLL_TASK_QUEUE } from './payroll.shared';
@@ -67,7 +68,11 @@ async function main(): Promise<void> {
     namespace: config.namespace,
     taskQueue: SETTLEMENT_TASK_QUEUE,
     workflowsPath: join(__dirname, 'settlement.workflow.js'),
-    activities: settlementActivities(app.get(DatabaseService), app.get(SettlementsService)),
+    activities: settlementActivities(
+      app.get(DatabaseService),
+      app.get(SettlementsService),
+      app.get(CreatorPayoutsService),
+    ),
   });
 
   const shutdown = async (signal: string): Promise<void> => {
