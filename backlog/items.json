@@ -3297,6 +3297,18 @@
       "notes": "Found 2026-10-27: #89 (S3-API-43) was squashed from a branch built before #86 and #88 landed, so it deleted 0079 and db/test/partition-rls.test.mjs and reverted packages/migrate (LIFTS_FORCE), its test, db/test/owner-not-superuser.test.mjs and the README paragraph. Restore the six files byte for byte from ee54222, where those items’ tests passed. Process fix: before a squash merge, git diff origin/main HEAD --stat must list only the item’s own files."
     },
     {
+      "id": "S1-DAT-16",
+      "slice": 1,
+      "area": "DAT",
+      "days": 0.5,
+      "title": "Every SECURITY DEFINER added since S1-DAT-15 is exercised and proven narrow",
+      "deps": [
+        "S1-DAT-15",
+        "S4-API-07"
+      ],
+      "notes": "Found 2026-10-28: db/test/owner-not-superuser.test.mjs fails on main at 'every definer is exercised here'. 0128 (S4-API-07) added five SECURITY DEFINER functions - tenant_plan_change_for_a_school, app_tenant_plan_modules, app_tenant_plan_closes, app_platform_school_roster, app_school_holds_data - without exercising them as a non-superuser owner. Exercise each there, review each for a pinned search_path, a tenant check inside, EXECUTE to ai_school_app only and no reach into another school or the platform, and fix what is too wide in 0139."
+    },
+    {
       "id": "S3-API-44",
       "slice": 3,
       "area": "API",

@@ -536,14 +536,29 @@ test('a school reads zero plans and zero plan changes; the platform reads them',
   await appDb.query('ROLLBACK');
 });
 
+/** The probe as the console asks it: ai_school_app, in the tenant `as` (0139 refuses any but the platform). */
+async function probe(as, school, module) {
+  await appDb.query('BEGIN');
+  try {
+    if (as) await appDb.query("SELECT set_config('app.tenant_id', $1, true)", [as]);
+    const { rows } = await appDb.query('SELECT app_school_holds_data($1, $2) AS held', [school, module]);
+    return rows[0].held;
+  } finally {
+    await appDb.query('ROLLBACK');
+  }
+}
+
 test('the data probe answers for every school module without error, and only true where rows exist', async () => {
   for (const module of SCHOOL_MODULES) {
-    const { rows } = await owner.query('SELECT app_school_holds_data($1, $2) AS held', [id.riverdale, module]);
-    assert.equal(typeof rows[0].held, 'boolean', module);
+    assert.equal(typeof (await probe(id.platform, id.riverdale, module)), 'boolean', module);
   }
-  const held = (module) => owner.query('SELECT app_school_holds_data($1, $2) AS held', [id.greenwood, module]);
-  assert.equal((await held('student_records')).rows[0].held, true);
-  assert.equal((await held('library')).rows[0].held, false);
+  assert.equal(await probe(id.platform, id.greenwood, 'student_records'), true);
+  assert.equal(await probe(id.platform, id.greenwood, 'library'), false);
+});
+
+test('a school cannot ask the data probe about another school', async () => {
+  await assert.rejects(probe(id.riverdale, id.greenwood, 'student_records'), /Only the platform asks/);
+  await assert.rejects(probe(null, id.greenwood, 'student_records'), /Only the platform asks/);
 });
 
 test('the school matrix modules a plan may include are the matrix modules', async () => {

@@ -58,14 +58,18 @@ const DEFINERS = [
   'ai_proposal_proposed()',
   'app_build_floor_for(text,uuid)',
   'app_list_schools()',
+  'app_platform_school_roster()',
   'app_platform_tenant()',
   'app_resolve_payment(text,text)',
   'app_resolve_payment_attempt(text,text)',
   'app_resolve_tenant(text)',
   'app_resolve_video(text,text,text)',
+  'app_school_holds_data(uuid,text)',
+  'app_tenant_plan_modules(uuid)',
   'exam_mark_lock_guard()',
   'exam_paper_item_seal_guard()',
   'exam_paper_seal_guard()',
+  'tenant_plan_change_for_a_school()',
 ];
 
 /** What the owner's own migrate() reported, and what was on disk. */
@@ -523,6 +527,183 @@ test('a capture webhook finds the platform tenant, to write the platform’s com
       .rows[0].id;
   const { rows } = await app.query('SELECT app_platform_tenant() AS id');
   assert.equal(rows[0].id, platform);
+});
+
+// ------------------------------------------------------------ plans (0128, 0139)
+
+/** The platform tenant and its campus, made once by the superuser. */
+const P = {};
+async function platform() {
+  if (P.id) return P;
+  P.id =
+    (await admin.query("SELECT id FROM tenant WHERE kind = 'platform'")).rows[0]?.id ??
+    (await admin.query("INSERT INTO tenant (slug, name, kind) VALUES ('platform', 'AI School', 'platform') RETURNING id"))
+      .rows[0].id;
+  P.branch = await inTenant(admin, P.id, async (db) => {
+    const existing = await db.query('SELECT id FROM branch WHERE tenant_id = $1 LIMIT 1', [P.id]);
+    if (existing.rows[0]) return existing.rows[0].id;
+    const made = await db.query(
+      "INSERT INTO branch (tenant_id, code, name) VALUES ($1, 'HQ', 'Platform') RETURNING id",
+      [P.id],
+    );
+    return made.rows[0].id;
+  });
+  return P;
+}
+
+/** A plan of these modules, made by the operator as the API makes it. */
+function makePlan(key, modules) {
+  return inTenant(app, P.id, async (db) => {
+    const { rows } = await db.query(
+      `INSERT INTO plan (tenant_id, branch_id, key, name, monthly_paise, modules)
+       VALUES ($1, $2, $3, $3, 100000, $4) RETURNING id`,
+      [P.id, P.branch, key, JSON.stringify(modules)],
+    );
+    return rows[0].id;
+  });
+}
+
+/** Puts a school on a plan from a moment, as the operator does: ai_school_app, in the platform. */
+function assignPlan(db, schoolId, planId, tenantId = P.id) {
+  return db.query(
+    `INSERT INTO tenant_plan_change
+       (tenant_id, branch_id, school_id, plan_id, effective_from, reason, assigned_by, assigned_by_label)
+     VALUES ($1, $2, $3, $4, now() - interval '1 minute', 'Signed up', $5, 'Ops')`,
+    [tenantId, P.branch, schoolId, planId, randomUUID()],
+  );
+}
+
+test('the platform puts a school on a plan, and nothing that is not a school', async () => {
+  await platform();
+  P.planA = await makePlan('alpha_plan', ['student_records', 'attendance', 'exams_grading']);
+  P.planB = await makePlan('beta_plan', ['student_records']);
+  await inTenant(app, P.id, (db) => assignPlan(db, A.id, P.planA));
+  await inTenant(app, P.id, (db) => assignPlan(db, B.id, P.planB));
+
+  await assert.rejects(
+    trying(app, P.id, (db) => assignPlan(db, P.id, P.planA)),
+    /A plan is assigned to a school, not to a tenant of kind platform/,
+  );
+  await assert.rejects(
+    trying(app, P.id, (db) => assignPlan(db, randomUUID(), P.planA)),
+    /not to a tenant of kind an unknown one/,
+  );
+  // From a school's session the platform check fires first (0139), so naming
+  // a tenant id teaches the caller nothing about what kind it is.
+  await assert.rejects(
+    trying(app, A.id, (db) => assignPlan(db, P.id, P.planA, A.id)),
+    /tenant_plan_change rows belong in a tenant of kind platform, not school/,
+  );
+});
+
+test('the plan gate reads a school its own plan, and nobody another school’s', async () => {
+  const ask = (as, sql, params) => trying(app, as, (db) => db.query(sql, params)).then((r) => r.rows[0]);
+
+  const own = await ask(
+    A.id,
+    `SELECT app_tenant_plan_modules($1) AS modules,
+            app_tenant_has_module($1, 'attendance') AS attendance,
+            app_tenant_has_module($1, 'library') AS library,
+            app_tenant_plan_closes($1, 'library') AS closes_library,
+            app_tenant_plan_closes($1, 'attendance') AS closes_attendance`,
+    [A.id],
+  );
+  assert.deepEqual(own, {
+    modules: ['student_records', 'attendance', 'exams_grading'],
+    attendance: true,
+    library: false,
+    closes_library: true,
+    closes_attendance: false,
+  });
+
+  // B's session asking about A: nothing, which reads as "no plan on file".
+  const stranger = await ask(B.id, 'SELECT app_tenant_plan_modules($1) AS modules, app_tenant_plan_closes($1, $2) AS closes', [
+    A.id,
+    'library',
+  ]);
+  assert.deepEqual(stranger, { modules: null, closes: false });
+  const nobody = await ask(null, 'SELECT app_tenant_plan_modules($1) AS modules', [A.id]);
+  assert.equal(nobody.modules, null);
+  const b = await ask(B.id, 'SELECT app_tenant_plan_modules($1) AS modules', [B.id]);
+  assert.deepEqual(b.modules, ['student_records']);
+
+  // The owner, acting for A, reads A's plan change and A's plan - not B's.
+  await trying(owner, A.id, async (db) => {
+    const changes = await db.query('SELECT school_id FROM tenant_plan_change');
+    assert.deepEqual(changes.rows.map((r) => r.school_id), [A.id]);
+    const plans = await db.query('SELECT id FROM plan');
+    assert.deepEqual(plans.rows.map((r) => r.id), [P.planA]);
+  });
+  await trying(owner, null, async (db) => {
+    for (const table of ['plan', 'tenant_plan_change']) {
+      const { rows } = await db.query(`SELECT count(*)::int AS n FROM ${table}`);
+      assert.equal(rows[0].n, 0, table);
+    }
+  });
+});
+
+test('the operator’s roster lists every school to the platform, and nothing to anybody else', async () => {
+  await platform();
+  const roster = (as) =>
+    trying(app, as, (db) => db.query('SELECT id, slug, modules_enabled FROM app_platform_school_roster()'));
+  const ids = (await roster(P.id)).rows.map((r) => r.id);
+  assert.ok(ids.includes(A.id) && ids.includes(B.id));
+  assert.ok(!ids.includes(P.id), 'the platform is not a school');
+  assert.deepEqual((await roster(A.id)).rows, []);
+  assert.deepEqual((await roster(null)).rows, []);
+});
+
+test('the downgrade probe answers the platform about one school, and refuses a school', async () => {
+  await platform();
+  await inTenant(admin, B.id, (db) =>
+    db.query(
+      "INSERT INTO library_title (tenant_id, branch_id, title, created_by_label) VALUES ($1, $2, 'Wings of Fire', 'Librarian')",
+      [B.id, B.branch],
+    ),
+  );
+  const probe = (as, school, module) =>
+    trying(app, as, async (db) => {
+      const { rows } = await db.query('SELECT app_school_holds_data($1, $2) AS held', [school, module]);
+      const after = await db.query('SELECT app_current_tenant_id() AS t');
+      return { held: rows[0].held, after: after.rows[0].t };
+    });
+
+  assert.deepEqual(await probe(P.id, A.id, 'student_records'), { held: true, after: P.id });
+  assert.deepEqual(await probe(P.id, A.id, 'library'), { held: false, after: P.id });
+  assert.deepEqual(await probe(P.id, B.id, 'library'), { held: true, after: P.id });
+  assert.deepEqual(await probe(P.id, A.id, 'transport'), { held: false, after: P.id });
+  // Every module the probe knows answers as the owner, without error.
+  for (const module of ['attendance', 'exams_grading', 'fee_structure', 'invoicing_payments', 'staff_hr_payroll',
+    'ai_student_insights', 'smart_lms', 'learning_progress', 'course_purchases', 'fee_payments',
+    'homework_submissions', 'hostel', 'facilities', 'events']) {
+    assert.equal(typeof (await probe(P.id, A.id, module)).held, 'boolean', module);
+  }
+  assert.equal((await probe(P.id, A.id, 'fee_payments')).held, true);
+
+  await assert.rejects(probe(A.id, B.id, 'library'), /Only the platform asks whether a school holds data/);
+  await assert.rejects(probe(null, B.id, 'library'), /Only the platform asks/);
+  await assert.rejects(probe(P.id, P.id, 'library'), /Not a school/);
+});
+
+test('the owner reads a probed table only for the school it acts for', async () => {
+  const tables = [
+    'student', 'attendance_mark', 'exam_mark', 'fee_structure', 'invoice', 'staff', 'ai_proposal', 'course',
+    'content_progress', 'course_order', 'payment', 'homework_submission', 'library_title', 'hostel_allotment',
+    'facility_booking', 'school_event',
+  ];
+  for (const table of tables) {
+    for (const as of [A.id, null]) {
+      await trying(owner, as, async (db) => {
+        const { rows } = await db.query(`SELECT count(*)::int AS n FROM ${table} WHERE tenant_id = $1`, [B.id]);
+        // payment keeps 0072's lookup for the webhook resolvers; everything else is closed.
+        if (table !== 'payment') assert.equal(rows[0].n, 0, `${table}: the owner read B's rows acting for ${as ?? 'nobody'}`);
+      });
+    }
+  }
+  await trying(owner, B.id, async (db) => {
+    const { rows } = await db.query('SELECT count(*)::int AS n FROM library_title WHERE tenant_id = $1', [B.id]);
+    assert.equal(rows[0].n, 1);
+  });
 });
 
 // ------------------------------------------------------------- admissions
