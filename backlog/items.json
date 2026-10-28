@@ -89,14 +89,18 @@
       "blocks_slice": 4,
       "question": "Which OCR vendor survives a bake-off on real sheets?",
       "assumed": "Google Document AI",
-      "owner": "TBD"
+      "owner": "owner",
+      "resolved": true,
+      "decision": "No OCR vendor: Claude reads the scanned answer sheets, as a paid per-school add-on where the school chooses Haiku, Sonnet, Opus or auto. No setting means not bought. The teacher who requested a reading may confirm it. Prices are set from a bake-off on about 50 real sheets. A separate-vendor bake-off was rejected. See docs/adr/0017-claude-reads-answer-sheets.md."
     },
     {
       "id": "DEC-06",
       "blocks_slice": 4,
       "question": "What is the consent model for children's data (DPDP)?",
       "assumed": "School as consent collector",
-      "owner": "TBD"
+      "owner": "owner",
+      "resolved": true,
+      "decision": "The school is the data fiduciary and collects verifiable parental consent for its pupils; the platform is the processor and records the evidence the school supplies. Open learners with no school are a separate case, for S3-MOB-20. See docs/adr/0018-consent-for-childrens-data.md."
     },
     {
       "id": "DEC-07",
@@ -2578,6 +2582,17 @@
       "notes": "Registered by S4-AI-04 (2026-10-28). ai_addon_setting (0119) exists, read-only to the API and the AI role; no row means not bought and drafting is refused. Owner decision (ADR 0016): Claude is a paid add-on and the school chooses the model. Needs the write route(s), who may flip enabled (a billing act - platform operator) versus who picks the tier (school admin), audit, and a console card."
     },
     {
+      "id": "S4-API-06",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "Consent evidence: the school records, per pupil and purpose, the parental consent it collected",
+      "deps": [
+        "S3-API-23"
+      ],
+      "notes": "Registered by META-71 (ADR-0018, closes DEC-06). The school is the fiduciary and collects consent; the platform is the processor and records the evidence the school supplies: pupil, purpose, who consented, when, how it was verified, a reference to the school's own record, and withdrawal. Table with tenant_id/branch_id and RLS, write route, audit_event in the same transaction, a console view that shows which pupils have no consent on record. Cross-tenant test and failure path. Not built here: S3-MOB-20's open-learner age gate, where the platform is itself the fiduciary."
+    },
+    {
       "id": "S4-WEB-03",
       "slice": 4,
       "area": "WEB",
@@ -3257,7 +3272,7 @@
       "deps": [
         "S3-API-23"
       ],
-      "notes": "Owner answer, 2026-10-27 (D43): when a school gives a pupil their own login, every guardian linked to that pupil is notified (in-app notice; SMS when production SMS exists). No approval step; the school's admission consent covers it until DEC-06 settles the consent model. Audited, cross-family test."
+      "notes": "Owner answer, 2026-10-27 (D43): when a school gives a pupil their own login, every guardian linked to that pupil is notified (in-app notice; SMS when production SMS exists). No approval step; the school's admission consent covers it (DEC-06 settled: ADR-0018). Audited, cross-family test."
     },
     {
       "id": "S3-API-49",

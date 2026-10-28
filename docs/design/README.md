@@ -64,7 +64,7 @@ the decisions in `backlog/items.json`:
 | Question | Design assumes | Decision |
 | --- | --- | --- |
 | Nodal/escrow account we control, or each school's own merchant account? | Platform-held nodal account, so commission splits at settlement | `DEC-02` |
-| Who owns OCR liability when a teacher confirms a wrong score? | The confirming teacher is the record of decision; store the model's confidence and the image | `DEC-05` |
+| Who owns OCR liability when a teacher confirms a wrong score? | The confirming teacher is the record of decision; store the model's confidence and the image | `DEC-05`, decided: [ADR-0017](../adr/0017-claude-reads-answer-sheets.md) |
 | One parent login per family, or per child? | One login, multiple children, with a child switcher | open |
 | Is cross-school LMS content moderated centrally? | School admin approves for their tenant; we moderate only what is public to the network | Answered 2026-10-27 (C5): we review every course before it is sold to the network, and again after its lessons or price change. [ADR-0014](../adr/0014-network-catalogue.md) |
 | How long is impersonation valid, and is the school notified live? | Time-boxed to 60 minutes, logged, visible in the school's own audit trail | open |

@@ -19,8 +19,8 @@ node scripts/backlog.mjs status
 | DEC-02 | Slice 2 | Which aggregator, and what are the split limits? | **Razorpay Route - see docs/adr/0007-payment-aggregator.md. The split limits half is now DEC-08.** | Gowtham |
 | DEC-03 | Slice 3 | PowerSync, or a hand-rolled sync engine? | **undefined** | owner |
 | DEC-04 | Slice 3 | Shorebird from launch, or accept store latency? | **undefined** | owner |
-| DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | open - assumed Google Document AI | TBD |
-| DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | open - assumed School as consent collector | TBD |
+| DEC-05 | Slice 4 | Which OCR vendor survives a bake-off on real sheets? | **undefined** | owner |
+| DEC-06 | Slice 4 | What is the consent model for children's data (DPDP)? | **undefined** | owner |
 | DEC-07 | Slice 1 | Do permissions live in OpenFGA, or as module/level/scope/field_mask rows on role_grant? | **Postgres columns on role_grant - see docs/adr/0006-permissions-in-postgres.md** | Gowtham |
 | DEC-08 | Slice 2 | How many legs does a payment split into, and what constrains each? | **One leg - every rupee settles to the school's own linked account. See docs/adr/0009-one-settlement-leg.md. No vendor leg and no platform leg: the platform is billed outside the payment rail, and money a school holds for somebody else is a ledger liability rather than a settlement destination.** | Gowtham |
 
@@ -335,7 +335,7 @@ Weeks 9-15 - 111 items, 258 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 38 items, 136.5 engineer-days
+Weeks 15-22 - 39 items, 139.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -369,6 +369,7 @@ Weeks 15-22 - 38 items, 136.5 engineer-days
 | `S4-WEB-02` | WEB | 4 | Smart Transport: route select, live map, timeline, safety signals | S4-TRA-02, S1-WEB-03 |
 | `S4-API-01` | API | 3 | Library and inventory API: titles, copies, issue, return, fines, assets | S1-API-17 |
 | `S4-API-03` | API | 2 | Claude add-on setting: the platform switches it on, the school picks Haiku, Sonnet, Opus or auto | S4-AI-04 |
+| `S4-API-06` | API | 3 | Consent evidence: the school records, per pupil and purpose, the parental consent it collected | S3-API-23 |
 | `S4-WEB-03` | WEB | 3 | Library and inventory: search, issue, return, overdue fines | S1-WEB-03, S2-DAT-02, S4-API-01 |
 | `S4-API-04` | API | 3 | School events API: draft, publish to an audience, cancel, sync feed, notify | S1-API-17, S3-MOB-10 |
 | `S4-API-05` | API | 4 | Facilities and hostel API: hostel blocks, rooms, beds, allotment, maintenance tickets, bookable spaces | S1-API-17 |
