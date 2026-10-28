@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
+import { OpenTenant } from '../open/open-tenant';
 import { translateLearning } from './library.service';
 import { recordDiscussionSeats } from '../chat/course-discussion';
 import type {
@@ -34,6 +35,7 @@ interface CourseRow {
   academic_year: string;
   status: CourseSummary['status'];
   published_at: Date | null;
+  category_slug: string | null;
   owner_name: string | null;
   item_count: string;
   active_enrolments: string;
@@ -66,6 +68,7 @@ export class CoursesService {
   constructor(
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
+    private readonly open: OpenTenant,
   ) {}
 
   // ----------------------------------------------------------------- reading
@@ -98,7 +101,7 @@ export class CoursesService {
       const args = [...params, pageSize, (page - 1) * pageSize];
       const { rows: found } = await client.query<CourseRow>(
         `SELECT c.id, c.branch_id, c.class_id, c.subject_id, c.title, c.summary,
-                c.academic_year, c.status, c.published_at, owner.full_name AS owner_name,
+                c.academic_year, c.status, c.published_at, c.category_slug, owner.full_name AS owner_name,
                 (SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) AS item_count,
                 (SELECT count(*) FROM course_enrolment e
                   WHERE e.course_id = c.id AND e.status <> 'withdrawn') AS active_enrolments,
@@ -133,7 +136,7 @@ export class CoursesService {
     const found = await this.db.withTenant(tenantId, async (client) => {
       const course = await client.query<CourseRow>(
         `SELECT c.id, c.branch_id, c.class_id, c.subject_id, c.title, c.summary,
-                c.academic_year, c.status, c.published_at, owner.full_name AS owner_name,
+                c.academic_year, c.status, c.published_at, c.category_slug, owner.full_name AS owner_name,
                 (SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) AS item_count,
                 (SELECT count(*) FROM course_enrolment e
                   WHERE e.course_id = c.id AND e.status <> 'withdrawn') AS active_enrolments,
@@ -226,13 +229,14 @@ export class CoursesService {
   // ---------------------------------------------------------------- authoring
 
   async create(tenantId: string, userId: string, body: CreateCourse): Promise<CourseDetail> {
+    if (body.categorySlug) await this.assertCategory(body.categorySlug);
     const id = await this.db
       .mutate(async (client, audit) => {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO course
              (tenant_id, branch_id, class_id, subject_id, title, summary,
-              academic_year, owner_user_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+              academic_year, owner_user_id, category_slug)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            RETURNING id`,
           [
             tenantId,
@@ -243,6 +247,7 @@ export class CoursesService {
             body.summary ?? null,
             body.academicYear,
             userId,
+            body.categorySlug ?? null,
           ],
         );
 
@@ -262,6 +267,50 @@ export class CoursesService {
       });
 
     return this.get(tenantId, id);
+  }
+
+  /**
+   * Files a course under a marketplace category, or clears it (S4-API-14).
+   *
+   * The categories are the open tenant's (S4-API-17), which this tenant cannot
+   * join to, so the slug is checked there. A change to a course already offered
+   * to the network sends it back for review: the reviewer approved it under
+   * the category it had, as they do for a changed lesson.
+   */
+  async setCategory(tenantId: string, id: string, categorySlug: string | null): Promise<CourseDetail> {
+    if (categorySlug) await this.assertCategory(categorySlug);
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{ title: string; branch_id: string; category_slug: string | null }>(
+        'SELECT title, branch_id, category_slug FROM course WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const was = rows[0];
+      if (!was) throw new NotFoundException('No such course.');
+      if (was.category_slug === categorySlug) return;
+      await client.query('UPDATE course SET category_slug = $2 WHERE id = $1', [id, categorySlug]);
+      await client.query('SELECT course_listing_network_follows_lessons($1)', [id]);
+      audit({
+        action: 'course.category_set',
+        entityType: 'course',
+        entityId: id,
+        branchId: was.branch_id,
+        summary: categorySlug
+          ? `Course "${was.title}" filed under ${categorySlug}`
+          : `Course "${was.title}" taken out of its category`,
+        before: { categorySlug: was.category_slug },
+        after: { categorySlug },
+      });
+    });
+    return this.get(tenantId, id);
+  }
+
+  private async assertCategory(slug: string): Promise<void> {
+    const open = await this.open.ids();
+    const found = await this.db.withTenant(open.tenantId, async (client) => {
+      const { rows } = await client.query('SELECT 1 FROM market_category WHERE slug = $1', [slug]);
+      return rows.length > 0;
+    });
+    if (!found) throw new UnprocessableEntityException(`There is no marketplace category "${slug}".`);
   }
 
   /**
@@ -774,6 +823,7 @@ export class CoursesService {
       academicYear: row.academic_year,
       status: row.status,
       publishedAt: row.published_at?.toISOString() ?? null,
+      categorySlug: row.category_slug,
       itemCount: Number(row.item_count),
       activeEnrolments: Number(row.active_enrolments),
     };

@@ -29,7 +29,13 @@ export async function networkSellerGaps(
   client: PoolClient,
   branchId: string,
   supply: 'taxable' | 'exempt',
+  sellerKind: SellerKind = 'school',
 ): Promise<string[]> {
+  // A creator has no campus GSTIN to hold (a bill of supply below the
+  // threshold, ADR-0020) and gets no invoice series at sign-up. Their readiness
+  // is the KYC state machine, which S4-PAY-01 gates the listing and every
+  // checkout with; it is not this check's to repeat.
+  if (sellerKind === 'creator') return [];
   const gaps: string[] = [];
   const campus = await campusGst(client, branchId);
   if (!campus.gstin) gaps.push('gstin');
@@ -52,8 +58,12 @@ const GAP_WORDS: Record<string, string> = {
   invoice_series: 'an invoice series for this year',
 };
 
+type SellerKind = 'school' | 'creator';
+
 interface ListingRow {
   id: string;
+  seller_kind: SellerKind;
+  category_slug: string | null;
   course_id: string;
   branch_id: string;
   on_sale: boolean;
@@ -88,6 +98,7 @@ interface ReviewRow {
   decided_at: Date | null;
   decided_by_label: string | null;
   note: string | null;
+  seller_kind: SellerKind;
 }
 
 /** The review moved on while somebody looked at an older version. */
@@ -145,7 +156,17 @@ export class NetworkReviewService {
         throw new ConflictException('That course is already approved for the network.');
       }
 
-      const gaps = await networkSellerGaps(client, row.branch_id, row.gst_rate_bp > 0 ? 'taxable' : 'exempt');
+      // A creator's course is found by category; a school's may still be shelved without one.
+      if (row.seller_kind === 'creator' && !row.category_slug) {
+        throw new UnprocessableEntityException('Choose a category for the course before offering it to the network.');
+      }
+
+      const gaps = await networkSellerGaps(
+        client,
+        row.branch_id,
+        row.gst_rate_bp > 0 ? 'taxable' : 'exempt',
+        row.seller_kind,
+      );
       if (gaps.length) {
         throw new UnprocessableEntityException(
           `Selling to the network needs ${gaps.map((g) => GAP_WORDS[g]).join(', ')}. ` +
@@ -190,8 +211,8 @@ export class NetworkReviewService {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO network_review
              (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id,
-              seller_course_id, revision, course_title, lesson_count, submitted_by_label)
-           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
+              seller_course_id, revision, course_title, lesson_count, submitted_by_label, seller_kind)
+           VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            RETURNING id`,
           [
             open.branchId,
@@ -203,6 +224,7 @@ export class NetworkReviewService {
             listing.title,
             Number(listing.lessons),
             by,
+            listing.seller_kind,
           ],
         );
         // Off the shelf until we have looked again.
@@ -216,7 +238,8 @@ export class NetworkReviewService {
           entityType: 'network_review',
           entityId: rows[0]?.id,
           branchId: open.branchId,
-          summary: `"${listing.title}" from ${listing.seller_name}, revision ${listing.network_revision}`,
+          summary: `"${listing.title}" from ${listing.seller_name} (${listing.seller_kind}), revision ${listing.network_revision}`,
+          after: { sellerKind: listing.seller_kind, categorySlug: listing.category_slug },
         });
       },
     );
@@ -291,8 +314,10 @@ export class NetworkReviewService {
     const open = await this.open.ids();
     const rows = await this.db.withTenant(open.tenantId, async (client) => {
       const { rows } = await client.query<ReviewRow>(
-        `SELECT * FROM network_review WHERE decision = $1 ORDER BY submitted_at, id LIMIT 500`,
-        [query.decision ?? 'pending'],
+        `SELECT * FROM network_review
+          WHERE decision = $1 AND ($2::text IS NULL OR seller_kind = $2)
+          ORDER BY submitted_at, id LIMIT 500`,
+        [query.decision ?? 'pending', query.sellerKind ?? null],
       );
       return rows;
     });
@@ -356,16 +381,17 @@ export class NetworkReviewService {
           `INSERT INTO network_catalogue_entry
              (tenant_id, branch_id, seller_tenant_id, seller_name, seller_listing_id,
               seller_course_id, revision, review_id, title, summary, class_label, subject_label,
-              lesson_count, price_paise, gst_rate_bp, status)
+              lesson_count, price_paise, gst_rate_bp, seller_kind, category_slug, status)
            VALUES (app_current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                   $13, $14, 'listed')
+                   $13, $14, $15, $16, 'listed')
            ON CONFLICT (tenant_id, seller_tenant_id, seller_listing_id) DO UPDATE
               SET seller_name = excluded.seller_name, seller_course_id = excluded.seller_course_id,
                   revision = excluded.revision, review_id = excluded.review_id,
                   title = excluded.title, summary = excluded.summary,
                   class_label = excluded.class_label, subject_label = excluded.subject_label,
                   lesson_count = excluded.lesson_count, price_paise = excluded.price_paise,
-                  gst_rate_bp = excluded.gst_rate_bp, status = 'listed',
+                  gst_rate_bp = excluded.gst_rate_bp, seller_kind = excluded.seller_kind,
+                  category_slug = excluded.category_slug, status = 'listed',
                   listed_at = CASE WHEN network_catalogue_entry.status = 'listed'
                                    THEN network_catalogue_entry.listed_at ELSE now() END,
                   status_changed_at = now()
@@ -385,6 +411,8 @@ export class NetworkReviewService {
             Number(listing.lessons),
             Number(listing.price_paise),
             listing.gst_rate_bp,
+            listing.seller_kind,
+            listing.category_slug,
           ],
         );
         await client.query(
@@ -561,7 +589,9 @@ async function listingRow(
             c.title, c.summary, c.status AS course_status,
             cl.name AS class_label, s.name AS subject_label,
             (SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) AS lessons,
-            (SELECT t.name FROM tenant t) AS seller_name
+            c.category_slug,
+            (SELECT t.name FROM tenant t) AS seller_name,
+            (SELECT CASE WHEN t.kind = 'creator' THEN 'creator' ELSE 'school' END FROM tenant t) AS seller_kind
        FROM course_listing l
        JOIN course c ON c.id = l.course_id
        LEFT JOIN class cl ON cl.id = c.class_id
@@ -593,6 +623,7 @@ function toReview(row: ReviewRow): NetworkReview {
     courseId: row.seller_course_id,
     courseTitle: row.course_title,
     lessonCount: row.lesson_count,
+    sellerKind: row.seller_kind,
     revision: row.revision,
     submittedAt: row.submitted_at.toISOString(),
     submittedBy: row.submitted_by_label,

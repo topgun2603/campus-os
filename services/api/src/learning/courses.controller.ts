@@ -40,6 +40,7 @@ import {
   EnrolInCourse,
   OpenCourseDiscussion,
   ReplacePlaylist,
+  SetCourseCategory,
   StudentLessonProgress,
 } from './learning.dto';
 
@@ -141,6 +142,29 @@ export class CoursesController {
   ): Promise<ChatChannelDetail> {
     const { tenantId, userId } = this.caller(request);
     return this.chat.openCourseDiscussion(tenantId, userId, id, body);
+  }
+
+  @Put(':id/category')
+  @RequirePermission({ module: 'smart_lms', level: 'W' })
+  @ApiBearerAuth('tenant-jwt')
+  @ApiOperation({
+    operationId: 'setCourseCategory',
+    summary: 'File a course under a marketplace category',
+    description:
+      'Sets category_slug, which the marketplace filters by. A creator names one before ' +
+      'submitting to the network. Changing it on a course already offered to the network ' +
+      'sends it back for review.',
+  })
+  @ApiOkResponse({ type: CourseDetail })
+  @ApiNotFoundResponse({ description: 'No such course here.' })
+  @ApiUnprocessableEntityResponse({ description: 'No such marketplace category.' })
+  setCategory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetCourseCategory,
+    @Req() request: Request,
+  ): Promise<CourseDetail> {
+    const { tenantId } = this.caller(request);
+    return this.courses.setCategory(tenantId, id, body.categorySlug);
   }
 
   @Put(':id/playlist')

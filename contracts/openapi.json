@@ -7604,6 +7604,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "categorySlug": {
+            "example": "coding-technology",
+            "nullable": true,
+            "type": "string"
+          },
           "classId": {
             "format": "uuid",
             "nullable": true,
@@ -8486,6 +8491,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "categorySlug": {
+            "example": "coding-technology",
+            "nullable": true,
+            "type": "string"
+          },
           "classId": {
             "format": "uuid",
             "nullable": true,
@@ -9038,6 +9048,11 @@
           "branchId": {
             "description": "A course belongs to one campus.",
             "format": "uuid",
+            "type": "string"
+          },
+          "categorySlug": {
+            "description": "The marketplace category (S4-API-17), set while authoring. A creator must name one before submitting the course to the network.",
+            "example": "coding-technology",
             "type": "string"
           },
           "classId": {
@@ -17912,6 +17927,14 @@
           "revision": {
             "type": "number"
           },
+          "sellerKind": {
+            "description": "Who is selling, so the queue can be filtered.",
+            "enum": [
+              "school",
+              "creator"
+            ],
+            "type": "string"
+          },
           "sellerName": {
             "example": "Greenwood Public School",
             "type": "string"
@@ -17934,6 +17957,7 @@
           "courseId",
           "courseTitle",
           "lessonCount",
+          "sellerKind",
           "revision",
           "submittedAt",
           "submittedBy",
@@ -24149,6 +24173,20 @@
         },
         "required": [
           "given"
+        ],
+        "type": "object"
+      },
+      "SetCourseCategory": {
+        "properties": {
+          "categorySlug": {
+            "description": "A category slug from the marketplace, or null to clear it.",
+            "example": "coding-technology",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "categorySlug"
         ],
         "type": "object"
       },
@@ -40714,6 +40752,59 @@
         ]
       }
     },
+    "/v1/learning/courses/{id}/category": {
+      "put": {
+        "description": "Sets category_slug, which the marketplace filters by. A creator names one before submitting to the network. Changing it on a course already offered to the network sends it back for review.",
+        "operationId": "setCourseCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCourseCategory"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course here."
+          },
+          "422": {
+            "description": "No such marketplace category."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "File a course under a marketplace category",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
     "/v1/learning/courses/{id}/discussion": {
       "post": {
         "description": "One per course, moderated by the member of staff named here, who is seated as its moderator. Every child on the course - holding a seat or an enrolment - is seated in the same transaction as a student when they have a login of their own, and their guardians as observers, who read and do not post. From then on the database keeps the roster: a refund, a withdrawal or a child leaving the school ends the seat in the transaction that did it, and a new seat or enrolment adds one. Everything chat holds a group to holds here - an adult from the school is always in it, every seat proves what it claims, and nobody not on the course and not staff can be seated in it.",
@@ -46008,6 +46099,19 @@
                 "approved",
                 "rejected",
                 "superseded"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this kind of seller.",
+            "in": "query",
+            "name": "sellerKind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "school",
+                "creator"
               ],
               "type": "string"
             }

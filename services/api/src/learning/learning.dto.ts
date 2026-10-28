@@ -15,6 +15,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -593,6 +594,8 @@ export class PlaybackGrant {
 
 // ------------------------------------------------------------------ the course
 
+const CATEGORY_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 export class CreateCourse {
   @ApiProperty({ format: 'uuid', description: 'A course belongs to one campus.' })
   @IsUUID()
@@ -630,6 +633,27 @@ export class CreateCourse {
   @IsOptional()
   @IsUUID()
   subjectId?: string;
+
+  @ApiPropertyOptional({
+    example: 'coding-technology',
+    description:
+      'The marketplace category (S4-API-17), set while authoring. A creator must name one ' +
+      'before submitting the course to the network.',
+  })
+  @IsOptional()
+  @Matches(CATEGORY_SLUG, { message: 'categorySlug must be a lowercase slug' })
+  categorySlug?: string;
+}
+
+export class SetCourseCategory {
+  @ApiProperty({
+    example: 'coding-technology',
+    nullable: true,
+    description: 'A category slug from the marketplace, or null to clear it.',
+  })
+  @ValidateIf((_o, v) => v !== null)
+  @Matches(CATEGORY_SLUG, { message: 'categorySlug must be a lowercase slug' })
+  categorySlug!: string | null;
 }
 
 export class PlaylistEntryInput {
@@ -746,6 +770,9 @@ export class CourseSummary {
 
   @ApiPropertyOptional({ nullable: true })
   publishedAt?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'coding-technology' })
+  categorySlug?: string | null;
 
   @ApiProperty({ example: 4 })
   itemCount!: number;

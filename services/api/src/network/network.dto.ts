@@ -60,6 +60,11 @@ export class NetworkReviewQuery {
   @IsOptional()
   @IsIn(NETWORK_REVIEW_DECISIONS)
   decision?: (typeof NETWORK_REVIEW_DECISIONS)[number];
+
+  @ApiPropertyOptional({ enum: ['school', 'creator'], description: 'Only this kind of seller.' })
+  @IsOptional()
+  @IsIn(['school', 'creator'])
+  sellerKind?: 'school' | 'creator';
 }
 
 export class NetworkReview {
@@ -69,6 +74,8 @@ export class NetworkReview {
   @ApiProperty({ format: 'uuid' }) courseId!: string;
   @ApiProperty() courseTitle!: string;
   @ApiProperty() lessonCount!: number;
+  @ApiProperty({ enum: ['school', 'creator'], description: 'Who is selling, so the queue can be filtered.' })
+  sellerKind!: 'school' | 'creator';
   @ApiProperty() revision!: number;
   @ApiProperty() submittedAt!: string;
   @ApiProperty() submittedBy!: string;
