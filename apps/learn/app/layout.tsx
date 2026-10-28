@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Compass, GraduationCap, LayoutDashboard, Search } from 'lucide-react';
+import { learnStrings } from '../src/learning/strings';
 import { tokens } from '@ai-school/tokens';
 import { LOCALES, languageName } from '../src/i18n';
 import { siteName, siteOrigin } from '../src/site';
@@ -109,6 +110,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 )}
                 {who ? (
                   <>
+                    {who.kind === 'learner' ? (
+                      <Button asChild variant="ghost" className="max-md:w-11 max-md:px-0">
+                        <a href="/my-learning" aria-label={learnStrings(locale).myLearning}>
+                          <GraduationCap aria-hidden="true" /> <span className="max-md:hidden">{learnStrings(locale).myLearning}</span>
+                        </a>
+                      </Button>
+                    ) : null}
                     <Button asChild variant="ghost" className="gap-2.5 pl-2">
                       <a href={who.kind === 'teacher' ? '/studio' : '/welcome'} aria-label={`${t.account}: ${who.name}`}>
                         <Avatar name={who.name} size="sm" />

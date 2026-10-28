@@ -153,6 +153,9 @@ importers:
       framer-motion:
         specifier: ^11.15.0
         version: 11.18.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      hls.js:
+        specifier: 1.5.20
+        version: 1.5.20
       lucide-react:
         specifier: ^1.47.0
         version: 1.59.0(@types/react@19.2.18)(react@19.2.8)
