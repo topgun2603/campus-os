@@ -296,7 +296,7 @@ export function monthsBetween(from: string, to: string): number {
 }
 
 /** The last day of a YYYY-MM month: day zero of the next. */
-function lastDayOf(month: string): string {
+export function lastDayOf(month: string): string {
   const [y, m] = month.split('-').map(Number) as [number, number];
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }

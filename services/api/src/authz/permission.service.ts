@@ -28,6 +28,8 @@ export const MONEY_MODULES: ReadonlySet<string> = new Set([
   'staff_hr_payroll',
   // Donations to the school (S4-API-10): campaigns, donors' money and PANs, 80G receipts.
   'donations',
+  // The group P&L (S4-GRP-02): every campus's income, expenses and receivables.
+  'group_finance',
 ]);
 
 export interface PermissionQuery {

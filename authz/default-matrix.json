@@ -38,6 +38,9 @@
     "A fourteenth, group_benchmarking, is the handoff's Group / franchise \"Benchmarking\"",
     "screen, which the matrix has no row for: see $group_benchmarking_note.",
     "",
+    "Another, group_finance, is that role's \"Consolidated finance\" screen, likewise: see",
+    "$group_finance_note.",
+    "",
     "One role is not the handoff's either: transport_crew, a driver or an",
     "attendant. See $transport_crew_note."
   ],
@@ -184,6 +187,16 @@
     "can compare campuses without reading a child's record or bill. Preset: principal R. A",
     "school authors a group director role by cloning one and adding this cell."
   ],
+  "$group_finance_note": [
+    "group_finance (S4-GRP-02) is the handoff's Group / franchise screen \"Consolidated finance -",
+    "billed vs collected per branch, group P&L\" (/group/finance), which its matrix has no row",
+    "for. R reads, per campus and consolidated, by month: income (fees collected, course sales),",
+    "expenses (payroll, the platform's commission), net, donations kept apart as restricted",
+    "funds, and receivables ageing - totals only, never a family's bill - and exports it as CSV.",
+    "A money module: only a grant with no section or class scope reaches it, and it covers the",
+    "campuses that grant reaches. Its own cell so that a trust's director reads the group's P&L",
+    "without opening one family's statement. Preset: principal R."
+  ],
   "$events_note": [
     "events is the handoff's screen \"Events & calendar - month grid, publish to apps\"",
     "(S4-API-04), which the matrix has no row for. R reads events, and is what a",
@@ -263,6 +276,7 @@
     "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
     "group_benchmarking": "Group benchmarking: compare the campuses a grant reaches whole on attendance, fee collection and marks, as aggregates only",
     "school_store": "School store: the catalogue a school offers its parents from platform-approved vendors, and their orders",
+    "group_finance": "Group finance: income, expenses, net and receivables ageing per campus and consolidated, by month, for the campuses a grant reaches (money)",
     "support": "Support: raise a ticket with the platform and follow the thread; R reads the school's own tickets, W raises and replies",
     "roles_audit": "Roles, permissions and the audit trail"
   },
@@ -348,6 +362,7 @@
       "donations": "A",
       "claude_addon": "A",
       "group_benchmarking": "R",
+      "group_finance": "R",
       "school_store": "W",
       "support": "W",
       "transport": "W",

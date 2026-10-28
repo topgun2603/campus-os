@@ -177,6 +177,14 @@ const PATHS = {
     </>
   ),
 
+  /* An open ledger with a total line under its columns: a group's accounts. */
+  ledger: (
+    <>
+      <path d="M4.8 4.8h14.4v14.4H4.8z" />
+      <path d="M12 4.8v14.4M7.2 9h2.4M7.2 12h2.4M14.4 9h2.4M14.4 12h2.4M7.2 15.6h9.6" />
+    </>
+  ),
+
   /* A building with a door and a bed-sized window row: a hostel block. Kept
      to the same stroke weights as the rest so it reads as one set. */
   facilities: (

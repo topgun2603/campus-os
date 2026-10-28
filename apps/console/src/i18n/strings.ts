@@ -1978,6 +1978,26 @@ export interface Strings {
       professionalism: { name: string; hint: string };
     };
   };
+  /** Consolidated finance: the group P&L per campus and consolidated, by month (S4-GRP-02). */
+  groupFinance: {
+    title: string; lead: string; module: string; loading: string; offline: string; failed: string; badPeriod: string;
+    noCampuses: string; nothingInPeriod: string; reload: string; widen: string; periodLabel: string; scopeLabel: string;
+    consolidated: string; exportCsv: string; exporting: string; exportFailed: string;
+    span: (months: number) => string; period: (from: string, to: string) => string;
+    consolidatedOver: (campuses: number) => string; oneCampus: string;
+    kpis: { income: string; expenses: string; net: string; owed: string };
+    groupPnl: string; campusPnl: string; pnlNote: string; periodTotal: string;
+    columns: { line: string; campus: string };
+    sections: { income: string; expense: string; restricted_funds: string };
+    lines: {
+      fees_collected: string; course_sales: string; other_income: string; payroll: string;
+      platform_commission: string; other_expenses: string; donations_campaign: string; donations_general: string;
+    };
+    totalIncome: string; totalExpenses: string; net: string; notRecorded: string; byCampus: string;
+    ageingTitle: string; asOf: (day: string) => string; noBills: string; owedTotal: string;
+    buckets: { notDuePaise: string; days1To30Paise: string; days31To60Paise: string; days61To90Paise: string; over90Paise: string };
+    noEliminations: string; eliminationsApplied: string; notRecordedNote: string; restrictedNote: string;
+  };
   /** Group benchmarking: campuses side by side by metric, small cells withheld (S4-GRP-01). */
   groupBenchmark: {
     title: string; lead: string; module: string; loading: string; offline: string; failed: string; badPeriod: string;
@@ -3288,6 +3308,7 @@ const en: Strings = {
       Consent: 'Consent',
       'Fee risk': 'Fee risk',
       Benchmarking: 'Benchmarking',
+      'Consolidated finance': 'Consolidated finance',
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
@@ -5191,6 +5212,66 @@ const en: Strings = {
       professionalism: { name: 'Professionalism', hint: 'Punctuality, records and working with colleagues and parents.' },
     },
   },
+  groupFinance: {
+    title: 'Consolidated finance',
+    lead: 'Income, expenses and net for your campuses, month by month, with what is still owed. Every figure is read from what the school recorded; nothing is estimated, and only the campuses your role reaches are shown.',
+    module: 'group finance',
+    loading: 'Loading the group’s accounts',
+    offline: 'You are offline, so the accounts could not be loaded. Nothing has been changed.',
+    failed: 'The accounts could not be loaded. Nothing has been changed.',
+    badPeriod: 'That period could not be read. Pick another one.',
+    noCampuses: 'No campus is within your role, so there are no accounts to show. Ask the person who manages roles to give your role a campus.',
+    nothingInPeriod: 'Nothing was recorded at any of your campuses in this period. Pick a longer one.',
+    reload: 'Load again',
+    widen: 'Show the last 12 months',
+    periodLabel: 'Period',
+    scopeLabel: 'Show',
+    consolidated: 'All campuses (consolidated)',
+    exportCsv: 'Export CSV',
+    exporting: 'Exporting…',
+    exportFailed: 'The CSV could not be exported. Try again.',
+    span: (months) => (months === 1 ? 'This month' : `Last ${months} months`),
+    period: (from, to) => `${from} to ${to}`,
+    consolidatedOver: (campuses) => `consolidated over ${campuses === 1 ? '1 campus' : `${campuses} campuses`}`,
+    oneCampus: 'one campus',
+    kpis: { income: 'Income', expenses: 'Expenses', net: 'Net', owed: 'Owed' },
+    groupPnl: 'Group P&L',
+    campusPnl: 'Campus P&L',
+    pnlNote: 'Fees by the month they were paid, payroll by the month it is for, course sales by the month paid.',
+    periodTotal: 'Period',
+    columns: { line: 'Line', campus: 'Campus' },
+    sections: { income: 'Income', expense: 'Expenses', restricted_funds: 'Restricted funds (not in net)' },
+    lines: {
+      fees_collected: 'Fees collected',
+      course_sales: 'Course sales (school’s share)',
+      other_income: 'Other income',
+      payroll: 'Payroll',
+      platform_commission: 'Platform commission',
+      other_expenses: 'Other expenses',
+      donations_campaign: 'Donations to a campaign',
+      donations_general: 'Donations to the general fund',
+    },
+    totalIncome: 'Total income',
+    totalExpenses: 'Total expenses',
+    net: 'Net',
+    notRecorded: 'Not recorded',
+    byCampus: 'By campus, for the period',
+    ageingTitle: 'What is owed, by age',
+    asOf: (day) => `as of ${day}`,
+    noBills: 'Not recorded: no bill had been issued by the end of the period.',
+    owedTotal: 'Owed in all',
+    buckets: {
+      notDuePaise: 'Not yet due',
+      days1To30Paise: '1–30 days late',
+      days31To60Paise: '31–60 days late',
+      days61To90Paise: '61–90 days late',
+      over90Paise: 'Over 90 days late',
+    },
+    noEliminations: 'No transfers between campuses are recorded, so nothing is eliminated: the group figures are the campuses added up.',
+    eliminationsApplied: 'Transfers between campuses are taken out of the group figures on both sides, so money moving inside the group is neither income nor expense.',
+    notRecordedNote: '“Not recorded” means the school keeps no record of that line - or the campus had not begun recording it yet. It is never counted as zero, so a net beside it covers only what was recorded.',
+    restrictedNote: 'Donations are restricted funds: shown apart, and never in income or net.',
+  },
   groupBenchmark: {
     title: 'Group benchmarking',
     lead: 'Your campuses side by side on attendance, fee collection and the marks average, over whole months. Only the campuses your role reaches are shown, and only figures - never a pupil.',
@@ -6720,6 +6801,7 @@ const hi: Strings = {
       Consent: 'सहमति',
       'Fee risk': 'फ़ीस जोखिम',
       Benchmarking: 'समूह तुलना',
+      'Consolidated finance': 'समेकित वित्त',
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
@@ -8630,6 +8712,66 @@ const hi: Strings = {
       student_care: { name: 'विद्यार्थी की देखभाल', hint: 'हर बच्चे की ज़रूरतों और भलाई पर ध्यान।' },
       professionalism: { name: 'व्यावसायिकता', hint: 'समय की पाबंदी, रिकॉर्ड, और सहकर्मियों व अभिभावकों के साथ काम।' },
     },
+  },
+  groupFinance: {
+    title: 'समेकित वित्त',
+    lead: 'आपके परिसरों की आय, व्यय और शुद्ध राशि, महीने-दर-महीने, और जो अभी बकाया है। हर आँकड़ा स्कूल के दर्ज रिकॉर्ड से पढ़ा जाता है; कुछ भी अनुमान नहीं है, और केवल वही परिसर दिखते हैं जिन तक आपकी भूमिका पहुँचती है।',
+    module: 'समूह वित्त',
+    loading: 'समूह का हिसाब लोड हो रहा है',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए हिसाब लोड नहीं हो सका। कुछ नहीं बदला गया।',
+    failed: 'हिसाब लोड नहीं हो सका। कुछ नहीं बदला गया।',
+    badPeriod: 'यह अवधि पढ़ी नहीं जा सकी। कोई दूसरी अवधि चुनें।',
+    noCampuses: 'आपकी भूमिका में कोई परिसर नहीं है, इसलिए दिखाने के लिए कोई हिसाब नहीं है। भूमिकाएँ सँभालने वाले व्यक्ति से अपनी भूमिका में परिसर जुड़वाएँ।',
+    nothingInPeriod: 'इस अवधि में आपके किसी परिसर में कुछ दर्ज नहीं हुआ। लंबी अवधि चुनें।',
+    reload: 'फिर से लोड करें',
+    widen: 'पिछले 12 महीने दिखाएँ',
+    periodLabel: 'अवधि',
+    scopeLabel: 'दिखाएँ',
+    consolidated: 'सभी परिसर (समेकित)',
+    exportCsv: 'CSV निर्यात करें',
+    exporting: 'निर्यात हो रहा है…',
+    exportFailed: 'CSV निर्यात नहीं हो सका। फिर से कोशिश करें।',
+    span: (months) => (months === 1 ? 'यह महीना' : `पिछले ${months} महीने`),
+    period: (from, to) => `${from} से ${to}`,
+    consolidatedOver: (campuses) => `${campuses} परिसरों पर समेकित`,
+    oneCampus: 'एक परिसर',
+    kpis: { income: 'आय', expenses: 'व्यय', net: 'शुद्ध', owed: 'बकाया' },
+    groupPnl: 'समूह लाभ-हानि',
+    campusPnl: 'परिसर लाभ-हानि',
+    pnlNote: 'फ़ीस उस महीने में जब भुगतान हुआ, वेतन उस महीने में जिसके लिए है, कोर्स बिक्री भुगतान के महीने में।',
+    periodTotal: 'पूरी अवधि',
+    columns: { line: 'मद', campus: 'परिसर' },
+    sections: { income: 'आय', expense: 'व्यय', restricted_funds: 'प्रतिबंधित निधि (शुद्ध में नहीं)' },
+    lines: {
+      fees_collected: 'वसूली गई फ़ीस',
+      course_sales: 'कोर्स बिक्री (स्कूल का हिस्सा)',
+      other_income: 'अन्य आय',
+      payroll: 'वेतन',
+      platform_commission: 'प्लेटफ़ॉर्म कमीशन',
+      other_expenses: 'अन्य व्यय',
+      donations_campaign: 'अभियान के लिए दान',
+      donations_general: 'सामान्य निधि में दान',
+    },
+    totalIncome: 'कुल आय',
+    totalExpenses: 'कुल व्यय',
+    net: 'शुद्ध राशि',
+    notRecorded: 'दर्ज नहीं',
+    byCampus: 'परिसर के अनुसार, पूरी अवधि',
+    ageingTitle: 'बकाया, अवधि के अनुसार',
+    asOf: (day) => `${day} तक`,
+    noBills: 'दर्ज नहीं: अवधि के अंत तक कोई बिल जारी नहीं हुआ था।',
+    owedTotal: 'कुल बकाया',
+    buckets: {
+      notDuePaise: 'अभी देय नहीं',
+      days1To30Paise: '1–30 दिन देर',
+      days31To60Paise: '31–60 दिन देर',
+      days61To90Paise: '61–90 दिन देर',
+      over90Paise: '90 दिन से अधिक देर',
+    },
+    noEliminations: 'परिसरों के बीच कोई अंतरण दर्ज नहीं है, इसलिए कुछ भी हटाया नहीं गया: समूह के आँकड़े परिसरों का जोड़ हैं।',
+    eliminationsApplied: 'परिसरों के बीच अंतरण दोनों ओर से समूह के आँकड़ों से हटाए जाते हैं, ताकि समूह के भीतर घूमता पैसा न आय गिना जाए न व्यय।',
+    notRecordedNote: '“दर्ज नहीं” का अर्थ है कि स्कूल उस मद का कोई रिकॉर्ड नहीं रखता - या परिसर ने उसे अभी दर्ज करना शुरू नहीं किया था। इसे कभी शून्य नहीं गिना जाता, इसलिए उसके साथ की शुद्ध राशि केवल दर्ज मदों पर है।',
+    restrictedNote: 'दान प्रतिबंधित निधि है: अलग दिखाया जाता है, और कभी आय या शुद्ध राशि में नहीं।',
   },
   groupBenchmark: {
     title: 'समूह तुलना',

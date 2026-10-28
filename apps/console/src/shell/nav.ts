@@ -304,6 +304,12 @@ export const NAV: readonly NavGroup[] = [
        * every preset but the principal - never sees the pillar.
        */
       { label: 'Benchmarking', to: '/group/benchmark', module: 'group_benchmarking', icon: 'benchmark' },
+      /*
+       * Consolidated finance (S4-GRP-02): the group P&L. On its own
+       * group_finance cell, a money module, so a grant narrowed to sections
+       * never opens it.
+       */
+      { label: 'Consolidated finance', to: '/group/finance', module: 'group_finance', icon: 'ledger' },
     ],
   },
   {

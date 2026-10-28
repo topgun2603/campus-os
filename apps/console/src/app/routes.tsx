@@ -28,6 +28,8 @@ import { FeeRiskScreen } from '../fee-risk/FeeRiskScreen.js';
 import { apiFeeRiskSource } from '../fee-risk/fee-risk.source.js';
 import { BenchmarkScreen } from '../group/BenchmarkScreen.js';
 import { apiBenchmarkSource } from '../group/benchmark.source.js';
+import { GroupFinanceScreen } from '../group/GroupFinanceScreen.js';
+import { apiGroupFinanceSource } from '../group/finance.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
@@ -504,6 +506,17 @@ const groupBenchmarkRoute = createRoute({
   component: () => (
     <Gated path="/group/benchmark">
       <BenchmarkScreen source={apiBenchmarkSource(api)} />
+    </Gated>
+  ),
+});
+
+/** Consolidated finance (S4-GRP-02): the group P&L by campus and month. group_finance R; the API decides which campuses. */
+const groupFinanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/group/finance',
+  component: () => (
+    <Gated path="/group/finance">
+      <GroupFinanceScreen source={apiGroupFinanceSource(api)} />
     </Gated>
   ),
 });
@@ -1049,6 +1062,7 @@ export const routeTree = rootRoute.addChildren([
   consentRoute,
   feeRiskRoute,
   groupBenchmarkRoute,
+  groupFinanceRoute,
   appraisalRoute,
   alumniRoute,
   timetableRoute,

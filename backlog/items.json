@@ -2588,7 +2588,8 @@
       "deps": [
         "S2-API-01",
         "S4-GRP-01"
-      ]
+      ],
+      "notes": "Built API and console together (2026-10-28). A group_finance permission module (R, money; 0186), GET /v1/group/finance and /csv, and the /group/finance screen. Per campus the grant reaches and consolidated, by month: fees collected (succeeded payments), course sales (school's share of paid orders), payroll (approved and paid runs, by the month they are for), the platform's commission, net, donations apart as restricted funds, receivables aged at the period's end. Lines with no source (other income, other expenses) are 'not recorded', never zero; a campus's line is not recorded before its first record. Nothing in the books moves money between campuses, so nothing is eliminated. Paise as integers; rupees with Indian grouping."
     },
     {
       "id": "S4-GRP-03",

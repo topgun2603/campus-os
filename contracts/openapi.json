@@ -3209,6 +3209,65 @@
         ],
         "type": "object"
       },
+      "BranchFinance": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "S59",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceMonth"
+            },
+            "type": "array"
+          },
+          "name": {
+            "example": "Sector 59 (flagship)",
+            "type": "string"
+          },
+          "receivables": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Receivables"
+              }
+            ],
+            "description": "Issued bills still owed at the period’s end, by days past due: the bill less the payments made by then. Null when the campus had issued no bill by then - not recorded, not nothing owed.",
+            "nullable": true,
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "closed"
+            ],
+            "example": "active",
+            "type": "string"
+          },
+          "total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FinanceTotals"
+              }
+            ],
+            "description": "The period: each line added up over its months."
+          }
+        },
+        "required": [
+          "branchId",
+          "code",
+          "name",
+          "status",
+          "months",
+          "total",
+          "receivables"
+        ],
+        "type": "object"
+      },
       "BulkGuardianAccess": {
         "properties": {
           "classId": {
@@ -11134,6 +11193,61 @@
         ],
         "type": "object"
       },
+      "Elimination": {
+        "properties": {
+          "key": {
+            "enum": [
+              "fees_collected",
+              "course_sales",
+              "other_income",
+              "payroll",
+              "platform_commission",
+              "other_expenses",
+              "donations_campaign",
+              "donations_general"
+            ],
+            "type": "string"
+          },
+          "month": {
+            "example": "2026-09",
+            "type": "string"
+          },
+          "paise": {
+            "description": "Paise taken out of the consolidated line.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "key",
+          "paise"
+        ],
+        "type": "object"
+      },
+      "Eliminations": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Elimination"
+            },
+            "type": "array"
+          },
+          "method": {
+            "description": "How the consolidation would treat one: both legs of an inter-campus movement are taken out of the consolidated line, so the group does not count money moving inside itself as income or expense.",
+            "type": "string"
+          },
+          "recorded": {
+            "description": "Whether the books record any movement between the campuses. They do not: no table holds one campus paying, lending to or charging another, and every payment, order, payroll run and donation belongs to exactly one campus. So there is nothing to eliminate, and `entries` is empty.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded",
+          "method",
+          "entries"
+        ],
+        "type": "object"
+      },
       "EndActingAs": {
         "properties": {
           "note": {
@@ -12540,6 +12654,119 @@
         ],
         "type": "object"
       },
+      "FinanceLine": {
+        "properties": {
+          "branchesRecorded": {
+            "description": "How many campuses recorded this line: 1 or 0 for one campus, up to all of them consolidated.",
+            "example": 3,
+            "type": "number"
+          },
+          "key": {
+            "description": "fees_collected: fee payments that succeeded (cash, cheque, transfer or online), in the month they were paid; a refunded payment is in no month. course_sales: the school’s own share of paid course orders, net of the creator’s share and of GST, in the month paid. other_income: the school keeps no dated record of any other income (a library fine settled at the counter carries no date of collection), so it is never recorded. payroll: the gross of approved and paid payroll runs, in the month the run is for. platform_commission: the platform’s commission and its GST on network course sales. other_expenses: the school keeps no record of any other expense (no vouchers, and nothing posts to the journal), so it is never recorded. donations_campaign and donations_general: donations received, for a campaign or for the general fund, in the month received - restricted funds, never in income or net.",
+            "enum": [
+              "fees_collected",
+              "course_sales",
+              "other_income",
+              "payroll",
+              "platform_commission",
+              "other_expenses",
+              "donations_campaign",
+              "donations_general"
+            ],
+            "type": "string"
+          },
+          "paise": {
+            "description": "Paise, an integer. Null is \"not recorded\": the category has no source at all, or the campus had recorded nothing of it yet by this month. Never a zero standing in for an absence; a zero is a month with records and nothing in them.",
+            "example": 482000000,
+            "nullable": true,
+            "type": "number"
+          },
+          "section": {
+            "enum": [
+              "income",
+              "expense",
+              "restricted_funds"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "section",
+          "paise",
+          "branchesRecorded"
+        ],
+        "type": "object"
+      },
+      "FinanceMonth": {
+        "properties": {
+          "expensesPaise": {
+            "description": "Paise: the expense lines that are recorded, added up.",
+            "example": 241000000,
+            "type": "number"
+          },
+          "incomePaise": {
+            "description": "Paise: the income lines that are recorded, added up.",
+            "example": 482000000,
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceLine"
+            },
+            "type": "array"
+          },
+          "month": {
+            "example": "2026-09",
+            "type": "string"
+          },
+          "netPaise": {
+            "description": "Paise: income less expenses, over recorded lines only, so a line that is not recorded is not counted as a zero. Donations are restricted funds and are not in it.",
+            "example": 241000000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "lines",
+          "incomePaise",
+          "expensesPaise",
+          "netPaise",
+          "month"
+        ],
+        "type": "object"
+      },
+      "FinanceTotals": {
+        "properties": {
+          "expensesPaise": {
+            "description": "Paise: the expense lines that are recorded, added up.",
+            "example": 241000000,
+            "type": "number"
+          },
+          "incomePaise": {
+            "description": "Paise: the income lines that are recorded, added up.",
+            "example": 482000000,
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceLine"
+            },
+            "type": "array"
+          },
+          "netPaise": {
+            "description": "Paise: income less expenses, over recorded lines only, so a line that is not recorded is not counted as a zero. Donations are restricted funds and are not in it.",
+            "example": 241000000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "lines",
+          "incomePaise",
+          "expensesPaise",
+          "netPaise"
+        ],
+        "type": "object"
+      },
       "Form10bdExport": {
         "properties": {
           "excluded": {
@@ -13145,6 +13372,36 @@
         ],
         "type": "object"
       },
+      "GroupConsolidated": {
+        "properties": {
+          "months": {
+            "description": "Each month: the campuses added up, less eliminations.",
+            "items": {
+              "$ref": "#/components/schemas/FinanceMonth"
+            },
+            "type": "array"
+          },
+          "receivables": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Receivables"
+              }
+            ],
+            "description": "The campuses’ receivables added up. Null when no campus had issued a bill.",
+            "nullable": true,
+            "type": "object"
+          },
+          "total": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          }
+        },
+        "required": [
+          "months",
+          "total",
+          "receivables"
+        ],
+        "type": "object"
+      },
       "GroupFigure": {
         "properties": {
           "branchesCounted": {
@@ -13172,6 +13429,63 @@
           "percent",
           "withheld",
           "branchesCounted"
+        ],
+        "type": "object"
+      },
+      "GroupFinance": {
+        "properties": {
+          "branches": {
+            "description": "The campuses the caller’s group_finance grant reaches, by name. Only this school’s; a campus outside the grant is not listed at all.",
+            "items": {
+              "$ref": "#/components/schemas/BranchFinance"
+            },
+            "type": "array"
+          },
+          "consolidated": {
+            "$ref": "#/components/schemas/GroupConsolidated"
+          },
+          "eliminations": {
+            "$ref": "#/components/schemas/Eliminations"
+          },
+          "from": {
+            "example": "2026-08",
+            "type": "string"
+          },
+          "months": {
+            "description": "The months listed, in order.",
+            "example": [
+              "2026-08",
+              "2026-09",
+              "2026-10"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "periodEnd": {
+            "description": "The last month's last day, or today if that is sooner.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "periodStart": {
+            "example": "2026-08-01",
+            "type": "string"
+          },
+          "to": {
+            "example": "2026-10",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "periodStart",
+          "periodEnd",
+          "months",
+          "branches",
+          "consolidated",
+          "eliminations"
         ],
         "type": "object"
       },
@@ -22011,6 +22325,49 @@
           "status",
           "cancelNote",
           "cancelledAt"
+        ],
+        "type": "object"
+      },
+      "Receivables": {
+        "properties": {
+          "asOf": {
+            "description": "The day the ages are counted at: the period’s last day.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "days1To30Paise": {
+            "description": "Paise owed 1 to 30 days past due.",
+            "type": "number"
+          },
+          "days31To60Paise": {
+            "description": "Paise owed 31 to 60 days past due.",
+            "type": "number"
+          },
+          "days61To90Paise": {
+            "description": "Paise owed 61 to 90 days past due.",
+            "type": "number"
+          },
+          "notDuePaise": {
+            "description": "Paise owed on bills not yet due.",
+            "type": "number"
+          },
+          "over90Paise": {
+            "description": "Paise owed more than 90 days past due.",
+            "type": "number"
+          },
+          "totalPaise": {
+            "description": "Paise owed in all: the five buckets added up.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "asOf",
+          "notDuePaise",
+          "days1To30Paise",
+          "days31To60Paise",
+          "days61To90Paise",
+          "over90Paise",
+          "totalPaise"
         ],
         "type": "object"
       },
@@ -39777,6 +40134,109 @@
           }
         ],
         "summary": "Campuses side by side: attendance, fee collection and marks average",
+        "tags": [
+          "group"
+        ]
+      }
+    },
+    "/v1/group/finance": {
+      "get": {
+        "description": "For each campus the caller’s grant reaches, within this school only, over whole calendar months: fees collected, course sales, payroll and the platform’s commission from the records the school keeps; donations apart as restricted funds; receivables by age at the period’s end. A category the school keeps no record of is null (\"not recorded\"), never zero. The consolidated figures are the campuses added up, less eliminations.",
+        "operationId": "getGroupFinance",
+        "parameters": [
+          {
+            "description": "The first calendar month, YYYY-MM. Omitted, two months before `to`.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-08",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last calendar month, YYYY-MM. Omitted, this month in the school's timezone. Months after this one are not listed: nothing has happened in them yet.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupFinance"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A malformed month, from after to, more than twelve months, or a period not yet begun."
+          },
+          "403": {
+            "description": "No group_finance R through a grant with no scope."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Income, expenses, net and receivables per campus and for the group, by month",
+        "tags": [
+          "group"
+        ]
+      }
+    },
+    "/v1/group/finance/csv": {
+      "get": {
+        "description": "One row per campus or the group, month (and the period total) and line, then receivables by age. Amounts in paise and in rupees with Indian digit grouping; \"not recorded\" where the JSON has null.",
+        "operationId": "downloadGroupFinanceCsv",
+        "parameters": [
+          {
+            "description": "The first calendar month, YYYY-MM. Omitted, two months before `to`.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-08",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last calendar month, YYYY-MM. Omitted, this month in the school's timezone. Months after this one are not listed: nothing has happened in them yet.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/csv"
+          },
+          "400": {
+            "description": "As the JSON."
+          },
+          "403": {
+            "description": "No group_finance R through a grant with no scope."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The same figures as CSV",
         "tags": [
           "group"
         ]

@@ -36,6 +36,7 @@ export const SCHOOL_MODULES = [
   'group_benchmarking',
   'school_store',
   'support',
+  'group_finance',
   'roles_audit',
 ] as const;
 
