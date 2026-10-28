@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/learn_style.dart';
 import 'foundation.dart';
 
 /// The friendly pictures on empty, offline, error and no-permission screens.
@@ -14,6 +15,12 @@ import 'foundation.dart';
 /// in the card's colour with a 2.5px ink outline and round joins, and a
 /// couple of small sparkles. Never a face, never a mascot - the school's
 /// voice is calm.
+///
+/// In the learning app (a theme with [LearnStyle]) the same pictures are
+/// drawn in its own colours: a mint blob, the brand's green ink - an error
+/// keeps its red and a lock its warm amber, so a state still reads as itself
+/// - and a small yellow sun in place of a sparkle, the sun of its welcome
+/// scene.
 enum AisIllustrationKind {
   empty,
   offline,
@@ -54,6 +61,18 @@ class AisIllustration extends StatelessWidget {
         t.moduleOperationsInk,
       ),
     };
+    final learn = LearnStyle.maybeOf(context)?.look;
+    final (shownBg, shownInk) = learn == null
+        ? (bg, ink)
+        : (
+            learn.mint,
+            switch (kind) {
+              AisIllustrationKind.error => t.stateErrorInk,
+              AisIllustrationKind.offline => t.stateOfflineInk,
+              AisIllustrationKind.noPermission => learn.highlightInk,
+              _ => learn.mintInk,
+            },
+          );
     return ExcludeSemantics(
       child: SizedBox(
         width: size,
@@ -61,10 +80,11 @@ class AisIllustration extends StatelessWidget {
         child: CustomPaint(
           painter: _IllustrationPainter(
             kind: kind,
-            bg: bg,
-            ink: ink,
+            bg: shownBg,
+            ink: shownInk,
             paper: t.colorSurfaceCard,
-            accent: t.colorAccentLime,
+            accent: learn?.cta ?? t.colorAccentLime,
+            sun: learn?.cta,
           ),
         ),
       ),
@@ -79,6 +99,7 @@ class _IllustrationPainter extends CustomPainter {
     required this.ink,
     required this.paper,
     required this.accent,
+    this.sun,
   });
 
   final AisIllustrationKind kind;
@@ -86,6 +107,9 @@ class _IllustrationPainter extends CustomPainter {
   final Color ink;
   final Color paper;
   final Color accent;
+
+  /// The learning app's sun, drawn where the small sparkle is.
+  final Color? sun;
 
   late Paint _fill;
   late Paint _line;
@@ -139,7 +163,25 @@ class _IllustrationPainter extends CustomPainter {
       ..close();
     canvas.drawPath(p, Paint()..color = bg);
     _sparkle(canvas, const Offset(132, 24), 5);
-    _sparkle(canvas, const Offset(26, 30), 3.5);
+    final sun = this.sun;
+    if (sun == null) {
+      _sparkle(canvas, const Offset(26, 30), 3.5);
+    } else {
+      final rays = Paint()
+        ..color = sun
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 8; i++) {
+        final a = i * math.pi / 4;
+        final d = Offset(math.cos(a), math.sin(a));
+        canvas.drawLine(
+          const Offset(28, 28) + d * 10,
+          const Offset(28, 28) + d * 13.5,
+          rays,
+        );
+      }
+      canvas.drawCircle(const Offset(28, 28), 7, Paint()..color = sun);
+    }
     canvas.drawCircle(const Offset(140, 92), 3, _inkFill..color = ink);
   }
 
@@ -419,5 +461,6 @@ class _IllustrationPainter extends CustomPainter {
       old.bg != bg ||
       old.ink != ink ||
       old.paper != paper ||
-      old.accent != accent;
+      old.accent != accent ||
+      old.sun != sun;
 }

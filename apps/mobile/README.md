@@ -1,13 +1,34 @@
 # apps/mobile
 
-The parent, student and teacher apps: one Flutter codebase, three flavors
-(`docs/stack-blueprint.html`, section 04).
+The parent, student and teacher apps, and the learning app that stands on its
+own: one Flutter codebase, four flavors (`docs/stack-blueprint.html`, section
+04).
 
 | Flavor | Android application id | Launcher name |
 | --- | --- | --- |
 | `parent` | `in.aischool.parent` | AI School Parent |
 | `student` | `in.aischool.student` | AI School Student |
 | `teacher` | `in.aischool.teacher` | AI School Teacher |
+| `learn` | `in.aischool.learn` | Learn (a placeholder until it is named) |
+
+`learn` is the Udemy-style app for school students and teachers, sold on its
+own Play listing (S3-MOB-20). It is not a school's: sign-up is a phone code in
+the open learning tenant, behind an age question (an adult signs up; under 18
+a parent signs up first and adds the child with consent), in English, Tamil and
+Hindi. It wears a brand of its own (`tokens.json`, `brand.learn`: leaf green
+on a mint canvas, a sunflower-yellow call to action carrying dark ink) rather
+than an accent, and its route table lists no school screen - a deep link to a
+register, a fee or a bus cannot open in it. What it still lacks is S3-MOB-21.
+
+Its screens are its own (`lib/src/learn_app/`), and where it shares one with
+the school apps - a course, a lesson - the shared screen keeps its data and
+lays itself out with the learning app's pieces when that theme is in force
+(`learn_course_parts.dart`). Its motion is `learn_motion.dart` on top of the
+kit's: a welcome that floats for a few breaths and comes to rest, staggered
+arrivals, bars that fill and figures that count, a bar whose pill slides, its
+own page transition (`theme/learn_transitions.dart`) and confetti on signing in,
+on paying and on finishing a course. Every piece honours "remove animations"
+by drawing its final state at once, and nothing loops.
 
 Each has its own launcher icon and splash, drawn as vectors from one shared
 mark - the design system's lime tile with the app's glyph (heart, mortarboard,
@@ -25,6 +46,7 @@ corepack pnpm mobile:client      # once, and whenever contracts/openapi.json cha
 cd apps/mobile
 flutter pub get
 flutter run --flavor teacher --dart-define-from-file=env/dev.json
+flutter run --flavor learn   --dart-define-from-file=env/dev.json   # the learning app
 ```
 
 `mobile:client` generates the Dart API client into `contracts/dart` (Docker

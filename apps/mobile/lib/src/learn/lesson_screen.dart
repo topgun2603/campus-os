@@ -7,7 +7,11 @@ import 'package:go_router/go_router.dart';
 import '../api.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../learn_app/learn_course_parts.dart';
+import '../learn_app/learn_kit.dart';
+import '../learn_app/learn_motion.dart';
 import '../theme/ais_tokens.dart';
+import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'learn_failure.dart';
 import 'learn_gateway.dart';
@@ -56,6 +60,11 @@ class WatchTally {
 }
 
 /// Plays one lesson of a course, and keeps the learner's progress.
+///
+/// In the learning app's theme (S3-MOB-20) the same player, tally and
+/// progress queue are laid out as that app's page by [_learnLayout]: the
+/// course's lessons under the player with this one marked, the next one as a
+/// card, and a burst of confetti when the course's last lesson is finished.
 class LessonScreen extends ConsumerStatefulWidget {
   const LessonScreen({
     super.key,
@@ -237,6 +246,17 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         ? lessons[index + 1]
         : null;
     final t = context.tokens;
+    if (LearnStyle.maybeOf(context) != null) {
+      return _learnLayout(
+        context,
+        learner: learner,
+        course: course,
+        lessons: lessons,
+        index: index,
+        lesson: lesson,
+        next: next,
+      );
+    }
 
     return Scaffold(
       appBar: AisAppBar(
@@ -348,9 +368,144 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     );
   }
 
+  /// The learning app's lesson page.
+  Widget _learnLayout(
+    BuildContext context, {
+    required Learner? learner,
+    required CourseDetail? course,
+    required List<Lesson> lessons,
+    required int index,
+    required Lesson? lesson,
+    required Lesson? next,
+  }) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final top = MediaQuery.paddingOf(context).top;
+    final courseId = widget.courseId;
+    final title = course?.course.title ?? widget.title ?? '';
+    final seed = courseId == null
+        ? title
+        : learnCoverSeed(
+            ref.exists(catalogueProvider)
+                ? ref.read(catalogueProvider).value
+                : null,
+            courseId,
+            title,
+          );
+    // The last lesson of the course, watched to the end on this screen.
+    final finishedCourse = _completed && lesson != null && next == null;
+    void open(Lesson x) {
+      if (x.contentItemId == widget.contentItemId || courseId == null) return;
+      context.pushReplacement(
+        '/learn/course/$courseId/lesson/${x.contentItemId}',
+      );
+    }
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          ListView(
+            padding: EdgeInsets.fromLTRB(
+              AisMobileLayout.gutter,
+              top + AisSpace.tight,
+              AisMobileLayout.gutter,
+              AisSpace.section,
+            ),
+            children: [
+              Row(
+                children: [
+                  const LearnBackButton(onSurface: true),
+                  const SizedBox(width: AisSpace.tight),
+                  Expanded(
+                    child: Text(
+                      course?.course.title ?? widget.title ?? l.lessonTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context
+                          .style(AisMobileType.label, t.colorTextMuted)
+                          .copyWith(fontWeight: AisWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AisSpace.base),
+              _player(context),
+              const SizedBox(height: AisSpace.loose),
+              Appear(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (lesson != null)
+                          LearnTag(
+                            label: l.lessonOf(index + 1, lessons.length),
+                            icon: Icons.play_lesson_rounded,
+                            tone: LearnTagTone.highlight,
+                          ),
+                        if (_completed)
+                          PopIn(
+                            child: LearnTag(
+                              key: const Key('lesson-complete'),
+                              label: l.lessonComplete,
+                              icon: Icons.check_rounded,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AisSpace.tight),
+                    Text(
+                      lesson?.title ?? widget.title ?? l.lessonTitle,
+                      style: context
+                          .style(AisMobileType.headline)
+                          .copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (lesson != null && lessons.length > 1) ...[
+                      const SizedBox(height: AisSpace.base),
+                      LearnProgress(
+                        value: (index + 1) / lessons.length,
+                        semanticLabel: l.lessonOf(index + 1, lessons.length),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              _ProgressNotice(learner: learner),
+              if (next != null) ...[
+                const SizedBox(height: AisSpace.loose),
+                LearnNextCard(
+                  key: const Key('next-lesson'),
+                  label: l.lessonNext(next.title),
+                  seed: seed,
+                  onTap: () => open(next),
+                ),
+              ],
+              if (lessons.length > 1) ...[
+                const SizedBox(height: AisSpace.section),
+                LearnSectionTitle(title: l.courseLessonsTitle),
+                const SizedBox(height: AisSpace.tight),
+                LearnLessonPath(
+                  lessons: lessons,
+                  current: widget.contentItemId,
+                  onOpen: open,
+                ),
+              ],
+            ],
+          ),
+          if (finishedCourse) const Positioned.fill(child: LearnConfetti()),
+        ],
+      ),
+    );
+  }
+
   Widget _player(BuildContext context) {
     final l = AppLocalizations.of(context);
     final video = _video;
+    // The learning app's corners, where its theme is in force.
+    final corner =
+        LearnStyle.maybeOf(context)?.shape.card ?? AisMobileRadius.card;
 
     if (_error != null) {
       final failure = LearnFailure.of(_error!);
@@ -383,7 +538,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           key: const Key('state-loading'),
           decoration: BoxDecoration(
             color: context.tokens.colorSurfaceInk,
-            borderRadius: BorderRadius.circular(AisMobileRadius.card),
+            borderRadius: BorderRadius.circular(corner),
           ),
           child: Icon(
             Icons.play_circle_rounded,
@@ -414,16 +569,14 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.colorSurfaceInk,
-        borderRadius: BorderRadius.circular(AisMobileRadius.card),
+        borderRadius: BorderRadius.circular(corner),
         boxShadow: t.shadowRaised,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AisMobileRadius.card),
-            ),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(corner)),
             child: AspectRatio(
               aspectRatio: video.aspectRatio,
               child: video.view(),
@@ -451,22 +604,54 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                         video.isPlaying ? video.pause() : video.play(),
                   ),
                 ),
-                Expanded(
-                  child: ProgressBar(
-                    value: share,
-                    height: 6,
-                    onInk: true,
-                    semanticLabel: '${_clock(at)} / ${_clock(duration)}',
+                // The learning app puts the clock under the bar, so at the
+                // largest text the bar keeps its length and the clock its
+                // line.
+                if (LearnStyle.maybeOf(context) != null)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ProgressBar(
+                            value: share,
+                            height: 6,
+                            onInk: true,
+                            semanticLabel:
+                                '${_clock(at)} / ${_clock(duration)}',
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_clock(at)} / ${_clock(duration)}',
+                            textAlign: TextAlign.end,
+                            style: AisMobileType.caption.copyWith(
+                              color: t.colorTextOnInkSoft,
+                              fontFeatures: tabularFigures,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  Expanded(
+                    child: ProgressBar(
+                      value: share,
+                      height: 6,
+                      onInk: true,
+                      semanticLabel: '${_clock(at)} / ${_clock(duration)}',
+                    ),
                   ),
-                ),
-                const SizedBox(width: AisSpace.base),
-                Text(
-                  '${_clock(at)} / ${_clock(duration)}',
-                  style: AisMobileType.caption.copyWith(
-                    color: t.colorTextOnInkSoft,
-                    fontFeatures: tabularFigures,
+                  const SizedBox(width: AisSpace.base),
+                  Text(
+                    '${_clock(at)} / ${_clock(duration)}',
+                    style: AisMobileType.caption.copyWith(
+                      color: t.colorTextOnInkSoft,
+                      fontFeatures: tabularFigures,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

@@ -57,6 +57,13 @@ android {
             applicationId = "in.aischool.teacher"
             resValue("string", "app_name", "AI School Teacher")
         }
+        // The learning app on its own (S3-MOB-20). Its own Play listing, so its
+        // own id; the launcher name is a placeholder until the owner names it.
+        create("learn") {
+            dimension = "app"
+            applicationId = "in.aischool.learn"
+            resValue("string", "app_name", "Learn")
+        }
     }
 
     buildTypes {

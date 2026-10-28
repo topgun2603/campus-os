@@ -294,6 +294,145 @@ const withAccent = [
   '  );',
 ];
 
+// ------------------------------------------------------------------ brands
+
+/*
+ * A brand is an accent and the two surfaces under every card: the whole look
+ * of an app that is not a school's (the standalone learning app). It is not an
+ * accent - a school never picks one, and the console never lists it - so it
+ * has its own table and its own method, `AisTokens.withBrand`.
+ */
+const brandKeys = doc(tokens.brand ?? {}).map(([k]) => k);
+for (const key of brandKeys) {
+  for (const field of [...accentFieldNames, 'paper', 'card']) {
+    for (const f of [field, darkField(field)]) {
+      if (!tokens.brand[key][f]) fail(`brand.${key} has no ${f}.`);
+    }
+  }
+}
+
+/*
+ * A brand may carry a `look`: colours only its own app uses (the learning
+ * app's hero gradient, call-to-action and cover palettes). Every brand with
+ * one names the same fields, light and `dark` + Capitalised.
+ */
+const lookKeys = brandKeys.filter((k) => tokens.brand[k].look);
+const lookFields = lookKeys.length
+  ? Object.keys(tokens.brand[lookKeys[0]].look).filter((f) => !f.startsWith('$') && !f.startsWith('dark'))
+  : [];
+for (const key of lookKeys) {
+  for (const f of lookFields) {
+    for (const n of [f, darkField(f)]) {
+      if (!tokens.brand[key].look[n]) fail(`brand.${key}.look has no ${n}.`);
+    }
+  }
+}
+
+function lookSide(key, theme) {
+  const look = tokens.brand[key].look;
+  if (!look) return 'null';
+  const args = lookFields.map((f) => {
+    const n = theme === 'dark' ? darkField(f) : f;
+    return `${f}: ${color(look[n], `brand.${key}.look.${n}`)}`;
+  });
+  return `AisBrandLook(${args.join(', ')})`;
+}
+
+const shapeKeys = brandKeys.filter((k) => tokens.brand[k].shape);
+const shapeFields = shapeKeys.length
+  ? Object.keys(tokens.brand[shapeKeys[0]].shape).filter((f) => !f.startsWith('$'))
+  : [];
+function shapeOf(key) {
+  const shape = tokens.brand[key].shape;
+  if (!shape) return 'null';
+  const args = shapeFields.map((f) => {
+    if (!shape[f]) fail(`brand.${key}.shape has no ${f}.`);
+    return `${f}: ${px(shape[f], `brand.${key}.shape.${f}`)}`;
+  });
+  return `AisBrandShape(${args.join(', ')})`;
+}
+
+function brandSide(key, theme) {
+  const b = tokens.brand[key];
+  const name = (f) => (theme === 'dark' ? darkField(f) : f);
+  const accent = accentFieldNames.map((f) => `${f}: ${color(b[name(f)], `brand.${key}.${name(f)}`)}`);
+  return `AisBrandShades(accent: AisAccentShades(${accent.join(', ')}), paper: ${color(b[name('paper')], `brand.${key}.${name('paper')}`)}, card: ${color(b[name('card')], `brand.${key}.${name('card')}`)}, look: ${lookSide(key, theme)})`;
+}
+
+const brandLines = [
+  ...(lookFields.length
+    ? [
+        '/// Colours only one brand app uses, in one theme (tokens.json, brand.*.look).',
+        '@immutable',
+        'class AisBrandLook {',
+        `  const AisBrandLook({${lookFields.map((f) => `required this.${f}`).join(', ')}});`,
+        '',
+        ...lookFields.map((f) => `  final Color ${f};`),
+        '}',
+        '',
+      ]
+    : []),
+  '/// One brand in one theme: an accent and the two surfaces under every card.',
+  '@immutable',
+  'class AisBrandShades {',
+  '  const AisBrandShades({required this.accent, required this.paper, required this.card, this.look});',
+  '',
+  '  final AisAccentShades accent;',
+  '',
+  '  /// What only this brand app has; null for a brand that has none.',
+  `  final ${lookFields.length ? 'AisBrandLook' : 'Object'}? look;`,
+  '',
+  "  /// Lays over `colorSurfacePaper`.",
+  '  final Color paper;',
+  '',
+  "  /// Lays over `colorSurfaceCard`.",
+  '  final Color card;',
+  '}',
+  '',
+  ...(shapeFields.length
+    ? [
+        '/// The corners and heights of one brand app (tokens.json, brand.*.shape).',
+        '@immutable',
+        'class AisBrandShape {',
+        `  const AisBrandShape({${shapeFields.map((f) => `required this.${f}`).join(', ')}});`,
+        '',
+        ...shapeFields.map((f) => `  final double ${f};`),
+        '}',
+        '',
+      ]
+    : []),
+  '/// A whole look of its own, both themes. Not a school accent.',
+  '@immutable',
+  'class AisBrand {',
+  '  const AisBrand({required this.key, required this.name, required this.light, required this.dark, this.shape});',
+  '',
+  `  final ${shapeFields.length ? 'AisBrandShape' : 'Object'}? shape;`,
+  '',
+  '  final String key;',
+  '  final String name;',
+  '  final AisBrandShades light;',
+  '  final AisBrandShades dark;',
+  '',
+  '  AisBrandShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;',
+  '}',
+  '',
+  '/// The brands an app can wear instead of a school accent, contrast-checked in packages/tokens.',
+  'abstract final class AisBrands {',
+  ...brandKeys.map(
+    (key) =>
+      `  static const AisBrand ${key} = AisBrand(key: '${key}', name: '${tokens.brand[key].$name ?? key}', light: ${brandSide(key, 'light')}, dark: ${brandSide(key, 'dark')}, shape: ${shapeOf(key)});`,
+  ),
+  '}',
+];
+
+const withBrand = [
+  '  /// These tokens in the look of [brand]: its accent and both surfaces.',
+  '  AisTokens withBrand(AisBrandShades brand) => withAccent(brand.accent).copyWith(',
+  '    colorSurfacePaper: brand.paper,',
+  '    colorSurfaceCard: brand.card,',
+  '  );',
+];
+
 // ------------------------------------------------------------------ mobile
 
 const mobile = tokens.mobile ?? {};
@@ -392,9 +531,13 @@ const lines = [
   '  }',
   '',
   ...withAccent,
+  '',
+  ...withBrand,
   '}',
   '',
   ...accentLines,
+  '',
+  ...brandLines,
   '',
   '/// Font families. The first CSS family is the family; the other named ones',
   '/// are its fallbacks, which is how Hindi finds a face. The unquoted generics',

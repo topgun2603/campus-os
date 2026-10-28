@@ -2,6 +2,7 @@ import 'package:ai_school_mobile/src/api.dart';
 import 'package:ai_school_mobile/src/auth/auth_controller.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/home/homes.dart';
+import 'package:ai_school_mobile/src/learn_app/learn_home.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
 import 'package:flutter/material.dart';
@@ -22,15 +23,21 @@ AisTokens tokensOf(WidgetTester tester) =>
     AisTokens.of(tester.element(find.byType(Scaffold).first));
 
 /// [actual] is [base] with [accent] over it: the five accent colours moved,
-/// and the rest of the theme did not.
-void expectAccented(AisTokens actual, AisTokens base, AisAccentShades accent) {
+/// and the rest of the theme did not. [brand] is the learning app, whose
+/// look also moves the paper and the card under every card.
+void expectAccented(
+  AisTokens actual,
+  AisTokens base,
+  AisAccentShades accent, {
+  AisBrandShades? brand,
+}) {
   expect(actual.colorAccentIndigo, accent.base);
   expect(actual.colorAccentIndigoDeep, accent.deep);
   expect(actual.pillSelectedBg, accent.selectedBg);
   expect(actual.pillSelectedInk, accent.selectedInk);
   expect(actual.colorSurfaceInk, accent.ink);
-  expect(actual.colorSurfacePaper, base.colorSurfacePaper);
-  expect(actual.colorSurfaceCard, base.colorSurfaceCard);
+  expect(actual.colorSurfacePaper, brand?.paper ?? base.colorSurfacePaper);
+  expect(actual.colorSurfaceCard, brand?.card ?? base.colorSurfaceCard);
   expect(actual.colorTextPrimary, base.colorTextPrimary);
   expect(actual.stateErrorInk, base.stateErrorInk);
 }
@@ -40,6 +47,7 @@ void main() {
     Flavor.parent: ParentHome,
     Flavor.student: StudentHome,
     Flavor.teacher: TeacherHome,
+    Flavor.learn: LearnHome,
   };
 
   for (final flavor in Flavor.values) {
@@ -54,19 +62,23 @@ void main() {
         for (final other in homes.entries.where((e) => e.key != flavor)) {
           expect(find.byType(other.value), findsNothing);
         }
-        expect(find.text(flavor.title), findsWidgets);
+        // A school app's header carries its name; the learning app's carries
+        // the learner's own greeting, and its name is still a placeholder.
+        if (flavor.brand == null) expect(find.text(flavor.title), findsWidgets);
 
         // The design system's light theme, with this flavour's accent laid
         // over it and nothing else changed.
-        expectAccented(tokensOf(tester), AisTokens.light, flavor.accent.light);
+        final look = flavor.brand?.light;
+        final accent = look?.accent ?? flavor.accent.light;
+        expectAccented(tokensOf(tester), AisTokens.light, accent, brand: look);
 
         final theme = Theme.of(tester.element(find.byType(Scaffold)));
         expect(
           theme.scaffoldBackgroundColor,
-          AisTokens.light.colorSurfacePaper,
+          look?.paper ?? AisTokens.light.colorSurfacePaper,
         );
-        expect(theme.colorScheme.primary, flavor.accent.light.base);
-        expect(theme.colorScheme.secondary, flavor.accent.light.ink);
+        expect(theme.colorScheme.primary, accent.base);
+        expect(theme.colorScheme.secondary, accent.ink);
         expect(theme.colorScheme.brightness, Brightness.light);
       });
 
@@ -78,19 +90,28 @@ void main() {
 
         await boot(tester, flavor);
 
-        expectAccented(tokensOf(tester), AisTokens.dark, flavor.accent.dark);
+        final look = flavor.brand?.dark;
+        final accent = look?.accent ?? flavor.accent.dark;
+        expectAccented(tokensOf(tester), AisTokens.dark, accent, brand: look);
         final theme = Theme.of(tester.element(find.byType(Scaffold)));
-        expect(theme.scaffoldBackgroundColor, AisTokens.dark.colorSurfacePaper);
-        expect(theme.colorScheme.primary, flavor.accent.dark.base);
+        expect(
+          theme.scaffoldBackgroundColor,
+          look?.paper ?? AisTokens.dark.colorSurfacePaper,
+        );
+        expect(theme.colorScheme.primary, accent.base);
         expect(theme.colorScheme.brightness, Brightness.dark);
       });
     });
   }
 
-  test('the three apps wear three different accents', () {
+  test('the three school apps wear three different accents', () {
     // One product, three flavours: the accent and the navigation are the
-    // only things that differ (apps/mobile/docs/design.md).
-    final accents = Flavor.values.map((f) => f.accent.key).toSet();
+    // only things that differ (apps/mobile/docs/design.md). The learning app
+    // is not one of them: it wears a brand of its own.
+    final accents = Flavor.values
+        .where((f) => f.brand == null)
+        .map((f) => f.accent.key)
+        .toSet();
     expect(accents, hasLength(3));
   });
 

@@ -70,7 +70,11 @@ void main() {
           ),
           locale: locale,
         );
-        expect(find.byKey(const Key('nav-home')), findsOneWidget);
+        // The learning app's floating bar names its tabs its own way.
+        expect(
+          find.byKey(Key(flavor == Flavor.learn ? 'tab-home' : 'nav-home')),
+          findsOneWidget,
+        );
       });
     }
 
@@ -91,6 +95,51 @@ void main() {
       router.push('/learn/course/${motion.id}');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('buy')), findsOneWidget);
+    });
+  }
+
+  // The learning app's own screens (S3-MOB-20), in its three languages:
+  // Tamil's long words are the ones that find a tight layout.
+  for (final language in ['en', 'hi', 'ta']) {
+    final locale = Locale(language);
+
+    testWidgets('learn welcome and age question at 200% · $language', (
+      tester,
+    ) async {
+      await large(tester);
+      await pumpApp(tester, Flavor.learn, locale: locale);
+      // At this size the sheet is taller than the phone: it scrolls.
+      await tester.ensureVisible(find.byKey(const Key('welcome-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('welcome-start')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('age-minor')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('age-adult')), findsOneWidget);
+    });
+
+    testWidgets('learn course and lesson at 200% · $language', (tester) async {
+      await large(tester);
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: signedIn(),
+        learn: FakeLearnGateway(
+          catalogueValue: catalogue,
+          entitlementsValue: [held(quadratics.id)],
+        ),
+        locale: locale,
+      );
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+      // Not held: the price and the buy bar.
+      router.push('/learn/course/${motion.id}');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('buy')), findsOneWidget);
+      router.push(
+        '/learn/course/${motion.id}/lesson/${lessonOne.contentItemId}',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('play-pause')), findsOneWidget);
     });
   }
 }

@@ -33,7 +33,8 @@ Future<void> enterCode(WidgetTester tester, String code) async {
 }
 
 void main() {
-  for (final flavor in Flavor.values) {
+  // The learning app signs up at the age question, not a school (learn_app_test).
+  for (final flavor in Flavor.values.where((f) => f != Flavor.learn)) {
     testWidgets('signed out, the ${flavor.name} app opens on sign-in', (
       tester,
     ) async {

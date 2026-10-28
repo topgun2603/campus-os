@@ -84,6 +84,29 @@ class FakeAuthGateway implements AuthGateway {
     return codeLifetimeSeconds;
   }
 
+  final openRequests = <String>[];
+  final openSignUps = <({String phone, String fullName})>[];
+
+  @override
+  Future<int> requestOpenCode({required String phone}) async {
+    openRequests.add(phone);
+    if (requestFailure != null) throw requestFailure!;
+    return codeLifetimeSeconds;
+  }
+
+  @override
+  Future<TokenPair> signUpOpen({
+    required String phone,
+    required String code,
+    required String fullName,
+  }) async {
+    verifications.add(code);
+    if (verifyFailure != null) throw verifyFailure!;
+    if (code != goodCode) throw const AuthFailure(AuthFailureKind.rejected);
+    openSignUps.add((phone: phone, fullName: fullName));
+    return issue();
+  }
+
   @override
   Future<TokenPair> verifyOtp({
     required String tenantSlug,

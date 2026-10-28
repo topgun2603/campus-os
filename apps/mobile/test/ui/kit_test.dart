@@ -453,8 +453,8 @@ void main() {
       );
       // The root layer, asked what is at the top of the screen - the way
       // the binding asks before it sets the status bar.
-      SystemUiOverlayStyle? top() => tester.layers.first
-          .find<SystemUiOverlayStyle>(const Offset(540, 6));
+      SystemUiOverlayStyle? top() =>
+          tester.layers.first.find<SystemUiOverlayStyle>(const Offset(540, 6));
       expect(top()?.statusBarIconBrightness, Brightness.light);
       await tester.tap(find.text('Fees'));
       await tester.pumpAndSettle();

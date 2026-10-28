@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/ais_tokens.dart';
+import '../theme/learn_style.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
@@ -77,11 +78,17 @@ class AisButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (bg, fg, border) = _colours(t);
+    final learn = LearnStyle.maybeOf(context);
+    var (bg, fg, border) = _colours(t);
+    // The learning app's primary action is its warm call-to-action colour.
+    if (learn != null && variant == AisButtonVariant.primary && _enabled) {
+      bg = learn.look.cta;
+      fg = learn.look.onCta;
+    }
     final height = switch (size) {
       AisButtonSize.small => 40.0,
       AisButtonSize.medium => AisMobileLayout.touchTarget,
-      AisButtonSize.large => 56.0,
+      AisButtonSize.large => learn?.shape.button ?? 56.0,
     };
     final textStyle =
         (size == AisButtonSize.large

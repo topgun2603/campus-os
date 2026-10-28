@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/ais_tokens.dart';
+import '../theme/learn_style.dart';
 import 'buttons.dart';
 import 'foundation.dart';
 import 'illustration.dart';
@@ -151,7 +152,10 @@ class StatePanel extends StatelessWidget {
       padding: const EdgeInsets.all(AisMobileLayout.cardPadding),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AisRadius.card),
+        // The learning app's corners, where its theme is in force.
+        borderRadius: BorderRadius.circular(
+          LearnStyle.maybeOf(context)?.shape.card ?? AisRadius.card,
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

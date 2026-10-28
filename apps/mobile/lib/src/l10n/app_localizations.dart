@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_hi.dart';
+import 'app_localizations_ta.dart';
 
 // ignore_for_file: type=lint
 
@@ -96,6 +97,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('hi'),
+    Locale('ta'),
   ];
 
   /// No description provided for @signInTitle.
@@ -6410,6 +6412,180 @@ abstract class AppLocalizations {
   /// **'Content, doubts and study groups'**
   String get learnTeacherLibrarySubtitle;
 
+  /// No description provided for @taglineLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses by teachers, for school students.'**
+  String get taglineLearn;
+
+  /// No description provided for @errNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name.'**
+  String get errNameMissing;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get nameLabel;
+
+  /// No description provided for @phoneHelpOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'We will text a 6-digit code to this number.'**
+  String get phoneHelpOpen;
+
+  /// No description provided for @changeAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Change my answer'**
+  String get changeAge;
+
+  /// No description provided for @ageStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One quick question'**
+  String get ageStepTitle;
+
+  /// No description provided for @ageStepBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you 18 or older? Anyone under 18 learns through a parent\'s account.'**
+  String get ageStepBody;
+
+  /// No description provided for @ageAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'I am 18 or older'**
+  String get ageAdult;
+
+  /// No description provided for @ageMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'I am under 18'**
+  String get ageMinor;
+
+  /// No description provided for @minorStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a parent to join first'**
+  String get minorStepTitle;
+
+  /// No description provided for @minorStepBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A parent or guardian signs up on their own phone, adds you and agrees to what is kept about you. Then you can learn here.'**
+  String get minorStepBody;
+
+  /// No description provided for @minorBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get minorBack;
+
+  /// No description provided for @navExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get navExplore;
+
+  /// No description provided for @navYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get navYou;
+
+  /// No description provided for @learnAppHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning'**
+  String get learnAppHomeTitle;
+
+  /// No description provided for @learnAppHomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up where you left off.'**
+  String get learnAppHomeSubtitle;
+
+  /// No description provided for @youTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get youTitle;
+
+  /// No description provided for @youLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get youLanguage;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn smarter, start learning today'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses by teachers, made for school students.'**
+  String get welcomeBody;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get welcomeStart;
+
+  /// No description provided for @learnContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue learning'**
+  String get learnContinue;
+
+  /// No description provided for @learnContinueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get learnContinueAction;
+
+  /// No description provided for @learnForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses for you'**
+  String get learnForYou;
+
+  /// No description provided for @learnFilterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get learnFilterTooltip;
+
+  /// No description provided for @learnAllSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get learnAllSubjects;
+
+  /// No description provided for @learnStartFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your first course'**
+  String get learnStartFirst;
+
+  /// No description provided for @learnStartFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a subject and start a lesson. It shows up here.'**
+  String get learnStartFirstBody;
+
+  /// No description provided for @learnSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get learnSeeAll;
+
   /// No description provided for @messagesSearchTooltip.
   ///
   /// In en, this message translates to:
@@ -7238,7 +7414,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'hi'].contains(locale.languageCode);
+      <String>['en', 'hi', 'ta'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -7251,6 +7427,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'hi':
       return AppLocalizationsHi();
+    case 'ta':
+      return AppLocalizationsTa();
   }
 
   throw FlutterError(

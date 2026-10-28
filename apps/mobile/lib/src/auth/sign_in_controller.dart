@@ -5,13 +5,19 @@ import '../store.dart';
 import 'auth_controller.dart';
 import 'auth_gateway.dart';
 
-enum SignInStep { school, phone, code }
+/// [age] and [minor] exist only in the learning app (S3-MOB-20), whose sign-up
+/// is open to anyone and so asks one thing a school's roll never has to.
+enum SignInStep { school, phone, code, age, minor }
+
+/// The tenant a person with no school belongs to (S3-DAT-06).
+const openTenantSlug = 'open-learning';
 
 /// Everything sign-in can tell a person went wrong, in their terms.
 enum SignInError {
   schoolInvalid,
   schoolUnknown,
   phoneInvalid,
+  nameMissing,
   codeIncomplete,
   wrongCode,
   expired,
@@ -31,6 +37,8 @@ class SignInState {
     this.codeExpiresAt,
     this.resendAt,
     this.attemptsLeft = SignInController.maxAttempts,
+    this.open = false,
+    this.fullName = '',
   });
 
   final SignInStep step;
@@ -52,6 +60,13 @@ class SignInState {
   /// every wrong, expired or burned code with the same 401 on purpose.
   final int attemptsLeft;
 
+  /// Signing up to the open learning tenant rather than into a school: the
+  /// learning app's sign-in, which asks for a name and an age.
+  final bool open;
+
+  /// The adult signing up, as they typed it. Open sign-in only.
+  final String fullName;
+
   SignInState copyWith({
     SignInStep? step,
     String? tenantSlug,
@@ -61,6 +76,7 @@ class SignInState {
     DateTime? codeExpiresAt,
     DateTime? resendAt,
     int? attemptsLeft,
+    String? fullName,
   }) => SignInState(
     step: step ?? this.step,
     tenantSlug: tenantSlug ?? this.tenantSlug,
@@ -70,6 +86,8 @@ class SignInState {
     codeExpiresAt: codeExpiresAt ?? this.codeExpiresAt,
     resendAt: resendAt ?? this.resendAt,
     attemptsLeft: attemptsLeft ?? this.attemptsLeft,
+    open: open,
+    fullName: fullName ?? this.fullName,
   );
 }
 
@@ -105,6 +123,27 @@ class SignInController extends Notifier<SignInState> {
   Future<String?> lastSchool() =>
       ref.read(keyValueStoreProvider).read(StoreKeys.lastSchool);
 
+  /// Starts the learning app's sign-in: no school to name, an age to confirm.
+  void beginOpen() {
+    state = const SignInState(
+      step: SignInStep.age,
+      tenantSlug: openTenantSlug,
+      open: true,
+    );
+  }
+
+  /// The age gate. An adult signs up for themselves; anyone under 18 is told
+  /// a parent signs up first and adds them with their consent - the API has no
+  /// other door for a child (POST /v1/open/children), and DEC-06 has not
+  /// settled a lighter one. A declaration, not proof: the consent is the
+  /// parent's, recorded server-side.
+  void chooseAge({required bool adult}) {
+    state = state.copyWith(
+      step: adult ? SignInStep.phone : SignInStep.minor,
+      error: () => null,
+    );
+  }
+
   /// An Indian mobile as E.164, or null for something that is not one.
   ///
   /// Ten digits is what people type; +91 and a leading 0 are what they paste.
@@ -138,12 +177,17 @@ class SignInController extends Notifier<SignInState> {
     await ref.read(keyValueStoreProvider).write(StoreKeys.lastSchool, slug);
   }
 
-  Future<void> requestCode(String raw) async {
+  Future<void> requestCode(String raw, {String name = ''}) async {
     final phone = normalisePhone(raw);
     if (phone == null) {
       state = state.copyWith(error: () => SignInError.phoneInvalid);
       return;
     }
+    if (state.open && name.trim().isEmpty) {
+      state = state.copyWith(error: () => SignInError.nameMissing);
+      return;
+    }
+    if (state.open) state = state.copyWith(fullName: name.trim());
     await _send(phone);
   }
 
@@ -156,15 +200,19 @@ class SignInController extends Notifier<SignInState> {
   Future<void> _send(String phone) async {
     state = state.copyWith(busy: true, error: () => null);
     try {
-      final seconds = await _gateway.requestOtp(
-        tenantSlug: state.tenantSlug,
-        phone: phone,
-      );
+      final seconds = state.open
+          ? await _gateway.requestOpenCode(phone: phone)
+          : await _gateway.requestOtp(
+              tenantSlug: state.tenantSlug,
+              phone: phone,
+            );
       final now = clock.now();
       state = SignInState(
         step: SignInStep.code,
         tenantSlug: state.tenantSlug,
         phone: phone,
+        open: state.open,
+        fullName: state.fullName,
         codeExpiresAt: now.add(Duration(seconds: seconds)),
         resendAt: now.add(resendAfter),
       );
@@ -174,8 +222,11 @@ class SignInController extends Notifier<SignInState> {
         error: () => switch (failure.kind) {
           AuthFailureKind.offline => SignInError.offline,
           AuthFailureKind.throttled => SignInError.tooManyRequests,
-          // An unknown school is the only thing a code request refuses.
-          AuthFailureKind.rejected => SignInError.schoolUnknown,
+          // An unknown school is the only thing a school's code request
+          // refuses. The open door has no school to be unknown: it refuses
+          // a number it cannot text.
+          AuthFailureKind.rejected =>
+            state.open ? SignInError.phoneInvalid : SignInError.schoolUnknown,
           _ => SignInError.unknown,
         },
       );
@@ -202,11 +253,17 @@ class SignInController extends Notifier<SignInState> {
 
     state = state.copyWith(busy: true, error: () => null);
     try {
-      final pair = await _gateway.verifyOtp(
-        tenantSlug: state.tenantSlug,
-        phone: state.phone,
-        code: code,
-      );
+      final pair = state.open
+          ? await _gateway.signUpOpen(
+              phone: state.phone,
+              code: code,
+              fullName: state.fullName,
+            )
+          : await _gateway.verifyOtp(
+              tenantSlug: state.tenantSlug,
+              phone: state.phone,
+              code: code,
+            );
       await ref
           .read(authControllerProvider.notifier)
           .signedIn(state.tenantSlug, pair);
@@ -248,6 +305,8 @@ class SignInController extends Notifier<SignInState> {
     state = state.copyWith(
       step: switch (state.step) {
         SignInStep.code => SignInStep.phone,
+        SignInStep.minor => SignInStep.age,
+        SignInStep.phone when state.open => SignInStep.age,
         _ => SignInStep.school,
       },
       busy: false,

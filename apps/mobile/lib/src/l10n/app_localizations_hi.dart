@@ -4284,6 +4284,98 @@ class AppLocalizationsHi extends AppLocalizations {
   String get learnTeacherLibrarySubtitle => 'सामग्री, सवाल और अध्ययन समूह';
 
   @override
+  String get taglineLearn =>
+      'शिक्षकों के बनाए कोर्स, स्कूल के विद्यार्थियों के लिए।';
+
+  @override
+  String get errNameMissing => 'अपना नाम लिखें।';
+
+  @override
+  String get nameLabel => 'आपका नाम';
+
+  @override
+  String get phoneHelpOpen => 'हम इस नंबर पर 6 अंकों का कोड भेजेंगे।';
+
+  @override
+  String get changeAge => 'मेरा जवाब बदलें';
+
+  @override
+  String get ageStepTitle => 'एक छोटा सा सवाल';
+
+  @override
+  String get ageStepBody =>
+      'क्या आपकी उम्र 18 साल या उससे ज़्यादा है? 18 से कम उम्र के बच्चे माता-पिता के खाते से सीखते हैं।';
+
+  @override
+  String get ageAdult => 'मैं 18 या उससे बड़ा/बड़ी हूँ';
+
+  @override
+  String get ageMinor => 'मैं 18 से छोटा/छोटी हूँ';
+
+  @override
+  String get minorStepTitle => 'पहले माता-पिता से जुड़ने को कहें';
+
+  @override
+  String get minorStepBody =>
+      'माता-पिता या अभिभावक अपने फ़ोन पर साइन अप करते हैं, आपको जोड़ते हैं और आपकी जानकारी रखे जाने के लिए सहमति देते हैं। उसके बाद आप यहाँ सीख सकते हैं।';
+
+  @override
+  String get minorBack => 'वापस';
+
+  @override
+  String get navExplore => 'खोजें';
+
+  @override
+  String get navYou => 'आप';
+
+  @override
+  String get learnAppHomeTitle => 'आपकी पढ़ाई';
+
+  @override
+  String get learnAppHomeSubtitle => 'जहाँ छोड़ा था, वहीं से शुरू करें।';
+
+  @override
+  String get youTitle => 'आप';
+
+  @override
+  String get youLanguage => 'भाषा';
+
+  @override
+  String get welcomeTitle => 'समझदारी से सीखें, आज ही शुरू करें';
+
+  @override
+  String get welcomeBody =>
+      'शिक्षकों के बनाए कोर्स, स्कूल के विद्यार्थियों के लिए।';
+
+  @override
+  String get welcomeStart => 'शुरू करें';
+
+  @override
+  String get learnContinue => 'सीखना जारी रखें';
+
+  @override
+  String get learnContinueAction => 'जारी रखें';
+
+  @override
+  String get learnForYou => 'आपके लिए कोर्स';
+
+  @override
+  String get learnFilterTooltip => 'फ़िल्टर';
+
+  @override
+  String get learnAllSubjects => 'सभी';
+
+  @override
+  String get learnStartFirst => 'अपना पहला कोर्स खोजें';
+
+  @override
+  String get learnStartFirstBody =>
+      'कोई विषय चुनें और पाठ शुरू करें। वह यहाँ दिखेगा।';
+
+  @override
+  String get learnSeeAll => 'सभी देखें';
+
+  @override
   String get messagesSearchTooltip => 'संदेश खोजें';
 
   @override

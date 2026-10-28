@@ -4288,6 +4288,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnTeacherLibrarySubtitle => 'Content, doubts and study groups';
 
   @override
+  String get taglineLearn => 'Courses by teachers, for school students.';
+
+  @override
+  String get errNameMissing => 'Enter your name.';
+
+  @override
+  String get nameLabel => 'Your name';
+
+  @override
+  String get phoneHelpOpen => 'We will text a 6-digit code to this number.';
+
+  @override
+  String get changeAge => 'Change my answer';
+
+  @override
+  String get ageStepTitle => 'One quick question';
+
+  @override
+  String get ageStepBody =>
+      'Are you 18 or older? Anyone under 18 learns through a parent\'s account.';
+
+  @override
+  String get ageAdult => 'I am 18 or older';
+
+  @override
+  String get ageMinor => 'I am under 18';
+
+  @override
+  String get minorStepTitle => 'Ask a parent to join first';
+
+  @override
+  String get minorStepBody =>
+      'A parent or guardian signs up on their own phone, adds you and agrees to what is kept about you. Then you can learn here.';
+
+  @override
+  String get minorBack => 'Back';
+
+  @override
+  String get navExplore => 'Explore';
+
+  @override
+  String get navYou => 'You';
+
+  @override
+  String get learnAppHomeTitle => 'Your learning';
+
+  @override
+  String get learnAppHomeSubtitle => 'Pick up where you left off.';
+
+  @override
+  String get youTitle => 'You';
+
+  @override
+  String get youLanguage => 'Language';
+
+  @override
+  String get welcomeTitle => 'Learn smarter, start learning today';
+
+  @override
+  String get welcomeBody => 'Courses by teachers, made for school students.';
+
+  @override
+  String get welcomeStart => 'Get started';
+
+  @override
+  String get learnContinue => 'Continue learning';
+
+  @override
+  String get learnContinueAction => 'Continue';
+
+  @override
+  String get learnForYou => 'Courses for you';
+
+  @override
+  String get learnFilterTooltip => 'Filters';
+
+  @override
+  String get learnAllSubjects => 'All';
+
+  @override
+  String get learnStartFirst => 'Find your first course';
+
+  @override
+  String get learnStartFirstBody =>
+      'Pick a subject and start a lesson. It shows up here.';
+
+  @override
+  String get learnSeeAll => 'See all';
+
+  @override
   String get messagesSearchTooltip => 'Search messages';
 
   @override

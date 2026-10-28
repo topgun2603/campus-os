@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'ais_tokens.dart';
+import 'learn_style.dart';
+import 'learn_transitions.dart';
 
 /// The Material theme, built from the design tokens and nothing else.
 ///
@@ -11,9 +13,21 @@ import 'ais_tokens.dart';
 /// [accent] is the flavour's (lib/src/flavor.dart): it repaints the action
 /// colour, the selected tint and the ink surface, exactly as a school's accent
 /// repaints the console. Without one the theme is the design system's indigo.
-ThemeData aisTheme(Brightness brightness, {AisAccent? accent}) {
+///
+/// [brand] is the look of an app that is not a school's (the learning app): it
+/// repaints the same five things and the paper and card under them, and wins
+/// over [accent].
+ThemeData aisTheme(
+  Brightness brightness, {
+  AisAccent? accent,
+  AisBrand? brand,
+}) {
   final base = brightness == Brightness.dark ? AisTokens.dark : AisTokens.light;
-  final t = accent == null ? base : base.withAccent(accent.of(brightness));
+  final t = brand != null
+      ? base.withBrand(brand.of(brightness))
+      : accent == null
+      ? base
+      : base.withAccent(accent.of(brightness));
 
   final scheme = ColorScheme(
     brightness: brightness,
@@ -81,7 +95,7 @@ ThemeData aisTheme(Brightness brightness, {AisAccent? accent}) {
         borderSide: BorderSide(color: color, width: width),
       );
 
-  return ThemeData(
+  final themed = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
@@ -282,6 +296,64 @@ ThemeData aisTheme(Brightness brightness, {AisAccent? accent}) {
       thickness: 1,
     ),
     materialTapTargetSize: MaterialTapTargetSize.padded,
-    extensions: [t],
+    extensions: [
+      t,
+      if (brand?.shape != null && brand?.of(brightness).look != null)
+        LearnStyle(shape: brand!.shape!, look: brand.of(brightness).look!),
+    ],
+  );
+
+  final shape = brand?.shape;
+  return shape == null ? themed : _learnOverrides(themed, t, shape);
+}
+
+/// The learning app's corners over the school theme's: softer, rounder and
+/// borderless, so a stock widget (a text field, a chip, a sheet) is already
+/// in the other family before any screen styles it.
+ThemeData _learnOverrides(ThemeData base, AisTokens t, AisBrandShape shape) {
+  OutlineInputBorder field(Color color, [double width = 0]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(shape.control),
+        borderSide: width == 0
+            ? BorderSide.none
+            : BorderSide(color: color, width: width),
+      );
+  return base.copyWith(
+    cardTheme: base.cardTheme.copyWith(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(shape.card),
+      ),
+    ),
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      border: field(t.colorSurfaceCard),
+      enabledBorder: field(t.colorSurfaceCard),
+      disabledBorder: field(t.colorSurfaceCard),
+      focusedBorder: field(t.colorAccentIndigo, 2),
+      errorBorder: field(t.colorSemanticDanger, 1),
+      focusedErrorBorder: field(t.colorSemanticDanger, 2),
+    ),
+    chipTheme: base.chipTheme.copyWith(side: BorderSide.none),
+    bottomSheetTheme: base.bottomSheetTheme.copyWith(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(shape.sheet)),
+      ),
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(shape.sheet),
+      ),
+    ),
+    // Its own page transition (learn_transitions.dart), on every platform the
+    // app is built for.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: LearnPageTransitionsBuilder(),
+        TargetPlatform.iOS: LearnPageTransitionsBuilder(),
+        TargetPlatform.windows: LearnPageTransitionsBuilder(),
+        TargetPlatform.linux: LearnPageTransitionsBuilder(),
+        TargetPlatform.macOS: LearnPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: LearnPageTransitionsBuilder(),
+      },
+    ),
   );
 }

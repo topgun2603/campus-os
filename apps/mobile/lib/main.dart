@@ -10,11 +10,12 @@ import 'src/push/firebase_push_client.dart';
 import 'src/push/push_client.dart';
 import 'src/sync/background_sync.dart';
 
-/// One entry point for all three apps.
+/// One entry point for all four apps.
 ///
 ///     flutter run --flavor parent  --dart-define-from-file=env/dev.json
 ///     flutter run --flavor student --dart-define-from-file=env/dev.json
 ///     flutter run --flavor teacher --dart-define-from-file=env/dev.json
+///     flutter run --flavor learn   --dart-define-from-file=env/dev.json
 ///
 /// `--flavor` picks the Android application id and launcher name and reaches
 /// Dart as [appFlavor], so the flavor is chosen in one place, not two.
@@ -51,6 +52,7 @@ Stream<LicenseEntry> _fontLicences() async* {
   const fonts = {
     'Plus Jakarta Sans': 'assets/fonts/OFL-PlusJakartaSans.txt',
     'Noto Sans Devanagari': 'assets/fonts/OFL-NotoSansDevanagari.txt',
+    'Noto Sans Tamil': 'assets/fonts/OFL-NotoSansTamil.txt',
     'JetBrains Mono': 'assets/fonts/OFL-JetBrainsMono.txt',
   };
   for (final MapEntry(key: family, value: path) in fonts.entries) {

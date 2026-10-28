@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../auth/my_access.dart';
 import '../flavor.dart';
 import '../l10n/app_localizations.dart';
+import '../learn_app/learn_course_parts.dart';
+import '../learn_app/learn_kit.dart';
+import '../learn_app/learn_motion.dart';
 import '../theme/ais_tokens.dart';
+import '../theme/learn_style.dart';
 import '../ui/kit.dart';
 import 'checkout.dart';
 import 'learn_failure.dart';
@@ -14,6 +18,11 @@ import 'learn_providers.dart';
 import 'learn_widgets.dart';
 
 /// One course: what it is, what it costs, buying it, and its lessons.
+///
+/// In the learning app's theme (S3-MOB-20) the same course, price, purchase
+/// and lessons are laid out as that app's page - a cover across the top, the
+/// lessons as a path, the price and the buy button pinned in a bar - by
+/// [_learnPage]. Nothing is fetched or decided differently there.
 class CourseScreen extends ConsumerWidget {
   const CourseScreen({super.key, required this.flavor, required this.courseId});
 
@@ -24,6 +33,9 @@ class CourseScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final detail = ref.watch(courseProvider(courseId));
+    if (LearnStyle.maybeOf(context) != null) {
+      return _learnPage(context, ref, detail);
+    }
 
     return Scaffold(
       appBar: AisAppBar(title: detail.value?.course.title ?? l.learnTitle),
@@ -60,6 +72,176 @@ class CourseScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// The subject's name, when the store is open beneath; see [_course].
+  String? _subject(WidgetRef ref, CourseDetail detail) =>
+      ref.exists(catalogueProvider)
+      ? ref.read(catalogueProvider).value?.subjectName(detail.course.subjectId)
+      : null;
+
+  /// The learning app's course page.
+  Widget _learnPage(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<CourseDetail> detail,
+  ) {
+    final l = AppLocalizations.of(context);
+    final learner = watchLearner(ref, flavor).value;
+    final entitlements = ref.watch(entitlementsProvider);
+    // Paid just now: a burst of confetti over the page, once.
+    final paid = ref.watch(buyProvider(courseId)) is BuyPaid;
+    bool held(CourseDetail d) =>
+        learner != null &&
+        (entitlements.value ?? const []).any(
+          (e) => learner.holds(e, d.course.id),
+        );
+    final ready = entitlements.hasValue || entitlements.hasError;
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          switch (detail) {
+            AsyncData(:final value) => _learnCourse(
+              context,
+              ref,
+              value,
+              learner: learner,
+              held: held(value),
+              ready: ready,
+            ),
+            AsyncError(:final error) => SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(AisMobileLayout.gutter),
+                children: [
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: LearnBackButton(onSurface: true),
+                  ),
+                  const SizedBox(height: AisSpace.base),
+                  LearnFailurePanel(
+                    error: error,
+                    errorTitle: l.courseErrorTitle,
+                    offlineBody: l.learnOfflineBody,
+                    notFoundTitle: l.courseNotFoundTitle,
+                    notFoundBody: l.courseNotFoundBody,
+                    onRetry: () => ref.invalidate(courseProvider(courseId)),
+                  ),
+                ],
+              ),
+            ),
+            _ => const _LearnCourseSkeleton(),
+          },
+          if (paid) const Positioned.fill(child: LearnConfetti()),
+        ],
+      ),
+      bottomNavigationBar: switch (detail) {
+        AsyncData(:final value) => _BuyCard(
+          part: _BuyPart.bar,
+          courseId: value.course.id,
+          title: value.course.title,
+          learner: learner,
+          held: held(value),
+          ready: ready,
+          firstLesson: value.lessons.firstOrNull,
+        ),
+        _ => null,
+      },
+    );
+  }
+
+  Widget _learnCourse(
+    BuildContext context,
+    WidgetRef ref,
+    CourseDetail detail, {
+    required Learner? learner,
+    required bool held,
+    required bool ready,
+  }) {
+    final l = AppLocalizations.of(context);
+    final subject = _subject(ref, detail);
+    final rows = learner == null
+        ? null
+        : ref.watch(courseProgressProvider(detail.course.id)).value;
+    final finished =
+        rows != null && (progressFor(rows, learner!)?.finished ?? false);
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        LearnCoverHeader(
+          seed: subject ?? detail.course.title,
+          heroTag: courseMarkTag(detail.course.id),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AisMobileLayout.gutter,
+            AisSpace.loose,
+            AisMobileLayout.gutter,
+            AisSpace.section,
+          ),
+          child: AisStack(
+            gap: AisSpace.loose,
+            children: [
+              Appear(
+                child: LearnCourseIntro(
+                  course: detail.course,
+                  lessons: detail.lessons,
+                  subject: subject,
+                  ownerName: detail.ownerName,
+                ),
+              ),
+              if (learner != null)
+                _ProgressLine(courseId: detail.course.id, learner: learner),
+              Appear(
+                index: 1,
+                child: _BuyCard(
+                  part: _BuyPart.summary,
+                  courseId: detail.course.id,
+                  title: detail.course.title,
+                  learner: learner,
+                  held: held,
+                  ready: ready,
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LearnSectionTitle(title: l.courseLessonsTitle),
+                  const SizedBox(height: AisSpace.tight),
+                  if (detail.lessons.isEmpty)
+                    StatePanel(
+                      state: ScreenState.empty,
+                      title: l.courseNoLessons,
+                    )
+                  else
+                    LearnLessonPath(
+                      lessons: detail.lessons,
+                      finished: finished,
+                      onOpen: (lesson) => context.push(
+                        '/learn/course/${detail.course.id}/lesson/${lesson.contentItemId}',
+                      ),
+                    ),
+                ],
+              ),
+              // Present and disabled, naming the item that builds it.
+              AisCard(
+                key: const Key('course-discussion'),
+                padding: EdgeInsets.zero,
+                child: AisListRow(
+                  enabled: false,
+                  leading: const LearnIconDisc(
+                    icon: Icons.forum_rounded,
+                    size: 40,
+                  ),
+                  title: l.courseDiscussion,
+                  subtitle: l.courseDiscussionArrives('S3-API-17'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -237,6 +419,11 @@ class _LessonRow extends StatelessWidget {
   }
 }
 
+/// Which part of the buying a [_BuyCard] draws. The school apps draw it all
+/// in one card; the learning app splits the price (in the page) from the
+/// button and what became of the purchase (in a bar pinned under it).
+enum _BuyPart { full, summary, bar }
+
 /// What the course costs, and the way to buy it - or the fact of holding it.
 class _BuyCard extends ConsumerWidget {
   const _BuyCard({
@@ -245,6 +432,8 @@ class _BuyCard extends ConsumerWidget {
     required this.learner,
     required this.held,
     required this.ready,
+    this.part = _BuyPart.full,
+    this.firstLesson,
   });
 
   final String courseId;
@@ -252,6 +441,10 @@ class _BuyCard extends ConsumerWidget {
   final Learner? learner;
   final bool held;
   final bool ready;
+  final _BuyPart part;
+
+  /// Where the bar's "continue" goes once the course is held.
+  final Lesson? firstLesson;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -259,6 +452,8 @@ class _BuyCard extends ConsumerWidget {
     final t = context.tokens;
     final price = ref.watch(priceProvider(courseId));
     final buy = ref.watch(buyProvider(courseId));
+
+    if (part == _BuyPart.bar) return _bar(context, ref, price, buy);
 
     if (held) {
       return AisCard(
@@ -306,6 +501,8 @@ class _BuyCard extends ConsumerWidget {
           ],
         ),
       ),
+      AsyncData(value: final Price p) when part == _BuyPart.summary =>
+        LearnPriceSummary(key: const Key('course-price'), price: p),
       AsyncData(value: final Price p) => AisCard(
         key: const Key('course-price'),
         child: Column(
@@ -338,6 +535,66 @@ class _BuyCard extends ConsumerWidget {
         compact: true,
       ),
       _ => const Shimmer(child: SkeletonStatTile()),
+    };
+  }
+
+  /// The learning app's pinned bar: the total and the button, and what
+  /// became of the purchase - or, held, the way into the first lesson.
+  Widget _bar(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<Price?> price,
+    BuyState buy,
+  ) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    if (held) {
+      final first = firstLesson;
+      if (first == null) return const SizedBox.shrink();
+      return LearnCtaBar(
+        child: AisButton(
+          key: const Key('course-start'),
+          label: l.learnContinue,
+          icon: Icons.play_arrow_rounded,
+          size: AisButtonSize.large,
+          expand: true,
+          onPressed: () => context.push(
+            '/learn/course/$courseId/lesson/${first.contentItemId}',
+          ),
+        ),
+      );
+    }
+    return switch (price) {
+      AsyncData(value: final Price p) => LearnCtaBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.courseTotal,
+                    style: context.style(AisMobileType.label, t.colorTextMuted),
+                  ),
+                ),
+                Text(
+                  rupees(p.totalPaise),
+                  style: context
+                      .style(AisMobileType.title)
+                      .copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: tabularFigures,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AisSpace.tight + 2),
+            ..._action(context, ref, p, buy),
+          ],
+        ),
+      ),
+      _ => const SizedBox.shrink(),
     };
   }
 
@@ -530,6 +787,49 @@ class _ProgressLine extends ConsumerWidget {
     if (mine == null || (mine.requiredComplete == 0 && mine.watchedMs == 0)) {
       return const SizedBox.shrink();
     }
+    final share = mine.requiredTotal == 0
+        ? 0.0
+        : mine.requiredComplete / mine.requiredTotal;
+    final words = mine.finished
+        ? l.courseFinished
+        : l.courseProgress(mine.requiredComplete, mine.requiredTotal);
+    if (LearnStyle.maybeOf(context) != null) {
+      return AisCard(
+        key: const Key('course-progress'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                LearnIconDisc(
+                  icon: mine.finished
+                      ? Icons.emoji_events_rounded
+                      : Icons.trending_up_rounded,
+                  size: 40,
+                  warm: mine.finished,
+                ),
+                const SizedBox(width: AisSpace.base),
+                Expanded(
+                  child: Text(
+                    words,
+                    style: context.style(AisMobileType.subtitle),
+                  ),
+                ),
+                AnimatedCount(
+                  value: (share * 100).round(),
+                  format: (v) => '$v%',
+                  style: context
+                      .style(AisMobileType.title, t.colorAccentIndigo)
+                      .copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(height: AisSpace.base),
+            LearnProgress(value: share, semanticLabel: words, height: 10),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: AisSpace.base + 2),
       child: Column(
@@ -595,6 +895,47 @@ class _CourseSkeleton extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The learning app's course page while it loads: the cover, the title and
+/// its tags, the price and three lessons, where each will be.
+class _LearnCourseSkeleton extends StatelessWidget {
+  const _LearnCourseSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = LearnStyle.of(context).shape;
+    return Shimmer(
+      key: const Key('state-loading'),
+      child: ListView(
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          SkeletonBox(
+            width: double.infinity,
+            height: 232 + MediaQuery.paddingOf(context).top,
+            radius: shape.sheet,
+          ),
+          const Padding(
+            padding: EdgeInsets.all(AisMobileLayout.gutter),
+            child: AisStack(
+              gap: AisSpace.loose,
+              children: [
+                SkeletonText(
+                  style: AisMobileType.display,
+                  widthFactor: 0.8,
+                  strong: true,
+                ),
+                SkeletonText(style: AisMobileType.body, widthFactor: 0.5),
+                SkeletonStatTile(),
+                SkeletonList(rows: 3),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// In place of the buy button for somebody who may not start a purchase - a

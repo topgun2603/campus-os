@@ -107,6 +107,7 @@ flutter:
   assets:
     - assets/fonts/OFL-PlusJakartaSans.txt
     - assets/fonts/OFL-NotoSansDevanagari.txt
+    - assets/fonts/OFL-NotoSansTamil.txt
     - assets/fonts/OFL-JetBrainsMono.txt
   fonts:
     - family: Plus Jakarta Sans
@@ -132,6 +133,18 @@ flutter:
         - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
           weight: 700
         - asset: assets/fonts/NotoSansDevanagari-ExtraBold.ttf
+          weight: 800
+    - family: Noto Sans Tamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTamil-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansTamil-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansTamil-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansTamil-ExtraBold.ttf
           weight: 800
     - family: JetBrains Mono
       fonts:

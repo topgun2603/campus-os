@@ -45,8 +45,10 @@ void main() {
     expect(AisMobileLayout.touchTarget, 48);
     expect(AisMobileType.overline.fontFamily, AisFont.mono);
     // Hindi finds its face through the fallback on every style.
-    expect(AisMobileType.body.fontFamilyFallback, ['Noto Sans Devanagari']);
-    expect(AisType.body.fontFamilyFallback, ['Noto Sans Devanagari']);
+    // And Tamil, for the learning app.
+    const faces = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
+    expect(AisMobileType.body.fontFamilyFallback, faces);
+    expect(AisType.body.fontFamilyFallback, faces);
   });
 
   test('lerp reaches both ends', () {

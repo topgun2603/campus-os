@@ -215,7 +215,7 @@ Weeks 4-9 - 74 items, 159 engineer-days
 
 ## Slice 3 - Classroom & mobile
 
-Weeks 9-15 - 111 items, 258 engineer-days
+Weeks 9-15 - 112 items, 264 engineer-days
 
 **Done when:** A term of papers, homework and results runs on phones with weak signal; a flight-mode attendance mark lands exactly once.
 
@@ -308,7 +308,8 @@ Weeks 9-15 - 111 items, 258 engineer-days
 | `S3-WEB-11` | WEB | 2 | The console’s school calendar: holidays and events | - |
 | `S3-WEB-12` | WEB | 0.5 | The console counts only class-channel questions as doubts | - |
 | `S3-WEB-13` | WEB | 0.5 | The console’s lesson player streams in every browser, not only Safari | S3-WEB-04 |
-| `S3-MOB-20` | MOB | 5 | The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens | S3-MOB-12, S3-API-09, S3-API-16 |
+| `S3-MOB-20` | MOB | 5 | The LMS as its own Android app: a fourth flavor for open learners, with only the learning screens | S3-MOB-12, S3-API-09 |
+| `S3-MOB-21` | MOB | 6 | The learning app for open learners: buy, children with consent, school link, and its own illustrated look | S3-MOB-20, S3-API-16 |
 | `S3-API-39` | API | 1 | The API knows the learning app: a fourth flavor in the build gate | S3-API-09 |
 | `S3-OPS-04` | OPS | 2 | Chat files are kept tidy and safe: retention, measured voice notes, and scanning | S3-API-26 |
 | `S3-API-35` | API | 3 | Homework: set it, hand it in, mark it | S3-API-03, S3-API-26 |

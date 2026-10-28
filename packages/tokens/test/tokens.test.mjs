@@ -341,6 +341,113 @@ test('every tinted pair carries its own ink at 4.5:1, in both themes', () => {
   assert.deepEqual(failures, []);
 });
 
+test('every brand holds 4.5:1 on its own surfaces, in both themes', () => {
+  /*
+   * A brand replaces the paper and the card as well as the accent, so the
+   * accent is checked against the brand's own surfaces, not the default ones
+   * the accent test uses. The semantic colours (danger, success) still sit on
+   * the brand's card, so they are checked there too.
+   */
+  const failures = [];
+  const note = (name, ratio, min) => {
+    if (ratio < min) failures.push(`${name} is ${ratio.toFixed(2)}:1, under ${min}`);
+  };
+
+  for (const [key, b] of Object.entries(tokens.brand)) {
+    if (key.startsWith('$')) continue;
+    const themes = [
+      { name: key, c: tokens.color, p: '', t: tokens.color.text, sem: tokens.color.semantic },
+      { name: `${key}/dark`, c: tokens.dark.color, p: 'dark', t: tokens.dark.color.text, sem: tokens.dark.color.semantic ?? tokens.color.semantic },
+    ];
+    for (const { name, p, t, sem } of themes) {
+      const f = (field) => (p ? b[`dark${field[0].toUpperCase()}${field.slice(1)}`] : b[field]);
+      const onAccent = t.onAccent ?? tokens.color.text.onAccent;
+      note(`${name}: onAccent on base`, contrast(onAccent, f('base')), FLOOR);
+      note(`${name}: base on card`, contrast(f('base'), f('card')), FLOOR);
+      note(`${name}: base on paper`, contrast(f('base'), f('paper')), FLOOR);
+      note(`${name}: deep on card`, contrast(f('deep'), f('card')), FLOOR);
+      note(`${name}: selectedInk on selectedBg`, contrast(f('selectedInk'), f('selectedBg')), FLOOR);
+      note(`${name}: onInk on ink`, contrast(tokens.color.text.onInk, f('ink')), 7);
+      note(`${name}: primary text on card`, contrast(t.primary, f('card')), FLOOR);
+      note(`${name}: muted text on paper`, contrast(t.muted, f('paper')), FLOOR);
+      note(`${name}: danger on card`, contrast(sem.danger, f('card')), FLOOR);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('a brand goes past the school corner ceiling, but not past 40px', () => {
+  for (const [key, b] of Object.entries(tokens.brand)) {
+    if (key.startsWith('$') || !b.shape) continue;
+    for (const [name, value] of Object.entries(b.shape)) {
+      if (name.startsWith('$')) continue;
+      assert.ok(parseInt(value, 10) <= 64, `brand.${key}.shape.${name} = ${value}`);
+      if (name !== 'button') assert.ok(parseInt(value, 10) <= 40, `brand.${key}.shape.${name} = ${value} is past 40px`);
+    }
+  }
+});
+
+test('a brand look holds its text and its fills', () => {
+  /*
+   * The learning app's hero carries white headlines (4.5:1), its call to
+   * action carries its own ink (4.5:1), every cover is a pair that a white
+   * icon and title sit on (3:1, large text), and the mint and highlight tints
+   * carry their inks (4.5:1). Both themes.
+   */
+  const failures = [];
+  const note = (name, ratio, min) => {
+    if (ratio < min) failures.push(`${name} is ${ratio.toFixed(2)}:1, under ${min}`);
+  };
+  for (const [key, b] of Object.entries(tokens.brand)) {
+    if (key.startsWith('$') || !b.look) continue;
+    for (const dark of [false, true]) {
+      const f = (n) => b.look[dark ? `dark${n[0].toUpperCase()}${n.slice(1)}` : n];
+      const th = `${key}${dark ? '/dark' : ''}`;
+      for (const end of ['heroFrom', 'heroTo']) note(`${th}: onHero on ${end}`, contrast(f('onHero'), f(end)), FLOOR);
+      note(`${th}: onCta on cta`, contrast(f('onCta'), f('cta')), FLOOR);
+      note(`${th}: mintInk on mint`, contrast(f('mintInk'), f('mint')), FLOOR);
+      note(`${th}: highlightInk on highlight`, contrast(f('highlightInk'), f('highlight')), FLOOR);
+      // The yellow progress fill on the hero is a graphic, not text: 3:1
+      // against both ends of the gradient (WCAG 1.4.11).
+      for (const end of ['heroFrom', 'heroTo']) note(`${th}: cta fill on ${end}`, contrast(f('cta'), f(end)), 3);
+      for (let i = 0; i < 6; i++) {
+        for (const end of ['From', 'To']) {
+          note(`${th}: white on cover${i}${end}`, contrast('#FFFFFF', f(`cover${i}${end}`)), 3);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('a warm call to action is a fill with dark ink, never words on white', () => {
+  /*
+   * The learning app's yellow is the loudest thing on its screens and the
+   * least legible: white on it, or it as text on a white card, is under 2:1.
+   * So the rule is arithmetic too: where white cannot sit on the cta, its own
+   * ink must be the dark one, and hold 7:1 (it labels the one button a child
+   * has to find); and the brand's link and fill colour (base) is never the
+   * yellow, so nothing that inherits "the accent" as text turns yellow.
+   */
+  const failures = [];
+  for (const [key, b] of Object.entries(tokens.brand)) {
+    if (key.startsWith('$') || !b.look) continue;
+    for (const dark of [false, true]) {
+      const f = (n) => b.look[dark ? `dark${n[0].toUpperCase()}${n.slice(1)}` : n];
+      const th = `${key}${dark ? '/dark' : ''}`;
+      const whiteOnCta = contrast('#FFFFFF', f('cta'));
+      if (whiteOnCta < FLOOR) {
+        if (luminance(f('onCta'), f('onCta')) > 0.1) failures.push(`${th}: white fails on cta, but onCta is not dark`);
+        const ratio = contrast(f('onCta'), f('cta'));
+        if (ratio < 7) failures.push(`${th}: onCta on cta is ${ratio.toFixed(2)}:1, under 7`);
+      }
+      const base = dark ? b.darkBase : b.base;
+      if (base.toUpperCase() === f('cta').toUpperCase()) failures.push(`${th}: base is the cta`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('all six accent palettes hold 4.5:1 everywhere text sits on them', () => {
   /*
    * Six palettes times both themes times every place the accent carries

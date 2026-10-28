@@ -81,6 +81,19 @@ abstract interface class AuthGateway {
     required String code,
   });
 
+  /// The learning app's sign-up code, for a number with or without an
+  /// account (POST /v1/open/signup/otp). Returns how many seconds it lasts.
+  Future<int> requestOpenCode({required String phone});
+
+  /// Signs up, or signs back in, in the open learning tenant (POST
+  /// /v1/open/signup). An adult only: a child is added by a parent, with
+  /// consent.
+  Future<TokenPair> signUpOpen({
+    required String phone,
+    required String code,
+    required String fullName,
+  });
+
   Future<TokenPair> refresh(String refreshToken);
 
   /// Revokes the session on the server. Best effort: signing out on the phone
@@ -144,6 +157,37 @@ class ApiAuthGateway implements AuthGateway {
       ),
     );
     return _pair(response.data);
+  });
+
+  @override
+  Future<int> requestOpenCode({required String phone}) => _guard(() async {
+    final response = await api.getOpenLearningApi().requestOpenSignupCode(
+      openOtpRequestDto: OpenOtpRequestDto((b) => b..phone = phone),
+    );
+    return response.data?.expiresInSeconds.round() ?? 300;
+  });
+
+  @override
+  Future<TokenPair> signUpOpen({
+    required String phone,
+    required String code,
+    required String fullName,
+  }) => _guard(() async {
+    final response = await api.getOpenLearningApi().signUpWithoutSchool(
+      openSignupDto: OpenSignupDto(
+        (b) => b
+          ..phone = phone
+          ..code = code
+          ..fullName = fullName,
+      ),
+    );
+    final dto = response.data;
+    if (dto == null) throw const AuthFailure(AuthFailureKind.server);
+    return (
+      accessToken: dto.accessToken,
+      refreshToken: dto.refreshToken,
+      expiresIn: dto.expiresIn,
+    );
   });
 
   @override

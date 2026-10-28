@@ -23,7 +23,37 @@ import 'practice/practice_session_screen.dart';
 /// | `/learning/library/:id` (+ `/watch`, `/read`) | yes | yes | yes |
 /// | `/learning/doubts/:channelId/:messageId`, `/learning/groups/:id` | | yes | yes |
 /// | `/learning/progress/:courseId/:studentId` | yes | yes | |
-List<RouteBase> learnRoutes(Flavor flavor) => [
+List<RouteBase> learnRoutes(Flavor flavor) =>
+    flavor == Flavor.learn ? _openLearnerRoutes(flavor) : _schoolRoutes(flavor);
+
+/// What the standalone learning app opens (S3-MOB-20): a library item and its
+/// lessons. No homework, no practice sets, no class doubts or study groups -
+/// those belong to a school, and a learner without one has none.
+List<RouteBase> _openLearnerRoutes(Flavor flavor) => [
+  GoRoute(
+    path: '/learning/library/:id',
+    builder: (context, state) =>
+        LibraryItemScreen(flavor: flavor, itemId: state.pathParameters['id']!),
+    routes: [
+      GoRoute(
+        path: 'watch',
+        builder: (context, state) => LessonScreen(
+          flavor: flavor,
+          courseId: null,
+          contentItemId: state.pathParameters['id']!,
+          title: state.uri.queryParameters['title'],
+        ),
+      ),
+      GoRoute(
+        path: 'read',
+        builder: (context, state) =>
+            ReaderScreen(itemId: state.pathParameters['id']!),
+      ),
+    ],
+  ),
+];
+
+List<RouteBase> _schoolRoutes(Flavor flavor) => [
   if (flavor == Flavor.teacher) ...[
     GoRoute(
       path: '/learning/homework/new',

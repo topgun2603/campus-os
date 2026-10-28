@@ -28,8 +28,10 @@ class SignInScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final state = ref.watch(signInControllerProvider);
     final t = context.tokens;
+    // The learning app's age steps never reach a school app's sign-in (it has
+    // its own, lib/src/learn_app/learn_sign_in.dart); they read as the first.
     final step = switch (state.step) {
-      SignInStep.school => 1,
+      SignInStep.school || SignInStep.age || SignInStep.minor => 1,
       SignInStep.phone => 2,
       SignInStep.code => 3,
     };
@@ -54,7 +56,9 @@ class SignInScreen extends ConsumerWidget {
                       Semantics(
                         header: true,
                         child: Text(switch (state.step) {
-                          SignInStep.school => l.schoolStepTitle,
+                          SignInStep.school ||
+                          SignInStep.age ||
+                          SignInStep.minor => l.schoolStepTitle,
                           SignInStep.phone => l.phoneStepTitle,
                           SignInStep.code => l.codeStepTitle,
                         }, style: context.style(AisMobileType.title)),
@@ -64,7 +68,9 @@ class SignInScreen extends ConsumerWidget {
                         child: KeyedSubtree(
                           key: ValueKey(state.step),
                           child: switch (state.step) {
-                            SignInStep.school => const _SchoolStep(),
+                            SignInStep.school ||
+                            SignInStep.age ||
+                            SignInStep.minor => const _SchoolStep(),
                             SignInStep.phone => const _PhoneStep(),
                             SignInStep.code => const _CodeStep(),
                           },
@@ -121,6 +127,7 @@ class _Hero extends ConsumerWidget {
       Flavor.parent => l.taglineParent,
       Flavor.student => l.taglineStudent,
       Flavor.teacher => l.taglineTeacher,
+      Flavor.learn => l.taglineLearn,
     };
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: aisSystemBars(context, onInk: true),
@@ -259,6 +266,7 @@ String signInErrorText(AppLocalizations l, SignInError error) =>
       SignInError.schoolInvalid => l.errSchoolInvalid,
       SignInError.schoolUnknown => l.errSchoolUnknown,
       SignInError.phoneInvalid => l.errPhoneInvalid,
+      SignInError.nameMissing => l.errNameMissing,
       SignInError.codeIncomplete => l.errCodeIncomplete,
       SignInError.wrongCode => l.errWrongCode,
       SignInError.expired => l.errExpired,

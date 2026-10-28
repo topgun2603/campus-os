@@ -436,6 +436,12 @@ class AisTokens extends ThemeExtension<AisTokens> {
     pillSelectedInk: accent.selectedInk,
     colorSurfaceInk: accent.ink,
   );
+
+  /// These tokens in the look of [brand]: its accent and both surfaces.
+  AisTokens withBrand(AisBrandShades brand) => withAccent(brand.accent).copyWith(
+    colorSurfacePaper: brand.paper,
+    colorSurfaceCard: brand.card,
+  );
 }
 
 /// One accent in one theme: the five colours an accent repaints.
@@ -480,12 +486,93 @@ abstract final class AisAccents {
   static const List<AisAccent> all = [indigo, teal, emerald, plum, amber, slate];
 }
 
+/// Colours only one brand app uses, in one theme (tokens.json, brand.*.look).
+@immutable
+class AisBrandLook {
+  const AisBrandLook({required this.heroFrom, required this.heroTo, required this.onHero, required this.cta, required this.onCta, required this.mint, required this.mintInk, required this.highlight, required this.highlightInk, required this.cover0From, required this.cover0To, required this.cover1From, required this.cover1To, required this.cover2From, required this.cover2To, required this.cover3From, required this.cover3To, required this.cover4From, required this.cover4To, required this.cover5From, required this.cover5To});
+
+  final Color heroFrom;
+  final Color heroTo;
+  final Color onHero;
+  final Color cta;
+  final Color onCta;
+  final Color mint;
+  final Color mintInk;
+  final Color highlight;
+  final Color highlightInk;
+  final Color cover0From;
+  final Color cover0To;
+  final Color cover1From;
+  final Color cover1To;
+  final Color cover2From;
+  final Color cover2To;
+  final Color cover3From;
+  final Color cover3To;
+  final Color cover4From;
+  final Color cover4To;
+  final Color cover5From;
+  final Color cover5To;
+}
+
+/// One brand in one theme: an accent and the two surfaces under every card.
+@immutable
+class AisBrandShades {
+  const AisBrandShades({required this.accent, required this.paper, required this.card, this.look});
+
+  final AisAccentShades accent;
+
+  /// What only this brand app has; null for a brand that has none.
+  final AisBrandLook? look;
+
+  /// Lays over `colorSurfacePaper`.
+  final Color paper;
+
+  /// Lays over `colorSurfaceCard`.
+  final Color card;
+}
+
+/// The corners and heights of one brand app (tokens.json, brand.*.shape).
+@immutable
+class AisBrandShape {
+  const AisBrandShape({required this.card, required this.sheet, required this.control, required this.cover, required this.button, required this.nav, required this.shadowBlur, required this.shadowDrop, required this.shadowAlpha});
+
+  final double card;
+  final double sheet;
+  final double control;
+  final double cover;
+  final double button;
+  final double nav;
+  final double shadowBlur;
+  final double shadowDrop;
+  final double shadowAlpha;
+}
+
+/// A whole look of its own, both themes. Not a school accent.
+@immutable
+class AisBrand {
+  const AisBrand({required this.key, required this.name, required this.light, required this.dark, this.shape});
+
+  final AisBrandShape? shape;
+
+  final String key;
+  final String name;
+  final AisBrandShades light;
+  final AisBrandShades dark;
+
+  AisBrandShades of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
+}
+
+/// The brands an app can wear instead of a school accent, contrast-checked in packages/tokens.
+abstract final class AisBrands {
+  static const AisBrand learn = AisBrand(key: 'learn', name: 'Learn', light: AisBrandShades(accent: AisAccentShades(base: Color(0xFF0F7A47), deep: Color(0xFF0B5E37), selectedBg: Color(0xFFDCF5E3), selectedInk: Color(0xFF0F7A47), ink: Color(0xFF0B3B24)), paper: Color(0xFFF1FAEE), card: Color(0xFFFFFFFF), look: AisBrandLook(heroFrom: Color(0xFF0A6B3D), heroTo: Color(0xFF107E45), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFFC83D), onCta: Color(0xFF1E2A0F), mint: Color(0xFFDDF6E5), mintInk: Color(0xFF0B6B3A), highlight: Color(0xFFFFF1B5), highlightInk: Color(0xFF6B4A00), cover0From: Color(0xFF0F8F6B), cover0To: Color(0xFF146B4A), cover1From: Color(0xFFC98500), cover1To: Color(0xFFB86200), cover2From: Color(0xFF0E8C8C), cover2To: Color(0xFF1673A8), cover3From: Color(0xFF6E8F0E), cover3To: Color(0xFF3F7D20), cover4From: Color(0xFFC4600F), cover4To: Color(0xFFB7472A), cover5From: Color(0xFF9C3D7A), cover5To: Color(0xFF6E3FA3))), dark: AisBrandShades(accent: AisAccentShades(base: Color(0xFF5ED39A), deep: Color(0xFF8FE3B8), selectedBg: Color(0xFF1B3F2D), selectedInk: Color(0xFF8FE3B8), ink: Color(0xFF0E3523)), paper: Color(0xFF0A1F15), card: Color(0xFF11291D), look: AisBrandLook(heroFrom: Color(0xFF0B4D2E), heroTo: Color(0xFF11683D), onHero: Color(0xFFFFFFFF), cta: Color(0xFFFFD54F), onCta: Color(0xFF1E2A0F), mint: Color(0xFF133A27), mintInk: Color(0xFF8EE6B4), highlight: Color(0xFF3D3410), highlightInk: Color(0xFFFFE07A), cover0From: Color(0xFF0B6E55), cover0To: Color(0xFF0F5539), cover1From: Color(0xFF9E6800), cover1To: Color(0xFF8F4C00), cover2From: Color(0xFF0B6B6B), cover2To: Color(0xFF11597F), cover3From: Color(0xFF556E0B), cover3To: Color(0xFF2F5F18), cover4From: Color(0xFF9A4A0B), cover4To: Color(0xFF8E3720), cover5From: Color(0xFF7A2F60), cover5To: Color(0xFF55317F))), shape: AisBrandShape(card: 28.0, sheet: 32.0, control: 24.0, cover: 24.0, button: 56.0, nav: 32.0, shadowBlur: 28.0, shadowDrop: 10.0, shadowAlpha: 0.16));
+}
+
 /// Font families. The first CSS family is the family; the other named ones
 /// are its fallbacks, which is how Hindi finds a face. The unquoted generics
 /// are a browser concept and are dropped.
 abstract final class AisFont {
   static const String sans = 'Plus Jakarta Sans';
-  static const List<String> sansFallback = ['Noto Sans Devanagari'];
+  static const List<String> sansFallback = ['Noto Sans Devanagari', 'Noto Sans Tamil'];
   static const String mono = 'JetBrains Mono';
   static const List<String> monoFallback = ['Noto Sans Devanagari'];
 }

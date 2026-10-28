@@ -11,6 +11,9 @@ import 'learn/course_screen.dart';
 import 'learn/learn_routes.dart';
 import 'learn/lesson_screen.dart';
 import 'learn/store_screen.dart';
+import 'learn_app/learn_home.dart';
+import 'learn_app/learn_sign_in.dart';
+import 'learn_app/welcome_screen.dart';
 import 'parent/parent_routes.dart';
 import 'push/notification_settings_screen.dart';
 import 'student/student_routes.dart';
@@ -44,8 +47,8 @@ const String debugSyncPath = '/debug/sync';
 /// to the teacher's register cannot open in the parent app. The screens
 /// arrive with S3-MOB-06/07/08.
 ///
-/// The course store (S3-MOB-12) is in the parent and student apps. Not the
-/// teacher's: a teacher's courses are the console's authoring screens.
+/// The course store (S3-MOB-12) is in the parent, student and learning apps.
+/// Not the teacher's: a teacher's courses are the console's authoring screens.
 ///
 /// Signed out, every route leads to sign-in; signed in, sign-in leads home.
 /// [refresh] fires when [status] changes. The gallery is outside both: it
@@ -65,17 +68,31 @@ GoRouter buildRouter(
       if (gallery && at == galleryPath) return null;
       return switch (status()) {
         AuthStatus.unknown => at == '/starting' ? null : '/starting',
-        AuthStatus.signedOut => at == '/sign-in' ? null : '/sign-in',
+        // The learning app greets before it asks; the others go straight to
+        // asking.
+        AuthStatus.signedOut =>
+          at == '/sign-in' || (flavor == Flavor.learn && at == '/welcome')
+              ? null
+              : (flavor == Flavor.learn ? '/welcome' : '/sign-in'),
         AuthStatus.signedIn =>
-          at == '/sign-in' || at == '/starting' ? '/' : null,
+          at == '/sign-in' || at == '/starting' || at == '/welcome'
+              ? '/'
+              : null,
       };
     },
     routes: [
       GoRoute(path: '/', builder: (context, state) => _home(flavor)),
       GoRoute(
         path: '/sign-in',
-        builder: (context, state) => SignInScreen(flavor: flavor),
+        builder: (context, state) => flavor == Flavor.learn
+            ? const LearnSignInScreen()
+            : SignInScreen(flavor: flavor),
       ),
+      if (flavor == Flavor.learn)
+        GoRoute(
+          path: '/welcome',
+          builder: (context, state) => const WelcomeScreen(),
+        ),
       GoRoute(
         path: '/starting',
         builder: (context, state) => _Starting(flavor: flavor),
@@ -84,8 +101,11 @@ GoRouter buildRouter(
       if (flavor == Flavor.parent) ...parentRoutes(),
       if (flavor == Flavor.student) ...studentRoutes,
       if (flavor == Flavor.teacher) ...teacherRoutes,
+      // The learning app lists no school routes at all: a deep link to a
+      // register, a fee or a bus cannot open in it.
       ...learnRoutes(flavor),
-      ...chatRoutes(flavor),
+      // School chat is a school's: not in the learning app's table.
+      if (flavor != Flavor.learn) ...chatRoutes(flavor),
       if (gallery)
         GoRoute(
           path: galleryPath,
@@ -141,6 +161,7 @@ Widget _home(Flavor flavor) => switch (flavor) {
   Flavor.parent => const ParentHome(),
   Flavor.student => const StudentHome(),
   Flavor.teacher => const TeacherHome(),
+  Flavor.learn => const LearnHome(),
 };
 
 /// The moment at launch while the stored session is read: the app's own ink

@@ -227,6 +227,26 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
           selectedIcon: Icons.forum_rounded,
         ),
       ],
+      Flavor.learn => [
+        AisDestination(
+          id: 'home',
+          label: l.navHome,
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home_rounded,
+        ),
+        AisDestination(
+          id: 'explore',
+          label: l.navExplore,
+          icon: Icons.explore_outlined,
+          selectedIcon: Icons.explore_rounded,
+        ),
+        AisDestination(
+          id: 'you',
+          label: l.navYou,
+          icon: Icons.person_outline_rounded,
+          selectedIcon: Icons.person_rounded,
+        ),
+      ],
     };
 
 /// Which backlog item builds a tab that is not here yet, and its picture.
@@ -252,6 +272,7 @@ List<AisDestination> destinationsFor(Flavor flavor, AppLocalizations l) =>
     item: 'S3-MOB-08',
     picture: AisIllustrationKind.empty,
   ),
+  (Flavor.learn, _) => (item: 'S3-MOB-21', picture: AisIllustrationKind.empty),
 };
 
 /// A tab whose screen is not built yet: its title, and a calm card saying

@@ -68,7 +68,8 @@ final learnerProvider = Provider.family<AsyncValue<LearnerRef?>, Flavor>((
                     sectionName: s.sectionName,
                   ),
           ),
-    Flavor.teacher => const AsyncData(null),
+    // An open learner has no student record to read progress by (S3-MOB-21).
+    Flavor.teacher || Flavor.learn => const AsyncData(null),
   };
 });
 

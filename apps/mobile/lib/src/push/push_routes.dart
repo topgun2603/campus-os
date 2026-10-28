@@ -20,6 +20,11 @@ String? routeForPush(Flavor flavor, Map<String, String> data) {
     return value != null && _id.hasMatch(value) ? value : null;
   }
 
+  // The learning app has no school behind it, so nothing a school sends
+  // (messages, notices, homework, fees, absences) has a screen there: null,
+  // and it opens at home rather than on a dead link (S3-MOB-20).
+  if (flavor == Flavor.learn) return null;
+
   switch (data['kind']) {
     case 'chat_message':
       final channel = id('channelId');
@@ -29,6 +34,7 @@ String? routeForPush(Flavor flavor, Map<String, String> data) {
         Flavor.parent => ParentPaths.notices,
         Flavor.student => studentNoticesPath,
         Flavor.teacher => chatListPath,
+        Flavor.learn => null,
       };
     case 'homework':
       final homework = id('homeworkId');

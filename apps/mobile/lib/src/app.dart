@@ -14,7 +14,7 @@ import 'ui/kit.dart';
 import 'upgrade/update_screen.dart';
 import 'upgrade/upgrade_gate.dart';
 
-/// One of the three apps. Which one is [flavor]; everything else is shared.
+/// One of the four apps. Which one is [flavor]; everything else is shared.
 class AisApp extends ConsumerStatefulWidget {
   const AisApp({super.key, required this.flavor});
 
@@ -61,9 +61,18 @@ class _AisAppState extends ConsumerState<AisApp> {
     return MaterialApp.router(
       title: widget.flavor.title,
       debugShowCheckedModeBanner: false,
-      // The flavour's accent over the design system: plum, indigo or teal.
-      theme: aisTheme(Brightness.light, accent: widget.flavor.accent),
-      darkTheme: aisTheme(Brightness.dark, accent: widget.flavor.accent),
+      // The flavour's accent over the design system: plum, indigo or teal - or,
+      // for the learning app, a brand of its own.
+      theme: aisTheme(
+        Brightness.light,
+        accent: widget.flavor.accent,
+        brand: widget.flavor.brand,
+      ),
+      darkTheme: aisTheme(
+        Brightness.dark,
+        accent: widget.flavor.accent,
+        brand: widget.flavor.brand,
+      ),
       // The phone decides. A switch in settings can come later; the tokens
       // already carry both.
       themeMode: ThemeMode.system,
@@ -79,14 +88,20 @@ class _AisAppState extends ConsumerState<AisApp> {
       builder: (context, child) => AisBrand(
         glyph: widget.flavor.glyph,
         child: _UpgradeGateView(
-          child: PushLifecycle(
-            flavor: widget.flavor,
-            open: (route) =>
-                route == '/' ? _router.go(route) : _router.push(route),
-            navigatorContext: () =>
-                _router.routerDelegate.navigatorKey.currentContext,
-            child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
-          ),
+          // The learning app has no school behind it, so there is no roll to
+          // sync and no school push to receive: running them would only ask
+          // the server for what it must refuse (S3-MOB-21 gives a learner
+          // pushes of their own).
+          child: widget.flavor == Flavor.learn
+              ? (child ?? const SizedBox.shrink())
+              : PushLifecycle(
+                  flavor: widget.flavor,
+                  open: (route) =>
+                      route == '/' ? _router.go(route) : _router.push(route),
+                  navigatorContext: () =>
+                      _router.routerDelegate.navigatorKey.currentContext,
+                  child: SyncLifecycle(child: child ?? const SizedBox.shrink()),
+                ),
         ),
       ),
     );

@@ -24,6 +24,13 @@ class LocaleController extends AsyncNotifier<Locale?> {
     return code != null && supported.contains(code) ? Locale(code) : null;
   }
 
+  /// Picks [locale] outright: the learning app offers three languages, so a
+  /// switch between two will not do.
+  Future<void> set(Locale locale) async {
+    state = AsyncData(locale);
+    await _store.write(StoreKeys.locale, locale.languageCode);
+  }
+
   /// English to Hindi and back, from whichever is showing now.
   Future<void> toggle(Locale showing) async {
     final next = showing.languageCode == 'hi' ? 'en' : 'hi';

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'theme/ais_tokens.dart';
 
-/// Which of the three apps this build is.
+/// Which of the four apps this build is.
 ///
-/// One codebase, three flavors (docs/stack-blueprint.html, section 04). The
+/// One codebase, four flavors (docs/stack-blueprint.html, section 04). The
 /// Android application id and launcher name live in
 /// android/app/build.gradle.kts under the same three names; this is the Dart
 /// side, and the names must match, because Flutter hands the build's
@@ -20,9 +20,15 @@ enum Flavor {
   student('AI School Student', AisAccents.indigo),
 
   /// Teal: calm and professional, for a screen read between two classes.
-  teacher('AI School Teacher', AisAccents.teal);
+  teacher('AI School Teacher', AisAccents.teal),
 
-  const Flavor(this.title, this.accent);
+  /// The learning app on its own (S3-MOB-20): Udemy for school students and
+  /// teachers, sold apart from any school. The name is a placeholder until
+  /// the owner chooses one. It wears a brand of its own rather than an
+  /// accent - a different look, not a different colour of this one.
+  learn('Learn', AisAccents.indigo, brand: AisBrands.learn);
+
+  const Flavor(this.title, this.accent, {this.brand});
 
   /// The name a person sees: the launcher label, and the app's title.
   final String title;
@@ -33,24 +39,30 @@ enum Flavor {
   /// this and the navigation (apps/mobile/docs/design.md).
   final AisAccent accent;
 
+  /// The whole look of an app that is not a school's (tokens.json, brand):
+  /// its accent and the surfaces under every card. When set it replaces
+  /// [accent]; null for the three school apps.
+  final AisBrand? brand;
+
   /// The glyph on the app's mark: the launcher icon, the splash and the
-  /// header (`AppMark`). The same three as ais_brand_glyph in
+  /// header (`AppMark`). The same four as ais_brand_glyph in
   /// each flavor's android/app/src/(flavor)/res/values/brand.xml.
   IconData get glyph => switch (this) {
     Flavor.parent => Icons.favorite_rounded,
     Flavor.student => Icons.school_rounded,
     Flavor.teacher => Icons.check_rounded,
+    Flavor.learn => Icons.eco_rounded,
   };
 
   /// The flavor named by `flutter run --flavor <name>`, or an error that says
-  /// how to run it. A build with no flavor is not one of the three apps, and
+  /// how to run it. A build with no flavor is not one of the four apps, and
   /// guessing one would ship a parent the teacher's home screen.
   static Flavor fromName(String? name) {
     for (final flavor in values) {
       if (flavor.name == name) return flavor;
     }
     throw StateError(
-      'No flavor "${name ?? ''}". Run with --flavor parent, student or teacher.',
+      'No flavor "${name ?? ''}". Run with --flavor parent, student, teacher or learn.',
     );
   }
 }

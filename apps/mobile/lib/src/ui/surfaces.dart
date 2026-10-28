@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/ais_tokens.dart';
+import '../theme/learn_style.dart';
 import 'foundation.dart';
 import 'motion.dart';
 
@@ -41,13 +42,18 @@ class AisCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(AisMobileRadius.card);
+    // The learning app's cards are rounder and borderless, and sit on a soft
+    // shadow instead of a hairline (LearnStyle is null in a school app).
+    final learn = LearnStyle.maybeOf(context);
+    final radius = BorderRadius.circular(
+      learn?.shape.card ?? AisMobileRadius.card,
+    );
     final decoration = switch (kind) {
       AisCardKind.surface => BoxDecoration(
         color: t.colorSurfaceCard,
         borderRadius: radius,
-        border: Border.all(color: t.colorBorderHairline),
-        boxShadow: t.shadowCard,
+        border: learn == null ? Border.all(color: t.colorBorderHairline) : null,
+        boxShadow: learn == null ? t.shadowCard : learn.shadow(context),
       ),
       AisCardKind.tinted => BoxDecoration(
         color: tone.bg(t),

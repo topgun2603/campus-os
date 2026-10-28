@@ -1,0 +1,642 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../l10n/app_localizations.dart';
+import '../learn/learn_models.dart';
+import '../learn/learn_widgets.dart';
+import '../theme/ais_tokens.dart';
+import '../theme/learn_style.dart';
+import '../ui/kit.dart';
+import 'learn_kit.dart';
+
+/// The learning app's course and lesson pages (S3-MOB-20) are the shared
+/// screens in lib/src/learn - the same providers, the same purchase, the same
+/// player and progress queue - laid out with these pieces when the learning
+/// app's theme is in force. Nothing here fetches or decides anything: each
+/// piece is given what to draw.
+
+/// What a course's cover is drawn from: its subject, when the catalogue that
+/// names it is at hand, and its title otherwise - the seed the store's cards
+/// use, so one course has one face on every screen.
+String learnCoverSeed(Catalogue? catalogue, String courseId, String title) {
+  final course = catalogue?.courses.where((c) => c.id == courseId).firstOrNull;
+  return catalogue?.subjectName(course?.subjectId) ?? title;
+}
+
+/// The top of a course: its cover, full width, rounded at the foot, with a
+/// back button on it. [heroTag] is the store card's, so the cover the learner
+/// tapped grows into this one.
+class LearnCoverHeader extends StatelessWidget {
+  const LearnCoverHeader({
+    super.key,
+    required this.seed,
+    this.heroTag,
+    this.height = 232,
+  });
+
+  final String seed;
+  final Object? heroTag;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final radius = BorderRadius.vertical(
+      bottom: Radius.circular(LearnStyle.of(context).shape.sheet),
+    );
+    Widget cover = LearnCover(
+      seed: seed,
+      height: height + top,
+      width: double.infinity,
+      borderRadius: radius,
+      iconSize: 64,
+    );
+    if (heroTag != null) {
+      cover = HeroMode(
+        enabled: !context.reduceMotion,
+        child: Hero(tag: heroTag!, child: cover),
+      );
+    }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Stack(
+        children: [
+          cover,
+          PositionedDirectional(
+            start: AisSpace.tight,
+            top: top + AisSpace.tight,
+            child: const LearnBackButton(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Back, on a white disc that reads on any cover.
+class LearnBackButton extends StatelessWidget {
+  const LearnBackButton({super.key, this.onSurface = false});
+
+  /// Drawn on the page rather than on a cover.
+  final bool onSurface;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).backButtonTooltip,
+      excludeSemantics: true,
+      child: Pressable(
+        button: false,
+        borderRadius: BorderRadius.circular(AisMobileLayout.touchTarget),
+        onTap: () => Navigator.of(context).maybePop(),
+        child: SizedBox.square(
+          dimension: AisMobileLayout.touchTarget,
+          child: Center(
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: onSurface
+                    ? t.colorSurfaceCard
+                    : Colors.white.withValues(alpha: 0.92),
+                shape: BoxShape.circle,
+                boxShadow: onSurface
+                    ? LearnStyle.of(context).shadow(context)
+                    : null,
+              ),
+              child: Icon(
+                Icons.arrow_back_rounded,
+                size: 22,
+                color: onSurface ? t.colorTextPrimary : const Color(0xFF14201A),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a course is, under its cover: its facts as tags, its title, who
+/// made it and what it is about.
+class LearnCourseIntro extends StatelessWidget {
+  const LearnCourseIntro({
+    super.key,
+    required this.course,
+    required this.lessons,
+    this.subject,
+    this.ownerName,
+  });
+
+  final Course course;
+  final List<Lesson> lessons;
+  final String? subject;
+  final String? ownerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final seconds = lessons.fold<int>(
+      0,
+      (sum, x) => sum + (x.durationSeconds ?? 0),
+    );
+    final count = lessons.isEmpty ? course.lessonCount : lessons.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            if (subject != null)
+              LearnTag(label: subject!, icon: subjectIcon(subject)),
+            LearnTag(
+              label: l.learnLessons(count),
+              icon: Icons.play_circle_rounded,
+            ),
+            if (seconds > 0)
+              LearnTag(
+                label: l.lessonMinutes((seconds / 60).ceil()),
+                icon: Icons.schedule_rounded,
+              ),
+          ],
+        ),
+        const SizedBox(height: AisSpace.base),
+        Text(
+          course.title,
+          style: context
+              .scripted(AisMobileType.display)
+              .copyWith(color: t.colorTextPrimary, fontWeight: FontWeight.w800),
+        ),
+        if (ownerName != null) ...[
+          const SizedBox(height: AisSpace.tight),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: LearnStyle.of(context).look.highlight,
+                child: Text(
+                  initialsOf(ownerName!),
+                  style: AisMobileType.caption.copyWith(
+                    color: LearnStyle.of(context).look.highlightInk,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AisSpace.tight),
+              Expanded(
+                child: Text(
+                  l.courseBy(ownerName!),
+                  style: AisMobileType.label.copyWith(
+                    color: t.colorTextSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (course.summary != null) ...[
+          const SizedBox(height: AisSpace.base),
+          Text(
+            course.summary!,
+            style: AisMobileType.body.copyWith(color: t.colorTextSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The price, as the server worked it out, with the total large: what the
+/// learner will pay is the one number they came for.
+class LearnPriceSummary extends StatelessWidget {
+  const LearnPriceSummary({super.key, required this.price});
+
+  final Price price;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    TextStyle quiet() => AisMobileType.body.copyWith(
+      color: t.colorTextSecondary,
+      fontFeatures: tabularFigures,
+    );
+    Widget line(String label, int paise) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: quiet())),
+          Text(rupees(paise), style: quiet()),
+        ],
+      ),
+    );
+    return AisCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LearnIconDisc(
+                icon: Icons.sell_rounded,
+                size: 44,
+                warm: true,
+              ),
+              const SizedBox(width: AisSpace.base),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.courseTotal,
+                      style: AisMobileType.caption.copyWith(
+                        color: t.colorTextMuted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      rupees(price.totalPaise),
+                      style: AisMobileType.display.copyWith(
+                        color: t.colorTextPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AisSpace.base),
+          Container(
+            padding: const EdgeInsets.all(AisSpace.base),
+            decoration: BoxDecoration(
+              color: look.mint.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              children: [
+                line(l.coursePrice, price.pricePaise),
+                line(l.courseGst(percent(price.gstRateBp)), price.taxPaise),
+              ],
+            ),
+          ),
+          if (price.creatorName != null) ...[
+            const SizedBox(height: AisSpace.tight),
+            Text(
+              l.courseBy(price.creatorName!),
+              style: AisMobileType.caption.copyWith(color: t.colorTextMuted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A course's lessons as a path: a numbered stop for each, joined by a line,
+/// the kind and length beside it. Every stop is ticked once the course is
+/// [finished] - the only per-lesson fact an open learner's progress gives
+/// today (an open learner has no student record to read lesson by lesson,
+/// S3-MOB-21). [current] marks the lesson on screen, in the player's list.
+class LearnLessonPath extends StatelessWidget {
+  const LearnLessonPath({
+    super.key,
+    required this.lessons,
+    required this.onOpen,
+    this.finished = false,
+    this.current,
+  });
+
+  final List<Lesson> lessons;
+  final ValueChanged<Lesson> onOpen;
+  final bool finished;
+  final String? current;
+
+  @override
+  Widget build(BuildContext context) {
+    return AisCard(
+      padding: const EdgeInsets.symmetric(vertical: AisSpace.tight),
+      child: Column(
+        children: [
+          for (var i = 0; i < lessons.length; i++)
+            Appear(
+              index: i,
+              child: _Stop(
+                lesson: lessons[i],
+                number: i + 1,
+                first: i == 0,
+                last: i == lessons.length - 1,
+                done: finished,
+                current: lessons[i].contentItemId == current,
+                onTap: () => onOpen(lessons[i]),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stop extends StatelessWidget {
+  const _Stop({
+    required this.lesson,
+    required this.number,
+    required this.first,
+    required this.last,
+    required this.done,
+    required this.current,
+    required this.onTap,
+  });
+
+  final Lesson lesson;
+  final int number;
+  final bool first;
+  final bool last;
+  final bool done;
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    final meta = [
+      if (lesson.durationSeconds != null)
+        l.lessonMinutes((lesson.durationSeconds! / 60).ceil()),
+      if (!lesson.isRequired) l.courseLessonOptional,
+      // Shown, not enforced: a lock the phone guessed at would shut out a
+      // child who finished the lesson before on another device.
+      if (lesson.lockedUntilPreviousComplete) l.courseLessonLocked,
+    ].join(' · ');
+    final kind = switch (lesson.kind) {
+      LessonKind.video => Icons.play_arrow_rounded,
+      LessonKind.notes => Icons.description_rounded,
+      LessonKind.checkpoint => Icons.quiz_rounded,
+      _ => Icons.folder_rounded,
+    };
+    final line = look.mint;
+    return Semantics(
+      button: true,
+      selected: current,
+      label: '$number. ${lesson.title}',
+      hint: meta.isEmpty ? null : meta,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('lesson-${lesson.contentItemId}'),
+        onTap: onTap,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(width: AisMobileLayout.cardPadding),
+              // The path: a line through every stop, the stop on it.
+              SizedBox(
+                width: 40,
+                child: CustomPaint(
+                  painter: _PathLine(first: first, last: last, colour: line),
+                  child: Center(
+                    child: _Dot(number: number, done: done, current: current),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AisSpace.base),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AisSpace.base),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        lesson.title,
+                        style: context
+                            .scripted(AisMobileType.subtitle)
+                            .copyWith(
+                              color: t.colorTextPrimary,
+                              fontWeight: current
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                      ),
+                      if (meta.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          meta,
+                          style: AisMobileType.caption.copyWith(
+                            color: t.colorTextMuted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AisSpace.tight,
+                  end: AisMobileLayout.cardPadding,
+                ),
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: current ? look.cta : look.mint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      lesson.lockedUntilPreviousComplete && !done
+                          ? Icons.lock_rounded
+                          : kind,
+                      size: 20,
+                      color: current ? look.onCta : look.mintInk,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The line of the path through one stop: from the top unless it is the
+/// first, to the bottom unless it is the last.
+class _PathLine extends CustomPainter {
+  _PathLine({required this.first, required this.last, required this.colour});
+
+  final bool first;
+  final bool last;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2;
+    final mid = size.height / 2;
+    canvas.drawLine(
+      Offset(x, first ? mid : 0),
+      Offset(x, last ? mid : size.height),
+      Paint()
+        ..color = colour
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PathLine old) =>
+      old.first != first || old.last != last || old.colour != colour;
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.number, required this.done, required this.current});
+
+  final int number;
+  final bool done;
+  final bool current;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    final filled = done || current;
+    return Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: filled ? t.colorAccentIndigo : t.colorSurfaceCard,
+        border: Border.all(
+          color: filled ? t.colorAccentIndigo : look.mint,
+          width: 3,
+        ),
+      ),
+      child: done
+          ? PopIn(
+              child: Icon(
+                Icons.check_rounded,
+                size: 18,
+                color: t.colorTextOnAccent,
+              ),
+            )
+          : Text(
+              '$number',
+              style: AisMobileType.caption.copyWith(
+                color: current ? t.colorTextOnAccent : t.colorAccentIndigo,
+                fontWeight: FontWeight.w800,
+                fontFeatures: tabularFigures,
+              ),
+            ),
+    );
+  }
+}
+
+/// The bar pinned under a course: what it costs and the button to buy it,
+/// or the way back into it. It scrolls inside itself when large text makes
+/// it taller than half the screen, so it never hides the page.
+class LearnCtaBar extends StatelessWidget {
+  const LearnCtaBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final shape = LearnStyle.of(context).shape;
+    return Container(
+      decoration: BoxDecoration(
+        color: t.colorSurfaceCard,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(shape.sheet)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, -6),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AisMobileLayout.gutter,
+              AisSpace.base + 4,
+              AisMobileLayout.gutter,
+              AisSpace.base + 4,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Up next": the next lesson, as a card with its course's cover.
+class LearnNextCard extends StatelessWidget {
+  const LearnNextCard({
+    super.key,
+    required this.label,
+    required this.seed,
+    required this.onTap,
+  });
+
+  final String label;
+  final String seed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    return AisCard(
+      onTap: onTap,
+      semanticLabel: label,
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          LearnCover(
+            seed: seed,
+            width: 64,
+            height: 64,
+            radius: 18,
+            iconSize: 22,
+            icon: Icons.skip_next_rounded,
+          ),
+          const SizedBox(width: AisSpace.base),
+          Expanded(
+            child: Text(
+              label,
+              style: context
+                  .scripted(AisMobileType.subtitle)
+                  .copyWith(
+                    color: t.colorTextPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+          const SizedBox(width: AisSpace.tight),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: look.cta, shape: BoxShape.circle),
+            child: Icon(Icons.arrow_forward_rounded, color: look.onCta),
+          ),
+        ],
+      ),
+    );
+  }
+}

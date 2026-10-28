@@ -132,7 +132,8 @@ class AttendanceMarkHandler extends OutboxHandler {
     } on Object catch (error) {
       // Landed, answer unreadable: which marks were outranked is unknown, and
       // the pull shows the register as the server holds it either way.
-      if (_landed(error)) return [for (final _ in batch) OutboxOutcome.accepted];
+      if (_landed(error))
+        return [for (final _ in batch) OutboxOutcome.accepted];
       throw SyncFailure.of(error);
     }
     // One result per mark, in the order sent.
