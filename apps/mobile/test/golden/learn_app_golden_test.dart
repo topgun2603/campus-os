@@ -20,6 +20,10 @@ import '../support.dart';
 /// look like a school app: a gradient and a drawn scene where the school
 /// apps have an ink band, rounded covers where they have flat rows, and a
 /// floating bar where they have a tab strip.
+///
+/// Every screen is also drawn at its tightest - Tamil, 320 dp, 200% text
+/// (`*.ta-320-200.png`, S4-MOB-01) - where an overlap that throws nothing
+/// shows. The overflows that do throw are learn_app_fit_test.dart's.
 void main() {
   final signedIn = MemoryKeyValueStore({StoreKeys.session: storedSession()});
 
