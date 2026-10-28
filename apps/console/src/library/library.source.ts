@@ -26,12 +26,12 @@ export interface Pupil {
   label: string;
 }
 
-/** A member of staff to issue to, found by name or employee number in the staff register. */
+/** A member of staff to issue to, found by name or employee number through the library's own search. */
 export interface StaffPerson {
   id: string;
   name: string;
   employeeNo: string;
-  /** Designation, when the register has one. */
+  /** The campus they work at. */
   label: string;
 }
 
@@ -62,7 +62,7 @@ export interface LibrarySource {
   titles(q: string): Promise<TitlePage>;
   loans(filter: LoanFilter): Promise<LoanPage>;
   pupils(q: string): Promise<Pupil[]>;
-  /** The staff register (`GET /v1/staff`, which needs staff_hr_payroll R). */
+  /** Library-only staff search (`GET /v1/library/borrowers/staff`, library W, no HR access needed). */
   staff(q: string): Promise<StaffPerson[]>;
   addTitle(draft: TitleDraft): Promise<TitleView>;
   issue(copyId: string, borrower: BorrowerRef): Promise<LoanView>;
@@ -141,14 +141,14 @@ export function apiLibrarySource(client: ApiClient): LibrarySource {
     },
     async staff(q) {
       const { data, response } = await reach(() =>
-        client.GET('/v1/staff', { params: { query: { q, status: 'active', pageSize: 6 } } }),
+        client.GET('/v1/library/borrowers/staff', { params: { query: { query: q, pageSize: 6 } } }),
       );
       if (!response.ok || !data) throw new LibraryError(response.status);
       return data.items.map((m) => ({
         id: m.id,
-        name: m.fullName,
-        employeeNo: m.employeeNo,
-        label: m.designation ?? '',
+        name: m.displayName,
+        employeeNo: m.staffCode,
+        label: m.branchName,
       }));
     },
     async addTitle(draft) {

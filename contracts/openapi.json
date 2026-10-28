@@ -17575,6 +17575,51 @@
         ],
         "type": "object"
       },
+      "StaffBorrower": {
+        "properties": {
+          "branchId": {
+            "type": "string"
+          },
+          "branchName": {
+            "example": "Main",
+            "type": "string"
+          },
+          "displayName": {
+            "example": "R. Iyer",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "staffCode": {
+            "description": "The school’s own employee number.",
+            "example": "EMP-0041",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "staffCode",
+          "branchId",
+          "branchName"
+        ],
+        "type": "object"
+      },
+      "StaffBorrowerList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffBorrower"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "StaffLogin": {
         "properties": {
           "appStatus": {
@@ -29642,6 +29687,71 @@
           }
         ],
         "summary": "Change a stock line’s name or counts",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/v1/library/borrowers/staff": {
+      "get": {
+        "description": "For the issue counter: id, display name, employee number and campus of active staff, by name or number, at the campuses the caller’s library grants reach. Needs library W, not HR access, and carries nothing from the HR or payroll register.",
+        "operationId": "searchLibraryStaffBorrowers",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller’s grants reach. A campus they do not reach narrows to nothing; it never widens anything.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a name or an employee number, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "iyer",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "maximum": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBorrowerList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to the library."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Find a member of staff to issue a book to",
         "tags": [
           "library"
         ]

@@ -29,6 +29,8 @@ import type {
   NewCopy,
   ReturnLoan,
   SetLibraryPolicy,
+  StaffBorrowerList,
+  StaffBorrowerQuery,
   TitlePage,
   TitleSearchQuery,
   TitleView,
@@ -246,6 +248,38 @@ export class LibraryService {
       );
       const items = await this.titlesWithCopies(client, rows);
       return { items, page, pageSize, total: Number(total[0]?.n ?? 0) };
+    });
+  }
+
+  /** Staff to lend to: four columns of the register, active people, at the campuses the library grants reach. */
+  async searchStaffBorrowers(tenantId: string, userId: string, query: StaffBorrowerQuery): Promise<StaffBorrowerList> {
+    const reach = await this.reachOf(tenantId, userId);
+    const text = query.query?.trim() || null;
+    const like = text ? `%${escapeLike(text)}%` : null;
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        full_name: string;
+        employee_no: string;
+        branch_id: string;
+        branch_name: string;
+      }>(
+        `SELECT s.id, s.full_name, s.employee_no, s.branch_id, b.name AS branch_name
+           FROM staff s JOIN branch b ON b.tenant_id = s.tenant_id AND b.id = s.branch_id
+          WHERE ${CAMPUS('s')} AND s.status = 'active'
+            AND ($4::text IS NULL OR s.full_name ILIKE $4 OR s.employee_no ILIKE $4)
+          ORDER BY lower(s.full_name), s.id LIMIT $5`,
+        [reach.everyone, reach.branchIds, query.branchId ?? null, like, query.pageSize ?? 10],
+      );
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          displayName: r.full_name,
+          staffCode: r.employee_no,
+          branchId: r.branch_id,
+          branchName: r.branch_name,
+        })),
+      };
     });
   }
 

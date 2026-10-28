@@ -1438,7 +1438,6 @@ export interface Strings {
     staffLabel: string;
     staffPlaceholder: string;
     noStaff: string;
-    staffWithheld: string;
     staffDenied: string;
     borrowerKind: string;
     confirmIssue: string;
@@ -3593,7 +3592,6 @@ const en: Strings = {
     staffLabel: 'Staff',
     staffPlaceholder: 'Name or employee number',
     noStaff: 'No member of staff found.',
-    staffWithheld: 'Issuing to staff needs access to the staff register.',
     staffDenied: 'You may not search the staff register.',
     borrowerKind: 'Issue to',
     confirmIssue: 'Issue book',
@@ -5791,7 +5789,6 @@ const hi: Strings = {
     staffLabel: 'स्टाफ',
     staffPlaceholder: 'नाम या कर्मचारी संख्या',
     noStaff: 'कोई स्टाफ सदस्य नहीं मिला।',
-    staffWithheld: 'स्टाफ को पुस्तक जारी करने के लिए स्टाफ रजिस्टर की अनुमति चाहिए।',
     staffDenied: 'आप स्टाफ रजिस्टर में खोज नहीं सकते।',
     borrowerKind: 'किसे जारी करें',
     confirmIssue: 'किताब जारी करें',

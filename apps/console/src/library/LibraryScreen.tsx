@@ -33,7 +33,6 @@ import type {
  */
 const MODULE = 'library';
 /** The staff register's module: staff are only searched by someone who may read it. */
-const STAFF_MODULE = 'staff_hr_payroll';
 const SEARCH_DELAY_MS = 250;
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -95,13 +94,6 @@ export function useLibraryLevel(): string | null | undefined {
   const modules = useModules();
   if (!modules) return undefined;
   return modules.modules.find((m) => m.key === MODULE)?.level ?? null;
-}
-
-/** Whether the staff register may be searched. No modules context offers it and lets the API decide. */
-export function useStaffRead(): boolean {
-  const modules = useModules();
-  if (!modules) return true;
-  return modules.modules.some((m) => m.key === STAFF_MODULE);
 }
 
 export function LibraryScreen({ source }: { source: LibrarySource }) {
@@ -519,7 +511,6 @@ function IssuePanel({
   onIssued: (loan: LoanView) => void;
 }) {
   const shelf = title.copies.filter((c) => c.status === 'available');
-  const mayStaff = useStaffRead();
   const [copyId, setCopyId] = useState(shelf[0]?.id ?? '');
   const [kind, setKind] = useState<BorrowerKind>('student');
   const [q, setQ] = useState('');
@@ -615,22 +606,16 @@ function IssuePanel({
         >
           {t.library.pupilLabel}
         </Button>
-        {mayStaff ? (
-          <Button
-            type="button"
-            size="sm"
-            variant={kind === 'staff' ? 'default' : 'secondary'}
-            aria-pressed={kind === 'staff'}
-            data-action="kind-staff"
-            onClick={() => pick('staff')}
-          >
-            {t.library.staffLabel}
-          </Button>
-        ) : (
-          <span className="text-meta text-muted-foreground" data-part="staff-withheld">
-            {t.library.staffWithheld}
-          </span>
-        )}
+        <Button
+          type="button"
+          size="sm"
+          variant={kind === 'staff' ? 'default' : 'secondary'}
+          aria-pressed={kind === 'staff'}
+          data-action="kind-staff"
+          onClick={() => pick('staff')}
+        >
+          {t.library.staffLabel}
+        </Button>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">

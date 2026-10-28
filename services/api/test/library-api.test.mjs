@@ -181,6 +181,16 @@ async function buildSchool() {
     )
   ).id;
 
+  id.eastStaff = (
+    await q(
+      `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on)
+       VALUES ($1, $2, 'EMP-10', 'Easterly Iyer', '2021-06-01') RETURNING id`,
+      [id.tenant, id.east],
+    )
+  ).id;
+  // HR detail that must never leave through the borrower search.
+  await q("UPDATE staff SET designation = 'Head Clerk', category = 'administration' WHERE id = $1", [id.iyer]);
+
   const roles = {
     principal: await role(id.tenant, 'principal', { library: 'A' }),
     librarian: await role(id.tenant, 'librarian', { library: 'W' }),
@@ -720,6 +730,59 @@ test('row level security, not the service, keeps the tables apart', async () => 
   } finally {
     await pool.end();
   }
+});
+
+// ------------------------------------------------- staff borrower search (S4-API-02)
+
+test('a librarian holding library W and no HR access finds staff, and only the four issuing fields come back', async () => {
+  const { status, body } = await call('GET', 'library/borrowers/staff', 'librarian', { query: { query: 'iyer' } });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.items.length, 1);
+  assert.deepEqual(Object.keys(body).sort(), ['items']);
+  assert.deepEqual(Object.keys(body.items[0]).sort(), ['branchId', 'branchName', 'displayName', 'id', 'staffCode']);
+  assert.equal(body.items[0].id, id.iyer);
+  assert.equal(body.items[0].staffCode, 'EMP-9');
+  assert.equal(body.items[0].branchId, id.main);
+  const text = JSON.stringify(body).toLowerCase();
+  for (const leaked of ['salary', 'paise', 'clerk', 'administration', 'phone', 'designation', 'joined']) {
+    assert.ok(!text.includes(leaked), leaked);
+  }
+  // The register itself stays closed to the same person.
+  assert.equal((await call('GET', 'staff', 'librarian')).status, 403);
+  // By employee number too.
+  const byCode = await call('GET', 'library/borrowers/staff', 'librarian', { query: { query: 'emp-9' } });
+  assert.deepEqual(byCode.body.items.map((m) => m.id), [id.iyer]);
+});
+
+test('the staff borrower search is refused without library W: R only, another module, or nothing', async () => {
+  for (const who of ['teacher', 'parent']) {
+    const { status } = await call('GET', 'library/borrowers/staff', who);
+    assert.equal(status, 403, who);
+  }
+  assert.equal((await call('GET', 'library/borrowers/staff', null)).status, 401);
+});
+
+test('the staff borrower search stops at the campuses the librarian reaches', async () => {
+  const main = await call('GET', 'library/borrowers/staff', 'librarian', { query: { query: 'iyer' } });
+  assert.deepEqual(main.body.items.map((m) => m.id), [id.iyer]);
+  const east = await call('GET', 'library/borrowers/staff', 'librarian', { query: { branchId: id.east } });
+  assert.equal(east.status, 200);
+  assert.deepEqual(east.body.items, []);
+  const all = await call('GET', 'library/borrowers/staff', 'principal', { query: { query: 'iyer' } });
+  assert.deepEqual(all.body.items.map((m) => m.id).sort(), [id.iyer, id.eastStaff].sort());
+});
+
+test('another school finds none of this school’s staff, and this school none of theirs', async () => {
+  await q(
+    `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on)
+     VALUES ($1, $2, 'EMP-9', 'Rival Iyer', '2020-06-01')`,
+    [id.rival.tenant, id.rival.branch],
+  );
+  const rival = await call('GET', 'library/borrowers/staff', 'rival', { query: { query: 'iyer' } });
+  assert.equal(rival.status, 200);
+  assert.deepEqual(rival.body.items.map((m) => m.displayName), ['Rival Iyer']);
+  const ours = await call('GET', 'library/borrowers/staff', 'principal', { query: { query: 'rival' } });
+  assert.deepEqual(ours.body.items, []);
 });
 
 // -------------------------------------------------------------- the audit

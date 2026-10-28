@@ -31,6 +31,8 @@ import {
   LoanParams,
   LoanView,
   PolicyQuery,
+  StaffBorrowerList,
+  StaffBorrowerQuery,
   ReturnLoan,
   SetLibraryPolicy,
   TitlePage,
@@ -126,6 +128,23 @@ export class LibraryController {
   loans(@Query() query: LoanListQuery, @Req() request: Request): Promise<LoanPage> {
     const { tenantId, userId } = caller(request);
     return this.library.listLoans(tenantId, userId, query);
+  }
+
+  @Get('borrowers/staff')
+  @RequirePermission({ module: 'library', level: 'W' })
+  @ApiOperation({
+    operationId: 'searchLibraryStaffBorrowers',
+    summary: 'Find a member of staff to issue a book to',
+    description:
+      'For the issue counter: id, display name, employee number and campus of active staff, by name or ' +
+      'number, at the campuses the caller’s library grants reach. Needs library W, not HR access, and ' +
+      'carries nothing from the HR or payroll register.',
+  })
+  @ApiOkResponse({ type: StaffBorrowerList })
+  @ApiForbiddenResponse({ description: 'No write access to the library.' })
+  staffBorrowers(@Query() query: StaffBorrowerQuery, @Req() request: Request): Promise<StaffBorrowerList> {
+    const { tenantId, userId } = caller(request);
+    return this.library.searchStaffBorrowers(tenantId, userId, query);
   }
 
   @Post('loans')

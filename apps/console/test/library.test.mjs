@@ -776,16 +776,16 @@ test('issuing to staff: toggle to staff, search the register, and send a staffId
   await unmount();
 });
 
-test('without staff-read the staff toggle is withheld and the register is never searched', async () => {
+test('a librarian without HR access still gets the staff toggle and searches through the library endpoint', async () => {
   const source = fakeSource();
   const { $, unmount } = await mount(source, { modules: WRITER });
   await openIssue($);
-  assert.equal($('[data-action="kind-staff"]'), null);
-  assert.equal($('[data-part="staff-withheld"]').textContent, t.library.staffWithheld);
-  await type($('#pupil-t1'), 'ish');
+  assert.ok($('[data-action="kind-staff"]'), 'the toggle needs library W only');
+  assert.equal($('[data-part="staff-withheld"]'), null);
+  await click($('[data-action="kind-staff"]'));
+  await type($('#staff-t1'), 'meer');
   await settleSearch();
-  assert.deepEqual(source.calls.staff, []);
-  assert.ok($('[data-pupil="s1"]'), 'pupils still work');
+  assert.deepEqual(source.calls.staff, ['meer']);
   await unmount();
 });
 
@@ -853,14 +853,14 @@ test('a staff loan reads like a pupil loan, marked as staff, with its fine', asy
   await unmount();
 });
 
-test('apiLibrarySource: staff searches the register and issue sends staffId or studentId', async () => {
+test('apiLibrarySource: staff searches the library endpoint and issue sends staffId or studentId', async () => {
   const seen = [];
   const client = {
     async GET(path, init) {
       seen.push(['GET', path, init.params.query]);
       return {
         response: { ok: true, status: 200 },
-        data: { items: [{ id: 'f1', fullName: 'Meera Iyer', employeeNo: 'EMP-0041', designation: null }] },
+        data: { items: [{ id: 'f1', displayName: 'Meera Iyer', staffCode: 'EMP-0041', branchId: 'b1', branchName: 'Main' }] },
       };
     },
     async POST(path, init) {
@@ -869,10 +869,10 @@ test('apiLibrarySource: staff searches the register and issue sends staffId or s
     },
   };
   const src = apiLibrarySource(client);
-  assert.deepEqual(await src.staff('meer'), [{ id: 'f1', name: 'Meera Iyer', employeeNo: 'EMP-0041', label: '' }]);
+  assert.deepEqual(await src.staff('meer'), [{ id: 'f1', name: 'Meera Iyer', employeeNo: 'EMP-0041', label: 'Main' }]);
   await src.issue('c1', { kind: 'staff', id: 'f1' });
   await src.issue('c1', { kind: 'student', id: 's1' });
-  assert.deepEqual(seen[0], ['GET', '/v1/staff', { q: 'meer', status: 'active', pageSize: 6 }]);
+  assert.deepEqual(seen[0], ['GET', '/v1/library/borrowers/staff', { query: 'meer', pageSize: 6 }]);
   assert.deepEqual(seen[1][2], { copyId: 'c1', staffId: 'f1' });
   assert.deepEqual(seen[2][2], { copyId: 'c1', studentId: 's1' });
 });

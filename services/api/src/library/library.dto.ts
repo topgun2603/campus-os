@@ -163,6 +163,35 @@ export class TitlePage {
   @ApiProperty({ example: 8240, description: 'Within this caller’s campuses and filters.' }) total!: number;
 }
 
+export class StaffBorrowerQuery extends LibraryCampusQuery {
+  @ApiPropertyOptional({ example: 'iyer', description: 'Matches a name or an employee number, in any case.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  query?: string;
+
+  @ApiPropertyOptional({ example: 10, default: 10, maximum: 25 })
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(1)
+  @Max(25)
+  pageSize?: number;
+}
+
+/** What issuing needs to know about a member of staff, and nothing from the HR register. */
+export class StaffBorrower {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'R. Iyer' }) displayName!: string;
+  @ApiProperty({ example: 'EMP-0041', description: 'The school’s own employee number.' }) staffCode!: string;
+  @ApiProperty() branchId!: string;
+  @ApiProperty({ example: 'Main' }) branchName!: string;
+}
+
+export class StaffBorrowerList {
+  @ApiProperty({ type: [StaffBorrower] }) items!: StaffBorrower[];
+}
+
 export class Borrower {
   @ApiProperty({ enum: ['student', 'staff'] }) kind!: 'student' | 'staff';
   @ApiProperty({ format: 'uuid' }) id!: string;
