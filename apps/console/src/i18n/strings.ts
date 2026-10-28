@@ -807,6 +807,87 @@ export interface Strings {
     offline: string;
     module: string;
   };
+  /** The school's Claude add-on: model and monthly cap (S4-WEB-12). */
+  claudeAddon: {
+    title: string;
+    lead: string;
+    module: string;
+    chooseTitle: string;
+    estimateNote: string;
+    defaultNote: string;
+    tierName: Record<'haiku' | 'sonnet' | 'opus' | 'auto', string>;
+    tierBlurb: Record<'haiku' | 'sonnet' | 'opus' | 'auto', string>;
+    perStudent: (cost: string) => string;
+    modelIs: (model: string) => string;
+    autoModel: string;
+    capLabel: string;
+    capHint: string;
+    capApprox: (inr: string, rate: string) => string;
+    noCap: string;
+    problems: Record<'notNumber' | 'negative' | 'zero' | 'tooHigh' | 'cents', string>;
+    spendTitle: (since: string) => string;
+    spendNoCap: (inr: string) => string;
+    spendOfCap: (cap: string, inr: string) => string;
+    capReached: string;
+    save: string;
+    working: string;
+    saved: string;
+    stale: string;
+    mayNotChange: string;
+    actFailed: string;
+    offlineAction: string;
+    off: string;
+    askTitle: string;
+    askBody: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+  };
+  /** The platform's Claude add-on switch per school (S4-WEB-12). */
+  platformAddon: {
+    title: string;
+    lead: string;
+    module: string;
+    colSchool: string;
+    colState: string;
+    colSince: string;
+    manage: string;
+    on: string;
+    off: string;
+    neverSwitched: string;
+    rowFailed: string;
+    scheduledAt: (on: boolean, at: string) => string;
+    scheduledBadge: string;
+    spendNoCap: (spent: string) => string;
+    spendOfCap: (spent: string, cap: string) => string;
+    capReached: string;
+    historyTitle: string;
+    noHistory: string;
+    colFrom: string;
+    colSwitch: string;
+    colReason: string;
+    colBy: string;
+    formTitle: string;
+    formLead: string;
+    optOn: string;
+    optOff: string;
+    fromLabel: string;
+    fromHint: string;
+    reasonLabel: string;
+    apply: string;
+    working: string;
+    problems: Record<'reason' | 'date' | 'past' | 'far', string>;
+    switched: (school: string) => string;
+    stale: string;
+    mayNotSwitch: string;
+    actFailed: string;
+    offlineAction: string;
+    emptyWhat: string;
+    emptyAction: string;
+    failed: string;
+    offline: string;
+  };
   /** Schools, plans and MRR in the platform console (S4-PLT-01). */
   platformTenants: {
     title: string;
@@ -2670,6 +2751,8 @@ const en: Strings = {
       'Course reviews': 'Course reviews',
       'Network commission': 'Network commission',
       'Refund disputes': 'Refund disputes',
+      'Claude add-on': 'Claude add-on',
+      'Claude add-on switch': 'Claude add-on switch',
     },
   },
   states: {
@@ -3392,6 +3475,101 @@ const en: Strings = {
     failed: 'The commission could not be loaded.',
     offline: 'You are offline, so the commission could not be loaded.',
     module: 'network commission',
+  },
+  claudeAddon: {
+    title: 'Claude add-on',
+    lead: 'Choose which Claude model reads for your school and, if you want one, a monthly spending cap. The platform switches the add-on on; Claude only ever proposes, and a person commits.',
+    module: 'claude addon',
+    chooseTitle: 'Model',
+    estimateNote: 'Costs shown are rough estimates per student per year, from our planning figures. They are not a quote; your bill follows what is actually used.',
+    defaultNote: 'You have not chosen yet, so Sonnet is in use.',
+    tierName: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus', auto: 'Auto' },
+    tierBlurb: {
+      haiku: 'Fastest and cheapest. Good for typed or clearly written work.',
+      sonnet: 'The balanced choice for everything.',
+      opus: 'The most careful reader. Best for hard handwriting and long answers.',
+      auto: 'Picks a model for each task, so easy work stays cheap.',
+    },
+    perStudent: (cost) => `about ${cost} per student per year (estimate)`,
+    modelIs: (model) => `Model: ${model}`,
+    autoModel: 'Model: chosen per task',
+    capLabel: 'Monthly cap (US dollars)',
+    capHint: 'Optional. Leave blank for no cap. Once a month reaches it, paid Claude work stops until next month or a higher cap.',
+    capApprox: (inr, rate) => `approx. ${inr} (approx. rate of ₹${rate} to the dollar, not a live rate)`,
+    noCap: 'No cap: spending is not limited.',
+    problems: {
+      notNumber: 'The cap must be a number of dollars.',
+      negative: 'The cap cannot be below 0.',
+      zero: 'The cap must be at least $0.01. Leave it blank for no cap.',
+      tooHigh: 'The cap cannot be more than $100,000 a month.',
+      cents: 'The cap can have at most two decimal places.',
+    },
+    spendTitle: (since) => `Spent this month (from ${since})`,
+    spendNoCap: (inr) => `approx. ${inr}. No cap is set.`,
+    spendOfCap: (cap, inr) => `of a ${cap} cap · approx. ${inr}`,
+    capReached: 'The monthly cap is reached. Paid Claude work is paused until next month or until you raise the cap.',
+    save: 'Save',
+    working: 'Working…',
+    saved: 'Saved.',
+    stale: 'The add-on was switched off while you were editing, so nothing was saved. The page has reloaded.',
+    mayNotChange: 'You may read this but not change it.',
+    actFailed: 'That could not be saved. Nothing was changed.',
+    offlineAction: 'You are offline. Nothing was saved; try again when you are connected.',
+    off: 'Off',
+    askTitle: 'The Claude add-on is not switched on',
+    askBody: 'Ask the platform to switch it on for your school. Once it is on, you can choose the model and a monthly cap here.',
+    emptyWhat: 'No models are offered yet.',
+    emptyAction: 'Ask the platform',
+    failed: 'The Claude add-on could not be loaded.',
+    offline: 'You are offline, so the Claude add-on could not be loaded.',
+  },
+  platformAddon: {
+    title: 'Claude add-on',
+    lead: 'Switch the Claude add-on on or off for a school, now or from a date. It is a billing act: each switch is kept, and a wrong one is corrected by a later switch.',
+    module: 'platform ai addon',
+    colSchool: 'School',
+    colState: 'Add-on',
+    colSince: 'Since',
+    manage: 'Manage',
+    on: 'On',
+    off: 'Off',
+    neverSwitched: 'never switched',
+    rowFailed: 'could not load',
+    scheduledAt: (on, at) => `${on ? 'on' : 'off'} from ${at}`,
+    scheduledBadge: 'Scheduled',
+    spendNoCap: (spent) => `Spent this month: ${spent}. No cap set.`,
+    spendOfCap: (spent, cap) => `Spent this month: ${spent} of a ${cap} cap.`,
+    capReached: 'Cap reached.',
+    historyTitle: 'Switch history',
+    noHistory: 'This school has never been switched.',
+    colFrom: 'From',
+    colSwitch: 'Switch',
+    colReason: 'Reason',
+    colBy: 'By',
+    formTitle: 'Switch',
+    formLead: 'Off takes effect at its moment, even mid-month: Claude work is refused from then on.',
+    optOn: 'Switch on',
+    optOff: 'Switch off',
+    fromLabel: 'From',
+    fromHint: 'Leave blank for now. A future date schedules it, up to a year ahead.',
+    reasonLabel: 'Reason',
+    apply: 'Apply switch',
+    working: 'Working…',
+    problems: {
+      reason: 'Say why, in 1 to 500 characters.',
+      date: 'That is not a date and time.',
+      past: 'The moment cannot be in the past. Leave it blank for now.',
+      far: 'The moment cannot be more than a year ahead.',
+    },
+    switched: (school) => `Switch recorded for ${school}.`,
+    stale: 'It is already in that state at that moment, or that moment is taken. The school has reloaded; nothing was recorded.',
+    mayNotSwitch: 'Your role may read this but not switch the add-on.',
+    actFailed: 'That could not be recorded. Nothing was changed.',
+    offlineAction: 'You are offline. Nothing was recorded; try again when you are connected.',
+    emptyWhat: 'There are no schools on this deployment yet.',
+    emptyAction: 'Open schools & plans',
+    failed: 'The schools could not be loaded.',
+    offline: 'You are offline, so the schools could not be loaded.',
   },
   platformTenants: {
     title: 'Schools and plans',
@@ -5385,6 +5563,8 @@ const hi: Strings = {
       'Course reviews': 'पाठ्यक्रम समीक्षा',
       'Network commission': 'नेटवर्क कमीशन',
       'Refund disputes': 'धनवापसी विवाद',
+      'Claude add-on': 'Claude ऐड-ऑन',
+      'Claude add-on switch': 'Claude ऐड-ऑन स्विच',
     },
   },
   states: {
@@ -6101,6 +6281,101 @@ const hi: Strings = {
     failed: 'कमीशन लोड नहीं हो सका।',
     offline: 'आप ऑफ़लाइन हैं, इसलिए कमीशन लोड नहीं हो सका।',
     module: 'नेटवर्क कमीशन',
+  },
+  claudeAddon: {
+    title: 'Claude ऐड-ऑन',
+    lead: 'चुनें कि आपके स्कूल के लिए कौन-सा Claude मॉडल पढ़े और, चाहें तो, मासिक खर्च की सीमा। ऐड-ऑन प्लेटफ़ॉर्म चालू करता है; Claude केवल सुझाव देता है, और निर्णय व्यक्ति लेता है।',
+    module: 'claude ऐड-ऑन',
+    chooseTitle: 'मॉडल',
+    estimateNote: 'दिखाई गई लागत प्रति विद्यार्थी प्रति वर्ष का मोटा अनुमान है, हमारे योजना-आँकड़ों से। यह कोटेशन नहीं है; बिल वास्तविक उपयोग के अनुसार आएगा।',
+    defaultNote: 'आपने अभी चुना नहीं है, इसलिए Sonnet उपयोग में है।',
+    tierName: { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus', auto: 'ऑटो' },
+    tierBlurb: {
+      haiku: 'सबसे तेज़ और सस्ता। टाइप किए या साफ़ लिखे काम के लिए अच्छा।',
+      sonnet: 'हर काम के लिए संतुलित विकल्प।',
+      opus: 'सबसे सावधान पाठक। कठिन लिखावट और लंबे उत्तरों के लिए सबसे अच्छा।',
+      auto: 'हर काम के लिए मॉडल खुद चुनता है, ताकि आसान काम सस्ते रहें।',
+    },
+    perStudent: (cost) => `लगभग ${cost} प्रति विद्यार्थी प्रति वर्ष (अनुमान)`,
+    modelIs: (model) => `मॉडल: ${model}`,
+    autoModel: 'मॉडल: हर काम के लिए अलग',
+    capLabel: 'मासिक सीमा (अमेरिकी डॉलर)',
+    capHint: 'वैकल्पिक। सीमा न चाहें तो खाली छोड़ें। महीने का खर्च सीमा तक पहुँचते ही सशुल्क Claude काम अगले महीने या ऊँची सीमा तक रुक जाता है।',
+    capApprox: (inr, rate) => `लगभग ${inr} (अनुमानित दर ₹${rate} प्रति डॉलर, लाइव दर नहीं)`,
+    noCap: 'कोई सीमा नहीं: खर्च पर रोक नहीं है।',
+    problems: {
+      notNumber: 'सीमा डॉलर की संख्या होनी चाहिए।',
+      negative: 'सीमा 0 से कम नहीं हो सकती।',
+      zero: 'सीमा कम से कम $0.01 होनी चाहिए। सीमा न चाहें तो खाली छोड़ें।',
+      tooHigh: 'सीमा प्रति माह $100,000 से अधिक नहीं हो सकती।',
+      cents: 'सीमा में दशमलव के बाद अधिकतम दो अंक हो सकते हैं।',
+    },
+    spendTitle: (since) => `इस महीने का खर्च (${since} से)`,
+    spendNoCap: (inr) => `लगभग ${inr}। कोई सीमा तय नहीं है।`,
+    spendOfCap: (cap, inr) => `${cap} की सीमा में से · लगभग ${inr}`,
+    capReached: 'मासिक सीमा पूरी हो गई है। सशुल्क Claude काम अगले महीने तक या सीमा बढ़ाने तक रुका है।',
+    save: 'सहेजें',
+    working: 'हो रहा है…',
+    saved: 'सहेज दिया गया।',
+    stale: 'आपके बदलाव के दौरान ऐड-ऑन बंद कर दिया गया, इसलिए कुछ सहेजा नहीं गया। पेज फिर से लोड हो गया है।',
+    mayNotChange: 'आप इसे पढ़ सकते हैं, बदल नहीं सकते।',
+    actFailed: 'यह सहेजा नहीं जा सका। कुछ नहीं बदला।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ सहेजा नहीं गया; जुड़ने पर फिर कोशिश करें।',
+    off: 'बंद',
+    askTitle: 'Claude ऐड-ऑन चालू नहीं है',
+    askBody: 'प्लेटफ़ॉर्म से अपने स्कूल के लिए इसे चालू करने को कहें। चालू होने पर आप यहीं मॉडल और मासिक सीमा चुन सकेंगे।',
+    emptyWhat: 'अभी कोई मॉडल उपलब्ध नहीं है।',
+    emptyAction: 'प्लेटफ़ॉर्म से पूछें',
+    failed: 'Claude ऐड-ऑन लोड नहीं हो सका।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए Claude ऐड-ऑन लोड नहीं हो सका।',
+  },
+  platformAddon: {
+    title: 'Claude ऐड-ऑन',
+    lead: 'किसी स्कूल के लिए Claude ऐड-ऑन अभी या किसी तारीख़ से चालू या बंद करें। यह बिलिंग का कार्य है: हर स्विच दर्ज रहता है, और गलत स्विच को बाद के स्विच से सुधारा जाता है।',
+    module: 'प्लेटफ़ॉर्म एआई ऐड-ऑन',
+    colSchool: 'स्कूल',
+    colState: 'ऐड-ऑन',
+    colSince: 'कब से',
+    manage: 'प्रबंधित करें',
+    on: 'चालू',
+    off: 'बंद',
+    neverSwitched: 'कभी स्विच नहीं हुआ',
+    rowFailed: 'लोड नहीं हो सका',
+    scheduledAt: (on, at) => `${at} से ${on ? 'चालू' : 'बंद'}`,
+    scheduledBadge: 'निर्धारित',
+    spendNoCap: (spent) => `इस महीने का खर्च: ${spent}। कोई सीमा तय नहीं।`,
+    spendOfCap: (spent, cap) => `इस महीने का खर्च: ${spent}, ${cap} की सीमा में से।`,
+    capReached: 'सीमा पूरी हो गई।',
+    historyTitle: 'स्विच का इतिहास',
+    noHistory: 'इस स्कूल को कभी स्विच नहीं किया गया।',
+    colFrom: 'से',
+    colSwitch: 'स्विच',
+    colReason: 'कारण',
+    colBy: 'किसने',
+    formTitle: 'स्विच करें',
+    formLead: 'बंद करना अपने क्षण से लागू होता है, महीने के बीच में भी: उसके बाद Claude का काम नकार दिया जाता है।',
+    optOn: 'चालू करें',
+    optOff: 'बंद करें',
+    fromLabel: 'कब से',
+    fromHint: 'अभी के लिए खाली छोड़ें। आगे की तारीख़ एक वर्ष तक निर्धारित की जा सकती है।',
+    reasonLabel: 'कारण',
+    apply: 'स्विच लागू करें',
+    working: 'हो रहा है…',
+    problems: {
+      reason: 'कारण बताएँ, 1 से 500 अक्षरों में।',
+      date: 'यह मान्य तारीख़ और समय नहीं है।',
+      past: 'समय बीता हुआ नहीं हो सकता। अभी के लिए खाली छोड़ें।',
+      far: 'समय एक वर्ष से आगे का नहीं हो सकता।',
+    },
+    switched: (school) => `${school} के लिए स्विच दर्ज हुआ।`,
+    stale: 'उस क्षण पर वह पहले से उसी स्थिति में है, या वह क्षण लिया जा चुका है। स्कूल फिर से लोड हुआ; कुछ दर्ज नहीं हुआ।',
+    mayNotSwitch: 'आपकी भूमिका इसे पढ़ सकती है, ऐड-ऑन स्विच नहीं कर सकती।',
+    actFailed: 'यह दर्ज नहीं हो सका। कुछ नहीं बदला।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ दर्ज नहीं हुआ; जुड़ने पर फिर कोशिश करें।',
+    emptyWhat: 'इस डिप्लॉयमेंट पर अभी कोई स्कूल नहीं है।',
+    emptyAction: 'स्कूल और प्लान खोलें',
+    failed: 'स्कूल लोड नहीं हो सके।',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए स्कूल लोड नहीं हो सके।',
   },
   platformTenants: {
     title: 'स्कूल और योजनाएँ',

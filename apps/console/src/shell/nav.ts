@@ -301,6 +301,8 @@ export const NAV: readonly NavGroup[] = [
        * list see it and a clerk without the cell does not.
        */
       { label: 'Consent', to: '/consent', module: 'consent', icon: 'consent' },
+      /* The school's Claude model and monthly cap (S4-WEB-12), on its own claude_addon cell. */
+      { label: 'Claude add-on', to: '/settings/claude', module: 'claude_addon', icon: 'governance' },
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
     ],
   },
@@ -316,6 +318,8 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Schools & plans', to: '/platform/tenants', module: 'platform_tenants', icon: 'facilities' },
       { label: 'Course reviews', to: '/platform/reviews', module: 'network_review', icon: 'courses' },
       { label: 'Network commission', to: '/platform/commission', module: 'network_commission', icon: 'fees' },
+      /* The Claude add-on switch per school (S4-WEB-12), on its own platform_ai_addon cell. */
+      { label: 'Claude add-on switch', to: '/platform/claude-addon', module: 'platform_ai_addon', icon: 'governance' },
       { label: 'Refund disputes', to: '/platform/disputes', module: 'network_disputes', icon: 'invoices' },
     ],
   },

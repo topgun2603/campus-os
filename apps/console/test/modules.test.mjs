@@ -117,8 +117,8 @@ test('reaching nothing leaves a rail with the school still on it', async () => {
 
 // ------------------------------------------------------- the platform pillar
 
-const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes'];
-const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes'];
+const PLATFORM = ['platform_tenants', 'network_review', 'network_commission', 'network_disputes', 'platform_ai_addon'];
+const PLATFORM_PATHS = ['/platform/tenants', '/platform/reviews', '/platform/commission', '/platform/disputes', '/platform/claude-addon'];
 
 test('an operator sees a platform entry for each cell they hold', async () => {
   const html = await render(modulesFor(PLATFORM));
@@ -159,7 +159,7 @@ test('the platform pillar and its entries are translated into Hindi', async () =
   const hi = stringsFor('hi').nav;
   const en = stringsFor('en').nav;
   assert.notEqual(hi.pillars.Platform, en.pillars.Platform);
-  for (const label of ['Schools & plans', 'Course reviews', 'Network commission', 'Refund disputes']) {
+  for (const label of ['Schools & plans', 'Course reviews', 'Network commission', 'Refund disputes', 'Claude add-on switch']) {
     assert.ok(hi.items[label] && hi.items[label] !== label, `${label} has no Hindi`);
   }
 });

@@ -53,6 +53,9 @@ import { TimetableScreen } from '../timetable/TimetableScreen.js';
 import { apiTimetableSource } from '../timetable/timetable.source.js';
 import { GstScreen } from '../settings/GstScreen.js';
 import { apiGstSource } from '../settings/gst.source.js';
+import { AddonScreen } from '../settings/AddonScreen.js';
+import { apiAddonSource, apiPlatformAddonSource } from '../settings/addon.source.js';
+import { PlatformAddonScreen } from '../platform/PlatformAddonScreen.js';
 import { AcademicScreen } from '../settings/AcademicScreen.js';
 import { apiAcademicSource } from '../settings/academic.source.js';
 import { apiStudentSource } from '../students/students.source.js';
@@ -516,6 +519,28 @@ const timetableRoute = createRoute({
   ),
 });
 
+/** The school's Claude add-on (S4-WEB-12): `claude_addon`; off (not bought) is drawn as ask-the-platform. */
+const claudeAddonRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/claude',
+  component: () => (
+    <Gated path="/settings/claude">
+      <AddonScreen source={apiAddonSource(api)} />
+    </Gated>
+  ),
+});
+
+/** The platform's Claude add-on switch per school (S4-WEB-12): `platform_ai_addon`. */
+const platformAddonRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/claude-addon',
+  component: () => (
+    <Gated path="/platform/claude-addon">
+      <PlatformAddonScreen source={apiPlatformAddonSource(api)} />
+    </Gated>
+  ),
+});
+
 /** The GSTIN invoices are issued under: invoicing_payments, as the API's GET is. */
 const gstRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -878,6 +903,8 @@ export const routeTree = rootRoute.addChildren([
   authorRoute,
   playerRoute,
   gstRoute,
+  claudeAddonRoute,
+  platformAddonRoute,
   calendarRoute,
   eventsRoute,
   libraryRoute,
