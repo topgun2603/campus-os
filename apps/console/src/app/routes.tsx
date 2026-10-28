@@ -45,6 +45,8 @@ import { LibraryScreen } from '../library/LibraryScreen.js';
 import { apiLibrarySource } from '../library/library.source.js';
 import { FacilitiesScreen } from '../facilities/FacilitiesScreen.js';
 import { apiFacilitiesSource } from '../facilities/facilities.source.js';
+import { ConsentScreen } from '../consent/ConsentScreen.js';
+import { apiConsentSource } from '../consent/consent.source.js';
 import { AppraisalScreen } from '../appraisal/AppraisalScreen.js';
 import { apiAppraisalSource } from '../appraisal/appraisal.source.js';
 import { TimetableScreen } from '../timetable/TimetableScreen.js';
@@ -478,6 +480,17 @@ const appraisalRoute = createRoute({
   ),
 });
 
+/** Consent evidence (S4-WEB-11): the gap list, a pupil's history, record a grant or a withdrawal. `consent` R reads, W records. */
+const consentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/consent',
+  component: () => (
+    <Gated path="/consent">
+      <ConsentScreen source={apiConsentSource(api)} />
+    </Gated>
+  ),
+});
+
 /** Facilities & hostel (S4-WEB-04): `hostel` for the bed grid, `facilities` for jobs and spaces; the screen draws the tabs a person's cells allow. */
 const facilitiesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -869,6 +882,7 @@ export const routeTree = rootRoute.addChildren([
   eventsRoute,
   libraryRoute,
   facilitiesRoute,
+  consentRoute,
   appraisalRoute,
   timetableRoute,
   examsRoute,

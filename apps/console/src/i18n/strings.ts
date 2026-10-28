@@ -1773,6 +1773,75 @@ export interface Strings {
       professionalism: { name: string; hint: string };
     };
   };
+  /** Parental consent evidence: the gap list, a pupil's history, record a grant or a withdrawal (S4-WEB-11). */
+  consent: {
+    title: string;
+    lead: string;
+    module: string;
+    refresh: string;
+    offline: string;
+    offlineWrite: string;
+    failed: string;
+    readOnly: string;
+    actionFailed: string;
+    cancel: string;
+    saving: string;
+    purposes: Record<string, string>;
+    purposeTabs: string;
+    classFilter: string;
+    allClasses: string;
+    gapsHeading: string;
+    gapsCount: (shown: number, total: number) => string;
+    noGaps: (purpose: string) => string;
+    noGapsInClass: string;
+    colPupil: string;
+    colAdmission: string;
+    colClass: string;
+    colState: string;
+    stateNone: string;
+    stateWithdrawn: (since: string) => string;
+    open: (name: string) => string;
+    pickPupil: string;
+    pupilFailed: string;
+    pupilLoading: string;
+    standing: string;
+    states: Record<string, string>;
+    historyHeading: string;
+    historyEmpty: string;
+    recordGranted: string;
+    recordWithdrawn: string;
+    recordLine: (by: string, relationship: string) => string;
+    recordMeta: (method: string, evidence: string, notice: string, recordedBy: string) => string;
+    noEvidence: string;
+    methods: Record<string, string>;
+    grantHeading: string;
+    grantLead: string;
+    purpose: string;
+    guardian: string;
+    relationship: string;
+    method: string;
+    evidence: string;
+    evidenceHint: string;
+    notice: string;
+    noticeHint: string;
+    date: string;
+    dateHint: string;
+    note: string;
+    recordGrant: string;
+    granted: (name: string, purpose: string) => string;
+    withdrawHeading: string;
+    withdrawLead: string;
+    withdrawStart: string;
+    confirmTitle: (purpose: string) => string;
+    confirmBody: string;
+    confirmAction: string;
+    withdrawn: (name: string, purpose: string) => string;
+    required: string;
+    badDate: string;
+    refused: string;
+    conflict: string;
+    notAllowed: string;
+  };
   /** Facilities and hostel: the bed grid, maintenance jobs and bookable spaces (S4-WEB-04). */
   facilities: {
     title: string;
@@ -2592,6 +2661,7 @@ const en: Strings = {
       Timetable: 'Timetable',
       Library: 'Library',
       'Facilities & hostel': 'Facilities & hostel',
+      Consent: 'Consent',
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
@@ -4269,6 +4339,88 @@ const en: Strings = {
       professionalism: { name: 'Professionalism', hint: 'Punctuality, records and working with colleagues and parents.' },
     },
   },
+  consent: {
+    title: 'Consent',
+    lead: 'The school collects each guardian’s consent; this records the evidence. Pupils with no consent in force for a purpose are listed so the office can chase them. Nothing here is ever edited or deleted: a change is a new record.',
+    module: 'consent',
+    refresh: 'Refresh',
+    offline: 'You are offline, so this could not be loaded. Nothing has been changed.',
+    offlineWrite: 'You are offline. Recording consent needs a connection.',
+    failed: 'This could not be loaded. Nothing has been changed.',
+    readOnly: 'You can read consent but not record it. Recording needs write access.',
+    actionFailed: 'That did not go through. Nothing was recorded.',
+    cancel: 'Cancel',
+    saving: 'Saving',
+    purposes: {
+      school_administration: 'School administration',
+      ai_answer_sheet_reading: 'AI reading of answer sheets',
+      classroom_recording: 'Classroom recording',
+      photo_publication: 'Photo publication',
+    },
+    purposeTabs: 'Purpose',
+    classFilter: 'Class and section',
+    allClasses: 'All classes and sections',
+    gapsHeading: 'Pupils without consent',
+    gapsCount: (shown, total) => (shown === total ? `${total} to chase` : `${shown} of ${total} to chase`),
+    noGaps: (purpose) => `Every pupil in your reach has consent in force for ${purpose}.`,
+    noGapsInClass: 'Nobody in this class and section is missing consent for this purpose.',
+    colPupil: 'Pupil',
+    colAdmission: 'Admission no.',
+    colClass: 'Class',
+    colState: 'Standing',
+    stateNone: 'Nothing on record',
+    stateWithdrawn: (since) => `Withdrawn ${since}`,
+    open: (name) => `Open ${name}`,
+    pickPupil: 'Choose a pupil from the list to see their consent history and record a change.',
+    pupilFailed: 'This pupil’s consent could not be loaded.',
+    pupilLoading: 'Loading consent',
+    standing: 'Where each purpose stands',
+    states: { granted: 'Granted', withdrawn: 'Withdrawn', none: 'Nothing on record' },
+    historyHeading: 'History, newest first',
+    historyEmpty: 'No consent has ever been recorded for this pupil.',
+    recordGranted: 'Granted',
+    recordWithdrawn: 'Withdrawn',
+    recordLine: (by, relationship) => `by ${by} (${relationship})`,
+    recordMeta: (method, evidence, notice, recordedBy) =>
+      `${method} · record: ${evidence} · notice ${notice} · entered by ${recordedBy}`,
+    noEvidence: 'none given',
+    methods: {
+      signed_form: 'Signed form',
+      digital_signature: 'Digital signature',
+      otp: 'OTP',
+      email: 'Email',
+      in_person: 'In person',
+      phone: 'Phone',
+      other: 'Other',
+    },
+    grantHeading: 'Record a consent',
+    grantLead: 'What the guardian agreed to, and the school’s own record of it.',
+    purpose: 'Purpose',
+    guardian: 'Guardian’s name',
+    relationship: 'Relationship to the pupil',
+    method: 'How it was verified',
+    evidence: 'School’s evidence reference',
+    evidenceHint: 'A form number, file reference or message id.',
+    notice: 'Notice version',
+    noticeHint: 'The privacy notice the guardian was given.',
+    date: 'Date given',
+    dateHint: 'Not in the future, and not before the latest record for this purpose.',
+    note: 'Note (optional)',
+    recordGrant: 'Record consent',
+    granted: (name, purpose) => `Consent recorded for ${name}: ${purpose}.`,
+    withdrawHeading: 'Record a withdrawal',
+    withdrawLead: 'The guardian has withdrawn consent for this purpose. It takes effect when recorded.',
+    withdrawStart: 'Withdraw consent',
+    confirmTitle: (purpose) => `Withdraw consent for ${purpose}?`,
+    confirmBody: 'AI processing that needs this consent stops immediately, for this pupil. The record stays in the history and cannot be removed.',
+    confirmAction: 'Confirm withdrawal',
+    withdrawn: (name, purpose) => `Withdrawal recorded for ${name}: ${purpose}.`,
+    required: 'Fill in every field that is not marked optional.',
+    badDate: 'Enter the date the guardian gave consent.',
+    refused: 'The date or guardian was refused',
+    conflict: 'A later record is already on file',
+    notAllowed: 'You are not allowed to record consent for this pupil.',
+  },
   facilities: {
     title: 'Facilities & hostel',
     lead: 'The hostel’s bed grid, maintenance jobs on rooms and spaces, and bookable spaces. Hostel fees are billed through the school’s own fee flow; nothing here takes money.',
@@ -5223,6 +5375,7 @@ const hi: Strings = {
       Timetable: 'समय-सारणी',
       Library: 'पुस्तकालय',
       'Facilities & hostel': 'सुविधाएँ और छात्रावास',
+      Consent: 'सहमति',
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
@@ -6907,6 +7060,88 @@ const hi: Strings = {
       student_care: { name: 'विद्यार्थी की देखभाल', hint: 'हर बच्चे की ज़रूरतों और भलाई पर ध्यान।' },
       professionalism: { name: 'व्यावसायिकता', hint: 'समय की पाबंदी, रिकॉर्ड, और सहकर्मियों व अभिभावकों के साथ काम।' },
     },
+  },
+  consent: {
+    title: 'सहमति',
+    lead: 'स्कूल हर अभिभावक की सहमति लेता है; यहाँ उसका प्रमाण दर्ज होता है। जिन विद्यार्थियों की किसी उद्देश्य के लिए सहमति लागू नहीं है, वे सूची में हैं ताकि कार्यालय उनसे संपर्क कर सके। यहाँ कुछ भी बदला या मिटाया नहीं जाता: हर बदलाव एक नया रिकॉर्ड है।',
+    module: 'सहमति',
+    refresh: 'ताज़ा करें',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए यह लोड नहीं हो सका। कुछ नहीं बदला।',
+    offlineWrite: 'आप ऑफ़लाइन हैं। सहमति दर्ज करने के लिए कनेक्शन चाहिए।',
+    failed: 'यह लोड नहीं हो सका। कुछ नहीं बदला।',
+    readOnly: 'आप सहमति पढ़ सकते हैं, दर्ज नहीं कर सकते। दर्ज करने के लिए लिखने की अनुमति चाहिए।',
+    actionFailed: 'यह नहीं हो सका। कुछ दर्ज नहीं हुआ।',
+    cancel: 'रद्द करें',
+    saving: 'सहेजा जा रहा है',
+    purposes: {
+      school_administration: 'स्कूल प्रशासन',
+      ai_answer_sheet_reading: 'उत्तर-पुस्तिकाओं की AI से जाँच',
+      classroom_recording: 'कक्षा की रिकॉर्डिंग',
+      photo_publication: 'फ़ोटो प्रकाशन',
+    },
+    purposeTabs: 'उद्देश्य',
+    classFilter: 'कक्षा और अनुभाग',
+    allClasses: 'सभी कक्षाएँ और अनुभाग',
+    gapsHeading: 'सहमति के बिना विद्यार्थी',
+    gapsCount: (shown, total) => (shown === total ? `${total} से संपर्क करना है` : `${total} में से ${shown} से संपर्क करना है`),
+    noGaps: (purpose) => `आपके दायरे के हर विद्यार्थी की ${purpose} के लिए सहमति लागू है।`,
+    noGapsInClass: 'इस कक्षा और अनुभाग में इस उद्देश्य के लिए किसी की सहमति बाकी नहीं है।',
+    colPupil: 'विद्यार्थी',
+    colAdmission: 'प्रवेश क्रमांक',
+    colClass: 'कक्षा',
+    colState: 'स्थिति',
+    stateNone: 'कुछ दर्ज नहीं',
+    stateWithdrawn: (since) => `${since} को वापस ली`,
+    open: (name) => `${name} खोलें`,
+    pickPupil: 'सहमति का इतिहास देखने और बदलाव दर्ज करने के लिए सूची से विद्यार्थी चुनें।',
+    pupilFailed: 'इस विद्यार्थी की सहमति लोड नहीं हो सकी।',
+    pupilLoading: 'सहमति लोड हो रही है',
+    standing: 'हर उद्देश्य की स्थिति',
+    states: { granted: 'दी गई', withdrawn: 'वापस ली गई', none: 'कुछ दर्ज नहीं' },
+    historyHeading: 'इतिहास, नया पहले',
+    historyEmpty: 'इस विद्यार्थी के लिए कभी कोई सहमति दर्ज नहीं हुई।',
+    recordGranted: 'दी गई',
+    recordWithdrawn: 'वापस ली गई',
+    recordLine: (by, relationship) => `${by} (${relationship}) द्वारा`,
+    recordMeta: (method, evidence, notice, recordedBy) =>
+      `${method} · रिकॉर्ड: ${evidence} · सूचना ${notice} · दर्ज करने वाले: ${recordedBy}`,
+    noEvidence: 'नहीं दिया गया',
+    methods: {
+      signed_form: 'हस्ताक्षरित फ़ॉर्म',
+      digital_signature: 'डिजिटल हस्ताक्षर',
+      otp: 'OTP',
+      email: 'ईमेल',
+      in_person: 'व्यक्तिगत रूप से',
+      phone: 'फ़ोन',
+      other: 'अन्य',
+    },
+    grantHeading: 'सहमति दर्ज करें',
+    grantLead: 'अभिभावक ने किस बात पर सहमति दी, और स्कूल का अपना रिकॉर्ड।',
+    purpose: 'उद्देश्य',
+    guardian: 'अभिभावक का नाम',
+    relationship: 'विद्यार्थी से संबंध',
+    method: 'कैसे सत्यापित हुई',
+    evidence: 'स्कूल का प्रमाण संदर्भ',
+    evidenceHint: 'फ़ॉर्म क्रमांक, फ़ाइल संदर्भ या संदेश आईडी।',
+    notice: 'सूचना का संस्करण',
+    noticeHint: 'अभिभावक को दी गई गोपनीयता सूचना।',
+    date: 'सहमति की तारीख़',
+    dateHint: 'भविष्य की नहीं, और इस उद्देश्य के आख़िरी रिकॉर्ड से पहले की नहीं।',
+    note: 'टिप्पणी (वैकल्पिक)',
+    recordGrant: 'सहमति दर्ज करें',
+    granted: (name, purpose) => `${name} के लिए सहमति दर्ज हुई: ${purpose}।`,
+    withdrawHeading: 'वापसी दर्ज करें',
+    withdrawLead: 'अभिभावक ने इस उद्देश्य के लिए सहमति वापस ली है। दर्ज होते ही यह लागू हो जाती है।',
+    withdrawStart: 'सहमति वापस लें',
+    confirmTitle: (purpose) => `${purpose} के लिए सहमति वापस लें?`,
+    confirmBody: 'इस सहमति पर निर्भर AI प्रोसेसिंग इस विद्यार्थी के लिए तुरंत बंद हो जाती है। रिकॉर्ड इतिहास में रहता है और हटाया नहीं जा सकता।',
+    confirmAction: 'वापसी की पुष्टि करें',
+    withdrawn: (name, purpose) => `${name} के लिए वापसी दर्ज हुई: ${purpose}।`,
+    required: 'हर वह खाना भरें जो वैकल्पिक नहीं है।',
+    badDate: 'अभिभावक ने जिस तारीख़ को सहमति दी, वह भरें।',
+    refused: 'तारीख़ या अभिभावक स्वीकार नहीं हुए',
+    conflict: 'इसके बाद का रिकॉर्ड पहले से दर्ज है',
+    notAllowed: 'आपको इस विद्यार्थी की सहमति दर्ज करने की अनुमति नहीं है।',
   },
   facilities: {
     title: 'सुविधाएँ और छात्रावास',

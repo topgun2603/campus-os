@@ -161,6 +161,14 @@ const PATHS = {
     </>
   ),
 
+  /* A shield with a tick: a guardian's consent, on record. */
+  consent: (
+    <>
+      <path d="M12 3.4l7 2.6v5.6c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6z" />
+      <path d="M8.9 12l2.3 2.3 4-4.4" />
+    </>
+  ),
+
   /* A building with a door and a bed-sized window row: a hostel block. Kept
      to the same stroke weights as the rest so it reads as one set. */
   facilities: (

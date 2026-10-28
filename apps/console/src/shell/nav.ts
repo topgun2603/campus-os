@@ -294,6 +294,13 @@ export const NAV: readonly NavGroup[] = [
        * belongs beside roles for the same reason - both are a school
        * configuring itself rather than recording anything.
        */
+      /*
+       * Consent evidence (S4-WEB-11, ADR-0018): the school collects a guardian's
+       * consent and this is where the office sees who it still lacks. Gated on
+       * its own `consent` cell, so a principal and a teacher reading the gap
+       * list see it and a clerk without the cell does not.
+       */
+      { label: 'Consent', to: '/consent', module: 'consent', icon: 'consent' },
       { label: 'Settings', to: '/settings', module: 'roles_audit', icon: 'settings' },
     ],
   },
