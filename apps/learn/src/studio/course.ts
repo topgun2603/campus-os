@@ -24,6 +24,8 @@ export type CourseStatus = 'draft' | 'published' | 'archived';
 export interface StudioLesson extends Lesson {
   videoStatus: VideoState | null;
   videoFailure: string | null;
+  /** The film's shape once ready (S4-PUB-12). */
+  orientation: 'vertical' | 'horizontal' | null;
 }
 
 export interface StudioReview {
@@ -115,6 +117,7 @@ export function readLessons(raw: unknown): StudioLesson[] {
       sectionTitle: str(r['sectionTitle']),
       videoStatus: oneOf(VIDEO_STATES, r['videoStatus']),
       videoFailure: str(r['videoFailureReason']),
+      orientation: r['orientation'] === 'vertical' || r['orientation'] === 'horizontal' ? r['orientation'] : null,
     });
   }
   return out.sort((a, b) => a.position - b.position).map(({ position: _p, ...lesson }) => lesson);

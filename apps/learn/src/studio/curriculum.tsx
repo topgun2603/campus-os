@@ -20,7 +20,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { moveLessonTo, renameSection, reorderSections, runningTime } from '@ai-school/authoring';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Clock3, Film, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
+import { Check, Clock3, Film, Smartphone, FolderPlus, GripVertical, PencilLine, Plus, RotateCcw, Trash2, UploadCloud, WifiOff, X } from 'lucide-react';
 import { useId, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
 import { cn } from '../lib/cn.ts';
 import { Button } from '../ui/button.tsx';
@@ -524,6 +524,12 @@ function LessonFace({ cs, lesson, label, handle, actions }: { cs: CourseStrings;
           ) : null}
           {lesson.videoStatus && lesson.videoStatus !== 'ready' ? <VideoChip cs={cs} state={lesson.videoStatus} /> : null}
           {lesson.videoStatus === 'errored' && lesson.videoFailure ? <span className="text-destructive">{lesson.videoFailure}</span> : null}
+          {lesson.orientation === 'vertical' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-secondary-foreground" data-part="vertical">
+              <Smartphone className="size-3" aria-hidden="true" />
+              {cs.vertical}
+            </span>
+          ) : null}
         </p>
       </div>
       {lesson.videoStatus === 'ready' || lesson.videoStatus === null ? (

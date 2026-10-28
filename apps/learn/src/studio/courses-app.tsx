@@ -441,6 +441,7 @@ function Builder({ cs, initial, categories, online, refetch }: { cs: CourseStrin
         sectionTitle: current.section,
         videoStatus: 'processing',
         videoFailure: null,
+        orientation: null,
       };
       const next = addLesson(lessonsRef.current, lesson) as StudioLesson[];
       const r = await postJson(`/api/studio/courses/${course.id}/lessons/${lesson.contentItemId}/attach`, {

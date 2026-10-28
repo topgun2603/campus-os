@@ -138,6 +138,7 @@ function lessonOf(raw: unknown): Lesson | null {
     required: r['required'] !== false,
     lockedUntilPreviousComplete: r['lockedUntilPreviousComplete'] === true,
     hasMedia: r['hasMedia'] === true,
+    orientation: r['orientation'] === 'vertical' || r['orientation'] === 'horizontal' ? r['orientation'] : null,
     progress: p
       ? {
           contentItemId: id,

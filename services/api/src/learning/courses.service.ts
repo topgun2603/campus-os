@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service';
 import { ScopeService } from '../authz/scope.service';
 import { OpenTenant } from '../open/open-tenant';
 import { translateLearning } from './library.service';
+import { orientationOf } from './learning.dto';
 import { recordDiscussionSeats } from '../chat/course-discussion';
 import type {
   CourseDetail,
@@ -164,11 +165,14 @@ export class CoursesService {
         locked_until_previous_complete: boolean;
         section_title: string | null;
         video_status: PlaylistEntry['videoStatus'];
+        video_width: number | null;
+        video_height: number | null;
         video_failure_reason: string | null;
       }>(
         `SELECT ci.id, ci.content_item_id, ci.position, c.title, c.kind, c.duration_seconds,
                 ci.is_required, ci.locked_until_previous_complete, ci.section_title,
-                v.status AS video_status, v.failure_reason AS video_failure_reason
+                v.status AS video_status, v.failure_reason AS video_failure_reason,
+                v.width AS video_width, v.height AS video_height
            FROM course_item ci
            JOIN content_item c ON c.id = ci.content_item_id
            LEFT JOIN content_video v ON v.content_item_id = c.id
@@ -223,6 +227,7 @@ export class CoursesService {
         sectionTitle: row.section_title,
         videoStatus: row.video_status ?? null,
         videoFailureReason: row.video_failure_reason,
+        orientation: orientationOf(row.video_width, row.video_height),
       })),
       discussion: found.discussion
         ? {

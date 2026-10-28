@@ -991,7 +991,15 @@ function VideoStage({
     <div
       ref={frame}
       data-state="playing"
-      className={cn('group/stage relative mx-auto aspect-video max-h-[calc(100dvh-160px)] w-full overflow-hidden bg-black text-white', full && 'max-h-none', !showControls && 'cursor-none')}
+      className={cn(
+        'group/stage relative mx-auto overflow-hidden bg-black text-white',
+        // A vertical lesson stands as a phone would show it, not letterboxed into a wide frame (S4-PUB-12).
+        lesson.orientation === 'vertical'
+          ? 'aspect-[9/16] h-[calc(100dvh-160px)] max-h-[880px] w-auto max-w-full rounded-[22px]'
+          : 'aspect-video max-h-[calc(100dvh-160px)] w-full',
+        full && 'max-h-none',
+        !showControls && 'cursor-none',
+      )}
       onPointerMove={poke}
       onPointerLeave={() => playing && setActive(false)}
     >

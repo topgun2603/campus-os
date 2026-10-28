@@ -15999,6 +15999,15 @@
             "example": true,
             "type": "boolean"
           },
+          "orientation": {
+            "description": "The film’s shape, once it is ready (S4-PUB-12): vertical is taller than wide. Null until the video service has measured it.",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "position": {
             "description": "One-based, and the order the player walks.",
             "example": 1,
@@ -18510,6 +18519,15 @@
           },
           "lockedUntilPreviousComplete": {
             "type": "boolean"
+          },
+          "orientation": {
+            "description": "The film's shape (S4-PUB-12): a player frames a vertical lesson as a phone would. Null when unknown.",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ],
+            "nullable": true,
+            "type": "string"
           },
           "position": {
             "example": 1,
@@ -21532,6 +21550,15 @@
           },
           "lockedUntilPreviousComplete": {
             "type": "boolean"
+          },
+          "orientation": {
+            "description": "The film’s shape, once it is ready (S4-PUB-12): vertical is taller than wide. Null until the video service has measured it.",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ],
+            "nullable": true,
+            "type": "string"
           },
           "position": {
             "description": "One-based, and the order the player walks.",

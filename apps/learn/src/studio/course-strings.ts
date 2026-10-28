@@ -110,6 +110,7 @@ const en = {
     awaiting_upload: 'Waiting for the video',
     errored: 'Video failed',
   } as Record<string, string>,
+  vertical: 'Vertical',
   uploading: (pct: number) => `Uploading ${pct}%`,
   uploadFailed: 'Upload failed',
   uploadOffline: 'Paused - you are offline',

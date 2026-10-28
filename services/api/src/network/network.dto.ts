@@ -294,6 +294,13 @@ export class NetworkLesson {
   @ApiProperty({ description: 'Whether finishing the course needs this lesson.' }) required!: boolean;
   @ApiProperty() lockedUntilPreviousComplete!: boolean;
   @ApiProperty({ description: 'Whether there is anything to play.' }) hasMedia!: boolean;
+  @ApiPropertyOptional({
+    enum: ['vertical', 'horizontal'],
+    nullable: true,
+    type: String,
+    description: 'The film\'s shape (S4-PUB-12): a player frames a vertical lesson as a phone would. Null when unknown.',
+  })
+  orientation!: 'vertical' | 'horizontal' | null;
   @ApiPropertyOptional({ type: NetworkLessonProgress, nullable: true })
   progress!: NetworkLessonProgress | null;
 }

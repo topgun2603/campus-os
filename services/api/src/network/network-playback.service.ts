@@ -9,6 +9,7 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import type { PlaybackGrant } from '../learning/learning.dto';
+import { orientationOf } from '../learning/learning.dto';
 import { LessonMedia, LibraryService } from '../learning/library.service';
 import { OpenTenant } from '../open/open-tenant';
 import type {
@@ -30,6 +31,8 @@ export interface SellerLesson extends LessonMedia {
   title: string;
   description: string | null;
   kind: NetworkLesson['kind'];
+  video_width?: number | null;
+  video_height?: number | null;
 }
 
 interface ProgressRow {
@@ -278,7 +281,8 @@ export async function sellerCourseLessons(client: PoolClient, courseId: string):
     `SELECT ci.content_item_id, ci.position, ci.section_title, ci.is_required,
             ci.locked_until_previous_complete, c.title, c.description, c.kind,
             c.duration_seconds, c.media_key, c.media_content_type,
-            v.status AS video_status, v.failure_reason AS video_failure_reason, v.playback_id
+            v.status AS video_status, v.failure_reason AS video_failure_reason, v.playback_id,
+            v.width AS video_width, v.height AS video_height
        FROM course_item ci
        JOIN content_item c ON c.id = ci.content_item_id
        LEFT JOIN content_video v ON v.content_item_id = c.id
@@ -315,6 +319,7 @@ export function toLesson(lesson: SellerLesson, progress: NetworkLessonProgress |
     required: lesson.is_required,
     lockedUntilPreviousComplete: lesson.locked_until_previous_complete,
     hasMedia: hasMedia(lesson),
+    orientation: orientationOf(lesson.video_width, lesson.video_height),
     progress: progress ?? null,
   };
 }

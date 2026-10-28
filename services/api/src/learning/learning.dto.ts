@@ -223,6 +223,15 @@ export class ContentSummary {
 
 export const VIDEO_STATUSES = ['awaiting_upload', 'processing', 'ready', 'errored'] as const;
 
+/** A ready film's shape (S4-PUB-12, ADR-0024). */
+export const VIDEO_ORIENTATIONS = ['vertical', 'horizontal'] as const;
+
+/** Vertical when taller than wide; null while the size is unknown. */
+export function orientationOf(width: number | null | undefined, height: number | null | undefined): (typeof VIDEO_ORIENTATIONS)[number] | null {
+  if (!width || !height) return null;
+  return height > width ? 'vertical' : 'horizontal';
+}
+
 /** Where a Mux-hosted lesson is in processing. ADR-0013. */
 export class ContentVideoState {
   @ApiProperty({ enum: ['mux'] })
@@ -793,6 +802,13 @@ export class PlaylistEntry {
 
   @ApiPropertyOptional({ nullable: true, description: 'Why the film failed, when it did.' })
   videoFailureReason?: string | null;
+
+  @ApiPropertyOptional({
+    enum: VIDEO_ORIENTATIONS,
+    nullable: true,
+    description: 'The film’s shape, once it is ready (S4-PUB-12): vertical is taller than wide. Null until the video service has measured it.',
+  })
+  orientation?: (typeof VIDEO_ORIENTATIONS)[number] | null;
 }
 
 export class CourseSummary {

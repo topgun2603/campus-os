@@ -60,6 +60,8 @@ export interface Lesson {
   required: boolean;
   lockedUntilPreviousComplete: boolean;
   hasMedia: boolean;
+  /** The film's shape (S4-PUB-12): a vertical lesson is framed as a phone would show it. */
+  orientation: 'vertical' | 'horizontal' | null;
   progress: LessonProgress | null;
 }
 

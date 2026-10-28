@@ -338,3 +338,24 @@ test('numbers read well', () => {
   assert.equal(model.percent(1250), 13);
   assert.equal(model.percent(20000), 100);
 });
+
+// ------------------------------------------------------- vertical lessons (S4-PUB-12)
+
+test('a lesson’s shape comes through from the API, and anything else reads as unknown', async () => {
+  const { ctx } = fakeApi({
+    [`GET /v1/open/purchases/${P2}/lessons`]: () =>
+      json({
+        purchaseId: P2,
+        courseTitle: 'Physics',
+        sellerName: 'Meera Iyer',
+        watchedBp: 0,
+        lessons: [lesson(1, { orientation: 'vertical' }), lesson(2, { orientation: 'horizontal' }), lesson(3, { orientation: 'sideways' }), lesson(4)],
+      }),
+  });
+  const r = await bff.lessons(P2, session(), ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(
+    r.body.lessons.map((l) => l.orientation),
+    ['vertical', 'horizontal', null, null],
+  );
+});
