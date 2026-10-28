@@ -27,6 +27,50 @@
  * who reads this repository, not for a school, and translating them would mean
  * maintaining Hindi for scaffolding.
  */
+/** The platform's shorts queue (S4-WEB-21, ADR-0024). */
+export interface ShortsReviewStrings {
+  title: string;
+  lead: string;
+  module: string;
+  filterLabel: string;
+  tabs: Record<'pending' | 'listed' | 'rejected' | 'delisted' | 'withdrawn', string>;
+  stats: { pending: string; live: string; reports: string; rejected: string; shown: string };
+  by: (name: string) => string;
+  course: (title: string) => string;
+  noCourse: string;
+  length: (seconds: number) => string;
+  reports: (n: number) => string;
+  submitted: (by: string, day: string) => string;
+  decided: (by: string, day: string) => string;
+  reasonIs: string;
+  watch: string;
+  approve: string;
+  reject: string;
+  delist: string;
+  cancel: string;
+  close: string;
+  rejectTitle: (caption: string) => string;
+  delistTitle: (caption: string) => string;
+  reasonLabel: string;
+  reasonHint: string;
+  reasonShort: string;
+  confirmReject: string;
+  confirmDelist: string;
+  approving: string;
+  rejecting: string;
+  delisting: string;
+  done: Record<'approved' | 'rejected' | 'delisted', string>;
+  stale: string;
+  offline: string;
+  failed: string;
+  offlineAction: string;
+  decideFailed: string;
+  watchFailed: string;
+  emptyWhat: Record<'pending' | 'listed' | 'rejected' | 'delisted' | 'withdrawn', string>;
+  emptyAction: string;
+  noThumb: string;
+}
+
 export const LOCALES = ['en', 'hi'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -698,6 +742,8 @@ export interface Strings {
     noSchoolsAction: string;
     failed: string;
   };
+  /** The platform's shorts queue (S4-WEB-21). */
+  shorts: ShortsReviewStrings;
   /** The platform's course review queue (S3-WEB-14). */
   reviews: {
     title: string;
@@ -3952,6 +3998,48 @@ const en: Strings = {
     noSchools: 'No schools on this deployment yet',
     noSchoolsAction: 'They appear here as they are created',
     failed: 'The list of schools could not be loaded.',
+  },
+  shorts: {
+    title: 'Shorts review',
+    lead: 'Vertical clips creators send for the Shorts feed. Watch each one before it goes live; children watch this feed. A rejection’s reason is read by the creator.',
+    module: 'Shorts review',
+    filterLabel: 'Show shorts that are',
+    tabs: { pending: 'Waiting', listed: 'Live', rejected: 'Rejected', delisted: 'Taken down', withdrawn: 'Withdrawn' },
+    stats: { pending: 'Waiting for review', live: 'Live on the feed', reports: 'Open reports on live shorts', rejected: 'Rejected', shown: 'In this list' },
+    by: (name) => `by ${name}`,
+    course: (title) => `Links to “${title}”`,
+    noCourse: 'No linked course',
+    length: (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`),
+    reports: (n) => (n === 1 ? '1 open report' : `${n} open reports`),
+    submitted: (by, day) => `Sent by ${by} on ${day}`,
+    decided: (by, day) => `Decided by ${by} on ${day}`,
+    reasonIs: 'Reason given',
+    watch: 'Watch',
+    approve: 'Approve',
+    reject: 'Reject',
+    delist: 'Take down',
+    cancel: 'Cancel',
+    close: 'Close',
+    rejectTitle: (c) => `Reject “${c}”`,
+    delistTitle: (c) => `Take down “${c}”`,
+    reasonLabel: 'Reason the creator will read',
+    reasonHint: 'Say what to change, so they can fix it and send it again.',
+    reasonShort: 'Write a reason of at least 5 characters.',
+    confirmReject: 'Reject short',
+    confirmDelist: 'Take it down',
+    approving: 'Approving…',
+    rejecting: 'Rejecting…',
+    delisting: 'Taking down…',
+    done: { approved: 'Approved. It is on the Shorts feed.', rejected: 'Rejected. The creator sees your reason.', delisted: 'Taken down. Its open reports are closed.' },
+    stale: 'Someone else decided this short first, or its creator withdrew it. The list is refreshed.',
+    offline: 'The shorts could not be loaded: you appear to be offline.',
+    failed: 'The shorts could not be loaded.',
+    offlineAction: 'You are offline. Nothing was decided.',
+    decideFailed: 'That did not go through. Nothing was decided; try again.',
+    watchFailed: 'The video could not be played.',
+    emptyWhat: { pending: 'No shorts waiting for review', listed: 'No shorts live yet', rejected: 'No rejected shorts', delisted: 'No shorts taken down', withdrawn: 'No withdrawn shorts' },
+    emptyAction: 'New ones appear here as creators send them',
+    noThumb: 'No thumbnail',
   },
   reviews: {
     title: 'Course review',
@@ -7476,6 +7564,48 @@ const hi: Strings = {
     noSchools: 'इस परिनियोजन पर अभी कोई स्कूल नहीं',
     noSchoolsAction: 'जैसे-जैसे बनेंगे, यहाँ दिखेंगे',
     failed: 'स्कूलों की सूची लोड नहीं हो सकी।',
+  },
+  shorts: {
+    title: 'शॉर्ट्स समीक्षा',
+    lead: 'रचनाकार शॉर्ट्स फ़ीड के लिए जो लंबवत क्लिप भेजते हैं। लाइव होने से पहले हर एक देखें; यह फ़ीड बच्चे देखते हैं। अस्वीकृति का कारण रचनाकार पढ़ता है।',
+    module: 'शॉर्ट्स समीक्षा',
+    filterLabel: 'ये शॉर्ट्स दिखाएँ',
+    tabs: { pending: 'प्रतीक्षा में', listed: 'लाइव', rejected: 'अस्वीकृत', delisted: 'हटाए गए', withdrawn: 'वापस लिए गए' },
+    stats: { pending: 'समीक्षा की प्रतीक्षा', live: 'फ़ीड पर लाइव', reports: 'लाइव शॉर्ट्स पर खुली शिकायतें', rejected: 'अस्वीकृत', shown: 'इस सूची में' },
+    by: (name) => `${name} द्वारा`,
+    course: (title) => `“${title}” से जुड़ा`,
+    noCourse: 'कोई पाठ्यक्रम नहीं जुड़ा',
+    length: (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`),
+    reports: (n) => `${n} खुली शिकायत`,
+    submitted: (by, day) => `${day} को ${by} ने भेजा`,
+    decided: (by, day) => `${day} को ${by} ने तय किया`,
+    reasonIs: 'दिया गया कारण',
+    watch: 'देखें',
+    approve: 'स्वीकृत करें',
+    reject: 'अस्वीकार करें',
+    delist: 'हटाएँ',
+    cancel: 'रद्द करें',
+    close: 'बंद करें',
+    rejectTitle: (c) => `“${c}” अस्वीकार करें`,
+    delistTitle: (c) => `“${c}” हटाएँ`,
+    reasonLabel: 'कारण, जो रचनाकार पढ़ेगा',
+    reasonHint: 'बताएँ क्या बदलना है, ताकि वे सुधार कर फिर भेज सकें।',
+    reasonShort: 'कम से कम 5 अक्षरों का कारण लिखें।',
+    confirmReject: 'शॉर्ट अस्वीकार करें',
+    confirmDelist: 'हटाएँ',
+    approving: 'स्वीकृत हो रहा है…',
+    rejecting: 'अस्वीकार हो रहा है…',
+    delisting: 'हटाया जा रहा है…',
+    done: { approved: 'स्वीकृत। यह शॉर्ट्स फ़ीड पर है।', rejected: 'अस्वीकृत। रचनाकार आपका कारण देखेगा।', delisted: 'हटाया गया। इसकी खुली शिकायतें बंद हो गईं।' },
+    stale: 'किसी और ने पहले तय कर दिया, या रचनाकार ने इसे वापस ले लिया। सूची ताज़ा कर दी गई।',
+    offline: 'शॉर्ट्स लोड नहीं हो सके: आप ऑफ़लाइन लगते हैं।',
+    failed: 'शॉर्ट्स लोड नहीं हो सके।',
+    offlineAction: 'आप ऑफ़लाइन हैं। कुछ तय नहीं हुआ।',
+    decideFailed: 'यह नहीं हुआ। कुछ तय नहीं हुआ; फिर कोशिश करें।',
+    watchFailed: 'वीडियो नहीं चल सका।',
+    emptyWhat: { pending: 'समीक्षा के लिए कोई शॉर्ट नहीं', listed: 'अभी कोई शॉर्ट लाइव नहीं', rejected: 'कोई अस्वीकृत शॉर्ट नहीं', delisted: 'कोई हटाया गया शॉर्ट नहीं', withdrawn: 'कोई वापस लिया गया शॉर्ट नहीं' },
+    emptyAction: 'रचनाकार जैसे भेजेंगे, नए यहाँ दिखेंगे',
+    noThumb: 'कोई थंबनेल नहीं',
   },
   reviews: {
     title: 'पाठ्यक्रम समीक्षा',

@@ -363,6 +363,14 @@ const PATHS = {
     </>
   ),
 
+  /* A phone held upright with a play mark: a short, vertical clip. */
+  shorts: (
+    <>
+      <rect x="7" y="2.8" width="10" height="18.4" rx="2.4" />
+      <path d="m10.6 9.4 4 2.6-4 2.6V9.4Z" />
+    </>
+  ),
+
   /* A coin with a slice taken: the platform's share. */
   commission: (
     <>

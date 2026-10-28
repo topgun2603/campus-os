@@ -19,6 +19,8 @@ import { DisputesScreen } from '../platform/DisputesScreen.js';
 import { apiDisputeSource } from '../platform/disputes.source.js';
 import { ReviewsScreen } from '../platform/ReviewsScreen.js';
 import { apiReviewSource } from '../platform/reviews.source.js';
+import { ShortsReviewScreen } from '../platform/ShortsReviewScreen.js';
+import { apiShortsSource } from '../platform/shorts.source.js';
 import { apiPreviewPlayerSource } from '../platform/preview.source.js';
 import { useStrings } from '../i18n/context.js';
 import { useMemo } from 'react';
@@ -712,6 +714,15 @@ const opsRoute = createRoute({
  * by the API, and the screen says so.
  */
 const reviewSource = apiReviewSource(api);
+const shortsSource = apiShortsSource(api);
+
+/** The shorts queue (S4-WEB-21, ADR-0024), on the market_moderation cell. */
+const shortsReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/shorts',
+  component: () => <ShortsReviewScreen source={shortsSource} />,
+});
+
 
 const reviewsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -1045,6 +1056,7 @@ export const routeTree = rootRoute.addChildren([
   feesRoute,
   opsRoute,
   reviewsRoute,
+  shortsReviewRoute,
   disputesRoute,
   reviewPreviewRoute,
   commissionRoute,
