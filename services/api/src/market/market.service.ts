@@ -1,0 +1,212 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { OpenTenant } from '../open/open-tenant';
+import { saleAmounts } from '../payments/sale-split';
+import type {
+  MarketCategoryList,
+  MarketCourse,
+  MarketCoursePage,
+  MarketCoursesQuery,
+  MarketCreator,
+} from './market.dto';
+
+/**
+ * The columns a signed-out visitor may see, and no others. Seller ids, review
+ * notes and the seller's course and listing ids stay in the row. Every read
+ * adds `status = 'listed'`: under-review and withdrawn entries do not exist as
+ * far as this service is concerned.
+ */
+const PUBLIC_COLUMNS = `
+  e.id, e.slug, e.title, e.summary, e.class_label, e.subject_label, e.category_slug,
+  e.language, e.lesson_count, e.price_paise, e.gst_rate_bp, e.seller_name, e.seller_slug,
+  e.listed_at`;
+
+interface Row {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  class_label: string | null;
+  subject_label: string | null;
+  category_slug: string | null;
+  language: string;
+  lesson_count: number;
+  price_paise: string;
+  gst_rate_bp: number;
+  seller_name: string;
+  seller_slug: string;
+  listed_at: Date;
+}
+
+const DEFAULT_LIMIT = 20;
+/** Deep paging is a scraping shape, not a browsing one. */
+const MAX_OFFSET = 1000;
+
+function toCourse(row: Row): MarketCourse {
+  const one = saleAmounts({
+    unitPricePaise: Number(row.price_paise),
+    seats: 1,
+    gstRateBp: row.gst_rate_bp,
+    creatorShareBp: 0,
+  });
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary,
+    classLabel: row.class_label,
+    subjectLabel: row.subject_label,
+    categorySlug: row.category_slug,
+    language: row.language,
+    lessonCount: row.lesson_count,
+    pricePaise: one.pricePaise,
+    gstRateBp: row.gst_rate_bp,
+    taxPaise: one.taxPaise,
+    totalPaise: one.totalPaise,
+    seller: { name: row.seller_name, slug: row.seller_slug },
+    listedAt: row.listed_at.toISOString(),
+  };
+}
+
+function decodeCursor(cursor: string | undefined): number {
+  if (!cursor) return 0;
+  const match = /^o(\d{1,4})$/.exec(Buffer.from(cursor, 'base64url').toString('utf8'));
+  const offset = match ? Number(match[1]) : NaN;
+  if (!Number.isInteger(offset) || offset > MAX_OFFSET) {
+    throw new BadRequestException('That page cursor is not valid.');
+  }
+  return offset;
+}
+
+const encodeCursor = (offset: number): string => Buffer.from(`o${offset}`).toString('base64url');
+
+/**
+ * The marketplace catalogue for a visitor who is not signed in (S4-API-17).
+ *
+ * It reads the open tenant by id, through ordinary row level security, so a
+ * school's own rows are unreachable by construction: catalogue entries are a
+ * projection we wrote there at approval (ADR-0014).
+ */
+@Injectable()
+export class MarketService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly open: OpenTenant,
+  ) {}
+
+  async courses(query: MarketCoursesQuery): Promise<MarketCoursePage> {
+    const { tenantId } = await this.open.ids();
+    const limit = query.limit ?? DEFAULT_LIMIT;
+    const offset = decodeCursor(query.cursor);
+    const q = (query.q ?? '').trim().replace(/\s+/g, ' ');
+    if (
+      query.minPricePaise !== undefined &&
+      query.maxPricePaise !== undefined &&
+      query.minPricePaise > query.maxPricePaise
+    ) {
+      throw new BadRequestException('minPricePaise is above maxPricePaise.');
+    }
+
+    const params: unknown[] = [];
+    const arg = (value: unknown): string => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    const where = [`e.status = 'listed'`];
+    let rank = '0';
+    if (q) {
+      const text = arg(q);
+      const like = arg(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+      // Full text on the words; trigram similarity and a substring match catch
+      // a typo or a stem the 'simple' dictionary does not ("algbra", "alge").
+      where.push(
+        `(e.search_tsv @@ websearch_to_tsquery('simple', ${text}) OR word_similarity(${text}, e.title) >= 0.4 OR e.title ILIKE ${like})`,
+      );
+      rank = `(ts_rank(e.search_tsv, websearch_to_tsquery('simple', ${text})) * 2 + word_similarity(${text}, e.title))`;
+    }
+    if (query.category) where.push(`e.category_slug = ${arg(query.category)}`);
+    if (query.language) where.push(`e.language = ${arg(query.language)}`);
+    if (query.minPricePaise !== undefined) where.push(`e.price_paise >= ${arg(query.minPricePaise)}`);
+    if (query.maxPricePaise !== undefined) where.push(`e.price_paise <= ${arg(query.maxPricePaise)}`);
+
+    const sort = query.sort ?? (q ? 'relevance' : 'newest');
+    const order =
+      sort === 'price_asc'
+        ? 'e.price_paise ASC, e.listed_at DESC'
+        : sort === 'price_desc'
+          ? 'e.price_paise DESC, e.listed_at DESC'
+          : sort === 'relevance' && q
+            ? 'rank DESC, e.listed_at DESC'
+            : 'e.listed_at DESC';
+
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<Row>(
+        `SELECT ${PUBLIC_COLUMNS}, ${rank} AS rank
+           FROM network_catalogue_entry e
+          WHERE ${where.join(' AND ')}
+          ORDER BY ${order}, e.id
+          LIMIT ${arg(limit + 1)} OFFSET ${arg(offset)}`,
+        params,
+      );
+      return rows;
+    });
+    const more = rows.length > limit;
+    return {
+      items: rows.slice(0, limit).map(toCourse),
+      nextCursor: more && offset + limit <= MAX_OFFSET ? encodeCursor(offset + limit) : null,
+    };
+  }
+
+  async course(slug: string): Promise<MarketCourse> {
+    const { tenantId } = await this.open.ids();
+    const row = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<Row>(
+        `SELECT ${PUBLIC_COLUMNS} FROM network_catalogue_entry e
+          WHERE e.status = 'listed' AND e.slug = $1`,
+        [slug],
+      );
+      return rows[0];
+    });
+    if (!row) throw new NotFoundException('No such course.');
+    return toCourse(row);
+  }
+
+  async categories(): Promise<MarketCategoryList> {
+    const { tenantId } = await this.open.ids();
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{ slug: string; name: string; course_count: string }>(
+        `SELECT c.slug, c.name, count(e.id) AS course_count
+           FROM market_category c
+           LEFT JOIN network_catalogue_entry e
+             ON e.tenant_id = c.tenant_id AND e.category_slug = c.slug AND e.status = 'listed'
+          GROUP BY c.slug, c.name, c.ordinal
+          ORDER BY c.ordinal, c.name`,
+      );
+      return rows;
+    });
+    return { items: rows.map((r) => ({ slug: r.slug, name: r.name, courseCount: Number(r.course_count) })) };
+  }
+
+  /** A seller's page. Unknown, or with nothing on sale, is not found. */
+  async creator(slug: string): Promise<MarketCreator> {
+    const { tenantId } = await this.open.ids();
+    const rows = await this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<Row>(
+        `SELECT ${PUBLIC_COLUMNS} FROM network_catalogue_entry e
+          WHERE e.status = 'listed' AND e.seller_slug = $1
+          ORDER BY e.listed_at DESC, e.id
+          LIMIT 50`,
+        [slug],
+      );
+      return rows;
+    });
+    const first = rows[0];
+    if (!first) throw new NotFoundException('No such creator.');
+    return {
+      name: first.seller_name,
+      slug: first.seller_slug,
+      courseCount: rows.length,
+      courses: rows.map(toCourse),
+    };
+  }
+}

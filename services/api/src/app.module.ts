@@ -30,6 +30,7 @@ import { GroupModule } from './group/group.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { LinksModule } from './links/links.module';
+import { MarketModule } from './market/market.module';
 import { NetworkModule } from './network/network.module';
 import { MeModule } from './me/me.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -107,6 +108,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     LinksModule,
     // The network catalogue: open learners buy a school's course (S3-API-16).
     NetworkModule,
+    // The marketplace catalogue, readable signed out (S4-API-17).
+    MarketModule,
     MeModule,
     NotificationsModule,
     OpenLearningModule,

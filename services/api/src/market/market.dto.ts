@@ -1,0 +1,112 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+
+export const MARKET_SORTS = ['relevance', 'newest', 'price_asc', 'price_desc'] as const;
+
+export class MarketCoursesQuery {
+  @ApiPropertyOptional({ description: 'Words in the title, summary, subject or seller.', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({ description: 'A category slug.', example: 'exam-preparation' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+  @MaxLength(60)
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Lowest price before tax, in paise.', minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  minPricePaise?: number;
+
+  @ApiPropertyOptional({ description: 'Highest price before tax, in paise.', minimum: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  maxPricePaise?: number;
+
+  @ApiPropertyOptional({ description: 'ISO 639 language code.', example: 'en' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z]{2,3}$/)
+  language?: string;
+
+  @ApiPropertyOptional({
+    enum: MARKET_SORTS,
+    description: 'Relevance applies only with q; without it the order is newest first.',
+  })
+  @IsOptional()
+  @IsIn(MARKET_SORTS)
+  sort?: (typeof MARKET_SORTS)[number];
+
+  @ApiPropertyOptional({ description: 'The nextCursor of the previous page.', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  cursor?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
+export class MarketSeller {
+  @ApiProperty() name!: string;
+  @ApiProperty({ description: "The seller's address on the site." }) slug!: string;
+}
+
+export class MarketCourse {
+  @ApiProperty({ format: 'uuid', description: 'The catalogue entry, which is what is bought.' })
+  id!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() title!: string;
+  @ApiPropertyOptional({ nullable: true, type: String }) summary!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) classLabel!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) subjectLabel!: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) categorySlug!: string | null;
+  @ApiProperty({ example: 'en' }) language!: string;
+  @ApiProperty() lessonCount!: number;
+  @ApiProperty({ description: 'Taxable value of one seat, in paise.' }) pricePaise!: number;
+  @ApiProperty() gstRateBp!: number;
+  @ApiProperty() taxPaise!: number;
+  @ApiProperty({ description: 'What is charged: price plus GST.' }) totalPaise!: number;
+  @ApiProperty({ type: MarketSeller }) seller!: MarketSeller;
+  @ApiProperty({ format: 'date-time' }) listedAt!: string;
+}
+
+export class MarketCoursePage {
+  @ApiProperty({ type: [MarketCourse] }) items!: MarketCourse[];
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Null on the last page.' })
+  nextCursor!: string | null;
+}
+
+export class MarketCategory {
+  @ApiProperty() slug!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ description: 'Courses on sale in this category.' }) courseCount!: number;
+}
+
+export class MarketCategoryList {
+  @ApiProperty({ type: [MarketCategory] }) items!: MarketCategory[];
+}
+
+export class MarketCreator {
+  @ApiProperty() name!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty({ description: 'Courses on sale.' }) courseCount!: number;
+  @ApiProperty({ type: [MarketCourse], description: 'Their courses on sale, newest first (at most 50).' })
+  courses!: MarketCourse[];
+}

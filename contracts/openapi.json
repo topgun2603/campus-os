@@ -15179,6 +15179,176 @@
         ],
         "type": "object"
       },
+      "MarketCategory": {
+        "properties": {
+          "courseCount": {
+            "description": "Courses on sale in this category.",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "courseCount"
+        ],
+        "type": "object"
+      },
+      "MarketCategoryList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCategory"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MarketCourse": {
+        "properties": {
+          "categorySlug": {
+            "nullable": true,
+            "type": "string"
+          },
+          "classLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "gstRateBp": {
+            "type": "number"
+          },
+          "id": {
+            "description": "The catalogue entry, which is what is bought.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "language": {
+            "example": "en",
+            "type": "string"
+          },
+          "lessonCount": {
+            "type": "number"
+          },
+          "listedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pricePaise": {
+            "description": "Taxable value of one seat, in paise.",
+            "type": "number"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/MarketSeller"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "subjectLabel": {
+            "nullable": true,
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "taxPaise": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "totalPaise": {
+            "description": "What is charged: price plus GST.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "language",
+          "lessonCount",
+          "pricePaise",
+          "gstRateBp",
+          "taxPaise",
+          "totalPaise",
+          "seller",
+          "listedAt"
+        ],
+        "type": "object"
+      },
+      "MarketCoursePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketCourse"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Null on the last page.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MarketCreator": {
+        "properties": {
+          "courseCount": {
+            "description": "Courses on sale.",
+            "type": "number"
+          },
+          "courses": {
+            "description": "Their courses on sale, newest first (at most 50).",
+            "items": {
+              "$ref": "#/components/schemas/MarketCourse"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "courseCount",
+          "courses"
+        ],
+        "type": "object"
+      },
+      "MarketSeller": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "description": "The seller's address on the site.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
       "MeContext": {
         "properties": {
           "actingAs": {
@@ -40771,6 +40941,217 @@
         "summary": "End an authorisation, and cancel what was queued under it",
         "tags": [
           "payments"
+        ]
+      }
+    },
+    "/v1/market/categories": {
+      "get": {
+        "operationId": "listMarketCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketCategoryList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The categories, with how many courses each holds",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/courses": {
+      "get": {
+        "description": "No sign-in. Only courses on sale are listed. With q the default order is relevance (full text plus trigram similarity); without it, newest first.",
+        "operationId": "listMarketCourses",
+        "parameters": [
+          {
+            "description": "Words in the title, summary, subject or seller.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A category slug.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "example": "exam-preparation",
+              "maxLength": 60,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Lowest price before tax, in paise.",
+            "in": "query",
+            "name": "minPricePaise",
+            "required": false,
+            "schema": {
+              "maximum": 100000000,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "Highest price before tax, in paise.",
+            "in": "query",
+            "name": "maxPricePaise",
+            "required": false,
+            "schema": {
+              "maximum": 100000000,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "ISO 639 language code.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "example": "en",
+              "pattern": "^[a-z]{2,3}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Relevance applies only with q; without it the order is newest first.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "relevance",
+                "newest",
+                "price_asc",
+                "price_desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketCoursePage"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A filter or the cursor is not valid."
+          },
+          "429": {
+            "description": "Too many reads from this address."
+          }
+        },
+        "summary": "Browse and search the marketplace",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/courses/{slug}": {
+      "get": {
+        "operationId": "getMarketCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketCourse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such course, or it is not on sale."
+          }
+        },
+        "summary": "One course on sale, by its slug",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/v1/market/creators/{slug}": {
+      "get": {
+        "operationId": "getMarketCreator",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketCreator"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No such seller, or nothing of theirs is on sale."
+          }
+        },
+        "summary": "A seller and the courses they have on sale",
+        "tags": [
+          "marketplace"
         ]
       }
     },
