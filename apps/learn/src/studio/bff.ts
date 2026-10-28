@@ -14,8 +14,9 @@
 import type { AuthError, BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
 import { call, fail, isResult, refusal, withSession } from '../auth/bff.ts';
 import type { CookieWrite } from '../auth/session.ts';
-import type { KycForm, StudioKyc, StudioProfile } from './kyc.ts';
-import { checkKyc, kycBody, readKyc, readProfile } from './kyc.ts';
+import { apiBase } from '../market.ts';
+import type { KycForm, ProfileForm, StudioKyc, StudioProfile } from './kyc.ts';
+import { checkKyc, checkProfile, kycBody, readKyc, readProfile } from './kyc.ts';
 
 export type StudioError =
   | AuthError
@@ -132,4 +133,93 @@ export async function submitKyc(input: unknown, session: SessionCookies, ctx: Bf
     default:
       return refusal(response, cookies);
   }
+}
+
+/**
+ * Saves the profile form (S4-PUB-09): checked here first, then one PATCH. The
+ * answer is the profile as the API now holds it, so the page draws what was
+ * kept - trimmed, repeats folded - not what was typed.
+ */
+export async function updateProfile(input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const form: ProfileForm = {
+    displayName: typeof raw['displayName'] === 'string' ? raw['displayName'] : '',
+    bio: typeof raw['bio'] === 'string' ? raw['bio'] : '',
+    subjects: Array.isArray(raw['subjects']) ? raw['subjects'].filter((x): x is string => typeof x === 'string') : [],
+  };
+  const problems = checkProfile(form);
+  if (Object.keys(problems).length > 0) return studioFail(422, 'fields', [], { fields: problems });
+  if (session.who && session.who.kind !== 'teacher') return fail(403, 'forbidden');
+
+  const body = { displayName: form.displayName.trim(), bio: form.bio.trim() || null, subjects: form.subjects };
+  const outcome = await withSession(session, ctx, (token) => call(ctx, 'PATCH', '/v1/creator/me', body, token));
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response) return fail(502, 'unreachable', cookies);
+  if (response.status === 403 || response.status === 404) return fail(403, 'forbidden', cookies);
+  if (!response.ok) return refusal(response, cookies);
+  const profile = readProfile(await jsonOf(response));
+  return profile ? { status: 200, body: { profile }, cookies } : fail(502, 'server', cookies);
+}
+
+/** What a photograph may be, as the API decides; checked here so a wrong file costs no upload. */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Passes one photograph through to the API as multipart. Its bytes are held
+ * here only for the length of the request.
+ */
+export async function uploadPhoto(file: Blob | null, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!file || file.size === 0) return studioFail(422, 'fields', [], { fields: { photo: 'required' } });
+  if (!PHOTO_TYPES.includes(file.type)) return studioFail(415, 'fields', [], { fields: { photo: 'type' } });
+  if (file.size > MAX_PHOTO_BYTES) return studioFail(413, 'fields', [], { fields: { photo: 'large' } });
+  if (session.who && session.who.kind !== 'teacher') return fail(403, 'forbidden');
+
+  const doFetch = ctx.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
+  const outcome = await withSession(session, ctx, async (token) => {
+    const form = new FormData();
+    form.append('photo', file, 'photo');
+    const headers: Record<string, string> = { accept: 'application/json', authorization: `Bearer ${token}` };
+    if (ctx.forwardedFor) headers['x-forwarded-for'] = ctx.forwardedFor;
+    try {
+      return await doFetch(`${ctx.baseUrl ?? apiBase()}/v1/creator/me/photo`, {
+        method: 'PUT',
+        headers,
+        body: form,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(ctx.timeoutMs ?? 20000),
+      });
+    } catch {
+      return null;
+    }
+  });
+  if (isResult(outcome)) return outcome;
+  const { response, cookies } = outcome;
+  if (!response) return fail(502, 'unreachable', cookies);
+  if (response.status === 415 || response.status === 413) return studioFail(response.status, 'fields', cookies, { fields: { photo: response.status === 415 ? 'type' : 'large' } });
+  if (response.status === 403 || response.status === 404) return fail(403, 'forbidden', cookies);
+  if (!response.ok) return refusal(response, cookies);
+  const profile = readProfile(await jsonOf(response));
+  return profile ? { status: 200, body: { profile }, cookies } : fail(502, 'server', cookies);
+}
+
+/** The photograph's bytes from the API, or the reason there are none. */
+export async function photoOf(
+  session: SessionCookies,
+  ctx: BffContext,
+): Promise<{ response: Response | null; cookies: CookieWrite[] } | BffResult> {
+  if (session.who && session.who.kind !== 'teacher') return fail(403, 'forbidden');
+  const doFetch = ctx.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
+  return withSession(session, ctx, async (token) => {
+    try {
+      return await doFetch(`${ctx.baseUrl ?? apiBase()}/v1/creator/me/photo`, {
+        headers: { authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(ctx.timeoutMs ?? 8000),
+      });
+    } catch {
+      return null;
+    }
+  });
 }

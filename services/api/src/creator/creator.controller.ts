@@ -1,8 +1,28 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { pipeline } from 'node:stream/promises';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Put,
+  Req,
+  Res,
+  UnsupportedMediaTypeException,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -11,9 +31,11 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
+  ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { memoryStorage } from 'multer';
 import { ENQUIRY_LIMIT, ENQUIRY_WINDOW_MS } from '../admissions/enquiry-limit';
 import { OtpRequestedDto } from '../auth/auth.dto';
 import { OTP_TTL_SECONDS } from '../auth/otp';
@@ -29,7 +51,12 @@ import {
   CreatorSignupDto,
   CreatorSignupResultDto,
   SetCreatorGstDto,
+  UpdateCreatorProfileDto,
 } from './creator.dto';
+
+/** What a profile photograph may be, as a student's (S1-API-14). */
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 /**
  * Signing up as a creator (S4-API-13, ADR-0020): open to anybody with a
@@ -123,6 +150,75 @@ export class CreatorProfileController {
   @ApiNotFoundResponse({ description: 'No creator profile in this tenant.' })
   me(): Promise<CreatorProfileDto> {
     return this.creators.me();
+  }
+
+  @Patch('me')
+  @RequirePermission({ module: 'creator_profile', level: 'A' })
+  @ApiOperation({
+    operationId: 'updateCreatorMe',
+    summary: 'Change the display name, bio or subjects learners see',
+    description:
+      'Absent fields stay as they are; a null or blank bio clears it; subjects replace the list, trimmed, ' +
+      'blanks dropped and repeats folded. The legal name and GST state are not editable here: KYC and past ' +
+      'bills of supply were made out from them. Audited.',
+  })
+  @ApiOkResponse({ type: CreatorProfileDto })
+  @ApiBadRequestResponse({ description: 'Nothing to change, a blank display name, or a field too long.' })
+  @ApiForbiddenResponse({ description: 'No A on creator_profile.' })
+  @ApiNotFoundResponse({ description: 'No creator profile in this tenant.' })
+  updateMe(@Body() body: UpdateCreatorProfileDto): Promise<CreatorProfileDto> {
+    return this.creators.updateMe(body);
+  }
+
+  @Put('me/photo')
+  @RequirePermission({ module: 'creator_profile', level: 'A' })
+  @UseInterceptors(
+    FileInterceptor('photo', { storage: memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES, files: 1 } }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: { type: 'object', required: ['photo'], properties: { photo: { type: 'string', format: 'binary' } } },
+  })
+  @ApiOperation({
+    operationId: 'setCreatorPhoto',
+    summary: 'Upload or replace the creator’s photograph',
+    description: 'JPEG, PNG or WebP, up to 2 MB. Replacing one removes the old object once the profile names the new one. Audited.',
+  })
+  @ApiOkResponse({ type: CreatorProfileDto })
+  @ApiBadRequestResponse({ description: 'No photograph was sent.' })
+  @ApiUnsupportedMediaTypeResponse({ description: 'Not a JPEG, PNG or WebP.' })
+  @ApiForbiddenResponse({ description: 'No A on creator_profile. Nothing is stored.' })
+  setPhoto(
+    @UploadedFile() photo: { buffer: Buffer; mimetype: string; size: number } | undefined,
+  ): Promise<CreatorProfileDto> {
+    if (!photo) throw new BadRequestException('No photograph was sent.');
+    if (!PHOTO_TYPES.includes(photo.mimetype)) {
+      throw new UnsupportedMediaTypeException('A photograph must be a JPEG, PNG or WebP.');
+    }
+    return this.creators.setPhoto(photo.buffer, photo.mimetype);
+  }
+
+  @Get('me/photo')
+  @RequirePermission({ module: 'creator_profile', level: 'R' })
+  @ApiOperation({ operationId: 'getCreatorPhoto', summary: 'The creator’s own photograph' })
+  @ApiOkResponse({ description: 'The bytes.' })
+  @ApiNotFoundResponse({ description: 'No photograph yet.' })
+  async photo(@Req() request: Request, @Res() response: Response): Promise<void> {
+    const photo = await this.creators.photo();
+    response.setHeader('content-type', photo.contentType);
+    response.setHeader('content-length', String(photo.size));
+    response.setHeader('cache-control', 'private, max-age=300');
+    response.setHeader('etag', photo.etag);
+    if (request.fresh) {
+      photo.body.destroy();
+      response.status(304).end();
+      return;
+    }
+    try {
+      await pipeline(photo.body, response);
+    } catch {
+      // The client went away mid-photograph; there is nobody left to answer.
+    }
   }
 
   @Get('gst')

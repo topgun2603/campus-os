@@ -11,24 +11,19 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
-  CalendarDays,
   Check,
   CircleAlert,
-  CircleUserRound,
   Clock3,
   ExternalLink,
   FilePenLine,
   Hourglass,
-  ImageUp,
   Landmark,
   LayoutDashboard,
   LockKeyhole,
-  MapPin,
   PauseCircle,
   PenLine,
   ReceiptIndianRupee,
   ShieldCheck,
-  Smartphone,
   TriangleAlert,
   UserRound,
   WifiOff,
@@ -43,8 +38,9 @@ import { Button } from '../ui/button.tsx';
 import { Reveal } from '../ui/motion.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
 import type { KycState, StageStatus, StudioKyc, StudioProfile } from './kyc.ts';
-import { kycStages, maskPhone } from './kyc.ts';
+import { kycStages } from './kyc.ts';
 import type { StudioStrings } from './strings.ts';
+import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
 
 export type StudioPage = 'dashboard' | 'kyc' | 'profile';
@@ -70,9 +66,7 @@ export function StudioShell({ s, page, name, children }: { s: StudioStrings; pag
       <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="hidden items-center gap-3 px-2 pb-6 lg:flex">
-            <span className="flex size-11 flex-none items-center justify-center rounded-[14px] bg-primary text-lg font-extrabold text-primary-foreground shadow-soft" aria-hidden="true">
-              {name.trim().charAt(0).toUpperCase() || <CircleUserRound className="size-6" />}
-            </span>
+            <StudioAvatar name={name} className="size-11 rounded-[14px] text-lg shadow-soft" />
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">{s.studio}</p>
               <p className="truncate font-bold">{name ? s.studioOf(name) : s.studio}</p>
@@ -464,64 +458,6 @@ export function KycWhy({ s }: { s: StudioStrings }) {
 }
 
 // ---------------------------------------------------------------- profile
-
-export function ProfileView({ s, profile }: { s: StudioStrings; profile: StudioProfile }) {
-  const rows: { Icon: LucideIcon; label: string; value: string; hint?: string }[] = [
-    { Icon: UserRound, label: s.displayName, value: profile.displayName, hint: s.displayNameHint },
-    { Icon: ShieldCheck, label: s.legalNameProfile, value: profile.legalName, hint: s.legalNameProfileHint },
-    { Icon: MapPin, label: s.stateLabel, value: profile.stateName },
-    { Icon: Smartphone, label: s.mobile, value: maskPhone(profile.phone) },
-    { Icon: CalendarDays, label: s.memberSince, value: dateOf(profile.createdAt) ?? '' },
-  ];
-  return (
-    <div data-view="profile">
-      <PageHead title={s.profileTitle} body={s.profileBody} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Reveal>
-          <section className="overflow-hidden rounded-card border bg-card shadow-soft">
-            <div className="cover-0 relative h-28 sm:h-32" aria-hidden="true">
-              <svg className="absolute inset-0 size-full" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice">
-                <circle cx="360" cy="10" r="70" fill="rgba(255,255,255,0.10)" />
-                <path d="M0 96 Q100 60 200 90 T400 80" stroke="rgba(255,255,255,0.18)" strokeWidth="2" fill="none" />
-              </svg>
-            </div>
-            <div className="px-6 pb-6 sm:px-8 sm:pb-8">
-              <span className="-mt-10 flex size-20 items-center justify-center rounded-[24px] border-4 border-card bg-primary text-3xl font-extrabold text-primary-foreground shadow-card" aria-hidden="true">
-                {profile.displayName.charAt(0).toUpperCase()}
-              </span>
-              <h2 className="mt-4 text-2xl font-extrabold tracking-tight">{profile.displayName}</h2>
-              <dl className="mt-5 divide-y">
-                {rows
-                  .filter((r) => r.value)
-                  .map(({ Icon, label, value, hint }) => (
-                    <div key={label} className="flex gap-4 py-4">
-                      <Icon className="mt-0.5 size-5 flex-none text-primary" aria-hidden="true" />
-                      <div className="min-w-0">
-                        <dt className="text-sm text-muted-foreground">{label}</dt>
-                        <dd className="mt-0.5 font-semibold">{value}</dd>
-                        {hint ? <p className="mt-1 text-[13px] text-muted-foreground">{hint}</p> : null}
-                      </div>
-                    </div>
-                  ))}
-              </dl>
-            </div>
-          </section>
-        </Reveal>
-        <Reveal delay={0.06}>
-          <section aria-labelledby="bio-h" className="flex h-full flex-col items-center justify-center rounded-card border border-dashed bg-muted/50 p-8 text-center">
-            <span className="mb-4 flex size-16 items-center justify-center rounded-[22px] bg-secondary text-secondary-foreground">
-              <ImageUp className="size-8" aria-hidden="true" />
-            </span>
-            <h2 id="bio-h" className="text-lg font-extrabold tracking-tight">
-              {s.bioTitle}
-            </h2>
-            <p className="mt-2 max-w-xs text-pretty text-sm leading-relaxed text-muted-foreground">{s.bioBody}</p>
-          </section>
-        </Reveal>
-      </div>
-    </div>
-  );
-}
 
 export function KycPageHead({ s, state }: { s: StudioStrings; state: KycState }) {
   return <PageHead title={s.kycTitle} body={s.kycBody} aside={<KycBadge s={s} state={state} />} />;

@@ -14,6 +14,8 @@ import { DatabaseService } from '../database/database.service';
 import type { RequestContext } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
 import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
+import { FileStore, objectKey, tenantOf } from '../storage/storage.service';
+import type { ObjectStream } from '../storage/storage.service';
 import { gstStateName, gstinProblem, normaliseGstin } from '../tax/gstin';
 import { TURNOVER_DECLARATION_TEXT, TURNOVER_DECLARATION_VERSION } from './creator.dto';
 import type {
@@ -25,6 +27,7 @@ import type {
   CreatorSignupResultDto,
   MarketAccount,
   SetCreatorGstDto,
+  UpdateCreatorProfileDto,
 } from './creator.dto';
 
 /** The creator's one campus. The schema wants a branch on every row. */
@@ -65,6 +68,7 @@ export class CreatorService {
     private readonly db: DatabaseService,
     private readonly auth: AuthService,
     private readonly open: OpenTenant,
+    private readonly files: FileStore,
   ) {}
 
   /** Sends a code, through the open tenant's challenge table and limits. */
@@ -509,9 +513,14 @@ export class CreatorService {
         state_name: string;
         phone: string;
         created_at: Date;
+        bio: string | null;
+        subjects: string[];
+        photo_updated_at: Date | null;
       }>(
         `SELECT p.id, p.tenant_id, t.slug, p.display_name, p.legal_name, p.state_code,
-                gst_state_name(p.state_code) AS state_name, t.creator_phone AS phone, p.created_at
+                gst_state_name(p.state_code) AS state_name, t.creator_phone AS phone, p.created_at,
+                p.bio, p.subjects, CASE WHEN p.photo_key IS NULL THEN NULL ELSE p.photo_updated_at END
+                  AS photo_updated_at
            FROM creator_profile p
            JOIN tenant t ON t.id = p.tenant_id`,
       );
@@ -527,7 +536,145 @@ export class CreatorService {
         stateName: row.state_name,
         phone: row.phone,
         createdAt: row.created_at.toISOString(),
+        bio: row.bio,
+        subjects: row.subjects,
+        photoUpdatedAt: row.photo_updated_at?.toISOString() ?? null,
       };
     });
+  }
+
+  /**
+   * Changes what learners see: the display name, the bio and the subjects.
+   * Absent fields stay as they are. Subjects are trimmed, blanks dropped and
+   * repeats folded case-insensitively, so "Maths, maths " is one subject.
+   */
+  async updateMe(body: UpdateCreatorProfileDto): Promise<CreatorProfileDto> {
+    const changes: { displayName?: string; bio?: string | null; subjects?: string[] } = {};
+    if (body.displayName !== undefined) {
+      const name = body.displayName.trim();
+      if (!name) throw new BadRequestException('A display name cannot be blank.');
+      changes.displayName = name;
+    }
+    if (body.bio !== undefined) changes.bio = body.bio?.trim() ? body.bio.trim() : null;
+    if (body.subjects !== undefined) {
+      const seen = new Set<string>();
+      changes.subjects = [];
+      for (const raw of body.subjects) {
+        const label = raw.trim().replace(/\s+/g, ' ');
+        if (!label || seen.has(label.toLowerCase())) continue;
+        seen.add(label.toLowerCase());
+        changes.subjects.push(label);
+      }
+    }
+    if (Object.keys(changes).length === 0) {
+      throw new BadRequestException('Nothing to change: send displayName, bio or subjects.');
+    }
+
+    await this.db.mutate(async (client, audit) => {
+      const { rows } = await client.query<{
+        id: string;
+        branch_id: string;
+        display_name: string;
+        bio: string | null;
+        subjects: string[];
+      }>('SELECT id, branch_id, display_name, bio, subjects FROM creator_profile FOR UPDATE');
+      const before = rows[0];
+      if (!before) throw new NotFoundException('No creator profile here.');
+
+      await client.query(
+        `UPDATE creator_profile
+            SET display_name = COALESCE($1, display_name),
+                bio          = CASE WHEN $2::boolean THEN $3 ELSE bio END,
+                subjects     = COALESCE($4::text[], subjects)
+          WHERE id = $5`,
+        [
+          changes.displayName ?? null,
+          'bio' in changes,
+          changes.bio ?? null,
+          changes.subjects ?? null,
+          before.id,
+        ],
+      );
+
+      const was = { displayName: before.display_name, bio: before.bio, subjects: before.subjects };
+      audit({
+        action: 'creator.profile_updated',
+        entityType: 'creator_profile',
+        entityId: before.id,
+        branchId: before.branch_id,
+        summary: `Profile updated: ${Object.keys(changes).join(', ')}`,
+        before: Object.fromEntries(Object.keys(changes).map((k) => [k, was[k as keyof typeof was]])),
+        after: changes,
+      });
+    });
+    return this.me();
+  }
+
+  /**
+   * Stores a photograph and points the profile at it, as a student's is
+   * stored: the new object first, the row second, the old object removed only
+   * once the row names the new one. A row that refuses the change leaves no
+   * orphan behind.
+   */
+  async setPhoto(body: Buffer, contentType: string): Promise<CreatorProfileDto> {
+    const { tenantId, profileId } = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ id: string; tenant_id: string }>(
+        'SELECT id, tenant_id FROM creator_profile',
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No creator profile here.');
+      return { tenantId: row.tenant_id, profileId: row.id };
+    });
+
+    const key = objectKey(tenantId, 'creator-photo', profileId);
+    await this.files.put(key, body, contentType);
+
+    const previous = await this.db
+      .mutate(async (client, audit) => {
+        const { rows } = await client.query<{ branch_id: string; photo_key: string | null }>(
+          'SELECT branch_id, photo_key FROM creator_profile WHERE id = $1 FOR UPDATE',
+          [profileId],
+        );
+        const was = rows[0];
+        if (!was) throw new NotFoundException('No creator profile here.');
+        await client.query(
+          `UPDATE creator_profile
+              SET photo_key = $2, photo_content_type = $3, photo_updated_at = now()
+            WHERE id = $1`,
+          [profileId, key, contentType],
+        );
+        audit({
+          action: was.photo_key ? 'creator.photo_replaced' : 'creator.photo_added',
+          entityType: 'creator_profile',
+          entityId: profileId,
+          branchId: was.branch_id,
+          summary: was.photo_key ? 'Profile photograph replaced' : 'Profile photograph added',
+          after: { contentType, bytes: body.byteLength },
+        });
+        return was.photo_key;
+      })
+      .catch(async (error: unknown) => {
+        await this.files.remove(key).catch(() => undefined);
+        throw error;
+      });
+
+    if (previous) await this.files.remove(previous).catch(() => undefined);
+    return this.me();
+  }
+
+  /** The creator's own photograph. A key that does not start with this tenant is no photograph. */
+  async photo(): Promise<ObjectStream> {
+    const row = await this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{ tenant_id: string; photo_key: string | null }>(
+        'SELECT tenant_id, photo_key FROM creator_profile',
+      );
+      return rows[0];
+    });
+    if (!row?.photo_key || tenantOf(row.photo_key) !== row.tenant_id) {
+      throw new NotFoundException('No photograph.');
+    }
+    const object = await this.files.open(row.photo_key);
+    if (!object) throw new NotFoundException('No photograph.');
+    return object;
   }
 }

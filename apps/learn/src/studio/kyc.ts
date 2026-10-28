@@ -38,9 +38,35 @@ export interface StudioProfile {
   stateName: string;
   phone: string;
   createdAt: string;
+  bio: string | null;
+  subjects: string[];
+  /** When the photograph last changed, or null when there is none: a cache-busting version. */
+  photoUpdatedAt: string | null;
 }
 
-const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
+/** What the profile form may change (S4-PUB-09). */
+export interface ProfileForm {
+  displayName: string;
+  bio: string;
+  subjects: string[];
+}
+
+export const PROFILE_LIMITS = { displayName: 120, bio: 600, subjects: 8, subject: 40 } as const;
+
+/** The form's problems, field by field, before a round trip. Empty when it may be sent. */
+export function checkProfile(form: ProfileForm): Partial<Record<keyof ProfileForm, 'required' | 'long' | 'many'>> {
+  const problems: Partial<Record<keyof ProfileForm, 'required' | 'long' | 'many'>> = {};
+  const name = form.displayName.trim();
+  if (!name) problems.displayName = 'required';
+  else if (name.length > PROFILE_LIMITS.displayName) problems.displayName = 'long';
+  if (form.bio.trim().length > PROFILE_LIMITS.bio) problems.bio = 'long';
+  const subjects = form.subjects.map((x) => x.trim()).filter(Boolean);
+  if (subjects.length > PROFILE_LIMITS.subjects) problems.subjects = 'many';
+  else if (subjects.some((x) => x.length > PROFILE_LIMITS.subject)) problems.subjects = 'long';
+  return problems;
+}
+
+const str =(v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
 
 /** The API's KYC, reduced to what the studio draws. Null when it is not a KYC at all. */
 export function readKyc(raw: unknown): StudioKyc | null {
@@ -80,6 +106,9 @@ export function readProfile(raw: unknown): StudioProfile | null {
     stateName: str(r['stateName']) ?? '',
     phone: str(r['phone']) ?? '',
     createdAt: str(r['createdAt']) ?? '',
+    bio: str(r['bio']),
+    subjects: Array.isArray(r['subjects']) ? r['subjects'].filter((x): x is string => typeof x === 'string' && x.length > 0) : [],
+    photoUpdatedAt: str(r['photoUpdatedAt']),
   };
 }
 

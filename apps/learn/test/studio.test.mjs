@@ -19,6 +19,7 @@ const kycMod = await import('../dist-test/studio/kyc.js');
 const views = await import('../dist-test/studio/views.js');
 const { TeachLanding } = await import('../dist-test/studio/teach.js');
 const { KycStepper } = await import('../dist-test/studio/kyc-form.js');
+const { ProfileEditor } = await import('../dist-test/studio/profile.js');
 const { studioStrings } = await import('../dist-test/studio/strings.js');
 const { signUpHref } = await import('../dist-test/auth/flows.js');
 
@@ -253,12 +254,33 @@ test('the dashboard: you can author now, you can sell once KYC is active', () =>
 });
 
 test('the profile shows the display and legal names and masks the phone', () => {
-  const out = html(createElement(views.ProfileView, { s, profile: kycMod.readProfile(profile) }));
+  const out = html(createElement(ProfileEditor, { s, initial: kycMod.readProfile(profile) }));
   assert.match(out, /Maths with Meera/);
   assert.match(out, /Meera Krishnan/);
   assert.match(out, /Karnataka/);
   assert.doesNotMatch(out, /9876543210/);
   assert.match(out, /3210/);
+  assert.match(out, /Edit profile/);
+  assert.match(out, /No introduction yet/);
+  assert.match(out, /Upload a photo/);
+});
+
+test('a profile with a bio, subjects and a photo draws them; the photo goes through this site', () => {
+  const read = kycMod.readProfile({ ...profile, bio: 'Twelve years of CBSE maths.', subjects: ['Algebra', 'Geometry', 7], photoUpdatedAt: '2026-10-28T10:00:00.000Z' });
+  assert.deepEqual(read.subjects, ['Algebra', 'Geometry']);
+  const out = html(createElement(ProfileEditor, { s, initial: read }));
+  assert.match(out, /Twelve years of CBSE maths/);
+  assert.match(out, /Algebra/);
+  assert.match(out, /Change photo/);
+  assert.match(out, /\/api\/studio\/photo\?v=2026-10-28/);
+});
+
+test('the profile form is checked before a round trip', () => {
+  assert.deepEqual(kycMod.checkProfile({ displayName: 'A', bio: '', subjects: [] }), {});
+  assert.equal(kycMod.checkProfile({ displayName: '  ', bio: '', subjects: [] }).displayName, 'required');
+  assert.equal(kycMod.checkProfile({ displayName: 'A', bio: 'x'.repeat(601), subjects: [] }).bio, 'long');
+  assert.equal(kycMod.checkProfile({ displayName: 'A', bio: '', subjects: Array.from({ length: 9 }, (_, i) => 's' + i) }).subjects, 'many');
+  assert.equal(kycMod.checkProfile({ displayName: 'A', bio: '', subjects: ['y'.repeat(41)] }).subjects, 'long');
 });
 
 test('the five screen states: loading, empty, offline, error, no-permission', () => {

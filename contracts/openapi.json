@@ -10610,6 +10610,11 @@
       },
       "CreatorProfileDto": {
         "properties": {
+          "bio": {
+            "description": "A short introduction for learners. Null: none yet.",
+            "nullable": true,
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -10628,6 +10633,12 @@
             "example": "+919876543210",
             "type": "string"
           },
+          "photoUpdatedAt": {
+            "description": "When the photograph last changed; null when there is none. Read it at GET /v1/creator/me/photo.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
           "stateCode": {
             "example": "29",
             "type": "string"
@@ -10635,6 +10646,17 @@
           "stateName": {
             "example": "Karnataka",
             "type": "string"
+          },
+          "subjects": {
+            "description": "What they teach, at most eight.",
+            "example": [
+              "Algebra",
+              "Geometry"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "tenantId": {
             "format": "uuid",
@@ -10654,7 +10676,10 @@
           "stateCode",
           "stateName",
           "phone",
-          "createdAt"
+          "createdAt",
+          "bio",
+          "subjects",
+          "photoUpdatedAt"
         ],
         "type": "object"
       },
@@ -29295,6 +29320,32 @@
         },
         "type": "object"
       },
+      "UpdateCreatorProfileDto": {
+        "properties": {
+          "bio": {
+            "description": "Null or blank clears it.",
+            "maxLength": 600,
+            "nullable": true,
+            "type": "string"
+          },
+          "displayName": {
+            "description": "What learners see on the marketplace.",
+            "example": "Maths with Meera",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "subjects": {
+            "description": "Replaces the list. Each at most 40 characters.",
+            "items": {
+              "maxLength": 40,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "UpdateEvent": {
         "properties": {
           "audience": {
@@ -36239,6 +36290,128 @@
           }
         ],
         "summary": "The signed-in creator’s profile",
+        "tags": [
+          "creator"
+        ]
+      },
+      "patch": {
+        "description": "Absent fields stay as they are; a null or blank bio clears it; subjects replace the list, trimmed, blanks dropped and repeats folded. The legal name and GST state are not editable here: KYC and past bills of supply were made out from them. Audited.",
+        "operationId": "updateCreatorMe",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCreatorProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Nothing to change, a blank display name, or a field too long."
+          },
+          "403": {
+            "description": "No A on creator_profile."
+          },
+          "404": {
+            "description": "No creator profile in this tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change the display name, bio or subjects learners see",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/me/photo": {
+      "get": {
+        "operationId": "getCreatorPhoto",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The bytes."
+          },
+          "404": {
+            "description": "No photograph yet."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The creator’s own photograph",
+        "tags": [
+          "creator"
+        ]
+      },
+      "put": {
+        "description": "JPEG, PNG or WebP, up to 2 MB. Replacing one removes the old object once the profile names the new one. Audited.",
+        "operationId": "setCreatorPhoto",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "photo": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "photo"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "No photograph was sent."
+          },
+          "403": {
+            "description": "No A on creator_profile. Nothing is stored."
+          },
+          "415": {
+            "description": "Not a JPEG, PNG or WebP."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Upload or replace the creator’s photograph",
         "tags": [
           "creator"
         ]

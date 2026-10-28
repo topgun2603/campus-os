@@ -1,5 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { OpenOtpRequestDto } from '../open/open.dto';
 
 /** A code to a phone, for a creator's sign-up. The same shape as open learning's. */
@@ -133,6 +144,48 @@ export class CreatorProfileDto {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'A short introduction for learners. Null: none yet.' })
+  bio!: string | null;
+
+  @ApiProperty({ type: [String], example: ['Algebra', 'Geometry'], description: 'What they teach, at most eight.' })
+  subjects!: string[];
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When the photograph last changed; null when there is none. Read it at GET /v1/creator/me/photo.',
+  })
+  photoUpdatedAt!: string | null;
+}
+
+/**
+ * What a creator may change about themselves. Absent fields are left as they
+ * are; `bio: null` or a blank bio clears it. The legal name and GST state are
+ * not here: they are what KYC and past bills of supply were made out from.
+ */
+export class UpdateCreatorProfileDto {
+  @ApiPropertyOptional({ example: 'Maths with Meera', description: 'What learners see on the marketplace.' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  displayName?: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 600, description: 'Null or blank clears it.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(600)
+  bio?: string | null;
+
+  @ApiPropertyOptional({ type: [String], maxItems: 8, description: 'Replaces the list. Each at most 40 characters.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  subjects?: string[];
 }
 
 /** The version of the below-threshold words a creator agrees to (ADR-0020). */

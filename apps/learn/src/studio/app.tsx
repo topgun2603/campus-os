@@ -20,7 +20,8 @@ import { canSubmit } from './kyc.ts';
 import { KycStepper } from './kyc-form.tsx';
 import { studioStrings } from './strings.ts';
 import type { StudioPage, StudioStateKind } from './views.tsx';
-import { DashboardView, KycPageHead, KycStatusCard, KycWhy, OnFile, ProfileView, StudioSkeleton, StudioState } from './views.tsx';
+import { DashboardView, KycPageHead, KycStatusCard, KycWhy, OnFile, StudioSkeleton, StudioState } from './views.tsx';
+import { ProfileEditor } from './profile.tsx';
 
 type Load = { kind: 'loading' } | { kind: 'ok'; data: StudioOverview } | { kind: 'state'; state: StudioStateKind };
 
@@ -68,7 +69,7 @@ export function StudioApp({ locale, page }: { locale: Locale; page: StudioPage }
 
   const { profile, kyc } = load.data;
   if (page === 'dashboard') return <DashboardView s={s} profile={profile} kyc={kyc} />;
-  if (page === 'profile') return <ProfileView s={s} profile={profile} />;
+  if (page === 'profile') return <ProfileEditor s={s} initial={profile} />;
   return (
     <KycScreen
       locale={locale}

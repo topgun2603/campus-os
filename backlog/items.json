@@ -4203,6 +4203,17 @@
       "notes": "Owner review 2026-10-28: apps/learn did not look finished. Rebuild its UI on Tailwind CSS and shadcn/ui primitives (Button, Card, Badge, Input, Select, Sheet, Tabs, Skeleton), ADR-0023. brand.learn from packages/tokens mapped into the Tailwind theme and the shadcn CSS variables, so colour still comes from the tokens. Light theme always: dark tokens kept under an explicit class for a future toggle, never applied by prefers-color-scheme. Hero, search with filters (a Sheet on a phone), course cards, the course page with a sticky price card, the creator page. Framer Motion stays for movement with reduced motion honoured; skeletons mirror the final layout; all five screen states, SEO and 360px kept. `pnpm --filter @ai-school/learn dev` works from a fresh checkout (tokens built first). Verified by headless screenshots at 1440 and 375."
     },
     {
+      "id": "S4-PUB-09",
+      "slice": 4,
+      "area": "PUB",
+      "days": 1.5,
+      "title": "Creators edit their profile in the studio: display name, bio, subjects and a photo",
+      "deps": [
+        "S4-PUB-05"
+      ],
+      "notes": "Owner review 2026-10-28: the studio Profile page showed the details read-only, with a placeholder card saying bio and photo arrive later. This item: PATCH /v1/creator/me (display name, bio up to 600 characters, up to 8 subjects), PUT and GET /v1/creator/me/photo (JPEG, PNG or WebP up to 2 MB, stored like a student photo, old object removed after the row moves), all audited on the creator_profile cell. The studio Profile page gets an edit sheet and a photo upload, and the sidebar and profile card use one initial or the photo. Migration 0191 adds bio, subjects and the photo columns. Showing bio and photo on the public teacher page needs the profile copied into the open tenant, a follow-up item."
+    },
+    {
       "id": "S4-WEB-14",
       "slice": 4,
       "area": "WEB",
