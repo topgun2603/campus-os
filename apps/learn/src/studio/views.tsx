@@ -11,6 +11,7 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
+  Clapperboard,
   Check,
   CircleAlert,
   Clock3,
@@ -43,13 +44,14 @@ import type { StudioStrings } from './strings.ts';
 import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
 
-export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course';
+export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course' | 'shorts' | 'short';
 
 // ------------------------------------------------------------------ shell
 
-const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
+const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navShorts' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
   { page: 'dashboard', key: 'navDashboard', href: '/studio', Icon: LayoutDashboard },
   { page: 'courses', key: 'navCourses', href: '/studio/courses', Icon: BookOpen },
+  { page: 'shorts', key: 'navShorts', href: '/studio/shorts', Icon: Clapperboard },
   { page: 'kyc', key: 'navPayouts', href: '/studio/kyc', Icon: Landmark },
   { page: null, key: 'navSales', href: null, Icon: ReceiptIndianRupee },
   { page: 'profile', key: 'navProfile', href: '/studio/profile', Icon: UserRound },
@@ -75,7 +77,7 @@ export function StudioShell({ s, page, name, children }: { s: StudioStrings; pag
           <nav aria-label={s.studio}>
             <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-1 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
               {NAV.map(({ page: p, key, href, Icon }) => {
-                const current = p === page || (p === 'courses' && page === 'course');
+                const current = p === page || (p === 'courses' && page === 'course') || (p === 'shorts' && page === 'short');
                 const label = s[key];
                 const inner = (
                   <>

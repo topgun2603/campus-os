@@ -53,6 +53,7 @@ const en = {
   studio: 'Studio',
   navDashboard: 'Dashboard',
   navCourses: 'Courses',
+  navShorts: 'Shorts',
   navPayouts: 'Payouts & KYC',
   navProfile: 'Profile',
   navSales: 'Sales',

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { StudioApp } from '../../src/studio/app';
 import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
+import { ShortDetailApp, ShortsApp } from '../../src/studio/shorts-app';
 import { studioStrings } from '../../src/studio/strings';
 import type { StudioPage } from '../../src/studio/views';
 import { StudioShell, StudioState } from '../../src/studio/views';
@@ -13,6 +14,8 @@ const PATHS: Record<StudioPage, string> = {
   profile: '/studio/profile',
   courses: '/studio/courses',
   course: '/studio/courses',
+  shorts: '/studio/shorts',
+  short: '/studio/shorts',
 };
 
 /**
@@ -21,9 +24,9 @@ const PATHS: Record<StudioPage, string> = {
  * account on the same number; a teacher gets the shell, and the page loads
  * in the browser through /api/studio (the access token lives only there).
  */
-export async function renderStudio(page: StudioPage, courseId?: string) {
+export async function renderStudio(page: StudioPage, courseId?: string, shortId?: string) {
   const [{ locale }, who] = await Promise.all([requestStrings(), currentWho()]);
-  const back = page === 'course' && courseId ? `/studio/courses/${courseId}` : PATHS[page];
+  const back = page === 'course' && courseId ? `/studio/courses/${courseId}` : page === 'short' && shortId ? `/studio/shorts/${shortId}` : PATHS[page];
   if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(back)}`);
   const s = studioStrings(locale);
   if (who.kind !== 'teacher') {
@@ -38,6 +41,10 @@ export async function renderStudio(page: StudioPage, courseId?: string) {
     <StudioShell s={s} page={page} name={who.name}>
       {page === 'courses' ? (
         <CoursesApp locale={locale} />
+      ) : page === 'shorts' ? (
+        <ShortsApp />
+      ) : page === 'short' && shortId ? (
+        <ShortDetailApp id={shortId} />
       ) : page === 'course' && courseId ? (
         <CourseBuilderApp locale={locale} id={courseId} />
       ) : (

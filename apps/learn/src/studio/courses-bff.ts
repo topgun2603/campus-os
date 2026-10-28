@@ -38,7 +38,7 @@ export type CourseError =
   | 'videoDown'; // the video service is not configured or did not answer
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH';
-type Api = (method: Method, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Response | null>;
+export type Api = (method: Method, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Response | null>;
 
 class Unauthorized extends Error {
   constructor(readonly response: Response) {
@@ -64,7 +64,7 @@ async function jsonOf(response: Response | null): Promise<unknown> {
  * again from the top - every step here is safe to repeat (an approval met
  * again is a 409 taken as done; a playlist is replaced, not appended to).
  */
-async function asCreator(session: SessionCookies, ctx: BffContext, work: (api: Api) => Promise<BffResult>): Promise<BffResult> {
+export async function asCreator(session: SessionCookies, ctx: BffContext, work: (api: Api) => Promise<BffResult>): Promise<BffResult> {
   if (session.who && session.who.kind !== 'teacher') return fail(403, 'forbidden');
   let out: BffResult | null = null;
   const outcome = await withSession(session, ctx, async (token) => {
@@ -89,7 +89,7 @@ async function asCreator(session: SessionCookies, ctx: BffContext, work: (api: A
 }
 
 /** An API failure in the studio's words. 404 and 403 are "not yours", whichever it was. */
-function apiFailure(response: Response | null): BffResult {
+export function apiFailure(response: Response | null): BffResult {
   if (!response) return fail(502, 'unreachable');
   switch (response.status) {
     case 403:
