@@ -1,0 +1,460 @@
+/**
+ * Course authoring, from this site's server to the API (S4-PUB-06).
+ *
+ * The same shape as bff.ts: each function takes what the route handler read
+ * and returns a status, a body and cookies, so the tests run it against a
+ * fake API. Nothing here is a new rule about courses - the API's course,
+ * library, video, listing and network endpoints (S3-API-03, S3-OPS-01,
+ * S3-API-16, S4-API-14) decide everything, on the creator preset's cells.
+ * What this adds is the order of calls a creator's single click needs, and
+ * the creator's own words for every refusal.
+ *
+ * A lesson is a video: made in the library, filmed straight to Mux from the
+ * browser, then approved by its author (the creator is their own school; the
+ * platform's review comes after) and placed in the playlist. The playlist
+ * refuses an unapproved lesson, so a lesson joins it only once its film is
+ * sent.
+ */
+import type { Lesson } from '@ai-school/authoring';
+import { playlistBody, splitSection } from '@ai-school/authoring';
+import type { AuthError, BffContext, BffResult, SessionCookies } from '../auth/bff.ts';
+import { call, fail, isResult, withSession } from '../auth/bff.ts';
+import type { CookieWrite } from '../auth/session.ts';
+import type { Category, StudioCourse, StudioCourseCard } from './course.ts';
+import { checkPrice, isLanguage, readCategories, readCourseCore, readReview, MIN_SUMMARY } from './course.ts';
+import { readKyc } from './kyc.ts';
+
+export type CourseError =
+  | AuthError
+  | 'missing' // no such course here (or another creator's: the same answer)
+  | 'noLessons' // submit with nothing in it
+  | 'noCategory' // submit without a category
+  | 'noPrice' // submit before pricing
+  | 'videos' // submit while a film is processing or failed
+  | 'kyc' // submit before KYC is active
+  | 'details' // submit without a title and summary
+  | 'already' // approved already, or nothing to withdraw
+  | 'split' // a section in two places
+  | 'videoDown'; // the video service is not configured or did not answer
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH';
+type Api = (method: Method, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Response | null>;
+
+class Unauthorized extends Error {
+  constructor(readonly response: Response) {
+    super('unauthorized');
+  }
+}
+
+const result = (status: number, body: Record<string, unknown>): BffResult => ({ status, body, cookies: [] });
+const refuse = (status: number, error: CourseError, extra: Record<string, unknown> = {}): BffResult => result(status, { error, ...extra });
+
+async function jsonOf(response: Response | null): Promise<unknown> {
+  if (!response) return null;
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Runs a multi-call piece of work with the signed-in creator's token. Any call
+ * answered 401 stops the work so withSession can refresh once and run it
+ * again from the top - every step here is safe to repeat (an approval met
+ * again is a 409 taken as done; a playlist is replaced, not appended to).
+ */
+async function asCreator(session: SessionCookies, ctx: BffContext, work: (api: Api) => Promise<BffResult>): Promise<BffResult> {
+  if (session.who && session.who.kind !== 'teacher') return fail(403, 'forbidden');
+  let out: BffResult | null = null;
+  const outcome = await withSession(session, ctx, async (token) => {
+    const api: Api = async (method, path, body, headers) => {
+      const r = await call(ctx, method, path, body, token, headers);
+      if (r?.status === 401) throw new Unauthorized(r);
+      return r;
+    };
+    try {
+      out = await work(api);
+      return new Response(null, { status: 204 });
+    } catch (error) {
+      if (error instanceof Unauthorized) return error.response;
+      throw error;
+    }
+  });
+  if (isResult(outcome)) return outcome;
+  const done = out as BffResult | null;
+  const cookies: CookieWrite[] = outcome.cookies;
+  if (!done) return fail(502, 'unreachable', cookies);
+  return { ...done, cookies: [...cookies, ...done.cookies] };
+}
+
+/** An API failure in the studio's words. 404 and 403 are "not yours", whichever it was. */
+function apiFailure(response: Response | null): BffResult {
+  if (!response) return fail(502, 'unreachable');
+  switch (response.status) {
+    case 403:
+    case 404:
+      return refuse(404, 'missing');
+    case 400:
+      return refuse(422, 'fields');
+    case 429:
+      return fail(429, 'busy');
+    default:
+      return fail(502, 'server');
+  }
+}
+
+const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const clean = (v: unknown, max: number): string | null => {
+  if (typeof v !== 'string') return null;
+  const s = v.trim().replace(/[ \t]+/g, ' ');
+  return s.length > 0 && s.length <= max ? s : null;
+};
+
+/** The Indian academic year a course made today belongs to: "2026-27". The API wants one; a creator never sees it. */
+export function academicYearOf(now: Date): string {
+  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+async function categories(ctx: BffContext): Promise<Category[]> {
+  const r = await call(ctx, 'GET', '/v1/market/categories');
+  return r?.ok ? readCategories(await jsonOf(r)) : [];
+}
+
+async function priceOf(api: Api, id: string): Promise<{ pricePaise: number | null } | BffResult> {
+  const r = await api('GET', `/v1/learning/courses/${id}/listing`);
+  if (r?.status === 404) return { pricePaise: null };
+  if (!r?.ok) return apiFailure(r);
+  const body = (await jsonOf(r)) as { pricePaise?: unknown } | null;
+  return { pricePaise: typeof body?.pricePaise === 'number' ? body.pricePaise : null };
+}
+
+async function reviewOf(api: Api, id: string) {
+  const r = await api('GET', `/v1/learning/courses/${id}/listing/network`);
+  return r?.ok ? readReview(await jsonOf(r)) : null;
+}
+
+// ------------------------------------------------------------------- reads
+
+/** The studio's course list: each course with its price and where its review stands. */
+export async function listCourses(session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', '/v1/learning/courses?pageSize=100');
+    if (!r?.ok) return r?.status === 403 ? fail(403, 'forbidden') : apiFailure(r);
+    const items = ((await jsonOf(r)) as { items?: unknown[] } | null)?.items ?? [];
+    const cards = await Promise.all(
+      items.map(async (raw): Promise<StudioCourseCard | null> => {
+        const core = readCourseCore(raw);
+        if (!core) return null;
+        const count = (raw as { itemCount?: unknown }).itemCount;
+        const [price, review] = await Promise.all([priceOf(api, core.id), reviewOf(api, core.id)]);
+        return {
+          id: core.id,
+          title: core.title,
+          status: core.status,
+          lessonCount: typeof count === 'number' ? count : 0,
+          categorySlug: core.categorySlug,
+          language: core.language,
+          pricePaise: isResult(price) ? null : price.pricePaise,
+          review: review?.state ?? null,
+        };
+      }),
+    );
+    return result(200, { courses: cards.filter((c) => c !== null), categories: await categories(ctx) });
+  });
+}
+
+/** One course for the builder: the course and its playlist, its price, its review, and the creator's KYC. */
+export async function getCourse(id: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', `/v1/learning/courses/${id}`);
+    if (!r?.ok) return r?.status === 403 ? fail(403, 'forbidden') : apiFailure(r);
+    const core = readCourseCore(await jsonOf(r));
+    if (!core) return fail(502, 'server');
+    const [price, review, kycRes, cats] = await Promise.all([
+      priceOf(api, id),
+      reviewOf(api, id),
+      api('GET', '/v1/creator/kyc'),
+      categories(ctx),
+    ]);
+    if (isResult(price)) return price;
+    const kyc = kycRes?.ok ? readKyc(await jsonOf(kycRes)) : null;
+    const course: StudioCourse = {
+      ...core,
+      pricePaise: price.pricePaise,
+      review,
+      kycState: kyc?.state ?? 'draft',
+      canSell: kyc?.canSell ?? false,
+    };
+    return result(200, { course: { ...course }, categories: cats });
+  });
+}
+
+// ------------------------------------------------------------------ writes
+
+/** A new course: a title, and optionally its category and language. The rest is filled in the builder. */
+export async function createCourse(input: unknown, session: SessionCookies, ctx: BffContext, now = new Date()): Promise<BffResult> {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const title = clean(raw['title'], 200);
+  const language = raw['language'] === undefined ? 'en' : raw['language'];
+  const category = raw['categorySlug'] === undefined || raw['categorySlug'] === null || raw['categorySlug'] === '' ? null : raw['categorySlug'];
+  const fields: Record<string, string> = {};
+  if (!title) fields['title'] = 'required';
+  if (!isLanguage(language)) fields['language'] = 'language';
+  if (category !== null && (typeof category !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(category))) fields['categorySlug'] = 'category';
+  if (Object.keys(fields).length > 0) return refuse(422, 'fields', { fields });
+
+  return asCreator(session, ctx, async (api) => {
+    const me = await api('GET', '/v1/me/context');
+    if (!me?.ok) return me?.status === 403 ? fail(403, 'forbidden') : apiFailure(me);
+    const context = (await jsonOf(me)) as { branches?: { id?: unknown }[] } | null;
+    const branchId = context?.branches?.[0]?.id;
+    if (!uuid(branchId)) return fail(403, 'forbidden');
+    const made = await api('POST', '/v1/learning/courses', {
+      branchId,
+      title,
+      academicYear: academicYearOf(now),
+      language,
+      ...(category ? { categorySlug: category } : {}),
+    });
+    if (made?.status === 422) return refuse(422, 'fields', { fields: { categorySlug: 'category' } });
+    // One title per year per studio: the API's uniqueness, said on the field.
+    if (made?.status === 409) return refuse(422, 'fields', { fields: { title: 'taken' } });
+    if (!made?.ok) return apiFailure(made);
+    const core = readCourseCore(await jsonOf(made));
+    return core ? result(201, { id: core.id }) : fail(502, 'server');
+  });
+}
+
+/** The details tab: title, summary and language in one PATCH; the category through its own PUT. */
+export async function saveDetails(id: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const title = clean(raw['title'], 200);
+  const summary = typeof raw['summary'] === 'string' ? raw['summary'].trim() : '';
+  const language = raw['language'];
+  const category = raw['categorySlug'] === '' || raw['categorySlug'] === undefined ? null : raw['categorySlug'];
+  const fields: Record<string, string> = {};
+  if (!title) fields['title'] = 'required';
+  if (summary.length > 2000) fields['summary'] = 'long';
+  if (!isLanguage(language)) fields['language'] = 'language';
+  if (category !== null && (typeof category !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(category))) fields['categorySlug'] = 'category';
+  if (Object.keys(fields).length > 0) return refuse(422, 'fields', { fields });
+
+  return asCreator(session, ctx, async (api) => {
+    const patched = await api('PATCH', `/v1/learning/courses/${id}`, { title, summary: summary || null, language });
+    if (patched?.status === 409) return refuse(422, 'fields', { fields: { title: 'taken' } });
+    if (!patched?.ok) return apiFailure(patched);
+    const now = readCourseCore(await jsonOf(patched));
+    if (now && now.categorySlug !== category) {
+      const filed = await api('PUT', `/v1/learning/courses/${id}/category`, { categorySlug: category });
+      if (filed?.status === 422) return refuse(422, 'fields', { fields: { categorySlug: 'category' } });
+      if (!filed?.ok) return apiFailure(filed);
+    }
+    return result(200, { saved: true });
+  });
+}
+
+/** The lessons as the creator arranged them. Checked for a split section before the API is asked. */
+function lessonsFrom(raw: unknown): Lesson[] | null {
+  if (!Array.isArray(raw) || raw.length > 500) return null;
+  const out: Lesson[] = [];
+  for (const item of raw) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    if (!uuid(r['contentItemId'])) return null;
+    const section = r['sectionTitle'] === null || r['sectionTitle'] === undefined ? null : clean(r['sectionTitle'], 120);
+    if (r['sectionTitle'] !== null && r['sectionTitle'] !== undefined && section === null) return null;
+    out.push({
+      contentItemId: r['contentItemId'],
+      title: '',
+      kind: 'video',
+      durationSeconds: null,
+      isRequired: r['isRequired'] !== false,
+      lockedUntilPreviousComplete: r['lockedUntilPreviousComplete'] === true,
+      sectionTitle: section,
+    });
+  }
+  return out;
+}
+
+async function putPlaylist(api: Api, id: string, lessons: Lesson[]): Promise<BffResult | null> {
+  const r = await api('PUT', `/v1/learning/courses/${id}/playlist`, playlistBody(lessons));
+  if (r?.ok) return null;
+  if (r?.status === 400) return refuse(422, 'split');
+  if (r?.status === 422) return refuse(422, 'fields');
+  return apiFailure(r);
+}
+
+/** A reorder, a rename, a move between sections or a removal: the whole playlist, replaced. */
+export async function savePlaylist(id: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const lessons = lessonsFrom((input as { lessons?: unknown } | null)?.lessons);
+  if (!lessons) return refuse(422, 'fields');
+  const split = splitSection(lessons);
+  if (split) return refuse(422, 'split', { section: split });
+  return asCreator(session, ctx, async (api) => (await putPlaylist(api, id, lessons)) ?? result(200, { saved: true }));
+}
+
+/** The browser's own origin, so Mux answers the upload's CORS preflight. */
+export interface UploadOrigin {
+  origin: string;
+}
+
+async function uploadUrl(api: Api, contentId: string, site: UploadOrigin): Promise<{ uploadUrl: string } | BffResult> {
+  const r = await api('POST', `/v1/learning/content/${contentId}/video-upload`, undefined, { origin: site.origin });
+  if (r?.status === 503 || r?.status === 502) return refuse(503, 'videoDown', { contentItemId: contentId });
+  if (!r?.ok) return apiFailure(r);
+  const body = (await jsonOf(r)) as { uploadUrl?: unknown } | null;
+  const url = body?.uploadUrl;
+  // Only an https address goes back to the browser to PUT a file to.
+  if (typeof url !== 'string' || !/^https:\/\//.test(url)) return fail(502, 'server');
+  return { uploadUrl: url };
+}
+
+/**
+ * A new lesson: made in the library as a video of the length the browser read
+ * from the file, then an upload address for that file. The lesson is not in
+ * the playlist yet; `attachLesson` puts it there once the film is sent.
+ */
+export async function startLesson(id: unknown, input: unknown, session: SessionCookies, ctx: BffContext, site: UploadOrigin): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const title = clean(raw['title'], 200);
+  const seconds = typeof raw['durationSeconds'] === 'number' && Number.isFinite(raw['durationSeconds']) ? Math.max(1, Math.round(raw['durationSeconds'])) : null;
+  const fields: Record<string, string> = {};
+  if (!title) fields['title'] = 'required';
+  if (!seconds || seconds > 12 * 3600) fields['file'] = 'video';
+  if (Object.keys(fields).length > 0) return refuse(422, 'fields', { fields });
+
+  return asCreator(session, ctx, async (api) => {
+    const courseRes = await api('GET', `/v1/learning/courses/${id}`);
+    if (!courseRes?.ok) return apiFailure(courseRes);
+    const course = readCourseCore(await jsonOf(courseRes));
+    if (!course) return fail(502, 'server');
+    const made = await api('POST', '/v1/learning/content', {
+      kind: 'video',
+      title,
+      durationSeconds: seconds,
+      branchId: course.branchId,
+      // Captions follow the lesson's language; a course's is the best guess.
+      language: course.language,
+    });
+    if (!made?.ok) return apiFailure(made);
+    const contentId = ((await jsonOf(made)) as { id?: unknown } | null)?.id;
+    if (!uuid(contentId)) return fail(502, 'server');
+    const url = await uploadUrl(api, contentId, site);
+    if (isResult(url)) return url;
+    return result(201, { contentItemId: contentId, uploadUrl: url.uploadUrl });
+  });
+}
+
+/** A fresh upload address for a lesson whose upload failed or timed out. Each is single use. */
+export async function retryUpload(contentId: unknown, session: SessionCookies, ctx: BffContext, site: UploadOrigin): Promise<BffResult> {
+  if (!uuid(contentId)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const url = await uploadUrl(api, contentId, site);
+    if (isResult(url)) return url;
+    return result(200, { contentItemId: contentId, uploadUrl: url.uploadUrl });
+  });
+}
+
+/**
+ * The film is sent: its author approves the lesson for their own studio, and
+ * the playlist is saved with it in place. An approval already given (a
+ * retried click) is a 409, which is the same as done.
+ */
+export async function attachLesson(id: unknown, contentId: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id) || !uuid(contentId)) return refuse(404, 'missing');
+  const lessons = lessonsFrom((input as { lessons?: unknown } | null)?.lessons);
+  if (!lessons || !lessons.some((l) => l.contentItemId === contentId)) return refuse(422, 'fields');
+  const split = splitSection(lessons);
+  if (split) return refuse(422, 'split', { section: split });
+  return asCreator(session, ctx, async (api) => {
+    const approved = await api('POST', `/v1/learning/content/${contentId}/review`, { decision: 'approve' });
+    if (!approved?.ok && approved?.status !== 409) return apiFailure(approved);
+    return (await putPlaylist(api, id, lessons)) ?? result(200, { saved: true });
+  });
+}
+
+/**
+ * The price. A creator sells under the GST registration threshold unless they
+ * tell us otherwise, so the listing is an exempt line with no tax and the
+ * creator as the one person who made it; the floor is the owner's default
+ * minimum (question J).
+ */
+export async function setPrice(id: unknown, input: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  const raw = (input as { price?: unknown } | null)?.price;
+  const checked = checkPrice(typeof raw === 'string' ? raw : typeof raw === 'number' ? String(raw) : '');
+  if (!checked.ok) return refuse(422, 'fields', { fields: { price: checked.problem } });
+  return asCreator(session, ctx, async (api) => {
+    const me = await api('GET', '/v1/me/context');
+    if (!me?.ok) return apiFailure(me);
+    const userId = ((await jsonOf(me)) as { user?: { id?: unknown } } | null)?.user?.id;
+    if (!uuid(userId)) return fail(403, 'forbidden');
+    const r = await api('PUT', `/v1/learning/courses/${id}/listing`, {
+      pricePaise: checked.paise,
+      gstRateBp: 0,
+      hsnSac: '999293',
+      creatorUserId: userId,
+      creatorShareBp: 0,
+      onSale: true,
+    });
+    if (!r?.ok) return apiFailure(r);
+    return result(200, { pricePaise: checked.paise });
+  });
+}
+
+/**
+ * Sends the course to the platform's review. Everything the checklist shows
+ * is asked again here, in order, so a stale page cannot send what is not
+ * ready - and with nothing in it, nothing is sent at all. A draft is
+ * published first (the API offers only published courses); then it is offered.
+ */
+export async function submitCourse(id: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('GET', `/v1/learning/courses/${id}`);
+    if (!r?.ok) return apiFailure(r);
+    const course = readCourseCore(await jsonOf(r));
+    if (!course) return fail(502, 'server');
+    if (course.lessons.length === 0) return refuse(422, 'noLessons');
+    if (!course.title || (course.summary?.length ?? 0) < MIN_SUMMARY) return refuse(422, 'details');
+    if (!course.categorySlug) return refuse(422, 'noCategory');
+    if (course.lessons.some((l) => l.kind === 'video' && l.videoStatus !== null && l.videoStatus !== 'ready')) return refuse(422, 'videos');
+    const price = await priceOf(api, id);
+    if (isResult(price)) return price;
+    if (price.pricePaise === null) return refuse(422, 'noPrice');
+
+    if (course.status === 'draft') {
+      const published = await api('POST', `/v1/learning/courses/${id}/publish`);
+      if (!published?.ok && published?.status !== 409) {
+        return published?.status === 422 ? refuse(422, 'noLessons') : apiFailure(published);
+      }
+    }
+    const offered = await api('POST', `/v1/learning/courses/${id}/listing/network`);
+    if (offered?.ok) return result(200, { review: readReview(await jsonOf(offered)) });
+    if (offered?.status === 409) return refuse(409, 'already');
+    if (offered?.status === 422) {
+      const said = ((await jsonOf(offered)) as { message?: unknown } | null)?.message;
+      const message = typeof said === 'string' ? said : '';
+      if (/KYC/i.test(message)) return refuse(422, 'kyc');
+      if (/categor/i.test(message)) return refuse(422, 'noCategory');
+      return refuse(422, 'noPrice');
+    }
+    return apiFailure(offered);
+  });
+}
+
+/** Takes the course off review or off the shelf. Learners who bought it keep it. */
+export async function withdrawCourse(id: unknown, session: SessionCookies, ctx: BffContext): Promise<BffResult> {
+  if (!uuid(id)) return refuse(404, 'missing');
+  return asCreator(session, ctx, async (api) => {
+    const r = await api('POST', `/v1/learning/courses/${id}/listing/network/withdraw`);
+    if (r?.ok) return result(200, { review: readReview(await jsonOf(r)) });
+    if (r?.status === 409) return refuse(409, 'already');
+    return apiFailure(r);
+  });
+}

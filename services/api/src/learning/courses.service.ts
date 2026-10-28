@@ -23,7 +23,11 @@ import type {
   PlaylistEntry,
   ReplacePlaylist,
   StudentCourseProgress,
+  UpdateCourse,
 } from './learning.dto';
+
+/** A course update that changes nothing: thrown to leave the transaction with nothing written. */
+class Unchanged extends Error {}
 
 interface CourseRow {
   id: string;
@@ -36,6 +40,7 @@ interface CourseRow {
   status: CourseSummary['status'];
   published_at: Date | null;
   category_slug: string | null;
+  language: string;
   owner_name: string | null;
   item_count: string;
   active_enrolments: string;
@@ -101,7 +106,7 @@ export class CoursesService {
       const args = [...params, pageSize, (page - 1) * pageSize];
       const { rows: found } = await client.query<CourseRow>(
         `SELECT c.id, c.branch_id, c.class_id, c.subject_id, c.title, c.summary,
-                c.academic_year, c.status, c.published_at, c.category_slug, owner.full_name AS owner_name,
+                c.academic_year, c.status, c.published_at, c.category_slug, c.language, owner.full_name AS owner_name,
                 (SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) AS item_count,
                 (SELECT count(*) FROM course_enrolment e
                   WHERE e.course_id = c.id AND e.status <> 'withdrawn') AS active_enrolments,
@@ -136,7 +141,7 @@ export class CoursesService {
     const found = await this.db.withTenant(tenantId, async (client) => {
       const course = await client.query<CourseRow>(
         `SELECT c.id, c.branch_id, c.class_id, c.subject_id, c.title, c.summary,
-                c.academic_year, c.status, c.published_at, c.category_slug, owner.full_name AS owner_name,
+                c.academic_year, c.status, c.published_at, c.category_slug, c.language, owner.full_name AS owner_name,
                 (SELECT count(*) FROM course_item ci WHERE ci.course_id = c.id) AS item_count,
                 (SELECT count(*) FROM course_enrolment e
                   WHERE e.course_id = c.id AND e.status <> 'withdrawn') AS active_enrolments,
@@ -158,11 +163,15 @@ export class CoursesService {
         is_required: boolean;
         locked_until_previous_complete: boolean;
         section_title: string | null;
+        video_status: PlaylistEntry['videoStatus'];
+        video_failure_reason: string | null;
       }>(
         `SELECT ci.id, ci.content_item_id, ci.position, c.title, c.kind, c.duration_seconds,
-                ci.is_required, ci.locked_until_previous_complete, ci.section_title
+                ci.is_required, ci.locked_until_previous_complete, ci.section_title,
+                v.status AS video_status, v.failure_reason AS video_failure_reason
            FROM course_item ci
            JOIN content_item c ON c.id = ci.content_item_id
+           LEFT JOIN content_video v ON v.content_item_id = c.id
           WHERE ci.course_id = $1
           ORDER BY ci.position`,
         [id],
@@ -212,6 +221,8 @@ export class CoursesService {
         isRequired: row.is_required,
         lockedUntilPreviousComplete: row.locked_until_previous_complete,
         sectionTitle: row.section_title,
+        videoStatus: row.video_status ?? null,
+        videoFailureReason: row.video_failure_reason,
       })),
       discussion: found.discussion
         ? {
@@ -235,8 +246,8 @@ export class CoursesService {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO course
              (tenant_id, branch_id, class_id, subject_id, title, summary,
-              academic_year, owner_user_id, category_slug)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+              academic_year, owner_user_id, category_slug, language)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10, 'en'))
            RETURNING id`,
           [
             tenantId,
@@ -248,6 +259,7 @@ export class CoursesService {
             body.academicYear,
             userId,
             body.categorySlug ?? null,
+            body.language ?? null,
           ],
         );
 
@@ -286,7 +298,7 @@ export class CoursesService {
       );
       const was = rows[0];
       if (!was) throw new NotFoundException('No such course.');
-      if (was.category_slug === categorySlug) return;
+      if (was.category_slug === categorySlug) throw new Unchanged();
       await client.query('UPDATE course SET category_slug = $2 WHERE id = $1', [id, categorySlug]);
       await client.query('SELECT course_listing_network_follows_lessons($1)', [id]);
       audit({
@@ -300,7 +312,64 @@ export class CoursesService {
         before: { categorySlug: was.category_slug },
         after: { categorySlug },
       });
+    }).catch((error: unknown) => {
+      // The same category again is a no-op, not a 500 for an unaudited transaction.
+      if (error instanceof Unchanged) return;
+      throw error;
     });
+    return this.get(tenantId, id);
+  }
+
+  /**
+   * Changes the course's own words: its title, summary or language (S4-PUB-06).
+   *
+   * Only what is sent changes, and a send that changes nothing writes nothing -
+   * not even an audit row, so a studio saving on blur does not fill the trail
+   * with no-ops. A real change to a course already offered to the network sends
+   * it back for review, in the same transaction, as a lesson change does.
+   */
+  async update(tenantId: string, id: string, body: UpdateCourse): Promise<CourseDetail> {
+    await this.db
+      .mutate(async (client, audit) => {
+        const { rows } = await client.query<{
+          title: string;
+          summary: string | null;
+          language: string;
+          branch_id: string;
+        }>('SELECT title, summary, language, branch_id FROM course WHERE id = $1 FOR UPDATE', [id]);
+        const was = rows[0];
+        if (!was) throw new NotFoundException('No such course.');
+
+        const next = {
+          title: body.title !== undefined ? body.title.trim() : was.title,
+          summary: body.summary !== undefined ? body.summary?.trim() || null : was.summary,
+          language: body.language ?? was.language,
+        };
+        const changed = (['title', 'summary', 'language'] as const).filter((k) => next[k] !== was[k]);
+        // mutate() refuses a transaction with no audit event, so nothing to say rolls back.
+        if (changed.length === 0) throw new Unchanged();
+
+        await client.query('UPDATE course SET title = $2, summary = $3, language = $4 WHERE id = $1', [
+          id,
+          next.title,
+          next.summary,
+          next.language,
+        ]);
+        await client.query('SELECT course_listing_network_follows_lessons($1)', [id]);
+        audit({
+          action: 'course.updated',
+          entityType: 'course',
+          entityId: id,
+          branchId: was.branch_id,
+          summary: `Course "${next.title}" changed: ${changed.join(', ')}`,
+          before: Object.fromEntries(changed.map((k) => [k, was[k]])),
+          after: Object.fromEntries(changed.map((k) => [k, next[k]])),
+        });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Unchanged) return;
+        throw translateLearning(error);
+      });
     return this.get(tenantId, id);
   }
 
@@ -824,6 +893,7 @@ export class CoursesService {
       status: row.status,
       publishedAt: row.published_at?.toISOString() ?? null,
       categorySlug: row.category_slug,
+      language: row.language,
       itemCount: Number(row.item_count),
       activeEnrolments: Number(row.active_enrolments),
     };

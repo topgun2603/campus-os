@@ -7739,6 +7739,11 @@
             },
             "type": "array"
           },
+          "language": {
+            "description": "The language it is taught in, an ISO 639 code (S4-PUB-06).",
+            "example": "en",
+            "type": "string"
+          },
           "ownerName": {
             "nullable": true,
             "type": "string"
@@ -7774,6 +7779,7 @@
           "title",
           "academicYear",
           "status",
+          "language",
           "itemCount",
           "activeEnrolments",
           "items"
@@ -8661,6 +8667,11 @@
             "example": 4,
             "type": "number"
           },
+          "language": {
+            "description": "The language it is taught in, an ISO 639 code (S4-PUB-06).",
+            "example": "en",
+            "type": "string"
+          },
           "publishedAt": {
             "nullable": true,
             "type": "string"
@@ -8692,6 +8703,7 @@
           "title",
           "academicYear",
           "status",
+          "language",
           "itemCount",
           "activeEnrolments"
         ],
@@ -9210,6 +9222,11 @@
           "classId": {
             "description": "Omitted for a course not tied to one class - a remedial track, a club.",
             "format": "uuid",
+            "type": "string"
+          },
+          "language": {
+            "description": "The language the course is taught in (S4-PUB-06), an ISO 639 code; English when omitted. The marketplace shows it and filters by it once the course is approved.",
+            "example": "hi",
             "type": "string"
           },
           "subjectId": {
@@ -15764,6 +15781,22 @@
           },
           "title": {
             "type": "string"
+          },
+          "videoFailureReason": {
+            "description": "Why the film failed, when it did.",
+            "nullable": true,
+            "type": "string"
+          },
+          "videoStatus": {
+            "description": "Where the lesson’s film stands on the video service (S4-PUB-06), so an authoring screen can show a film still processing or one that failed without asking lesson by lesson. Null when the lesson is not hosted there. Set by GET /learning/courses/{id}.",
+            "enum": [
+              "awaiting_upload",
+              "processing",
+              "ready",
+              "errored"
+            ],
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -21163,6 +21196,22 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          },
+          "videoFailureReason": {
+            "description": "Why the film failed, when it did.",
+            "nullable": true,
+            "type": "string"
+          },
+          "videoStatus": {
+            "description": "Where the lesson’s film stands on the video service (S4-PUB-06), so an authoring screen can show a film still processing or one that failed without asking lesson by lesson. Null when the lesson is not hosted there. Set by GET /learning/courses/{id}.",
+            "enum": [
+              "awaiting_upload",
+              "processing",
+              "ready",
+              "errored"
+            ],
+            "nullable": true,
             "type": "string"
           }
         },
@@ -29315,6 +29364,28 @@
           },
           "title": {
             "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateCourse": {
+        "properties": {
+          "language": {
+            "description": "An ISO 639 code.",
+            "example": "hi",
+            "type": "string"
+          },
+          "summary": {
+            "description": "Null or empty clears it.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "example": "Spoken Hindi in 30 days",
+            "maxLength": 200,
+            "pattern": "\\S",
             "type": "string"
           }
         },
@@ -42793,6 +42864,57 @@
           }
         ],
         "summary": "One course and its playlist",
+        "tags": [
+          "learning"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields sent change; a send that changes nothing writes nothing. A change to a course already offered to the network sends it back for review, as a lesson change does (S4-PUB-06).",
+        "operationId": "updateCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCourse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A blank title, or a language that is not an ISO 639 code."
+          },
+          "404": {
+            "description": "No such course here."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Change a course’s title, summary or language",
         "tags": [
           "learning"
         ]

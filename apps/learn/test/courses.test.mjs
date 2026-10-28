@@ -1,0 +1,305 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement as h } from 'react';
+import { renderToString } from 'react-dom/server';
+
+/**
+ * The creator studio, part two (S4-PUB-06): authoring a course, uploading its
+ * lessons, pricing it and sending it for review - through the server code the
+ * route handlers run, against a fake API, and the views the pages draw.
+ *
+ * What must hold: a course with no lessons is never sent (not even published);
+ * a failed upload comes back with the lesson it made, so a retry does not make
+ * a second; a reviewer's note reaches the page word for word and a resubmit
+ * sends it back to pending; a price under Rs 99 or a split section is refused
+ * before the API is asked; another creator's course is "missing", and a
+ * learner account is refused without a call.
+ */
+const bff = await import('../dist-test/studio/courses-bff.js');
+const model = await import('../dist-test/studio/course.js');
+const views = await import('../dist-test/studio/course-views.js');
+const { courseStrings } = await import('../dist-test/studio/course-strings.js');
+
+const cs = courseStrings('en');
+const html = (el) => renderToString(el);
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const fresh = () => `${b64({ alg: 'EdDSA' })}.${b64({ name: 'Meera', exp: Math.floor(Date.now() / 1000) + 900 })}.sig`;
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+function fakeApi(routes) {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const path = new URL(url).pathname;
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    calls.push({ method: init.method ?? 'GET', path, body, headers: init.headers ?? {} });
+    const respond = routes[`${init.method ?? 'GET'} ${path}`];
+    return respond ? respond(body, init) : json({ message: 'no route' }, 404);
+  };
+  return { ctx: { baseUrl: 'http://api.test', fetch }, calls, sent: (m, p) => calls.filter((c) => c.method === m && c.path === p) };
+}
+
+const teacher = () => ({ access: fresh(), refresh: 'rt.1', who: { name: 'Meera', kind: 'teacher' } });
+const learner = () => ({ access: fresh(), refresh: 'rt.1', who: { name: 'Asha', kind: 'learner' } });
+const ID = '22222222-2222-4222-8222-222222222222';
+const C1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+const C2 = 'aaaaaaaa-0000-4000-8000-000000000002';
+const NEW = 'bbbbbbbb-0000-4000-8000-000000000009';
+const site = { origin: 'https://learn.example' };
+
+const entry = (contentItemId, position, sectionTitle, videoStatus = 'ready') => ({
+  id: `e${position}`, contentItemId, position, title: `Lesson ${position}`, kind: 'video', durationSeconds: 300,
+  isRequired: true, lockedUntilPreviousComplete: false, sectionTitle, videoStatus, videoFailureReason: null,
+});
+const course = (over = {}) => ({
+  id: ID, branchId: '99999999-9999-4999-8999-999999999999', title: 'Quadratics', academicYear: '2026-27',
+  summary: 'For Class 10 students preparing for boards, step by step.', language: 'en', categorySlug: 'school-subjects',
+  status: 'draft', itemCount: 2, activeEnrolments: 0, items: [entry(C1, 1, 'Intro'), entry(C2, 2, 'Intro')], ...over,
+});
+
+// ---------------------------------------------------------------- submit
+
+test('a course with no lessons is never sent for review - not even published', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course({ items: [], itemCount: 0 })),
+    [`GET /v1/learning/courses/${ID}/listing`]: () => json({ pricePaise: 49900 }),
+  });
+  const r = await bff.submitCourse(ID, teacher(), api.ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.error, 'noLessons');
+  assert.equal(api.sent('POST', `/v1/learning/courses/${ID}/publish`).length, 0);
+  assert.equal(api.sent('POST', `/v1/learning/courses/${ID}/listing/network`).length, 0);
+});
+
+test('submit stops at the first gap: a film still processing, no price, no category', async () => {
+  const cases = [
+    [course({ items: [entry(C1, 1, 'Intro', 'processing')] }), 49900, 'videos'],
+    [course(), null, 'noPrice'],
+    [course({ categorySlug: null }), 49900, 'noCategory'],
+    [course({ summary: 'Too short' }), 49900, 'details'],
+  ];
+  for (const [c, price, error] of cases) {
+    const api = fakeApi({
+      [`GET /v1/learning/courses/${ID}`]: () => json(c),
+      [`GET /v1/learning/courses/${ID}/listing`]: () => (price ? json({ pricePaise: price }) : json({}, 404)),
+    });
+    const r = await bff.submitCourse(ID, teacher(), api.ctx);
+    assert.equal(r.body.error, error);
+    assert.equal(api.sent('POST', `/v1/learning/courses/${ID}/listing/network`).length, 0, error);
+  }
+});
+
+test("the API's KYC refusal reaches the page as its own error", async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course({ status: 'published' })),
+    [`GET /v1/learning/courses/${ID}/listing`]: () => json({ pricePaise: 49900 }),
+    [`POST /v1/learning/courses/${ID}/listing/network`]: () => json({ message: 'Needs your creator KYC to be active' }, 422),
+  });
+  const r = await bff.submitCourse(ID, teacher(), api.ctx);
+  assert.equal(r.body.error, 'kyc');
+  assert.equal(api.sent('POST', `/v1/learning/courses/${ID}/publish`).length, 0, 'already published');
+});
+
+test("a reviewer's note reaches the page word for word, and a resubmit sends it back to pending", async () => {
+  let review = { courseId: ID, listingId: 'l1', reviewState: 'rejected', revision: 2, reviewNote: 'Replace the music in lesson 2.1 - it is copyrighted.', submittedAt: '2026-10-25T09:00:00Z', reviewedAt: '2026-10-27T06:30:00Z' };
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course({ status: 'published' })),
+    [`GET /v1/learning/courses/${ID}/listing`]: () => json({ pricePaise: 49900 }),
+    [`GET /v1/learning/courses/${ID}/listing/network`]: () => json(review),
+    'GET /v1/creator/kyc': () => json({ state: 'active', canSell: true, revision: 1 }),
+    'GET /v1/market/categories': () => json({ items: [{ slug: 'school-subjects', name: 'School subjects', courseCount: 1 }] }),
+    [`POST /v1/learning/courses/${ID}/listing/network`]: () => {
+      review = { ...review, reviewState: 'pending', reviewNote: null, revision: 3, submittedAt: '2026-10-28T10:00:00Z', reviewedAt: null };
+      return json(review);
+    },
+  });
+  const read = await bff.getCourse(ID, teacher(), api.ctx);
+  assert.equal(read.status, 200);
+  const c = read.body.course;
+  assert.equal(c.review.state, 'rejected');
+  assert.equal(c.review.note, 'Replace the music in lesson 2.1 - it is copyrighted.');
+  assert.equal(c.canSell, true);
+  assert.ok(model.canSubmitFrom(c.review.state));
+  const page = html(h(views.ReviewStatusCard, { cs, review: c.review }));
+  assert.match(page, /data-review="rejected"/);
+  assert.match(page, /Replace the music in lesson 2\.1 - it is copyrighted\./);
+  assert.match(page, /Changes requested/);
+
+  const sent = await bff.submitCourse(ID, teacher(), api.ctx);
+  assert.equal(sent.status, 200, JSON.stringify(sent.body));
+  assert.equal(sent.body.review.state, 'pending');
+  assert.equal(sent.body.review.note, null);
+  const after = html(h(views.ReviewStatusCard, { cs, review: sent.body.review }));
+  assert.match(after, /data-review="pending"/);
+  assert.doesNotMatch(after, /data-review-note/);
+  assert.equal(model.canWithdrawFrom('pending'), true);
+});
+
+// --------------------------------------------------------------- uploads
+
+test('a lesson is made, then given an upload address made for this site', async () => {
+  const api = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course({ language: 'hi' })),
+    'POST /v1/learning/content': () => json({ id: NEW }, 201),
+    [`POST /v1/learning/content/${NEW}/video-upload`]: () => json({ uploadUrl: 'https://storage.mux.example/u/1', status: 'awaiting_upload' }, 201),
+  });
+  const r = await bff.startLesson(ID, { title: '  Factorising ', durationSeconds: 612.4 }, teacher(), api.ctx, site);
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { contentItemId: NEW, uploadUrl: 'https://storage.mux.example/u/1' });
+  const made = api.sent('POST', '/v1/learning/content')[0].body;
+  assert.equal(made.kind, 'video');
+  assert.equal(made.title, 'Factorising');
+  assert.equal(made.durationSeconds, 612);
+  assert.equal(made.language, 'hi');
+  assert.equal(api.sent('POST', `/v1/learning/content/${NEW}/video-upload`)[0].headers.origin, 'https://learn.example');
+});
+
+test('an upload that fails keeps the lesson it made, and a retry asks only for a fresh address', async () => {
+  const down = fakeApi({
+    [`GET /v1/learning/courses/${ID}`]: () => json(course()),
+    'POST /v1/learning/content': () => json({ id: NEW }, 201),
+    [`POST /v1/learning/content/${NEW}/video-upload`]: () => json({ message: 'Video is not configured' }, 503),
+  });
+  const r = await bff.startLesson(ID, { title: 'Factorising', durationSeconds: 60 }, teacher(), down.ctx, site);
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, 'videoDown');
+  assert.equal(r.body.contentItemId, NEW);
+
+  const back = fakeApi({ [`POST /v1/learning/content/${NEW}/video-upload`]: () => json({ uploadUrl: 'https://storage.mux.example/u/2' }, 201) });
+  const again = await bff.retryUpload(NEW, teacher(), back.ctx, site);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.uploadUrl, 'https://storage.mux.example/u/2');
+  assert.equal(back.sent('POST', '/v1/learning/content').length, 0, 'no second lesson');
+
+  // Only an https address is handed to the browser to send a file to.
+  const odd = fakeApi({ [`POST /v1/learning/content/${NEW}/video-upload`]: () => json({ uploadUrl: 'http://evil.example/x' }, 201) });
+  assert.equal((await bff.retryUpload(NEW, teacher(), odd.ctx, site)).status, 502);
+});
+
+test('a lesson without a readable video length is refused before anything is made', async () => {
+  const api = fakeApi({});
+  for (const input of [{ title: 'x' }, { title: 'x', durationSeconds: Number.NaN }, { title: '', durationSeconds: 60 }]) {
+    const r = await bff.startLesson(ID, input, teacher(), api.ctx, site);
+    assert.equal(r.status, 422);
+  }
+  assert.equal(api.calls.length, 0);
+});
+
+test('a sent film is approved by its author and placed; an approval met again is done', async () => {
+  const api = fakeApi({
+    [`POST /v1/learning/content/${NEW}/review`]: () => json({ message: 'already' }, 409),
+    [`PUT /v1/learning/courses/${ID}/playlist`]: () => json(course()),
+  });
+  const lessons = [
+    { contentItemId: C1, sectionTitle: 'Intro' },
+    { contentItemId: NEW, sectionTitle: 'Intro' },
+  ];
+  const r = await bff.attachLesson(ID, NEW, { lessons }, teacher(), api.ctx);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(api.sent('POST', `/v1/learning/content/${NEW}/review`)[0].body, { decision: 'approve' });
+  assert.deepEqual(api.sent('PUT', `/v1/learning/courses/${ID}/playlist`)[0].body.items.map((i) => i.contentItemId), [C1, NEW]);
+  // The lesson being attached must be in the list sent.
+  assert.equal((await bff.attachLesson(ID, NEW, { lessons: [lessons[0]] }, teacher(), api.ctx)).status, 422);
+});
+
+// --------------------------------------------------------- playlist, price
+
+test('a section split in two is refused before the API is asked', async () => {
+  const api = fakeApi({});
+  const r = await bff.savePlaylist(ID, { lessons: [
+    { contentItemId: C1, sectionTitle: 'A' },
+    { contentItemId: C2, sectionTitle: 'B' },
+    { contentItemId: NEW, sectionTitle: 'A' },
+  ] }, teacher(), api.ctx);
+  assert.equal(r.status, 422);
+  assert.equal(r.body.error, 'split');
+  assert.equal(r.body.section, 'A');
+  assert.equal(api.calls.length, 0);
+});
+
+test('a price under Rs 99 is refused on its field; a good one is an exempt line by the creator', async () => {
+  const none = fakeApi({});
+  for (const [price, problem] of [['50', 'min'], ['abc', 'format'], ['', 'empty'], ['0', 'min'], ['20,00,000', 'max']]) {
+    const r = await bff.setPrice(ID, { price }, teacher(), none.ctx);
+    assert.deepEqual(r.body.fields, { price: problem }, price);
+  }
+  assert.equal(none.calls.length, 0);
+
+  const api = fakeApi({
+    'GET /v1/me/context': () => json({ user: { id: '88888888-8888-4888-8888-888888888888' }, branches: [] }),
+    [`PUT /v1/learning/courses/${ID}/listing`]: () => json({ pricePaise: 49900 }),
+  });
+  const r = await bff.setPrice(ID, { price: '₹499' }, teacher(), api.ctx);
+  assert.equal(r.status, 200);
+  const sent = api.sent('PUT', `/v1/learning/courses/${ID}/listing`)[0].body;
+  assert.equal(sent.pricePaise, 49900);
+  assert.equal(sent.gstRateBp, 0);
+  assert.equal(sent.creatorUserId, '88888888-8888-4888-8888-888888888888');
+});
+
+test('the fee preview: no GST for the learner, the fee and its GST off the price', () => {
+  const p = model.feePreview(49900);
+  assert.deepEqual(p, { learnerPays: 49900, gst: 0, fee: 14970, feeGst: 2695, youReceive: 32235 });
+  const card = html(h(views.FeePreviewCard, { cs, pricePaise: 49900 }));
+  assert.match(card, /₹322\.35/);
+  assert.match(card, /bill of supply/);
+});
+
+// ------------------------------------------------------------ who may
+
+test("another creator's course is missing, and a learner account is refused without a call", async () => {
+  const api = fakeApi({ [`GET /v1/learning/courses/${ID}`]: () => json({ message: 'No such course.' }, 404) });
+  const r = await bff.getCourse(ID, teacher(), api.ctx);
+  assert.equal(r.status, 404);
+  assert.equal(r.body.error, 'missing');
+
+  const none = fakeApi({});
+  for (const run of [
+    () => bff.listCourses(learner(), none.ctx),
+    () => bff.getCourse(ID, learner(), none.ctx),
+    () => bff.submitCourse(ID, learner(), none.ctx),
+  ]) {
+    assert.equal((await run()).status, 403);
+  }
+  assert.equal(none.calls.length, 0);
+  assert.equal((await bff.getCourse('not-a-uuid', teacher(), none.ctx)).body.error, 'missing');
+});
+
+test('a new course is made in the creator branch, in this academic year, with its language', async () => {
+  const api = fakeApi({
+    'GET /v1/me/context': () => json({ user: { id: 'u' }, branches: [{ id: '99999999-9999-4999-8999-999999999999' }] }),
+    'POST /v1/learning/courses': () => json(course(), 201),
+  });
+  const r = await bff.createCourse({ title: 'Quadratics', language: 'ta', categorySlug: 'school-subjects' }, teacher(), api.ctx, new Date('2027-02-01'));
+  assert.equal(r.status, 201);
+  const sent = api.sent('POST', '/v1/learning/courses')[0].body;
+  assert.equal(sent.academicYear, '2026-27');
+  assert.equal(sent.language, 'ta');
+  assert.equal((await bff.createCourse({ title: 'x', language: 'xx' }, teacher(), fakeApi({}).ctx)).body.fields.language, 'language');
+});
+
+// --------------------------------------------------------- what is drawn
+
+test('the checklist says what is missing, and is ready only when all six are done', () => {
+  const base = { title: 'Q', summary: 'x'.repeat(40), categorySlug: 'a', pricePaise: 9900, canSell: true, lessons: model.readLessons([entry(C1, 1, 'A')]) };
+  assert.equal(model.readiness(base).ready, true);
+  const notYet = model.readiness({ ...base, lessons: model.readLessons([entry(C1, 1, 'A', 'errored')]), canSell: false });
+  assert.deepEqual(notYet.checks.filter((c) => !c.done).map((c) => c.key), ['videos', 'kyc']);
+  const page = html(h(views.ChecklistCard, { cs, checks: notYet.checks }));
+  assert.match(page, /4 of 6 steps done/);
+  assert.match(page, /data-check="kyc" data-done="false"/);
+});
+
+test('every screen state draws: loading, empty, and the list', () => {
+  assert.match(html(h(views.CoursesSkeleton, { cs })), /data-state="loading"/);
+  assert.match(html(h(views.BuilderSkeleton, { cs })), /data-state="loading"/);
+  const empty = html(h(views.CoursesEmpty, { cs, action: null }));
+  assert.match(empty, /data-state="empty"/);
+  assert.match(empty, /Your first course starts here/);
+  const list = html(h(views.CoursesGrid, { cs, categories: [{ slug: 'languages', name: 'Languages' }], courses: [
+    { id: ID, title: 'Spoken Hindi', status: 'draft', lessonCount: 3, categorySlug: 'languages', language: 'hi', pricePaise: 29900, review: 'approved' },
+  ] }));
+  assert.match(list, /data-badge="live"/);
+  assert.match(list, /₹299/);
+  assert.match(list, /Hindi/);
+  assert.match(list, /Languages/);
+});

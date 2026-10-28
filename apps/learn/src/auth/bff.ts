@@ -59,9 +59,16 @@ export const fail = (status: number, error: AuthError, cookies: CookieWrite[] = 
 });
 
 /** A request to the API that never throws: null when it could not be reached. */
-export async function call(ctx: BffContext, method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown, bearer?: string): Promise<Response | null> {
+export async function call(
+  ctx: BffContext,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+  path: string,
+  body?: unknown,
+  bearer?: string,
+  extra?: Record<string, string>,
+): Promise<Response | null> {
   const doFetch: FetchLike = ctx.fetch ?? ((input, init) => fetch(input, init));
-  const headers: Record<string, string> = { accept: 'application/json' };
+  const headers: Record<string, string> = { accept: 'application/json', ...extra };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (bearer) headers['authorization'] = `Bearer ${bearer}`;
   if (ctx.forwardedFor) headers['x-forwarded-for'] = ctx.forwardedFor;

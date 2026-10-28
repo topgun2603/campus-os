@@ -5,8 +5,9 @@
  */
 import type { Outcome } from '../auth/client.ts';
 import type { StudioError } from './bff.ts';
+import type { CourseError } from './courses-bff.ts';
 
-export type StudioOutcome<T> = { ok: true; data: T } | { ok: false; error: StudioError | 'offline' | 'csrf' };
+export type StudioOutcome<T> = { ok: true; data: T } | { ok: false; error: StudioError | CourseError | 'offline' | 'csrf' };
 
 const isOffline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
 
@@ -25,7 +26,7 @@ export async function getJson<T>(path: string): Promise<StudioOutcome<T>> {
     // A proxy's HTML error page: the status says enough.
   }
   if (response.ok) return { ok: true, data: data as T };
-  const error = typeof data['error'] === 'string' ? (data['error'] as StudioError) : response.status === 429 ? 'busy' : 'server';
+  const error = typeof data['error'] === 'string' ? (data['error'] as StudioError | CourseError) : response.status === 429 ? 'busy' : 'server';
   return { ok: false, error };
 }
 

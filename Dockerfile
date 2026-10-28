@@ -42,6 +42,7 @@ WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json turbo.json ./
 COPY packages/migrate/package.json packages/migrate/
 COPY packages/tokens/package.json packages/tokens/
+COPY packages/authoring/package.json packages/authoring/
 COPY packages/api-client/package.json packages/api-client/
 COPY apps/console/package.json apps/console/
 COPY db/package.json db/

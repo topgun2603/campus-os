@@ -60,6 +60,15 @@ export function respond(result: BffResult): NextResponse {
   return writeCookies(NextResponse.json(result.body, { status: result.status, headers: noStore }), result.cookies);
 }
 
+/** A POST route on a dynamic path: CSRF first, then the path's params and the body, then the work. */
+export function postWith<P>(work: (params: P, body: unknown, request: NextRequest) => Promise<BffResult>) {
+  return async (request: NextRequest, { params }: { params: Promise<P> }): Promise<NextResponse> => {
+    const refused = refuseForeign(request);
+    if (refused) return refused;
+    return respond(await work(await params, await bodyOf(request), request));
+  };
+}
+
 /** A POST route: CSRF first, then the body, then the work. */
 export function post(work: (body: unknown, request: NextRequest) => Promise<BffResult>) {
   return async (request: NextRequest): Promise<NextResponse> => {

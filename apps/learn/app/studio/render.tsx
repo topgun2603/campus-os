@@ -1,12 +1,19 @@
 import { redirect } from 'next/navigation';
 import { StudioApp } from '../../src/studio/app';
+import { CourseBuilderApp, CoursesApp } from '../../src/studio/courses-app';
 import { studioStrings } from '../../src/studio/strings';
 import type { StudioPage } from '../../src/studio/views';
 import { StudioShell, StudioState } from '../../src/studio/views';
 import { currentWho } from '../session';
 import { requestStrings } from '../strings';
 
-const PATHS: Record<StudioPage, string> = { dashboard: '/studio', kyc: '/studio/kyc', profile: '/studio/profile' };
+const PATHS: Record<StudioPage, string> = {
+  dashboard: '/studio',
+  kyc: '/studio/kyc',
+  profile: '/studio/profile',
+  courses: '/studio/courses',
+  course: '/studio/courses',
+};
 
 /**
  * Every studio page: signed out goes to the studio's sign-in and back; a
@@ -14,9 +21,10 @@ const PATHS: Record<StudioPage, string> = { dashboard: '/studio', kyc: '/studio/
  * account on the same number; a teacher gets the shell, and the page loads
  * in the browser through /api/studio (the access token lives only there).
  */
-export async function renderStudio(page: StudioPage) {
+export async function renderStudio(page: StudioPage, courseId?: string) {
   const [{ locale }, who] = await Promise.all([requestStrings(), currentWho()]);
-  if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(PATHS[page])}`);
+  const back = page === 'course' && courseId ? `/studio/courses/${courseId}` : PATHS[page];
+  if (!who) redirect(`/sign-in?as=teacher&next=${encodeURIComponent(back)}`);
   const s = studioStrings(locale);
   if (who.kind !== 'teacher') {
     // No studio to frame: the learner account gets the state alone, not someone's sidebar.
@@ -28,7 +36,13 @@ export async function renderStudio(page: StudioPage) {
   }
   return (
     <StudioShell s={s} page={page} name={who.name}>
-      <StudioApp locale={locale} page={page} />
+      {page === 'courses' ? (
+        <CoursesApp locale={locale} />
+      ) : page === 'course' && courseId ? (
+        <CourseBuilderApp locale={locale} id={courseId} />
+      ) : (
+        <StudioApp locale={locale} page={page} />
+      )}
     </StudioShell>
   );
 }

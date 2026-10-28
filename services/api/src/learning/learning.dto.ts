@@ -595,6 +595,8 @@ export class PlaybackGrant {
 // ------------------------------------------------------------------ the course
 
 const CATEGORY_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** ISO 639 code, as the marketplace catalogue stores it (0167): "en", "hi", "kn". */
+const COURSE_LANGUAGE = /^[a-z]{2,3}$/;
 
 export class CreateCourse {
   @ApiProperty({ format: 'uuid', description: 'A course belongs to one campus.' })
@@ -643,6 +645,43 @@ export class CreateCourse {
   @IsOptional()
   @Matches(CATEGORY_SLUG, { message: 'categorySlug must be a lowercase slug' })
   categorySlug?: string;
+
+  @ApiPropertyOptional({
+    example: 'hi',
+    description:
+      'The language the course is taught in (S4-PUB-06), an ISO 639 code; English when ' +
+      'omitted. The marketplace shows it and filters by it once the course is approved.',
+  })
+  @IsOptional()
+  @Matches(COURSE_LANGUAGE, { message: 'language must be an ISO 639 code like en or hi' })
+  language?: string;
+}
+
+/**
+ * The course's own words, changed after it was made (S4-PUB-06). Each field is
+ * optional and only what is sent changes. On a course already offered to the
+ * network the change sends it back for review, as a lesson change does: the
+ * reviewer approved the title and summary learners were going to read.
+ */
+export class UpdateCourse {
+  @ApiPropertyOptional({ example: 'Spoken Hindi in 30 days', maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Matches(/\S/, { message: 'title must say something' })
+  title?: string;
+
+  @ApiPropertyOptional({ maxLength: 2000, nullable: true, description: 'Null or empty clears it.' })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(2000)
+  summary?: string | null;
+
+  @ApiPropertyOptional({ example: 'hi', description: 'An ISO 639 code.' })
+  @IsOptional()
+  @Matches(COURSE_LANGUAGE, { message: 'language must be an ISO 639 code like en or hi' })
+  language?: string;
 }
 
 export class SetCourseCategory {
@@ -741,6 +780,19 @@ export class PlaylistEntry {
     description: 'The section this lesson sits in, or null when the course is not sectioned.',
   })
   sectionTitle?: string | null;
+
+  @ApiPropertyOptional({
+    enum: VIDEO_STATUSES,
+    nullable: true,
+    description:
+      'Where the lesson’s film stands on the video service (S4-PUB-06), so an authoring ' +
+      'screen can show a film still processing or one that failed without asking lesson by ' +
+      'lesson. Null when the lesson is not hosted there. Set by GET /learning/courses/{id}.',
+  })
+  videoStatus?: (typeof VIDEO_STATUSES)[number] | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Why the film failed, when it did.' })
+  videoFailureReason?: string | null;
 }
 
 export class CourseSummary {
@@ -773,6 +825,9 @@ export class CourseSummary {
 
   @ApiPropertyOptional({ nullable: true, example: 'coding-technology' })
   categorySlug?: string | null;
+
+  @ApiProperty({ example: 'en', description: 'The language it is taught in, an ISO 639 code (S4-PUB-06).' })
+  language!: string;
 
   @ApiProperty({ example: 4 })
   itemCount!: number;

@@ -43,13 +43,13 @@ import type { StudioStrings } from './strings.ts';
 import { StudioAvatar } from './profile.tsx';
 import { STUDIO_SIGN_IN, TEACH_SIGN_UP } from './teach.tsx';
 
-export type StudioPage = 'dashboard' | 'kyc' | 'profile';
+export type StudioPage = 'dashboard' | 'kyc' | 'profile' | 'courses' | 'course';
 
 // ------------------------------------------------------------------ shell
 
 const NAV: { page: StudioPage | null; key: 'navDashboard' | 'navCourses' | 'navPayouts' | 'navSales' | 'navProfile'; href: string | null; Icon: LucideIcon }[] = [
   { page: 'dashboard', key: 'navDashboard', href: '/studio', Icon: LayoutDashboard },
-  { page: null, key: 'navCourses', href: null, Icon: BookOpen },
+  { page: 'courses', key: 'navCourses', href: '/studio/courses', Icon: BookOpen },
   { page: 'kyc', key: 'navPayouts', href: '/studio/kyc', Icon: Landmark },
   { page: null, key: 'navSales', href: null, Icon: ReceiptIndianRupee },
   { page: 'profile', key: 'navProfile', href: '/studio/profile', Icon: UserRound },
@@ -75,7 +75,7 @@ export function StudioShell({ s, page, name, children }: { s: StudioStrings; pag
           <nav aria-label={s.studio}>
             <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-1 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
               {NAV.map(({ page: p, key, href, Icon }) => {
-                const current = p === page;
+                const current = p === page || (p === 'courses' && page === 'course');
                 const label = s[key];
                 const inner = (
                   <>
@@ -211,7 +211,7 @@ function ChecklistRow({ done, current, Icon, title, body, action }: { done: bool
   );
 }
 
-function EmptyPanel({ Icon, title, body, heading, id }: { Icon: LucideIcon; title: string; body: string; heading: string; id: string }) {
+function EmptyPanel({ Icon, title, body, heading, id, action }: { Icon: LucideIcon; title: string; body: string; heading: string; id: string; action?: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex h-full flex-col rounded-card border bg-card p-6 shadow-soft">
       <h2 id={id} className="text-sm font-bold uppercase tracking-[0.1em] text-muted-foreground">
@@ -223,6 +223,7 @@ function EmptyPanel({ Icon, title, body, heading, id }: { Icon: LucideIcon; titl
         </span>
         <p className="text-lg font-extrabold tracking-tight">{title}</p>
         <p className="mt-1.5 max-w-xs text-pretty text-sm leading-relaxed text-muted-foreground">{body}</p>
+        {action}
       </div>
     </section>
   );
@@ -290,13 +291,38 @@ export function DashboardView({ s, profile, kyc }: { s: StudioStrings; profile: 
                 </Button>
               }
             />
-            <ChecklistRow done={false} current={false} Icon={BookOpen} title={s.setupCourse} body={s.setupCourseBody} />
+            <ChecklistRow
+              done={false}
+              current={kycDone}
+              Icon={BookOpen}
+              title={s.setupCourse}
+              body={s.setupCourseBody}
+              action={
+                <Button asChild variant={kycDone ? 'default' : 'outline'} size="sm" className="w-full sm:w-auto">
+                  <a href="/studio/courses">
+                    {s.openCourses}
+                    <ArrowRight aria-hidden="true" />
+                  </a>
+                </Button>
+              }
+            />
           </ol>
         </section>
       </Reveal>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <EmptyPanel id="courses-h" heading={s.coursesTitle} Icon={BookOpen} title={s.coursesEmptyTitle} body={s.coursesEmptyBody} />
+        <EmptyPanel
+          id="courses-h"
+          heading={s.coursesTitle}
+          Icon={BookOpen}
+          title={s.coursesEmptyTitle}
+          body={s.coursesEmptyBody}
+          action={
+            <Button asChild variant="cta" size="sm" className="mt-5">
+              <a href="/studio/courses">{s.openCourses}</a>
+            </Button>
+          }
+        />
         <EmptyPanel id="sales-h" heading={s.salesTitle} Icon={ReceiptIndianRupee} title={s.salesEmptyTitle} body={s.salesEmptyBody} />
       </div>
     </div>
