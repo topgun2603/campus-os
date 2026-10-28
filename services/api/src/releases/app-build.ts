@@ -6,7 +6,8 @@
  *
  * The console and the public sites send neither, and a request without
  * X-App-Build is not gated at all. That is the whole of how the gate stays out
- * of the way of everything that is not one of the four apps.
+ * of the way of everything that is not one of the four apps. The fourth,
+ * `learn`, joined the gate in S3-API-39.
  */
 export const BUILD_HEADER = 'x-app-build';
 export const FLAVOR_HEADER = 'x-app-flavor';
