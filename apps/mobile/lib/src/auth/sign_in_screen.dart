@@ -28,10 +28,8 @@ class SignInScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final state = ref.watch(signInControllerProvider);
     final t = context.tokens;
-    // The learning app's age steps never reach a school app's sign-in (it has
-    // its own, lib/src/learn_app/learn_sign_in.dart); they read as the first.
     final step = switch (state.step) {
-      SignInStep.school || SignInStep.age || SignInStep.minor => 1,
+      SignInStep.school => 1,
       SignInStep.phone => 2,
       SignInStep.code => 3,
     };
@@ -56,9 +54,7 @@ class SignInScreen extends ConsumerWidget {
                       Semantics(
                         header: true,
                         child: Text(switch (state.step) {
-                          SignInStep.school ||
-                          SignInStep.age ||
-                          SignInStep.minor => l.schoolStepTitle,
+                          SignInStep.school => l.schoolStepTitle,
                           SignInStep.phone => l.phoneStepTitle,
                           SignInStep.code => l.codeStepTitle,
                         }, style: context.style(AisMobileType.title)),
@@ -68,9 +64,7 @@ class SignInScreen extends ConsumerWidget {
                         child: KeyedSubtree(
                           key: ValueKey(state.step),
                           child: switch (state.step) {
-                            SignInStep.school ||
-                            SignInStep.age ||
-                            SignInStep.minor => const _SchoolStep(),
+                            SignInStep.school => const _SchoolStep(),
                             SignInStep.phone => const _PhoneStep(),
                             SignInStep.code => const _CodeStep(),
                           },
@@ -273,6 +267,7 @@ String signInErrorText(AppLocalizations l, SignInError error) =>
       SignInError.tooManyAttempts => l.errTooManyAttempts,
       SignInError.tooManyRequests => l.errTooManyRequests,
       SignInError.offline => l.errOffline,
+      SignInError.adultOnly => l.errAdultOnly,
       SignInError.unknown => l.errUnknown,
     };
 

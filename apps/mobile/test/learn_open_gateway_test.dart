@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:ai_school_mobile/src/api.dart';
 import 'package:ai_school_mobile/src/auth/auth_controller.dart';
+import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/learn/learn_failure.dart';
 import 'package:ai_school_mobile/src/learn/learn_gateway.dart';
@@ -453,6 +454,88 @@ void main() {
             'kind',
             LearnFailureKind.server,
           ),
+        ),
+      );
+    });
+  });
+
+  // S4-MOB-03 over S4-API-23: the form's 18+ confirmation travels as
+  // adultConfirmed, and the API's refusal of anything else is its own answer.
+  group('the open sign-up', () {
+    Future<(ApiAuthGateway, FakeHttp)> signUpOver(
+      Answer Function(RequestOptions request) handle,
+    ) async {
+      final (container, http) = await over(handle);
+      return (ApiAuthGateway(container.read(apiProvider)), http);
+    }
+
+    test('sends the confirmation as it was ticked', () async {
+      final (gateway, http) = await signUpOver(
+        (r) => (
+          status: 200,
+          body: {
+            'accessToken': 'access',
+            'refreshToken': 'refresh',
+            'expiresIn': 900,
+            'familyId': 'family-1',
+            'created': true,
+          },
+        ),
+      );
+      final pair = await gateway.signUpOpen(
+        phone: '+919876543210',
+        code: '123456',
+        fullName: 'Priya',
+        adultConfirmed: true,
+      );
+      expect(pair.accessToken, 'access');
+      expect(http.seen.single.path, endsWith('/v1/open/signup'));
+      final body = bodyOf(http.seen.single);
+      expect(body['adultConfirmed'], isTrue);
+      expect(body.containsKey('dateOfBirth'), isFalse);
+      expect(body.containsKey('parentPhone'), isFalse);
+    });
+
+    test(
+      'a refusal without it (422) is AdultOnlyRefusal, not a wrong code',
+      () async {
+        final (gateway, http) = await signUpOver(
+          (r) => (
+            status: 422,
+            body: {
+              'statusCode': 422,
+              'message':
+                  'Only adults sign up. A parent adds their children from '
+                  'their own account after signing up.',
+            },
+          ),
+        );
+        await expectLater(
+          gateway.signUpOpen(
+            phone: '+919876543210',
+            code: '123456',
+            fullName: 'Priya',
+            adultConfirmed: false,
+          ),
+          throwsA(isA<AdultOnlyRefusal>()),
+        );
+        expect(bodyOf(http.seen.single)['adultConfirmed'], isFalse);
+      },
+    );
+
+    test('a wrong code (401) is still a plain refusal', () async {
+      final (gateway, _) = await signUpOver((r) => (status: 401, body: null));
+      await expectLater(
+        gateway.signUpOpen(
+          phone: '+919876543210',
+          code: '000000',
+          fullName: 'Priya',
+          adultConfirmed: true,
+        ),
+        throwsA(
+          isA<AuthFailure>()
+              .having((f) => f.kind, 'kind', AuthFailureKind.rejected)
+              .having((f) => f is AdultOnlyRefusal, 'adult only', isFalse),
         ),
       );
     });

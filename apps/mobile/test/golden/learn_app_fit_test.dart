@@ -1,3 +1,4 @@
+import 'package:ai_school_mobile/src/auth/auth_gateway.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
 import 'package:ai_school_mobile/src/learn/learn_models.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_home.dart';
@@ -228,34 +229,59 @@ void main() {
     }
   }
 
-  // Signed out: the welcome and the three steps of joining.
+  // Signed out: the welcome and the two steps of joining. No age question,
+  // no child's step (S4-MOB-03).
   fits('welcome', (tester, locale) async {
     await pumpApp(tester, Flavor.learn, locale: locale);
   });
 
-  fits('age', signUp);
+  fits('sign-up form', signUp);
 
-  fits('under 18', (tester, locale) async {
+  fits('sign-up form, 18+ confirmed', (tester, locale) async {
     await signUp(tester, locale);
-    await tapKey(tester, 'age-minor');
-  });
-
-  fits('phone', (tester, locale) async {
-    await signUp(tester, locale);
-    await tapKey(tester, 'age-adult');
+    await tapKey(tester, 'adult-confirm');
   });
 
   fits('code', (tester, locale) async {
     await signUp(tester, locale);
-    await tapKey(tester, 'age-adult');
     await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
     await tester.enterText(find.byKey(const Key('phone-field')), '9876543210');
+    await tapKey(tester, 'adult-confirm');
     await tapKey(tester, 'phone-send');
   });
 
+  // The API's refusal, in its words: the longest notice the form shows.
+  fits('code, refused as not 18+', (tester, locale) async {
+    final auth = FakeAuthGateway()..verifyFailure = const AdultOnlyRefusal();
+    await pumpApp(tester, Flavor.learn, locale: locale, auth: auth);
+    await tapKey(tester, 'welcome-start');
+    await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
+    await tester.enterText(find.byKey(const Key('phone-field')), '9876543210');
+    await tapKey(tester, 'adult-confirm');
+    await tapKey(tester, 'phone-send');
+    await tester.enterText(find.byKey(const Key('code-field')), '123456');
+    await tapKey(tester, 'code-verify');
+    expect(find.byKey(const Key('sign-in-error')), findsOneWidget);
+  });
   // Signed in: the three tabs, a course, a lesson.
   fits('home', (tester, locale) async {
     await signedInApp(tester, locale, open: FakeOpenGateway(children: [aarav]));
+  });
+
+  // Just signed up: the first-run card pointing to "Add your child".
+  fits('home, first run', (tester, locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: MemoryKeyValueStore({
+        ...signedIn,
+        StoreKeys.learnFirstRun: 'add-child',
+      }),
+      learn: FakeLearnGateway(catalogueValue: catalogue),
+      open: FakeOpenGateway(),
+    );
+    expect(find.byKey(const Key('first-run-add-child')), findsOneWidget);
   });
 
   fits('home, nothing bought', (tester, locale) async {

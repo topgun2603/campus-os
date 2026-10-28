@@ -65,6 +65,17 @@ class AuthFailure implements Exception {
   String toString() => 'AuthFailure(${kind.name})';
 }
 
+/// The API refused an open sign-up because it was not confirmed as an
+/// adult's (422 on POST /v1/open/signup, S4-API-23). Refused before the code
+/// is spent, so it is no wrong code: the form says why, in the API's words.
+class AdultOnlyRefusal extends AuthFailure {
+  const AdultOnlyRefusal([Object? cause])
+    : super(AuthFailureKind.rejected, cause);
+
+  @override
+  String toString() => 'AdultOnlyRefusal';
+}
+
 /// A token pair as the app keeps it. [expiresIn] is seconds.
 typedef TokenPair = ({String accessToken, String refreshToken, num expiresIn});
 
@@ -87,11 +98,13 @@ abstract interface class AuthGateway {
 
   /// Signs up, or signs back in, in the open learning tenant (POST
   /// /v1/open/signup). An adult only: a child is added by a parent, with
-  /// consent.
+  /// consent. [adultConfirmed] is the form's 18+ confirmation, sent as it was
+  /// ticked; the API refuses anything but true with [AdultOnlyRefusal].
   Future<TokenPair> signUpOpen({
     required String phone,
     required String code,
     required String fullName,
+    required bool adultConfirmed,
   });
 
   Future<TokenPair> refresh(String refreshToken);
@@ -172,19 +185,25 @@ class ApiAuthGateway implements AuthGateway {
     required String phone,
     required String code,
     required String fullName,
+    required bool adultConfirmed,
   }) => _guard(() async {
-    final response = await api.getOpenLearningApi().signUpWithoutSchool(
-      openSignupDto: OpenSignupDto(
-        (b) => b
-          ..phone = phone
-          ..code = code
-          ..fullName = fullName
-          // Only adults sign up (ADR-0020 section 4, as amended). The learn
-          // app reaches this only past its own 18+ screen; S4-MOB-03 turns
-          // that screen into the form's one required confirmation.
-          ..adultConfirmed = true,
-      ),
-    );
+    final Response<OpenSignupResultDto> response;
+    try {
+      response = await api.getOpenLearningApi().signUpWithoutSchool(
+        openSignupDto: OpenSignupDto(
+          (b) => b
+            ..phone = phone
+            ..code = code
+            ..fullName = fullName
+            // Only adults sign up (ADR-0020 section 4, as amended): the
+            // form's one required confirmation, as the person ticked it.
+            ..adultConfirmed = adultConfirmed,
+        ),
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 422) throw AdultOnlyRefusal(error);
+      rethrow;
+    }
     final dto = response.data;
     if (dto == null) throw const AuthFailure(AuthFailureKind.server);
     return (

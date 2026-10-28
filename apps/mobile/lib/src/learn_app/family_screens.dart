@@ -180,6 +180,19 @@ class _ChildCardState extends ConsumerState<_ChildCard> {
                   : l.errUnknown,
             ),
           ],
+          const SizedBox(height: AisSpace.base),
+          // The next step after adding a child (S4-MOB-03): learn as them, so
+          // the store buys for them, and go and find a course.
+          AisButton(
+            key: Key('find-course-${child.id}'),
+            label: l.learnFindCourseFor(child.firstName),
+            icon: Icons.search_rounded,
+            expand: true,
+            onPressed: () async {
+              await ref.read(chosenLearnerProvider.notifier).choose(child.id);
+              if (context.mounted) context.go('/?tab=explore');
+            },
+          ),
           const SizedBox(height: AisSpace.tight),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -274,6 +287,9 @@ class _AddChildScreenState extends ConsumerState<AddChildScreen> {
           );
       if (!mounted) return;
       ref.invalidate(openFamilyProvider);
+      // A child is in: the home's first-run pointer has done its job.
+      await dismissLearnFirstRun(ref);
+      if (!mounted) return;
       showAisToast(context, l.learnChildAdded(child.firstName));
       context.pop();
     } on LearnFailure catch (failure) {

@@ -17,6 +17,7 @@ import 'learn_kit.dart';
 import 'learn_motion.dart';
 import 'learn_nav_bar.dart';
 import 'learner_switch.dart';
+import 'open_providers.dart';
 import 'you_tab.dart';
 
 /// The learning app's shell (S3-MOB-20): three tabs over its own docked
@@ -154,6 +155,8 @@ class _HomeTab extends ConsumerWidget {
           const Appear(child: _Greeting()),
           // Learning for the parent or one of their children (S3-MOB-21).
           const Appear(index: 1, child: LearnerSwitcher(top: AisSpace.base)),
+          // Just signed up, with no child added yet: point the parent there.
+          const Appear(index: 1, child: LearnAddChildCard()),
           const SizedBox(height: AisSpace.loose + 4),
           Appear(
             index: 1,
@@ -249,6 +252,93 @@ class _HomeTab extends ConsumerWidget {
             ],
           },
         ],
+      ),
+    );
+  }
+}
+
+/// The first-run card (S4-MOB-03): after sign-up, a parent is pointed to
+/// "Add your child" - the family flow (S3-MOB-21) - and told what follows:
+/// buy a course for them, then learn as them through the switch at the top.
+/// Shown only while the sign-up's flag is kept and the family has no child;
+/// "Not now" puts it away. Nothing at all otherwise, not even its room.
+class LearnAddChildCard extends ConsumerWidget {
+  const LearnAddChildCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final firstRun = ref.watch(learnFirstRunProvider).value ?? false;
+    final family = ref.watch(openFamilyProvider).value;
+    if (!firstRun || family == null || family.children.isNotEmpty) {
+      return const SizedBox.shrink();
+    }
+    final l = AppLocalizations.of(context);
+    final t = context.tokens;
+    final look = LearnStyle.of(context).look;
+    final radius = BorderRadius.circular(LearnStyle.of(context).shape.card);
+    return Padding(
+      padding: const EdgeInsets.only(top: AisSpace.loose),
+      child: Container(
+        key: const Key('first-run-add-child'),
+        decoration: BoxDecoration(
+          color: t.colorSurfaceCard,
+          borderRadius: radius,
+          border: Border.all(color: look.cta, width: 2),
+          boxShadow: LearnStyle.of(context).shadow(context),
+        ),
+        padding: const EdgeInsets.all(AisMobileLayout.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LearnFlexRow(
+              reserve: 52 + AisSpace.base,
+              trailingGap: 0,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              leading: const LearnIconDisc(
+                icon: Icons.family_restroom_rounded,
+                warm: true,
+              ),
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l.learnFirstRunTitle,
+                      style: context
+                          .scripted(AisMobileType.subtitle)
+                          .copyWith(
+                            color: t.colorTextPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l.learnFirstRunBody,
+                    style: AisMobileType.body.copyWith(
+                      color: t.colorTextSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AisSpace.base),
+            AisButton(
+              key: const Key('first-run-add'),
+              label: l.learnFirstRunAction,
+              icon: Icons.person_add_alt_1_rounded,
+              expand: true,
+              onPressed: () => context.push('/you/family/add'),
+            ),
+            const SizedBox(height: AisSpace.tight),
+            TextButton(
+              key: const Key('first-run-later'),
+              onPressed: () => dismissLearnFirstRun(ref),
+              child: Text(l.learnFirstRunLater),
+            ),
+          ],
+        ),
       ),
     );
   }

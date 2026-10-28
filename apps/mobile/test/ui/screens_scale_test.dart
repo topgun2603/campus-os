@@ -103,7 +103,7 @@ void main() {
   for (final language in ['en', 'hi', 'ta']) {
     final locale = Locale(language);
 
-    testWidgets('learn welcome and age question at 200% · $language', (
+    testWidgets('learn welcome and sign-up form at 200% · $language', (
       tester,
     ) async {
       await large(tester);
@@ -113,9 +113,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('age-minor')));
+      await tester.ensureVisible(find.byKey(const Key('adult-confirm')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('age-adult')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('adult-confirm')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('phone-send')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('phone-send')), findsOneWidget);
     });
 
     testWidgets('learn course and lesson at 200% · $language', (tester) async {

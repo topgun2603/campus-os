@@ -214,7 +214,7 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('age-adult')), findsOneWidget);
+      expect(find.byKey(const Key('adult-confirm')), findsOneWidget);
     });
 
     testWidgets('the continue card counts up to how far along it is', (
@@ -334,13 +334,15 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('age-adult')));
-      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
       await tester.enterText(
         find.byKey(const Key('phone-field')),
         '9876543210',
       );
+      await tester.ensureVisible(find.byKey(const Key('adult-confirm')));
+      await tester.tap(find.byKey(const Key('adult-confirm')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('phone-send')));
       await tester.tap(find.byKey(const Key('phone-send')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('code-field')), '123456');
@@ -363,13 +365,15 @@ void main() {
       final container = await pumpApp(tester, Flavor.learn);
       await tester.tap(find.byKey(const Key('welcome-start')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('age-adult')));
-      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
       await tester.enterText(
         find.byKey(const Key('phone-field')),
         '9876543210',
       );
+      await tester.ensureVisible(find.byKey(const Key('adult-confirm')));
+      await tester.tap(find.byKey(const Key('adult-confirm')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('phone-send')));
       await tester.tap(find.byKey(const Key('phone-send')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('code-field')), '123456');

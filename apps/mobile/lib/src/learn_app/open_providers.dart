@@ -48,3 +48,20 @@ final openPhoneProvider = FutureProvider.autoDispose<String?>((ref) {
   ref.watch(localIdentityProvider);
   return ref.watch(keyValueStoreProvider).read(StoreKeys.learnPhone);
 });
+
+/// Whether the home should show the first-run "Add your child" card: set by
+/// the learning app's sign-up, cleared by "Not now" or by adding a child
+/// (S4-MOB-03). Invalidate after changing the key.
+final learnFirstRunProvider = FutureProvider.autoDispose<bool>((ref) async {
+  ref.watch(localIdentityProvider);
+  final kept = await ref
+      .read(keyValueStoreProvider)
+      .read(StoreKeys.learnFirstRun);
+  return kept != null;
+});
+
+/// Puts the first-run card away for good on this phone and session.
+Future<void> dismissLearnFirstRun(WidgetRef ref) async {
+  await ref.read(keyValueStoreProvider).delete(StoreKeys.learnFirstRun);
+  ref.invalidate(learnFirstRunProvider);
+}

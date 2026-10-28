@@ -19,9 +19,11 @@ import 'learn_motion.dart';
 
 /// Sign-up for the learning app (S3-MOB-20), in its own layout: the green
 /// gradient and the drawn scene across the top, a rounded mint sheet that
-/// rises below it, one question on it at a time. The steps and the rules are the same
-/// controller's as the school apps' sign-in - an age question, a name and a
-/// phone, a code - and only the look is the learning app's.
+/// rises below it, one step on it at a time. The steps and the rules are the
+/// same controller's as the school apps' sign-in - a name, a phone and the
+/// one 18+ confirmation, then a code - and only the look is the learning
+/// app's. There is no age question and no child's path (S4-MOB-03, ADR-0020
+/// section 4 as amended): a parent signs up and adds their children after.
 class LearnSignInScreen extends ConsumerStatefulWidget {
   const LearnSignInScreen({super.key});
 
@@ -38,7 +40,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
   void initState() {
     super.initState();
     // After the first build has watched the controller, so it is alive to be
-    // told: this app starts at the age question, not at "which school".
+    // told: this app starts at its own form, not at "which school".
     Future.microtask(() {
       if (mounted) ref.read(signInControllerProvider.notifier).beginOpen();
     });
@@ -51,7 +53,9 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
     final state = ref.watch(signInControllerProvider);
     // The first frame, before the controller has been told: never a flash of
     // a school's step.
-    final shown = state.open ? state.step : SignInStep.age;
+    final shown = state.open && state.step == SignInStep.code
+        ? SignInStep.code
+        : SignInStep.phone;
     final top = MediaQuery.paddingOf(context).top;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
 
@@ -75,9 +79,9 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                     children: [
                       AisIconButton(
                         icon: Icons.arrow_back_rounded,
-                        tooltip: l.minorBack,
+                        tooltip: l.learnBack,
                         onInk: true,
-                        onPressed: () => shown == SignInStep.age
+                        onPressed: () => shown == SignInStep.phone
                             ? context.go('/welcome')
                             : ref
                                   .read(signInControllerProvider.notifier)
@@ -116,23 +120,14 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _Dots(
-                              step: switch (shown) {
-                                SignInStep.phone => 2,
-                                SignInStep.code => 3,
-                                _ => 1,
-                              },
-                            ),
+                            _Dots(step: shown == SignInStep.code ? 2 : 1),
                             const SizedBox(height: AisSpace.loose),
                             Semantics(
                               header: true,
                               child: Text(
-                                switch (shown) {
-                                  SignInStep.phone => l.phoneStepTitle,
-                                  SignInStep.code => l.codeStepTitle,
-                                  SignInStep.minor => l.minorStepTitle,
-                                  _ => l.ageStepTitle,
-                                },
+                                shown == SignInStep.code
+                                    ? l.codeStepTitle
+                                    : l.learnSignUpTitle,
                                 style: AisMobileType.headline.copyWith(
                                   color: t.colorTextPrimary,
                                   fontWeight: FontWeight.w800,
@@ -143,17 +138,15 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
                             Swap(
                               child: KeyedSubtree(
                                 key: ValueKey(shown),
-                                child: switch (shown) {
-                                  SignInStep.phone => const _PhoneStep(),
-                                  SignInStep.code => const _CodeStep(),
-                                  SignInStep.minor => const _MinorStep(),
-                                  _ => const _AgeStep(),
-                                },
+                                child: shown == SignInStep.code
+                                    ? const _CodeStep()
+                                    : const _PhoneStep(),
                               ),
                             ),
                             if (state.error != null) ...[
                               const SizedBox(height: AisSpace.base),
                               InlineNotice(
+                                key: const Key('sign-in-error'),
                                 message: signInErrorText(l, state.error!),
                                 offline: state.error == SignInError.offline,
                               ),
@@ -173,7 +166,7 @@ class _LearnSignInScreenState extends ConsumerState<LearnSignInScreen>
   }
 }
 
-/// Three dots: done, here, to come.
+/// Two dots: the form, then the code.
 class _Dots extends StatelessWidget {
   const _Dots({required this.step});
 
@@ -184,11 +177,11 @@ class _Dots extends StatelessWidget {
     final t = context.tokens;
     final l = AppLocalizations.of(context);
     return Semantics(
-      label: l.signInStep(step, 3),
+      label: l.signInStep(step, 2),
       excludeSemantics: true,
       child: Row(
         children: [
-          for (var i = 1; i <= 3; i++) ...[
+          for (var i = 1; i <= 2; i++) ...[
             AnimatedContainer(
               duration: context.reduceMotion ? Duration.zero : AisMotion.slow,
               curve: AisMotion.ease,
@@ -207,150 +200,86 @@ class _Dots extends StatelessWidget {
   }
 }
 
-/// One big tappable answer: an icon on a tint, a title, a line under it.
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.buttonKey,
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.warm = false,
-  });
+/// The form's one required confirmation (ADR-0020 section 4, as amended):
+/// only adults sign up, and a parent adds their children afterwards. The
+/// whole card is the switch; it turns mint with a green tick once confirmed.
+class _AdultConfirm extends StatelessWidget {
+  const _AdultConfirm({required this.value, required this.onChanged});
 
-  final Key buttonKey;
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  final bool warm;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final t = context.tokens;
     final look = LearnStyle.of(context).look;
-    return AisCard(
-      key: buttonKey,
-      onTap: onTap,
-      semanticLabel: title,
-      padding: const EdgeInsets.all(AisMobileLayout.cardPadding),
-      child: Row(
-        children: [
-          LearnIconDisc(icon: icon, warm: warm),
-          const SizedBox(width: AisSpace.base),
-          Expanded(
-            child: Text(
-              title,
-              style: context
-                  .scripted(AisMobileType.subtitle)
-                  .copyWith(
-                    color: t.colorTextPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+    final radius = BorderRadius.circular(LearnStyle.of(context).shape.card);
+    final duration = context.reduceMotion ? Duration.zero : AisMotion.base;
+    final enabled = onChanged != null;
+    return Semantics(
+      key: const Key('adult-confirm'),
+      checked: value,
+      enabled: enabled,
+      label: l.adultConfirm,
+      excludeSemantics: true,
+      onTap: enabled ? () => onChanged!(!value) : null,
+      child: Pressable(
+        button: false,
+        onTap: enabled ? () => onChanged!(!value) : null,
+        borderRadius: radius,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AisMotion.ease,
+          constraints: const BoxConstraints(
+            minHeight: AisMobileLayout.touchTarget,
+          ),
+          padding: const EdgeInsets.all(AisSpace.base),
+          decoration: BoxDecoration(
+            color: value ? look.mint : t.colorSurfaceCard,
+            borderRadius: radius,
+            border: Border.all(
+              color: value ? t.colorAccentIndigo : t.colorBorderStrong,
+              width: 1.5,
             ),
           ),
-          const SizedBox(width: AisSpace.tight),
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: look.cta, shape: BoxShape.circle),
-            child: Icon(
-              Icons.arrow_forward_rounded,
-              size: 20,
-              color: look.onCta,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AgeStep extends ConsumerWidget {
-  const _AgeStep();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final t = context.tokens;
-    final controller = ref.read(signInControllerProvider.notifier);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l.ageStepBody,
-          style: AisMobileType.body.copyWith(color: t.colorTextMuted),
-        ),
-        const SizedBox(height: AisSpace.loose),
-        Appear(
-          child: _Choice(
-            buttonKey: const Key('age-adult'),
-            icon: Icons.person_rounded,
-            title: l.ageAdult,
-            onTap: () => controller.chooseAge(adult: true),
-          ),
-        ),
-        const SizedBox(height: AisSpace.base),
-        Appear(
-          index: 2,
-          child: _Choice(
-            buttonKey: const Key('age-minor'),
-            icon: Icons.child_care_rounded,
-            title: l.ageMinor,
-            warm: true,
-            onTap: () => controller.chooseAge(adult: false),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MinorStep extends ConsumerWidget {
-  const _MinorStep();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final t = context.tokens;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // A grown-up and a child, side by side: the picture says who to ask
-        // before the sentence does.
-        const Center(
-          child: PopIn(child: AisIllustration(AisIllustrationKind.family)),
-        ),
-        const SizedBox(height: AisSpace.base),
-        AisCard(
-          child: Row(
+          // The tick goes above the words once they would be squeezed beside
+          // it: Tamil at 320 dp and 200% text would break inside its words.
+          child: LearnFlexRow(
+            reserve: 26 + AisSpace.base,
+            trailingGap: 0,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const LearnIconDisc(
-                icon: Icons.family_restroom_rounded,
-                size: 44,
-                warm: true,
-              ),
-              const SizedBox(width: AisSpace.base),
-              Expanded(
-                child: Text(
-                  l.minorStepBody,
-                  style: AisMobileType.body.copyWith(
-                    color: t.colorTextSecondary,
-                  ),
+            leading: AnimatedContainer(
+              duration: duration,
+              curve: AisMotion.ease,
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: value ? t.colorAccentIndigo : t.colorSurfaceCard,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: value ? t.colorAccentIndigo : t.colorBorderStrong,
+                  width: 2,
                 ),
               ),
-            ],
+              child: value
+                  ? Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: t.colorTextOnAccent,
+                    )
+                  : null,
+            ),
+            body: Text(
+              l.adultConfirm,
+              style: AisMobileType.body.copyWith(
+                color: value ? look.mintInk : t.colorTextPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: AisSpace.loose),
-        AisButton(
-          key: const Key('minor-back'),
-          label: l.minorBack,
-          variant: AisButtonVariant.tonal,
-          size: AisButtonSize.large,
-          expand: true,
-          onPressed: ref.read(signInControllerProvider.notifier).back,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -421,7 +350,15 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           ),
           onSubmitted: (_) => _submit(),
         ),
+        const SizedBox(height: AisSpace.base),
+        _AdultConfirm(
+          value: state.adultConfirmed,
+          onChanged: state.busy
+              ? null
+              : ref.read(signInControllerProvider.notifier).confirmAdult,
+        ),
         const SizedBox(height: AisSpace.loose),
+        // Asleep until the confirmation is ticked: only adults sign up.
         AisButton(
           key: const Key('phone-send'),
           label: l.sendCode,
@@ -429,15 +366,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           size: AisButtonSize.large,
           trailingIcon: Icons.arrow_forward_rounded,
           expand: true,
-          onPressed: _submit,
-        ),
-        const SizedBox(height: AisSpace.tight),
-        TextButton(
-          key: const Key('change-school'),
-          onPressed: state.busy
-              ? null
-              : ref.read(signInControllerProvider.notifier).back,
-          child: Text(l.changeAge),
+          onPressed: state.adultConfirmed ? _submit : null,
         ),
       ],
     );

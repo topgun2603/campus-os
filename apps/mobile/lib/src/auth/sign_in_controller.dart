@@ -5,9 +5,10 @@ import '../store.dart';
 import 'auth_controller.dart';
 import 'auth_gateway.dart';
 
-/// [age] and [minor] exist only in the learning app (S3-MOB-20), whose sign-up
-/// is open to anyone and so asks one thing a school's roll never has to.
-enum SignInStep { school, phone, code, age, minor }
+/// The learning app's sign-up has no step of its own: it starts at [phone],
+/// with one required 18+ confirmation on that form (S4-MOB-03, ADR-0020
+/// section 4 as amended). A child never signs up, so there is no age step.
+enum SignInStep { school, phone, code }
 
 /// The tenant a person with no school belongs to (S3-DAT-06).
 const openTenantSlug = 'open-learning';
@@ -24,6 +25,9 @@ enum SignInError {
   tooManyAttempts,
   tooManyRequests,
   offline,
+
+  /// The API refused an open sign-up without the 18+ confirmation (422).
+  adultOnly,
   unknown,
 }
 
@@ -39,6 +43,7 @@ class SignInState {
     this.attemptsLeft = SignInController.maxAttempts,
     this.open = false,
     this.fullName = '',
+    this.adultConfirmed = false,
   });
 
   final SignInStep step;
@@ -61,11 +66,15 @@ class SignInState {
   final int attemptsLeft;
 
   /// Signing up to the open learning tenant rather than into a school: the
-  /// learning app's sign-in, which asks for a name and an age.
+  /// learning app's sign-in, which asks for a name and an 18+ confirmation.
   final bool open;
 
   /// The adult signing up, as they typed it. Open sign-in only.
   final String fullName;
+
+  /// "I am 18 or older; parents add their children after signing up", as
+  /// ticked on the form. Open sign-in only; sent as the API's adultConfirmed.
+  final bool adultConfirmed;
 
   SignInState copyWith({
     SignInStep? step,
@@ -77,6 +86,7 @@ class SignInState {
     DateTime? resendAt,
     int? attemptsLeft,
     String? fullName,
+    bool? adultConfirmed,
   }) => SignInState(
     step: step ?? this.step,
     tenantSlug: tenantSlug ?? this.tenantSlug,
@@ -88,6 +98,7 @@ class SignInState {
     attemptsLeft: attemptsLeft ?? this.attemptsLeft,
     open: open,
     fullName: fullName ?? this.fullName,
+    adultConfirmed: adultConfirmed ?? this.adultConfirmed,
   );
 }
 
@@ -123,24 +134,23 @@ class SignInController extends Notifier<SignInState> {
   Future<String?> lastSchool() =>
       ref.read(keyValueStoreProvider).read(StoreKeys.lastSchool);
 
-  /// Starts the learning app's sign-in: no school to name, an age to confirm.
+  /// Starts the learning app's sign-in: no school to name, straight to the
+  /// form.
   void beginOpen() {
     state = const SignInState(
-      step: SignInStep.age,
+      step: SignInStep.phone,
       tenantSlug: openTenantSlug,
       open: true,
     );
   }
 
-  /// The age gate. An adult signs up for themselves; anyone under 18 is told
-  /// a parent signs up first and adds them with their consent - the API has no
-  /// other door for a child (POST /v1/open/children), and DEC-06 has not
-  /// settled a lighter one. A declaration, not proof: the consent is the
-  /// parent's, recorded server-side.
-  void chooseAge({required bool adult}) {
+  /// The form's one required confirmation (ADR-0020 section 4, as amended):
+  /// only adults sign up, and a parent adds their children afterwards. A
+  /// declaration, not proof; the API records it with its text version.
+  void confirmAdult(bool confirmed) {
     state = state.copyWith(
-      step: adult ? SignInStep.phone : SignInStep.minor,
-      error: () => null,
+      adultConfirmed: confirmed,
+      error: () => state.error == SignInError.adultOnly ? null : state.error,
     );
   }
 
@@ -187,6 +197,8 @@ class SignInController extends Notifier<SignInState> {
       state = state.copyWith(error: () => SignInError.nameMissing);
       return;
     }
+    // The button is disabled until it is ticked; this is the floor under it.
+    if (state.open && !state.adultConfirmed) return;
     if (state.open) state = state.copyWith(fullName: name.trim());
     await _send(phone);
   }
@@ -213,6 +225,7 @@ class SignInController extends Notifier<SignInState> {
         phone: phone,
         open: state.open,
         fullName: state.fullName,
+        adultConfirmed: state.adultConfirmed,
         codeExpiresAt: now.add(Duration(seconds: seconds)),
         resendAt: now.add(resendAfter),
       );
@@ -258,12 +271,22 @@ class SignInController extends Notifier<SignInState> {
               phone: state.phone,
               code: code,
               fullName: state.fullName,
+              adultConfirmed: state.adultConfirmed,
             )
           : await _gateway.verifyOtp(
               tenantSlug: state.tenantSlug,
               phone: state.phone,
               code: code,
             );
+      // Before the session lands, so the first home already sees it: the
+      // first-run card points the new parent to "Add your child" until they
+      // add one or say "not now" (S4-MOB-03). The person's, so sign-out
+      // removes it.
+      if (state.open) {
+        await ref
+            .read(keyValueStoreProvider)
+            .write(StoreKeys.learnFirstRun, 'add-child');
+      }
       await ref
           .read(authControllerProvider.notifier)
           .signedIn(state.tenantSlug, pair);
@@ -276,6 +299,10 @@ class SignInController extends Notifier<SignInState> {
       }
       if (ref.mounted) state = state.copyWith(busy: false);
       return true;
+    } on AdultOnlyRefusal {
+      // Refused before the code was spent: no try is used up.
+      state = state.copyWith(busy: false, error: () => SignInError.adultOnly);
+      return false;
     } on AuthFailure catch (failure) {
       if (failure.kind != AuthFailureKind.rejected) {
         state = state.copyWith(
@@ -312,8 +339,8 @@ class SignInController extends Notifier<SignInState> {
     state = state.copyWith(
       step: switch (state.step) {
         SignInStep.code => SignInStep.phone,
-        SignInStep.minor => SignInStep.age,
-        SignInStep.phone when state.open => SignInStep.age,
+        // The learning app has no school to go back to.
+        _ when state.open => SignInStep.phone,
         _ => SignInStep.school,
       },
       busy: false,

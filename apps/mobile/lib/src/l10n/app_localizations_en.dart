@@ -4300,30 +4300,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHelpOpen => 'We will text a 6-digit code to this number.';
 
   @override
-  String get changeAge => 'Change my answer';
+  String get learnSignUpTitle => 'Create your account';
 
   @override
-  String get ageStepTitle => 'One quick question';
+  String get adultConfirm =>
+      'I am 18 or older. Parents add their children after signing up.';
 
   @override
-  String get ageStepBody =>
-      'Are you 18 or older? Anyone under 18 learns through a parent\'s account.';
+  String get errAdultOnly =>
+      'Only adults sign up. A parent adds their children from their own account after signing up.';
 
   @override
-  String get ageAdult => 'I am 18 or older';
+  String get learnBack => 'Back';
 
   @override
-  String get ageMinor => 'I am under 18';
+  String get learnFirstRunTitle => 'Learning for your child?';
 
   @override
-  String get minorStepTitle => 'Ask a parent to join first';
+  String get learnFirstRunBody =>
+      'Add your child to your account. Then buy a course for them and switch to them at the top of Home.';
 
   @override
-  String get minorStepBody =>
-      'A parent or guardian signs up on their own phone, adds you and agrees to what is kept about you. Then you can learn here.';
+  String get learnFirstRunAction => 'Add your child';
 
   @override
-  String get minorBack => 'Back';
+  String get learnFirstRunLater => 'Not now';
+
+  @override
+  String learnFindCourseFor(String name) {
+    return 'Find a course for $name';
+  }
 
   @override
   String get navExplore => 'Explore';

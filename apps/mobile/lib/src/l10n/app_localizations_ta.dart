@@ -4300,30 +4300,36 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்த எண்ணுக்கு 6 இலக்கக் குறியீட்டை SMS-இல் அனுப்புவோம்.';
 
   @override
-  String get changeAge => 'என் பதிலை மாற்று';
+  String get learnSignUpTitle => 'உங்கள் கணக்கை உருவாக்குங்கள்';
 
   @override
-  String get ageStepTitle => 'ஒரு சிறிய கேள்வி';
+  String get adultConfirm =>
+      'எனக்கு 18 வயது அல்லது அதற்கு மேல். பெற்றோர் பதிவு செய்த பிறகு தங்கள் குழந்தைகளைச் சேர்க்கிறார்கள்.';
 
   @override
-  String get ageStepBody =>
-      'உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் ஆகிறதா? 18 வயதுக்குக் கீழே உள்ளவர்கள் பெற்றோரின் கணக்கு மூலம் கற்கிறார்கள்.';
+  String get errAdultOnly =>
+      'பெரியவர்கள் மட்டுமே பதிவு செய்ய முடியும். பெற்றோர் பதிவு செய்த பிறகு தங்கள் கணக்கிலிருந்து குழந்தைகளைச் சேர்க்கிறார்கள்.';
 
   @override
-  String get ageAdult => 'எனக்கு 18 வயது அல்லது அதற்கு மேல்';
+  String get learnBack => 'பின்செல்';
 
   @override
-  String get ageMinor => 'எனக்கு 18 வயதுக்குக் குறைவு';
+  String get learnFirstRunTitle => 'உங்கள் குழந்தைக்காகக் கற்கிறீர்களா?';
 
   @override
-  String get minorStepTitle => 'முதலில் பெற்றோரை இணையச் சொல்லுங்கள்';
+  String get learnFirstRunBody =>
+      'உங்கள் குழந்தையை உங்கள் கணக்கில் சேர்க்கவும். பிறகு அவர்களுக்காக ஒரு பாடத்தை வாங்கி, முகப்பின் மேலே அவர்களுக்கு மாறுங்கள்.';
 
   @override
-  String get minorStepBody =>
-      'பெற்றோர் அல்லது பாதுகாவலர் தங்கள் போனில் பதிவு செய்து, உங்களைச் சேர்த்து, உங்கள் விவரங்கள் வைக்கப்படுவதற்கு ஒப்புதல் அளிக்க வேண்டும். அதன் பிறகு நீங்கள் இங்கே கற்கலாம்.';
+  String get learnFirstRunAction => 'உங்கள் குழந்தையைச் சேர்க்கவும்';
 
   @override
-  String get minorBack => 'பின்செல்';
+  String get learnFirstRunLater => 'இப்போது வேண்டாம்';
+
+  @override
+  String learnFindCourseFor(String name) {
+    return '$name அவர்களுக்கு ஒரு பாடம் தேடுங்கள்';
+  }
 
   @override
   String get navExplore => 'தேடு';

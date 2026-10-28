@@ -117,15 +117,12 @@ void main() {
     await pumpApp(tester, Flavor.learn, locale: locale);
   });
 
-  screen('age', (tester, locale) async {
-    await pumpApp(tester, Flavor.learn, locale: locale);
-    await tap(tester, 'welcome-start');
-  });
-
+  // The sign-up form (S4-MOB-03): a name, a phone and the one 18+
+  // confirmation, ticked. No age question before it.
   screen('phone', (tester, locale) async {
     await pumpApp(tester, Flavor.learn, locale: locale);
     await tap(tester, 'welcome-start');
-    await tap(tester, 'age-adult');
+    await tap(tester, 'adult-confirm');
   }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'ta')]);
 
   screen('home', (tester, locale) async {
@@ -147,6 +144,22 @@ void main() {
       learn: FakeLearnGateway(catalogueValue: catalogue),
     );
   }, looks: const [(Brightness.light, 'en')]);
+
+  // Just signed up, nobody added yet: the first-run card points to "Add
+  // your child" (S4-MOB-03).
+  screen('home-first-run', (tester, locale) async {
+    await pumpApp(
+      tester,
+      Flavor.learn,
+      locale: locale,
+      store: MemoryKeyValueStore({
+        StoreKeys.session: storedSession(),
+        StoreKeys.learnFirstRun: 'add-child',
+      }),
+      learn: FakeLearnGateway(catalogueValue: catalogue),
+      open: FakeOpenGateway(),
+    );
+  }, looks: const [(Brightness.light, 'en'), (Brightness.light, 'hi')]);
 
   screen('explore', (tester, locale) async {
     await pumpApp(

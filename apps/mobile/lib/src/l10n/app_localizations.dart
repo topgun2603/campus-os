@@ -6436,53 +6436,59 @@ abstract class AppLocalizations {
   /// **'We will text a 6-digit code to this number.'**
   String get phoneHelpOpen;
 
-  /// No description provided for @changeAge.
+  /// No description provided for @learnSignUpTitle.
   ///
   /// In en, this message translates to:
-  /// **'Change my answer'**
-  String get changeAge;
+  /// **'Create your account'**
+  String get learnSignUpTitle;
 
-  /// No description provided for @ageStepTitle.
+  /// No description provided for @adultConfirm.
   ///
   /// In en, this message translates to:
-  /// **'One quick question'**
-  String get ageStepTitle;
+  /// **'I am 18 or older. Parents add their children after signing up.'**
+  String get adultConfirm;
 
-  /// No description provided for @ageStepBody.
+  /// No description provided for @errAdultOnly.
   ///
   /// In en, this message translates to:
-  /// **'Are you 18 or older? Anyone under 18 learns through a parent\'s account.'**
-  String get ageStepBody;
+  /// **'Only adults sign up. A parent adds their children from their own account after signing up.'**
+  String get errAdultOnly;
 
-  /// No description provided for @ageAdult.
-  ///
-  /// In en, this message translates to:
-  /// **'I am 18 or older'**
-  String get ageAdult;
-
-  /// No description provided for @ageMinor.
-  ///
-  /// In en, this message translates to:
-  /// **'I am under 18'**
-  String get ageMinor;
-
-  /// No description provided for @minorStepTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask a parent to join first'**
-  String get minorStepTitle;
-
-  /// No description provided for @minorStepBody.
-  ///
-  /// In en, this message translates to:
-  /// **'A parent or guardian signs up on their own phone, adds you and agrees to what is kept about you. Then you can learn here.'**
-  String get minorStepBody;
-
-  /// No description provided for @minorBack.
+  /// No description provided for @learnBack.
   ///
   /// In en, this message translates to:
   /// **'Back'**
-  String get minorBack;
+  String get learnBack;
+
+  /// No description provided for @learnFirstRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning for your child?'**
+  String get learnFirstRunTitle;
+
+  /// No description provided for @learnFirstRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your child to your account. Then buy a course for them and switch to them at the top of Home.'**
+  String get learnFirstRunBody;
+
+  /// No description provided for @learnFirstRunAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your child'**
+  String get learnFirstRunAction;
+
+  /// No description provided for @learnFirstRunLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get learnFirstRunLater;
+
+  /// No description provided for @learnFindCourseFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a course for {name}'**
+  String learnFindCourseFor(String name);
 
   /// No description provided for @navExplore.
   ///

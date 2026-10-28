@@ -89,6 +89,9 @@ class FakeAuthGateway implements AuthGateway {
   final openRequests = <String>[];
   final openSignUps = <({String phone, String fullName})>[];
 
+  /// The adultConfirmed of every open sign-up sent, refused ones included.
+  final adultConfirmations = <bool>[];
+
   @override
   Future<int> requestOpenCode({required String phone}) async {
     openRequests.add(phone);
@@ -101,9 +104,13 @@ class FakeAuthGateway implements AuthGateway {
     required String phone,
     required String code,
     required String fullName,
+    required bool adultConfirmed,
   }) async {
     verifications.add(code);
+    adultConfirmations.add(adultConfirmed);
     if (verifyFailure != null) throw verifyFailure!;
+    // As the API does (S4-API-23): before the code is looked at.
+    if (!adultConfirmed) throw const AdultOnlyRefusal();
     if (code != goodCode) throw const AuthFailure(AuthFailureKind.rejected);
     openSignUps.add((phone: phone, fullName: fullName));
     return issue();

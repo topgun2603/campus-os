@@ -3,6 +3,7 @@ import 'package:ai_school_mobile/src/auth/session.dart';
 import 'package:ai_school_mobile/src/learn/learn_failure.dart';
 import 'package:ai_school_mobile/src/learn/learn_models.dart';
 import 'package:ai_school_mobile/src/flavor.dart';
+import 'package:ai_school_mobile/src/learn_app/family_screens.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_course_parts.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_home.dart';
 import 'package:ai_school_mobile/src/learn_app/learn_sign_in.dart';
@@ -10,15 +11,17 @@ import 'package:ai_school_mobile/src/learn_app/welcome_screen.dart';
 import 'package:ai_school_mobile/src/store.dart';
 import 'package:ai_school_mobile/src/theme/ais_tokens.dart';
 import 'package:ai_school_mobile/src/theme/theme.dart';
+import 'package:ai_school_mobile/src/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'learn_fakes.dart';
+import 'learn_open_fakes.dart';
 import 'support.dart';
 
-/// Signed out, the learning app greets first; one tap goes on to the age
-/// question.
+/// Signed out, the learning app greets first; one tap goes on to the
+/// sign-up form.
 Future<void> pastWelcome(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('welcome-start')));
   await tester.pumpAndSettle();
@@ -78,55 +81,100 @@ void main() {
   });
 
   group('sign-up', () {
-    testWidgets('greets first, then asks the age, never "which school"', (
+    /// The form, filled: a name, a phone and, unless told not to, the 18+
+    /// confirmation.
+    Future<void> fill(WidgetTester tester, {bool confirm = true}) async {
+      await tester.enterText(find.byKey(const Key('name-field')), ' Priya ');
+      await tester.enterText(
+        find.byKey(const Key('phone-field')),
+        '98765 43210',
+      );
+      if (confirm) {
+        await tester.ensureVisible(find.byKey(const Key('adult-confirm')));
+        await tester.tap(find.byKey(const Key('adult-confirm')));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> send(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const Key('phone-send')));
+      await tester.tap(find.byKey(const Key('phone-send')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('greets first, then the form: no age question, no school', (
       tester,
     ) async {
       await pumpApp(tester, Flavor.learn);
       expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(find.text('Learn smarter, start learning today'), findsOneWidget);
-      expect(find.byKey(const Key('age-adult')), findsNothing);
+      expect(find.byKey(const Key('name-field')), findsNothing);
 
       await pastWelcome(tester);
       expect(find.byType(LearnSignInScreen), findsOneWidget);
-      expect(find.byKey(const Key('age-adult')), findsOneWidget);
+      expect(find.byKey(const Key('name-field')), findsOneWidget);
+      expect(find.byKey(const Key('adult-confirm')), findsOneWidget);
       expect(find.byKey(const Key('school-field')), findsNothing);
+      // There is no child's path at all (ADR-0020 section 4, as amended).
+      for (final gone in ['age-adult', 'age-minor', 'minor-back']) {
+        expect(find.byKey(Key(gone)), findsNothing);
+      }
+      expect(find.textContaining('under 18'), findsNothing);
     });
 
-    testWidgets('under 18 is sent to a parent and nothing is sent', (
+    testWidgets('the send button sleeps until 18+ is confirmed', (
       tester,
     ) async {
+      final semantics = tester.ensureSemantics();
       final auth = FakeAuthGateway();
       await pumpApp(tester, Flavor.learn, auth: auth);
       await pastWelcome(tester);
-      await tester.tap(find.byKey(const Key('age-minor')));
-      await tester.pumpAndSettle();
+      await fill(tester, confirm: false);
 
-      expect(find.text('Ask a parent to join first'), findsOneWidget);
-      expect(find.byKey(const Key('phone-field')), findsNothing);
-      expect(auth.openRequests, isEmpty);
+      expect(
+        tester.getSemantics(find.byKey(const Key('adult-confirm'))),
+        isSemantics(
+          label:
+              'I am 18 or older. Parents add their children after '
+              'signing up.',
+          hasCheckedState: true,
+          isChecked: false,
+          hasTapAction: true,
+        ),
+      );
+      await send(tester);
+      expect(auth.openRequests, isEmpty, reason: 'nothing sent unconfirmed');
+      expect(find.byKey(const Key('code-field')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('minor-back')));
+      // Ticked: awake, and a tap sends.
+      await tester.tap(find.byKey(const Key('adult-confirm')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('age-adult')), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byKey(const Key('adult-confirm'))),
+        isSemantics(hasCheckedState: true, isChecked: true),
+      );
+      await send(tester);
+      expect(auth.openRequests.single, '+919876543210');
+
+      // Changing the number keeps the confirmation.
+      await tester.tap(find.byKey(const Key('change-number')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byKey(const Key('adult-confirm'))),
+        isSemantics(hasCheckedState: true, isChecked: true),
+      );
+      semantics.dispose();
     });
 
-    testWidgets('an adult signs up with a name, a phone and a code', (
+    testWidgets('an adult signs up with a name, a phone, 18+ and a code', (
       tester,
     ) async {
       final store = MemoryKeyValueStore();
       final auth = FakeAuthGateway();
       await pumpApp(tester, Flavor.learn, store: store, auth: auth);
       await pastWelcome(tester);
-
-      await tester.tap(find.byKey(const Key('age-adult')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('name-field')), ' Priya ');
-      await tester.enterText(
-        find.byKey(const Key('phone-field')),
-        '98765 43210',
-      );
-      await tester.tap(find.byKey(const Key('phone-send')));
-      await tester.pumpAndSettle();
+      await fill(tester);
+      await send(tester);
 
       // The open door, not a school's: no tenant slug travels.
       expect(auth.openRequests.single, '+919876543210');
@@ -136,6 +184,7 @@ void main() {
       await tester.tap(find.byKey(const Key('code-verify')));
       await tester.pumpAndSettle();
 
+      expect(auth.adultConfirmations, [true]);
       expect(auth.openSignUps.single, (
         phone: '+919876543210',
         fullName: 'Priya',
@@ -145,18 +194,43 @@ void main() {
       expect(kept?.tenantSlug, 'open-learning');
     });
 
+    testWidgets('the API refusing an unconfirmed sign-up is shown in its '
+        'words, and spends no try', (tester) async {
+      final store = MemoryKeyValueStore();
+      final auth = FakeAuthGateway()..verifyFailure = const AdultOnlyRefusal();
+      await pumpApp(tester, Flavor.learn, store: store, auth: auth);
+      await pastWelcome(tester);
+      await fill(tester);
+      await send(tester);
+      await tester.enterText(find.byKey(const Key('code-field')), '123456');
+      await tester.tap(find.byKey(const Key('code-verify')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Only adults sign up. A parent adds their children from their '
+          'own account after signing up.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('not right'), findsNothing);
+      expect(find.textContaining('tries left'), findsNothing);
+      expect(find.byType(LearnHome), findsNothing);
+      expect(store.values[StoreKeys.session], isNull);
+      expect(store.values[StoreKeys.learnFirstRun], isNull);
+    });
+
     testWidgets('a missing name stops before a code is sent', (tester) async {
       final auth = FakeAuthGateway();
       await pumpApp(tester, Flavor.learn, auth: auth);
       await pastWelcome(tester);
-      await tester.tap(find.byKey(const Key('age-adult')));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('phone-field')),
         '9876543210',
       );
-      await tester.tap(find.byKey(const Key('phone-send')));
+      await tester.tap(find.byKey(const Key('adult-confirm')));
       await tester.pumpAndSettle();
+      await send(tester);
 
       expect(find.text('Enter your name.'), findsOneWidget);
       expect(auth.openRequests, isEmpty);
@@ -168,15 +242,8 @@ void main() {
       final store = MemoryKeyValueStore();
       await pumpApp(tester, Flavor.learn, store: store);
       await pastWelcome(tester);
-      await tester.tap(find.byKey(const Key('age-adult')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
-      await tester.enterText(
-        find.byKey(const Key('phone-field')),
-        '9876543210',
-      );
-      await tester.tap(find.byKey(const Key('phone-send')));
-      await tester.pumpAndSettle();
+      await fill(tester);
+      await send(tester);
       await tester.enterText(find.byKey(const Key('code-field')), '000000');
       await tester.tap(find.byKey(const Key('code-verify')));
       await tester.pumpAndSettle();
@@ -186,26 +253,129 @@ void main() {
       expect(find.textContaining('not right'), findsOneWidget);
     });
 
-    testWidgets('offline says so and keeps the form', (tester) async {
+    testWidgets('offline sign-up shows the offline state and keeps the form', (
+      tester,
+    ) async {
       final auth = FakeAuthGateway()
         ..requestFailure = const AuthFailure(AuthFailureKind.offline);
       await pumpApp(tester, Flavor.learn, auth: auth);
       await pastWelcome(tester);
-      await tester.tap(find.byKey(const Key('age-adult')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('name-field')), 'Priya');
-      await tester.enterText(
-        find.byKey(const Key('phone-field')),
-        '9876543210',
-      );
-      await tester.tap(find.byKey(const Key('phone-send')));
-      await tester.pumpAndSettle();
+      await fill(tester);
+      await send(tester);
 
       expect(find.textContaining('offline'), findsOneWidget);
       expect(find.byKey(const Key('phone-field')), findsOneWidget);
+      // What was typed and ticked is still there to send again.
+      expect(find.text(' Priya '), findsOneWidget);
+      final button = tester.widget<AisButton>(
+        find.byKey(const Key('phone-send')),
+      );
+      expect(button.onPressed, isNotNull);
     });
   });
 
+  group('after sign-up', () {
+    /// Signed up a moment ago: the session and the first-run flag the
+    /// sign-up keeps.
+    MemoryKeyValueStore justSignedUp() => MemoryKeyValueStore({
+      StoreKeys.session: storedSession(),
+      StoreKeys.learnFirstRun: 'add-child',
+    });
+
+    testWidgets('points the parent to "Add your child", which opens the '
+        'family flow', (tester) async {
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: justSignedUp(),
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+        open: FakeOpenGateway(),
+      );
+      expect(find.byKey(const Key('first-run-add-child')), findsOneWidget);
+      expect(find.text('Learning for your child?'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('first-run-add')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddChildScreen), findsOneWidget);
+    });
+
+    testWidgets('adding a child puts the card away', (tester) async {
+      final store = justSignedUp();
+      final open = FakeOpenGateway();
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: store,
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+        open: open,
+      );
+      await tester.tap(find.byKey(const Key('first-run-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('child-name')), 'Aarav');
+      await tester.pumpAndSettle();
+      for (final key in ['consent-agree', 'add-child-submit']) {
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+      }
+      expect(open.added, hasLength(1));
+
+      expect(store.values[StoreKeys.learnFirstRun], isNull);
+      expect(find.byKey(const Key('first-run-add-child')), findsNothing);
+    });
+
+    testWidgets('"Not now" puts it away for good', (tester) async {
+      final store = justSignedUp();
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: store,
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+        open: FakeOpenGateway(),
+      );
+      await tester.tap(find.byKey(const Key('first-run-later')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('first-run-add-child')), findsNothing);
+      expect(store.values[StoreKeys.learnFirstRun], isNull);
+    });
+
+    testWidgets('a returning parent, or one with a child, never sees it', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: justSignedUp(),
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+        open: FakeOpenGateway(children: [aarav]),
+      );
+      expect(find.byKey(const Key('first-run-add-child')), findsNothing);
+    });
+
+    testWidgets('a child added leads on to a course for them, as them', (
+      tester,
+    ) async {
+      final store = MemoryKeyValueStore({StoreKeys.session: storedSession()});
+      await pumpApp(
+        tester,
+        Flavor.learn,
+        store: store,
+        learn: FakeLearnGateway(catalogueValue: catalogue),
+        open: FakeOpenGateway(children: [aarav]),
+      );
+      await tester.tap(find.byKey(const Key('tab-you')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('you-family')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('find-course-${aarav.id}')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('explore')), findsOneWidget);
+      // Learning as the child: the store buys for them from here.
+      expect(store.values[StoreKeys.learnLearner], aarav.id);
+    });
+  });
   group('signed in', () {
     Future<void> boot(WidgetTester tester, {FakeLearnGateway? learn}) =>
         pumpApp(
@@ -507,7 +677,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('language-ta')));
       await tester.pumpAndSettle();
-      expect(find.text('ஒரு சிறிய கேள்வி'), findsOneWidget);
+      expect(find.text('உங்கள் கணக்கை உருவாக்குங்கள்'), findsOneWidget);
     });
   });
 }

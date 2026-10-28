@@ -4297,30 +4297,36 @@ class AppLocalizationsHi extends AppLocalizations {
   String get phoneHelpOpen => 'हम इस नंबर पर 6 अंकों का कोड भेजेंगे।';
 
   @override
-  String get changeAge => 'मेरा जवाब बदलें';
+  String get learnSignUpTitle => 'अपना खाता बनाएँ';
 
   @override
-  String get ageStepTitle => 'एक छोटा सा सवाल';
+  String get adultConfirm =>
+      'मेरी उम्र 18 साल या उससे ज़्यादा है। माता-पिता साइन अप करने के बाद अपने बच्चों को जोड़ते हैं।';
 
   @override
-  String get ageStepBody =>
-      'क्या आपकी उम्र 18 साल या उससे ज़्यादा है? 18 से कम उम्र के बच्चे माता-पिता के खाते से सीखते हैं।';
+  String get errAdultOnly =>
+      'केवल वयस्क साइन अप करते हैं। माता-पिता साइन अप करने के बाद अपने खाते से बच्चों को जोड़ते हैं।';
 
   @override
-  String get ageAdult => 'मैं 18 या उससे बड़ा/बड़ी हूँ';
+  String get learnBack => 'वापस';
 
   @override
-  String get ageMinor => 'मैं 18 से छोटा/छोटी हूँ';
+  String get learnFirstRunTitle => 'अपने बच्चे के लिए सीखना है?';
 
   @override
-  String get minorStepTitle => 'पहले माता-पिता से जुड़ने को कहें';
+  String get learnFirstRunBody =>
+      'अपने बच्चे को अपने खाते में जोड़ें। फिर उनके लिए कोर्स खरीदें और होम के ऊपर से उन पर स्विच करें।';
 
   @override
-  String get minorStepBody =>
-      'माता-पिता या अभिभावक अपने फ़ोन पर साइन अप करते हैं, आपको जोड़ते हैं और आपकी जानकारी रखे जाने के लिए सहमति देते हैं। उसके बाद आप यहाँ सीख सकते हैं।';
+  String get learnFirstRunAction => 'अपने बच्चे को जोड़ें';
 
   @override
-  String get minorBack => 'वापस';
+  String get learnFirstRunLater => 'अभी नहीं';
+
+  @override
+  String learnFindCourseFor(String name) {
+    return '$name के लिए कोर्स खोजें';
+  }
 
   @override
   String get navExplore => 'खोजें';

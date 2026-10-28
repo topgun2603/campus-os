@@ -62,6 +62,11 @@ abstract final class StoreKeys {
   /// tab: the API does not say it back. Belongs to the person.
   static const learnPhone = 'learn.phone';
 
+  /// Set when the learning app's sign-up succeeds, so the home shows the
+  /// first-run "Add your child" card (S4-MOB-03); deleted by "Not now" or
+  /// once a child is added. Belongs to the person.
+  static const learnFirstRun = 'learn.first_run';
+
   /// Removed on sign-out.
   static const personal = [
     session,
@@ -72,6 +77,7 @@ abstract final class StoreKeys {
     pushChoices,
     learnLearner,
     learnPhone,
+    learnFirstRun,
   ];
 }
 
