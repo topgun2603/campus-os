@@ -25,6 +25,8 @@ import { apiNetworkSource } from '../lms/network.source.js';
 import { apiSalesSource } from '../lms/sales.source.js';
 import { FeeRiskScreen } from '../fee-risk/FeeRiskScreen.js';
 import { apiFeeRiskSource } from '../fee-risk/fee-risk.source.js';
+import { BenchmarkScreen } from '../group/BenchmarkScreen.js';
+import { apiBenchmarkSource } from '../group/benchmark.source.js';
 import { FinanceScreen } from '../finance/FinanceScreen.js';
 import { apiFinanceSource } from '../finance/finance.source.js';
 import { AdmissionsScreen } from '../admissions/AdmissionsScreen.js';
@@ -487,6 +489,17 @@ const appraisalRoute = createRoute({
   ),
 });
 
+/** Group benchmarking (S4-GRP-01): campuses side by side by metric. group_benchmarking R; the API decides which campuses. */
+const groupBenchmarkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/group/benchmark',
+  component: () => (
+    <Gated path="/group/benchmark">
+      <BenchmarkScreen source={apiBenchmarkSource(api)} />
+    </Gated>
+  ),
+});
+
 /** Fee-default risk (S4-WEB-10): a model's reminders to review. invoicing_payments W confirms or rejects each; a parent never reaches it. */
 const feeRiskRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -937,6 +950,7 @@ export const routeTree = rootRoute.addChildren([
   facilitiesRoute,
   consentRoute,
   feeRiskRoute,
+  groupBenchmarkRoute,
   appraisalRoute,
   alumniRoute,
   timetableRoute,

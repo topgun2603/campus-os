@@ -296,6 +296,17 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    pillar: 'Group',
+    items: [
+      /*
+       * The group / franchise console (S4-GRP-01): campuses compared by
+       * metric. On its own group_benchmarking cell, so somebody without it -
+       * every preset but the principal - never sees the pillar.
+       */
+      { label: 'Benchmarking', to: '/group/benchmark', module: 'group_benchmarking', icon: 'benchmark' },
+    ],
+  },
+  {
     pillar: 'Governance',
     items: [
       { label: 'Roles & audit', to: '/governance', module: 'roles_audit', icon: 'governance' },

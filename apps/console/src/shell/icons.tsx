@@ -169,6 +169,14 @@ const PATHS = {
     </>
   ),
 
+  /* Three bars of different lengths on a baseline: campuses compared. */
+  benchmark: (
+    <>
+      <path d="M3.6 20.4h16.8" />
+      <path d="M6.4 20.4v-6.2M12 20.4V6.4M17.6 20.4v-9.6" />
+    </>
+  ),
+
   /* A building with a door and a bed-sized window row: a hostel block. Kept
      to the same stroke weights as the rest so it reads as one set. */
   facilities: (

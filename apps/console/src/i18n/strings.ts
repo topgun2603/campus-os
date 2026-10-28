@@ -1855,6 +1855,18 @@ export interface Strings {
       professionalism: { name: string; hint: string };
     };
   };
+  /** Group benchmarking: campuses side by side by metric, small cells withheld (S4-GRP-01). */
+  groupBenchmark: {
+    title: string; lead: string; module: string; loading: string; offline: string; failed: string; badPeriod: string;
+    noCampuses: string; nothingInPeriod: string; reload: string; widen: string; metricLabel: string; periodLabel: string;
+    metrics: { attendance: string; feeCollection: string; marksAverage: string };
+    span: (months: number) => string; byCampus: (metric: string) => string;
+    groupFigure: (value: string, campuses: number) => string; groupWithheld: string;
+    period: (from: string, to: string) => string; vsGroup: (delta: string) => string;
+    tooFew: (minimum: number) => string; noData: string;
+    columns: { campus: string; pupils: string };
+    suppression: (minimum: number) => string;
+  };
   /** Fee-default risk: reasons, channel and time, confirm or reject each reminder (S4-WEB-10). */
   feeRisk: {
     title: string; lead: string; module: string; loading: string; offline: string; offlineWrite: string; failed: string;
@@ -2927,6 +2939,7 @@ const en: Strings = {
       Academics: 'Academics',
       Money: 'Money',
       Operations: 'Operations',
+      Group: 'Group',
       Governance: 'Governance',
       Platform: 'Platform',
     },
@@ -2950,6 +2963,7 @@ const en: Strings = {
       'Alumni & donations': 'Alumni & donations',
       Consent: 'Consent',
       'Fee risk': 'Fee risk',
+      Benchmarking: 'Benchmarking',
       'Teacher appraisal': 'Teacher appraisal',
       Transport: 'Transport',
       'Roles & audit': 'Roles & audit',
@@ -4725,6 +4739,33 @@ const en: Strings = {
       professionalism: { name: 'Professionalism', hint: 'Punctuality, records and working with colleagues and parents.' },
     },
   },
+  groupBenchmark: {
+    title: 'Group benchmarking',
+    lead: 'Your campuses side by side on attendance, fee collection and the marks average, over whole months. Only the campuses your role reaches are shown, and only figures - never a pupil.',
+    module: 'group benchmarking',
+    loading: 'Loading the comparison',
+    offline: 'You are offline, so the comparison could not be loaded. Nothing has been changed.',
+    failed: 'The comparison could not be loaded. Nothing has been changed.',
+    badPeriod: 'That period could not be compared. Pick another one.',
+    noCampuses: 'No campus is within your role, so there is nothing to compare. Ask the person who manages roles to give your role a campus.',
+    nothingInPeriod: 'Nothing was recorded at any of your campuses in this period. Pick a longer one.',
+    reload: 'Load again',
+    widen: 'Compare the last 12 months',
+    metricLabel: 'Metric',
+    periodLabel: 'Period',
+    metrics: { attendance: 'Attendance', feeCollection: 'Fee collection', marksAverage: 'Marks average' },
+    span: (months) => (months === 1 ? 'This month' : `Last ${months} months`),
+    byCampus: (metric) => `${metric} by campus`,
+    groupFigure: (value, campuses) => `Group figure ${value}, over the ${campuses === 1 ? 'campus' : `${campuses} campuses`} shown`,
+    groupWithheld: 'No group figure: no campus has enough pupils behind it',
+    period: (from, to) => `${from} to ${to}`,
+    vsGroup: (delta) => `${delta} points against the group figure`,
+    tooFew: (minimum) => `Hidden: under ${minimum} pupils`,
+    noData: 'No data',
+    columns: { campus: 'Campus', pupils: 'Pupils' },
+    suppression: (minimum) =>
+      `A figure built from fewer than ${minimum} pupils is hidden, so that no pupil can be picked out of it, and a hidden campus is left out of the group figure. Days, papers or months of bills with too few pupils are left out of a campus's figure for the same reason.`,
+  },
   feeRisk: {
     title: 'Fee-default risk',
     lead: 'A model reads the school’s own payment history and suggests which overdue bills deserve a reminder, to whom, by which channel and when. It only suggests. Nothing is sent until you confirm a reminder, and each one is decided on its own.',
@@ -5992,6 +6033,7 @@ const hi: Strings = {
       Academics: 'शिक्षा',
       Money: 'धन',
       Operations: 'संचालन',
+      Group: 'समूह',
       Governance: 'प्रशासन',
       Platform: 'प्लेटफ़ॉर्म',
     },
@@ -6015,6 +6057,7 @@ const hi: Strings = {
       'Alumni & donations': 'पूर्व छात्र और दान',
       Consent: 'सहमति',
       'Fee risk': 'फ़ीस जोखिम',
+      Benchmarking: 'समूह तुलना',
       'Teacher appraisal': 'शिक्षक मूल्यांकन',
       Transport: 'परिवहन',
       'Roles & audit': 'भूमिकाएँ और लेखा',
@@ -7797,6 +7840,33 @@ const hi: Strings = {
       student_care: { name: 'विद्यार्थी की देखभाल', hint: 'हर बच्चे की ज़रूरतों और भलाई पर ध्यान।' },
       professionalism: { name: 'व्यावसायिकता', hint: 'समय की पाबंदी, रिकॉर्ड, और सहकर्मियों व अभिभावकों के साथ काम।' },
     },
+  },
+  groupBenchmark: {
+    title: 'समूह तुलना',
+    lead: 'आपके परिसर एक साथ: उपस्थिति, फ़ीस वसूली और अंकों का औसत, पूरे महीनों के लिए। केवल वही परिसर दिखते हैं जिन तक आपकी भूमिका पहुँचती है, और केवल आँकड़े - कोई विद्यार्थी कभी नहीं।',
+    module: 'समूह तुलना',
+    loading: 'तुलना लोड हो रही है',
+    offline: 'आप ऑफ़लाइन हैं, इसलिए तुलना लोड नहीं हो सकी। कुछ नहीं बदला गया।',
+    failed: 'तुलना लोड नहीं हो सकी। कुछ नहीं बदला गया।',
+    badPeriod: 'इस अवधि की तुलना नहीं हो सकी। कोई दूसरी अवधि चुनें।',
+    noCampuses: 'आपकी भूमिका में कोई परिसर नहीं है, इसलिए तुलना के लिए कुछ नहीं है। भूमिकाएँ सँभालने वाले व्यक्ति से अपनी भूमिका में परिसर जुड़वाएँ।',
+    nothingInPeriod: 'इस अवधि में आपके किसी परिसर में कुछ दर्ज नहीं हुआ। लंबी अवधि चुनें।',
+    reload: 'फिर से लोड करें',
+    widen: 'पिछले 12 महीनों की तुलना करें',
+    metricLabel: 'मापदंड',
+    periodLabel: 'अवधि',
+    metrics: { attendance: 'उपस्थिति', feeCollection: 'फ़ीस वसूली', marksAverage: 'अंकों का औसत' },
+    span: (months) => (months === 1 ? 'यह महीना' : `पिछले ${months} महीने`),
+    byCampus: (metric) => `परिसर के अनुसार ${metric}`,
+    groupFigure: (value, campuses) => `समूह का आँकड़ा ${value}, दिखाए गए ${campuses} परिसरों पर`,
+    groupWithheld: 'समूह का आँकड़ा नहीं: किसी परिसर के पीछे पर्याप्त विद्यार्थी नहीं हैं',
+    period: (from, to) => `${from} से ${to}`,
+    vsGroup: (delta) => `समूह के आँकड़े से ${delta} अंक`,
+    tooFew: (minimum) => `छिपाया गया: ${minimum} से कम विद्यार्थी`,
+    noData: 'कोई आँकड़ा नहीं',
+    columns: { campus: 'परिसर', pupils: 'विद्यार्थी' },
+    suppression: (minimum) =>
+      `${minimum} से कम विद्यार्थियों से बना आँकड़ा छिपाया जाता है, ताकि उससे किसी विद्यार्थी की पहचान न हो सके, और छिपाया गया परिसर समूह के आँकड़े से बाहर रहता है। इसी कारण बहुत कम विद्यार्थियों वाले दिन, प्रश्नपत्र या बिलों के महीने परिसर के आँकड़े से बाहर रहते हैं।`,
   },
   feeRisk: {
     title: 'फ़ीस बकाया का जोखिम',
