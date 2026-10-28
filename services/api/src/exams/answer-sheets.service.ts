@@ -241,6 +241,8 @@ export class AnswerSheetsService {
            JOIN student st ON st.id = (p.payload ->> 'studentId')::uuid
           WHERE p.kind = 'ocr' AND p.entity_type = 'exam_paper' AND p.entity_id = $1
             AND p.status = 'proposed'
+            -- A read purged with its scan (S4-API-20) has nothing left to review.
+            AND NOT (p.payload ? 'purged')
             AND p.payload ->> 'studentId' ~* '^[0-9a-f-]{36}$'
           ORDER BY p.created_at`,
         [paper.id],

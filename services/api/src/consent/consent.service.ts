@@ -9,6 +9,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { currentContext } from '../database/tenant-context';
 import { ScopeService } from '../authz/scope.service';
+import { AnswerSheetRetention } from '../exams/answer-sheet-retention';
 import {
   CONSENT_PURPOSES,
   type ConsentDecision,
@@ -99,6 +100,7 @@ export class PupilConsentService {
   constructor(
     private readonly db: DatabaseService,
     private readonly scope: ScopeService,
+    private readonly sheets: AnswerSheetRetention,
   ) {}
 
   // ------------------------------------------------------------- the guard
@@ -220,13 +222,20 @@ export class PupilConsentService {
     return this.record(tenantId, userId, studentId, 'granted', body, body.decidedAt);
   }
 
-  withdraw(
+  async withdraw(
     tenantId: string,
     userId: string,
     studentId: string,
     body: RecordConsentWithdrawal,
   ): Promise<ConsentRecorded> {
-    return this.record(tenantId, userId, studentId, 'withdrawn', body, body.decidedAt);
+    const recorded = await this.record(tenantId, userId, studentId, 'withdrawn', body, body.decidedAt);
+    // The pupil's scanned answer sheets and the model's reads of them go now, not at the
+    // end of their retention (S4-API-20). After the withdrawal commits, and never failing
+    // it: a purge that does not finish here is finished by the hourly sweep.
+    if (body.purpose === 'ai_answer_sheet_reading' && recorded.current.state === 'withdrawn') {
+      await this.sheets.purgePupil(tenantId, studentId).catch(() => undefined);
+    }
+    return recorded;
   }
 
   private async record(

@@ -568,10 +568,23 @@ test('the API cannot delete a proposal or rewrite what the model said', async ()
   await as(app, A.id, async () => {
     await refused(app.query('DELETE FROM ai_proposal WHERE id = $1', [p.id]), 'API DELETE');
   });
+  // Since 0183 the API holds UPDATE on payload and evidence, for one move only:
+  // redacting a read whose scan was purged (S4-API-20). Anything else is the guard's refusal.
   await as(app, A.id, async () => {
-    await refused(
+    await assert.rejects(
       app.query(`UPDATE ai_proposal SET payload = '{"edited": true}' WHERE id = $1`, [p.id]),
+      (e) => e.code === '23514' && /cannot be edited/.test(e.message),
       'API UPDATE payload',
+    );
+  });
+  await as(app, A.id, async () => {
+    await assert.rejects(
+      app.query(
+        'UPDATE ai_proposal SET payload = ai_proposal_read_redacted(payload), evidence = ai_proposal_purged_evidence() WHERE id = $1',
+        [p.id],
+      ),
+      (e) => e.code === '23514',
+      'API redacting a read with no purged scan',
     );
   });
   await as(app, A.id, async () => {

@@ -2367,7 +2367,7 @@
       "deps": [
         "S4-AI-05"
       ],
-      "notes": "Registered by S4-AI-05 (2026-10-28). answer_sheet_scan (0150) records the retention rule: a scan is kept while its mark can be questioned - the exam's academic year and the school's appeal window after results are published - and no longer. Nothing deletes scans yet. Build the school's chosen period (within a platform maximum), a scheduled purge of the bytes and the row (a DELETE grant and an audit event per batch), and removal with the school's data when it leaves (ADR-0018)."
+      "notes": "Registered by S4-AI-05 (2026-10-28). answer_sheet_scan (0150) records the retention rule: a scan is kept while its mark can be questioned - the exam's academic year and the school's appeal window after results are published - and no longer. Nothing deletes scans yet. Build the school's chosen period (within a platform maximum), a scheduled purge of the bytes and the row (a DELETE grant and an audit event per batch), and removal with the school's data when it leaves (ADR-0018). Built (0182-0183): an hourly sweep per school under RLS purges a scan 180 days after its reads are settled (the platform default and maximum; 0150 named no number), never one with a pending read, and at once on withdrawn consent; tombstone in answer_sheet_scan_purge, raw read redacted on the proposal, one audit event per sweep per school. Not built: a school's shorter period (owner question G5, a follow-up item once answered) and removal when a school leaves, which belongs to whichever item builds school exit."
     },
     {
       "id": "S4-AI-06",
