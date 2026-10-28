@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { Compass, GraduationCap, LayoutDashboard, Search } from 'lucide-react';
+import { Clapperboard, Compass, GraduationCap, LayoutDashboard, Search } from 'lucide-react';
 import { learnStrings } from '../src/learning/strings';
 import { tokens } from '@ai-school/tokens';
 import { LOCALES, languageName } from '../src/i18n';
@@ -95,6 +95,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Compass aria-hidden="true" /> {t.browse}
                   </a>
                 </Button>
+                <Button asChild variant="ghost" className="max-md:hidden">
+                  <a href="/shorts">
+                    <Clapperboard aria-hidden="true" /> {t.shortsNav}
+                  </a>
+                </Button>
                 {who?.kind === 'teacher' ? (
                   <Button asChild variant="ghost" className="max-sm:hidden">
                     <a href="/studio">
@@ -154,6 +159,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   <li>
                     <a className={footerLink} href="/search">
                       {t.allCourses}
+                    </a>
+                  </li>
+                  <li>
+                    <a className={footerLink} href="/shorts">
+                      {t.shortsNav}
                     </a>
                   </li>
                   <li>

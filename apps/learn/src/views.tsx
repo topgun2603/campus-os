@@ -16,6 +16,7 @@ import {
   GraduationCap,
   Languages,
   MonitorSmartphone,
+  Play,
   PlayCircle,
   Search,
   ShieldCheck,
@@ -28,7 +29,7 @@ import type { ReactNode } from 'react';
 import type { Strings } from './i18n.ts';
 import { languageName } from './i18n.ts';
 import { cn } from './lib/cn.ts';
-import type { Loaded, MarketCategory, MarketCategoryList, MarketCourse, MarketCoursePage, MarketCreator, SearchQuery } from './market.ts';
+import type { FeedShort, Loaded, MarketCategory, MarketCategoryList, MarketCourse, MarketCoursePage, MarketCreator, SearchQuery } from './market.ts';
 import { EMPTY_QUERY, isFiltered, LANGUAGES, monogram, rupees, searchHref } from './market.ts';
 import { breadcrumbJsonLd, courseJsonLd, courseListJsonLd, creatorJsonLd, websiteJsonLd } from './seo.ts';
 import { Badge } from './ui/badge.tsx';
@@ -103,6 +104,8 @@ export interface HomeData {
   newest: Loaded<MarketCoursePage>;
   /** Up to two of the biggest categories, each with its courses. */
   shelves: { category: MarketCategory; courses: MarketCourse[] }[];
+  /** The newest shorts for the home page's rail (S4-PUB-11). Optional: a page drawn without them is still a page. */
+  shorts?: FeedShort[];
 }
 
 function Hero({ t, children }: { t: Strings; children?: ReactNode }) {
@@ -250,6 +253,7 @@ export function HomeView({ data, t }: { data: HomeData; t: Strings }) {
         ) : null}
       </Hero>
       <ValueStrip t={t} />
+      {data.shorts && data.shorts.length > 0 ? <ShortsRail shorts={data.shorts} t={t} /> : null}
       <PageWrap>
         {data.newest.kind !== 'ok' ? (
           <StateView kind={failureKind(data.newest)} t={t} action={{ href: '/', label: t.retry }} />
@@ -292,6 +296,40 @@ export function HomeView({ data, t }: { data: HomeData; t: Strings }) {
         )}
       </PageWrap>
     </>
+  );
+}
+
+/** A row of vertical thumbnails, each opening the feed on that short (S4-PUB-11). */
+export function ShortsRail({ shorts, t }: { shorts: FeedShort[]; t: Strings }) {
+  return (
+    <PageWrap>
+      <section className="pt-14 sm:pt-20" aria-labelledby="shorts-h" data-section="shorts-rail">
+        <SectionHead id="shorts-h" title={t.shortsRailTitle} description={t.shortsRailBody} href="/shorts" linkLabel={t.shortsSeeAll} />
+        <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+          {shorts.map((s) => (
+            <li key={s.id} className="w-[150px] flex-none snap-start sm:w-[180px]">
+              <a href={`/shorts?start=${s.id}`} className="group block" data-short={s.id}>
+                <span className="relative block aspect-[9/16] overflow-hidden rounded-[22px] bg-ink shadow-soft">
+                  <img
+                    src={`/shorts/${s.id}/thumbnail?v=${encodeURIComponent(s.thumbnailVersion)}`}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-white">{s.caption}</span>
+                    <span className="mt-1 block truncate text-xs text-white/75">{s.seller.name}</span>
+                  </span>
+                  <span className="absolute left-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+                    <Play className="size-4" aria-hidden="true" />
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </PageWrap>
   );
 }
 
