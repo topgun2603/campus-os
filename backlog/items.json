@@ -2529,7 +2529,8 @@
       "days": 4,
       "title": "Group benchmarking across branches by metric",
       "deps": [
-        "S1-API-03"
+        "S1-API-03",
+        "S4-API-12"
       ]
     },
     {
@@ -2797,6 +2798,17 @@
         "S2-PAY-07"
       ],
       "notes": "Registered by S4-WEB-06 (2026-10-28): the handoff's screen Alumni & donations (/alumni) had no schema and no API behind it. Schema + RLS (0141), the alumni and donations permission modules (0142; donations is a money module). Alumni are opt-in with separate contact consent. Online donations ride the existing payment row and webhook and go to the school's own Route linked account with no platform leg (no ADR gives the platform a commission on donations). Receipts are numbered from a gap-free series per campus and financial year, and carry the school's 80G registration and validity, the donor's PAN masked, the amount in words and the mode. Cash above Rs 2,000 is never 80G-eligible; a PAN is required for 80G above the threshold; a refund cancels the receipt with a note and keeps its number. The PAN is shown unmasked only to an unscoped invoicing_payments holder. Form 10BD is exported as data and CSV."
+    },
+    {
+      "id": "S4-API-12",
+      "slice": 4,
+      "area": "API",
+      "days": 2,
+      "title": "Group benchmarking API: attendance, fee collection and marks average per branch, small cells suppressed",
+      "deps": [
+        "S1-API-03"
+      ],
+      "notes": "Found by S4-GRP-01 (2026-10-28): the group console has no API to compare branches. A group_benchmarking permission module (R), and GET /v1/group/benchmark: per branch, over whole calendar months, attendance %, fee collection % and the published-marks average, computed from existing rows as aggregates only, never a pupil row. A figure over fewer than 10 pupils is withheld, and so is the group average when it would let a withheld branch be worked out. Only the branches the grant reaches whole, within one tenant; read-only, RLS-respecting, no SECURITY DEFINER. Tests: small cell, empty period, single-branch user, no permission, another tenant."
     },
     {
       "id": "S4-WEB-08",

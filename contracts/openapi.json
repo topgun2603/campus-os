@@ -2153,6 +2153,30 @@
         ],
         "type": "object"
       },
+      "BenchmarkFigure": {
+        "properties": {
+          "percent": {
+            "description": "The figure, as a percentage to one decimal place. Null when withheld.",
+            "example": 91.4,
+            "nullable": true,
+            "type": "number"
+          },
+          "withheld": {
+            "description": "Why there is no figure, when there is none. too_few_pupils: every day, paper or month it would be built from had fewer than 10 pupils behind it, so it would come close to describing one of them. no_data: nothing was recorded in the period. Null when the figure is shown.",
+            "enum": [
+              "too_few_pupils",
+              "no_data"
+            ],
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "percent",
+          "withheld"
+        ],
+        "type": "object"
+      },
       "BlockView": {
         "properties": {
           "branchId": {
@@ -2320,6 +2344,71 @@
           "id",
           "name",
           "label"
+        ],
+        "type": "object"
+      },
+      "BranchBenchmark": {
+        "properties": {
+          "attendance": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkFigure"
+              }
+            ],
+            "description": "Share of pupil-days at school, on the days in the period with at least the minimum of pupils on the register. A day mark wins; otherwise all periods absent is absent, some is half a day."
+          },
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "example": "S59",
+            "type": "string"
+          },
+          "feeCollection": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkFigure"
+              }
+            ],
+            "description": "Paid over billed, for issued bills falling due in the period (net of concessions; void and draft bills are not bills). Months with fewer than the minimum of pupils billed are left out."
+          },
+          "marksAverage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkFigure"
+              }
+            ],
+            "description": "The average percentage on published papers of exams starting in the period. Absent pupils are not in it, and a paper fewer than the minimum of pupils sat is left out."
+          },
+          "name": {
+            "example": "Sector 59 (flagship)",
+            "type": "string"
+          },
+          "pupilsEnrolled": {
+            "description": "Pupils enrolled at the campus today. A campus fact, not a figure size.",
+            "example": 1842,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended",
+              "closed"
+            ],
+            "example": "active",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branchId",
+          "code",
+          "name",
+          "status",
+          "pupilsEnrolled",
+          "attendance",
+          "feeCollection",
+          "marksAverage"
         ],
         "type": "object"
       },
@@ -11365,6 +11454,107 @@
           "fullName",
           "phone",
           "relationship"
+        ],
+        "type": "object"
+      },
+      "GroupBenchmark": {
+        "properties": {
+          "branches": {
+            "description": "The campuses the caller’s group_benchmarking grant reaches whole, by name. Only this school’s; a campus outside the grant is not listed at all.",
+            "items": {
+              "$ref": "#/components/schemas/BranchBenchmark"
+            },
+            "type": "array"
+          },
+          "from": {
+            "example": "2026-08",
+            "type": "string"
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupBenchmarkTotals"
+              }
+            ],
+            "description": "The group figure for each metric, over the campuses shown."
+          },
+          "minimumPupils": {
+            "description": "The fewest pupils a day, a paper or a month of bills may have behind it to count.",
+            "example": 10,
+            "type": "number"
+          },
+          "periodEnd": {
+            "description": "The last day of the period: the last month's last day, or today if that is sooner.",
+            "example": "2026-10-28",
+            "type": "string"
+          },
+          "periodStart": {
+            "description": "The first day of the period.",
+            "example": "2026-08-01",
+            "type": "string"
+          },
+          "to": {
+            "example": "2026-10",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "periodStart",
+          "periodEnd",
+          "minimumPupils",
+          "branches",
+          "group"
+        ],
+        "type": "object"
+      },
+      "GroupBenchmarkTotals": {
+        "properties": {
+          "attendance": {
+            "$ref": "#/components/schemas/GroupFigure"
+          },
+          "feeCollection": {
+            "$ref": "#/components/schemas/GroupFigure"
+          },
+          "marksAverage": {
+            "$ref": "#/components/schemas/GroupFigure"
+          }
+        },
+        "required": [
+          "attendance",
+          "feeCollection",
+          "marksAverage"
+        ],
+        "type": "object"
+      },
+      "GroupFigure": {
+        "properties": {
+          "branchesCounted": {
+            "description": "How many of the campuses below the group figure is computed over: the ones whose own figure is shown. A withheld campus is never inside it, or it could be worked out.",
+            "example": 3,
+            "type": "number"
+          },
+          "percent": {
+            "description": "The figure, as a percentage to one decimal place. Null when withheld.",
+            "example": 91.4,
+            "nullable": true,
+            "type": "number"
+          },
+          "withheld": {
+            "description": "Why there is no figure, when there is none. too_few_pupils: every day, paper or month it would be built from had fewer than 10 pupils behind it, so it would come close to describing one of them. no_data: nothing was recorded in the period. Null when the figure is shown.",
+            "enum": [
+              "too_few_pupils",
+              "no_data"
+            ],
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "percent",
+          "withheld",
+          "branchesCounted"
         ],
         "type": "object"
       },
@@ -34265,6 +34455,61 @@
         "summary": "Where the money is, in the escrow sense",
         "tags": [
           "finance"
+        ]
+      }
+    },
+    "/v1/group/benchmark": {
+      "get": {
+        "description": "For each campus the caller’s grant reaches whole, within this school only, over whole calendar months. Aggregates only: no pupil row is read out, and a figure built from fewer than 10 pupils is withheld, as is any group figure that would reveal one.",
+        "operationId": "getGroupBenchmark",
+        "parameters": [
+          {
+            "description": "The first calendar month of the period, YYYY-MM. Omitted, two months before `to`. Whole months only: a range a caller could slide by a day is a way to isolate one day.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "example": "2026-08",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last calendar month of the period, YYYY-MM. Omitted, this month in the school's timezone.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "example": "2026-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupBenchmark"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A malformed month, from after to, more than twelve months, or a period not yet begun."
+          },
+          "403": {
+            "description": "No group_benchmarking R."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Campuses side by side: attendance, fee collection and marks average",
+        "tags": [
+          "group"
         ]
       }
     },

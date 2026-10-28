@@ -33,7 +33,10 @@
     "An eleventh, claude_addon, is the paid Claude add-on: see $claude_addon_note.",
     "",
     "A twelfth and thirteenth, alumni and donations, are the handoff's \"Alumni &",
-    "donations\" screen split in two: see $alumni_note."
+    "donations\" screen split in two: see $alumni_note.",
+    "",
+    "A fourteenth, group_benchmarking, is the handoff's Group / franchise \"Benchmarking\"",
+    "screen, which the matrix has no row for: see $group_benchmarking_note."
   ],
   "$alumni_note": [
     "\"Alumni & donations - campaigns, donations, give-back\" (S4-API-10) has no row in the",
@@ -149,6 +152,16 @@
     "pupils hold nothing: the handoff has no parent view of consent. A school that gives",
     "a guardian R gets only their own children's, through the own_children scope."
   ],
+  "$group_benchmarking_note": [
+    "group_benchmarking (S4-API-12) is the handoff's Group / franchise screen \"Benchmarking -",
+    "metric switch, per-branch comparison\", which its matrix has no row for. R compares the",
+    "campuses the grant reaches whole - every campus for a grant with no branch, one for a",
+    "grant naming one, none for a grant narrowed to sections or classes - on attendance,",
+    "fee collection and the marks average, as aggregates only and never a pupil's row; a",
+    "figure over fewer than 10 pupils is withheld. Its own cell so that a trust's director",
+    "can compare campuses without reading a child's record or bill. Preset: principal R. A",
+    "school authors a group director role by cloning one and adding this cell."
+  ],
   "$events_note": [
     "events is the handoff's screen \"Events & calendar - month grid, publish to apps\"",
     "(S4-API-04), which the matrix has no row for. R reads events, and is what a",
@@ -217,6 +230,7 @@
     "consent": "Consent evidence: what each pupil's guardian agreed to, per purpose, and its withdrawal",
     "alumni": "Alumni: the opt-in register, contact consent, and what alumni give back",
     "donations": "Donations: campaigns, donations to the school, 80G receipts and the Form 10BD export (money)",
+    "group_benchmarking": "Group benchmarking: compare the campuses a grant reaches whole on attendance, fee collection and marks, as aggregates only",
     "roles_audit": "Roles, permissions and the audit trail"
   },
   "roles": {
@@ -294,6 +308,7 @@
       "alumni": "W",
       "donations": "A",
       "claude_addon": "A",
+      "group_benchmarking": "R",
       "transport": "W",
       "roles_audit": "W",
       "staff_hr_payroll": "A"

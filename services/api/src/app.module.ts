@@ -26,6 +26,7 @@ import { ExportModule } from './export/export.module';
 import { FeesModule } from './fees/fees.module';
 import { FinanceModule } from './finance/finance.module';
 import { FeeRiskModule } from './fee-risk/fee-risk.module';
+import { GroupModule } from './group/group.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { LinksModule } from './links/links.module';
@@ -93,6 +94,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     ExamsModule,
     ExportModule,
     FeesModule,
+    // The group console: campuses compared, aggregates only (S4-API-12).
+    GroupModule,
     FinanceModule,
     // Fee-default risk: a model proposes reminders, the office confirms them (S4-AI-06).
     FeeRiskModule,
