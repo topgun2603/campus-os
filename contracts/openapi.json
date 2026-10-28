@@ -10067,6 +10067,147 @@
         ],
         "type": "object"
       },
+      "CreatorOtpRequestDto": {
+        "properties": {
+          "phone": {
+            "description": "E.164. Indian mobiles are +91…",
+            "example": "+919876543210",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
+      "CreatorProfileDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "phone": {
+            "example": "+919876543210",
+            "type": "string"
+          },
+          "stateCode": {
+            "example": "29",
+            "type": "string"
+          },
+          "stateName": {
+            "example": "Karnataka",
+            "type": "string"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tenantSlug": {
+            "example": "creator-0f3a9c21b7d4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "tenantSlug",
+          "displayName",
+          "legalName",
+          "stateCode",
+          "stateName",
+          "phone",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "CreatorSignupDto": {
+        "properties": {
+          "code": {
+            "example": "123456",
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          },
+          "displayName": {
+            "description": "What learners see on the marketplace.",
+            "example": "Maths with Meera",
+            "maxLength": 120,
+            "type": "string"
+          },
+          "legalName": {
+            "description": "The name on the creator’s PAN and bank account, for KYC and the bill of supply.",
+            "example": "Meera Krishnan",
+            "maxLength": 160,
+            "type": "string"
+          },
+          "phone": {
+            "description": "E.164. Indian mobiles are +91…",
+            "example": "+919876543210",
+            "type": "string"
+          },
+          "stateCode": {
+            "description": "Two-digit GST state code the creator supplies from (29 is Karnataka).",
+            "example": "29",
+            "pattern": "^[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "displayName",
+          "legalName",
+          "stateCode"
+        ],
+        "type": "object"
+      },
+      "CreatorSignupResultDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "created": {
+            "description": "True when this call opened the creator tenant. False for a phone that already had one - signing up again signs in and changes nothing.",
+            "type": "boolean"
+          },
+          "expiresIn": {
+            "example": 900,
+            "type": "number"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tenantId": {
+            "description": "The creator’s own tenant.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "tenantSlug": {
+            "description": "The tenant slug to sign in with later (POST /v1/auth/otp), like any other membership.",
+            "example": "creator-0f3a9c21b7d4",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "tenantId",
+          "tenantSlug",
+          "created"
+        ],
+        "type": "object"
+      },
       "CrewList": {
         "properties": {
           "items": {
@@ -33727,6 +33868,117 @@
         "summary": "Record that a guardian withdrew consent",
         "tags": [
           "consent"
+        ]
+      }
+    },
+    "/v1/creator/me": {
+      "get": {
+        "operationId": "getCreatorMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorProfileDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No creator_profile cell: not signed in to a creator tenant."
+          },
+          "404": {
+            "description": "No creator profile in this tenant."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "The signed-in creator’s profile",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/signup": {
+      "post": {
+        "description": "Opens the creator’s own tenant - a campus, the account, the creator preset and the profile - and signs in to it. A phone that already has a creator tenant is signed in to it and nothing is changed. A phone that is a member of a school keeps that membership; this is a second one, signed in to by its own tenant slug.",
+        "operationId": "signUpAsCreator",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorSignupDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorSignupResultDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "A field is missing or malformed, or the state code is unknown."
+          },
+          "401": {
+            "description": "Wrong, expired or already used code."
+          },
+          "429": {
+            "description": "Too many sign-up attempts from this address."
+          }
+        },
+        "summary": "Sign up as a creator with a phone code, with no school",
+        "tags": [
+          "creator"
+        ]
+      }
+    },
+    "/v1/creator/signup/otp": {
+      "post": {
+        "description": "The ordinary one-time code. Accepted whether or not the number already has an account. Limited by address and by number.",
+        "operationId": "requestCreatorSignupCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorOtpRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "description": "Too many requests from this address or for this number."
+          }
+        },
+        "summary": "Send a sign-up code to a phone, to become a creator",
+        "tags": [
+          "creator"
         ]
       }
     },

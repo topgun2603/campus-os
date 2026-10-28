@@ -1,0 +1,298 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { AuthService } from '../auth/auth.service';
+import type { DeviceInfo } from '../auth/auth.service';
+import { writeAuditEvents } from '../database/audit';
+import type { AuditEvent } from '../database/audit';
+import { DatabaseService } from '../database/database.service';
+import type { RequestContext } from '../database/tenant-context';
+import { currentRequestId } from '../observability/request-context';
+import { OPEN_TENANT_SLUG, OpenTenant } from '../open/open-tenant';
+import type { CreatorProfileDto, CreatorSignupDto, CreatorSignupResultDto } from './creator.dto';
+
+/** The creator's one campus. The schema wants a branch on every row. */
+const STUDIO_BRANCH = 'STUDIO';
+
+/**
+ * Independent creators: a teacher with no school, selling courses (S4-API-13,
+ * ADR-0020 section 2).
+ *
+ * Each creator is a tenant of kind creator, so row level security - not this
+ * file - keeps creator A from creator B, and both from every school and from
+ * the open tenant.
+ *
+ * The code is asked for in the open learning tenant, because before sign-up
+ * there is no creator tenant to hold a challenge. The sign-up is then one
+ * transaction that crosses exactly once: it spends the code in the open
+ * tenant, asks app_open_creator_tenant (0157) for the creator's tenant - which
+ * checks that a code for this phone was spent in this very transaction - and
+ * then switches the transaction's tenant to the creator's, where everything
+ * else is written by ai_school_app under that tenant's own policies. Each
+ * tenant's audit is written while the transaction is in that tenant, so the
+ * open tenant records that a code was spent and the creator's tenant records
+ * what was made. If any write fails, none of it happened.
+ */
+@Injectable()
+export class CreatorService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly auth: AuthService,
+    private readonly open: OpenTenant,
+  ) {}
+
+  /** Sends a code, through the open tenant's challenge table and limits. */
+  requestCode(phone: string): Promise<void> {
+    return this.auth.requestOtp(OPEN_TENANT_SLUG, phone);
+  }
+
+  /**
+   * A correct code opens the creator's tenant, with the creator's account,
+   * the preset and the profile, and signs them in to it.
+   *
+   * Safe to replay. The code is single use, so the same request again is a
+   * wrong code. A fresh code for a phone that already has a creator tenant
+   * signs in to it and writes nothing but the session: the door returns the
+   * tenant it made, and the profile it holds is not rewritten.
+   *
+   * A phone that is a member of a school gets a second membership. The two
+   * are different tenants and different app_user rows; nothing here reads
+   * the school, and nothing in the creator tenant can.
+   */
+  async signUp(body: CreatorSignupDto, device: DeviceInfo): Promise<CreatorSignupResultDto> {
+    const { tenantId: openTenantId } = await this.open.ids();
+    const displayName = body.displayName.trim();
+    const legalName = body.legalName.trim();
+    if (!displayName || !legalName) throw new BadRequestException('Names must not be blank.');
+
+    const openContext: RequestContext = {
+      tenantId: openTenantId,
+      actorLabel: 'Creator sign-up',
+      ip: device.ip,
+      requestId: currentRequestId(),
+    };
+
+    const outcome = await this.db.withTenant(openTenantId, async (client) => {
+      // Before the code is touched, so a mistyped state does not spend it.
+      const state = await client.query<{ name: string | null }>('SELECT gst_state_name($1) AS name', [
+        body.stateCode,
+      ]);
+      if (!state.rows[0]?.name) return 'bad_state' as const;
+
+      const openEvents: AuditEvent[] = [];
+      const challenge = await this.auth.consumeOtp(
+        client,
+        (event) => openEvents.push(event),
+        body.phone,
+        body.code,
+      );
+      if (!challenge) {
+        // The attempt and its failure are kept: committed, as a sign-in's are.
+        await writeAuditEvents(client, openContext, openEvents);
+        return null;
+      }
+
+      const door = await client.query<{ opened_tenant_id: string; created: boolean }>(
+        'SELECT opened_tenant_id, created FROM app_open_creator_tenant($1, $2, $3)',
+        [body.phone, displayName, body.stateCode],
+      );
+      const opened = door.rows[0];
+      if (!opened?.opened_tenant_id) throw new Error('app_open_creator_tenant returned no tenant.');
+      const creatorTenantId = opened.opened_tenant_id;
+
+      openEvents.push({
+        action: 'auth.otp_spent',
+        entityType: 'otp_challenge',
+        entityId: challenge,
+        summary: `Code for ${body.phone} spent on a creator sign-up`,
+      });
+      await writeAuditEvents(client, openContext, openEvents);
+
+      // From here on the transaction is the creator's tenant, and only it.
+      await client.query('SELECT set_config($1, $2, true)', ['app.tenant_id', creatorTenantId]);
+
+      const creatorEvents: AuditEvent[] = [];
+      const audit = (event: AuditEvent): void => {
+        creatorEvents.push(event);
+      };
+
+      const user = opened.created
+        ? await this.furnish(client, audit, creatorTenantId, body, displayName, legalName)
+        : await this.member(client, body.phone);
+
+      if (!user) {
+        audit({
+          action: 'auth.otp_failed',
+          entityType: 'app_user',
+          summary: `Correct code for ${body.phone}, whose creator account is disabled`,
+        });
+        await writeAuditEvents(client, { ...openContext, tenantId: creatorTenantId }, creatorEvents);
+        return null;
+      }
+
+      const tokens = await this.auth.startSession(client, audit, creatorTenantId, user, 'otp', device);
+      await writeAuditEvents(
+        client,
+        {
+          tenantId: creatorTenantId,
+          userId: user.id,
+          actorLabel: user.full_name,
+          ip: device.ip,
+          requestId: currentRequestId(),
+        },
+        creatorEvents,
+      );
+
+      const slug = await client.query<{ slug: string }>('SELECT slug FROM tenant WHERE id = $1', [
+        creatorTenantId,
+      ]);
+      return {
+        ...tokens,
+        tenantId: creatorTenantId,
+        tenantSlug: slug.rows[0]?.slug as string,
+        created: opened.created,
+      };
+    });
+
+    if (outcome === 'bad_state') throw new BadRequestException('stateCode is not a GST state code.');
+    if (!outcome) throw new UnauthorizedException('That code is not valid.');
+    return outcome;
+  }
+
+  /**
+   * Everything a new creator tenant holds: its campus, the creator's account,
+   * the preset's roles and cells granted to them, and the profile.
+   */
+  private async furnish(
+    client: PoolClient,
+    audit: (event: AuditEvent) => void,
+    tenantId: string,
+    body: CreatorSignupDto,
+    displayName: string,
+    legalName: string,
+  ): Promise<{ id: string; full_name: string }> {
+    const branch = await client.query<{ id: string }>(
+      `INSERT INTO branch (tenant_id, code, name, state_code) VALUES ($1, $2, $3, $4) RETURNING id`,
+      [tenantId, STUDIO_BRANCH, displayName, body.stateCode],
+    );
+    const branchId = branch.rows[0]!.id;
+
+    const made = await client.query<{ id: string; full_name: string }>(
+      `INSERT INTO app_user (tenant_id, full_name, phone, status, last_login_at)
+       VALUES ($1, $2, $3, 'active', now()) RETURNING id, full_name`,
+      [tenantId, legalName, body.phone],
+    );
+    const user = made.rows[0]!;
+
+    // The preset, as rows. The role keys are the preset's own data.
+    await client.query(
+      `INSERT INTO role (tenant_id, key, name, is_system)
+       SELECT DISTINCT $1::uuid, p.role_key, p.role_name, true FROM app_creator_preset() p`,
+      [tenantId],
+    );
+    const cells = await client.query<{ key: string; module: string; level: string }>(
+      `INSERT INTO role_permission (tenant_id, role_id, module, level, field_mask)
+       SELECT $1, r.id, p.module, p.level, NULL
+         FROM app_creator_preset() p
+         JOIN role r ON r.tenant_id = $1 AND r.key = p.role_key
+       RETURNING (SELECT key FROM role WHERE id = role_id) AS key, module, level`,
+      [tenantId],
+    );
+    await client.query(
+      `INSERT INTO role_grant (tenant_id, user_id, role_id)
+       SELECT $1, $2, r.id FROM role r
+        WHERE r.tenant_id = $1 AND r.key IN (SELECT role_key FROM app_creator_preset())`,
+      [tenantId, user.id],
+    );
+
+    const profile = await client.query<{ id: string }>(
+      `INSERT INTO creator_profile (tenant_id, branch_id, user_id, display_name, legal_name, state_code)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [tenantId, branchId, user.id, displayName, legalName, body.stateCode],
+    );
+
+    audit({
+      action: 'tenant.opened',
+      entityType: 'tenant',
+      entityId: tenantId,
+      summary: `Creator tenant opened for ${body.phone}`,
+      after: { kind: 'creator', name: displayName, stateCode: body.stateCode },
+    });
+    audit({
+      action: 'app_user.created',
+      entityType: 'app_user',
+      entityId: user.id,
+      summary: `Signed up as a creator with ${body.phone}`,
+      after: { id: user.id, fullName: user.full_name, phone: body.phone },
+    });
+    audit({
+      action: 'creator_preset.applied',
+      entityType: 'role_grant',
+      entityId: user.id,
+      summary: `Creator preset granted: ${cells.rows.length} cell(s)`,
+      after: { cells: cells.rows },
+    });
+    audit({
+      action: 'creator_profile.created',
+      entityType: 'creator_profile',
+      entityId: profile.rows[0]!.id,
+      branchId,
+      summary: `Creator "${displayName}" created`,
+      after: { displayName, legalName, stateCode: body.stateCode },
+    });
+    return user;
+  }
+
+  /** The creator who already signed up, unless disabled. */
+  private async member(
+    client: PoolClient,
+    phone: string,
+  ): Promise<{ id: string; full_name: string } | null> {
+    const { rows } = await client.query<{ id: string; full_name: string; status: string }>(
+      'SELECT id, full_name, status FROM app_user WHERE phone = $1',
+      [phone],
+    );
+    const found = rows[0];
+    if (!found || found.status === 'disabled') return null;
+    return { id: found.id, full_name: found.full_name };
+  }
+
+  /** The creator's own profile, in the caller's tenant. Another tenant has none to read. */
+  async me(): Promise<CreatorProfileDto> {
+    return this.db.withCurrentTenant(async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        tenant_id: string;
+        slug: string;
+        display_name: string;
+        legal_name: string;
+        state_code: string;
+        state_name: string;
+        phone: string;
+        created_at: Date;
+      }>(
+        `SELECT p.id, p.tenant_id, t.slug, p.display_name, p.legal_name, p.state_code,
+                gst_state_name(p.state_code) AS state_name, t.creator_phone AS phone, p.created_at
+           FROM creator_profile p
+           JOIN tenant t ON t.id = p.tenant_id`,
+      );
+      const row = rows[0];
+      if (!row) throw new NotFoundException('No creator profile here.');
+      return {
+        id: row.id,
+        tenantId: row.tenant_id,
+        tenantSlug: row.slug,
+        displayName: row.display_name,
+        legalName: row.legal_name,
+        stateCode: row.state_code,
+        stateName: row.state_name,
+        phone: row.phone,
+        createdAt: row.created_at.toISOString(),
+      };
+    });
+  }
+}

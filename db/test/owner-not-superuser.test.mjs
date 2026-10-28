@@ -58,6 +58,7 @@ const DEFINERS = [
   'ai_proposal_proposed()',
   'app_build_floor_for(text,uuid)',
   'app_list_schools()',
+  'app_open_creator_tenant(text,text,text)',
   'app_platform_school_roster()',
   'app_platform_support_queue(integer)',
   'app_platform_tenant()',
@@ -457,6 +458,54 @@ test('every table that has row level security still forces it once the owner is 
     { relname: 'branch', relforcerowsecurity: true },
     { relname: 'tenant', relforcerowsecurity: true },
   ]);
+});
+
+// ------------------------------------------------------ a creator's door (0157)
+
+test('a creator tenant opens from the open tenant for a code spent in that transaction, and nothing else', async () => {
+  const open = (await admin.query("SELECT id FROM tenant WHERE kind = 'open'")).rows[0].id;
+  const phone = '+919811177777';
+  const spend = (db) =>
+    db.query(
+      `INSERT INTO otp_challenge (tenant_id, phone, code_hash, expires_at, max_attempts, consumed_at)
+       VALUES ($1, $2, 'x', now() + interval '5 minutes', 5, now())`,
+      [open, phone],
+    );
+  const door = (db) =>
+    db.query("SELECT opened_tenant_id, created FROM app_open_creator_tenant($1, 'Meera', '29')", [phone]);
+
+  // No code spent: refused, as the application.
+  await assert.rejects(trying(app, open, door), /No one-time code/);
+  // From a school: refused.
+  await assert.rejects(trying(app, A.id, door), /only from the open learning tenant/);
+
+  // Spent, and opened - by the owner that is no superuser, through its own policies.
+  const first = await inTenant(app, open, async (db) => {
+    await spend(db);
+    return (await door(db)).rows[0];
+  });
+  assert.equal(first.created, true);
+  const made = await admin.query('SELECT kind, creator_phone, modules_enabled FROM tenant WHERE id = $1', [
+    first.opened_tenant_id,
+  ]);
+  assert.deepEqual(made.rows[0], {
+    kind: 'creator',
+    creator_phone: phone,
+    modules_enabled: ['creator_kyc', 'creator_profile', 'invoicing_payments', 'smart_lms'],
+  });
+
+  // Again for the same phone: the same tenant, nothing new.
+  const again = await inTenant(app, open, async (db) => {
+    await spend(db);
+    return (await door(db)).rows[0];
+  });
+  assert.deepEqual(again, { opened_tenant_id: first.opened_tenant_id, created: false });
+
+  // The owner's INSERT policy is for a creator tenant only, never a school.
+  await assert.rejects(
+    trying(owner, null, (db) => db.query("INSERT INTO tenant (slug, name) VALUES ('owner-made-school', 'X')")),
+    /row-level security/,
+  );
 });
 
 // ------------------------------------------------------- before a session
