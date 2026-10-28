@@ -17,10 +17,10 @@ import { OpenTenant } from './open-tenant';
  * What a person in the open learning tenant may do, as cells (migration 0165).
  *
  * Not the school matrix: no school holds these, the open tenant holds nothing
- * else, and the presets that reach them - open_adult, open_minor and
- * open_minor_pending - are rows on role_grant in the open tenant. That is how
- * "a learner under 18 waiting for a parent may only browse" is data the
- * consent flow swaps (ADR-0020 section 4), not an age compared in a handler.
+ * else, and the preset that reaches them - open_adult, the only one since
+ * migration 0180 - is a row on role_grant in the open tenant. Only adults
+ * sign up (ADR-0020 section 4, as amended); a child learns under a parent's
+ * account, so there is no age to compare in a handler.
  */
 export const OPEN_MODULES = {
   open_catalogue: 'Browse the network catalogue (R)',

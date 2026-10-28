@@ -166,7 +166,7 @@ async function codeFor(phone) {
 
 async function signUp(phone = freshPhone(), name = 'Priya Sharma') {
   const code = await codeFor(phone);
-  const r = await call('POST', 'open/signup', { body: { phone, code, fullName: name } });
+  const r = await call('POST', 'open/signup', { body: { phone, code, fullName: name, adultConfirmed: true } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return { phone, code, ...r.body };
 }
@@ -211,7 +211,7 @@ test('a wrong code signs nobody up and writes no account', async () => {
   const phone = freshPhone();
   const code = await codeFor(phone);
   const wrong = code === '000000' ? '111111' : '000000';
-  const r = await call('POST', 'open/signup', { body: { phone, code: wrong, fullName: 'Nobody' } });
+  const r = await call('POST', 'open/signup', { body: { phone, code: wrong, fullName: 'Nobody', adultConfirmed: true } });
   assert.equal(r.status, 401);
   assert.equal(await count('SELECT count(*) FROM app_user WHERE phone = $1', [phone]), 0);
 });
@@ -221,7 +221,7 @@ test('replaying a sign-up writes nothing twice', async () => {
 
   // The same request again: the code is spent, so it is a wrong code.
   const replay = await call('POST', 'open/signup', {
-    body: { phone: parent.phone, code: parent.code, fullName: 'Priya Sharma' },
+    body: { phone: parent.phone, code: parent.code, fullName: 'Priya Sharma', adultConfirmed: true },
   });
   assert.equal(replay.status, 401);
 
@@ -251,6 +251,97 @@ test('signing up is audited in the open tenant, and nowhere else', async () => {
   );
   assert.deepEqual(rows.map((r) => r.action).sort(), ['app_user.created', 'family.created']);
   for (const row of rows) assert.equal(row.tenant_id, id.open);
+});
+
+// ------------------------------------- adults only (ADR-0020, META-73)
+
+test('sign-up without the 18+ confirmation is refused, writes nothing and spends no code', async () => {
+  const phone = freshPhone();
+  const code = await codeFor(phone);
+
+  const missing = await call('POST', 'open/signup', { body: { phone, code, fullName: 'A Child' } });
+  assert.equal(missing.status, 400, JSON.stringify(missing.body));
+  const declined = await call('POST', 'open/signup', {
+    body: { phone, code, fullName: 'A Child', adultConfirmed: false },
+  });
+  assert.equal(declined.status, 422, JSON.stringify(declined.body));
+  const stringly = await call('POST', 'open/signup', {
+    body: { phone, code, fullName: 'A Child', adultConfirmed: 'true' },
+  });
+  assert.equal(stringly.status, 400, JSON.stringify(stringly.body));
+  assert.equal(await count('SELECT count(*) FROM app_user WHERE phone = $1', [phone]), 0);
+
+  // The code was never spent: the same one still signs an adult up.
+  const adult = await call('POST', 'open/signup', {
+    body: { phone, code, fullName: 'Priya Sharma', adultConfirmed: true },
+  });
+  assert.equal(adult.status, 200, JSON.stringify(adult.body));
+});
+
+test('the under-18 fields are gone: a year of birth or a parent phone is a 400', async () => {
+  const phone = freshPhone();
+  const code = await codeFor(phone);
+  for (const extra of [{ yearOfBirth: 2011 }, { parentPhone: '+919812345678' }]) {
+    const r = await call('POST', 'open/signup', {
+      body: { phone, code, fullName: 'Aarav', adultConfirmed: true, ...extra },
+    });
+    assert.equal(r.status, 400, JSON.stringify(r.body));
+  }
+  assert.equal(await count('SELECT count(*) FROM app_user WHERE phone = $1', [phone]), 0);
+});
+
+test('the confirmation is recorded with its text version in the sign-up audit, every time', async () => {
+  const parent = await signUp();
+  await signUp(parent.phone);
+  const { rows } = await owner.query(
+    `SELECT a.tenant_id, a.after FROM audit_event a JOIN app_user u ON u.id = a.entity_id
+      WHERE a.action = 'open_signup.adult_confirmed' AND u.phone = $1`,
+    [parent.phone],
+  );
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.tenant_id, id.open);
+    assert.equal(row.after.adultConfirmed, true);
+    assert.match(row.after.textVersion, /^\d{4}-\d{2}-v\d+$/);
+    assert.match(row.after.text, /18 or older/);
+  }
+});
+
+test('a new account holds open_adult and nothing else; the minor presets are gone', async () => {
+  const parent = await signUp();
+  const held = await owner.query(
+    `SELECT r.key FROM role_grant g JOIN role r ON r.id = g.role_id
+       JOIN app_user u ON u.id = g.user_id WHERE u.phone = $1`,
+    [parent.phone],
+  );
+  assert.deepEqual(held.rows.map((r) => r.key), ['open_adult']);
+  assert.equal(
+    await count("SELECT count(*) FROM role WHERE key IN ('open_minor', 'open_minor_pending')"),
+    0,
+  );
+});
+
+test('the under-18 consent routes are gone', async () => {
+  const parent = await signUp();
+  const token = 'A'.repeat(43);
+  const gone = [
+    ['GET', `open/consent-requests/${token}`],
+    ['POST', `open/consent-requests/${token}/otp`],
+    ['POST', `open/consent-requests/${token}/approve`],
+    ['POST', `open/consent-requests/${token}/decline`],
+    ['POST', 'open/consent/withdraw/otp'],
+    ['POST', 'open/consent/withdraw'],
+  ];
+  for (const [method, path] of gone) {
+    const r = await call(method, path, { body: method === 'POST' ? {} : undefined });
+    assert.equal(r.status, 404, `${method} ${path}: ${r.status}`);
+  }
+  for (const [method, path] of [['GET', 'open/consent'], ['POST', 'open/consent/remind']]) {
+    const r = await call(method, path, { bearer: parent.accessToken });
+    assert.equal(r.status, 404, `${method} ${path}: ${r.status}`);
+  }
+  const text = await call('GET', 'open/consent-texts/minor_self_signup');
+  assert.equal(text.status, 400);
 });
 
 // --------------------------------------------------- no school reachable
@@ -429,7 +520,7 @@ test('the sign-up doors are rate limited by address, like the enquiry form', asy
   for (let i = 0; i <= ENQUIRY_LIMIT; i += 1) {
     const r = await call('POST', 'open/signup', {
       ip,
-      body: { phone: freshPhone(), code: '123456', fullName: 'Guessing' },
+      body: { phone: freshPhone(), code: '123456', fullName: 'Guessing', adultConfirmed: true },
     });
     statuses.push(r.status);
   }
@@ -438,7 +529,7 @@ test('the sign-up doors are rate limited by address, like the enquiry form', asy
 
   // Another address is unaffected.
   const other = await call('POST', 'open/signup', {
-    body: { phone: freshPhone(), code: '123456', fullName: 'Someone' },
+    body: { phone: freshPhone(), code: '123456', fullName: 'Someone', adultConfirmed: true },
   });
   assert.equal(other.status, 401);
 });

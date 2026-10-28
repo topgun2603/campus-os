@@ -260,7 +260,7 @@ async function signIn(tenantSlug, email) {
 async function openSignUp(phone, fullName) {
   const otp = await call(null, 'POST', 'open/signup/otp', { phone });
   assert.equal(otp.status, 202, JSON.stringify(otp.body));
-  const r = await call(null, 'POST', 'open/signup', { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName });
+  const r = await call(null, 'POST', 'open/signup', { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName, adultConfirmed: true });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return r.body.accessToken;
 }

@@ -1,9 +1,7 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -14,11 +12,8 @@ import type { DeviceInfo } from '../auth/auth.service';
 import { DatabaseService } from '../database/database.service';
 import { currentContext, NoTenantContextError } from '../database/tenant-context';
 import { currentRequestId } from '../observability/request-context';
-import { ageBracket } from './age';
-import { marketplaceOrigin } from './consent-notifier';
-import type { ConsentMessage } from './consent-notifier';
-import { MinorConsentService } from './minor-consent.service';
 import { OPEN_TENANT_SLUG, OpenTenant } from './open-tenant';
+import { ADULT_CONFIRMATION } from './open.dto';
 import type {
   AddChildDto,
   ChildDto,
@@ -70,7 +65,6 @@ export class OpenLearningService {
     private readonly db: DatabaseService,
     private readonly auth: AuthService,
     private readonly open: OpenTenant,
-    private readonly minors: MinorConsentService,
   ) {}
 
   // ---------------------------------------------------------- consent text
@@ -127,19 +121,14 @@ export class OpenLearningService {
    * correct guess reveals nothing a wrong one does not.
    */
   async signUp(body: OpenSignupDto, device: DeviceInfo): Promise<OpenSignupResultDto> {
-    // Absent is the app's own 18+ gate, as before ADR-0020 (see the DTO).
-    const bracket = body.yearOfBirth === undefined ? 'adult' : ageBracket(body.yearOfBirth);
-    if (bracket === 'invalid') {
-      throw new BadRequestException('yearOfBirth is not a year a learner could have been born in.');
-    }
-    if (bracket === 'under_13') {
-      // Before the code is spent, and before anything is written: nothing of
-      // an under-13's is ever held from their own sign-up (owner D42).
+    // Only adults sign up (ADR-0020 section 4, as amended by META-73). Before
+    // the code is spent and before anything is written: a child has no
+    // sign-up path, so nothing of theirs is ever held from one.
+    if (body.adultConfirmed !== true) {
       throw new UnprocessableEntityException(
-        'Learners under 13 cannot sign up themselves. A parent can add you from their own account.',
+        'Only adults sign up. A parent adds their children from their own account after signing up.',
       );
     }
-    if (bracket === 'minor') return this.signUpMinor(body, body.yearOfBirth as number, device);
 
     const { tenantId, branchId } = await this.open.ids();
     const fullName = body.fullName.trim();
@@ -178,16 +167,22 @@ export class OpenLearningService {
           const found = await this.existing(client, audit, body.phone, challenge);
           if (!found) return null;
           user = found;
-
-          // A learner under 18 who signed up themselves, now saying they are
-          // an adult: signed in, and nothing else. Their preset is their
-          // parent's to change, not a year typed into this form.
-          const state = await this.minors.stateOf(client, user.id);
-          if (state !== 'not_needed') {
-            const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
-            return { ...tokens, familyId: null, created: false, parentalConsent: state };
-          }
         }
+
+        // The person's own word that they are an adult, as the form put it.
+        // Recorded on every sign-up, a repeat one included: each is a fresh
+        // statement, made to whatever wording was shown at the time.
+        audit({
+          action: 'open_signup.adult_confirmed',
+          entityType: 'app_user',
+          entityId: user.id,
+          summary: `Confirmed 18 or older at sign-up (text ${ADULT_CONFIRMATION.version})`,
+          after: {
+            adultConfirmed: true,
+            textVersion: ADULT_CONFIRMATION.version,
+            text: ADULT_CONFIRMATION.text,
+          },
+        });
 
         const family = await client.query<{ id: string }>(
           `INSERT INTO family (tenant_id, branch_id, owner_user_id, display_name)
@@ -218,7 +213,7 @@ export class OpenLearningService {
         if (!familyId) throw new Error(`No family for ${user.id} after sign-up.`);
 
         // What an adult may do is the open_adult preset (migration 0165).
-        // Granted on every adult sign-up, so an account from before the preset
+        // Granted on every sign-up, so an account from before the preset
         // existed is healed by signing up again rather than locked out.
         const granted = await client.query(
           `INSERT INTO role_grant (tenant_id, user_id, role_id)
@@ -237,92 +232,11 @@ export class OpenLearningService {
         }
 
         const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
-        return { ...tokens, familyId, created, parentalConsent: 'not_needed' as const };
+        return { ...tokens, familyId, created };
       },
     );
 
     if (!outcome) throw new UnauthorizedException('That code is not valid.');
-    return outcome;
-  }
-
-  /**
-   * A learner of 13 to 17 (ADR-0020 section 4): an account that may only
-   * browse, and an SMS to the parent with a code and a link.
-   *
-   * Holds the first name, the year of birth and the two phones - the request
-   * holds them, the account holds the first name and the learner's phone - and
-   * nothing else: no family, no surname, no date.
-   */
-  private async signUpMinor(
-    body: OpenSignupDto,
-    birthYear: number,
-    device: DeviceInfo,
-  ): Promise<OpenSignupResultDto> {
-    if (!body.parentPhone) {
-      throw new BadRequestException('A learner under 18 needs a parent’s phone to sign up.');
-    }
-    if (body.parentPhone === body.phone) {
-      throw new BadRequestException('The parent’s phone must not be the learner’s own.');
-    }
-    const origin = marketplaceOrigin();
-    if (!origin) {
-      throw new ServiceUnavailableException('Sign-up for learners under 18 is not available right now.');
-    }
-    const parentPhone = body.parentPhone;
-    const firstName = (body.fullName.trim().split(/\s+/)[0] ?? '').slice(0, 60);
-    const { tenantId, branchId } = await this.open.ids();
-
-    const outbox: { message?: ConsentMessage } = {};
-    const outcome = await this.db.mutateAsTenant(
-      {
-        tenantId,
-        actorLabel: 'Open learning sign-up',
-        ip: device.ip,
-        requestId: currentRequestId(),
-      },
-      async (client, audit): Promise<OpenSignupResultDto | null> => {
-        const challenge = await this.auth.consumeOtp(client, audit, body.phone, body.code);
-        if (!challenge) return null;
-
-        const found = await client.query<{ id: string }>('SELECT id FROM app_user WHERE phone = $1', [
-          body.phone,
-        ]);
-        if (found.rows[0]) {
-          // Already has an account here: signed in to it, and nothing new is
-          // asked of anybody - a second sign-up is no way to text a second parent.
-          const user = await this.existing(client, audit, body.phone, challenge);
-          if (!user) return null;
-          const family = await client.query<{ id: string }>(
-            'SELECT id FROM family WHERE owner_user_id = $1',
-            [user.id],
-          );
-          const tokens = await this.auth.startSession(client, audit, tenantId, user, 'otp', device);
-          return {
-            ...tokens,
-            familyId: family.rows[0]?.id ?? null,
-            created: false,
-            parentalConsent: await this.minors.stateOf(client, user.id),
-          };
-        }
-
-        const made = await this.minors.createInSignup(client, audit, {
-          tenantId,
-          branchId,
-          firstName,
-          birthYear,
-          learnerPhone: body.phone,
-          parentPhone,
-          origin,
-          device,
-        });
-        outbox.message = made.message;
-        return { ...made.tokens, familyId: null, created: true, parentalConsent: 'pending' };
-      },
-    );
-
-    if (!outcome) throw new UnauthorizedException('That code is not valid.');
-    // After COMMIT: a parent is never texted about a request that rolled back.
-    if (outbox.message) await this.minors.deliver(outbox.message);
     return outcome;
   }
 

@@ -1845,37 +1845,6 @@
         ],
         "type": "object"
       },
-      "ApproveMinorConsentDto": {
-        "properties": {
-          "code": {
-            "description": "The code texted to the parent’s phone.",
-            "example": "123456",
-            "maxLength": 6,
-            "minLength": 6,
-            "type": "string"
-          },
-          "consent": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConsentInput"
-              }
-            ],
-            "description": "To the minor_self_signup text shown."
-          },
-          "parentName": {
-            "description": "The parent or guardian approving.",
-            "example": "Priya Sharma",
-            "maxLength": 120,
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "parentName",
-          "consent"
-        ],
-        "type": "object"
-      },
       "AssetList": {
         "properties": {
           "items": {
@@ -6594,23 +6563,6 @@
         },
         "type": "object"
       },
-      "ConsentCodeSentDto": {
-        "properties": {
-          "accepted": {
-            "example": true,
-            "type": "boolean"
-          },
-          "expiresInSeconds": {
-            "example": 900,
-            "type": "number"
-          }
-        },
-        "required": [
-          "accepted",
-          "expiresInSeconds"
-        ],
-        "type": "object"
-      },
       "ConsentGap": {
         "properties": {
           "admissionNo": {
@@ -6884,8 +6836,7 @@
           "purpose": {
             "enum": [
               "child_account",
-              "school_link",
-              "minor_self_signup"
+              "school_link"
             ],
             "type": "string"
           },
@@ -10936,21 +10887,6 @@
         },
         "required": [
           "to"
-        ],
-        "type": "object"
-      },
-      "DeclineMinorConsentDto": {
-        "properties": {
-          "code": {
-            "description": "The code texted to the parent’s phone.",
-            "example": "123456",
-            "maxLength": 6,
-            "minLength": 6,
-            "type": "string"
-          }
-        },
-        "required": [
-          "code"
         ],
         "type": "object"
       },
@@ -16879,66 +16815,6 @@
         ],
         "type": "object"
       },
-      "MinorConsentDecisionDto": {
-        "properties": {
-          "outcome": {
-            "enum": [
-              "approved",
-              "declined"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "outcome"
-        ],
-        "type": "object"
-      },
-      "MinorConsentRequestDto": {
-        "properties": {
-          "consentText": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConsentTextDto"
-              }
-            ],
-            "description": "Show this, in full, before asking."
-          },
-          "expiresAt": {
-            "description": "After this the request and the account are deleted.",
-            "format": "date-time",
-            "type": "string"
-          },
-          "firstName": {
-            "description": "The learner’s first name, as they gave it.",
-            "example": "Aarav",
-            "type": "string"
-          },
-          "learnerPhone": {
-            "description": "The learner’s phone, masked.",
-            "example": "+91******3210",
-            "type": "string"
-          },
-          "parentPhone": {
-            "description": "The phone the code goes to, masked.",
-            "example": "+91******5678",
-            "type": "string"
-          },
-          "yearOfBirth": {
-            "example": 2011,
-            "type": "number"
-          }
-        },
-        "required": [
-          "firstName",
-          "yearOfBirth",
-          "learnerPhone",
-          "parentPhone",
-          "expiresAt",
-          "consentText"
-        ],
-        "type": "object"
-      },
       "Money": {
         "properties": {
           "display": {
@@ -17253,33 +17129,6 @@
           "aboutId",
           "createdAt",
           "readAt"
-        ],
-        "type": "object"
-      },
-      "MyParentalConsentDto": {
-        "properties": {
-          "expiresAt": {
-            "description": "While pending: when the account is deleted unless a parent approves.",
-            "format": "date-time",
-            "nullable": true,
-            "type": "string"
-          },
-          "parentPhone": {
-            "example": "+91******5678",
-            "nullable": true,
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "not_needed",
-              "pending",
-              "approved"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
         ],
         "type": "object"
       },
@@ -18675,6 +18524,11 @@
       },
       "OpenSignupDto": {
         "properties": {
+          "adultConfirmed": {
+            "description": "The form’s one required confirmation: \"I am 18 or older. Parents add their children after signing up.\" Only adults sign up (ADR-0020 section 4); a child never does, and is added by a parent from their own account. Anything but true is refused (422) before the code is spent. Recorded, with its text version, in the sign-up’s audit event.",
+            "example": true,
+            "type": "boolean"
+          },
           "code": {
             "example": "123456",
             "maxLength": 6,
@@ -18688,33 +18542,22 @@
             "type": "string"
           },
           "fullName": {
-            "description": "The person signing up. For a learner under 18 only the first word is kept: before a parent approves, a first name is all the platform may hold.",
+            "description": "The adult signing up.",
             "example": "Priya Sharma",
             "maxLength": 120,
-            "type": "string"
-          },
-          "parentPhone": {
-            "description": "Required for a learner under 18: the parent or guardian who will be texted a code and a link to approve. Must not be the learner’s own number. Ignored for an adult.",
-            "example": "+919812345678",
             "type": "string"
           },
           "phone": {
             "description": "E.164. Indian mobiles are +91…",
             "example": "+919876543210",
             "type": "string"
-          },
-          "yearOfBirth": {
-            "description": "Year of birth (ADR-0020). Judged by year alone, so the doubt goes to the child: a learner who may still be 12 this year is refused (422, a parent adds them from their own account), and one who may still be 17 needs a parent’s consent. Absent is read as an adult who confirmed 18 or over in the app’s own age gate, as before ADR-0020.",
-            "example": 2010,
-            "maximum": 2100,
-            "minimum": 1900,
-            "type": "number"
           }
         },
         "required": [
           "phone",
           "code",
-          "fullName"
+          "fullName",
+          "adultConfirmed"
         ],
         "type": "object"
       },
@@ -18732,18 +18575,7 @@
             "type": "number"
           },
           "familyId": {
-            "description": "The family this account owns. Null for a learner under 18, who has none.",
             "format": "uuid",
-            "nullable": true,
-            "type": "string"
-          },
-          "parentalConsent": {
-            "description": "not_needed for an adult. pending for a learner under 18 whose parent has not approved: the account may browse and nothing else. approved once the parent has.",
-            "enum": [
-              "not_needed",
-              "pending",
-              "approved"
-            ],
             "type": "string"
           },
           "refreshToken": {
@@ -18754,8 +18586,8 @@
           "accessToken",
           "refreshToken",
           "expiresIn",
-          "created",
-          "parentalConsent"
+          "familyId",
+          "created"
         ],
         "type": "object"
       },
@@ -30111,37 +29943,6 @@
         },
         "type": "object"
       },
-      "WithdrawMinorConsentDto": {
-        "properties": {
-          "code": {
-            "example": "123456",
-            "maxLength": 6,
-            "minLength": 6,
-            "type": "string"
-          },
-          "learnerPhone": {
-            "description": "The learner’s phone.",
-            "example": "+919876543210",
-            "type": "string"
-          },
-          "parentPhone": {
-            "description": "The parent’s phone, which gets the code.",
-            "example": "+919812345678",
-            "type": "string"
-          },
-          "reason": {
-            "example": "We would rather they did not use it yet.",
-            "maxLength": 500,
-            "type": "string"
-          }
-        },
-        "required": [
-          "learnerPhone",
-          "parentPhone",
-          "code"
-        ],
-        "type": "object"
-      },
       "WithdrawPracticeSet": {
         "properties": {
           "reason": {
@@ -30153,25 +29954,6 @@
         },
         "required": [
           "reason"
-        ],
-        "type": "object"
-      },
-      "WithdrawalCodeRequestDto": {
-        "properties": {
-          "learnerPhone": {
-            "description": "The learner’s phone.",
-            "example": "+919876543210",
-            "type": "string"
-          },
-          "parentPhone": {
-            "description": "The parent’s phone, which gets the code.",
-            "example": "+919812345678",
-            "type": "string"
-          }
-        },
-        "required": [
-          "learnerPhone",
-          "parentPhone"
         ],
         "type": "object"
       }
@@ -45568,213 +45350,9 @@
         ]
       }
     },
-    "/v1/open/consent": {
-      "get": {
-        "description": "not_needed for an adult; pending or approved for a learner under 18.",
-        "operationId": "getMyParentalConsent",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyParentalConsentDto"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "tenant-jwt": []
-          }
-        ],
-        "summary": "Whether this learner’s parent has approved",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent-requests/{token}": {
-      "get": {
-        "description": "The learner’s first name and year of birth, both phones masked, when it lapses, and the minor_self_signup text to show in full. Nothing is decided by opening the link.",
-        "operationId": "getMinorConsentRequest",
-        "parameters": [
-          {
-            "description": "The token from the link in the parent’s SMS.",
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MinorConsentRequestDto"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown, already answered, or lapsed."
-          }
-        },
-        "summary": "What a parent is asked to consent to, from the link in their SMS",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent-requests/{token}/approve": {
-      "post": {
-        "description": "Records who (the phone the code proves, and the name given), when, the text version and the method, and moves the learner from browse only to open_minor. A code is good once; the fifth wrong guess burns it.",
-        "operationId": "approveMinorConsent",
-        "parameters": [
-          {
-            "description": "The token from the link in the parent’s SMS.",
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveMinorConsentDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MinorConsentDecisionDto"
-                }
-              }
-            },
-            "description": ""
-          },
-          "401": {
-            "description": "Wrong, expired, burnt or already used code."
-          },
-          "404": {
-            "description": "Unknown, already answered, or lapsed."
-          },
-          "409": {
-            "description": "Consent was to a text version that is not current."
-          }
-        },
-        "summary": "The parent approves, with the code texted to them",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent-requests/{token}/decline": {
-      "post": {
-        "description": "The learner’s account and the request are deleted at once; an audit record that it happened, naming no phone and no name, is all that stays.",
-        "operationId": "declineMinorConsent",
-        "parameters": [
-          {
-            "description": "The token from the link in the parent’s SMS.",
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeclineMinorConsentDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MinorConsentDecisionDto"
-                }
-              }
-            },
-            "description": ""
-          },
-          "401": {
-            "description": "Wrong, expired, burnt or already used code."
-          },
-          "404": {
-            "description": "Unknown, already answered, or lapsed."
-          }
-        },
-        "summary": "The parent declines, with the code texted to them",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent-requests/{token}/otp": {
-      "post": {
-        "description": "Always to the parent’s phone on the request, never to a number the caller names. The new code retires the old. Limited per request and per parent’s phone.",
-        "operationId": "sendMinorConsentCode",
-        "parameters": [
-          {
-            "description": "The token from the link in the parent’s SMS.",
-            "in": "path",
-            "name": "token",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConsentCodeSentDto"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown, already answered, or lapsed."
-          },
-          "429": {
-            "description": "Too many codes for this request or this phone."
-          }
-        },
-        "summary": "Text the parent a new code for this request",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
     "/v1/open/consent-texts/{purpose}": {
       "get": {
-        "description": "child_account before adding a child; school_link before linking to a school; minor_self_signup on the consent page for a learner under 18 who signed up themselves. The version must be echoed back with the consent.",
+        "description": "child_account before adding a child; school_link before linking to a school. The version must be echoed back with the consent.",
         "operationId": "getOpenConsentText",
         "parameters": [
           {
@@ -45784,8 +45362,7 @@
             "schema": {
               "enum": [
                 "child_account",
-                "school_link",
-                "minor_self_signup"
+                "school_link"
               ],
               "type": "string"
             }
@@ -45804,105 +45381,6 @@
           }
         },
         "summary": "The consent wording a parent is shown now",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent/remind": {
-      "post": {
-        "description": "For a lost SMS, or a withdrawn consent the learner wants reconsidered. A new link: the old one stops working. Limited per request and per parent’s phone.",
-        "operationId": "remindParentToConsent",
-        "parameters": [],
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConsentCodeSentDto"
-                }
-              }
-            },
-            "description": ""
-          },
-          "403": {
-            "description": "Nothing waiting on a parent."
-          },
-          "429": {
-            "description": "Too many codes for this request or this phone."
-          }
-        },
-        "security": [
-          {
-            "tenant-jwt": []
-          }
-        ],
-        "summary": "Text the parent the consent link and a code again",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent/withdraw": {
-      "post": {
-        "description": "The consent is stamped withdrawn (never deleted) and the learner returns to browse only, pending again: approved again, or deleted when it lapses.",
-        "operationId": "withdrawMinorConsent",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WithdrawMinorConsentDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "No such consent, or a wrong, expired or used code."
-          }
-        },
-        "summary": "A parent withdraws their consent, with the code texted to them",
-        "tags": [
-          "open learning"
-        ]
-      }
-    },
-    "/v1/open/consent/withdraw/otp": {
-      "post": {
-        "description": "Sent only when this pair of phones has an approved consent, but accepted either way, so this is no way to learn who consented for whom.",
-        "operationId": "requestMinorConsentWithdrawalCode",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WithdrawalCodeRequestDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConsentCodeSentDto"
-                }
-              }
-            },
-            "description": ""
-          },
-          "429": {
-            "description": "Too many codes to this phone."
-          }
-        },
-        "summary": "Text a parent a code to withdraw a consent they gave",
         "tags": [
           "open learning"
         ]
@@ -46484,7 +45962,7 @@
     },
     "/v1/open/signup": {
       "post": {
-        "description": "An adult: creates the account and family in the open learning tenant, with the open_adult preset, and signs them in. A learner whose year of birth says they may be under 18 (ADR-0020): creates a browse-only account (open_minor_pending, no family) and texts parentPhone a code and a link to MARKETPLACE_ORIGIN/consent/<token>; the account may do more only once the parent approves, and is deleted if they decline or do not answer in time. Under 13 is refused before anything is written. Anybody who already has an account is signed in to it and nothing new is created or sent. No child is created here: a child needs a consent first.",
+        "description": "Adults only (ADR-0020 section 4, as amended): a parent, an adult learner or a teacher. adultConfirmed must be true - the form’s one required \"I am 18 or older. Parents add their children after signing up.\" - and is recorded, with its text version, in the sign-up’s audit event. Creates the account and family in the open learning tenant, with the open_adult preset, and signs them in. Anybody who already has an account is signed in to it and nothing new is created. A child never signs up: a parent adds them from their own account, and that needs a consent first.",
         "operationId": "signUpWithoutSchool",
         "parameters": [],
         "requestBody": {
@@ -46509,19 +45987,16 @@
             "description": ""
           },
           "400": {
-            "description": "Under 18 with no parent’s phone, or the learner’s own."
+            "description": "A malformed body, adultConfirmed missing among them."
           },
           "401": {
             "description": "Wrong, expired or already used code."
           },
           "422": {
-            "description": "Under 13: a parent adds them from their own account."
+            "description": "adultConfirmed is not true: only adults sign up; a parent adds their children."
           },
           "429": {
-            "description": "Too many sign-up attempts from this address, or requests to this parent’s phone."
-          },
-          "503": {
-            "description": "Consent links cannot be built: no MARKETPLACE_ORIGIN."
+            "description": "Too many sign-up attempts from this address."
           }
         },
         "summary": "Sign up with a phone code, with no school",

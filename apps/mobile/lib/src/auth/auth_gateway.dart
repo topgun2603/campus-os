@@ -178,7 +178,11 @@ class ApiAuthGateway implements AuthGateway {
         (b) => b
           ..phone = phone
           ..code = code
-          ..fullName = fullName,
+          ..fullName = fullName
+          // Only adults sign up (ADR-0020 section 4, as amended). The learn
+          // app reaches this only past its own 18+ screen; S4-MOB-03 turns
+          // that screen into the form's one required confirmation.
+          ..adultConfirmed = true,
       ),
     );
     final dto = response.data;

@@ -195,7 +195,7 @@ async function family(phone = freshPhone(), name = `Parent ${phones}`) {
   const otp = await call('POST', 'open/signup/otp', { body: { phone } });
   assert.equal(otp.status, 202);
   const r = await call('POST', 'open/signup', {
-    body: { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName: name },
+    body: { phone, code: LoggingOtpSender.lastCodeFor(phone), fullName: name, adultConfirmed: true },
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return { phone, name, token: r.body.accessToken, familyId: r.body.familyId };

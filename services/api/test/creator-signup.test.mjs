@@ -381,7 +381,7 @@ test('creator vs open: an open learning family and a creator read nothing of eac
   const otp = await call('POST', 'open/signup/otp', { body: { phone: parentPhone } });
   assert.equal(otp.status, 202);
   const parent = await call('POST', 'open/signup', {
-    body: { phone: parentPhone, code: LoggingOtpSender.lastCodeFor(parentPhone), fullName: 'Priya Sharma' },
+    body: { phone: parentPhone, code: LoggingOtpSender.lastCodeFor(parentPhone), fullName: 'Priya Sharma', adultConfirmed: true },
   });
   assert.equal(parent.status, 200);
 
