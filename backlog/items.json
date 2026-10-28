@@ -4554,6 +4554,62 @@
         "S4-MOB-05"
       ],
       "notes": "ADR-0024 (owner, 2026-10-28): shorts are free vertical clips (at most 2 minutes - owner, 2026-10-28, raised from 60 s by S4-API-28) for discovery, and courses may also hold vertical lessons; phone app and website; every short reviewed before it is seen. The learn app's lesson player fills the screen for a vertical lesson instead of letterboxing it."
+    },
+    {
+      "id": "S4-PLT-06",
+      "slice": 4,
+      "area": "PLT",
+      "days": 2,
+      "title": "A Learn marketplace section in the platform console, and an LMS operator role",
+      "deps": [
+        "S4-PLT-05",
+        "S4-WEB-14"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. Group course review, shorts review, creator KYC, commission, payouts, reports and analytics under one Learn marketplace section of the platform rail. A preset LMS operator role holds only those cells; school support roles lose them. Five states, console design rules."
+    },
+    {
+      "id": "S4-API-30",
+      "slice": 4,
+      "area": "API",
+      "days": 3,
+      "title": "learn-api: the LMS as its own API service, from the same codebase",
+      "deps": [
+        "S4-API-27"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. A second Nest entrypoint (LearnAppModule) loading only the LMS modules: market, open learning, creator, shorts, network store, playback and refunds, the payments and video they need, auth and the build gate. Its own port, OpenAPI document and Dockerfile; health check. The school api stops registering those controllers once learn-api serves them (behind a flag, so both can run during the move). Tests: the LMS routes answer on learn-api and not on api with the flag on; a school route does not exist on learn-api."
+    },
+    {
+      "id": "S4-OPS-20",
+      "slice": 4,
+      "area": "OPS",
+      "days": 2,
+      "title": "Deploy learn-api and the marketplace site on their own: service, host, pipeline",
+      "deps": [
+        "S4-API-30"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. Infrastructure for learn-api as its own ECS service and host (api.<learn domain>), its own deploy job, alarms and dashboard; the marketplace site points at it. School and LMS deploys independent."
+    },
+    {
+      "id": "S4-MOB-07",
+      "slice": 4,
+      "area": "MOB",
+      "days": 4,
+      "title": "The Learn app as its own Flutter project, sharing a core package with the school apps",
+      "deps": [
+        "S4-MOB-03"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. Move the learn flavor out of apps/mobile into apps/learn_app, with its own versioning and release pipeline. A shared Dart package (packages/mobile_core) holds auth, the generated API client, offline sync, theme tokens and shared widgets; both apps depend on it. The school app loses the learn flavor. Goldens and the overflow sweep move with it."
+    },
+    {
+      "id": "S4-MOB-08",
+      "slice": 4,
+      "area": "MOB",
+      "days": 1,
+      "title": "Explore courses: the school apps open the Learn app or its store page",
+      "deps": [
+        "S4-MOB-07"
+      ],
+      "notes": "ADR-0025 (owner, 2026-10-28): the LMS is a separate product on a shared core - own brand, domain, app, admin section and releases; shared database, identity, payments. A Learn card in the parent and student apps: opens the Learn app by deep link when installed, its Play Store page otherwise. The same phone number signs in to Learn; a linked family sees the school's courses there."
     }
   ]
 }
