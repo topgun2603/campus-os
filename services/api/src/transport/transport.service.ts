@@ -9,7 +9,7 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { ScopeService, isSupportSession } from '../authz/scope.service';
 import { schoolDay } from '../dash/dash.service';
-import { actorLabel, isUniqueViolation } from '../facilities/facilities.shared';
+import { actorLabel, escapeLike, isUniqueViolation } from '../facilities/facilities.shared';
 import type {
   AssignPupil,
   AssignmentView,
@@ -19,6 +19,8 @@ import type {
   CreateRoute,
   CreateStop,
   CreateVehicle,
+  CrewList,
+  CrewSearchQuery,
   CrewView,
   Manifest,
   ManifestStop,
@@ -327,6 +329,51 @@ export class TransportService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Active drivers and attendants at the campuses the caller reaches whole,
+   * for the route form's pickers. Name, duty, licence expiry and campus only:
+   * no licence number, nothing from the staff or HR register.
+   */
+  async searchCrew(tenantId: string, userId: string, query: CrewSearchQuery): Promise<CrewList> {
+    const reach = await this.campuses(tenantId, userId);
+    const text = query.query?.trim() || null;
+    const like = text ? `%${escapeLike(text)}%` : null;
+    return this.db.withTenant(tenantId, async (client) => {
+      const { rows } = await client.query<{
+        id: string;
+        name: string;
+        duty: CrewView['duty'];
+        licence_expires_on: string | null;
+        branch_id: string;
+        branch_name: string;
+      }>(
+        `SELECT c.id, sf.full_name AS name, c.duty,
+                to_char(c.licence_expires_on, 'YYYY-MM-DD') AS licence_expires_on,
+                c.branch_id, b.name AS branch_name
+           FROM transport_crew c
+           JOIN staff sf ON sf.tenant_id = c.tenant_id AND sf.id = c.staff_id
+           JOIN branch b ON b.tenant_id = c.tenant_id AND b.id = c.branch_id
+          WHERE c.status = 'active'
+            AND ($1::boolean OR c.branch_id = ANY ($2::uuid[]))
+            AND ($3::uuid IS NULL OR c.branch_id = $3::uuid)
+            AND ($4::text IS NULL OR c.duty = $4::text)
+            AND ($5::text IS NULL OR sf.full_name ILIKE $5)
+          ORDER BY lower(sf.full_name), c.duty, c.id LIMIT $6`,
+        [reach.everyone, reach.branchIds, query.branchId ?? null, query.duty ?? null, like, query.pageSize ?? 10],
+      );
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          duty: r.duty,
+          licenceExpiresOn: r.licence_expires_on,
+          branchId: r.branch_id,
+          branchName: r.branch_name,
+        })),
+      };
+    });
   }
 
   // --------------------------------------------------------------- routes

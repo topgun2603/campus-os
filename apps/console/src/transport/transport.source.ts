@@ -15,6 +15,7 @@ export type StopView = components['schemas']['StopView'];
 export type VehicleView = components['schemas']['VehicleView'];
 export type PaperCheck = components['schemas']['PaperCheck'];
 export type CrewView = components['schemas']['CrewView'];
+export type CrewMember = components['schemas']['CrewMember'];
 export type RouteCrew = components['schemas']['RouteCrew'];
 export type Manifest = components['schemas']['Manifest'];
 export type ManifestStop = components['schemas']['ManifestStop'];
@@ -82,6 +83,8 @@ export interface TransportSource {
   addStop(routeId: string, draft: StopDraft): Promise<StopView>;
   addVehicle(draft: VehicleDraft): Promise<VehicleView>;
   addCrew(draft: CrewDraft): Promise<CrewView>;
+  /** Active drivers and attendants at one campus, from the transport permission alone (S4-API-20). */
+  crew(branchId: string): Promise<CrewMember[]>;
   staff(q: string): Promise<StaffMember[]>;
   pupils(q: string): Promise<StudentSummary[]>;
   assign(stopId: string, studentId: string): Promise<AssignmentView>;
@@ -168,6 +171,16 @@ export function apiTransportSource(client: ApiClient): TransportSource {
       );
       if (!response.ok || !data) throw new TransportError(response.status);
       return data.items;
+    },
+    async crew(branchId) {
+      // One call per duty, so a long list of drivers cannot crowd out the attendants.
+      const ask = (duty: 'driver' | 'attendant') =>
+        reach(() => client.GET('/v1/transport/crew', { params: { query: { duty, branchId, pageSize: 25 } } }));
+      const [drivers, attendants] = await Promise.all([ask('driver'), ask('attendant')]);
+      for (const part of [drivers, attendants]) {
+        if (!part.response.ok || !part.data) throw new TransportError(part.response.status);
+      }
+      return [...(drivers.data?.items ?? []), ...(attendants.data?.items ?? [])];
     },
     async pupils(q) {
       const { data, response } = await reach(() =>

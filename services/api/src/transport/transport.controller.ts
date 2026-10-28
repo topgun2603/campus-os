@@ -23,6 +23,8 @@ import {
   CreateRoute,
   CreateStop,
   CreateVehicle,
+  CrewList,
+  CrewSearchQuery,
   CrewView,
   Manifest,
   PupilTransport,
@@ -93,6 +95,23 @@ export class TransportController {
   addCrew(@Body() body: CreateCrew, @Req() request: Request): Promise<CrewView> {
     const { tenantId, userId } = caller(request);
     return this.transport.createCrew(tenantId, userId, body);
+  }
+
+  @Get('crew')
+  @RequirePermission({ module: 'transport', level: 'W' })
+  @ApiOperation({
+    operationId: 'searchTransportCrew',
+    summary: 'Find a driver or an attendant to put on a route',
+    description:
+      'For the route form: id, name, duty, licence expiry (drivers) and campus of active crew, by name, ' +
+      'at the campuses the caller’s transport grants reach whole. Needs transport W, not HR access, and ' +
+      'carries nothing from the HR or payroll register.',
+  })
+  @ApiOkResponse({ type: CrewList })
+  @ApiForbiddenResponse({ description: 'No write access to transport.' })
+  searchCrew(@Query() query: CrewSearchQuery, @Req() request: Request): Promise<CrewList> {
+    const { tenantId, userId } = caller(request);
+    return this.transport.searchCrew(tenantId, userId, query);
   }
 
   @Get('routes')

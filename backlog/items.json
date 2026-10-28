@@ -4226,6 +4226,17 @@
         "S4-API-16"
       ],
       "notes": "ADR-0020 (owner decisions 2026-10-28). A parent with a learning-app account gets a push and an inbox entry for each request; it opens the course with the child pre-selected, pays through the existing checkout, or declines. Whether the school parent app also shows it is owner question J (default: no, the SMS link reaches that parent). Five screen states. Tests: paid elsewhere shows paid, expired, payment failure. Parallel group D."
+    },
+    {
+      "id": "S4-API-21",
+      "slice": 4,
+      "area": "API",
+      "days": 0.5,
+      "title": "Transport crew list: drivers and attendants searchable for route assignment, behind the transport permission",
+      "deps": [
+        "S4-TRA-01"
+      ],
+      "notes": "Registered by S4-WEB-13. The console can only pick drivers and attendants already on a route because the transport API has no crew list. GET /v1/transport/crew with search (name), duty filter and branch reach, under transport W, copying S4-API-02: id, name, duty, licence expiry for drivers, branch; no licence number, HR or payroll fields. The console crew picker switches to it. No migration."
     }
   ]
 }

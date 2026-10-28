@@ -99,6 +99,42 @@ export class CrewView {
   @ApiProperty({ type: String, nullable: true, example: '2028-01-31' }) licenceExpiresOn!: string | null;
 }
 
+export class CrewSearchQuery extends TransportCampusQuery {
+  @ApiPropertyOptional({ example: 'suresh', description: 'Matches a name, in any case.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  query?: string;
+
+  @ApiPropertyOptional({ enum: CREW_DUTIES, description: 'Only drivers, or only attendants.' })
+  @IsOptional()
+  @IsIn(CREW_DUTIES)
+  duty?: CrewDuty;
+
+  @ApiPropertyOptional({ example: 10, default: 10, maximum: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(25)
+  pageSize?: number;
+}
+
+/** What assigning a route needs to know about a crew member, and nothing from the HR register. */
+export class CrewMember {
+  @ApiProperty({ format: 'uuid', description: 'The transport crew id, as a route names it.' }) id!: string;
+  @ApiProperty({ example: 'Suresh Prasad' }) name!: string;
+  @ApiProperty({ enum: CREW_DUTIES }) duty!: CrewDuty;
+  @ApiProperty({ type: String, nullable: true, example: '2028-01-31', description: 'Drivers only.' })
+  licenceExpiresOn!: string | null;
+  @ApiProperty({ format: 'uuid' }) branchId!: string;
+  @ApiProperty({ example: 'Main' }) branchName!: string;
+}
+
+export class CrewList {
+  @ApiProperty({ type: [CrewMember] }) items!: CrewMember[];
+}
+
 export class StopView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 1 }) seq!: number;

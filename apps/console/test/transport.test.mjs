@@ -48,7 +48,7 @@ Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () 
 const { act, createElement: h } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { TransportScreen } = await import('../dist-test/transport/TransportScreen.js');
-const { inOrder, nextSeq, daysUntil, worstPaper, needingAttention, seatsLeft, isFull, stopFromForm, parseNumber, knownCrew, manifestCount } =
+const { inOrder, nextSeq, daysUntil, worstPaper, needingAttention, seatsLeft, isFull, stopFromForm, parseNumber, crewChoices, manifestCount } =
   await import('../dist-test/transport/transport.js');
 const { TransportError, apiTransportSource } = await import('../dist-test/transport/transport.source.js');
 const { TenantProvider } = await import('../dist-test/shell/tenant-context.js');
@@ -128,14 +128,28 @@ const manifest = (over = {}) => ({
 const PUPILS = [{ id: 'pu-9', fullName: 'Arjun Rao', admissionNo: 'ADM-9', className: 'Grade 8', status: 'enrolled' }];
 const STAFF = [{ id: 'st-1', fullName: 'Ravi Iyer', employeeNo: 'E-11', designation: 'Driver', status: 'active', hasLogin: false, joinedOn: '2020-01-01' }];
 
+// Who the crew list offers: not only the driver already on the route.
+const CREW = [
+  { id: 'crew-d', name: 'Mani Kumar', duty: 'driver', licenceExpiresOn: '2028-01-31', branchId: 'branch-main', branchName: 'Main' },
+  { id: 'crew-d2', name: 'Bala Singh', duty: 'driver', licenceExpiresOn: '2027-05-01', branchId: 'branch-main', branchName: 'Main' },
+  { id: 'crew-a', name: 'Sita Devi', duty: 'attendant', licenceExpiresOn: null, branchId: 'branch-main', branchName: 'Main' },
+  { id: 'crew-e', name: 'Esther East', duty: 'attendant', licenceExpiresOn: null, branchId: 'branch-east', branchName: 'East' },
+];
+
 /** A source that remembers what it was asked, and answers from a script. */
 function fakeSource(over = {}) {
-  const calls = { overview: 0, manifest: [], addRoute: [], updateRoute: [], addStop: [], addVehicle: [], addCrew: [], staff: [], pupils: [], assign: [], unassign: [] };
+  const calls = { overview: 0, manifest: [], addRoute: [], updateRoute: [], addStop: [], addVehicle: [], addCrew: [], crew: [], staff: [], pupils: [], assign: [], unassign: [] };
   const fail = (key) => {
     if (over[key] instanceof Error) throw over[key];
   };
+  const crewListed = [...(over.crewList ?? CREW)];
   return {
     calls,
+    async crew(branchId) {
+      calls.crew.push(branchId);
+      fail('crew');
+      return crewListed;
+    },
     async overview() {
       calls.overview += 1;
       fail('overview');
@@ -169,6 +183,7 @@ function fakeSource(over = {}) {
     async addCrew(d) {
       calls.addCrew.push(d);
       fail('addCrew');
+      crewListed.push({ id: 'crew-new', name: 'Ravi Iyer', duty: d.duty, licenceExpiresOn: d.licenceExpiresOn ?? null, branchId: 'branch-main', branchName: 'Main' });
       return { id: 'crew-new', branchId: 'branch-main', staffId: d.staffId, name: 'Ravi Iyer', duty: d.duty, licenceNo: d.licenceNo ?? null, licenceExpiresOn: d.licenceExpiresOn ?? null };
     },
     async staff(q) {
@@ -298,10 +313,41 @@ test('a stop is read from typed numbers, and the first thing wrong is named', ()
   assert.equal(parseNumber(''), null);
 });
 
-test('crew already named on routes, plus any added this session', () => {
-  const crew = knownCrew([route()], [{ id: 'crew-a', name: 'Sita', duty: 'attendant' }]);
-  assert.deepEqual(crew.drivers, [{ id: 'crew-d', name: 'Mani Kumar' }]);
-  assert.deepEqual(crew.attendants, [{ id: 'crew-a', name: 'Sita' }]);
+test('crew choices: the listed crew at the route’s campus, plus whoever the route already names', () => {
+  const crew = crewChoices(CREW, route());
+  assert.deepEqual(crew.drivers, [
+    { id: 'crew-d', name: 'Mani Kumar' },
+    { id: 'crew-d2', name: 'Bala Singh' },
+  ]);
+  assert.deepEqual(crew.attendants, [{ id: 'crew-a', name: 'Sita Devi' }], 'another campus’s attendant is not offered');
+  const gone = crewChoices([], route());
+  assert.deepEqual(gone.drivers, [{ id: 'crew-d', name: 'Mani Kumar' }], 'a current assignment never vanishes');
+});
+
+test('the picker is fed by the crew list: a driver on no route is offered, and the list is asked per duty', async () => {
+  const source = fakeSource();
+  const { $, unmount } = await mount(source, { modules: OFFICE });
+  await settle();
+  assert.deepEqual(source.calls.crew, ['branch-main']);
+  assert.deepEqual([...$('#rt-driver').options].map((o) => o.value), ['', 'crew-d', 'crew-d2']);
+  assert.deepEqual([...$('#rt-attendant').options].map((o) => o.value), ['', 'crew-a']);
+  await type($('#rt-driver'), 'crew-d2');
+  assert.deepEqual(source.calls.updateRoute[0], ['route-1', { driverId: 'crew-d2' }]);
+  await unmount();
+
+  const reader = fakeSource();
+  const read = await mount(reader, { modules: READER });
+  await settle();
+  assert.deepEqual(reader.calls.crew, [], 'transport R alone does not ask for the crew list');
+  await read.unmount();
+});
+
+test('the crew list failing says so, and the route keeps its current crew', async () => {
+  const { $, unmount } = await mount(fakeSource({ crew: new TransportError(403) }), { modules: OFFICE });
+  await settle();
+  assert.ok($('[data-part="route-error"]'));
+  assert.deepEqual([...$('#rt-driver').options].map((o) => o.value), ['', 'crew-d']);
+  await unmount();
 });
 
 test('the rail names transport, and the API source reads the two lists', async () => {
@@ -317,6 +363,19 @@ test('the rail names transport, and the API source reads the two lists', async (
   const out = await apiTransportSource(client).overview();
   assert.deepEqual(seen.sort(), ['/v1/transport/routes', '/v1/transport/vehicles']);
   assert.equal(out.routes.length, 1);
+  const asked = [];
+  const crewClient = {
+    GET: async (path, init) => {
+      asked.push([path, init.params.query]);
+      return { data: { items: [{ id: init.params.query.duty }] }, response: body({}) };
+    },
+  };
+  const crew = await apiTransportSource(crewClient).crew('branch-main');
+  assert.deepEqual(asked, [
+    ['/v1/transport/crew', { duty: 'driver', branchId: 'branch-main', pageSize: 25 }],
+    ['/v1/transport/crew', { duty: 'attendant', branchId: 'branch-main', pageSize: 25 }],
+  ]);
+  assert.deepEqual(crew.map((c) => c.id), ['driver', 'attendant']);
   const refused = { GET: async () => ({ data: undefined, response: new Response('{}', { status: 403 }) }) };
   await assert.rejects(apiTransportSource(refused).overview(), (e) => e instanceof TransportError && e.status === 403);
 });

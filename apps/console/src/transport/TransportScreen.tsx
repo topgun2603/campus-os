@@ -11,7 +11,7 @@ import {
   daysUntil,
   inOrder,
   isFull,
-  knownCrew,
+  crewChoices,
   manifestCount,
   needingAttention,
   nextSeq,
@@ -24,6 +24,7 @@ import type { PaperTone, StopFields } from './transport.js';
 import { TransportError } from './transport.source.js';
 import type {
   CrewDuty,
+  CrewMember,
   CrewView,
   Manifest,
   RouteView,
@@ -326,7 +327,6 @@ function TransportBody({ source, write }: { source: TransportSource; write: bool
                     selected={selected}
                     onSelect={setRouteId}
                     can={can}
-                    addedCrew={addedCrew}
                     onChanged={changed}
                   />
                 ) : tab === 'vehicles' ? (
@@ -522,7 +522,6 @@ function RoutesTab({
   selected,
   onSelect,
   can,
-  addedCrew,
   onChanged,
 }: {
   source: TransportSource;
@@ -530,7 +529,6 @@ function RoutesTab({
   selected: RouteView | null;
   onSelect: (id: string) => void;
   can: boolean;
-  addedCrew: CrewView[];
   onChanged: (message: string) => void;
 }) {
   const t = useStrings();
@@ -598,7 +596,6 @@ function RoutesTab({
             source={source}
             route={selected}
             vehicles={data.vehicles}
-            crew={knownCrew(data.routes, addedCrew)}
             can={can}
             onChanged={onChanged}
           />
@@ -689,20 +686,37 @@ function RouteDetail({
   source,
   route,
   vehicles,
-  crew,
   can,
   onChanged,
 }: {
   source: TransportSource;
   route: RouteView;
   vehicles: VehicleView[];
-  crew: ReturnType<typeof knownCrew>;
   can: boolean;
   onChanged: (message: string) => void;
 }) {
   const t = useStrings();
   const mounted = useMounted();
   const [error, setError] = useState<{ status: number | null; message: string } | null>(null);
+  // The pickers' choices come from the crew list (S4-API-20), not from whoever is already on a route.
+  const [listed, setListed] = useState<CrewMember[]>([]);
+  useEffect(() => {
+    if (!can) return;
+    let live = true;
+    source
+      .crew(route.branchId)
+      .then((items) => {
+        if (live) setListed(items);
+      })
+      .catch((e: unknown) => {
+        if (live) setError({ status: e instanceof TransportError ? e.status : null, message: writeFailure(t, e) });
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t only words an error
+  }, [source, route.branchId, can]);
+  const crew = crewChoices(listed, route);
   const [busy, setBusy] = useState(false);
   const left = seatsLeft(route);
   const stops = inOrder(route.stops);

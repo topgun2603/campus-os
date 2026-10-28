@@ -340,7 +340,7 @@ Weeks 9-15 - 114 items, 266.5 engineer-days
 
 ## Slice 4 - AI, transport, marketplace
 
-Weeks 15-22 - 79 items, 229 engineer-days
+Weeks 15-22 - 80 items, 229.5 engineer-days
 
 **Done when:** AI flags reach teachers with evidence attached, buses track live, and a vendor is paid on cycle from a split settlement.
 
@@ -425,3 +425,4 @@ Weeks 15-22 - 79 items, 229 engineer-days
 | `S4-MOB-02` | MOB | 1.5 | The learning app gets its own bottom navigation, replacing the floating pill bar | S4-MOB-01 |
 | `S4-MOB-03` | MOB | 3 | The learning app lets under-18s sign up with a parent's phone and ask a parent to buy | S4-MOB-01, S4-API-15, S4-API-16 |
 | `S4-MOB-04` | MOB | 1.5 | A parent sees and pays a child's 'Ask a parent to buy' request in the learning app | S4-MOB-03, S4-API-16 |
+| `S4-API-21` | API | 0.5 | Transport crew list: drivers and attendants searchable for route assignment, behind the transport permission | S4-TRA-01 |

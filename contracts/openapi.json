@@ -9759,6 +9759,63 @@
         ],
         "type": "object"
       },
+      "CrewList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CrewMember"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CrewMember": {
+        "properties": {
+          "branchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "branchName": {
+            "example": "Main",
+            "type": "string"
+          },
+          "duty": {
+            "enum": [
+              "driver",
+              "attendant"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "The transport crew id, as a route names it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "licenceExpiresOn": {
+            "description": "Drivers only.",
+            "example": "2028-01-31",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Suresh Prasad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "duty",
+          "licenceExpiresOn",
+          "branchId",
+          "branchName"
+        ],
+        "type": "object"
+      },
       "CrewView": {
         "properties": {
           "branchId": {
@@ -48306,6 +48363,82 @@
       }
     },
     "/v1/transport/crew": {
+      "get": {
+        "description": "For the route form: id, name, duty, licence expiry (drivers) and campus of active crew, by name, at the campuses the caller’s transport grants reach whole. Needs transport W, not HR access, and carries nothing from the HR or payroll register.",
+        "operationId": "searchTransportCrew",
+        "parameters": [
+          {
+            "description": "One campus. Omitted, every campus the caller reaches. A campus they do not reach narrows to nothing.",
+            "in": "query",
+            "name": "branchId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Matches a name, in any case.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "example": "suresh",
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only drivers, or only attendants.",
+            "in": "query",
+            "name": "duty",
+            "required": false,
+            "schema": {
+              "enum": [
+                "driver",
+                "attendant"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "maximum": 25,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "No write access to transport."
+          }
+        },
+        "security": [
+          {
+            "tenant-jwt": []
+          }
+        ],
+        "summary": "Find a driver or an attendant to put on a route",
+        "tags": [
+          "transport"
+        ]
+      },
       "post": {
         "description": "A driver needs a licence number and its expiry. Audited.",
         "operationId": "addTransportCrew",

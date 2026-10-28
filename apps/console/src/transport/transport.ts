@@ -107,18 +107,20 @@ export function stopFromForm(form: StopFields): { stop: StopDraft } | { problem:
   };
 }
 
-/** The crew known so far: those already named on routes, plus any added this session. */
-export function knownCrew(
-  routes: readonly RouteView[],
-  added: readonly { id: string; name: string; duty: 'driver' | 'attendant' }[],
+/**
+ * What the route form offers as driver and attendant: the crew the API lists
+ * for this route's campus (S4-API-20), plus whoever the route already names,
+ * so a current assignment never vanishes from its own picker.
+ */
+export function crewChoices(
+  listed: readonly { id: string; name: string; duty: 'driver' | 'attendant'; branchId: string }[],
+  route: Pick<RouteView, 'branchId' | 'driver' | 'attendant'>,
 ): { drivers: { id: string; name: string }[]; attendants: { id: string; name: string }[] } {
-  const drivers = new Map<string, string>();
-  const attendants = new Map<string, string>();
-  for (const r of routes) {
-    if (r.driver) drivers.set(r.driver.id, r.driver.name);
-    if (r.attendant) attendants.set(r.attendant.id, r.attendant.name);
-  }
-  for (const c of added) (c.duty === 'driver' ? drivers : attendants).set(c.id, c.name);
-  const list = (m: Map<string, string>) => [...m].map(([id, name]) => ({ id, name }));
-  return { drivers: list(drivers), attendants: list(attendants) };
+  const pick = (duty: 'driver' | 'attendant', current: { id: string; name: string } | null) => {
+    const found = new Map<string, string>();
+    for (const c of listed) if (c.duty === duty && c.branchId === route.branchId) found.set(c.id, c.name);
+    if (current && !found.has(current.id)) found.set(current.id, current.name);
+    return [...found].map(([id, name]) => ({ id, name }));
+  };
+  return { drivers: pick('driver', route.driver), attendants: pick('attendant', route.attendant) };
 }

@@ -486,3 +486,74 @@ test('taking a pupil off a route frees the seat, once', async () => {
   const twice = await call('POST', `transport/assignments/${id.diyaOn.id}/end`, 'coordinator');
   assert.equal(twice.status, 409);
 });
+
+// ------------------------------------------------------------- crew search
+
+test('the transport manager searches crew, and the answer carries no HR field', async () => {
+  const all = await call('GET', 'transport/crew', 'coordinator');
+  assert.equal(all.status, 200, all.text);
+  assert.deepEqual(
+    all.body.items.map((c) => [c.name, c.duty]),
+    [
+      ['Farida Khan', 'attendant'],
+      ['Suresh Prasad', 'driver'],
+    ],
+  );
+  const suresh = all.body.items.find((c) => c.name === 'Suresh Prasad');
+  assert.equal(suresh.id, id.driver, 'the id is the crew id a route names');
+  assert.equal(suresh.branchId, id.main);
+  assert.equal(suresh.branchName, 'Main');
+  assert.equal(suresh.licenceExpiresOn, daysFromToday(900));
+  assert.equal(all.body.items.find((c) => c.name === 'Farida Khan').licenceExpiresOn, null);
+
+  // Exactly these keys: no staff id, employee number, licence number, pay or joining date.
+  for (const item of all.body.items) {
+    assert.deepEqual(Object.keys(item).sort(), ['branchId', 'branchName', 'duty', 'id', 'licenceExpiresOn', 'name']);
+  }
+  assert.doesNotMatch(all.text, /EMP-|KA0120190001234|joined|salary|staffId|licenceNo/i);
+
+  const byName = await call('GET', 'transport/crew', 'coordinator', { query: { query: 'SURESH' } });
+  assert.deepEqual(byName.body.items.map((c) => c.id), [id.driver]);
+  const attendants = await call('GET', 'transport/crew', 'coordinator', { query: { duty: 'attendant' } });
+  assert.deepEqual(attendants.body.items.map((c) => c.id), [id.attendant]);
+  const percent = await call('GET', 'transport/crew', 'coordinator', { query: { query: '%' } });
+  assert.deepEqual(percent.body.items, [], 'a wildcard is text, not a pattern');
+});
+
+test('crew search is refused without transport W, and a crew member’s own-route grant finds nobody', async () => {
+  const anon = await call('GET', 'transport/crew', null);
+  assert.equal(anon.status, 401);
+  const parent = await call('GET', 'transport/crew', 'parent'); // transport R only
+  assert.equal(parent.status, 403, parent.text);
+  const driver = await call('GET', 'transport/crew', 'suresh'); // W, but reaches no campus
+  assert.equal(driver.status, 200);
+  assert.deepEqual(driver.body.items, []);
+});
+
+test('crew search reaches only the caller’s campus', async () => {
+  const eastStaff = await q(
+    `INSERT INTO staff (tenant_id, branch_id, employee_no, full_name, joined_on)
+     VALUES ($1, $2, 'EMP-9', 'Esther East', '2021-01-01') RETURNING id`,
+    [id.tenant, id.east],
+  );
+  await q(`INSERT INTO transport_crew (tenant_id, branch_id, staff_id, duty) VALUES ($1, $2, $3, 'attendant')`, [
+    id.tenant,
+    id.east,
+    eastStaff.id,
+  ]);
+  const east = await call('GET', 'transport/crew', 'eastcoord');
+  assert.deepEqual(east.body.items.map((c) => c.name), ['Esther East']);
+  const main = await call('GET', 'transport/crew', 'coordinator');
+  assert.ok(!main.body.items.some((c) => c.name === 'Esther East'));
+  const asked = await call('GET', 'transport/crew', 'coordinator', { query: { branchId: id.east } });
+  assert.deepEqual(asked.body.items, [], 'naming a campus they do not reach narrows to nothing');
+});
+
+test('crew search in another tenant returns zero rows', async () => {
+  const rival = await call('GET', 'transport/crew', 'rival');
+  assert.equal(rival.status, 200);
+  assert.deepEqual(rival.body.items, []);
+  const named = await call('GET', 'transport/crew', 'rival', { query: { query: 'Suresh' } });
+  assert.deepEqual(named.body.items, []);
+  assert.doesNotMatch(`${rival.text}${named.text}`, /Suresh|Farida/);
+});
